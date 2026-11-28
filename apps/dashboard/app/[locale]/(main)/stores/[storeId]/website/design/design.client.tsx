@@ -272,12 +272,12 @@ export function DesignSystemEditor({
         </Note>
       )}
 
-      <div className={cn("grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-5 max-[1180px]:grid-cols-1", fontClassName)}>
-        <div className="sui-rise flex min-w-0 flex-col gap-3.5 [animation-delay:.05s]">
+      <div className={cn("grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-[1180px]:grid-cols-1", fontClassName)}>
+        {/* The sections menu: a pill row that scrolls sideways up to 1180px, a vertical list beside the card from 1181px (like Store settings). */}
+        <div className="sui-rise flex min-w-0 flex-col gap-3.5 [animation-delay:.05s] min-[1181px]:grid min-[1181px]:grid-cols-[176px_minmax(0,1fr)] min-[1181px]:items-start min-[1181px]:gap-4">
           <PageTabs
             sticky={false}
-            // Six tabs in half a page: tighter, with no icons, while the column is narrow.
-            className="min-[1181px]:max-[1560px]:[&>*]:px-2.5 min-[1181px]:max-[1560px]:[&_svg]:hidden"
+            className="min-[1181px]:sticky min-[1181px]:top-[88px] min-[1181px]:flex-col min-[1181px]:gap-px min-[1181px]:overflow-visible min-[1181px]:rounded-[18px] min-[1181px]:p-2 min-[1181px]:[&>*]:h-auto min-[1181px]:[&>*]:min-h-[38px] min-[1181px]:[&>*]:flex-none min-[1181px]:[&>*]:justify-start min-[1181px]:[&>*]:whitespace-normal min-[1181px]:[&>*]:rounded-xl min-[1181px]:[&>*]:px-3 min-[1181px]:[&>*]:py-2 min-[1181px]:[&>*]:text-start"
             label={t("jumpTo")}
             value={tab}
             onChange={(key) => setTab(key as SectionId)}
