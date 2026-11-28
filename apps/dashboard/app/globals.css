@@ -480,6 +480,41 @@
   opacity: min(1, calc(var(--drawer-p) * 3));
 }
 
+/* A dark wash over the pushed page (owner, 2026-11-28): deepest at the drawer's
+   edge, fading toward the far side, and as strong as the drawer is open, so it
+   follows the finger and the open/close animation. */
+[data-drawer-card]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    to right,
+    var(--s-scrim-strong),
+    var(--s-scrim) 45%,
+    rgb(0 0 0 / 0.08)
+  );
+  opacity: var(--drawer-p);
+  transition: opacity 340ms var(--drawer-ease);
+}
+:root[dir="rtl"] [data-drawer-card]::before {
+  background: linear-gradient(
+    to left,
+    var(--s-scrim-strong),
+    var(--s-scrim) 45%,
+    rgb(0 0 0 / 0.08)
+  );
+}
+:root[data-drawer-dragging] [data-drawer-card]::before {
+  transition: none;
+}
+/* The shell-wide reduced-motion rule matches elements only, not this pseudo-element. */
+@media (prefers-reduced-motion: reduce) {
+  [data-drawer-card]::before {
+    transition: none;
+  }
+}
+
 @media (max-width: 1020px) {
   [data-shell-content] {
     transition: translate 340ms var(--drawer-ease);
