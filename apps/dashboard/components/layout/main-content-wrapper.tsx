@@ -35,6 +35,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
             bars (z-20), below the sidebar, floating bars (z-40) and pop-ups (z-50). */}
         <div
           aria-hidden
+          data-dark-frame
           className={cn(
             "pointer-events-none fixed inset-y-1 end-1 z-[35] hidden rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:block print:hidden",
             isCollapsed ? "start-[76px]" : "start-[264px]"
@@ -50,6 +51,7 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
       <div
         aria-hidden
         data-drawer-card
+        data-dark-frame
         className="pointer-events-none fixed inset-y-3 start-0 z-[45] w-screen rounded-3xl border border-(--s-line) shadow-[0_0_28px_rgb(13_55_67/0.1),0_0_0_100vmax_var(--s-frame)] min-[1021px]:hidden print:hidden"
       />
     </>

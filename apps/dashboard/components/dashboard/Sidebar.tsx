@@ -147,6 +147,7 @@ export const Sidebar = ({
       {/* Desktop: fixed beside the page, and it collapses to icons. */}
       <aside
         aria-label={t("nav.mainMenu")}
+        data-dark-frame
         className={cn(
           "fixed inset-y-0 start-0 z-40 hidden flex-col bg-(--s-frame) transition-[width] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:flex",
           isCollapsed ? "w-[76px]" : "w-[264px]",
@@ -204,11 +205,12 @@ export const Sidebar = ({
       <aside
         ref={drawerRef}
         data-mobile-drawer
+        data-dark-frame
         aria-label={t("nav.mainMenu")}
         className="fixed inset-y-0 start-0 z-50 flex w-(--drawer-w) touch-pan-y flex-col bg-(--s-frame) min-[1021px]:hidden"
       >
         <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 px-[18px] max-[600px]:h-[60px]">
-          <SidebarLogo onDark />
+          <SidebarLogo />
           <div className="flex items-center gap-1.5">
             <VisitStoreEye href={storeHref} siteLive={siteLive} className={HEADER_ROUND_BUTTON} />
             <IconButton onClick={closeMobile} aria-label={t("nav.closeMenu")} className={HEADER_ROUND_BUTTON}>
@@ -226,8 +228,8 @@ export const Sidebar = ({
   );
 };
 
-/** `onDark`: the phone drawer, dark in both themes, so the logo is always the light one. */
-const SidebarLogo = ({ onDark = false }: { onDark?: boolean }) => (
+/** The sidebar is dark in both themes, so the logo is always the light one. */
+const SidebarLogo = () => (
   <Link
     href="/"
     className="flex shrink-0 items-center overflow-hidden"
@@ -238,10 +240,7 @@ const SidebarLogo = ({ onDark = false }: { onDark?: boolean }) => (
       alt="Tallaby"
       width={112}
       height={28}
-      className={cn(
-        "h-7 w-auto object-contain object-left rtl:object-right",
-        onDark ? "brightness-0 invert" : "dark:brightness-0 dark:invert",
-      )}
+      className="h-7 w-auto object-contain object-left brightness-0 invert rtl:object-right"
     />
   </Link>
 );

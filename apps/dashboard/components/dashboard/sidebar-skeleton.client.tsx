@@ -18,6 +18,7 @@ export function SidebarSkeleton() {
   return (
     <div
       aria-hidden
+      data-dark-frame
       className={cn(
         "fixed inset-y-0 start-0 z-40 hidden flex-col bg-(--s-frame) min-[1021px]:flex",
         isCollapsed ? "w-[76px]" : "w-[264px]",

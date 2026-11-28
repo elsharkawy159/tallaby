@@ -218,7 +218,8 @@
   --s-glass-nav: rgb(255 255 255 / 0.86);
   --s-topbar: rgb(250 250 248 / 0.78);
   --s-topbar-line: rgb(20 81 99 / 0.07);
-  --s-frame: #ebf0f1;
+  /* Dark in both themes, like the dark block (owner, 2026-11-28). */
+  --s-frame: #091114;
   --s-info: #1d5fa8;
   --s-info-soft: #e8f1fb;
   --s-whatsapp: #16a34a;
@@ -284,12 +285,11 @@
 }
 
 /* After the block above, same specificity: both match in dark mode.
-   The phone drawer and the frame around the pushed page are dark in both
-   themes (owner, 2026-11-28): the tokens set on them win over the inherited
-   light ones. */
+   The frame is dark in both themes (owner, 2026-11-28): the sidebar, the phone
+   drawer and the frame around the page carry data-dark-frame, and the tokens
+   set on them win over the inherited light ones. */
 .dark:has(.seller-shell),
-:root:has(.seller-shell) [data-mobile-drawer],
-:root:has(.seller-shell) [data-drawer-card] {
+:root:has(.seller-shell) [data-dark-frame] {
   --s-ink: #e3ebed;
   --s-text: #dbe5e8;
   --s-body: #c6d3d7;
@@ -457,8 +457,11 @@
 
 /* visibility moves with the slide, so the drawer hides only once it is out,
    and its links leave the tab order while closed. */
-[data-mobile-drawer] {
+[data-dark-frame] {
   color-scheme: dark;
+}
+
+[data-mobile-drawer] {
   translate: calc((var(--drawer-p) - 1) * 100% * var(--drawer-dir)) 0;
   visibility: hidden;
   transition:
