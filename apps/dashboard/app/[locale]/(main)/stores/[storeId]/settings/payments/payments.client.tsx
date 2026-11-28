@@ -833,14 +833,15 @@ function DepositSettings({
                     dir="ltr"
                     inputMode="numeric"
                     autoFocus
-                    className="pe-9 text-start font-montserrat"
+                    className="pr-9 text-start font-montserrat"
                     placeholder="25"
                     value={draft.customPercent}
                     aria-invalid={submitted && errors.percent ? true : undefined}
                     disabled={readOnly || pending}
                     onChange={(ev) => update({ customPercent: ev.target.value.replace(/[^\d]/g, "").slice(0, 2) })}
                   />
-                  <span className="pointer-events-none absolute inset-y-0 end-3 grid place-items-center font-montserrat text-sm font-bold text-(--s-subtle)">%</span>
+                  {/* On the right in both languages: the input is LTR, so its padding for the sign is on the right too. */}
+                  <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center font-montserrat text-sm font-bold text-(--s-subtle)">%</span>
                 </div>
               </Field>
             )}
