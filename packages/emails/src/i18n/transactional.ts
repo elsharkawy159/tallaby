@@ -14,6 +14,10 @@ export interface KitCopy {
   poweredBy: string;
   /** Label above the social icons in every footer. */
   followUs: string;
+  /** Seller mail: the Tallaby community Facebook group, above the social icons. */
+  communityTitle: string;
+  communityText: string;
+  communityCta: string;
   sellerReason: string;
   sellerHelp: string;
   orWhatsApp: string;
@@ -366,6 +370,9 @@ export const transactionalEn: TransactionalCopy = {
     sentTo: "This email was sent to",
     poweredBy: "Powered by Tallaby",
     followUs: "Follow Tallaby",
+    communityTitle: "Join the Tallaby community",
+    communityText: "Our Facebook group for sellers. Ask any question and get help from the Tallaby team and other sellers.",
+    communityCta: "Join the group",
     sellerReason: "You get this email because you sell on Tallaby.",
     sellerHelp: "Need help? Email",
     orWhatsApp: "or message us on",
@@ -763,6 +770,9 @@ export const transactionalAr: TransactionalCopy = {
     sentTo: "أُرسلت هذه الرسالة إلى",
     poweredBy: "يعمل على طلبي",
     followUs: "تابع طلبي",
+    communityTitle: "انضم لمجتمع طلبي",
+    communityText: "جروب فيسبوك للتجار. اسأل أي سؤال واطلب المساعدة من فريق طلبي والتجار.",
+    communityCta: "انضم للجروب",
     sellerReason: "تصلك هذه الرسالة لأنك تبيع على طلبي.",
     sellerHelp: "تحتاج مساعدة؟ راسلنا على",
     orWhatsApp: "أو تواصل معنا عبر",

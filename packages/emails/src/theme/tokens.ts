@@ -33,6 +33,9 @@ export const EMAIL_SITE_URL = "https://www.tallaby.com";
 /** Tallaby's WhatsApp, offered beside the support email in seller mail. */
 export const EMAIL_WHATSAPP_URL = "https://wa.me/@tallaby";
 
+/** The Tallaby community Facebook group, offered in every seller email. */
+export const EMAIL_SELLER_COMMUNITY_URL = "https://www.facebook.com/share/g/18ivEJAmXZ/";
+
 export interface EmailSocialLink {
   id: "facebook" | "instagram" | "tiktok" | "youtube" | "x" | "linkedin";
   label: string;

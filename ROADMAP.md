@@ -2239,6 +2239,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-28 — Tallaby community Facebook group in seller emails and on the dashboard home (owner request; no migration)
+
+- **Owner:** a new Facebook group for sellers to ask questions and get help (`https://www.facebook.com/share/g/18ivEJAmXZ/`); put it in every seller email with "join the Tallaby community", and on the dashboard home's social links.
+- **Code:** `packages/emails`: `EMAIL_SELLER_COMMUNITY_URL` (`theme/tokens.ts`), `SellerCommunityRow` (`kit/components.tsx`), rendered by `EmailShell` above the social icons only when `audience="seller"` (customer and store mail unchanged), copy `kit.communityTitle/Text/Cta` in both locales; test in `kit/social-footer.test.ts`. Dashboard: `TALLABY_FACEBOOK_GROUP_URL` (`lib/constants.ts`) and a "Join the Tallaby community" button beside the WhatsApp channel button in `_components/community-card.tsx` (`home.community.joinGroup`, ar + en).
+- **Checks:** emails vitest 65 pass, emails tsc clean; dashboard typecheck clean; eslint on the card clean. Not seen in a browser or mail client.
+
 ### 2026-11-28 — Login and sign up framed like the dashboard (owner request; no migration)
 
 - **Owner:** give /login and /signup the dashboard's rounded page layout.

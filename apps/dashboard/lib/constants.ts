@@ -28,6 +28,9 @@ export const getSupportWhatsAppUrl = (message: string) =>
 export const TALLABY_WHATSAPP_CHANNEL_URL =
   "https://whatsapp.com/channel/0029Vb9CWoJInlqNOoVPaN2X";
 
+/** The Tallaby community Facebook group: sellers ask questions and get help. */
+export const TALLABY_FACEBOOK_GROUP_URL = "https://www.facebook.com/share/g/18ivEJAmXZ/";
+
 /** Tallaby's official social accounts (same as the tallaby.com footer). */
 export const TALLABY_SOCIAL_LINKS = {
   instagram: "https://www.instagram.com/usetallaby",

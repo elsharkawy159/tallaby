@@ -5,7 +5,7 @@ import { render } from "@react-email/components";
 import { createElement, type ComponentType, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import * as emails from "../index.js";
-import { EMAIL_SOCIAL_LINKS } from "../theme/tokens.js";
+import { EMAIL_SELLER_COMMUNITY_URL, EMAIL_SOCIAL_LINKS } from "../theme/tokens.js";
 
 /*
  * Every email carries Tallaby's social icons in its footer (EmailShell renders
@@ -65,5 +65,18 @@ describe("social icons in every email footer", () => {
     const html = await render(createElement(mod.default));
     expectSocialRow(html);
     expect(html).toContain("تابع طلبي");
+  });
+});
+
+describe("community group in seller mail", () => {
+  it.each(["ar", "en"] as const)("seller email (%s) links the Facebook group", async (locale) => {
+    const html = await render(createElement(emails.FeeTrialReminderEmail, { locale }));
+    expect(html).toContain(`href="${EMAIL_SELLER_COMMUNITY_URL}"`);
+    expect(html).toContain(locale === "ar" ? "انضم لمجتمع طلبي" : "Join the Tallaby community");
+  });
+
+  it("customer email does not", async () => {
+    const html = await render(createElement(emails.WelcomeEmail, { locale: "ar" }));
+    expect(html).not.toContain(EMAIL_SELLER_COMMUNITY_URL);
   });
 });

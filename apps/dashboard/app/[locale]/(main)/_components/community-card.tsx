@@ -1,7 +1,7 @@
 import { siFacebook, siInstagram, siPinterest, siThreads, siTiktok, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
-import { TALLABY_SOCIAL_LINKS, TALLABY_WHATSAPP_CHANNEL_URL } from "@/lib/constants";
+import { TALLABY_FACEBOOK_GROUP_URL, TALLABY_SOCIAL_LINKS, TALLABY_WHATSAPP_CHANNEL_URL } from "@/lib/constants";
 import { BrandIcon } from "./home-ui";
 
 const SOCIALS: { key: keyof typeof TALLABY_SOCIAL_LINKS; label: string; path: string }[] = [
@@ -14,7 +14,7 @@ const SOCIALS: { key: keyof typeof TALLABY_SOCIAL_LINKS; label: string; path: st
   { key: "pinterest", label: "Pinterest", path: siPinterest.path },
 ];
 
-/** Tallaby's WhatsApp channel and social accounts (`.com`), the end of the home page. */
+/** Tallaby's WhatsApp channel, community Facebook group and social accounts (`.com`), the end of the home page. */
 export async function CommunityCard() {
   const t = await getTranslations("home.community");
   return (
@@ -50,6 +50,12 @@ export async function CommunityCard() {
             </a>
           ))}
         </nav>
+        <SellerButton asChild variant="outline" size="sm">
+          <a href={TALLABY_FACEBOOK_GROUP_URL} target="_blank" rel="noopener noreferrer">
+            <BrandIcon path={siFacebook.path} className="size-4 text-[#1877f2]" />
+            {t("joinGroup")}
+          </a>
+        </SellerButton>
         <SellerButton asChild variant="whatsapp" size="sm">
           <a href={TALLABY_WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener noreferrer">
             <BrandIcon path={siWhatsapp.path} className="size-4" />

@@ -3,7 +3,7 @@ import { Body, Head, Html, Preview } from "@react-email/components";
 import { getEmailMessages, interpolate } from "../i18n/index.js";
 import type { EmailLocale } from "../i18n/locale.js";
 import { isRtlLocale } from "../i18n/locale.js";
-import { EMAIL_SITE_URL, EMAIL_SOCIAL_LINKS, EMAIL_WHATSAPP_URL } from "../theme/tokens.js";
+import { EMAIL_SELLER_COMMUNITY_URL, EMAIL_SITE_URL, EMAIL_SOCIAL_LINKS, EMAIL_WHATSAPP_URL } from "../theme/tokens.js";
 import type { EmailBrand } from "./brand.js";
 
 /*
@@ -192,6 +192,13 @@ export function EmailShell({ f, preview, title, audience, headerMeta, footer, ch
                     </td>
                   </tr>
                   {children}
+                  {audience === "seller" ? (
+                    <tr>
+                      <td className="px" style={{ padding: "28px 32px 0" }}>
+                        <SellerCommunityRow f={f} />
+                      </td>
+                    </tr>
+                  ) : null}
                   <tr>
                     <td align="center" className="px" style={{ padding: "28px 32px 16px" }}>
                       <SocialRow f={f} />
@@ -213,6 +220,44 @@ export function EmailShell({ f, preview, title, audience, headerMeta, footer, ch
         </Table>
       </Body>
     </Html>
+  );
+}
+
+/**
+ * "Join the Tallaby community": the sellers' Facebook group. `EmailShell`
+ * renders it above the social icons in every seller email.
+ */
+export function SellerCommunityRow({ f }: { f: EmailFrame }) {
+  const copy = getEmailMessages(f.locale).kit;
+  return (
+    <table {...tableProps} dir={f.dir} width="100%" bgcolor="#f7f7f7" style={{ backgroundColor: "#f7f7f7", borderRadius: 12 }}>
+      <tbody>
+        <tr>
+          <td align="center" style={{ padding: "18px 20px", textAlign: "center", fontFamily: f.font }}>
+            <div style={{ fontSize: 15, lineHeight: "24px", fontWeight: 700, color: INK }}>{copy.communityTitle}</div>
+            <div style={{ paddingTop: 4, fontSize: 13, lineHeight: "21px", color: BODY }}>{copy.communityText}</div>
+            <div style={{ paddingTop: 12 }}>
+              <a
+                href={EMAIL_SELLER_COMMUNITY_URL}
+                style={{
+                  display: "inline-block",
+                  padding: "9px 20px",
+                  borderRadius: 999,
+                  backgroundColor: "#1877f2",
+                  color: "#ffffff",
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                }}
+              >
+                {copy.communityCta}
+              </a>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
