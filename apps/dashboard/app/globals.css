@@ -489,9 +489,10 @@
   opacity: min(1, calc(var(--drawer-p) * 3));
 }
 
-/* A dark wash over the pushed page (owner, 2026-11-28): deepest at the drawer's
-   edge, fading toward the far side, and as strong as the drawer is open, so it
-   follows the finger and the open/close animation. */
+/* A dark wash over the pushed page (owner, 2026-11-28): darkest at the drawer's
+   edge (the right in Arabic, the left in English), fading to clear at the far
+   side, and as strong as the drawer is open, so it follows the finger and the
+   open/close animation. */
 [data-drawer-card]::before {
   content: "";
   position: absolute;
@@ -499,9 +500,9 @@
   border-radius: inherit;
   background: linear-gradient(
     to right,
-    var(--s-scrim-strong),
-    var(--s-scrim) 45%,
-    rgb(0 0 0 / 0.08)
+    rgb(0 0 0 / 0.85),
+    rgb(0 0 0 / 0.55) 45%,
+    transparent
   );
   opacity: var(--drawer-p);
   transition: opacity 340ms var(--drawer-ease);
@@ -509,9 +510,9 @@
 :root[dir="rtl"] [data-drawer-card]::before {
   background: linear-gradient(
     to left,
-    var(--s-scrim-strong),
-    var(--s-scrim) 45%,
-    rgb(0 0 0 / 0.08)
+    rgb(0 0 0 / 0.85),
+    rgb(0 0 0 / 0.55) 45%,
+    transparent
   );
 }
 :root[data-drawer-dragging] [data-drawer-card]::before {
