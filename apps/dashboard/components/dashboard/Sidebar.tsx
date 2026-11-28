@@ -467,7 +467,7 @@ const SidebarContent = ({
           <div className="flex items-center gap-1 min-[601px]:hidden">
             <LanguageToggle labelled />
             <ThemeToggle />
-            <InstallAppButton />
+            <InstallAppButton labelled />
           </div>
         )}
         {stores.length === 0 && <LogoutButton isCollapsed={isCollapsed} />}
