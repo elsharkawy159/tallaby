@@ -2242,7 +2242,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 ### 2026-11-28 — Login and sign up framed like the dashboard (owner request; no migration)
 
 - **Owner:** give /login and /signup the dashboard's rounded page layout.
-- **Code:** `app/[locale]/login/auth-shell.client.tsx` (shared by both pages): the page sits on `--s-frame` with a 4px inset, the form column is a rounded panel with the `--s-line` border and the wash, and the brand panel is rounded too (4px gap); the shell's fixed wash is turned off (`before:hidden!`, since that rule is unlayered). `login/loading.tsx` matches. All widths; on phones the form is one rounded card.
+- **Code:** `app/[locale]/login/auth-shell.client.tsx` (shared by both pages), like the dashboard's sidebar and page: the brand panel is flat on the page colour (the page takes its teal `--s-setup`), and the form column is a rounded panel with the `--s-line` border and the wash, 4px in from the page edges and touching the brand panel (owner follow-up, same day: one rounded, the other flat); the shell's fixed wash is turned off (`before:hidden!`, since that rule is unlayered). `login/loading.tsx` matches. All widths; on phones the form is one rounded card.
 - **Checks:** eslint on both files clean; dashboard typecheck clean. Not seen in a browser.
 
 ### 2026-11-28 — Dashboard on phones: swipe drawer, push layout, clear header (owner request; no migration)
