@@ -51,11 +51,9 @@ export type SocialId =
   | "tiktok"
   | "youtube"
   | "x"
-  | "linkedin"
-  | "pinterest"
-  | "threads";
+  | "linkedin";
 
-// Handles from the "Follow Us" design; Facebook, LinkedIn and Threads links from the owner (2026-10-27).
+// Handles from the "Follow Us" design; Facebook and LinkedIn links from the owner (2026-10-27); Pinterest and Threads removed (owner, 2026-11-28).
 export const SOCIAL_LINKS: Record<
   SocialId,
   { href: string; handle: string; label: string }
@@ -85,16 +83,6 @@ export const SOCIAL_LINKS: Record<
     href: "https://www.linkedin.com/company/tallaby",
     handle: "tallaby",
     label: "LinkedIn",
-  },
-  pinterest: {
-    href: "https://www.pinterest.com/tallabycommerce",
-    handle: "tallabycommerce",
-    label: "Pinterest",
-  },
-  threads: {
-    href: "https://www.threads.com/@usetallaby",
-    handle: "@usetallaby",
-    label: "Threads",
   },
 };
 

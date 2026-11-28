@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMetadata({ locale, page: "followUs", path: "/follow-us" });
 }
 
-const ORDER: SocialId[] = ["facebook", "instagram", "tiktok", "youtube", "x", "linkedin", "threads", "pinterest"];
+const ORDER: SocialId[] = ["facebook", "instagram", "tiktok", "youtube", "x", "linkedin"];
 
 /** Link-in-bio page for social profiles. No site header or footer. */
 export default async function FollowUsPage() {

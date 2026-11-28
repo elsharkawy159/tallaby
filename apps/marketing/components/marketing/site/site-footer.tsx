@@ -74,7 +74,7 @@ export async function SiteFooter() {
   ];
 
   const socials: { id: BrandIconName; href: string; label: string }[] = [
-    ...(["facebook", "instagram", "tiktok", "youtube", "x", "threads", "linkedin"] as const).map((id) => ({ id, href: SOCIAL_LINKS[id].href, label: SOCIAL_LINKS[id].label })),
+    ...(["facebook", "instagram", "tiktok", "youtube", "x", "linkedin"] as const).map((id) => ({ id, href: SOCIAL_LINKS[id].href, label: SOCIAL_LINKS[id].label })),
     ...(CONTACT.whatsapp ? [{ id: "whatsapp" as const, href: CONTACT.whatsapp, label: "WhatsApp" }] : []),
   ];
 

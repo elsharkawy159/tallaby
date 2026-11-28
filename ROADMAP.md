@@ -2239,6 +2239,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-28 — Pinterest and Threads removed from Tallaby social links (owner request; no migration)
+
+- **Owner:** remove Tallaby Pinterest and Threads from the social icons on the dashboard and tallaby.com.
+- **Code:** dashboard `TALLABY_SOCIAL_LINKS` and the home `community-card.tsx`; tallaby.com `SOCIAL_LINKS`/`SocialId` (`site.lib.ts`, so also the Organization `sameAs`), `social-links.ts`, the footer and `/follow-us`. Emails never had them.
+- **Checks:** dashboard and marketing typecheck clean; eslint on changed files clean. Not seen in a browser.
+
 ### 2026-11-28 — First-orders guide on an empty /orders (owner request; no migration)
 
 - **Owner:** a seller who can see orders (topped up) and has none gets a short, simple how-to in the middle of /orders: share the store link (with a copy button), connect Meta Pixel and run Meta ads, and more.

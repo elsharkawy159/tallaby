@@ -38,6 +38,4 @@ export const TALLABY_SOCIAL_LINKS = {
   tiktok: "https://www.tiktok.com/@tallaby_",
   youtube: "https://www.youtube.com/@usetallaby",
   x: "https://x.com/usetallaby",
-  threads: "https://www.threads.net/@usetallaby",
-  pinterest: "https://www.pinterest.com/tallabycommerce",
 } as const;
