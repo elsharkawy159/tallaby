@@ -17,7 +17,7 @@ export interface StoreEmailContext {
 
 interface SnapshotDesign {
   colors?: { primary?: unknown; accent?: unknown };
-  typography?: { bodyFont?: unknown; arabicFont?: unknown };
+  typography?: { bodyFont?: unknown; arabicFont?: unknown; bodyFontEn?: unknown };
 }
 
 function readDesign(snapshot: unknown): SnapshotDesign | null {
@@ -65,7 +65,8 @@ export async function loadStoreEmailContext(
   const customDomain = await findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null);
   const url = storeUrl(row.subdomain, customDomain);
   const design = readDesign(row.snapshot);
-  const font = str(locale === "ar" ? design?.typography?.arabicFont : null) ?? str(design?.typography?.bodyFont);
+  // English mail: the English body font when the seller set one (owner, 2026-11-28).
+  const font = str(locale === "ar" ? design?.typography?.arabicFont : design?.typography?.bodyFontEn) ?? str(design?.typography?.bodyFont);
 
   return {
     storeId: row.id,

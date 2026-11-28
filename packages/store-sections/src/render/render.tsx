@@ -118,8 +118,17 @@ export function PageRenderer({
  * toggle, so the dark tokens and the script that restores a visitor's choice
  * come too (render it as a direct child of the root).
  */
-export function SiteTheme({ designSystem, dark = false }: { designSystem: ThemeInput | null | undefined; dark?: boolean }) {
-  const css = [designSystemToCss(designSystem), dark ? siteDarkCss() : "", MOTION_CSS].filter(Boolean).join("\n");
+export function SiteTheme({
+  designSystem,
+  dark = false,
+  locale,
+}: {
+  designSystem: ThemeInput | null | undefined;
+  dark?: boolean;
+  /** The page's language: "en" uses the English fonts when set. */
+  locale?: string;
+}) {
+  const css = [designSystemToCss(designSystem, undefined, { locale }), dark ? siteDarkCss() : "", MOTION_CSS].filter(Boolean).join("\n");
   return (
     <>
       <style data-site-theme dangerouslySetInnerHTML={{ __html: css.replace(/</g, "\\3c ") }} />

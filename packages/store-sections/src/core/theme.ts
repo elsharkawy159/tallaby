@@ -7,7 +7,7 @@
  * numbers only), so the CSS cannot carry anything else.
  */
 import type { DesignSystem } from "../config/schema";
-import { storeFontFamily } from "./fonts";
+import { findStoreFont } from "./fonts";
 import { SITE_ROOT_CLASS } from "./site-root";
 
 /** Class on the site root; the theme CSS is scoped to it. */
@@ -54,7 +54,25 @@ export type ThemeInput = Pick<DesignSystem, "colors" | "spacing"> & { typography
 
 const STAGE_RATIO: Record<string, string> = { "1:1": "1 / 1", "4:5": "4 / 5", "3:4": "3 / 4" };
 
-export function designSystemToTokens(ds: ThemeInput | null | undefined): Record<string, string> {
+/** Options of `designSystemToTokens`: `locale` "en" picks the English fonts when set. */
+export type ThemeOptions = { locale?: string | null };
+
+/**
+ * The `font-family` of one stored font for a storefront language, or null.
+ * Arabic (and no locale): a Latin-only font is ignored, it has no Arabic
+ * letters. English: a Latin-only font falls back to the Arabic font for any
+ * Arabic text on the page (a product name, say).
+ */
+function fontFamily(name: string | undefined, arabicFallback: string | undefined, english: boolean): string | null {
+  const font = findStoreFont(name);
+  if (!font || (font.latinOnly && !english)) return null;
+  if (!font.latinOnly) return `var(${font.cssVar}), system-ui, sans-serif`;
+  const fallback = findStoreFont(arabicFallback);
+  const arabic = fallback && !fallback.latinOnly ? fallback.cssVar : "--font-storefront";
+  return `var(${font.cssVar}), var(${arabic}), system-ui, sans-serif`;
+}
+
+export function designSystemToTokens(ds: ThemeInput | null | undefined, options: ThemeOptions = {}): Record<string, string> {
   const out: Record<string, string> = {};
   if (!ds) return out;
   for (const [key, tokens] of Object.entries(COLOR_TOKENS) as [keyof DesignSystem["colors"], string[]][]) {
@@ -69,9 +87,14 @@ export function designSystemToTokens(ds: ThemeInput | null | undefined): Record<
     out["--primary-foreground"] = ink;
   }
   // Only fonts the storefront loads (core/fonts.ts); any other name is ignored.
-  const body = storeFontFamily(ds.typography?.bodyFont);
+  // English pages use the English fonts when set, else the shared (Arabic) ones.
+  const typography = ds.typography;
+  const english = options.locale === "en";
+  const pick = (shared: string | undefined, en: string | undefined) =>
+    (english ? fontFamily(en, shared, true) : null) ?? fontFamily(shared, undefined, false);
+  const body = pick(typography?.bodyFont, typography?.bodyFontEn);
   if (body) out["--sf-font-body"] = body;
-  const heading = storeFontFamily(ds.typography?.headingFont);
+  const heading = pick(typography?.headingFont, typography?.headingFontEn);
   if (heading) out["--sf-font-heading"] = heading;
   const radius = ds.spacing?.borderRadius;
   if (typeof radius === "number") out["--sf-radius"] = `${radius}px`;
@@ -123,8 +146,8 @@ export function siteDarkCss(scope = `.${SITE_ROOT_CLASS}`): string {
 export const SITE_THEME_INIT_SCRIPT = `(function(){try{var r=document.currentScript&&document.currentScript.parentElement;if(r&&localStorage.getItem(${JSON.stringify(SITE_THEME_KEY)})==="dark")r.setAttribute("data-sf-theme","dark")}catch(e){}})()`;
 
 /** A `<style>` body scoping the tokens to the site root; empty when nothing is set. */
-export function designSystemToCss(ds: ThemeInput | null | undefined, scope = `.${SITE_ROOT_CLASS}`): string {
-  const tokens = designSystemToTokens(ds);
+export function designSystemToCss(ds: ThemeInput | null | undefined, scope = `.${SITE_ROOT_CLASS}`, options: ThemeOptions = {}): string {
+  const tokens = designSystemToTokens(ds, options);
   const decl = Object.entries(tokens)
     // Defence in depth: the schema already restricts these to colors/numbers.
     .filter(([, value]) => !/[;{}<>]/.test(value))

@@ -7,7 +7,7 @@ import { Check, ExternalLink, RotateCcw } from "lucide-react";
 import { useStore } from "zustand";
 import type { DesignSystem } from "@workspace/store-sections";
 import { MOTION_INTENSITIES } from "@workspace/store-sections/config";
-import { FONT_PAIRINGS, STORE_FONTS, storeFontFamily } from "@workspace/store-sections/fonts";
+import { ARABIC_STORE_FONTS, FONT_PAIRINGS, storeFontFamily } from "@workspace/store-sections/fonts";
 import { ANIMATION_DEFAULTS, ANIMATION_SPEEDS } from "@workspace/store-sections/render";
 import { Segmented } from "../inspector/controls/style-controls.client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/ui/components/accordion";
@@ -468,7 +468,8 @@ function FontSelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={CLASSIC_FONT}>{classicLabel}</SelectItem>
-          {STORE_FONTS.map((font) => (
+          {/* Shared (Arabic) fonts only: a Latin-only font has no Arabic letters. */}
+          {ARABIC_STORE_FONTS.map((font) => (
             <SelectItem key={font.name} value={font.name}>
               <span style={{ fontFamily: storeFontFamily(font.name) ?? undefined }}>{font.name}</span>
             </SelectItem>

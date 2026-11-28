@@ -325,6 +325,9 @@ export const designSystemSchema = z.object({
       headingFont: fontSchema.optional(),
       bodyFont: fontSchema.optional(),
       arabicFont: fontSchema.optional(),
+      /** The English storefront's fonts (owner, 2026-11-28); unset = `headingFont` / `bodyFont`. */
+      headingFontEn: fontSchema.optional(),
+      bodyFontEn: fontSchema.optional(),
       baseFontSize: z.number().min(10).max(32).optional(),
       scaleRatio: z.number().min(1).max(2).optional(),
     })

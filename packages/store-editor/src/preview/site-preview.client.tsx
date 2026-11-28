@@ -200,7 +200,7 @@ export function SitePreview({
             className={`${SITE_ROOT_CLASS} ${fontClassName ?? ""} flex min-h-screen flex-col`}
             style={{
               // Inline beats SiteTheme's stylesheet, so the store's tokens are merged here.
-              ...({ ...CLASSIC_TOKENS, ...designSystemToTokens(designSystem) } as CSSProperties),
+              ...({ ...CLASSIC_TOKENS, ...designSystemToTokens(designSystem, { locale }) } as CSSProperties),
               background: "var(--sf-paper)",
               color: "var(--sf-ink)",
               fontFamily: "var(--sf-font-body, var(--font-storefront)), system-ui, sans-serif",
@@ -208,7 +208,7 @@ export function SitePreview({
             dir={dir}
             {...siteMotionAttrs(designSystem.motion)}
           >
-            <SiteTheme designSystem={designSystem} />
+            <SiteTheme designSystem={designSystem} locale={locale} />
             {/* Element styles of tree sections, as on the storefront. */}
             <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="public" />
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>

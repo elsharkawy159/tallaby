@@ -110,9 +110,9 @@ export async function StorefrontShell({
       >
         {/* Loading screen (F-96): first in the HTML so it covers the page at once. Store pages only: not shared pages (checkout, orders, account), not draft previews; the cart is skipped by its script. */}
         {!shared && !preview && <StoreLoadingScreen view={store.loadingScreen} />}
-        {site && <SiteTheme designSystem={site.designSystem} dark={chromeHasThemeToggle(site.header, site.footer)} />}
+        {site && <SiteTheme designSystem={site.designSystem} dark={chromeHasThemeToggle(site.header, site.footer)} locale={locale} />}
         {/* Dialogs, popovers and toasts render in <body>, outside the site root: give them the store's colors too. */}
-        {site && <style dangerouslySetInnerHTML={{ __html: designSystemToCss(site.designSystem, "body").replace(/</g, "\\3c ") }} />}
+        {site && <style dangerouslySetInnerHTML={{ __html: designSystemToCss(site.designSystem, "body", { locale }).replace(/</g, "\\3c ") }} />}
         {/* No design system: the Classic brand, so the top loader (in <body>) still uses the store's colour. */}
         {!site && <style dangerouslySetInnerHTML={{ __html: `body { --sf-brand: ${CLASSIC_TOKENS["--sf-brand"]}; }` }} />}
         {/* Apps › Top loader: a custom colour (--sf-loader) or the bar hidden; nothing for the default brand colour. */}

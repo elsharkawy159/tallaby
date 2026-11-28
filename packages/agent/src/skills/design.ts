@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db, eq, storeDesignSystems } from "@workspace/db";
 import { saveStoreDesignSystem } from "@workspace/lib/store-sites/server";
-import { STORE_FONTS } from "@workspace/store-sections/fonts";
+import { ARABIC_STORE_FONTS } from "@workspace/store-sections/fonts";
 import { derivePaletteFromPrimary, isValidHex, type DesignSystemColors } from "@workspace/store-sections/palette";
 import { requireOwnedStore } from "../guards.server";
 import { AgentError, type AgentContext, type AgentTool, type Skill } from "../types";
@@ -15,7 +15,8 @@ import { AgentError, type AgentContext, type AgentTool, type Skill } from "../ty
  * model (rules 9, 17): only a hex colour and font names from a fixed list.
  */
 
-const FONT_NAMES = STORE_FONTS.map((font) => font.name) as [string, ...string[]];
+// Arabic-capable fonts only: these are the shared (Arabic) fonts, a Latin-only font has no Arabic letters.
+const FONT_NAMES = ARABIC_STORE_FONTS.map((font) => font.name) as [string, ...string[]];
 
 const getInput = z.object({}).strict();
 const colorsInput = z

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schema";
 import { validateSiteConfig } from "../config/validate";
-import { STORE_FONTS } from "../core/fonts";
+import { ARABIC_STORE_FONTS } from "../core/fonts";
 import { collectCatalogQueries } from "../core/registry";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import type { RenderContext } from "../core/types";
@@ -110,8 +110,8 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("uses fonts the storefront loads", () => {
-    const names = STORE_FONTS.map((f) => f.name) as string[];
+  it("uses Arabic fonts the storefront loads", () => {
+    const names = ARABIC_STORE_FONTS.map((f) => f.name) as string[];
     expect(names).toContain(config.designSystem.typography?.headingFont);
     expect(names).toContain(config.designSystem.typography?.bodyFont);
   });

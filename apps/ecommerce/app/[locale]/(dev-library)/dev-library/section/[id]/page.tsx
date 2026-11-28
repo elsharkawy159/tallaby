@@ -80,7 +80,7 @@ export default async function DevSectionFrame({ params, searchParams }: Props) {
       <CarouselRuntime />
       <PhotoToolsRuntime />
       {reveal && <MotionRuntime />}
-      <SiteTheme designSystem={site.designSystem} />
+      <SiteTheme designSystem={site.designSystem} locale={locale} />
       <PageStyles sections={all} />
       {/* The library measures this box to size its frame. */}
       <div data-dev-frame>

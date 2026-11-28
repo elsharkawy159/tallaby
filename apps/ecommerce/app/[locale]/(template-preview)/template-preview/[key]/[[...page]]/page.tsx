@@ -95,7 +95,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
       <CarouselRuntime />
       <PhotoToolsRuntime />
       <MotionRuntime />
-      <SiteTheme designSystem={site.designSystem} />
+      <SiteTheme designSystem={site.designSystem} locale={locale} />
       <PageStyles sections={all} />
       {header && <SectionRenderer instance={header} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={site.settings.defaultLocale} />}
       <main className="flex-1">

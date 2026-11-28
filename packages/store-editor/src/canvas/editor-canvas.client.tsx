@@ -614,7 +614,7 @@ export function EditorCanvas({
             className={`${SITE_ROOT_CLASS} ${fontClassName ?? ""} flex min-h-screen flex-col`}
             style={{
               // Inline, so the design system must be merged here too (inline beats SiteTheme's stylesheet).
-              ...({ ...CLASSIC_TOKENS, ...designSystemToTokens(designSystem) } as CSSProperties),
+              ...({ ...CLASSIC_TOKENS, ...designSystemToTokens(designSystem, { locale: ctx.locale }) } as CSSProperties),
               background: "var(--sf-paper)",
               color: "var(--sf-ink)",
               fontFamily: "var(--sf-font-body, var(--font-storefront)), system-ui, sans-serif",
@@ -622,7 +622,7 @@ export function EditorCanvas({
             dir={ctx.dir}
             {...siteMotionAttrs(designSystem.motion)}
           >
-            <SiteTheme designSystem={designSystem} />
+            <SiteTheme designSystem={designSystem} locale={ctx.locale} />
             {/* Heading font like the storefront (and SitePreview). */}
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
             <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="edit" />

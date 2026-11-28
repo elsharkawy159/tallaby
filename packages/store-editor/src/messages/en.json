@@ -1273,7 +1273,16 @@
       "hint": "Font pairs that work in Arabic and English. Headings use the first font, text the second.",
       "sampleHeading": "Welcome to our store",
       "sampleBody": "Hand-picked products, delivered across Egypt.",
-      "classic": "Tallaby Classic"
+      "classic": "Tallaby Classic",
+      "language": "Store language",
+      "arabic": "Arabic",
+      "english": "English",
+      "hintAr": "Fonts for your store's Arabic pages. English pages use them too unless you pick English fonts. Headings use the first font, text the second.",
+      "hintEn": "Fonts for your store's English pages only. Headings use the first font, text the second.",
+      "sameAsArabic": "Same as Arabic",
+      "sampleHeadingEn": "Welcome to our store",
+      "sampleBodyEn": "Hand-picked products, delivered across Egypt.",
+      "englishOff": "Your store doesn't show English yet. These fonts apply once you add English."
     },
     "brand": {
       "hint": "Logo and favicon apply to your store right away. Banner photos show on your website after you publish.",

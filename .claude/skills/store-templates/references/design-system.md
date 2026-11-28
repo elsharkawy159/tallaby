@@ -7,7 +7,7 @@ A store's look is its **design system** (`designSystemSchema` in `packages/store
 | Group | Keys | Notes |
 |---|---|---|
 | `colors` | `primary`, `secondary`, `background`, `foreground`, `muted`, `border`, `accent`, `destructive` | Hex only. `core/theme.ts` maps them to CSS variables: primary → `--sf-brand`, secondary → `--sf-shelf` (the soft surface), background → `--sf-paper`, foreground → `--sf-ink`, muted → `--sf-muted`, border → `--sf-line`, accent → `--sf-sun`. |
-| `typography` | `headingFont`, `bodyFont` (also `arabicFont`, `baseFontSize`, `scaleRatio`) | Only a font in `STORE_FONTS` (`core/fonts.ts`) renders; any other name is ignored. |
+| `typography` | `headingFont`, `bodyFont` (also `arabicFont`, `headingFontEn`, `bodyFontEn`, `baseFontSize`, `scaleRatio`) | Only a font in `STORE_FONTS` (`core/fonts.ts`) renders; any other name is ignored. A `latinOnly` font is for the English fonts (`*En`) only, never `headingFont` / `bodyFont`. |
 | `spacing` | `borderRadius` (0–64), `containerMaxWidth` (320–2560), `sectionPaddingY`, `productStage` | `productStage` lives under `spacing` because that is a stored column; a new top-level key is dropped on save until it gets a column (what happened to `motion`, 0162). |
 | `motion` | `reveal`, `hoverZoom`, `default`, `speed`, `intensity` (`subtle`/`normal`/`expressive`) | Theme › Motion. Unset = on, automatic, normal. |
 

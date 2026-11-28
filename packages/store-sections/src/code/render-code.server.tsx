@@ -270,13 +270,15 @@ function plainValues(source: Record<string, unknown> | undefined): Record<string
   return out;
 }
 
-function designSettings(ds: CodeSectionsContext["designSystem"]): Record<string, unknown> {
+function designSettings(ds: CodeSectionsContext["designSystem"], locale: string): Record<string, unknown> {
   const typography = plainValues(ds?.typography);
   const spacing = plainValues(ds?.spacing);
+  // English pages: the English fonts when the seller set them (owner, 2026-11-28).
+  const en = locale === "en";
   return {
     colors: plainValues(ds?.colors),
-    font_heading: typography.headingFont ?? "",
-    font_body: typography.bodyFont ?? "",
+    font_heading: (en ? typography.headingFontEn : undefined) ?? typography.headingFont ?? "",
+    font_body: (en ? typography.bodyFontEn : undefined) ?? typography.bodyFont ?? "",
     font_arabic: typography.arabicFont ?? "",
     border_radius: spacing.borderRadius ?? null,
     container_max_width: spacing.containerMaxWidth ?? null,
@@ -330,7 +332,7 @@ export function buildCodeScope(
     store: shop,
     request: { locale: ctx.locale, page_type: cs.pageType, design_mode: options.designMode === true },
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products") },
-    settings: designSettings(cs.designSystem),
+    settings: designSettings(cs.designSystem, ctx.locale),
     localization: {
       language: { iso_code: ctx.locale, name: ctx.locale === "ar" ? "العربية" : "English" },
       direction: ctx.dir,

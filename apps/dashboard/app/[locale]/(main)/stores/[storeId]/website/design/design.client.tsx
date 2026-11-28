@@ -22,7 +22,14 @@ import {
 } from "lucide-react";
 import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import type { StoreLoadingScreen } from "@workspace/lib/stores/loading-screen";
-import { FONT_PAIRINGS, findFontPairing, storeFontFamily } from "@workspace/store-sections/fonts";
+import {
+  EN_FONT_PAIRINGS,
+  FONT_PAIRINGS,
+  SAME_AS_ARABIC_PAIRING,
+  findEnglishFontPairing,
+  findFontPairing,
+  storeFontFamily,
+} from "@workspace/store-sections/fonts";
 import type { StoreProfile } from "@workspace/store-sections/render";
 import { IconButton, Note, PageHeader, PageTabs, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
@@ -137,6 +144,10 @@ export function DesignSystemEditor({
   const disabled = readOnly || saving || publishing;
   const preset = matchPreset(ds.colors);
   const pairing = findFontPairing(ds.typography);
+  const enPairing = findEnglishFontPairing(ds.typography);
+  // Fonts › Arabic / English: opens on the store's default language.
+  const [fontLocale, setFontLocale] = useState<SiteLocale>(defaultLocale);
+  const englishOn = translated || defaultLocale === "en";
 
   // Closing the tab with unsaved work warns, as the SaveBar does on other pages.
   useEffect(() => {
@@ -401,52 +412,70 @@ export function DesignSystemEditor({
             )}
 
             {tab === "typography" && (
-              <div className="flex flex-col gap-2">
-                <p className="text-pretty text-xs text-(--s-faint)">{t("typography.hint")}</p>
-                <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("sections.typography.title")}>
-                  {FONT_PAIRINGS.map((p) => {
-                    const selected = pairing.id === p.id;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        disabled={disabled}
-                        onClick={() =>
-                          setDs((prev) => ({
-                            ...prev,
-                            typography:
-                              p.id === "classic"
-                                ? (({ headingFont: _h, bodyFont: _b, ...rest }) => rest)(prev.typography)
-                                : { ...prev.typography, headingFont: p.heading, bodyFont: p.body },
-                          }))
-                        }
-                        className={cn(CHOICE, "flex items-center gap-3.5 px-3.5 py-3 text-start")}
-                      >
-                        <span
-                          aria-hidden
-                          className="grid size-12 shrink-0 place-items-center rounded-[13px] bg-primary-soft text-xl text-primary-ink"
-                          style={{ fontFamily: storeFontFamily(p.heading) ?? undefined }}
-                        >
-                          أب
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <b className="block text-[17px] font-bold leading-normal text-(--s-ink)" style={{ fontFamily: storeFontFamily(p.heading) ?? undefined }}>
-                            {t("typography.sampleHeading")}
-                          </b>
-                          <span className="block truncate text-[13px] text-(--s-muted)" style={{ fontFamily: storeFontFamily(p.body) ?? undefined }}>
-                            {t("typography.sampleBody")}
-                          </span>
-                          <small dir="ltr" className="block text-start font-montserrat text-[11.5px] font-medium text-(--s-subtle) rtl:text-end">
-                            {p.heading === p.body ? p.heading : `${p.heading} · ${p.body}`}
-                            {p.id === "classic" ? ` · ${t("typography.classic")}` : ""}
-                          </small>
-                        </span>
-                        <Radio on={selected} />
-                      </button>
-                    );
-                  })}
+              <div className="flex flex-col gap-3">
+                {/* Arabic sets headingFont/bodyFont (English uses them too unless set); English sets headingFontEn/bodyFontEn (owner, 2026-11-28). */}
+                <Segmented
+                  value={fontLocale}
+                  onChange={(value) => {
+                    setFontLocale(value);
+                    setPreviewLocale(value);
+                  }}
+                  label={t("typography.language")}
+                  className="self-start max-[600px]:self-stretch"
+                  options={(["ar", "en"] as const).map((l) => ({ value: l, label: t(l === "ar" ? "typography.arabic" : "typography.english") }))}
+                />
+                <p className="text-pretty text-xs text-(--s-faint)">{t(fontLocale === "ar" ? "typography.hintAr" : "typography.hintEn")}</p>
+                {fontLocale === "en" && !englishOn && <Note>{t("typography.englishOff")}</Note>}
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label={`${t("sections.typography.title")} · ${t(fontLocale === "ar" ? "typography.arabic" : "typography.english")}`}>
+                  {fontLocale === "ar"
+                    ? FONT_PAIRINGS.map((p) => (
+                        <FontChoice
+                          key={p.id}
+                          heading={p.heading}
+                          body={p.body}
+                          selected={pairing.id === p.id}
+                          disabled={disabled}
+                          sampleHeading={t("typography.sampleHeading")}
+                          sampleBody={t("typography.sampleBody")}
+                          glyph="أب"
+                          note={p.id === "classic" ? t("typography.classic") : undefined}
+                          onSelect={() =>
+                            setDs((prev) => ({
+                              ...prev,
+                              typography:
+                                p.id === "classic"
+                                  ? (({ headingFont: _h, bodyFont: _b, ...rest }) => rest)(prev.typography)
+                                  : { ...prev.typography, headingFont: p.heading, bodyFont: p.body },
+                            }))
+                          }
+                        />
+                      ))
+                    : EN_FONT_PAIRINGS.map((p) => {
+                        const same = p.id === SAME_AS_ARABIC_PAIRING;
+                        return (
+                          <FontChoice
+                            key={p.id}
+                            heading={p.heading ?? pairing.heading}
+                            body={p.body ?? pairing.body}
+                            selected={enPairing?.id === p.id}
+                            disabled={disabled}
+                            sampleHeading={t("typography.sampleHeadingEn")}
+                            sampleBody={t("typography.sampleBodyEn")}
+                            sampleDir="ltr"
+                            glyph="Aa"
+                            title={same ? t("typography.sameAsArabic") : undefined}
+                            onSelect={() =>
+                              setDs((prev) => ({
+                                ...prev,
+                                typography:
+                                  same || !p.heading || !p.body
+                                    ? (({ headingFontEn: _h, bodyFontEn: _b, ...rest }) => rest)(prev.typography)
+                                    : { ...prev.typography, headingFontEn: p.heading, bodyFontEn: p.body },
+                              }))
+                            }
+                          />
+                        );
+                      })}
                 </div>
               </div>
             )}
@@ -547,6 +576,72 @@ function DeviceIcon({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
       <Icon aria-hidden className="size-[15px]" />
       <span className="sr-only">{text}</span>
     </span>
+  );
+}
+
+/** One font pairing card of Fonts › Arabic / English: the sample in the pair's fonts, then the font names. */
+function FontChoice({
+  heading,
+  body,
+  selected,
+  disabled,
+  sampleHeading,
+  sampleBody,
+  sampleDir,
+  glyph,
+  title,
+  note,
+  onSelect,
+}: {
+  heading: string;
+  body: string;
+  selected: boolean;
+  disabled: boolean;
+  sampleHeading: string;
+  sampleBody: string;
+  /** "ltr" for the English sample. */
+  sampleDir?: "ltr";
+  glyph: string;
+  /** Shown above the sample (the "Same as Arabic" card). */
+  title?: string;
+  /** Added after the font names (the Classic pair). */
+  note?: string;
+  onSelect: () => void;
+}) {
+  const headingFamily = storeFontFamily(heading) ?? undefined;
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(CHOICE, "flex items-center gap-3.5 px-3.5 py-3 text-start")}
+    >
+      <span
+        aria-hidden
+        className="grid size-12 shrink-0 place-items-center rounded-[13px] bg-primary-soft text-xl text-primary-ink"
+        style={{ fontFamily: headingFamily }}
+      >
+        {glyph}
+      </span>
+      <span className="min-w-0 flex-1">
+        {title && <b className="block text-[13px] font-bold text-(--s-text)">{title}</b>}
+        <span dir={sampleDir} className="block text-start">
+          <b className="block text-[17px] font-bold leading-normal text-(--s-ink)" style={{ fontFamily: headingFamily }}>
+            {sampleHeading}
+          </b>
+          <span className="block truncate text-[13px] text-(--s-muted)" style={{ fontFamily: storeFontFamily(body) ?? undefined }}>
+            {sampleBody}
+          </span>
+        </span>
+        <small dir="ltr" className="block text-start font-montserrat text-[11.5px] font-medium text-(--s-subtle) rtl:text-end">
+          {heading === body ? heading : `${heading} · ${body}`}
+          {note ? ` · ${note}` : ""}
+        </small>
+      </span>
+      <Radio on={selected} />
+    </button>
   );
 }
 
