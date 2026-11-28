@@ -350,16 +350,25 @@ function StoreLink({ ctx, href, className, children }: { ctx: RenderContext; hre
   );
 }
 
+/** The product's brand for the meta row: its name and logo URL, or null when it has none or `showBrand` is off. */
+function brandOf(product: ProductDetail, props: Record<string, unknown>, ctx: RenderContext): { name: string; logo: string | null } | null {
+  const name = props.showBrand !== false ? product.brand?.trim() : "";
+  if (!name) return null;
+  return { name: name.slice(0, 80), logo: product.brandLogo ? (ctx.imageUrl(product.brandLogo) ?? null) : null };
+}
+
 /**
- * The meta row (design `.pd-meta`): the category as a small badge link at the
- * start, the stars, the rating and the review count at the end. Without
- * reviews the storefront still shows the category badge.
+ * The meta row (design `.pd-meta`): the brand (its logo, else its name) and
+ * the category as a small badge link at the start, the stars, the rating and
+ * the review count at the end. Without reviews the storefront still shows the
+ * brand and the category badge.
  */
 function Rating({ product, props, attrs, ctx }: StillProps) {
   const rating = product.rating ?? 0;
   const category = props.showCategory !== false && product.category?.name.trim() ? product.category : null;
+  const brand = brandOf(product, props, ctx);
   const reviewed = product.reviewCount > 0;
-  if (!reviewed && !category && ctx.mode !== "edit") return null;
+  if (!reviewed && !category && !brand && ctx.mode !== "edit") return null;
   const stars =
     reviewed || ctx.mode === "edit" ? (
       <>
@@ -377,14 +386,25 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
   const starsRow = "inline-flex items-center gap-1.5";
   return (
     <div {...attrs} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
-      {category && (
-        <StoreLink
-          ctx={ctx}
-          href={categoryHref(category)}
-          className="inline-flex max-w-full items-center truncate rounded-full bg-(--sf-shelf) px-3 py-1 text-xs font-semibold text-(--sf-brand) hover:opacity-80"
-        >
-          {category.name}
-        </StoreLink>
+      {(brand || category) && (
+        <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          {brand &&
+            (brand.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
+              <img {...imageSource(ctx, brand.logo, "112px")} alt={brand.name} title={brand.name} loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
+            ) : (
+              <span className="max-w-full truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
+            ))}
+          {category && (
+            <StoreLink
+              ctx={ctx}
+              href={categoryHref(category)}
+              className="inline-flex max-w-full items-center truncate rounded-full bg-(--sf-shelf) px-3 py-1 text-xs font-semibold text-(--sf-brand) hover:opacity-80"
+            >
+              {category.name}
+            </StoreLink>
+          )}
+        </span>
       )}
       {stars &&
         // The editor has no reviews to jump to; the storefront links to the reviews element.
@@ -761,7 +781,11 @@ function productPartEmpty(node: ComponentNode & { type: ProductElementType }, pr
   const props = node.props ?? {};
   switch (node.type) {
     case "productRating":
-      return product.reviewCount <= 0 && !(props.showCategory !== false && product.category?.name.trim());
+      return (
+        product.reviewCount <= 0 &&
+        !(props.showCategory !== false && product.category?.name.trim()) &&
+        !(props.showBrand !== false && product.brand?.trim())
+      );
     case "productVariants":
       return product.variants.length === 0;
     case "productDetails":

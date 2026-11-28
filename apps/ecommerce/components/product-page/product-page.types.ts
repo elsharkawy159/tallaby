@@ -9,6 +9,7 @@ import type {
   productAnswers,
   users,
   sellers,
+  sellerProductBrands,
   productVariants,
 } from "@workspace/db";
 import type { MergedProduct } from "@/lib/product-translations";
@@ -26,6 +27,8 @@ export type Product = MergedProduct<typeof products.$inferSelect> & {
   bulletPoints: unknown;
   slug: string;
   brand: typeof brands.$inferSelect | null;
+  /** The seller's own brand (`products.seller_brand_id`, 0068); absent where the query doesn't load it. */
+  sellerBrand?: Pick<typeof sellerProductBrands.$inferSelect, "id" | "sellerId" | "name" | "nameAr" | "logoUrl"> | null;
   category: typeof categories.$inferSelect | null;
   seller: Pick<
     typeof sellers.$inferSelect,

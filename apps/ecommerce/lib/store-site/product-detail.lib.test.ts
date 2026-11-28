@@ -80,6 +80,16 @@ describe("toProductDetail", () => {
     expect(detail.category).toEqual({ id: "c-1", name: "قمصان" });
   });
 
+  it("shows the seller's own brand in the page language, else the Tallaby brand", () => {
+    const own = { id: "b-1", sellerId: "s-1", name: "Nile Co", nameAr: "النيل", logoUrl: "https://cdn.test/nile.png" };
+    const withOwn = { ...base, sellerId: "s-1", sellerBrand: own, productVariants: [] } as unknown as Product;
+    expect(toProductDetail(withOwn, "ar")).toMatchObject({ brand: "النيل", brandLogo: "https://cdn.test/nile.png" });
+    expect(toProductDetail(withOwn, "en")).toMatchObject({ brand: "Nile Co", brandLogo: "https://cdn.test/nile.png" });
+    // Another seller's brand row is never shown.
+    const foreign = { ...withOwn, sellerBrand: { ...own, sellerId: "s-2" } } as unknown as Product;
+    expect(toProductDetail(foreign, "en")).toMatchObject({ brand: "Nile", brandLogo: null });
+  });
+
   it("takes a single image path as the gallery does", () => {
     const detail = toProductDetail({ ...base, images: "https://cdn.test/only.jpg", productVariants: [] } as unknown as Product, "en");
     expect(detail.images).toEqual(["https://cdn.test/only.jpg"]);

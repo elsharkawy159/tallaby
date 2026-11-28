@@ -249,6 +249,8 @@ export type ProductDetail = ProductSummary & {
   /** Public questions on the product (the reviews element lists them too); absent counts as none. */
   questionCount?: number;
   brand: string | null;
+  /** The brand's logo (a public URL), when it has one: the meta row shows it in place of the name. */
+  brandLogo?: string | null;
   /**
    * `href`: the storefront link to the category (the host fills it); without it, `/products?category=<id>`.
    * `parent`: its main category when the product sits in a sub-category (F-95), for the breadcrumb.

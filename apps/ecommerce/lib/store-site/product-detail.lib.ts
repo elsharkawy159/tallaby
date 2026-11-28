@@ -74,6 +74,20 @@ export function storeCategoryOf(
   return { key: category.slug || category.id, name: null, nameAr: null };
 }
 
+/**
+ * The brand the product page shows: the seller's own brand (in the page's
+ * language, its logo from the `sellers` bucket) when it is this seller's,
+ * else the Tallaby brand (logo from the `brands` bucket).
+ */
+function productBrand(product: Product, locale: ProductLocale): Pick<ProductDetail, "brand" | "brandLogo"> {
+  const own = product.sellerBrand && product.sellerBrand.sellerId === product.sellerId ? product.sellerBrand : null;
+  const ownName = own ? ((locale === "ar" ? own.nameAr || own.name : own.name || own.nameAr) ?? "").trim() : "";
+  if (own && ownName) return { brand: ownName, brandLogo: own.logoUrl ? getPublicUrl(own.logoUrl, "sellers") || null : null };
+  const name = product.brand?.name?.trim();
+  if (!name) return { brand: null, brandLogo: null };
+  return { brand: name, brandLogo: product.brand?.logoUrl ? getPublicUrl(product.brand.logoUrl, "brands") || null : null };
+}
+
 export function toProductDetail(
   product: Product,
   locale: ProductLocale,
@@ -134,7 +148,7 @@ export function toProductDetail(
     reviewCount: Number(product.reviewCount ?? 0),
     // With no reviews and no questions the reviews section is not drawn (productSectionEmpty).
     questionCount: Array.isArray(product.productQuestions) ? product.productQuestions.length : 0,
-    brand: product.brand?.name ?? null,
+    ...productBrand(product, locale),
     category,
     seller: {
       name: product.seller?.displayName ?? "",

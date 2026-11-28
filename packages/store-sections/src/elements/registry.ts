@@ -1220,9 +1220,15 @@ const DEFINITIONS: readonly ElementDefinition[] = [
     label: L("تقييم المنتج", "Product rating"),
     keywords: ["rating", "stars", "reviews", "تقييم", "نجوم"],
     container: false,
-    defaultProps: { showCount: true, showCategory: true },
+    defaultProps: { showCount: true, showCategory: true, showBrand: true },
     fields: [
       { key: "showCount", label: L("عدد التقييمات", "Review count"), type: "switch" },
+      {
+        key: "showBrand",
+        label: L("البراند", "Brand"),
+        type: "switch",
+        hint: L("لوجو البراند، أو اسمه لو مالوش لوجو.", "The brand's logo, or its name when it has no logo."),
+      },
       {
         key: "showCategory",
         label: L("قسم المنتج", "Product category"),

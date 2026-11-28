@@ -61,7 +61,7 @@ export async function getProductBySlug(sellerId: string, storeId: string, slug: 
 }
 
 const loadProductBySlug = createCachedQuery({
-  name: "ecommerce:products:by-slug:v2",
+  name: "ecommerce:products:by-slug:v3",
   ttl: cacheProfiles.detail,
   // One store's product: slugs repeat across sellers (and, after the catalog
   // split, across a seller's stores), so the store is in the key and in every
@@ -95,6 +95,8 @@ const loadProductBySlug = createCachedQuery({
           ),
           with: {
             brand: true,
+            // The seller's own brand (0068), shown on the store product page; owner checked in toProductDetail.
+            sellerBrand: { columns: { id: true, sellerId: true, name: true, nameAr: true, logoUrl: true } },
             category: true,
             seller: {
               columns: {

@@ -2236,6 +2236,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-28 — Brand on the store product page (owner request; no migration)
+
+- **Owner:** "on the product details page on storefront, show the Brand name or logo".
+- **Done:** the product page's meta row (`productRating`) now starts with the product's brand: its logo when it has one, else its name, before the category badge; a new `showBrand` switch (on by default, so every existing product page shows it) hides it. The brand is the seller's own brand (`products.seller_brand_id`, name in the page's language, logo from the `sellers` bucket; only when the row's `seller_id` is the product's) and otherwise the Tallaby brand (`brands`). `getProductBySlug` loads `sellerBrand` (cache name bumped to `ecommerce:products:by-slug:v3`); `ProductDetail.brandLogo` is optional, so the dashboard preview is unchanged. Tests: `product-elements.test.tsx`, `product-detail.lib.test.ts`, one design snapshot updated.
+
 ### 2026-11-28 — Store welcome page removed; signup lands on the home (F-86 follow-up, owner request; no migration)
 
 - **Owner:** "okay remove it /welcome" (after the flow question: signup → `/?welcome=1` → one-time redirect to `/stores/<id>/welcome` → home).

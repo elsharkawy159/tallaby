@@ -360,7 +360,19 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     const unreviewed = draw(node("productRating"), { ...withCategory, reviewCount: 0 }, { mode: "public" });
     expect(unreviewed).toContain("Audio");
     expect(unreviewed).not.toContain("#reviews");
-    expect(draw(node("productRating", { showCategory: false }), { ...withCategory, reviewCount: 0 }, { mode: "public" })).toBe("");
+    expect(draw(node("productRating", { showCategory: false }), { ...withCategory, brand: null, reviewCount: 0 }, { mode: "public" })).toBe("");
+  });
+
+  it("productRating shows the brand logo, else its name, unless showBrand is off", () => {
+    const named = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: null, reviewCount: 0 }, { mode: "public" });
+    expect(named).toContain("Sonic");
+    expect(named.indexOf("Sonic")).toBeLessThan(named.indexOf("Audio"));
+    const logo = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: "https://cdn.test/sonic.png", reviewCount: 0 }, { mode: "public" });
+    expect(logo).toMatch(/<img[^>]*src="https:\/\/cdn.test\/sonic.png"[^>]*alt="Sonic"/);
+    const off = { ...withCategory, brand: "Sonic", reviewCount: 0 };
+    expect(draw(node("productRating", { showBrand: false }), off, { mode: "public" })).not.toContain("Sonic");
+    // A brand alone still draws the row.
+    expect(draw(node("productRating", { showCategory: false }), off, { mode: "public" })).toContain("Sonic");
   });
 
   it("productBuyBox draws the perks box after the buy box, also beside the host's buy box", () => {
@@ -390,7 +402,7 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
 describe("product sections with nothing to show", () => {
   const section = (children: ComponentNode[]): ComponentNode => ({ id: "s-1", type: "section", props: {}, children }) as ComponentNode;
   const heading = { id: "h-1", type: "heading", props: { text: "About this product", level: "h2" }, children: [] } as unknown as ComponentNode;
-  const empty: ProductDetail = { ...product, contentHtml: null, reviewCount: 0, variants: [], description: null, bulletPoints: [], category: null };
+  const empty: ProductDetail = { ...product, contentHtml: null, reviewCount: 0, variants: [], description: null, bulletPoints: [], category: null, brand: null };
   const publicDraw = (n: ComponentNode, p: ProductDetail | null) => draw(n, p, { mode: "public" });
 
   it("draw no band publicly when every product part in them is empty for this product", () => {
