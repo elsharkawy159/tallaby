@@ -1220,7 +1220,6 @@
       "morning": "Good morning, {name}",
       "evening": "Good evening, {name}",
       "pendingOrders": "You have {count, plural, one {# new order} other {# new orders}} waiting to be prepared.",
-      "almostReady": "Your store is almost ready. Finish setup to receive your first order.",
       "summary": "Here's how your store is doing."
     },
     "setup": {
@@ -1310,11 +1309,11 @@
       "markDoneLabel": "Mark the \"{step}\" step as done",
       "markNotDone": "Undo",
       "markNotDoneLabel": "Mark the \"{step}\" step as not done",
-      "markDoneError": "We couldn't save that. Please try again."
+      "markDoneError": "We couldn't save the change. Please try again."
     },
     "setupHome": {
-      "title": "Let’s set up your store",
-      "description": "A few quick steps and your store is ready for its first order.",
+      "title": "Store setup guide",
+      "description": "Follow these simple steps to set up your store and start selling.",
       "edit": "Edit"
     },
     "kpis": {
@@ -1421,11 +1420,6 @@
       "all": "All sales",
       "marketplace": "tallaby.com"
     },
-    "welcome": {
-      "title": "Welcome to Tallaby! Your store is ready",
-      "description": "Your website stays offline until you publish it. Follow the steps below to add a product, pick a design and go live.",
-      "close": "Close"
-    },
     "metrics": {
       "label": "More metrics",
       "aov": "Average order value",
@@ -1464,12 +1458,10 @@
       "shareCta": "Social media links"
     },
     "community": {
-      "title": "Join Tallaby's WhatsApp channel",
-      "description": "News about new platform features, selling tips and exclusive offers for sellers.",
+      "title": "Follow us on social media",
+      "description": "Tutorials, selling tips and news about new Tallaby features.",
       "join": "Join the channel",
-      "socialTitle": "Follow us on social media",
-      "joinGroup": "Join the Tallaby community",
-      "socialDescription": "Tutorials and seller success stories on Tallaby"
+      "joinGroup": "Join the Tallaby community"
     },
     "affiliate": {
       "title": "Affiliate program",
@@ -8256,59 +8248,6 @@
     "later": "Later",
     "saved": "Thanks! Your answer is saved.",
     "error": "Your answer could not be saved. Try again."
-  },
-  "welcomeTour": {
-    "progress": "Step {current} of {total}",
-    "skip": "Skip",
-    "back": "Back",
-    "next": "Next",
-    "start": "Let's start",
-    "soon": "Soon",
-    "welcome": {
-      "title": "Welcome to Tallaby",
-      "body": "We're glad you joined. In a few short steps, we'll show you what you can do on Tallaby: add products, design your website, choose payment methods and use the wallet."
-    },
-    "products": {
-      "title": "Add your products",
-      "body": "Pick the way that suits you. Add one product or many at once.",
-      "tiles": {
-        "ai": { "title": "With AI", "body": "Upload a photo, and we write the name and description." },
-        "url": { "title": "From a product link", "body": "Paste a product link from another store." },
-        "file": { "title": "From a file", "body": "Upload a CSV or Excel file." },
-        "manual": { "title": "Manually", "body": "Fill in the product details yourself." }
-      }
-    },
-    "website": {
-      "title": "Pick a theme and edit your website",
-      "body": "Choose a theme that fits your business, then make it yours.",
-      "tiles": {
-        "theme": { "title": "Ready-made themes", "body": "A theme for every kind of business." },
-        "ai": { "title": "Edit with AI", "body": "Write what you want to change." },
-        "dnd": { "title": "Edit with Drag & Drop", "body": "Move sections and edit every element yourself." }
-      }
-    },
-    "payments": {
-      "title": "Payment methods",
-      "body": "Choose how your customers pay. The money goes to you.",
-      "tiles": {
-        "cod": { "title": "Cash on delivery", "body": "The customer pays when the order arrives." },
-        "gateway": { "title": "Your own card gateway", "body": "Connect your Paymob or Kashier account to take cards." },
-        "tallabyPay": { "title": "Tallaby Pay", "body": "Online payments from Tallaby, no gateway account needed." }
-      }
-    },
-    "wallet": {
-      "title": "Tallaby wallet",
-      "body": "Your store's wallet on Tallaby. Tallaby's fees are paid from it, and your order money never goes into it.",
-      "tiles": {
-        "fee": {
-          "title": "What it pays for",
-          "bodyFree": "A small fee is taken for each order.",
-          "bodyPro": "Your Pro plan's monthly price is taken from it."
-        },
-        "topUp": { "title": "Topping up", "body": "Top it up from the wallet page any time." },
-        "online": { "title": "Your store stays online", "body": "Topping up keeps your store online and shows you your orders." }
-      }
-    }
   },
   "themeRequests": {
     "bannerTitle": "Didn't find a theme for your business?",

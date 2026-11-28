@@ -6,7 +6,6 @@ import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/seller-ui";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { SignupPixelData } from "@/app/[locale]/(main)/_components/signup-pixel.data";
-import { WelcomeBanner } from "@/app/[locale]/(main)/_components/welcome-banner.client";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { toView } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
 import { BuilderChat } from "@/app/[locale]/(main)/ai-builder/builder.client";
@@ -61,7 +60,6 @@ export default async function AiBuilderPage({ searchParams }: { searchParams: Pr
       <div className="seller-shell min-h-dvh bg-background py-6">
         {pixel}
         <PageContainer narrow>
-          {welcome === "1" && <WelcomeBanner />}
           <BuilderChat initialView={view} initialReview={review} aiReady={aiConfigured()} templatesBaseUrl={`${previewOrigin}/template-preview`} />
         </PageContainer>
       </div>

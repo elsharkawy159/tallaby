@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SellerButton } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
-import { getHomeSnapshot, type HomeSnapshot } from "./home.queries";
+import { getHomeSnapshot } from "./home.queries";
 import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
 import { SetupStepsToggle } from "./setup-steps-toggle.client";
@@ -31,10 +31,6 @@ export const HOME_STEP_IMAGES: Partial<Record<HomeStepKey, string>> = {
 
 /** Length of the progress ring's circle (r = 36). */
 const RING = 226.2;
-
-export function isSetupComplete(snapshot: HomeSnapshot) {
-  return isSetupDone(snapshot.setup, snapshot.setupStoreId);
-}
 
 /**
  * "Get your store ready" guide (`.setup`) on the normal home (a seller with

@@ -351,7 +351,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 82  | F-105 | QR codes for the storefront, published pages and products | P1 | no | Built locally, rollout pending |
 | 83  | F-106 | Admin sellers list: trial filter and "offline, no top-up" badge | P1 | no | Built 2026-11-24 (uncommitted); not tried in a browser |
 | 84  | F-113 | Store-offline top-up email (once) and weekly store insights email for sellers; replaces F-104 | P1 | yes (0183, not applied) | Owner request 2026-11-26; built 2026-11-26 (uncommitted); 0183 not applied anywhere |
-| 85  | F-114 | Welcome tour pop-up for new sellers (welcome, products, website, payments, wallet; info only) | P1 | no | Owner request 2026-11-26; built 2026-11-26; info-only rework 2026-11-27; not tried in a browser |
+| 85  | F-114 | Welcome tour pop-up for new sellers (welcome, products, website, payments, wallet; info only) | P1 | no | Owner request 2026-11-26; built 2026-11-26; info-only rework 2026-11-27; **removed 2026-11-28 (owner)** |
 | 86  | F-115 | App Center expansion: EasyOrders apps mapped; built-in features as app cards, one app state, storefront slots, checkout guards, order-events outbox, then new apps (fake-order v2, WhatsApp OTP, order rules, country gate, TikTok Events API) | P1 | yes (outbox, later) | Owner request 2026-11-27; plan only (`docs/plans/app-center-expansion.md`) |
 | 87  | F-116 | Marketing tools: the group renamed; Downsell (checkout exit offer), Cross-selling and Sales pop-up as App Center apps; Free shipping & minimum order link | P1 | yes (0185, not applied) | Owner request 2026-11-27; built 2026-11-27 (uncommitted); not tried in a browser |
 
@@ -1561,6 +1561,8 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 ### F-114 Welcome tour for new sellers — P1 · Owner request 2026-11-26
 
+**Removed (owner, 2026-11-28):** the pop-up no longer shows; its component, eligibility helper, test, strings (`welcomeTour`) and its two unused images are deleted. The text below describes what it was.
+
 **Why:** A new seller doesn't know where the main areas of the dashboard are.
 **What:** A pop-up in the dashboard shell (`components/layout/welcome-tour-dialog.client.tsx`, mounted in `ShellDialogs`) that opens by itself once, for sellers created in the last 14 days (`welcome-tour.lib.ts`), with one step per screen and Next, Back and Skip: a Welcome step first (`welcome.png`, no tiles), then add products (AI, product link, CSV/Excel file, manually), theme and editing (pick a theme, Edit with AI, Drag & Drop), payment methods (cash on delivery, the seller's own Paymob or Kashier, Tallaby Pay with "Soon" while `tallaby_pay_live` is off) and the Tallaby wallet (Free: a small fee per order, Pro: the monthly price; top up; store stays online). Info only (owner, 2026-11-27): the tiles are plain cards, not links, so the tour reads no store; the only buttons are Skip, Back, Next and Let’s start. Seen is kept in `localStorage` per user (`tallaby:welcome-tour:<userId>`), set as it opens, on the first dashboard page (the store welcome page included); never with the negative-wallet, heard-about-us or welcome-gift pop-ups. No migration, no DB writes.
 **Status:** [Built] 2026-11-26; info-only rework 2026-11-27. Not tried in a browser yet.
@@ -2238,6 +2240,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-116c Apply 0185 (staging, then production with owner approval) and try the exit offer in a browser
 
 ## 7. Log
+
+### 2026-11-28 — Home: no welcome pop-up or banner, formal setup copy, social section, "heard about us" paused (owner request; no migration)
+
+- **Owner:** remove the welcome tour pop-up (Next/Skip) and the «أهلًا بك في طلبي» banner; «يلا نجهّز متجرك» becomes «دليل إعداد المتجر» with «اتبع هذه الخطوات البسيطة لإعداد متجرك والبدء في البيع»; drop «متجرك جاهز تقريبًا…»; «علّمها إنها تمّت» becomes «تحديد كمكتمل» (professional wording); the WhatsApp channel card becomes "Follow us on social media"; pause "where did you hear about us" for now.
+- **Code:** `ShellDialogs` no longer mounts the tour (F-114 removed, files deleted); `WelcomeBanner` removed from home and the AI builder (`?welcome=1` still drives the signup pixel); `HomeSubtitle` drops `almostReady` and its snapshot read (`isSetupComplete` removed); `home.setup` mark-done strings reworded formally in Arabic; `CommunityCard` titled "Follow us on social media" with a share icon (social links, Facebook group and WhatsApp channel buttons kept); `HEARD_ABOUT_US_ON = false` in `shell.data.tsx` skips the question and its read (saved answers kept; flip it to resume).
+- **Checks:** dashboard typecheck clean; eslint on the changed files clean; vitest 158 files pass, 1 known failure (`formatUsdShort`, unrelated). Not seen in a browser.
 
 ### 2026-11-28 — Pinterest and Threads removed from Tallaby social links (owner request; no migration)
 

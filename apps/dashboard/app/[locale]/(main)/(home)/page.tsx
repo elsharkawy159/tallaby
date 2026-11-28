@@ -30,7 +30,6 @@ import { SetupChecklistData } from "../_components/setup-checklist.data";
 import { TopProductsData } from "../_components/top-products.data";
 import { TrialBannerData } from "../_components/trial-banner.data";
 import { UnansweredQuestionsData } from "../_components/unanswered-questions.data";
-import { WelcomeBanner } from "../_components/welcome-banner.client";
 import { SignupPixelData } from "../_components/signup-pixel.data";
 import { getHomeSnapshot } from "../_components/home.queries";
 import { isSetupDone, showSetupOnlyHome } from "../_components/setup-checklist.lib";
@@ -101,8 +100,7 @@ export default async function VendorDashboardPage({
         lock={orderLock}
         storeReady={graceStoreReady && snapshot !== null && isSetupDone(snapshot.setup, snapshot.setupStoreId)}
       />
-      {/* First visit after signup (`?welcome=1`): the greeting and the Meta signup event (the welcome page is gone, owner 2026-11-28). */}
-      {welcome === "1" && <WelcomeBanner />}
+      {/* First visit after signup (`?welcome=1`): the Meta signup event (the welcome page and banner are gone, owner 2026-11-28). */}
       {welcome === "1" && signup && (
         <Suspense fallback={null}>
           <SignupPixelData signup={signup} />

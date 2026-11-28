@@ -1,5 +1,6 @@
 import { siFacebook, siInstagram, siTiktok, siWhatsapp, siX, siYoutube } from "simple-icons";
 import { getTranslations } from "next-intl/server";
+import { Share2 } from "lucide-react";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { TALLABY_FACEBOOK_GROUP_URL, TALLABY_SOCIAL_LINKS, TALLABY_WHATSAPP_CHANNEL_URL } from "@/lib/constants";
 import { BrandIcon } from "./home-ui";
@@ -12,7 +13,7 @@ const SOCIALS: { key: keyof typeof TALLABY_SOCIAL_LINKS; label: string; path: st
   { key: "x", label: "X", path: siX.path },
 ];
 
-/** Tallaby's WhatsApp channel, community Facebook group and social accounts (`.com`), the end of the home page. */
+/** "Follow us on social media" (owner, 2026-11-28): Tallaby's social accounts, community Facebook group and WhatsApp channel, the end of the home page. */
 export async function CommunityCard() {
   const t = await getTranslations("home.community");
   return (
@@ -21,8 +22,8 @@ export async function CommunityCard() {
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 px-[22px] py-[18px] max-[1180px]:grid-cols-1 max-[600px]:px-4"
     >
       <div className="flex items-center gap-3.5">
-        <span className="grid size-[46px] shrink-0 place-items-center rounded-[15px] bg-success-soft text-(--s-whatsapp)">
-          <BrandIcon path={siWhatsapp.path} className="size-[22px]" />
+        <span className="grid size-[46px] shrink-0 place-items-center rounded-[15px] bg-primary-soft text-primary-ink">
+          <Share2 aria-hidden className="size-[22px]" />
         </span>
         <div className="min-w-0">
           <h2 id="community-title" className="text-[14.5px] font-bold text-(--s-ink)">
@@ -32,8 +33,7 @@ export async function CommunityCard() {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-4 max-[1180px]:justify-start">
-        <nav className="flex flex-wrap items-center gap-1.5" aria-label={t("socialTitle")}>
-          <span className="me-1.5 whitespace-nowrap text-[12.5px] text-(--s-subtle)">{t("socialTitle")}</span>
+        <nav className="flex flex-wrap items-center gap-1.5" aria-label={t("title")}>
           {SOCIALS.map((social) => (
             <a
               key={social.key}

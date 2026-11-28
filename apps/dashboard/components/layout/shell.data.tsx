@@ -12,9 +12,6 @@ import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { editorAiEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
-import { aiConfigured } from "@workspace/ai";
 import { resolvePlanId } from "@workspace/lib/plans";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
@@ -24,8 +21,6 @@ import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
 import { SellerAccessBlocked } from "./seller-access-blocked";
 import { WelcomeGiftDialog } from "./welcome-gift-dialog.client";
 import { loadWelcomeGiftWatch } from "./welcome-gift.data";
-import { WelcomeTourDialog } from "./welcome-tour-dialog.client";
-import { isWelcomeTourEligible } from "./welcome-tour.lib";
 import { loadShellAccess, shellAccountMoney, shellEgpRate, shellSiteData } from "./shell.server";
 
 /*
@@ -105,6 +100,12 @@ export async function BottomNavData() {
   return <BottomNav storeId={selected?.id ?? null} />;
 }
 
+/**
+ * "Where did you hear about us" is paused (owner, 2026-11-28): no seller is asked
+ * and its read is skipped. Answers already saved stay. Turn it back on here.
+ */
+const HEARD_ABOUT_US_ON = false;
+
 /** The shell's pop-ups and the Clarity session tag. One pop-up at a time: a negative wallet first, then the welcome gift, then the rest. */
 export async function ShellDialogs() {
   const { user, access } = await loadShellAccess();
@@ -112,7 +113,7 @@ export async function ShellDialogs() {
   // All per-request memos shared with the header (the wallet) and the access check (the seller row).
   const [wallet, askHeardAboutUs, welcomeGift, seller] = await Promise.all([
     getStoreWalletBalance(user.id),
-    needsHeardAboutUs(user.id),
+    HEARD_ABOUT_US_ON ? needsHeardAboutUs(user.id) : false,
     loadWelcomeGiftWatch(user.id),
     loadSeller(user.id),
   ]);
@@ -120,16 +121,6 @@ export async function ShellDialogs() {
   const walletNegative = walletBalance != null && walletBalance < 0;
   // Clarity session tag: internal seller id + plan only.
   const clarityPlan = enabledClarityProjectId() ? resolvePlanId(seller?.plan) : null;
-  // The welcome tour (F-114): new sellers only, never next to another pop-up.
-  const showTour =
-    isWelcomeTourEligible({ sellerCreatedAt: seller?.createdAt }) &&
-    !walletNegative &&
-    !askHeardAboutUs &&
-    welcomeGift.state !== "unseen";
-  // Its tile facts are read only when it may show: two platform switches (one small read each, memoised).
-  const [editorAi, tallabyPayLive] = showTour
-    ? await Promise.all([editorAiEnabled(), isSwitchOn("tallaby_pay_live").catch(() => false)])
-    : [false, false];
   return (
     <>
       <NegativeWalletDialog balance={walletBalance} currency={wallet?.currency ?? "EGP"} />
@@ -141,16 +132,6 @@ export async function ShellDialogs() {
         }
       />
       <WelcomeGiftDialog initial={welcomeGift} />
-      {showTour && (
-        <WelcomeTourDialog
-          show
-          userId={user.id}
-          productAi={aiConfigured()}
-          editorAi={editorAi}
-          tallabyPayLive={tallabyPayLive}
-          plan={resolvePlanId(seller?.plan)}
-        />
-      )}
       <StoreLiveCelebration />
       {clarityPlan && <ClarityIdentify sellerId={user.id} plan={clarityPlan} />}
     </>
