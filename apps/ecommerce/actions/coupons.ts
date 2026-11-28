@@ -248,7 +248,7 @@ export async function validateCoupon(
       userId,
       options.shippingAddressId,
     )
-    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping } =
+    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(cart.cartItems, address, scope)
     const calculationResult = calculateCouponDiscount(
       coupon as CouponData,
@@ -271,6 +271,7 @@ export async function validateCoupon(
       itemCount: cart.cartItems.reduce((sum, i) => sum + i.quantity, 0),
       sellerFreeDeliveryDiscount,
       storeShipping,
+      addressPlace,
       lineOffers: offers.discountLines,
     }
 
@@ -425,7 +426,7 @@ export async function removeCouponFromCart(data?: {
       userId,
       data?.shippingAddressId,
     )
-    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping } =
+    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(cart.cartItems, address, scope)
     const billedShipping = shippingCost ?? 0
     const total = subtotal + tax + billedShipping
@@ -440,6 +441,7 @@ export async function removeCouponFromCart(data?: {
         itemCount: cart.cartItems.reduce((sum, i) => sum + i.quantity, 0),
         sellerFreeDeliveryDiscount,
         storeShipping,
+        addressPlace,
         lineOffers: offers.discountLines,
       },
       null,

@@ -64,7 +64,7 @@ import {
   isManualPaymentMethod,
 } from "@/lib/manual-payment-methods";
 import type { StorefrontCheckoutPayments } from "@workspace/lib/payments/store-methods";
-import { splitDeposit } from "@workspace/lib/orders/cod-deposit";
+import { depositAppliesTo, splitDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
   applyCheckoutAnswers,
   isDefaultCheckoutForm,
@@ -362,8 +362,15 @@ export const CheckoutData = ({
   const noMethodInCurrency = isForeignCurrency && !offersOtherThanCod && (!codAllowed || !isCodEligible);
 
   // Cash on delivery with a deposit (ROADMAP.md F-21): shown under the total and
-  // on the option. The server works it out again from its own total.
-  const codDeposit = storePayments?.deposit ?? null;
+  // on the option, when the store's where / from-total rules match this address
+  // and total. The server works it out again from its own address and total.
+  const offeredDeposit = storePayments?.deposit ?? null;
+  const depositTotal = summary.totalAfterDiscount ?? summary.total ?? 0;
+  const codDeposit =
+    offeredDeposit &&
+    depositAppliesTo(offeredDeposit, { place: summary.addressPlace ?? null, totalPiastres: Math.round(depositTotal * 100) })
+      ? offeredDeposit
+      : null;
   const depositRows = useMemo(() => {
     if (!codDeposit || paymentMethod !== "cash_on_delivery") return null;
     const split = splitDeposit(summary.totalAfterDiscount ?? summary.total ?? 0, codDeposit.percent);

@@ -10,6 +10,7 @@ export type StorePaymentsErrorKey =
   | "rateLimited"
   | "depositCodOff"
   | "depositNoMethod"
+  | "depositInvalidRules"
   | "generic";
 
 export type StorePaymentsResult<T> = { success: true; data: T } | { success: false; error: StorePaymentsErrorKey };

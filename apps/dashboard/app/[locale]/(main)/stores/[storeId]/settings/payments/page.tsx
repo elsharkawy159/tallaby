@@ -2,6 +2,8 @@ import { parseStoreCurrency } from "@workspace/lib";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { parseStorePayments } from "@workspace/lib/payments/store-methods";
 import { parseCodDeposit } from "@workspace/lib/orders/cod-deposit";
+import { placeLabel } from "@workspace/lib/places";
+import { getLocale } from "next-intl/server";
 import { easykashCallbackUrl } from "@workspace/lib/payments/store-gateways";
 import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
 import { TALLABY_PAY_DEFAULT_SETTINGS } from "@workspace/lib/tallaby-pay";
@@ -27,5 +29,10 @@ export default async function StorePaymentsPage({ params }: { params: Promise<{ 
     tallabyPay: { ...TALLABY_PAY_DEFAULT_SETTINGS },
   };
 
-  return <StorePaymentsSettings money={parseStoreCurrency(store.settings)} usdLive={usdLive} feeOnDelivery={feeOnDelivery} storeId={store.id} initial={payments} initialDeposit={parseCodDeposit(store.settings)} gateways={gateways} easykashCallbackUrl={easykashCallbackUrl(seller.sellerId)} readOnly={store.status !== "active"} />;
+  const deposit = parseCodDeposit(store.settings);
+  // The deposit place chips read before the place data loads in the browser.
+  const locale = await getLocale();
+  const depositPlaceLabels = Object.fromEntries((deposit?.places?.keys ?? []).map((key) => [key, placeLabel(key, locale)]));
+
+  return <StorePaymentsSettings money={parseStoreCurrency(store.settings)} usdLive={usdLive} feeOnDelivery={feeOnDelivery} storeId={store.id} initial={payments} initialDeposit={deposit} depositPlaceLabels={depositPlaceLabels} gateways={gateways} easykashCallbackUrl={easykashCallbackUrl(seller.sellerId)} readOnly={store.status !== "active"} />;
 }

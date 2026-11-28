@@ -4,6 +4,7 @@ import {
   cashDuePiastres,
   codDepositFor,
   computeDepositPiastres,
+  depositAppliesTo,
   depositCutoff,
   depositPayable,
   isDepositPending,
@@ -53,9 +54,13 @@ describe("splitDeposit", () => {
 });
 
 describe("parseCodDeposit", () => {
-  it("accepts only the offered percents", () => {
+  it("accepts a whole percent from 1 to 90, old settings included", () => {
     expect(parseCodDeposit({ codDeposit: { percent: 20 } })).toEqual({ percent: 20 });
-    expect(parseCodDeposit({ codDeposit: { percent: 25 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { percent: 30 } })).toEqual({ percent: 30 });
+    expect(parseCodDeposit({ codDeposit: { percent: 25 } })).toEqual({ percent: 25 });
+    expect(parseCodDeposit({ codDeposit: { percent: 0 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { percent: 91 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { percent: 12.5 } })).toBeNull();
     expect(parseCodDeposit({ codDeposit: { percent: "20" } })).toBeNull();
     expect(parseCodDeposit({})).toBeNull();
     expect(parseCodDeposit(null)).toBeNull();
@@ -86,8 +91,23 @@ describe("validateCodDepositChange", () => {
   it("turns it off whatever the state", () => {
     expect(validateCodDepositChange(null, { codEnabled: false, payable: false })).toEqual({ success: true, data: null });
   });
-  it("refuses an unknown percent", () => {
-    expect(validateCodDepositChange(15, { codEnabled: true, payable: true })).toEqual({ success: false, error: "invalid_percent" });
+  it("takes any whole percent from 1 to 90", () => {
+    expect(validateCodDepositChange(15, { codEnabled: true, payable: true })).toEqual({ success: true, data: { percent: 15 } });
+    expect(validateCodDepositChange(95, { codEnabled: true, payable: true })).toEqual({ success: false, error: "invalid_percent" });
+    expect(validateCodDepositChange({ percent: "20" }, { codEnabled: true, payable: true })).toEqual({ success: false, error: "invalid_percent" });
+  });
+  it("keeps valid rules and refuses broken ones", () => {
+    const ok = { percent: 20, places: { mode: "except", keys: ["EG/CAIRO", "EG/GIZA", "EG/CAIRO"] }, minTotal: 1000 };
+    expect(validateCodDepositChange(ok, { codEnabled: true, payable: true })).toEqual({
+      success: true,
+      data: { percent: 20, places: { mode: "except", keys: ["EG/CAIRO", "EG/GIZA"] }, minTotal: 1000 },
+    });
+    const bad = (rules: object) => validateCodDepositChange({ percent: 20, ...rules }, { codEnabled: true, payable: true });
+    expect(bad({ places: { mode: "only", keys: [] } })).toEqual({ success: false, error: "invalid_rules" });
+    expect(bad({ places: { mode: "near", keys: ["EG"] } })).toEqual({ success: false, error: "invalid_rules" });
+    expect(bad({ places: { mode: "only", keys: ["<script>"] } })).toEqual({ success: false, error: "invalid_rules" });
+    expect(bad({ minTotal: -5 })).toEqual({ success: false, error: "invalid_rules" });
+    expect(bad({ minTotal: 10.5 })).toEqual({ success: false, error: "invalid_rules" });
   });
   it("refuses without cash on delivery or a way to pay", () => {
     expect(validateCodDepositChange(20, { codEnabled: false, payable: true })).toEqual({ success: false, error: "cod_off" });
@@ -127,5 +147,43 @@ describe("depositCutoff (cron selection)", () => {
     expect(DEPOSIT_EXPIRY_HOURS).toBe(48);
     const now = new Date("2026-11-12T12:00:00Z");
     expect(depositCutoff(now).toISOString()).toBe("2026-11-10T12:00:00.000Z");
+  });
+});
+
+describe("depositAppliesTo (where and when, owner 2026-11-28)", () => {
+  const total = (pounds: number) => pounds * 100;
+
+  it("asks every order when there are no rules", () => {
+    expect(depositAppliesTo({ percent: 20 }, { place: "EG/CAIRO", totalPiastres: total(50) })).toBe(true);
+    expect(depositAppliesTo({ percent: 20 }, { place: null, totalPiastres: total(50) })).toBe(true);
+  });
+
+  it("everywhere except Cairo and Giza", () => {
+    const s = { percent: 20, places: { mode: "except" as const, keys: ["EG/CAIRO", "EG/GIZA"] } };
+    expect(depositAppliesTo(s, { place: "EG/CAIRO", totalPiastres: total(500) })).toBe(false);
+    expect(depositAppliesTo(s, { place: "EG/CAIRO/nasr-city", totalPiastres: total(500) })).toBe(false);
+    expect(depositAppliesTo(s, { place: "EG/ALEXANDRIA", totalPiastres: total(500) })).toBe(true);
+    expect(depositAppliesTo(s, { place: "EG/CAIROX", totalPiastres: total(500) })).toBe(true);
+    expect(depositAppliesTo(s, { place: null, totalPiastres: total(500) })).toBe(true);
+  });
+
+  it("only in some countries", () => {
+    const s = { percent: 20, places: { mode: "only" as const, keys: ["SA", "AE"] } };
+    expect(depositAppliesTo(s, { place: "SA/riyadh", totalPiastres: total(500) })).toBe(true);
+    expect(depositAppliesTo(s, { place: "EG/CAIRO", totalPiastres: total(500) })).toBe(false);
+    expect(depositAppliesTo(s, { place: null, totalPiastres: total(500) })).toBe(false);
+  });
+
+  it("only from an order total", () => {
+    const s = { percent: 20, minTotal: 1000 };
+    expect(depositAppliesTo(s, { place: "EG/CAIRO", totalPiastres: total(999.99) })).toBe(false);
+    expect(depositAppliesTo(s, { place: "EG/CAIRO", totalPiastres: total(1000) })).toBe(true);
+  });
+
+  it("needs both rules to pass", () => {
+    const s = { percent: 20, minTotal: 1000, places: { mode: "except" as const, keys: ["EG/CAIRO"] } };
+    expect(depositAppliesTo(s, { place: "EG/CAIRO", totalPiastres: total(5000) })).toBe(false);
+    expect(depositAppliesTo(s, { place: "EG/GIZA", totalPiastres: total(500) })).toBe(false);
+    expect(depositAppliesTo(s, { place: "EG/GIZA", totalPiastres: total(5000) })).toBe(true);
   });
 });

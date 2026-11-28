@@ -2,22 +2,33 @@
  * Cash-on-delivery deposit (عربون), ROADMAP.md F-21 (owner approval 2026-11-12).
  * Pure; no DB imports.
  *
- * A store can ask every COD order for a deposit of 10, 20, 30 or 50 % of the
- * order total, rounded UP to the nearest 5 currency units (owner, 2026-10-29),
- * never more than the total. The customer pays it to the SELLER (their own
- * card gateway, or their own wallet / InstaPay with a screenshot); Tallaby
- * never holds it and the store wallet is never credited. The rest is cash on
- * delivery. Money in integer piastres (CLAUDE.md rule 7); the same numbers work
- * for a store in another currency (its "piastres" are its cents).
+ * A store can ask COD orders for a deposit of a share of the order total (a
+ * preset 10, 20 or 50 %, or any whole percent from 1 to 90, owner 2026-11-28),
+ * rounded UP to the nearest 5 currency units (owner, 2026-10-29), never more
+ * than the total. The customer pays it to the SELLER (their own card gateway,
+ * or their own wallet / InstaPay with a screenshot); Tallaby never holds it
+ * and the store wallet is never credited. The rest is cash on delivery. Money
+ * in integer piastres (CLAUDE.md rule 7); the same numbers work for a store in
+ * another currency (its "piastres" are its cents).
  *
- * The setting lives in `stores.settings.codDeposit = { percent }`, outside
- * `settings.payments`, so code that does not know it ignores it (the payments
- * schema is strict and would drop every method on an unknown key).
+ * The seller can limit where and when it is asked (owner, 2026-11-28): only
+ * for, or everywhere except, a list of places (`EG`, `EG/CAIRO`, a country…,
+ * see `@workspace/lib/places`), and only from an order total. With neither,
+ * every COD order pays it, as before.
+ *
+ * The setting lives in `stores.settings.codDeposit = { percent, places?, minTotal? }`,
+ * outside `settings.payments`, so code that does not know it ignores it (the
+ * payments schema is strict and would drop every method on an unknown key).
+ * The old `{ percent }` shape reads the same.
  */
 import type { OrderGatewayMeta } from "../payments/store-gateways.lib";
 
-export const DEPOSIT_PERCENTS = [10, 20, 30, 50] as const;
-export type DepositPercent = (typeof DEPOSIT_PERCENTS)[number];
+/** The one-tap choices in the dashboard; any whole percent in range is valid. */
+export const DEPOSIT_PRESETS = [10, 20, 50] as const;
+export const DEPOSIT_MIN_PERCENT = 1;
+/** Something is always left to collect on delivery. Matches `orders_deposit_check` (0192). */
+export const DEPOSIT_MAX_PERCENT = 90;
+export type DepositPercent = number;
 
 /** `orders.deposit_status` (0166). Awaiting → reported (customer says sent) → paid. */
 export const DEPOSIT_STATUSES = ["awaiting", "reported", "paid"] as const;
@@ -29,10 +40,71 @@ export const DEPOSIT_EXPIRY_HOURS = 48;
 /** 5 currency units, in piastres. */
 const ROUND_TO = 500;
 
-export type CodDepositSetting = { percent: DepositPercent };
+export const DEPOSIT_PLACE_MODES = ["only", "except"] as const;
+export type DepositPlaceMode = (typeof DEPOSIT_PLACE_MODES)[number];
+/** Enough for "every governorate but a few" or a list of countries. */
+export const MAX_DEPOSIT_PLACES = 40;
+/** The highest "from an order total of" a seller can set, in currency units. */
+export const MAX_DEPOSIT_MIN_TOTAL = 10_000_000;
+
+/** A place key: a country code, then up to two path segments (`EG`, `EG/CAIRO`, `EG/CAIRO/nasr-city`). */
+const PLACE_KEY_RE = /^[A-Z]{2}(?:\/[A-Za-z0-9_-]{1,60}){0,2}$/;
+
+export type CodDepositSetting = {
+  percent: DepositPercent;
+  /** Absent: everywhere. `only`: just these places. `except`: everywhere but these. */
+  places?: { mode: DepositPlaceMode; keys: string[] };
+  /** Absent: any total. Else asked only when the order total is at least this (currency units). */
+  minTotal?: number;
+};
 
 export function isDepositPercent(value: unknown): value is DepositPercent {
-  return typeof value === "number" && (DEPOSIT_PERCENTS as readonly number[]).includes(value);
+  return typeof value === "number" && Number.isInteger(value) && value >= DEPOSIT_MIN_PERCENT && value <= DEPOSIT_MAX_PERCENT;
+}
+
+function parsePlaces(raw: unknown): CodDepositSetting["places"] | null | "invalid" {
+  if (raw == null) return null;
+  if (typeof raw !== "object") return "invalid";
+  const { mode, keys } = raw as Record<string, unknown>;
+  if (!(DEPOSIT_PLACE_MODES as readonly unknown[]).includes(mode) || !Array.isArray(keys)) return "invalid";
+  if (keys.length === 0 || keys.length > MAX_DEPOSIT_PLACES) return "invalid";
+  if (!keys.every((k) => typeof k === "string" && PLACE_KEY_RE.test(k))) return "invalid";
+  return { mode: mode as DepositPlaceMode, keys: [...new Set(keys as string[])] };
+}
+
+function parseMinTotal(raw: unknown): number | null | "invalid" {
+  if (raw == null) return null;
+  return typeof raw === "number" && Number.isInteger(raw) && raw > 0 && raw <= MAX_DEPOSIT_MIN_TOTAL ? raw : "invalid";
+}
+
+/** The setting in its stored form (no empty optional keys), or null when it is not valid. */
+export function normalizeCodDeposit(raw: unknown): CodDepositSetting | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (!isDepositPercent(r.percent)) return null;
+  const places = parsePlaces(r.places);
+  const minTotal = parseMinTotal(r.minTotal);
+  if (places === "invalid" || minTotal === "invalid") return null;
+  return { percent: r.percent, ...(places && { places }), ...(minTotal != null && { minTotal }) };
+}
+
+/** Whether a place key is the rule key or inside it (`EG/CAIRO/nasr-city` is in `EG/CAIRO` and `EG`). */
+const placeIn = (place: string, key: string) => place === key || place.startsWith(`${key}/`);
+
+/**
+ * Whether this order pays the deposit: its total reaches `minTotal` and its
+ * address place (resolveAddressPlace; null when unknown) passes the place rule.
+ * An unknown place is in no list: `only` skips it, `except` asks.
+ */
+export function depositAppliesTo(
+  setting: CodDepositSetting,
+  order: { place: string | null | undefined; totalPiastres: number },
+): boolean {
+  if (setting.minTotal != null && !(order.totalPiastres >= setting.minTotal * 100)) return false;
+  if (!setting.places) return true;
+  const place = order.place;
+  const listed = Boolean(place) && setting.places.keys.some((key) => placeIn(place!, key));
+  return setting.places.mode === "only" ? listed : !listed;
 }
 
 export function isDepositStatus(value: unknown): value is DepositStatus {
@@ -67,10 +139,7 @@ export function splitDeposit(total: string | number, percent: DepositPercent): {
 /** `stores.settings.codDeposit` when valid, else null (no deposit). */
 export function parseCodDeposit(settings: unknown): CodDepositSetting | null {
   if (!settings || typeof settings !== "object") return null;
-  const raw = (settings as Record<string, unknown>).codDeposit;
-  if (!raw || typeof raw !== "object") return null;
-  const percent = (raw as Record<string, unknown>).percent;
-  return isDepositPercent(percent) ? { percent } : null;
+  return normalizeCodDeposit((settings as Record<string, unknown>).codDeposit);
 }
 
 /** A deposit can be paid only to the seller's own gateway or one of their transfer methods. */
@@ -80,21 +149,29 @@ export function depositPayable(checkout: { gateway?: OrderGatewayMeta | null; tr
 
 /** What storefront checkout asks for: the setting, only while COD is on and the deposit can be paid. */
 export function codDepositFor(input: { codEnabled: boolean; setting: CodDepositSetting | null; payable: boolean }): CodDepositSetting | null {
-  return input.codEnabled && input.setting && input.payable ? { percent: input.setting.percent } : null;
+  return input.codEnabled && input.setting && input.payable ? input.setting : null;
 }
 
-export type CodDepositChangeError = "invalid_percent" | "cod_off" | "no_payment_method";
+export type CodDepositChangeError = "invalid_percent" | "invalid_rules" | "cod_off" | "no_payment_method";
 
-/** Store settings › Payment methods › Deposit: null turns it off; a percent needs COD and a way to pay. */
+/**
+ * Store settings › Payment methods › Deposit: null turns it off; a setting (or,
+ * as before, a bare percent) needs COD and a way to pay the seller.
+ */
 export function validateCodDepositChange(
-  percent: number | null,
+  input: unknown,
   state: { codEnabled: boolean; payable: boolean },
 ): { success: true; data: CodDepositSetting | null } | { success: false; error: CodDepositChangeError } {
-  if (percent === null) return { success: true, data: null };
-  if (!isDepositPercent(percent)) return { success: false, error: "invalid_percent" };
+  if (input === null) return { success: true, data: null };
+  const raw = typeof input === "number" ? { percent: input } : input;
+  if (!raw || typeof raw !== "object" || !isDepositPercent((raw as Record<string, unknown>).percent)) {
+    return { success: false, error: "invalid_percent" };
+  }
+  const data = normalizeCodDeposit(raw);
+  if (!data) return { success: false, error: "invalid_rules" };
   if (!state.codEnabled) return { success: false, error: "cod_off" };
   if (!state.payable) return { success: false, error: "no_payment_method" };
-  return { success: true, data: { percent } };
+  return { success: true, data };
 }
 
 type DepositColumns = {

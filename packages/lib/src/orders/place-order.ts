@@ -85,7 +85,8 @@ import { productsOutsideStore } from '../stores/catalog.server'
 import { couponInStore } from '../stores/store-scope.server'
 import { DEFAULT_CURRENCY, parseStoreCurrency } from '../utils/formatPrice'
 import { minOrderShortfalls, shouldEnforceMinOrder, type MinOrderShortfall } from './min-order-quantity.lib'
-import { splitDeposit } from './cod-deposit.lib'
+import { depositAppliesTo, splitDeposit } from './cod-deposit.lib'
+import { resolveAddressPlace } from '../places'
 import { preorderSnapshotDate } from '../products/preorder.lib'
 import { bundleOrderProblem, bundleSnapshot, type BundleSnapshotItem } from '../products/bundles.lib'
 import { loadBundleItems, type LoadedBundleItem } from '../products/bundles.server'
@@ -969,10 +970,19 @@ export async function placeOrderFromCart(
   // percent of the total first, to the seller's own gateway or transfers
   // (snapshotted here, like sellerPayment), and the rest on delivery. Worked
   // out from the server total, never a client number. No money moves here and
-  // the fee is unchanged.
-  const depositSetting =
+  // the fee is unchanged. The seller's where / from-total rules (owner,
+  // 2026-11-28) are judged on this address and total.
+  const offeredDeposit =
     orderSource === 'storefront' && resolvedPaymentMethod === 'cash_on_delivery'
       ? (storefrontPayments?.deposit ?? null)
+      : null
+  const depositSetting =
+    offeredDeposit &&
+    depositAppliesTo(offeredDeposit, {
+      place: shippingAddress ? resolveAddressPlace(shippingAddress) : null,
+      totalPiastres: Math.round(Number(totalAmount) * 100),
+    })
+      ? offeredDeposit
       : null
   const depositSplit = depositSetting ? splitDeposit(totalAmount, depositSetting.percent) : null
   const deposit =

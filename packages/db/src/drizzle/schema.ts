@@ -1758,7 +1758,7 @@ export const orders = pgTable("orders", {
 	index("orders_store_id_idx").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`store_id IS NOT NULL`),
 	index("orders_store_created_idx").using("btree", table.storeId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`store_id IS NOT NULL`),
 	index("orders_deposit_pending_idx").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`deposit_status IN ('awaiting', 'reported')`),
-	check("orders_deposit_check", sql`(deposit_status IS NULL OR deposit_status IN ('awaiting', 'reported', 'paid')) AND (deposit_percent IS NULL OR deposit_percent IN (10, 20, 30, 50)) AND (deposit_amount IS NULL OR deposit_amount >= 0) AND ((deposit_status IS NULL) = (deposit_amount IS NULL))`),
+	check("orders_deposit_check", sql`(deposit_status IS NULL OR deposit_status IN ('awaiting', 'reported', 'paid')) AND (deposit_percent IS NULL OR (deposit_percent >= 1 AND deposit_percent <= 90)) AND (deposit_amount IS NULL OR deposit_amount >= 0) AND ((deposit_status IS NULL) = (deposit_amount IS NULL))`),
 	check("orders_payment_fee_amount_check", sql`payment_fee_amount >= 0`),
 	index("orders_is_test_idx").using("btree", table.storeId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`is_test`),
 	foreignKey({

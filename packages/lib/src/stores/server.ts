@@ -779,7 +779,8 @@ export async function setStoreDefaultPaymentMethod(
 
 /**
  * Store settings › Payment methods › Deposit (ROADMAP.md F-21): the percent a
- * COD order pays first, or null to turn it off. Saved in
+ * COD order pays first and where and from what total it is asked
+ * (`CodDepositSetting`, validated here), or null to turn it off. Saved in
  * `stores.settings.codDeposit` (outside `payments`, see cod-deposit.lib.ts)
  * under a row lock and audited. Turning it on needs cash on delivery and a way
  * for the customer to pay the seller (the caller passes the store's connected
@@ -790,7 +791,7 @@ export async function setStoreCodDeposit(
   sellerId: string,
   actorId: string,
   storeId: string,
-  percent: number | null,
+  setting: unknown,
   gateway: OrderGatewayMeta | null,
   q: Queryable = db,
 ): Promise<StoreResult<CodDepositSetting | null, StoreWriteError | CodDepositChangeError>> {
@@ -807,7 +808,7 @@ export async function setStoreCodDeposit(
 
       const settings = (store.settings ?? {}) as Record<string, unknown>;
       const checkout = storefrontCheckoutMethods(parseStorePayments(settings.payments), gateway, parseStoreCurrency(settings).currency);
-      const result = validateCodDepositChange(percent, {
+      const result = validateCodDepositChange(setting, {
         codEnabled: checkout.methods.includes("cash_on_delivery"),
         payable: depositPayable(checkout),
       });

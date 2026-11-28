@@ -234,7 +234,8 @@ export function Note({
   className,
   children,
 }: {
-  tone?: "default" | "amber" | "danger" | "success";
+  /** `info`: a tip or a limit the seller should know, in the brand colour. */
+  tone?: "default" | "info" | "amber" | "danger" | "success";
   icon?: LucideIcon;
   className?: string;
   children: React.ReactNode;
@@ -244,6 +245,7 @@ export function Note({
       className={cn(
         "flex items-start gap-2 rounded-[14px] px-3 py-2.5 text-[12.5px] leading-[1.7] [&_a]:font-bold",
         tone === "default" && "bg-(--s-tint) text-(--s-muted)",
+        tone === "info" && "bg-primary-soft text-primary-ink",
         tone === "amber" && "bg-accent-soft text-accent-ink",
         tone === "danger" && "bg-destructive-soft text-destructive",
         tone === "success" && "bg-success-soft text-success",

@@ -11,6 +11,7 @@ import {
   type StorefrontShipping,
 } from "@workspace/lib/shipping/store-quote";
 import { cartHasPhysicalItems, resolveCartSubtotal } from "@workspace/lib/shipping";
+import { resolveAddressPlace } from "@workspace/lib/places";
 import { getStorefrontShippingContext } from "@workspace/lib/stores/server";
 import type { CheckoutSummary } from "@/lib/coupon-utils";
 import type { CartScope } from "@/lib/storefront.server";
@@ -48,6 +49,8 @@ export type CheckoutShipping = {
   shippingCost: number | null;
   sellerFreeDeliveryDiscount: number;
   storeShipping: CheckoutSummary["storeShipping"];
+  /** The address as a place key (resolveAddressPlace) for the COD deposit rules (F-21); null without an address. */
+  addressPlace: string | null;
 };
 
 /**
@@ -60,7 +63,16 @@ export async function getCheckoutShipping(
   address: ShippingAddress | null,
   scope: CartScope | null,
 ): Promise<CheckoutShipping> {
-  const rateTable = (): Omit<CheckoutShipping, "storeShipping"> => {
+  const quote = await checkoutShippingQuote(items, address, scope);
+  return { ...quote, addressPlace: address ? resolveAddressPlace(address) : null };
+}
+
+async function checkoutShippingQuote(
+  items: OrderShippingCartItem[],
+  address: ShippingAddress | null,
+  scope: CartScope | null,
+): Promise<Omit<CheckoutShipping, "addressPlace">> {
+  const rateTable = (): Omit<CheckoutShipping, "storeShipping" | "addressPlace"> => {
     const destinationState = address?.state ?? null;
     return {
       shippingCost: calculateOrderShippingCost(items, { destinationState }),

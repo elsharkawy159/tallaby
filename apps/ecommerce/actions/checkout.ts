@@ -142,6 +142,7 @@ function buildBaseSummary(
   sellerFreeDeliveryDiscount = 0,
   storeShipping: CheckoutStoreShipping = null,
   lineOffers: OrderDiscountLine[] = [],
+  addressPlace: string | null = null,
 ): CheckoutSummary {
   const subtotal = cartItems.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
@@ -161,6 +162,7 @@ function buildBaseSummary(
       sellerFreeDeliveryDiscount,
       storeShipping,
       lineOffers,
+      addressPlace,
     },
     null,
     null,
@@ -188,7 +190,7 @@ export async function recalculateCheckoutSummary(data: {
     }
 
     const address = await getShippingAddress(userId, data.shippingAddressId);
-    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping } =
+    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(cart.cartItems, address, scope);
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
@@ -198,6 +200,7 @@ export async function recalculateCheckoutSummary(data: {
       sellerFreeDeliveryDiscount,
       storeShipping,
       offers.discountLines,
+      addressPlace,
     );
 
     if (data.couponCode?.trim()) {
@@ -292,7 +295,7 @@ export async function getCheckoutData() {
     const defaultAddress =
       usableAddresses.find((address) => address.isDefault) ?? usableAddresses[0] ?? null;
 
-    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping } =
+    const { shippingCost, sellerFreeDeliveryDiscount, storeShipping, addressPlace } =
       await getCheckoutShipping(localizedCartItems, defaultAddress, scope);
 
     const offers = await storeCartDiscounts(cart.storeId, cart.cartItems);
@@ -302,6 +305,7 @@ export async function getCheckoutData() {
       sellerFreeDeliveryDiscount,
       storeShipping,
       offers.discountLines,
+      addressPlace,
     );
 
     // Auto-apply a pending coupon captured from `?coupon=` (affiliate share)

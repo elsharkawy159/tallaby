@@ -91,6 +91,8 @@ export interface CheckoutSummary {
     discountValue?: string | number
   } | null
   storeShipping?: CheckoutStoreShipping
+  /** The chosen address as a place key, for the COD deposit rules (F-21); null without one. */
+  addressPlace?: string | null
 }
 
 /**
@@ -322,6 +324,7 @@ export function buildSummaryWithCoupon(
     /** Shipping waived by sellers flagged sellers.free_delivery. */
     sellerFreeDeliveryDiscount?: number
     storeShipping?: CheckoutStoreShipping
+    addressPlace?: string | null
     /** Line offers on this cart (F-07, F-32), worked out from the database. */
     lineOffers?: OrderDiscountLine[]
   },

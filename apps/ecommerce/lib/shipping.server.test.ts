@@ -132,6 +132,6 @@ describe("getCheckoutShipping on a store website", () => {
 
   it("reports a refused place with no price", async () => {
     const shipping = await getCheckoutShipping([physical("200.00")], { country: "Egypt", state: "Aswan" }, scope);
-    expect(shipping).toEqual({ shippingCost: null, sellerFreeDeliveryDiscount: 0, storeShipping: { kind: "not_covered" } });
+    expect(shipping).toEqual({ shippingCost: null, sellerFreeDeliveryDiscount: 0, storeShipping: { kind: "not_covered" }, addressPlace: "EG/ASWAN" });
   });
 });

@@ -26,6 +26,7 @@ const ERRORS: Record<string, StorePaymentsErrorKey> = {
   store_read_only: "readOnly",
   not_found: "notFound",
   invalid_percent: "invalidDetails",
+  invalid_rules: "depositInvalidRules",
   cod_off: "depositCodOff",
   no_payment_method: "depositNoMethod",
 };
@@ -88,10 +89,12 @@ export async function saveDefaultPaymentMethod(storeId: string, method: string |
 
 /**
  * Cash on delivery › Deposit (ROADMAP.md F-21): the percent a COD order pays
- * first (10, 20, 30 or 50), or null to turn it off. The store is explicit and
- * re-checked; the gateway is read on the server for this seller's store only.
+ * first and where and from what total it is asked, or null to turn it off.
+ * The setting is validated in @workspace/lib (never trusted from the client).
+ * The store is explicit and re-checked; the gateway is read on the server for
+ * this seller's store only.
  */
-export async function saveCodDeposit(storeId: string, percent: number | null): Promise<StorePaymentsResult<CodDepositSetting | null>> {
+export async function saveCodDeposit(storeId: string, setting: CodDepositSetting | null): Promise<StorePaymentsResult<CodDepositSetting | null>> {
   try {
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
     if (!saveLimiter.check(`payments:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
@@ -100,7 +103,7 @@ export async function saveCodDeposit(storeId: string, percent: number | null): P
       seller.sellerId,
       seller.userId,
       store.id,
-      typeof percent === "number" ? percent : null,
+      setting ?? null,
       gateway,
     );
     if (!result.success) return { success: false, error: ERRORS[result.error] ?? "generic" };

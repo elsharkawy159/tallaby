@@ -121,7 +121,9 @@ export function StoreGatewaysCard({
           </b>
           <small className="block text-xs leading-relaxed text-(--s-subtle)">{tApp(`${key}.description`)}</small>
           {tallabyPayClosed && (
-            <p className="mt-0.5 text-xs text-(--s-muted)">{t(isConnected ? "tallabyPay.paused" : "tallabyPay.notLiveYet")}</p>
+            <Note tone="info" className="mt-1.5">
+              {t(isConnected ? "tallabyPay.paused" : "tallabyPay.notLiveYet")}
+            </Note>
           )}
           {isConnected && connected && !tallabyPay && (
             <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-(--s-muted)">
@@ -137,7 +139,11 @@ export function StoreGatewaysCard({
               {t("testModeWarning")}
             </Note>
           )}
-          {blocked && <p className="mt-0.5 text-xs text-(--s-muted)">{t("oneAtATime")}</p>}
+          {blocked && (
+            <Note tone="info" className="mt-1.5">
+              {t("oneAtATime")}
+            </Note>
+          )}
           {wrongCurrency && (
             <Note tone="amber" className="mt-1.5">
               {t("notInCurrency", { currency })}

@@ -4,8 +4,17 @@ import { useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { AtSign, Banknote, Check, CircleDashed, Clock, Eye, HandCoins, Landmark, Link2, LoaderCircle, Pencil, Plus, Settings2, Smartphone, TriangleAlert } from "lucide-react";
-import { DEPOSIT_PERCENTS, computeDepositPiastres, type CodDepositSetting, type DepositPercent } from "@workspace/lib/orders/cod-deposit";
+import { AtSign, Banknote, Check, CircleDashed, CreditCard, Eye, HandCoins, Landmark, Link2, LoaderCircle, Pencil, Plus, Settings2, Smartphone, TriangleAlert } from "lucide-react";
+import {
+  DEPOSIT_MAX_PERCENT,
+  DEPOSIT_MIN_PERCENT,
+  DEPOSIT_PRESETS,
+  MAX_DEPOSIT_MIN_TOTAL,
+  MAX_DEPOSIT_PLACES,
+  computeDepositPiastres,
+  type CodDepositSetting,
+  type DepositPlaceMode,
+} from "@workspace/lib/orders/cod-deposit";
 
 import {
   INSTAPAY_RECEIVE_TYPES,
@@ -24,7 +33,7 @@ import { Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput,
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { gatewaySupportsCurrency, isTransferAllowedForCurrency } from "@workspace/lib/payments/store-methods";
 import { CurrencyInput } from "@/components/form/currency-input";
-import { moneyUnitText, type MoneyUnit } from "@/lib/i18n/format";
+import { formatNumber, moneyUnitText, type MoneyUnit } from "@/lib/i18n/format";
 import { PaymentMethodLogo } from "@/components/payments/payment-method-logo";
 import { cn } from "@/lib/utils";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
@@ -33,6 +42,7 @@ import { toDetails, type PaymentDetailsFormValues } from "./payments.dto";
 import type { StoreGatewayOverview } from "@workspace/lib/payments/store-gateways/server";
 import { APP_DRAWER_CLASS, APP_DRAWER_FOOTER_CLASS } from "../../apps/app-drawer.lib";
 import { StoreGatewaysCard } from "./gateways.client";
+import { PlacePicker, useShippingLib } from "../../shipping/place-picker.client";
 
 export type LiveKey = "cod" | "vodafone_cash" | "e_cash" | "we_pay" | "orange_cash" | "instapay";
 export type Entry = { enabled: boolean; details?: Record<string, string>; fee?: number; maxOrder?: number; note?: string };
@@ -40,8 +50,6 @@ export type Change = { enabled: boolean; details?: unknown; fee?: number; maxOrd
 
 const LIVE = STORE_PAYMENT_METHODS.filter((m) => m.status === "live");
 const WALLETS = LIVE.filter((m) => m.key !== "cod").map((m) => m.key as LiveKey);
-// Card payments have their own card (StoreGatewaysCard: Tallaby Pay or the seller's own gateway).
-const SOON = STORE_PAYMENT_METHODS.filter((m) => m.status === "soon" && m.key !== "card");
 const EMPTY: PaymentDetailsFormValues = { holderName: "", phone: "", ipa: "", iban: "", paymentLink: "" };
 
 /** InstaPay "receive by" choices: the field each one fills and how it reads. */
@@ -92,15 +100,17 @@ const maskNumber = (n: string) => (n.length > 7 ? `${n.slice(0, 3)} ••••
 
 /**
  * Store settings › Payment methods: a Cash card and a Wallets & instant transfer
- * card, the seller's card gateway, then the methods coming soon, beside what the
- * customer sees at checkout. COD is always set up; a wallet is "not set up" until
- * it has details. Each change saves at once, so this page has no save bar.
+ * card, then the seller's card gateway, beside what the customer sees at
+ * checkout. COD is always set up; a wallet is "not set up" until
+ * it has details. Each change saves at once, except the deposit rules, which
+ * have their own Save button.
  */
 export function StorePaymentsSettings({
   money,
   storeId,
   initial,
   initialDeposit,
+  depositPlaceLabels,
   gateways,
   easykashCallbackUrl,
   readOnly,
@@ -113,6 +123,8 @@ export function StorePaymentsSettings({
   initial: StorePayments;
   /** `stores.settings.codDeposit` (F-21). */
   initialDeposit: CodDepositSetting | null;
+  /** Labels of the saved deposit places, read on the server. */
+  depositPlaceLabels?: Record<string, string>;
   gateways: StoreGatewayOverview;
   /** This seller's EasyKash Callback URL, computed on the server (null: no public backend URL). */
   easykashCallbackUrl: string | null;
@@ -242,13 +254,14 @@ export function StorePaymentsSettings({
         </div>
         {readOnly && <Note tone="amber">{t("readOnly")}</Note>}
         {!egyptian && <Note tone="amber">{t("currencyNotice", { unit: moneyUnitText(locale, money) })}</Note>}
-        <Note>{t(usdLive ? "checkoutNoticeUsd" : "checkoutNotice")}</Note>
+        <Note tone="info">{t(usdLive ? "checkoutNoticeUsd" : "checkoutNotice")}</Note>
 
         <SectionCard icon={Banknote} tone="success" title={t("cashTitle")} description={t("cashDescription")}>
           <Rows>{row("cod")}</Rows>
           <DepositSettings
             storeId={storeId}
             initial={initialDeposit}
+            placeLabels={depositPlaceLabels}
             codOn={codOn}
             payable={depositPayable}
             money={money}
@@ -257,6 +270,7 @@ export function StorePaymentsSettings({
         </SectionCard>
 
         <SectionCard
+          id="payments-wallets"
           icon={Smartphone}
           title={
             <>
@@ -269,22 +283,9 @@ export function StorePaymentsSettings({
           <Rows>{WALLETS.map(row)}</Rows>
         </SectionCard>
 
-        <StoreGatewaysCard storeId={storeId} initial={gateways} readOnly={readOnly} usdLive={usdLive} feeOnDelivery={feeOnDelivery} currency={money.currency ?? DEFAULT_CURRENCY} easykashCallbackUrl={easykashCallbackUrl} />
-
-        <SectionCard icon={Clock} tone="accent" title={t("soonTitle")} description={t("soonDescription")}>
-          <ul className="flex flex-wrap gap-1.5">
-            {SOON.map((m) => {
-              const label = t(`methods.${m.key}.name`);
-              return (
-                <li key={m.key} className="inline-flex h-10 items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) ps-1.5 pe-2.5 text-[13px] font-semibold text-(--s-muted)">
-                  <PaymentMethodLogo method={m.key} label={label} className="size-7 rounded-full border-(--s-line) text-[9px]" />
-                  {label}
-                  <Tag tone="warning">{t("soon")}</Tag>
-                </li>
-              );
-            })}
-          </ul>
-        </SectionCard>
+        <div id="payments-card-gateway" className="scroll-mt-24">
+          <StoreGatewaysCard storeId={storeId} initial={gateways} readOnly={readOnly} usdLive={usdLive} feeOnDelivery={feeOnDelivery} currency={money.currency ?? DEFAULT_CURRENCY} easykashCallbackUrl={easykashCallbackUrl} />
+        </div>
       </div>
 
       {/* Follows every save; the store's real checkout list, with no sample amounts. Tapping a method makes it the one checkout selects first. */}
@@ -592,16 +593,96 @@ export function MethodSheet({
 
 /** Sample order for the deposit example line, in store currency units. */
 const DEPOSIT_EXAMPLE_TOTAL = 1000;
+/** The share a new deposit starts at. */
+const DEFAULT_DEPOSIT_PERCENT = 20;
+
+type DepositWhere = "all" | DepositPlaceMode;
+
+/** The deposit editor's values as typed ("" = empty). */
+type DepositDraft = {
+  percentChoice: number | "custom";
+  customPercent: string;
+  where: DepositWhere;
+  places: string[];
+  minTotalOn: boolean;
+  minTotal: string;
+};
+
+const isPreset = (p: number) => (DEPOSIT_PRESETS as readonly number[]).includes(p);
+
+function draftFrom(setting: CodDepositSetting | null): DepositDraft {
+  const percent = setting?.percent ?? DEFAULT_DEPOSIT_PERCENT;
+  return {
+    percentChoice: isPreset(percent) ? percent : "custom",
+    customPercent: isPreset(percent) ? "" : String(percent),
+    where: setting?.places?.mode ?? "all",
+    places: setting?.places?.keys ?? [],
+    minTotalOn: setting?.minTotal != null,
+    minTotal: setting?.minTotal != null ? String(setting.minTotal) : "",
+  };
+}
+
+/** The draft as a setting, with what is wrong with it (the server checks it again). */
+function settingFrom(draft: DepositDraft): {
+  setting: CodDepositSetting | null;
+  errors: { percent?: boolean; places?: "empty" | "tooMany"; minTotal?: boolean };
+} {
+  const percent = draft.percentChoice === "custom" ? Number(draft.customPercent) : draft.percentChoice;
+  const errors: ReturnType<typeof settingFrom>["errors"] = {};
+  if (!(draft.percentChoice !== "custom" || (draft.customPercent.trim() && Number.isInteger(percent) && percent >= DEPOSIT_MIN_PERCENT && percent <= DEPOSIT_MAX_PERCENT))) {
+    errors.percent = true;
+  }
+  if (draft.where !== "all" && draft.places.length === 0) errors.places = "empty";
+  if (draft.where !== "all" && draft.places.length > MAX_DEPOSIT_PLACES) errors.places = "tooMany";
+  const minTotal = Number(draft.minTotal);
+  if (draft.minTotalOn && !(draft.minTotal.trim() && Number.isInteger(minTotal) && minTotal > 0 && minTotal <= MAX_DEPOSIT_MIN_TOTAL)) {
+    errors.minTotal = true;
+  }
+  if (Object.keys(errors).length > 0) return { setting: null, errors };
+  return {
+    setting: {
+      percent,
+      ...(draft.where !== "all" && { places: { mode: draft.where, keys: draft.places } }),
+      ...(draft.minTotalOn && { minTotal }),
+    },
+    errors,
+  };
+}
+
+const sameSetting = (a: CodDepositSetting | null, b: CodDepositSetting | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/** A segmented choice button (percent presets, where). */
+function ChoiceButton({ selected, disabled, onClick, children, className }: { selected: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "min-h-11 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 text-[13.5px] font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default disabled:opacity-60",
+        selected && "border-(--s-primary) bg-primary-soft text-primary-ink enabled:hover:border-(--s-primary)",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
 
 /**
  * Cash on delivery › Deposit (عربون, ROADMAP.md F-21): a COD order pays a
  * share first, to the seller's own wallet / InstaPay or card gateway, and the
- * rest on delivery. Off until the seller picks a percent; it can't be turned
- * on without cash on delivery and a way to pay the seller.
+ * rest on delivery. The seller picks 10, 20 or 50 % or their own percent, and
+ * can ask it only in some places, everywhere but some, or from an order total
+ * (owner, 2026-11-28). It can't be turned on without cash on delivery and an
+ * online way to pay the seller; the seller is pointed to set one up first.
  */
 function DepositSettings({
   storeId,
   initial,
+  placeLabels,
   codOn,
   payable,
   money,
@@ -609,6 +690,7 @@ function DepositSettings({
 }: {
   storeId: string;
   initial: CodDepositSetting | null;
+  placeLabels?: Record<string, string>;
   codOn: boolean;
   payable: boolean;
   money: MoneyUnit;
@@ -618,19 +700,31 @@ function DepositSettings({
   const tErr = useTranslations("storePayments");
   const locale = useLocale();
   const router = useRouter();
-  const [deposit, setDeposit] = useState<CodDepositSetting | null>(initial);
+  const [saved, setSaved] = useState<CodDepositSetting | null>(initial);
+  const [draft, setDraft] = useState<DepositDraft>(() => draftFrom(initial));
+  const [submitted, setSubmitted] = useState(false);
+  const [askedWithoutMethod, setAskedWithoutMethod] = useState(false);
   const [pending, startTransition] = useTransition();
   const canTurnOn = codOn && payable;
-  const on = Boolean(deposit);
+  const on = Boolean(saved);
   const paused = on && !canTurnOn;
   const unit = moneyUnitText(locale, money);
-  const fmt = (n: number) => new Intl.NumberFormat(locale.startsWith("ar") ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(n);
+  // Every number in English digits, Arabic too (owner, 2026-11-28).
+  const fmt = (n: number) => formatNumber(n, locale, { maximumFractionDigits: 2 });
+  const egyptian = (money.currency ?? DEFAULT_CURRENCY) === DEFAULT_CURRENCY;
+  const placesLib = useShippingLib();
 
-  const save = (percent: DepositPercent | null) =>
+  const { setting, errors } = settingFrom(draft);
+  const dirty = on && !sameSetting(setting, saved);
+  const update = (patch: Partial<DepositDraft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  const save = (next: CodDepositSetting | null) =>
     startTransition(async () => {
-      const result = await saveCodDeposit(storeId, percent);
+      const result = await saveCodDeposit(storeId, next);
       if (result.success) {
-        setDeposit(result.data);
+        setSaved(result.data);
+        setDraft(draftFrom(result.data));
+        setSubmitted(false);
         toast.success(t(result.data ? "saved" : "turnedOff"));
         router.refresh();
       } else {
@@ -638,7 +732,25 @@ function DepositSettings({
       }
     });
 
-  const percent = deposit?.percent ?? 20;
+  const turn = (next: boolean) => {
+    if (!next) return save(null);
+    // No way to pay the seller yet: say what to set up first instead of a dead switch.
+    if (!canTurnOn) {
+      setAskedWithoutMethod(true);
+      toast.error(tErr(!codOn ? "errors.depositCodOff" : "errors.depositNoMethod"));
+      return;
+    }
+    save({ percent: DEFAULT_DEPOSIT_PERCENT });
+  };
+
+  const submit = () => {
+    setSubmitted(true);
+    if (setting) save(setting);
+  };
+
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const percent = setting?.percent ?? saved?.percent ?? DEFAULT_DEPOSIT_PERCENT;
   const exampleDeposit = computeDepositPiastres(DEPOSIT_EXAMPLE_TOTAL * 100, percent) / 100;
 
   return (
@@ -650,49 +762,151 @@ function DepositSettings({
         <div className="min-w-0 flex-1 basis-[180px]">
           <b className="flex flex-wrap items-center gap-2 text-sm font-bold text-(--s-text)">
             {t("title")}
-            {on && !paused && <Tag tone="success">{t("onTag", { percent })}</Tag>}
+            {on && !paused && saved && <Tag tone="success">{t("onTag", { percent: fmt(saved.percent) })}</Tag>}
             {paused && <Tag tone="warning">{t("pausedTag")}</Tag>}
           </b>
           <small className="block text-xs leading-relaxed text-(--s-subtle)">{t("description")}</small>
         </div>
         <Toggle
           checked={on}
-          disabled={readOnly || pending || (!on && !canTurnOn)}
-          className="ms-auto max-[600px]:min-h-10"
-          onCheckedChange={(next) => save(next ? percent : null)}
+          disabled={readOnly || pending}
+          aria-disabled={(!on && !canTurnOn) || undefined}
+          className={cn("ms-auto max-[600px]:min-h-10", !on && !canTurnOn && "opacity-55")}
+          onCheckedChange={turn}
           aria-label={t("toggle")}
         />
       </div>
 
       {!canTurnOn && (
-        <Note tone="amber" icon={TriangleAlert}>
-          {t(!codOn ? "needsCod" : "needsMethod")}
+        <Note tone={paused || askedWithoutMethod ? "amber" : "info"} icon={paused || askedWithoutMethod ? TriangleAlert : undefined}>
+          <p>{t(!codOn ? "needsCod" : "needsMethod")}</p>
+          {codOn && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <SellerButton variant="mini" size="xs" onClick={() => scrollTo("payments-wallets")}>
+                <Smartphone aria-hidden />
+                {t("setUpWallet")}
+              </SellerButton>
+              {egyptian && (
+                <SellerButton variant="mini" size="xs" onClick={() => scrollTo("payments-card-gateway")}>
+                  <CreditCard aria-hidden />
+                  {t("connectCard")}
+                </SellerButton>
+              )}
+            </div>
+          )}
         </Note>
       )}
 
       {on && (
         <>
-          <div role="radiogroup" aria-label={t("percentLabel")} className="grid grid-cols-4 gap-2">
-            {DEPOSIT_PERCENTS.map((p) => {
-              const selected = p === deposit?.percent;
-              return (
-                <button
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-bold text-(--s-text)">{t("percentLabel")}</legend>
+            <div role="radiogroup" aria-label={t("percentLabel")} className="grid grid-cols-4 gap-2 max-[420px]:grid-cols-2">
+              {DEPOSIT_PRESETS.map((p) => (
+                <ChoiceButton
                   key={p}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
+                  selected={draft.percentChoice === p}
                   disabled={readOnly || pending}
-                  onClick={() => !selected && save(p)}
-                  className={cn(
-                    "min-h-11 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) font-montserrat text-[15px] font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default",
-                    selected && "border-(--s-primary) bg-primary-soft text-primary-ink enabled:hover:border-(--s-primary)",
-                  )}
+                  onClick={() => update({ percentChoice: p })}
+                  className="font-montserrat text-[15px]"
                 >
-                  {fmt(p)}%
-                </button>
-              );
-            })}
-          </div>
+                  <bdi dir="ltr">{fmt(p)}%</bdi>
+                </ChoiceButton>
+              ))}
+              <ChoiceButton
+                selected={draft.percentChoice === "custom"}
+                disabled={readOnly || pending}
+                onClick={() => update({ percentChoice: "custom" })}
+              >
+                {t("customPercent")}
+              </ChoiceButton>
+            </div>
+            {draft.percentChoice === "custom" && (
+              <Field
+                htmlFor="deposit-custom-percent"
+                note={t("customPercentHelp", { min: fmt(DEPOSIT_MIN_PERCENT), max: fmt(DEPOSIT_MAX_PERCENT) })}
+                error={submitted && errors.percent ? t("customPercentError", { min: fmt(DEPOSIT_MIN_PERCENT), max: fmt(DEPOSIT_MAX_PERCENT) }) : undefined}
+              >
+                <div className="relative max-w-[180px]">
+                  <TextInput
+                    id="deposit-custom-percent"
+                    dir="ltr"
+                    inputMode="numeric"
+                    autoFocus
+                    className="pe-9 text-start font-montserrat"
+                    placeholder="25"
+                    value={draft.customPercent}
+                    aria-invalid={submitted && errors.percent ? true : undefined}
+                    disabled={readOnly || pending}
+                    onChange={(ev) => update({ customPercent: ev.target.value.replace(/[^\d]/g, "").slice(0, 2) })}
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 end-3 grid place-items-center font-montserrat text-sm font-bold text-(--s-subtle)">%</span>
+                </div>
+              </Field>
+            )}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-bold text-(--s-text)">{t("whereLabel")}</legend>
+            <div role="radiogroup" aria-label={t("whereLabel")} className="grid grid-cols-3 gap-2 max-[520px]:grid-cols-1">
+              {(["all", "except", "only"] as const).map((where) => (
+                <ChoiceButton key={where} selected={draft.where === where} disabled={readOnly || pending} onClick={() => update({ where })}>
+                  {t(`where.${where}`)}
+                </ChoiceButton>
+              ))}
+            </div>
+            {draft.where !== "all" && (
+              <Field
+                htmlFor="deposit-places"
+                note={t(draft.where === "only" ? "where.onlyHelp" : "where.exceptHelp")}
+                error={
+                  submitted && errors.places
+                    ? t(errors.places === "empty" ? "where.emptyError" : "where.tooManyError", { max: fmt(MAX_DEPOSIT_PLACES) })
+                    : undefined
+                }
+              >
+                <PlacePicker
+                  id="deposit-places"
+                  lib={placesLib}
+                  country={egyptian ? "EG" : null}
+                  value={draft.places}
+                  labels={placeLabels}
+                  invalid={submitted && !!errors.places}
+                  onChange={(places) => update({ places })}
+                />
+              </Field>
+            )}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-bold text-(--s-text)">{t("whenLabel")}</legend>
+            <div role="radiogroup" aria-label={t("whenLabel")} className="grid grid-cols-2 gap-2 max-[420px]:grid-cols-1">
+              <ChoiceButton selected={!draft.minTotalOn} disabled={readOnly || pending} onClick={() => update({ minTotalOn: false })}>
+                {t("when.any")}
+              </ChoiceButton>
+              <ChoiceButton selected={draft.minTotalOn} disabled={readOnly || pending} onClick={() => update({ minTotalOn: true })}>
+                {t("when.from")}
+              </ChoiceButton>
+            </div>
+            {draft.minTotalOn && (
+              <Field
+                htmlFor="deposit-min-total"
+                note={t("when.fromHelp")}
+                error={submitted && errors.minTotal ? t("when.fromError") : undefined}
+              >
+                <CurrencyInput
+                  {...money}
+                  id="deposit-min-total"
+                  placeholder="1000"
+                  decimals={false}
+                  value={draft.minTotal}
+                  onChange={(minTotal) => update({ minTotal })}
+                  invalid={submitted && !!errors.minTotal}
+                />
+              </Field>
+            )}
+          </fieldset>
+
           <p className="rounded-xl bg-(--s-tint) px-3 py-2 text-[12.5px] leading-relaxed text-(--s-muted)">
             {t("example", {
               total: fmt(DEPOSIT_EXAMPLE_TOTAL),
@@ -701,11 +915,26 @@ function DepositSettings({
               currency: unit,
             })}
           </p>
-          <ul className="flex list-disc flex-col gap-1 ps-5 text-xs leading-relaxed text-(--s-subtle)">
-            <li>{t("ruleRounding")}</li>
-            <li>{t("ruleWhere")}</li>
-            <li>{t("ruleWait")}</li>
-          </ul>
+          <Note tone="info">
+            <ul className="flex list-disc flex-col gap-1 ps-4">
+              <li>{t("ruleRounding")}</li>
+              <li>{t("ruleWhere")}</li>
+              <li>{t("ruleWait")}</li>
+            </ul>
+          </Note>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {dirty && <small className="me-auto text-xs text-(--s-subtle)">{t("unsaved")}</small>}
+            {dirty && (
+              <SellerButton variant="outline" size="xs" disabled={pending} onClick={() => { setDraft(draftFrom(saved)); setSubmitted(false); }}>
+                {tErr("cancel")}
+              </SellerButton>
+            )}
+            <SellerButton size="xs" disabled={readOnly || pending || !dirty} onClick={submit}>
+              {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+              {t("save")}
+            </SellerButton>
+          </div>
         </>
       )}
     </div>
