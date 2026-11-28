@@ -22,6 +22,7 @@ import { useEgpRate } from "@/components/egp-rate.client";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/supabase/client";
 import { NOTIFICATION_LOOK, notificationDay } from "./notification-look.lib";
+import { HEADER_ROUND_BUTTON } from "./header-button.lib";
 
 type Feed = NotificationFeed<SellerNotificationType>;
 
@@ -138,10 +139,10 @@ export function NotificationBell({ userId }: { userId: string | null }) {
         className="max-h-[min(620px,calc(100dvh-90px))] w-[400px]"
         trigger={
           <TooltipTrigger asChild>
-            {/* Round and bordered like the wallet pill beside it, at the pill's height. */}
+            {/* Phones and tablets: round and bordered like the wallet pill; desktop: plain. */}
             <IconButton
               aria-label={unread > 0 ? t("openUnread", { count: unread }) : t("open")}
-              className="size-10 rounded-full border border-(--s-field) bg-(--s-surface) max-[600px]:size-9"
+              className={HEADER_ROUND_BUTTON}
             >
               <Bell />
               {unread > 0 && (

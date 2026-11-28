@@ -11,6 +11,7 @@ import { useSidebarStore } from "@/stores/sidebar.store";
 import type { SetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.lib";
 import { CommandPalette } from "./command-palette.client";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette.lib";
+import { HEADER_ROUND_BUTTON } from "./header-button.lib";
 import { HeaderNextStep } from "./header-next-step.client";
 import { InstallAppButton } from "./install-app-button.client";
 import { LanguageToggle } from "./language-toggle.client";
@@ -87,7 +88,7 @@ export function DashboardHeader({
         !scrolled && "min-[1021px]:border-transparent min-[1021px]:bg-transparent min-[1021px]:backdrop-blur-none",
       )}
     >
-      <IconButton onClick={() => setMobileOpen(true)} aria-label={t("openMenu")} className="min-[1021px]:hidden">
+      <IconButton onClick={() => setMobileOpen(true)} aria-label={t("openMenu")} className={cn(HEADER_ROUND_BUTTON, "min-[1021px]:hidden")}>
         <Menu />
       </IconButton>
 
