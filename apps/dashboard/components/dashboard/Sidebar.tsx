@@ -33,6 +33,7 @@ import { IconButton } from "@/components/seller-ui";
 import { InstallAppButton } from "@/components/layout/install-app-button.client";
 import { LanguageToggle } from "@/components/layout/language-toggle.client";
 import { ThemeToggle } from "@/components/layout/theme-toggle.client";
+import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
 import { useSiteData } from "@/providers/site-data";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { logout } from "@/actions/auth";
@@ -207,10 +208,10 @@ export const Sidebar = ({
         className="fixed inset-y-0 start-0 z-50 flex w-(--drawer-w) touch-pan-y flex-col bg-(--s-frame) min-[1021px]:hidden"
       >
         <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 px-[18px] max-[600px]:h-[60px]">
-          <SidebarLogo />
-          <div className="flex items-center gap-0.5">
-            <VisitStoreEye href={storeHref} siteLive={siteLive} />
-            <IconButton onClick={closeMobile} aria-label={t("nav.closeMenu")}>
+          <SidebarLogo onDark />
+          <div className="flex items-center gap-1.5">
+            <VisitStoreEye href={storeHref} siteLive={siteLive} className={HEADER_ROUND_BUTTON} />
+            <IconButton onClick={closeMobile} aria-label={t("nav.closeMenu")} className={HEADER_ROUND_BUTTON}>
               <X />
             </IconButton>
           </div>
@@ -225,7 +226,8 @@ export const Sidebar = ({
   );
 };
 
-const SidebarLogo = () => (
+/** `onDark`: the phone drawer, dark in both themes, so the logo is always the light one. */
+const SidebarLogo = ({ onDark = false }: { onDark?: boolean }) => (
   <Link
     href="/"
     className="flex shrink-0 items-center overflow-hidden"
@@ -236,7 +238,10 @@ const SidebarLogo = () => (
       alt="Tallaby"
       width={112}
       height={28}
-      className="h-7 w-auto object-contain object-left rtl:object-right dark:brightness-0 dark:invert"
+      className={cn(
+        "h-7 w-auto object-contain object-left rtl:object-right",
+        onDark ? "brightness-0 invert" : "dark:brightness-0 dark:invert",
+      )}
     />
   </Link>
 );
@@ -465,9 +470,9 @@ const SidebarContent = ({
         <SupportCard isCollapsed={isCollapsed} />
         {/* Phones: one compact line (owner, 2026-11-16), so the tools don't take the screen. */}
         {showTools && (
-          <div className="flex items-center gap-1 min-[601px]:hidden">
+          <div className="flex items-center gap-1.5 min-[601px]:hidden">
             <LanguageToggle labelled />
-            <ThemeToggle />
+            <ThemeToggle className={HEADER_ROUND_BUTTON} />
             <InstallAppButton labelled />
           </div>
         )}
@@ -521,7 +526,15 @@ function SellerIdentity({ isCollapsed }: { isCollapsed: boolean }) {
  * it was a header pill): green while the site is open to visitors, red while
  * it is offline. Opens the store in a new tab.
  */
-function VisitStoreEye({ href, siteLive }: { href: string | null; siteLive: boolean }) {
+function VisitStoreEye({
+  href,
+  siteLive,
+  className,
+}: {
+  href: string | null;
+  siteLive: boolean;
+  className?: string;
+}) {
   const t = useTranslations("header");
   if (!href) return null;
   const label = `${t("visitStore")} · ${t(siteLive ? "siteLive" : "siteOffline")}`;
@@ -536,6 +549,7 @@ function VisitStoreEye({ href, siteLive }: { href: string | null; siteLive: bool
           className={cn(
             "grid size-9 place-items-center rounded-[11px] transition-colors duration-150 hover:bg-(--s-hover)",
             siteLive ? "text-[#16a34a]" : "text-[#dc2626]",
+            className,
           )}
         >
           <Eye aria-hidden className="size-[18px]" />

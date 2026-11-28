@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Languages, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { HEADER_ROUND_PILL } from "./header-button.lib";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { useSwitchLocale } from "./use-switch-locale.client";
 
@@ -37,7 +38,7 @@ export function LanguageToggle({ row = false, labelled = false }: { row?: boolea
         row
           ? "min-h-10 gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)"
           : labelled
-            ? "h-10 gap-1.5 rounded-xl px-2.5 text-[12.5px] font-semibold text-(--s-muted)"
+            ? HEADER_ROUND_PILL
             : "h-9 gap-1.5 rounded-[11px] px-2.5 text-[12.5px] font-semibold text-(--s-muted) max-[1020px]:w-9 max-[1020px]:justify-center max-[1020px]:px-0",
       )}
     >

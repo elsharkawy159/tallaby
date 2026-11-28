@@ -283,8 +283,13 @@
   --destructive-soft: #fdecec;
 }
 
-/* After the block above, same specificity: both match in dark mode. */
-.dark:has(.seller-shell) {
+/* After the block above, same specificity: both match in dark mode.
+   The phone drawer and the frame around the pushed page are dark in both
+   themes (owner, 2026-11-28): the tokens set on them win over the inherited
+   light ones. */
+.dark:has(.seller-shell),
+:root:has(.seller-shell) [data-mobile-drawer],
+:root:has(.seller-shell) [data-drawer-card] {
   --s-ink: #e3ebed;
   --s-text: #dbe5e8;
   --s-body: #c6d3d7;
@@ -453,6 +458,7 @@
 /* visibility moves with the slide, so the drawer hides only once it is out,
    and its links leave the tab order while closed. */
 [data-mobile-drawer] {
+  color-scheme: dark;
   translate: calc((var(--drawer-p) - 1) * 100% * var(--drawer-dir)) 0;
   visibility: hidden;
   transition:

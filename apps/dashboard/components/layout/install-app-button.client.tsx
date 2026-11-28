@@ -4,6 +4,7 @@ import { Download, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { usePWAInstall } from "@/hooks/use-pwa-install";
 import { cn } from "@/lib/utils";
+import { HEADER_ROUND_PILL } from "./header-button.lib";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 
 // Renders only when the browser offers installation (Chromium/Edge/Android).
@@ -27,7 +28,7 @@ export function InstallAppButton({ row = false, labelled = false }: { row?: bool
         row
           ? "min-h-10 gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted)"
           : labelled
-            ? "h-10 gap-1.5 rounded-xl px-2.5 text-[12.5px] font-semibold text-(--s-muted)"
+            ? HEADER_ROUND_PILL
             : "size-9 justify-center rounded-[11px]",
       )}
     >
