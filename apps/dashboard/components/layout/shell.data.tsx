@@ -70,20 +70,17 @@ export async function GatedSidebar() {
   return <SidebarData />;
 }
 
-/** The top bar's data: wallet, store link, setup step, the bell's user id. The live/offline eye is in the sidebar (sidebar.data.tsx). */
+/** The top bar's data: store link, setup step, the bell's user id. The live/offline eye is in the sidebar (sidebar.data.tsx). */
 export async function HeaderData() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  const [wallet, storeLink, { selected }, setupNextStep] = await Promise.all([
-    getStoreWalletBalance(user.id),
+  const [storeLink, { selected }, setupNextStep] = await Promise.all([
     getSelectedStoreLink().catch(() => null),
     getSellerStores(),
     loadSetupNextStep(user.id).catch(() => null),
   ]);
   return (
     <DashboardHeader
-      walletBalance={wallet?.balance ?? null}
-      walletCurrency={wallet?.currency ?? "EGP"}
       storeLink={storeLink}
       storeId={selected?.id ?? null}
       setupNextStep={setupNextStep}
@@ -110,7 +107,7 @@ const HEARD_ABOUT_US_ON = false;
 export async function ShellDialogs() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  // All per-request memos shared with the header (the wallet) and the access check (the seller row).
+  // Per-request memos shared with the access check (the seller row).
   const [wallet, askHeardAboutUs, welcomeGift, seller] = await Promise.all([
     getStoreWalletBalance(user.id),
     HEARD_ABOUT_US_ON ? needsHeardAboutUs(user.id) : false,

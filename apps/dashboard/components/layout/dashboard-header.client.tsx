@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
-import { useLocale, useTranslations } from "next-intl";
-import { Menu, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Menu } from "lucide-react";
 import { IconButton } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
-import { formatWalletMoney, moneyDir } from "@/lib/i18n/format";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { SetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.lib";
 import { CommandPalette } from "./command-palette.client";
@@ -21,18 +19,15 @@ import { ThemeToggle } from "./theme-toggle.client";
 /**
  * The top bar (`.top`). It follows the design's widths: up to 1020px the
  * labels go, and at 600px and below the language, theme and install buttons
- * move into the sidebar drawer. No page title or breadcrumb (owner, 2026-11-27).
+ * move into the sidebar drawer. No page title or breadcrumb (owner, 2026-11-27),
+ * and no wallet pill (owner, 2026-11-29: the wallet stays in the sidebar).
  */
 export function DashboardHeader({
-  walletBalance,
-  walletCurrency,
   storeLink,
   storeId,
   setupNextStep,
   userId,
 }: {
-  walletBalance: number | null;
-  walletCurrency: string;
   storeLink: { url: string; host: string; href: string } | null;
   /** The selected store (navigation only): where the palette's Products links go (F-87c). */
   storeId: string | null;
@@ -42,8 +37,6 @@ export function DashboardHeader({
   userId: string | null;
 }) {
   const t = useTranslations("header");
-  const locale = useLocale();
-  const pathname = usePathname();
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -116,34 +109,6 @@ export function DashboardHeader({
       */}
 
       <div className="flex shrink-0 items-center gap-1">
-        {walletBalance != null && (
-          <span
-            className={cn(
-              "inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-(--s-field) bg-(--s-surface) pe-1.5 ps-3.5 text-[12.5px] text-(--s-muted) max-[600px]:h-9 max-[600px]:pe-1 max-[600px]:ps-2.5",
-              pathname === "/wallet" && "border-(--s-primary)",
-            )}
-          >
-            <Link
-              href="/wallet"
-              title={t("walletBalance", { amount: formatWalletMoney(walletBalance, walletCurrency, locale) })}
-              className="inline-flex items-center gap-2 self-stretch text-(--s-muted) no-underline hover:text-(--s-ink)"
-            >
-              <span className="max-[1020px]:hidden">{t("walletLabel")}</span>
-              <bdi dir={moneyDir(locale, { currency: walletCurrency })} className={cn("font-montserrat text-[13px] font-bold text-(--s-ink) tabular-nums", walletBalance < 0 && "text-destructive")}>
-                {formatWalletMoney(walletBalance, walletCurrency, locale)}
-              </bdi>
-            </Link>
-            <Link
-              href="/wallet?topup=1"
-              aria-label={t("topUp")}
-              title={t("topUp")}
-              className="relative grid size-7 place-items-center rounded-full bg-(--s-hover) text-(--s-link) transition-colors duration-150 after:absolute after:-inset-1.5 hover:bg-primary hover:text-primary-foreground"
-            >
-              <Plus aria-hidden className="size-[15px]" />
-            </Link>
-          </span>
-        )}
-
         <NotificationBell userId={userId} />
 
         <div className="flex items-center gap-1 max-[600px]:hidden">

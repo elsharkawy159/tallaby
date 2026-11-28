@@ -1,6 +1,6 @@
 /**
  * Top bar icon buttons on phones and tablets (the menu and the bell): round and
- * bordered like the wallet pill, at its height (owner, 2026-11-28). Desktop
+ * bordered, 40px (36px on phones) (owner, 2026-11-28). Desktop
  * keeps the plain IconButton.
  */
 export const HEADER_ROUND_BUTTON =

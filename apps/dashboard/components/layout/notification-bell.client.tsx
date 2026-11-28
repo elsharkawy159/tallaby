@@ -139,7 +139,7 @@ export function NotificationBell({ userId }: { userId: string | null }) {
         className="max-h-[min(620px,calc(100dvh-90px))] w-[400px]"
         trigger={
           <TooltipTrigger asChild>
-            {/* Phones and tablets: round and bordered like the wallet pill; desktop: plain. */}
+            {/* Phones and tablets: round and bordered; desktop: plain. */}
             <IconButton
               aria-label={unread > 0 ? t("openUnread", { count: unread }) : t("open")}
               className={HEADER_ROUND_BUTTON}

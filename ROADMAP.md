@@ -2241,6 +2241,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-29 — No wallet pill in the top bar (owner request; no migration)
+
+- **Owner:** remove the wallet button and balance («رصيد المحفظة $4.04») from the header, on desktop and phones.
+- **Code:** `DashboardHeader` loses the pill and its `walletBalance`/`walletCurrency` props; `HeaderData` no longer reads the wallet; the header skeleton loses its placeholder; strings `header.walletLabel`, `header.walletBalance` and `header.topUp` removed. The wallet stays in the sidebar menu (`/wallet`), and the negative-wallet pop-up still reads the balance.
+- **Checks:** dashboard typecheck clean; eslint on the changed files clean; vitest 158 files pass, 1 known failure (`formatUsdShort`, unrelated). Not seen in a browser.
+
 ### 2026-11-28 — Home: no welcome pop-up or banner, formal setup copy, social section, "heard about us" paused (owner request; no migration)
 
 - **Owner:** remove the welcome tour pop-up (Next/Skip) and the «أهلًا بك في طلبي» banner; «يلا نجهّز متجرك» becomes «دليل إعداد المتجر» with «اتبع هذه الخطوات البسيطة لإعداد متجرك والبدء في البيع»; drop «متجرك جاهز تقريبًا…»; «علّمها إنها تمّت» becomes «تحديد كمكتمل» (professional wording); the WhatsApp channel card becomes "Follow us on social media"; pause "where did you hear about us" for now.
