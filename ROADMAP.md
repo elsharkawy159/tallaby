@@ -2239,6 +2239,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-28 — Dashboard on phones: swipe drawer, push layout, clear header (owner request; no migration)
+
+- **Owner:** most sellers use phones. Up to 1020px: the header is transparent and not sticky, the bell is a round bordered button like the wallet pill, the sidebar drawer opens with a swipe (left to right in English, right to left in Arabic), and the open drawer looks like desktop (frame colour, the page as a rounded card). Smooth and fast.
+- **Code:** `components/layout/dashboard-header.client.tsx` and `header-skeleton.tsx` (sticky glass on desktop only); `notification-bell.client.tsx` (round bell at all widths); new `components/dashboard/use-drawer-swipe.client.ts` (passive document touch listeners, direction lock after 10px, skips inputs, dialogs, popovers, sideways scrollers and `[data-no-drawer-swipe]`; the drawer follows the finger through one `--drawer-p` variable on `<html>` written once per frame, no React render during a drag; snaps at 35% or on a flick > 0.4px/ms); `Sidebar.tsx` (drawer on `--s-frame`, clear tap layer instead of the dark scrim); `main-content-wrapper.tsx` (`data-shell-content` slides by the drawer width only while open or dragging, so fixed page bars keep their containing block when closed; a mobile `data-drawer-card` frame); `app/globals.css` "Mobile drawer" (translate and opacity only; the bottom nav slides away while open). Page sticky bars and tab strips that sat under the header now stick at the top up to 1020px (add product, bulk URL import, page action bar, store settings tabs, page tabs, payments, form editor).
+- **Desktop (≥1021px):** unchanged except the round bell.
+- **Checks:** dashboard typecheck clean; tests 1781 pass, 1 fail (`order-lock-copy.lib.test.ts` `formatUsdShort`, fails the same on HEAD); eslint on changed files: only the old `set-state-in-effect` in `notification-bell.client.tsx`. Not seen on a device yet.
+
 ### 2026-11-28 — Fonts: more fonts and Arabic / English sub-tabs (owner request; no migration)
 
 - **Owner:** on Website › Design › Fonts, add more fonts and show "Arabic" and "English" sub-tabs, so a seller picks the Arabic storefront's fonts and, separately, the English one's.
