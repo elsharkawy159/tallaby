@@ -420,6 +420,98 @@
   }
 }
 
+/*
+ * Mobile drawer (owner, 2026-11-28; Sidebar.tsx, use-drawer-swipe.client.ts):
+ * a push drawer. One progress, --drawer-p (0 closed, 1 open), drives the
+ * drawer, the page (MainContentWrapper's [data-shell-content]), the frame
+ * around it ([data-drawer-card]) and the bottom nav, so they never drift
+ * apart. data-drawer on <html> mirrors the store; while a finger drags, the
+ * swipe hook writes --drawer-p inline on <html> and sets data-drawer-dragging,
+ * which turns the transitions off. The page gets a translate only while open
+ * or dragging: a transform makes it the containing block of its fixed bars.
+ * Only translate and opacity animate. Reduced motion: the shell-wide rule
+ * under "Motion" makes every transition instant.
+ */
+:root {
+  --drawer-p: 0;
+  --drawer-dir: 1;
+  --drawer-w: 280px;
+  --drawer-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+:root[dir="rtl"] {
+  --drawer-dir: -1;
+}
+:root[data-drawer="open"] {
+  --drawer-p: 1;
+}
+@media (max-width: 600px) {
+  :root {
+    --drawer-w: min(86vw, 300px);
+  }
+}
+
+/* visibility moves with the slide, so the drawer hides only once it is out,
+   and its links leave the tab order while closed. */
+[data-mobile-drawer] {
+  translate: calc((var(--drawer-p) - 1) * 100% * var(--drawer-dir)) 0;
+  visibility: hidden;
+  transition:
+    translate 340ms var(--drawer-ease),
+    visibility 340ms;
+}
+:root[data-drawer="open"] [data-mobile-drawer],
+:root[data-drawer-dragging] [data-mobile-drawer] {
+  visibility: visible;
+}
+
+[data-drawer-card] {
+  visibility: hidden;
+  opacity: 0;
+  translate: calc(var(--drawer-p) * var(--drawer-w) * var(--drawer-dir)) 0;
+  transition:
+    translate 340ms var(--drawer-ease),
+    opacity 340ms var(--drawer-ease),
+    visibility 340ms;
+}
+:root[data-drawer="open"] [data-drawer-card],
+:root[data-drawer-dragging] [data-drawer-card] {
+  visibility: visible;
+  /* The frame is there by a third of the way. */
+  opacity: min(1, calc(var(--drawer-p) * 3));
+}
+
+@media (max-width: 1020px) {
+  [data-shell-content] {
+    transition: translate 340ms var(--drawer-ease);
+  }
+  :root[data-drawer="open"] [data-shell-content],
+  :root[data-drawer-dragging] [data-shell-content] {
+    translate: calc(var(--drawer-p) * var(--drawer-w) * var(--drawer-dir)) 0;
+    will-change: translate;
+  }
+  /* The bottom nav slides down and fades: it would float over the drawer. */
+  [data-bottom-nav] {
+    transition:
+      translate 340ms var(--drawer-ease),
+      opacity 340ms var(--drawer-ease);
+  }
+  :root[data-drawer="open"] [data-bottom-nav],
+  :root[data-drawer-dragging] [data-bottom-nav] {
+    translate: 0 calc(var(--drawer-p) * (100% + 24px));
+    opacity: calc(1 - var(--drawer-p));
+  }
+}
+
+:root[data-drawer-dragging] [data-mobile-drawer],
+:root[data-drawer-dragging] [data-drawer-card],
+:root[data-drawer-dragging] [data-shell-content],
+:root[data-drawer-dragging] [data-bottom-nav] {
+  transition: none;
+}
+:root[data-drawer-dragging] [data-mobile-drawer] {
+  will-change: translate;
+}
+
 /* ── Bridges: shadcn parts on pages not converted to seller-ui yet ─────────── */
 
 .seller-shell [data-slot="card"]:not(.rounded-none) {

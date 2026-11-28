@@ -116,7 +116,7 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
       ref={listRef}
       aria-label={t("storeSettings")}
       className={cn(
-        "sticky top-[76px] z-20 flex gap-1 overflow-x-auto rounded-full border border-(--s-field) bg-(--s-surface) p-1 shadow-[0_6px_18px_rgb(13_55_67/0.04)] [scrollbar-width:none] max-[1020px]:top-[72px] max-[720px]:-mx-1 max-[720px]:rounded-[18px] max-[600px]:top-[68px] [&::-webkit-scrollbar]:hidden",
+        "sticky top-[76px] z-20 flex gap-1 overflow-x-auto rounded-full border border-(--s-field) bg-(--s-surface) p-1 shadow-[0_6px_18px_rgb(13_55_67/0.04)] [scrollbar-width:none] max-[1020px]:top-2 max-[720px]:-mx-1 max-[720px]:rounded-[18px] [&::-webkit-scrollbar]:hidden",
         "min-[1100px]:top-[92px] min-[1100px]:flex-col min-[1100px]:gap-px min-[1100px]:overflow-visible min-[1100px]:rounded-[18px] min-[1100px]:p-2",
       )}
     >

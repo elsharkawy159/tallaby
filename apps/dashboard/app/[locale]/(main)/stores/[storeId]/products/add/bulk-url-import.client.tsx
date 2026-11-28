@@ -422,7 +422,7 @@ export function BulkUrlImport ({
 
   return (
     <div className="pb-36 sm:pb-24">
-      <div className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[600px]:top-[60px]">
+      <div className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[1020px]:top-0">
         <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center gap-x-4 gap-y-2.5 px-7 py-3.5 max-[1020px]:px-4 max-[600px]:px-3 max-[600px]:py-2.5">
           <IconButton type="button" className="-me-1.5" aria-label={t("back")} title={t("back")} onClick={onExit} disabled={isSaving}>
             <X aria-hidden />

@@ -78,7 +78,9 @@ export function DashboardHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 flex h-[68px] items-center gap-2.5 border-b border-(--s-topbar-line) bg-(--s-topbar) px-7 backdrop-blur-[14px] backdrop-saturate-[1.4] transition-[background-color,border-color] duration-200 max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 print:hidden",
+        "z-30 flex h-[68px] items-center gap-2.5 px-7 transition-[background-color,border-color] duration-200 max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 print:hidden",
+        // Drawer widths: clear and in the page flow, so it scrolls away and the page gets the whole screen (owner, 2026-11-28). Desktop: sticky glass.
+        "min-[1021px]:sticky min-[1021px]:border-b min-[1021px]:border-(--s-topbar-line) min-[1021px]:bg-(--s-topbar) min-[1021px]:backdrop-blur-[14px] min-[1021px]:backdrop-saturate-[1.4]",
         // Desktop: sticks 8px down, inside the viewport frame (MainContentWrapper), and is 60px tall so it still ends at 68px, where the pages' sticky bars start.
         "min-[1021px]:top-1 min-[1021px]:h-[60px]",
         // Desktop: clear at the top of the page, its usual glass once the page scrolls (owner, 2026-11-27).

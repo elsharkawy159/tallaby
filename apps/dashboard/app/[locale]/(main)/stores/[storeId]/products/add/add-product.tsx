@@ -603,7 +603,7 @@ function AddProductForm({
           {/* Page header. Sits under the top bar: 68px tall, 60px on phones. */}
           <div
             data-sticky-head
-            className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[600px]:top-[60px]"
+            className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[1020px]:top-0"
           >
             <div className={cn(COLUMN, "flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5 max-[600px]:gap-x-3 max-[600px]:gap-y-2 max-[600px]:py-2")}>
               {onPickMethod && (

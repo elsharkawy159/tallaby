@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -56,6 +57,7 @@ import {
   WhatsAppIcon,
   useSupportWhatsAppUrl,
 } from "./support-chat-link.client";
+import { useDrawerSwipe } from "./use-drawer-swipe.client";
 
 interface SidebarProps {
   /** No first top-up yet: Orders shows a warning (F-68). */
@@ -101,6 +103,8 @@ export const Sidebar = ({
     useSidebarStore();
   const pathname = usePathname();
   const closeMobile = () => setMobileOpen(false);
+  const drawerRef = useRef<HTMLElement>(null);
+  useDrawerSwipe({ drawerRef, open: isMobileOpen, setOpen: setMobileOpen });
   // Close the mobile drawer after navigating.
   useEffect(() => {
     setMobileOpen(false);
@@ -185,25 +189,22 @@ export const Sidebar = ({
         </SupportToolsContext.Provider>
       </aside>
 
-      {/* Up to 1020px: a drawer over a scrim. */}
+      {/* Up to 1020px: a push drawer on the frame colour; the page slides aside as a rounded card
+          (MainContentWrapper). Its slide, visibility and the swipe live in app/globals.css
+          "Mobile drawer" and use-drawer-swipe.client.ts. This clear layer over the card closes it on a tap. */}
       <div
         aria-hidden="true"
         onClick={closeMobile}
         className={cn(
-          "fixed inset-0 z-40 bg-(--s-scrim) transition-opacity duration-300 min-[1021px]:hidden",
-          isMobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
+          "fixed inset-0 z-40 touch-pan-y min-[1021px]:hidden",
+          !isMobileOpen && "pointer-events-none",
         )}
       />
       <aside
+        ref={drawerRef}
+        data-mobile-drawer
         aria-label={t("nav.mainMenu")}
-        className={cn(
-          // visibility is transitioned too, so the drawer slides out before
-          // hiding, and its links leave the tab order while closed.
-          "fixed inset-y-0 start-0 z-50 flex w-[280px] flex-col border-e border-(--s-line) bg-(--s-surface) shadow-[0_0_60px_rgb(13_55_67/0.2)] transition-[translate,visibility] duration-[350ms] ease-[cubic-bezier(.2,.7,.2,1)] max-[600px]:w-[min(86vw,300px)] min-[1021px]:hidden",
-          isMobileOpen
-            ? "translate-x-0"
-            : "invisible -translate-x-full rtl:translate-x-full",
-        )}
+        className="fixed inset-y-0 start-0 z-50 flex w-(--drawer-w) touch-pan-y flex-col bg-(--s-frame) min-[1021px]:hidden"
       >
         <div className="flex h-[68px] shrink-0 items-center justify-between gap-2 px-[18px] max-[600px]:h-[60px]">
           <SidebarLogo />

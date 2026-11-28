@@ -303,7 +303,7 @@ export function FormEditor({
         </div>
 
         <FormPreview
-          className="sticky top-20 max-[960px]:static"
+          className="sticky top-20 max-[1020px]:top-3 max-[960px]:static"
           fields={state.fields}
           settings={state.settings}
           off={state.status === "disabled"}
