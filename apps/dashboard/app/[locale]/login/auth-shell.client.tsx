@@ -34,7 +34,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="seller-shell grid min-h-dvh grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] overflow-x-clip bg-(--s-setup) text-(--s-body) before:hidden! max-[980px]:grid-cols-1">
-      <main className="my-1 ms-1 flex min-w-0 flex-col rounded-3xl border border-(--s-line) max-[980px]:m-1 px-[clamp(20px,5vw,64px)] py-6 [background:var(--s-wash),var(--background)] max-[480px]:px-[18px] max-[480px]:py-4">
+      {/* relative z-10: above the brand panel, so its glow passes behind the card, not over it. */}
+      <main className="relative z-10 my-1 ms-1 flex min-w-0 flex-col rounded-3xl border border-(--s-line) max-[980px]:m-1 px-[clamp(20px,5vw,64px)] py-6 [background:var(--s-wash),var(--background)] max-[480px]:px-[18px] max-[480px]:py-4">
         <div className="flex items-center justify-between gap-3">
           <Link href="/login" aria-label="Tallaby" className="flex h-10 items-center">
             <Image
@@ -101,11 +102,16 @@ function DashboardSketch() {
   );
 }
 
+/**
+ * Flat on the page colour, so its glows must not stop at its own edges: they
+ * are clipped only at the top and bottom (the page edges); sideways they run
+ * under the form card, and the shell's overflow-x-clip cuts them at the page edge.
+ */
 function BrandPanel() {
   const t = useTranslations("auth.panel");
 
   return (
-    <aside className="relative isolate flex flex-col justify-center gap-7 overflow-hidden px-[clamp(28px,4vw,64px)] py-12 text-white max-[980px]:hidden">
+    <aside className="relative isolate flex flex-col justify-center gap-7 overflow-y-clip px-[clamp(28px,4vw,64px)] py-12 text-white max-[980px]:hidden">
       <span
         aria-hidden
         className="pointer-events-none absolute inset-[-30%_-20%_auto_30%] -z-10 h-[90%] bg-[radial-gradient(closest-side,rgb(253_173_40/0.22),transparent)]"
