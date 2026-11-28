@@ -2946,6 +2946,39 @@
       "description": "Orders show up here as soon as a customer buys from you.",
       "tab": "No orders here."
     },
+    "growth": {
+      "title": "How to get your first orders",
+      "description": "A few simple steps bring visitors to your store.",
+      "copy": "Copy store link",
+      "copied": "Store link copied",
+      "copyFailed": "Couldn't copy. Copy the link by hand.",
+      "steps": {
+        "share": {
+          "title": "Share your store link",
+          "body": "Post it on your Facebook, Instagram and TikTok pages, and send it to your customers on WhatsApp."
+        },
+        "pixel": {
+          "title": "Connect Meta Pixel and run Meta ads",
+          "body": "Pixel learns who visited your store and who bought, so your ads reach interested people.",
+          "action": "Connect Meta Pixel"
+        },
+        "catalog": {
+          "title": "Send your product catalog",
+          "body": "A link or PDF with all your products, ready to share on WhatsApp.",
+          "action": "Open the catalog"
+        },
+        "coupon": {
+          "title": "Add a coupon for your first customers",
+          "body": "A small discount nudges a visitor to place a first order.",
+          "action": "Create a coupon"
+        },
+        "products": {
+          "title": "Improve your product pages",
+          "body": "Clear photos, a visible price and a short description that answers questions.",
+          "action": "Open products"
+        }
+      }
+    },
     "progress": {
       "label": "Order progress",
       "new": "Placed",

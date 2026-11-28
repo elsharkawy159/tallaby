@@ -2239,6 +2239,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-11-28 — First-orders guide on an empty /orders (owner request; no migration)
+
+- **Owner:** a seller who can see orders (topped up) and has none gets a short, simple how-to in the middle of /orders: share the store link (with a copy button), connect Meta Pixel and run Meta ads, and more.
+- **Code:** `app/[locale]/(main)/orders/orders-growth-guide.client.tsx` replaces the empty state while the seller has no order at all (`overview.orders === 0`; the locked screen still comes first). Five steps: share the selected store's link (copy button), Meta Pixel (`/stores/<id>/apps/meta-pixel`), the catalog (`/marketing/catalog`), a coupon (`/coupons`), product pages (`/stores/<id>/products`). `vendor-orders.data.tsx` passes the selected store's id and public address (`getSelectedStoreLink`, display only). Copy `orders.growth.*` in both locales. Phone drawer: buttons round and bordered, drawer and its frame dark in both themes (same day, `799bb749`).
+- **Checks:** dashboard typecheck clean; eslint on the changed files: no new problems; dashboard vitest 159 files pass, 1 known failure (`formatUsdShort`, Node ICU, unrelated). Not seen in a browser.
+
 ### 2026-11-28 — Tallaby community Facebook group in seller emails and on the dashboard home (owner request; no migration)
 
 - **Owner:** a new Facebook group for sellers to ask questions and get help (`https://www.facebook.com/share/g/18ivEJAmXZ/`); put it in every seller email with "join the Tallaby community", and on the dashboard home's social links.

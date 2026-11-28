@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { PRINT_MAX_ORDERS } from "@/app/[locale]/print/orders/print-orders.lib";
 import { requireOrdersView } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
+import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import {
   countOrdersByTab,
   listFilteredOrderIds,
@@ -46,7 +47,7 @@ export async function VendorOrdersData({
   const overviewP = started(loadOrdersOverview(sellerId));
   // The same per-request read loadOrderRowContext makes (cache()): the channel
   // needs only the stores, not the Bosta and Wassalha lists still loading.
-  const { stores } = await getSellerStores();
+  const { stores, selected } = await getSellerStores();
   const isStore = stores.some((s) => s.id === parsed.channel);
   // An old link to a store that is gone or not theirs lists everything.
   const channel = parsed.channel === "marketplace" || isStore ? parsed.channel : "all";
@@ -91,8 +92,16 @@ export async function VendorOrdersData({
   const [counts, overview, context, filters, { total, pages, page }, [rows, linked], printIds, shipQueue] =
     await Promise.all([countsP, overviewP, contextP, filtersP, pageP, rowsP, printIdsP, shipQueueP]);
 
+  // No order yet: a how-to for the first orders, on the store selected in the sidebar (owner, 2026-11-28).
+  // getSellerStores returns only this seller's stores; the link is display only.
+  const growthGuide =
+    overview.orders === 0 && selected
+      ? { storeId: selected.id, storeUrl: (await getSelectedStoreLink().catch(() => null))?.url ?? null }
+      : null;
+
   return (
     <VendorOrdersTable
+      growthGuide={growthGuide}
       rows={rows}
       total={total}
       pages={pages}

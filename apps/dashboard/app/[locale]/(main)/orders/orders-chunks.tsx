@@ -50,6 +50,7 @@ import type { OrderSummary, SellerOrderRow } from "./orders.types";
 import { PrintOrdersButton } from "./print-orders-button.client";
 import { WassalhaExportButton } from "./wassalha-export.client";
 import { WassalhaTrackingUpload } from "./wassalha-tracking.client";
+import { OrdersGrowthGuide, type OrdersGrowthGuideProps } from "./orders-growth-guide.client";
 
 const VIEW_STORAGE_KEY = "tl-orders-view";
 
@@ -238,6 +239,7 @@ export function VendorOrdersTable({
   pages,
   counts,
   overview,
+  growthGuide = null,
   filters,
   printIds,
   shipQueue,
@@ -253,6 +255,8 @@ export function VendorOrdersTable({
   counts: Record<OrdersTab, number>;
   /** All the seller's orders, whatever the filters. */
   overview: { orders: number; attention: number };
+  /** Set while the seller has no order at all: the first-orders how-to replaces the empty state. */
+  growthGuide?: OrdersGrowthGuideProps | null;
   filters: ResolvedFilters;
   /** The first print job of the filtered list. */
   printIds: string[];
@@ -538,12 +542,16 @@ export function VendorOrdersTable({
 
       {total === 0 ? (
         <SellerCard>
-          <EmptyState
-            icon={PackageSearch}
-            image={overview.orders === 0 ? "/illustrations/empty/orders.png" : undefined}
-            title={overview.orders === 0 ? t("empty.title") : t("empty.tab")}
-            description={overview.orders === 0 ? t("empty.description") : undefined}
-          />
+          {overview.orders === 0 && growthGuide ? (
+            <OrdersGrowthGuide {...growthGuide} />
+          ) : (
+            <EmptyState
+              icon={PackageSearch}
+              image={overview.orders === 0 ? "/illustrations/empty/orders.png" : undefined}
+              title={overview.orders === 0 ? t("empty.title") : t("empty.tab")}
+              description={overview.orders === 0 ? t("empty.description") : undefined}
+            />
+          )}
         </SellerCard>
       ) : (
         <div className={cn("flex min-w-0 flex-col gap-3.5", selection.size > 0 && "pb-28 max-[720px]:pb-44")}>
