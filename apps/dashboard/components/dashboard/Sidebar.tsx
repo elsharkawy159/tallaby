@@ -33,7 +33,7 @@ import { IconButton } from "@/components/seller-ui";
 import { InstallAppButton } from "@/components/layout/install-app-button.client";
 import { LanguageToggle } from "@/components/layout/language-toggle.client";
 import { ThemeToggle } from "@/components/layout/theme-toggle.client";
-import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
+import { HEADER_ROUND_BUTTON, HEADER_ROUND_PILL } from "@/components/layout/header-button.lib";
 import { useSiteData } from "@/providers/site-data";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import { logout } from "@/actions/auth";
@@ -466,12 +466,14 @@ const SidebarContent = ({
           isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3",
         )}
       >
-        <SupportCard isCollapsed={isCollapsed} />
+        {/* Phones get support as a pill in the tools line below instead (owner, 2026-11-29). */}
+        <SupportCard isCollapsed={isCollapsed} className={showTools ? "max-[600px]:hidden" : undefined} />
         {/* Phones: one compact line (owner, 2026-11-16), so the tools don't take the screen. */}
         {showTools && (
-          <div className="flex items-center gap-1.5 min-[601px]:hidden">
+          <div className="flex flex-wrap items-center gap-1.5 min-[601px]:hidden">
             <LanguageToggle labelled />
             <ThemeToggle className={HEADER_ROUND_BUTTON} />
+            <SupportPill />
             <InstallAppButton labelled />
           </div>
         )}
@@ -560,7 +562,7 @@ function VisitStoreEye({
 }
 
 /** WhatsApp support link: a rounded (pill) button (owner, 2026-11-27). */
-function SupportCard({ isCollapsed }: { isCollapsed: boolean }) {
+function SupportCard({ isCollapsed, className }: { isCollapsed: boolean; className?: string }) {
   const t = useTranslations("nav");
   const href = useSupportWhatsAppUrl();
   const card = (
@@ -572,6 +574,7 @@ function SupportCard({ isCollapsed }: { isCollapsed: boolean }) {
       className={cn(
         "flex min-h-10 items-center gap-[11px] rounded-full border border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) text-[13.5px] font-semibold text-(--s-whatsapp-ink) no-underline transition-colors duration-150 hover:border-(--s-whatsapp) hover:text-(--s-whatsapp-ink)",
         isCollapsed ? "mx-auto size-11 justify-center" : "px-3.5 py-2",
+        className,
       )}
     >
       <span className="relative shrink-0">
@@ -591,6 +594,27 @@ function SupportCard({ isCollapsed }: { isCollapsed: boolean }) {
     <CollapsedTip label={t("helpCardTitle")}>{card}</CollapsedTip>
   ) : (
     card
+  );
+}
+
+/** Phones: WhatsApp support as a small labelled pill beside the theme button (owner, 2026-11-29). */
+function SupportPill() {
+  const t = useTranslations("nav");
+  const href = useSupportWhatsAppUrl();
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t("helpCardTitle")}
+      className={cn(
+        HEADER_ROUND_PILL,
+        "flex shrink-0 items-center no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)",
+      )}
+    >
+      <WhatsAppIcon className="size-[18px] text-(--s-whatsapp)" />
+      <span>{t("supportShort")}</span>
+    </a>
   );
 }
 
