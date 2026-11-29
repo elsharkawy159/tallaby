@@ -468,13 +468,15 @@ const SidebarContent = ({
       >
         {/* Phones get support as a pill in the tools line below instead (owner, 2026-11-29). */}
         <SupportCard isCollapsed={isCollapsed} className={showTools ? "max-[600px]:hidden" : undefined} />
-        {/* Phones: one compact line (owner, 2026-11-16), so the tools don't take the screen. */}
+        {/* Phones: install app first, then language, theme and support on one compact line (owner, 2026-11-29). */}
         {showTools && (
-          <div className="flex flex-wrap items-center gap-1.5 min-[601px]:hidden">
-            <LanguageToggle labelled />
-            <ThemeToggle className={HEADER_ROUND_BUTTON} />
-            <SupportPill />
+          <div className="flex flex-col items-start gap-2 min-[601px]:hidden">
             <InstallAppButton labelled />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <LanguageToggle labelled />
+              <ThemeToggle className={HEADER_ROUND_BUTTON} />
+              <SupportPill />
+            </div>
           </div>
         )}
         {stores.length === 0 && <LogoutButton isCollapsed={isCollapsed} />}
