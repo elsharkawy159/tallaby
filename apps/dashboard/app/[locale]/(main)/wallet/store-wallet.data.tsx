@@ -6,7 +6,6 @@ import {
   Clock,
   Gift,
   Info,
-  Plus,
   Wallet,
 } from "lucide-react";
 import { getWelcomeGiftStatus, listManualStoreTopUps } from "@workspace/lib/store-wallet/server";
@@ -16,7 +15,7 @@ import { getFeeTrialStatus } from "@workspace/lib/sellers";
 import { cn } from "@workspace/ui/lib/utils";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { IconTile, Note, Row, Rows, SellerButton, SellerCard, SellerCardHeader } from "@/components/seller-ui";
+import { IconTile, Note, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import { getStoreWalletOverview } from "./store-wallet.server";
 import { FEE_PER_ORDER_EGP, FEE_PER_ORDER_USD, orderCountValues, ordersCovered, walletMoney } from "./store-wallet.lib";
@@ -117,14 +116,6 @@ export async function StoreWalletSection({
               />
             </span>
           </div>
-        </div>
-        <div className="relative flex min-w-[240px] flex-col max-[900px]:min-w-0">
-          <SellerButton asChild className="h-[50px] text-[15px]">
-            <a href="#topup">
-              <Plus aria-hidden />
-              {t("manualTopUp.button")}
-            </a>
-          </SellerButton>
         </div>
       </section>
 

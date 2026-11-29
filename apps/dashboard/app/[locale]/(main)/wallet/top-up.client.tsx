@@ -24,9 +24,10 @@ import {
 } from "lucide-react";
 import {
   MAX_OPEN_MANUAL_TOP_UPS,
-  SELLER_MANUAL_TOP_UP_METHOD,
+  SELLER_MANUAL_TOP_UP_METHODS,
   STORE_TOP_UP_MIN_EGP,
-  TALLABY_INSTAPAY_ACCOUNT,
+  TALLABY_INSTAPAY_LINK,
+  TALLABY_VODAFONE_CASH_NUMBER,
   TOP_UP_PROOF_BUCKET,
   TOP_UP_PROOF_MAX_BYTES,
   TOP_UP_PROOF_TYPES,
@@ -34,7 +35,7 @@ import {
   parseStoreTopUpAmount,
 } from "@workspace/lib/store-wallet";
 import { useRouter } from "@/i18n/navigation";
-import { DropZone, IconButton, Note, SellerButton, SellerCard } from "@/components/seller-ui";
+import { DropZone, IconButton, SellerButton, SellerCard } from "@/components/seller-ui";
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
 import { PaymentMethodLogo } from "@/components/payments/payment-method-logo";
@@ -62,16 +63,16 @@ const PRESET_CARD_LAYOUT: Record<number, string> = {
   5: "min-h-[calc((100cqw-20px)/3)] basis-[calc((100%-20px)/3)] @[480px]:aspect-square @[480px]:min-h-auto @[480px]:basis-[calc((100%-40px)/5)]",
 };
 
-/** How the seller pays: Kashier's hosted page (default) or an InstaPay transfer an admin reviews (owner, 2026-11-18). */
-type PayMethod = "kashier" | "instapay";
-const PAY_METHODS: readonly PayMethod[] = ["kashier", "instapay"];
+/**
+ * How the seller pays: Kashier's hosted page (default), or an InstaPay or
+ * Vodafone Cash transfer an admin reviews (owner, 2026-11-18; Vodafone Cash 2026-11-29).
+ */
+type ManualMethod = (typeof SELLER_MANUAL_TOP_UP_METHODS)[number];
+type PayMethod = "kashier" | ManualMethod;
+const PAY_METHODS: readonly PayMethod[] = ["kashier", ...SELLER_MANUAL_TOP_UP_METHODS];
 
-/** Groups a phone number 4-3-rest, easier to read off a screen and type into the InstaPay app. */
+/** Groups a phone number 4-3-rest, easier to read off a screen and type into the wallet app. */
 const groupNumber = (n: string) => n.replace(/^(\d{4})(\d{3})(\d+)$/, "$1 $2 $3");
-
-/** Unicode first-strong isolate and its closing mark (keeps a Latin name in one piece inside Arabic text). */
-const FSI = String.fromCharCode(0x2068);
-const PDI = String.fromCharCode(0x2069);
 
 /** The amount field shows thousands separators; the state keeps plain digits. */
 const groupDigits = (digits: string) => (digits ? Number(digits).toLocaleString("en-US") : "");
@@ -126,10 +127,11 @@ export function TopUpPanel({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<"number" | "amount" | null>(null);
-  // The EGP total of the InstaPay request just sent, for the "under review" state.
+  const [copied, setCopied] = useState(false);
+  // The EGP total of the transfer request just sent, for the "under review" state.
   const [sent, setSent] = useState<string | null>(null);
-  const instapay = method === "instapay";
+  // InstaPay or Vodafone Cash: a transfer with a receipt an admin reviews.
+  const manual: ManualMethod | null = method === "kashier" ? null : method;
 
   // Prices show in EGP at this rate (owner, 2026-11-09). The amount typed stays in dollars:
   // that is what the wallet is credited and what the quote below prices, unchanged.
@@ -160,7 +162,7 @@ export function TopUpPanel({
   // The shared errors name EGP limits; in USD mode the limits line says it right.
   const amountError = !parsed.success && value > 0 && parsed.error !== "invalid" ? (usd ? t("limitsUsd", limitValues) : tErrors(parsed.error, limitValues)) : null;
   const busy = isPending || leaving;
-  const canStart = parsed.success && !disabled && !busy && !(instapay && sent);
+  const canStart = parsed.success && !disabled && !busy && !(manual && sent);
 
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
@@ -176,11 +178,11 @@ export function TopUpPanel({
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  const copy = async (text: string, what: "number" | "amount") => {
+  const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(what);
-      setTimeout(() => setCopied((c) => (c === what ? null : c)), 1600);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
     } catch {
       toast.error(tInsta("copyFailed"));
     }
@@ -208,7 +210,7 @@ export function TopUpPanel({
 
   /** InstaPay: upload the receipt into the seller's own folder, then record a pending request. */
   const submitTransfer = () => {
-    if (!parsed.success) return;
+    if (!parsed.success || !manual) return;
     if (!file) return setFileError(tInsta("receipt.required"));
     const path = buildTopUpProofPath(sellerId, crypto.randomUUID(), file.type);
     if (!path) return setFileError(tInsta("receipt.wrongType"));
@@ -222,7 +224,7 @@ export function TopUpPanel({
         return;
       }
       // The typed amount (dollars on a USD wallet); the server validates and prices it again.
-      const result = await submitManualTopUp({ method: SELLER_MANUAL_TOP_UP_METHOD, amount: parsed.amount, proofPath: path });
+      const result = await submitManualTopUp({ method: manual, amount: parsed.amount, proofPath: path });
       if (!result.success) {
         const error = result.error;
         toast.error(
@@ -242,7 +244,7 @@ export function TopUpPanel({
   const start = () => {
     if (!parsed.success || disabled) return amountInput.current?.focus();
     if (busy) return;
-    if (instapay) return submitTransfer();
+    if (manual) return submitTransfer();
     startTransition(async () => {
       // The typed amount (dollars on a USD wallet); the server validates and quotes it again.
       const result = await startTopUp(amount);
@@ -285,28 +287,32 @@ export function TopUpPanel({
   );
   const transferDetails = (
     <fieldset disabled={disabled || busy} className="flex min-w-0 flex-col gap-3.5 p-4">
-      <legend className="sr-only">{t("panel.methods.instapay.name")}</legend>
-      <div className="flex flex-col gap-2">
+      <legend className="sr-only">{t(`panel.methods.${manual ?? "instapay"}.name`)}</legend>
+      {manual === "vodafone_cash" ? (
         <CopyRow
-          label={tInsta("sendAmount")}
-          copyLabel={tInsta("copyAmount")}
-          done={copied === "amount"}
-          disabled={!parsed.success}
-          onCopy={() => parsed.success && copy(String(quote ? quote.totalPiastres / 100 : Number(parsed.amount)), "amount")}
-        >
-          <bdi>{total}</bdi>
-        </CopyRow>
-        <CopyRow
-          label={tInsta("to")}
-          // The masked Latin name in a bidi isolate, so its trailing asterisks stay on its right in Arabic.
-          note={tInsta("holder", { name: `${FSI}${TALLABY_INSTAPAY_ACCOUNT.holder}${PDI}` })}
+          label={tInsta("vodafoneTo", { amount: total })}
           copyLabel={tInsta("copyNumber")}
-          done={copied === "number"}
-          onCopy={() => copy(TALLABY_INSTAPAY_ACCOUNT.number, "number")}
+          done={copied}
+          onCopy={() => copy(TALLABY_VODAFONE_CASH_NUMBER)}
         >
-          <bdi dir="ltr">{groupNumber(TALLABY_INSTAPAY_ACCOUNT.number)}</bdi>
+          <bdi dir="ltr">{groupNumber(TALLABY_VODAFONE_CASH_NUMBER)}</bdi>
         </CopyRow>
-      </div>
+      ) : (
+        // One button that opens Tallaby's InstaPay link: no number or amount to copy (owner, 2026-11-29).
+        <a
+          href={TALLABY_INSTAPAY_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled={!parsed.success || undefined}
+          className={cn(
+            "flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-[#4a1d6e] px-4 text-[15px] font-bold text-white no-underline shadow-[0_8px_20px_rgba(74,29,110,.25)] transition-[background-color,translate] duration-150 hover:bg-[#3b1559] hover:text-white focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) active:translate-y-px",
+            !parsed.success && "pointer-events-none opacity-60",
+          )}
+        >
+          <PaymentMethodLogo method="instapay" label="InstaPay" className="size-8 rounded-[9px] border-transparent" />
+          <span>{tInsta("payButton", { amount: total })}</span>
+        </a>
+      )}
 
       {/* No sender phone field (owner, 2026-11-27): the receipt is enough; the server still accepts one from old clients. */}
       {preview && file ? (
@@ -341,7 +347,6 @@ export function TopUpPanel({
           {fileError}
         </p>
       )}
-      <Note tone="amber">{tInsta("receipt.clarity")}</Note>
       <p className="flex items-start gap-1.5 border-t border-(--s-line-soft) pt-2.5 text-xs font-semibold text-(--s-muted)">
         <ShieldCheck className="mt-px size-3.5 shrink-0 text-success" aria-hidden />
         {tInsta("reviewNote")}
@@ -527,8 +532,8 @@ export function TopUpPanel({
                       checked={selected}
                       onChange={() => setMethod(m)}
                     />
-                    {m === "instapay" ? (
-                      <PaymentMethodLogo method="instapay" label={t("panel.methods.instapay.name")} className="size-[42px] rounded-[13px] border-(--s-line)" />
+                    {m !== "kashier" ? (
+                      <PaymentMethodLogo method={m} label={t(`panel.methods.${m}.name`)} className="size-[42px] rounded-[13px] border-(--s-line)" />
                     ) : (
                       <span aria-hidden className="grid size-[42px] shrink-0 place-items-center rounded-[13px] border border-(--s-line) bg-(--s-tint) text-(--s-primary)">
                         <CreditCard className="size-5" />
@@ -563,16 +568,16 @@ export function TopUpPanel({
           )}
           {!usd && <SummaryRow label={t("panel.summary.fee")} value={t("panel.summary.free")} />}
           <div className="flex items-baseline justify-between gap-3 rounded-[18px] border border-(--tallaby-amber-100) bg-accent-soft p-4 dark:border-transparent">
-            <span className="whitespace-nowrap text-[13.5px] font-bold text-accent-ink">{t(instapay ? "panel.summary.totalTransfer" : "panel.summary.total")}</span>
+            <span className="whitespace-nowrap text-[13.5px] font-bold text-accent-ink">{t(manual ? "panel.summary.totalTransfer" : "panel.summary.total")}</span>
             <bdi className="whitespace-nowrap font-montserrat text-[26px] font-extrabold leading-none text-(--s-ink) tabular-nums">{total}</bdi>
           </div>
           <SellerButton className="h-[52px] w-full text-[15px]" disabled={!canStart} aria-busy={busy || undefined} onClick={start}>
             {busy ? (
               <>
                 <LoaderCircle className="animate-spin" aria-hidden />
-                {t(instapay ? "panel.sending" : "panel.redirecting")}
+                {t(manual ? "panel.sending" : "panel.redirecting")}
               </>
-            ) : instapay ? (
+            ) : manual ? (
               <>
                 <Send className="rtl:-scale-x-100" aria-hidden />
                 {t("panel.ctaInstapay")}
@@ -587,8 +592,8 @@ export function TopUpPanel({
           </SellerButton>
           <ul className="flex flex-col gap-2 border-t border-(--s-line-soft) pt-3.5 text-[12.5px] text-(--s-muted)">
             <li className="flex items-center gap-2">
-              {instapay ? <ShieldCheck className="size-[15px] shrink-0 text-success" aria-hidden /> : <Zap className="size-[15px] shrink-0 text-success" aria-hidden />}
-              {t(instapay ? "panel.trust.review" : "panel.trust.instant")}
+              {manual ? <ShieldCheck className="size-[15px] shrink-0 text-success" aria-hidden /> : <Zap className="size-[15px] shrink-0 text-success" aria-hidden />}
+              {t(manual ? "panel.trust.review" : "panel.trust.instant")}
             </li>
             <li className="flex items-center gap-2">
               <InfinityIcon className="size-[15px] shrink-0 text-success" aria-hidden />

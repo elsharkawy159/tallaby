@@ -59,15 +59,24 @@ export function parseStoreTopUpAmount(raw: unknown): TopUpAmountResult {
 // uploads the receipt, and the top-up stays pending until a Tallaby admin
 // approves it. Only the approval credits the wallet. Kashier is the default
 // since 2026-11-16; InstaPay came back beside it on 2026-11-18 (owner).
-// Vodafone Cash is no longer offered to sellers; it stays in the list so Admin
-// can still review old requests and the wallet page can show past ones.
+// Vodafone Cash is offered again beside InstaPay since 2026-11-29 (owner).
 // ---------------------------------------------------------------------------
 
 export const MANUAL_TOP_UP_METHODS = ["instapay", "vodafone_cash"] as const;
 export type ManualTopUpMethod = (typeof MANUAL_TOP_UP_METHODS)[number];
 
-/** The only manual method the seller dashboard offers (owner, 2026-11-18). */
-export const SELLER_MANUAL_TOP_UP_METHOD = "instapay" satisfies ManualTopUpMethod;
+/** The manual methods the seller dashboard offers, in order (owner, 2026-11-29). */
+export const SELLER_MANUAL_TOP_UP_METHODS = ["instapay", "vodafone_cash"] as const satisfies readonly ManualTopUpMethod[];
+
+/**
+ * Tallaby's InstaPay payment link (owner-provided, 2026-11-29): the top-up
+ * button opens it, so the seller pays from the InstaPay app without copying a
+ * number, then comes back to upload the receipt.
+ */
+export const TALLABY_INSTAPAY_LINK = "https://ipn.eg/S/elsharkawy159/instapay/7w6JSs";
+
+/** Tallaby's Vodafone Cash number for seller top-ups (owner-confirmed, 2026-11-29). Shown only in the top-up panel. */
+export const TALLABY_VODAFONE_CASH_NUMBER = "01003272830";
 
 /**
  * Tallaby's InstaPay account for seller top-ups (owner-provided, 2026-10-18;

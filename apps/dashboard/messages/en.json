@@ -6996,7 +6996,6 @@
     },
     "manualTopUp": {
       "limitsUsd": "Type the wallet amount in US dollars, {minUsd} to {maxUsd}. You pay in EGP.",
-      "button": "Top up wallet",
       "panel": {
         "title": "Top up wallet",
         "subtitle": "Choose an amount and how to pay in EGP. Online payments are added at once, InstaPay transfers after we check them.",
@@ -7014,6 +7013,10 @@
           },
           "instapay": {
             "name": "InstaPay transfer",
+            "hint": "Transfer the amount and upload the receipt. Added after we check it."
+          },
+          "vodafone_cash": {
+            "name": "Vodafone Cash",
             "hint": "Transfer the amount and upload the receipt. Added after we check it."
           }
         },
@@ -7045,10 +7048,8 @@
       },
       "limits": "From 100 to 20,000 EGP.",
       "instapay": {
-        "sendAmount": "Send the amount",
-        "to": "To InstaPay number",
-        "holder": "Account name: {name}",
-        "copyAmount": "Copy amount",
+        "payButton": "Send {amount} with InstaPay",
+        "vodafoneTo": "Send {amount} to this Vodafone Cash number",
         "copyNumber": "Copy number",
         "copyFailed": "Couldn't copy. Copy it by hand.",
         "receipt": {
@@ -7059,13 +7060,12 @@
           "required": "Upload the transfer receipt first.",
           "wrongType": "Choose a JPG, PNG or WEBP picture.",
           "tooLarge": "The picture is larger than 5 MB.",
-          "uploadFailed": "Couldn't upload the picture. Try again.",
-          "clarity": "Make sure the picture clearly shows the amount and the transfer date."
+          "uploadFailed": "Couldn't upload the picture. Try again."
         },
         "reviewNote": "We add the amount to your wallet after we check the transfer. You can follow it under Top-up requests.",
         "done": {
           "title": "Top-up request sent",
-          "body": "We'll check your InstaPay transfer of {amount}, then add it to your wallet. You'll find it under Top-up requests.",
+          "body": "We'll check your transfer of {amount}, then add it to your wallet. You'll find it under Top-up requests.",
           "again": "Send another transfer"
         },
         "errors": {
