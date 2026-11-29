@@ -67,7 +67,12 @@ export function AiAddStage ({
   const [run, setRun] = useState<Run | null>(null)
   const [revealed, setRevealed] = useState(0)
   const textRef = useRef<HTMLTextAreaElement | null>(null)
-  useTypedPlaceholder(textRef, TYPED_EXAMPLES.map((key) => t(`placeholderExamples.${key}`)), active && run === null)
+  const composing = active && run === null
+  useTypedPlaceholder(textRef, TYPED_EXAMPLES.map((key) => t(`placeholderExamples.${key}`)), composing)
+  // The box is the first thing to fill: focus it whenever the AI stage opens or a run ends.
+  useEffect(() => {
+    if (composing) textRef.current?.focus({ preventScroll: true })
+  }, [composing])
 
   const onProgress = (progress: AutofillProgress) => {
     if (progress.phase === "answered") setRun((r) => r && { ...r, answer: { output: progress.output, categoryId: progress.categoryId } })
@@ -391,11 +396,7 @@ export function AiAddStage ({
               event.preventDefault()
               send()
             }}
-            className={cn(
-              "field-sizing-content block max-h-[260px] min-h-[84px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base",
-              // dir="auto" reads an empty box as left-to-right; keep the placeholder on the page side.
-              locale === "ar" && "placeholder-shown:[direction:rtl]",
-            )}
+            className="field-sizing-content block max-h-[260px] min-h-[84px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base"
           />
 
           <div className="flex items-center gap-1.5 px-1 py-0.5">

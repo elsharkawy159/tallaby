@@ -846,6 +846,26 @@
   }
 }
 
+/*
+ * Every field lines up with the page (owner, 2026-11-29): right on Arabic
+ * pages, left on English ones, typed text and placeholder alike, whatever the
+ * field's own dir. An empty dir="auto" field also takes the page direction,
+ * since the browser reads it as left-to-right. Utilities (text-center, …) win.
+ */
+@layer base {
+  html[dir="rtl"] :is(input, textarea),
+  html[dir="rtl"] :is(input, textarea)::placeholder {
+    text-align: right;
+  }
+  html[dir="ltr"] :is(input, textarea),
+  html[dir="ltr"] :is(input, textarea)::placeholder {
+    text-align: left;
+  }
+  html[dir="rtl"] :is(input, textarea)[dir="auto"]:placeholder-shown {
+    direction: rtl;
+  }
+}
+
 /* AI Store Builder chat page (F-82i): a new message rises in; the preview shimmers while it reloads. */
 @keyframes ai-fade-up {
   from {
