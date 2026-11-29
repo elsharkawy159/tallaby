@@ -16,21 +16,29 @@ export function parseHomeRange(value: string | string[] | undefined): HomeRange 
 export const SETUP_DISMISS_COOKIE = "tl-home-setup-dismissed";
 
 /**
- * Which sales the home page reports (PLAN.md P3-04): everything, marketplace
- * orders only, or one store's storefront orders (`?channel=<storeId>`).
+ * Which sales the home page reports (PLAN.md P3-04): every store, or one
+ * store's storefront orders. With no `?channel=` the home page follows the
+ * sidebar's active store (owner, 2026-11-29); `?channel=all` is every store.
+ * "marketplace" (tallaby.com orders) is hidden while there is no marketplace,
+ * so an old link to it opens the active store.
  */
 export type HomeChannel = "all" | "marketplace" | (string & {});
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parseHomeChannel(value: string | string[] | undefined): HomeChannel {
+/** The channel the URL asks for, or null for the default (the active store). */
+export function parseHomeChannel(value: string | string[] | undefined): HomeChannel | null {
   const v = Array.isArray(value) ? value[0] : value;
-  if (v === "marketplace") return "marketplace";
-  return v && UUID.test(v) ? v : "all";
+  if (v === "all") return "all";
+  return v && UUID.test(v) ? v : null;
 }
 
-/** A store channel is kept only when it is one of the seller's own stores. */
-export function resolveHomeChannel(channel: HomeChannel, sellerStoreIds: string[]): HomeChannel {
-  if (channel === "all" || channel === "marketplace") return channel;
-  return sellerStoreIds.includes(channel) ? channel : "all";
+/**
+ * A store channel is kept only when it is one of the seller's own stores;
+ * otherwise, and with no channel, the active store (else every store).
+ */
+export function resolveHomeChannel(channel: HomeChannel | null, sellerStoreIds: string[], activeStoreId: string | null): HomeChannel {
+  if (channel === "all") return "all";
+  if (channel && sellerStoreIds.includes(channel)) return channel;
+  return activeStoreId && sellerStoreIds.includes(activeStoreId) ? activeStoreId : "all";
 }

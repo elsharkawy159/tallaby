@@ -75,6 +75,12 @@ export function StoreSwitcher({
       const prefix = `/stores/${selected.id}`;
       if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
         router.push(`/stores/${store.id}${pathname.slice(prefix.length)}`);
+      } else if (pathname === "/") {
+        // Home follows the active store (owner, 2026-11-29): drop its store filter, keep the period.
+        const params = new URLSearchParams(window.location.search);
+        params.delete("channel");
+        const query = params.toString();
+        router.replace(query ? `/?${query}` : "/", { scroll: false });
       } else {
         router.refresh();
       }

@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
+import { selectStore } from "@/components/dashboard/store-switcher.server";
 import { DEFAULT_HOME_RANGE, HOME_RANGES, type HomeChannel, type HomeRange } from "./home.shared";
 
 type RangeContext = {
@@ -66,11 +67,15 @@ export function HomeRangeProvider({
     });
   };
 
+  // One store is also the sidebar's active store (owner, 2026-11-29): picking it here switches the
+  // sidebar too, and the URL drops the channel so the page follows the active store from then on.
   const setChannel = (next: HomeChannel) => {
     if (next === optimisticChannel) return;
-    startTransition(() => {
+    startTransition(async () => {
       setOptimisticChannel(next);
-      replaceParam("channel", next === "all" ? null : next);
+      if (next === "all") return replaceParam("channel", "all");
+      const result = await selectStore(next);
+      replaceParam("channel", result.success ? null : next);
     });
   };
 
@@ -124,7 +129,7 @@ export function RangePending({ children, className }: { children: React.ReactNod
   );
 }
 
-/** All sales / orders outside a store (tallaby.com) / one store. Options come from the server (the seller's own stores). */
+/** Every store or one store (tallaby.com is hidden while there is no marketplace). Options come from the server (the seller's own stores). */
 export function ChannelSelect({ stores }: { stores: { id: string; name: string }[] }) {
   const t = useTranslations("home.channel");
   const { channel, setChannel } = useRange();
@@ -134,14 +139,11 @@ export function ChannelSelect({ stores }: { stores: { id: string; name: string }
       <SelectTrigger className={CONTROL_TRIGGER} aria-label={t("label")}>
         <Store aria-hidden className="size-[15px] text-(--s-subtle)" />
         <SelectValue>
-          {channel === "all" || channel === "marketplace"
-            ? t(channel)
-            : (stores.find((store) => store.id === channel)?.name ?? t("all"))}
+          {channel === "all" ? t("all") : (stores.find((store) => store.id === channel)?.name ?? t("all"))}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="all">{t("all")}</SelectItem>
-        <SelectItem value="marketplace">{t("marketplace")}</SelectItem>
         {stores.map((store) => (
           <SelectItem key={store.id} value={store.id}>
             {store.name}

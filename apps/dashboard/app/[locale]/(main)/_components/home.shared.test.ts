@@ -19,23 +19,33 @@ describe("parseHomeRange", () => {
 });
 
 describe("parseHomeChannel", () => {
-  it("accepts all, marketplace and a store id", () => {
-    expect(parseHomeChannel(undefined)).toBe("all");
-    expect(parseHomeChannel("marketplace")).toBe("marketplace");
+  it("accepts all and a store id", () => {
+    expect(parseHomeChannel("all")).toBe("all");
     expect(parseHomeChannel(STORE)).toBe(STORE);
     expect(parseHomeChannel([STORE, "x"])).toBe(STORE);
   });
 
-  it("falls back to all for anything else", () => {
-    expect(parseHomeChannel("'; drop table orders;--")).toBe("all");
-    expect(parseHomeChannel("123")).toBe("all");
+  it("is the default (null) for none, the hidden marketplace and anything else", () => {
+    expect(parseHomeChannel(undefined)).toBeNull();
+    expect(parseHomeChannel("marketplace")).toBeNull();
+    expect(parseHomeChannel("'; drop table orders;--")).toBeNull();
+    expect(parseHomeChannel("123")).toBeNull();
   });
 });
 
 describe("resolveHomeChannel", () => {
+  const OTHER = "44444444-4444-4444-8444-444444444444";
+
   it("keeps a store id only when it is one of the seller's stores", () => {
-    expect(resolveHomeChannel(STORE, [STORE])).toBe(STORE);
-    expect(resolveHomeChannel(STORE, ["44444444-4444-4444-8444-444444444444"])).toBe("all");
-    expect(resolveHomeChannel("marketplace", [])).toBe("marketplace");
+    expect(resolveHomeChannel(STORE, [STORE, OTHER], OTHER)).toBe(STORE);
+    expect(resolveHomeChannel(STORE, [OTHER], OTHER)).toBe(OTHER);
+    expect(resolveHomeChannel(STORE, [OTHER], null)).toBe("all");
+  });
+
+  it("follows the active store by default, and keeps an explicit all", () => {
+    expect(resolveHomeChannel(null, [STORE, OTHER], OTHER)).toBe(OTHER);
+    expect(resolveHomeChannel(null, [], null)).toBe("all");
+    expect(resolveHomeChannel(null, [STORE], OTHER)).toBe("all");
+    expect(resolveHomeChannel("all", [STORE], STORE)).toBe("all");
   });
 });

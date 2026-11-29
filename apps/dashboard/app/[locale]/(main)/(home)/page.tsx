@@ -49,7 +49,7 @@ export default async function VendorDashboardPage({
   searchParams: Promise<{ range?: string | string[]; channel?: string | string[]; welcome?: string | string[]; signup?: string | string[] }>;
 }) {
   const lockPromise = currentOrderLock();
-  const [{ range: rawRange, channel: rawChannel, welcome, signup }, { stores }, orderLock, snapshot, graceStoreReady] = await Promise.all([
+  const [{ range: rawRange, channel: rawChannel, welcome, signup }, { stores, selected }, orderLock, snapshot, graceStoreReady] = await Promise.all([
     searchParams,
     getSellerStores(),
     lockPromise,
@@ -59,10 +59,11 @@ export default async function VendorDashboardPage({
     lockPromise.then(currentGraceNoticeStoreReady),
   ]);
   const range = parseHomeRange(rawRange);
-  // A store channel must be one of the seller's own stores (never trust the URL).
+  // A store channel must be one of the seller's own stores (never trust the URL); with none, the sidebar's active store.
   const channel = resolveHomeChannel(
     parseHomeChannel(rawChannel),
     stores.map((store) => store.id),
+    selected?.id ?? null,
   );
 
   const setupOnly =
