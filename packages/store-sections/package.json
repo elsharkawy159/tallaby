@@ -95,6 +95,10 @@
       "types": "./src/core/cross-sell.ts",
       "default": "./src/core/cross-sell.ts"
     },
+    "./store-banner": {
+      "types": "./src/core/store-banner.ts",
+      "default": "./src/core/store-banner.ts"
+    },
     "./low-stock": {
       "types": "./src/core/low-stock.ts",
       "default": "./src/core/low-stock.ts"

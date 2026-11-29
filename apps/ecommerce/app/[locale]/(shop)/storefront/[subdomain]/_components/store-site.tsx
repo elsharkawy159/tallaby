@@ -24,6 +24,7 @@ import {
 } from "@workspace/store-sections/render";
 import { CROSS_SELL_ELSEWHERE_PROP, pageHasCrossSell } from "@workspace/store-sections/cross-sell";
 import { STOCK_ALERT_ELSEWHERE_PROP, pageHasStockBadge } from "@workspace/store-sections/low-stock";
+import { applyStoreBanner } from "@workspace/store-sections/store-banner";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { formatContentDate, toContentSummary } from "@/lib/store-cms/cms.lib";
@@ -362,11 +363,16 @@ export async function StoreSitePage({
   sizeChart?: ProductSizeChart | null;
 }) {
   const path = product ? product.href : page.isHome ? "/" : `/${page.slug}`;
+  // The seller's store banner replaces the home hero's photo or video (owner, 2026-11-29).
+  const sections =
+    page.isHome && !product && store.bannerUrl
+      ? applyStoreBanner(page.content.sections, getPublicUrl(store.bannerUrl, "sellers"), store.displayName)
+      : page.content.sections;
   const base = await buildContext(
     store,
     site,
     locale,
-    page.content.sections,
+    sections,
     { page: productPage, href: (n) => (n > 1 ? `${path}?page=${n}` : path) },
     product,
   );
@@ -380,8 +386,8 @@ export async function StoreSitePage({
   return (
     <>
       {/* Section, part and element styles from the editor (P4B-01). */}
-      <PageStyles sections={page.content.sections} extraCss={codePageCss(page.content.sections, ctx.codeSections)} />
-      {page.content.sections.map((instance, index) => (
+      <PageStyles sections={sections} extraCss={codePageCss(sections, ctx.codeSections)} />
+      {sections.map((instance, index) => (
         <SectionRenderer key={instance.id} instance={instance} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} aboveFold={index === 0} />
       ))}
     </>
