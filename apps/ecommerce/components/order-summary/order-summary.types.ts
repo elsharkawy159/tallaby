@@ -74,6 +74,7 @@ export interface OrderSummaryProps {
   isRecalculatingShipping?: boolean
   /** Enable coupon apply/remove UI (checkout). */
   enableCoupons?: boolean
+  /** No longer used: the coupon box shows for guests too (owner, 2026-11-29). Kept so callers still compile. */
   isLoggedIn?: boolean
   shippingAddressId?: string
   appliedCoupon?: AppliedCouponInfo | null

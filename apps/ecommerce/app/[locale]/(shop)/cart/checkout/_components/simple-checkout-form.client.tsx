@@ -101,49 +101,24 @@ export function SimpleCheckoutForm({
           {fieldError("fullName")}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="checkout-phone">{t("phone")}</Label>
-            <Input
-              id="checkout-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              dir="ltr"
-              maxLength={20}
-              placeholder={!abroad ? "01XXXXXXXXX" : values.country === "SA" ? "05XXXXXXXX" : "+XXXXXXXXXXX"}
-              className="text-start rtl:text-end"
-              value={values.phone}
-              aria-invalid={address.errorFor("phone") || undefined}
-              onChange={(e) => address.setField("phone", e.target.value)}
-              onBlur={() => address.markTouched("phone")}
-            />
-            {fieldError("phone")}
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="checkout-country">{t("country")}</Label>
-            {/* The plain Egypt form, unless the store sells abroad (ROADMAP.md F-61e). */}
-            {address.countries ? (
-              <Select
-                value={values.country}
-                disabled={address.countries.options.length === 1}
-                onValueChange={(value) => address.setField("country", value)}
-              >
-                <SelectTrigger id="checkout-country" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {address.countries.options.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {placeName(code)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input id="checkout-country" value={t("egypt")} readOnly aria-readonly className="bg-muted/40" />
-            )}
-          </div>
+        {/* Order (owner, 2026-11-29): name, phone, email; then country, city, area, address; then notes. */}
+        <div className="grid gap-1.5">
+          <Label htmlFor="checkout-phone">{t("phone")}</Label>
+          <Input
+            id="checkout-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            maxLength={20}
+            placeholder={!abroad ? "01XXXXXXXXX" : values.country === "SA" ? "05XXXXXXXX" : "+XXXXXXXXXXX"}
+            className="text-start rtl:text-end"
+            value={values.phone}
+            aria-invalid={address.errorFor("phone") || undefined}
+            onChange={(e) => address.setField("phone", e.target.value)}
+            onBlur={() => address.markTouched("phone")}
+          />
+          {fieldError("phone")}
         </div>
 
         {whatsapp && (
@@ -183,6 +158,31 @@ export function SimpleCheckoutForm({
             )}
           </div>
         )}
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="checkout-country">{t("country")}</Label>
+          {/* The plain Egypt form, unless the store sells abroad (ROADMAP.md F-61e). */}
+          {address.countries ? (
+            <Select
+              value={values.country}
+              disabled={address.countries.options.length === 1}
+              onValueChange={(value) => address.setField("country", value)}
+            >
+              <SelectTrigger id="checkout-country" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {address.countries.options.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {placeName(code)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input id="checkout-country" value={t("egypt")} readOnly aria-readonly className="bg-muted/40" />
+          )}
+        </div>
 
         {regions.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2">

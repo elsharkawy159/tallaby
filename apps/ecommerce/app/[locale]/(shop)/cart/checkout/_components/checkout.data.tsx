@@ -1026,7 +1026,8 @@ export const CheckoutData = ({
             <Button
               type="submit"
               size="lg"
-              className="w-full h-10 md:h-12 text-xs md:text-base font-semibold transition-all duration-200"
+              // The store's brand colour from its theme (owner, 2026-11-29); the default primary off a store site.
+              className="w-full h-10 md:h-12 text-xs md:text-base font-semibold transition-all duration-200 bg-[var(--sf-brand,var(--primary))] text-[var(--sf-brand-ink,var(--primary-foreground))] hover:bg-[var(--sf-brand,var(--primary))] hover:opacity-90"
               disabled={isPending || !canPlaceOrder}
             >
               {isPending ? t("placingOrder") : t("placeOrder")}

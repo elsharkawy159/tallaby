@@ -1,5 +1,6 @@
 "use server";
 
+import { GUEST_FULL_NAME } from "@/lib/guest-user";
 import { db } from "@workspace/db";
 import {
   carts,
@@ -258,11 +259,15 @@ export async function getCheckoutData() {
       orderBy: [desc(userAddresses.isDefault)],
     });
 
-    // Fills an empty checkout form (F-64). Never the guest's placeholder email.
-    const customer = await db.query.users.findFirst({
+    // Fills an empty checkout form (F-64). Never the guest's placeholder email or name:
+    // a guest types their own name (owner, 2026-11-29).
+    const customerRow = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { fullName: true, phone: true },
+      columns: { fullName: true, phone: true, isGuest: true },
     });
+    const customer = customerRow
+      ? { fullName: customerRow.isGuest && customerRow.fullName === GUEST_FULL_NAME ? null : customerRow.fullName, phone: customerRow.phone }
+      : null;
 
     const paymentMethodsList = await db.query.paymentMethods.findMany({
       where: eq(paymentMethods.userId, userId),
@@ -355,7 +360,7 @@ export async function getCheckoutData() {
       data: {
         cart: localizedCart,
         addresses,
-        customer: customer ?? null,
+        customer,
         paymentMethods: paymentMethodsList,
         itemsBySeller,
         summary,

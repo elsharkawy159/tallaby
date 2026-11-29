@@ -27,7 +27,6 @@ export function OrderSummary ({
   showShipping = false,
   isRecalculatingShipping = false,
   enableCoupons = false,
-  isLoggedIn = false,
   shippingAddressId,
   appliedCoupon,
   onCouponApplied,
@@ -76,7 +75,6 @@ export function OrderSummary ({
           {enableCoupons && onCouponApplied && (
             <div className='pb-2'>
               <OrderSummaryCoupon
-                isLoggedIn={isLoggedIn}
                 shippingAddressId={shippingAddressId}
                 itemCount={itemCount}
                 appliedCoupon={appliedCoupon}

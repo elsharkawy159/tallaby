@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Link } from '@/i18n/navigation'
 import { Badge } from '@workspace/ui/components/badge'
 import { Button } from '@workspace/ui/components/button'
 import { Input } from '@workspace/ui/components/input'
@@ -9,7 +8,7 @@ import { Separator } from '@workspace/ui/components/separator'
 import { formatPrice, formatPricePlain, FREE_DELIVERY_MIN_SUBTOTAL } from '@workspace/lib'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCurrencyLabel } from '@/lib/currency-label.client'
-import { Ticket, X, Loader2, LogIn, Minus, Plus, Trash2, Truck, Sparkles, PartyPopper } from 'lucide-react'
+import { Ticket, X, Loader2, Minus, Plus, Trash2, Truck, Sparkles, PartyPopper } from 'lucide-react'
 import { applyCouponToCart, removeCouponFromCart } from '@/actions/coupons'
 import { toast } from 'sonner'
 import { formatVariantTitle } from '@/lib/variant-utils'
@@ -538,8 +537,8 @@ export function OrderSummaryDepositRows ({ deposit }: { deposit: OrderSummaryDep
   )
 }
 
+/** The code box shows for every shopper, signed in or guest (owner, 2026-11-29). */
 interface OrderSummaryCouponProps {
-  isLoggedIn: boolean
   shippingAddressId?: string
   itemCount: number
   appliedCoupon?: AppliedCouponInfo | null
@@ -551,7 +550,6 @@ interface OrderSummaryCouponProps {
 }
 
 export function OrderSummaryCoupon ({
-  isLoggedIn,
   shippingAddressId,
   itemCount,
   appliedCoupon,
@@ -620,25 +618,6 @@ export function OrderSummaryCoupon ({
       e.preventDefault()
       handleApplyCoupon()
     }
-  }
-
-  if (!isLoggedIn) {
-    return (
-      <Button
-        asChild
-        variant='ghost'
-        size='sm'
-        className='w-full h-8 text-xs text-muted-foreground hover:text-primary'
-      >
-        <Link
-          href='/auth?redirect=/cart/checkout'
-          className='flex items-center justify-center gap-1.5'
-        >
-          <LogIn className='h-3 w-3' />
-          {t('loginToUseCoupon')}
-        </Link>
-      </Button>
-    )
   }
 
   if (appliedCoupon) {

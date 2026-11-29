@@ -92,8 +92,9 @@ export async function validateCoupon(
   options: CouponValidationOptions = {},
 ): Promise<ValidationResult> {
   try {
-    const user = await getUser()
-    const userId = user?.user?.id
+    // Signed in or guest (owner, 2026-11-29: guests use codes too), so the per-customer
+    // and one-time limits and the shipping address are checked for guests as well.
+    const userId = (await getCurrentUserId()) ?? undefined
     const now = new Date().toISOString()
     const normalizedCode = code.trim().toUpperCase()
     // The store comes from the request host, never from the client.

@@ -12,6 +12,9 @@ import { createClient } from "@/supabase/server";
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export const GUEST_UID_COOKIE_NAME = "guest_uid";
+
+/** The placeholder name of a guest's row; never shown to them as their own name (checkout leaves the field empty). */
+export const GUEST_FULL_NAME = "Guest User";
 const GUEST_UID_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 /**
@@ -129,7 +132,7 @@ export async function createGuestUser(): Promise<string | null> {
         .insert(users)
         .values({
           id: userId,
-          fullName: "Guest User",
+          fullName: GUEST_FULL_NAME,
           email: guestEmail,
           isGuest: true,
         })

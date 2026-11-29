@@ -443,7 +443,6 @@
     "alreadyUsed": "لقد استخدمت هذا الكوبون بالفعل",
     "minPurchase": "طلبك لا يستوفي الحد الأدنى للشراء",
     "minPurchaseWithAmount": "الحد الأدنى للشراء {amount} لاستخدام هذا الكوبون",
-    "loginToUseCoupon": "سجل الدخول لاستخدام كود الكوبون",
     "loginToUseCouponButton": "سجل الدخول لاستخدام الكوبون",
     "failedToApplyCoupon": "فشل في تطبيق الكوبون",
     "failedToRemoveCoupon": "فشل في إزالة الكوبون",

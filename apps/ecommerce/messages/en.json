@@ -443,7 +443,6 @@
     "alreadyUsed": "You have already used this coupon",
     "minPurchase": "Your order does not meet the minimum purchase requirement",
     "minPurchaseWithAmount": "Minimum purchase of {amount} required to use this coupon",
-    "loginToUseCoupon": "Log in to use a coupon code",
     "loginToUseCouponButton": "Log in to use Coupon",
     "failedToApplyCoupon": "Failed to apply coupon",
     "failedToRemoveCoupon": "Failed to remove coupon",
