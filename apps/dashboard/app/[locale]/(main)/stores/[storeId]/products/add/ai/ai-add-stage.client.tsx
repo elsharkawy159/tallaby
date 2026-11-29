@@ -391,7 +391,11 @@ export function AiAddStage ({
               event.preventDefault()
               send()
             }}
-            className="field-sizing-content block max-h-[260px] min-h-[84px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base"
+            className={cn(
+              "field-sizing-content block max-h-[260px] min-h-[84px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base",
+              // dir="auto" reads an empty box as left-to-right; keep the placeholder on the page side.
+              locale === "ar" && "placeholder-shown:[direction:rtl]",
+            )}
           />
 
           <div className="flex items-center gap-1.5 px-1 py-0.5">
