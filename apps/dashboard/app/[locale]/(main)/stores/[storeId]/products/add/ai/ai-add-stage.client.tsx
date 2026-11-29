@@ -67,6 +67,7 @@ export function AiAddStage ({
   const [run, setRun] = useState<Run | null>(null)
   const [revealed, setRevealed] = useState(0)
   const textRef = useRef<HTMLTextAreaElement | null>(null)
+  useTypedPlaceholder(textRef, TYPED_EXAMPLES.map((key) => t(`placeholderExamples.${key}`)), active && run === null)
 
   const onProgress = (progress: AutofillProgress) => {
     if (progress.phase === "answered") setRun((r) => r && { ...r, answer: { output: progress.output, categoryId: progress.categoryId } })
@@ -307,30 +308,22 @@ export function AiAddStage ({
         <FlowIntro
           orb={<Image src="/illustrations/features/add-ai.png" alt="" aria-hidden width={72} height={72} className="size-[72px] select-none" />}
           title={t("title")} titleId="ai-stage-title" body={t("body")}>
-          <ul className="mt-1 grid w-full grid-cols-2 gap-2 text-start max-[640px]:grid-cols-1">
+          <ul className="mt-1 flex w-full flex-col gap-1.5 text-start">
             {REQUIREMENTS.map((item) => (
-              <li
-                key={item.key}
-                className={cn(
-                  "flex items-start gap-2.5 rounded-[14px] border border-(--s-line) bg-(--s-surface) px-3.5 py-3 transition-colors duration-200 max-[640px]:px-3 max-[640px]:py-2.5",
-                  item.ok && "border-success/35 bg-success-soft/45",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-(--s-field-strong) text-transparent transition-colors duration-200 [&_svg]:size-3 [&_svg]:stroke-[3]",
-                    item.ok && "border-success bg-success text-white",
+              <li key={item.key} className="flex items-start gap-2 text-xs leading-[1.6]">
+                {/* A tip, not a control: a small dot until the seller has given it, then a check. */}
+                <span className="grid h-[1.6em] w-3.5 shrink-0 place-items-center" aria-hidden>
+                  {item.ok ? (
+                    <Check className="size-3.5 stroke-[3] text-success" />
+                  ) : (
+                    <span className="size-1 rounded-full bg-(--s-faint)" />
                   )}
-                >
-                  <Check aria-hidden />
                 </span>
-                <div className="min-w-0">
-                  <b className="flex flex-wrap items-center gap-1.5 text-[13px] leading-[1.6] font-semibold text-(--s-ink)">
-                    {item.title}
-                    {item.tag && <em className="text-[11px] font-normal text-(--s-faint) not-italic">{item.tag}</em>}
-                  </b>
-                  <small className="block text-xs leading-[1.6] text-(--s-muted)">{item.body}</small>
-                </div>
+                <p className="min-w-0 text-(--s-muted)">
+                  <span className={cn("font-semibold text-(--s-ink)", item.ok && "text-success")}>{item.title}</span>
+                  {item.tag && <span className="text-(--s-faint)"> ({item.tag})</span>}
+                  <span> · {item.body}</span>
+                </p>
               </li>
             ))}
           </ul>
@@ -506,4 +499,65 @@ export function AiAddStage ({
       )}
     </FlowStage>
   )
+}
+
+const TYPED_EXAMPLES = ["e1", "e2", "e3", "e4"] as const
+const TYPE_MS = 45
+const ERASE_MS = 18
+const HOLD_MS = 2200
+const GAP_MS = 500
+
+/**
+ * Types each example into the textarea's placeholder, holds it, erases it and types the next one,
+ * so the seller sees what a good message looks like. It writes the DOM attribute directly (no
+ * re-render per letter), pauses while the box has text, and keeps the static placeholder for
+ * reduced motion.
+ */
+function useTypedPlaceholder(
+  ref: React.RefObject<HTMLTextAreaElement | null>,
+  examples: string[],
+  enabled: boolean,
+) {
+  const key = examples.join("\n")
+  useEffect(() => {
+    const element = ref.current
+    const list = key ? key.split("\n") : []
+    if (!enabled || !element || list.length === 0) return
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    const original = element.placeholder
+    let index = 0
+    let length = 0
+    let erasing = false
+    let timer: ReturnType<typeof setTimeout>
+    const tick = () => {
+      // Hidden behind the seller's text anyway: wait without changing anything.
+      if (element.value) {
+        timer = setTimeout(tick, HOLD_MS)
+        return
+      }
+      const text = list[index] ?? ""
+      if (!erasing) {
+        length += 1
+        element.placeholder = text.slice(0, length)
+        if (length >= text.length) {
+          erasing = true
+          timer = setTimeout(tick, HOLD_MS)
+        } else timer = setTimeout(tick, TYPE_MS)
+      } else {
+        length -= 1
+        element.placeholder = text.slice(0, Math.max(0, length))
+        if (length <= 0) {
+          erasing = false
+          index = (index + 1) % list.length
+          timer = setTimeout(tick, GAP_MS)
+        } else timer = setTimeout(tick, ERASE_MS)
+      }
+    }
+    element.placeholder = ""
+    timer = setTimeout(tick, GAP_MS)
+    return () => {
+      clearTimeout(timer)
+      element.placeholder = original
+    }
+  }, [ref, key, enabled])
 }

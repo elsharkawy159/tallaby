@@ -1892,6 +1892,12 @@
       "title": "Describe your product and we'll get it ready to publish",
       "body": "Write everything you know about the product in one message. The more detail, the better the result.",
       "placeholder": "Example: Wireless Bluetooth earbuds with noise cancelling, 30-hour battery, black. Price 1200 EGP, after discount 950 EGP",
+      "placeholderExamples": {
+        "e1": "White cotton shirt, sizes S to XL. Price 450 EGP",
+        "e2": "6-piece ceramic mug set, beige and green. Price 600 EGP, after discount 480 EGP",
+        "e3": "Brown genuine leather bag, medium size. Price 1500 EGP",
+        "e4": "Sidr honey, 500 g. Price 350 EGP. Review: “Great taste” 5 stars"
+      },
       "attach": "Attach photos",
       "sample": "Try an example",
       "sampleText": "Wireless Bluetooth 5.3 earbuds with active noise cancelling, up to 30 hours of battery with the charging case, IPX5 water and sweat resistant, black.\nPrice 1200 EGP, after discount 950 EGP\nReviews: \"Great sound and strong noise cancelling\" 5 stars, \"The battery lasts a whole week\" 5 stars, \"Comfortable but the case is a bit big\" 4 stars",
