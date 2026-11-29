@@ -16,18 +16,17 @@ import { EmailCampaignsView } from "./email-campaigns.client";
 
 /**
  * Marketing › Email campaigns (ROADMAP.md F-16a, F-16e): campaigns and the
- * win-back settings of one store the session's seller owns. The URL's store
- * wins when it is one of theirs, else the sidebar's selected store. Read
+ * win-back settings of one store the session's seller owns: the sidebar's
+ * active store (stores are separate; switching it refreshes the page). Read
  * fresh on every request (personal data; counts only, never addresses).
  */
-export async function EmailCampaignsData(props: { storeId: string | null }) {
-  const [seller, { stores, selected }, t, locale] = await Promise.all([
+export async function EmailCampaignsData() {
+  const [seller, { selected: store }, t, locale] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("emailCampaigns"),
     getLocale(),
   ]);
-  const store = stores.find((s) => s.id === props.storeId) ?? selected;
   const [allowance, winbackPaused] = await Promise.all([getEmailAllowance(seller.sellerId), isAutomaticEmailPaused("store_winback")]);
 
   const data = store
@@ -45,8 +44,8 @@ export async function EmailCampaignsData(props: { storeId: string | null }) {
       <PageHeader title={t("title")} description={t("description")} />
       <EmailCampaignsView
         key={store?.id ?? "none"}
-        stores={stores.map((s) => ({ id: s.id, name: s.name }))}
         storeId={store?.id ?? null}
+        storeName={store?.name ?? ""}
         storeLive={store ? store.status === "active" && store.siteStatus === "published" : false}
         limits={emailCampaignLimits(allowance.live ? allowance.plan : seller.plan)}
         allowance={allowance}

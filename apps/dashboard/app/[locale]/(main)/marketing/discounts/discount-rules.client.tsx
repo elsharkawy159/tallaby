@@ -32,7 +32,6 @@ import {
   TextInput,
   Toggle,
 } from "@/components/seller-ui";
-import { ChipLink } from "../../orders/orders-ui";
 import { CouponProductPicker } from "../../coupons/_components/coupon-product-picker";
 import { deleteDiscountRule, saveDiscountRule, setDiscountRuleActive, type RuleResult } from "./discount-rules.server";
 import { toAsciiDigits } from "@/components/form/form-ui";
@@ -96,12 +95,11 @@ function toDraft(rule: DiscountRule): Draft {
 
 export function DiscountRulesView({
   money,
-  stores,
   storeId,
   initial,
   categories,
 }: {
-  stores: { id: string; name: string }[];
+  /** The sidebar's active store (the rules follow it, no picker here); null = the seller has no store. */
   storeId: string | null;
   /** The store's currency: the order amount is in it. */
   money: MoneyUnit;
@@ -176,16 +174,6 @@ export function DiscountRulesView({
 
   return (
     <>
-      {stores.length > 1 && (
-        <nav aria-label={t("chooseStore")} className="flex flex-wrap gap-1.5">
-          {stores.map((store) => (
-            <ChipLink key={store.id} href={`/marketing/discounts?store=${store.id}`} active={store.id === storeId}>
-              {store.name}
-            </ChipLink>
-          ))}
-        </nav>
-      )}
-
       {draft && (
         <SectionCard icon={BadgePercent} title={draft.id ? t("edit") : t("add")}>
           <Field label={t("name")} htmlFor="rule-name" note={t("nameHint")}>

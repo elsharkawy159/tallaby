@@ -1,8 +1,6 @@
-import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronRight, Store } from "lucide-react";
 import { OrdersLocked } from "@/components/orders/orders-locked";
-import { IconTile, PageContainer, PageHeader, Row, Rows } from "@/components/seller-ui";
+import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { currentOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -14,22 +12,24 @@ import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-butto
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-/** Orders › Create order (ROADMAP.md F-05). The store comes from the URL, never a cookie. */
-export default async function NewManualOrderPage({ searchParams }: { searchParams: Promise<{ store?: string | string[] }> }) {
+/**
+ * Orders › Create order (ROADMAP.md F-05) in the sidebar's selected store
+ * (stores are separate, owner 2026-11-29; an old `?store=` link is ignored).
+ * The selection only picks the form: the form sends that explicit storeId and
+ * the action re-checks it against the session's seller (rule 5).
+ */
+export default async function NewManualOrderPage() {
   const lock = await currentOrderLock();
   if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
 
-  const [seller, { store: storeParam }, { stores }, t, feeOnDelivery] = await Promise.all([
+  const [seller, { stores, selected: store }, t, feeOnDelivery] = await Promise.all([
     requireSeller(),
-    searchParams,
     getSellerStores(),
     getTranslations("manualOrder"),
     // The fee waits for delivery (or 14 days) while this is on (owner, 2026-11-26).
     isSwitchOn("fee_on_delivery"),
   ]);
   const storeMoney = stores.length > 0 ? await loadStoreMoney(seller.sellerId) : {};
-  const wanted = Array.isArray(storeParam) ? storeParam[0] : storeParam;
-  const store = stores.find((s) => s.id === wanted) ?? (stores.length === 1 ? stores[0] : null);
 
   return (
     <PageContainer narrow>
@@ -39,20 +39,8 @@ export default async function NewManualOrderPage({ searchParams }: { searchParam
         actions={<TutorialVideoButton video="T-18" />}
       />
       {store ? (
-        <ManualOrderForm money={storeMoney[store.id]} storeId={store.id} storeName={store.name} feeOnDelivery={feeOnDelivery} />
-      ) : (
-        <Rows>
-          {stores.map((s) => (
-            <Link key={s.id} href={`/orders/new?store=${s.id}`} className="block no-underline [&+&]:border-t [&+&]:border-(--s-line-soft)">
-              <Row
-                start={<IconTile icon={Store} />}
-                title={s.name}
-                end={<ChevronRight className="size-4 text-(--s-subtle) rtl:rotate-180" aria-hidden />}
-              />
-            </Link>
-          ))}
-        </Rows>
-      )}
+        <ManualOrderForm key={store.id} money={storeMoney[store.id]} storeId={store.id} storeName={store.name} feeOnDelivery={feeOnDelivery} />
+      ) : null}
     </PageContainer>
   );
 }

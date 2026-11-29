@@ -8,12 +8,11 @@ import { DiscountRulesData } from "./discount-rules.data";
 export const instant = false;
 
 /** Marketing › Automatic discounts: store-wide rules with no code (ROADMAP.md F-13a). */
-export default async function DiscountRulesPage({ searchParams }: { searchParams: Promise<{ store?: string }> }) {
-  const params = await searchParams;
+export default function DiscountRulesPage() {
   return (
     <PageContainer narrow>
       <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
-        <DiscountRulesData storeId={typeof params.store === "string" ? params.store : null} />
+        <DiscountRulesData />
       </Suspense>
     </PageContainer>
   );

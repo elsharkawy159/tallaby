@@ -72,11 +72,29 @@ export function parseOrdersFilters(
   };
 }
 
-/** The list URL, leaving out defaults so a plain /orders stays plain. */
+/**
+ * The store the list shows (owner, 2026-11-29: stores are separate). The page
+ * passes no request and lists the sidebar's active store; the list actions pass
+ * the channel the page sent, kept only when it is one of the seller's own
+ * stores. Anything else (an old `?channel=`, "all", "marketplace", a forged
+ * id) falls back to the active store; "all" only for a seller with no store.
+ */
+export function resolveOrdersChannel(
+  requested: OrdersChannel | null,
+  sellerStoreIds: readonly string[],
+  activeStoreId: string | null,
+): OrdersChannel {
+  if (requested && sellerStoreIds.includes(requested)) return requested;
+  return activeStoreId && sellerStoreIds.includes(activeStoreId) ? activeStoreId : "all";
+}
+
+/**
+ * The list URL, leaving out defaults so a plain /orders stays plain. The store
+ * never goes in the URL: it comes from the sidebar.
+ */
 export function ordersListHref(filters: OrdersListFilters): string {
   const params = new URLSearchParams();
   if (filters.tab) params.set("tab", filters.tab);
-  if (filters.channel !== "all") params.set("channel", filters.channel);
   if (filters.q) params.set("q", filters.q);
   if (filters.attention) params.set("attention", "1");
   if (filters.sort !== "newest") params.set("sort", filters.sort);

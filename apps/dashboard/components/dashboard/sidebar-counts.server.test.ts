@@ -28,11 +28,15 @@ describe("sidebarCountsSql", () => {
     expect(sql).toContain(`"products"."deleted_at" is null`);
     expect(sql).toContain(`"coupons"."store_id" is null`);
     expect(params).toEqual(expect.arrayContaining(["assigned", "out_for_delivery", "new"]));
+    // Orders and shipments: only the selected store's orders.
+    expect(sql).toContain(`"order_items"."order_id" in (select "id" from "orders" where "orders"."store_id" = `);
+    expect(sql).toContain(`"shipments"."order_id" in (select "id" from "orders" where "orders"."store_id" = `);
   });
 
   it("reads no order, payout or shipment count while orders are locked", () => {
     const { sql, params } = render(SELLER, { ordersLocked: true, storeId: STORE, catalogSplit: false });
-    expect(sql).not.toContain(`"order_items"`);
+    // No order count (the selected store's reviews still look at their order's store, reviewInStore).
+    expect(sql).not.toContain(`count(*) FROM "order_items"`);
     expect(sql).not.toContain(`"seller_payouts"`);
     expect(sql).not.toContain(`"shipments"`);
     expect(sql).toMatch(/0 AS orders/);
@@ -47,5 +51,13 @@ describe("sidebarCountsSql", () => {
     expect(sql).not.toContain("scope_store");
     expect(sql).not.toContain(`"coupons"."store_id"`);
     expect(sql).not.toContain(`"products"."store_id"`);
+    expect(sql).not.toContain(`"orders"."store_id"`);
+    expect(sql).not.toContain(`"reviews"."product_id"`);
+  });
+
+  it("counts only the selected store's reviews (reviewInStore)", () => {
+    const { sql } = render(SELLER, { ordersLocked: false, storeId: STORE, catalogSplit: true });
+    expect(sql).toContain(`"reviews"."product_id" in (select "id" from "products"`);
+    expect(sql).toContain(`"order_items"."seller_id" = "reviews"."seller_id"`);
   });
 });

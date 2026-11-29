@@ -11,7 +11,7 @@ export const instant = false;
 export default async function SubscribersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ store?: string; q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const one = (value: unknown) => (typeof value === "string" ? value : null);
@@ -19,7 +19,6 @@ export default async function SubscribersPage({
     <PageContainer>
       <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
         <SubscribersData
-          storeId={one(params.store)}
           query={one(params.q)}
           status={one(params.status)}
           page={one(params.page)}

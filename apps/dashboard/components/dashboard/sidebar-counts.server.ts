@@ -2,6 +2,7 @@ import {
   coupons,
   db,
   orderItems,
+  orders,
   products,
   reviews,
   sellerPayouts,
@@ -12,6 +13,7 @@ import {
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { couponInStore, productInStore } from "@workspace/lib/stores/scope/server";
+import { reviewInStore } from "@/lib/reviews/review-in-store.server";
 import type { SidebarCounts } from "./sidebar.types";
 
 export type SidebarCountsScope = {
@@ -33,16 +35,29 @@ const countOf = (table: PgTable, where: SQL | undefined) => sql`(SELECT count(*)
 export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, catalogSplit }: SidebarCountsScope): SQL {
   // Products: the selected store's (the store the Products link opens, F-87c); no store = the account.
   const productsInStore = storeId ? productInStore(storeId, { catalogSplit, scope: "managed" }) : undefined;
+  // Orders and Delivery tracking list the selected store's orders only (owner, 2026-11-29).
+  const storeOrderIds = storeId ? db.select({ id: orders.id }).from(orders).where(eq(orders.storeId, storeId)) : null;
   return sql`SELECT
-    ${ordersLocked ? ZERO : countOf(orderItems, eq(orderItems.sellerId, sellerId))} AS orders,
+    ${
+      ordersLocked
+        ? ZERO
+        : countOf(orderItems, and(eq(orderItems.sellerId, sellerId), storeOrderIds ? inArray(orderItems.orderId, storeOrderIds) : undefined))
+    } AS orders,
     ${countOf(products, and(eq(products.sellerId, sellerId), isNull(products.deletedAt), productsInStore))} AS products,
-    ${countOf(reviews, eq(reviews.sellerId, sellerId))} AS reviews,
+    ${countOf(reviews, and(eq(reviews.sellerId, sellerId), storeId ? reviewInStore(storeId, { catalogSplit }) : undefined))} AS reviews,
     ${countOf(coupons, and(eq(coupons.sellerId, sellerId), storeId ? couponInStore(storeId) : undefined))} AS coupons,
     ${ordersLocked ? ZERO : countOf(sellerPayouts, eq(sellerPayouts.sellerId, sellerId))} AS payouts,
     ${
       ordersLocked
         ? ZERO
-        : countOf(shipments, and(eq(shipments.sellerId, sellerId), inArray(shipments.status, ["assigned", "out_for_delivery"])))
+        : countOf(
+            shipments,
+            and(
+              eq(shipments.sellerId, sellerId),
+              inArray(shipments.status, ["assigned", "out_for_delivery"]),
+              storeOrderIds ? inArray(shipments.orderId, storeOrderIds) : undefined,
+            ),
+          )
     } AS shipments,
     (SELECT count(*) FROM ${storeFormSubmissions}
        INNER JOIN ${stores} ON ${eq(stores.id, storeFormSubmissions.storeId)}

@@ -245,7 +245,6 @@ export function VendorOrdersTable({
   shipQueue,
   initialOrderId = null,
   linkedOrder = null,
-  stores = [],
 }: {
   /** One page of the filtered list. */
   rows: SellerOrderRow[];
@@ -265,11 +264,8 @@ export function VendorOrdersTable({
   initialOrderId?: string | null;
   /** The `?order=` order when it isn't on this page. */
   linkedOrder?: SellerOrderRow | null;
-  /** The seller's stores, for the sales-channel filter (P3-06). */
-  stores?: { id: string; name: string }[];
 }) {
   const t = useTranslations("orders");
-  const tChannel = useTranslations("orders.channel");
   const tList = useTranslations("products.list");
   const locale = useLocale();
   const router = useRouter();
@@ -431,7 +427,7 @@ export function VendorOrdersTable({
             {storeChannel && shipQueue.wassalha && <WassalhaTrackingUpload storeId={filters.channel} />}
             <PrintOrdersButton orderIds={printIds} total={total} showCount />
             <SellerButton asChild>
-              <Link href={storeChannel ? `/orders/new?store=${filters.channel}` : "/orders/new"}>
+              <Link href="/orders/new">
                 <Plus aria-hidden />
                 {t("createOrder")}
               </Link>
@@ -474,22 +470,6 @@ export function VendorOrdersTable({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <SearchPill value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} aria-label={t("searchLabel")} />
-        {stores.length > 0 && (
-          <Select value={filters.channel} onValueChange={(value) => applyFilter({ channel: value })}>
-            <SelectTrigger className={PILL_SELECT} aria-label={tChannel("label")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{tChannel("all")}</SelectItem>
-              <SelectItem value="marketplace">{tChannel("marketplace")}</SelectItem>
-              {stores.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  {s.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
         <Select value={filters.sort} onValueChange={(value) => navigate({ sort: value as OrdersSort, page: 1 })}>
           <SelectTrigger className={PILL_SELECT} aria-label={t("sort.label")}>
             <SelectValue />

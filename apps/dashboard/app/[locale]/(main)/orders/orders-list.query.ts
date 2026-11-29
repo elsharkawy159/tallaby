@@ -191,15 +191,18 @@ export async function countOrdersAwaitingPrep(sellerId: string, channel: OrdersC
   return row?.count ?? 0;
 }
 
-/** Facts about all the seller's orders, whatever the filters: any orders at all, and Bosta problems. */
-export async function loadOrdersOverview(sellerId: string): Promise<{ orders: number; attention: number }> {
+/** Facts about the seller's orders in a channel (default every store), whatever the other filters: any orders at all, and Bosta problems. */
+export async function loadOrdersOverview(
+  sellerId: string,
+  channel: OrdersChannel = "all",
+): Promise<{ orders: number; attention: number }> {
   const [row] = await db
     .select({
       orders: sql<number>`count(*)::int`,
       attention: sql<number>`(count(*) FILTER (WHERE ${needsAttentionSql(sellerId)}))::int`,
     })
     .from(orders)
-    .where(ownOrders(sellerId));
+    .where(and(...scopeConditions(sellerId, { channel, q: "", attention: false })));
   return { orders: row?.orders ?? 0, attention: row?.attention ?? 0 };
 }
 

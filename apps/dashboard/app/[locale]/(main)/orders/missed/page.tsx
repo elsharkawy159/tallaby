@@ -14,7 +14,7 @@ export const instant = false;
 export default async function MissedOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ store?: string; range?: string; status?: string }>;
+  searchParams: Promise<{ range?: string; status?: string }>;
 }) {
   const lock = await currentOrderLock();
   if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
@@ -23,7 +23,6 @@ export default async function MissedOrdersPage({
     <PageContainer data-clarity-mask="true">
       <Suspense fallback={<ListPageSkeleton />}>
         <MissedOrdersData
-          storeId={typeof params.store === "string" ? params.store : null}
           range={parseLeadRange(params.range)}
           status={parseLeadStatus(params.status)}
         />

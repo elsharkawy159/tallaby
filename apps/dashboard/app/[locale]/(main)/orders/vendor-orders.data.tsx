@@ -19,6 +19,7 @@ import {
   parseOrdersFilters,
   type OrdersListFilters,
   type OrdersTab,
+  resolveOrdersChannel,
 } from "./orders-view.lib";
 
 /** Wassalha takes at most 500 orders per sheet. */
@@ -44,13 +45,14 @@ export async function VendorOrdersData({
 
   // Every read below starts as soon as its own inputs exist, not one stage after another.
   const contextP = started(loadOrderRowContext(sellerId));
-  const overviewP = started(loadOrdersOverview(sellerId));
   // The same per-request read loadOrderRowContext makes (cache()): the channel
   // needs only the stores, not the Bosta and Wassalha lists still loading.
   const { stores, selected } = await getSellerStores();
-  const isStore = stores.some((s) => s.id === parsed.channel);
-  // An old link to a store that is gone or not theirs lists everything.
-  const channel = parsed.channel === "marketplace" || isStore ? parsed.channel : "all";
+  // Always the sidebar's active store (owner, 2026-11-29: stores are separate);
+  // an old `?channel=` is ignored. A seller with no store lists the account.
+  const channel = resolveOrdersChannel(null, stores.map((s) => s.id), selected?.id ?? null);
+  const isStore = channel !== "all";
+  const overviewP = started(loadOrdersOverview(sellerId, channel));
 
   const countsP = countOrdersByTab(sellerId, { ...parsed, channel });
   // A plain /orders opens on the new orders queue when there is one; a tab in
@@ -82,15 +84,19 @@ export async function VendorOrdersData({
   });
 
   // `?order=<orders.id>` opens that order, on this page or not (header search, wallet, customers).
+  // Only an order of the active store opens here; another store's order is not shown.
   const orderParam = Array.isArray(searchParams.order) ? searchParams.order[0] : searchParams.order;
-  const initialOrderId = isOrderId(orderParam) ? orderParam : null;
+  const requestedOrderId = isOrderId(orderParam) ? orderParam : null;
   const rowsP = Promise.all([pageP, contextP]).then(([{ ids }, context]) => {
-    const offPage = initialOrderId && !ids.includes(initialOrderId) ? [initialOrderId] : [];
+    const offPage = requestedOrderId && !ids.includes(requestedOrderId) ? [requestedOrderId] : [];
     return Promise.all([loadSellerOrders(sellerId, ids, context), loadSellerOrders(sellerId, offPage, context)]);
   });
 
-  const [counts, overview, context, filters, { total, pages, page }, [rows, linked], printIds, shipQueue] =
-    await Promise.all([countsP, overviewP, contextP, filtersP, pageP, rowsP, printIdsP, shipQueueP]);
+  const [counts, overview, filters, { total, pages, page }, [rows, linkedRows], printIds, shipQueue] =
+    await Promise.all([countsP, overviewP, filtersP, pageP, rowsP, printIdsP, shipQueueP]);
+  const linked = linkedRows.filter((o) => channel === "all" || o.storeId === channel);
+  const initialOrderId =
+    requestedOrderId && (rows.some((o) => o.id === requestedOrderId) || linked.length > 0) ? requestedOrderId : null;
 
   // No order yet: a how-to for the first orders, on the store selected in the sidebar (owner, 2026-11-28).
   // getSellerStores returns only this seller's stores; the link is display only.
@@ -101,6 +107,8 @@ export async function VendorOrdersData({
 
   return (
     <VendorOrdersTable
+      // A store switch in the sidebar starts fresh: no selection or open order of the last store.
+      key={channel}
       growthGuide={growthGuide}
       rows={rows}
       total={total}
@@ -112,7 +120,6 @@ export async function VendorOrdersData({
       shipQueue={shipQueue}
       initialOrderId={initialOrderId}
       linkedOrder={linked[0] ?? null}
-      stores={context.stores.map(({ id, name }) => ({ id, name }))}
     />
   );
 }

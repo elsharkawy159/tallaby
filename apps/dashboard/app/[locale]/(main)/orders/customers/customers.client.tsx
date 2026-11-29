@@ -47,7 +47,7 @@ import { Money } from "@/components/money";
 import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { blockCustomerPhone, unblockCustomerPhone } from "../../stores/[storeId]/settings/protection/protection.server";
 import { ListPager } from "../list-pager.client";
-import { ChipLink, DIALOG_CLOSE_40, MiniStats, PanelSection, PhoneText, PILL_SELECT, SearchPill } from "../orders-ui";
+import { DIALOG_CLOSE_40, MiniStats, PanelSection, PhoneText, PILL_SELECT, SearchPill } from "../orders-ui";
 import { exportFilteredCustomers, loadCustomerOrders, saveCustomerNote, type CustomerOrderItem } from "./customers.server";
 import { AudienceExportButton } from "./audience-export.client";
 
@@ -67,13 +67,12 @@ type Props = {
   notes: Record<string, CustomerNote>;
   /** Every tag this store's customers have, for the filter chips. */
   allTags: string[];
-  stores: { id: string; name: string }[];
   storeId: string | null;
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Orders › Customers: store picker, search, filters, the table and the customer drawer. */
+/** Orders › Customers of the sidebar's store: search, filters, the table and the customer drawer. */
 export function CustomersView({
   money,
   customers,
@@ -84,7 +83,6 @@ export function CustomersView({
   blockedPhones,
   notes: pageNotes,
   allTags: storeTags,
-  stores,
   storeId,
 }: Props) {
   const t = useTranslations("customers");
@@ -110,13 +108,14 @@ export function CustomersView({
 
   const navigate = useCallback(
     (over: Partial<CustomersListFilters>, options?: { replace?: boolean }) => {
-      const href = customersListHref(pathname, storeId, { ...filters, ...over });
+      // The store comes from the sidebar, not the URL.
+      const href = customersListHref(pathname, null, { ...filters, ...over });
       startNavigation(() => {
         if (options?.replace) router.replace(href, { scroll: false });
         else router.push(href, { scroll: false });
       });
     },
-    [filters, pathname, router, storeId],
+    [filters, pathname, router],
   );
 
   // Typing searches after a short pause. Back and forward restore the box.
@@ -176,16 +175,6 @@ export function CustomersView({
 
   return (
     <>
-      {stores.length > 1 && (
-        <nav aria-label={t("filters.store")} className="flex flex-wrap gap-1.5">
-          {stores.map((s) => (
-            <ChipLink key={s.id} href={`${pathname}?store=${s.id}`} active={storeId === s.id}>
-              {s.name}
-            </ChipLink>
-          ))}
-        </nav>
-      )}
-
       <MiniStats
         items={[
           { label: t("stats.customers"), value: formatNumber(stats.customers, locale) },

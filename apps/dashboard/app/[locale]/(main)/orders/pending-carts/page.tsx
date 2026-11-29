@@ -8,7 +8,7 @@ import { PendingCartsData } from "./pending-carts.data";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-type Params = Partial<Record<"store" | "page" | "size", string | string[]>>;
+type Params = Partial<Record<"page" | "size", string | string[]>>;
 
 /** Orders › Pending carts: customers with items in the cart of a store (ROADMAP.md F-67). */
 export default async function PendingCartsPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -18,7 +18,7 @@ export default async function PendingCartsPage({ searchParams }: { searchParams:
   return (
     <OrdersPageFrame>
       <Suspense fallback={<ListPageSkeleton />}>
-        <PendingCartsData storeId={typeof params.store === "string" ? params.store : null} searchParams={params} />
+        <PendingCartsData searchParams={params} />
       </Suspense>
     </OrdersPageFrame>
   );

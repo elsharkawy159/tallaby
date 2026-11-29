@@ -5,11 +5,16 @@ import { reviews, reviewComments, products } from "@workspace/db";
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { getUser } from "./auth";
 import { requireStoreProduct } from "@/lib/products/product-store.server";
+import { storeOwnedBy } from "@workspace/lib/stores/scope/server";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { reviewInStore } from "@/lib/reviews/review-in-store.server";
 
 export async function getSellerReviews(params?: {
   rating?: number;
   productId?: string;
   reviewType?: "product" | "store";
+  /** Only this store's reviews (checked against the session); omitted or null = the whole account, as before. */
+  storeId?: string | null;
   limit?: number;
   offset?: number;
 }) {
@@ -20,6 +25,12 @@ export async function getSellerReviews(params?: {
     }
 
     const conditions = [eq(reviews.sellerId, session.user.id)];
+
+    if (params?.storeId) {
+      // Never trust the client's store: a store that isn't this seller's lists nothing.
+      if (!(await storeOwnedBy(session.user.id, params.storeId))) return { success: true, data: [] };
+      conditions.push(reviewInStore(params.storeId, { catalogSplit: await isSwitchOn("stores_catalog_split") }));
+    }
 
     if (params?.reviewType) {
       conditions.push(eq(reviews.reviewType, params.reviewType));

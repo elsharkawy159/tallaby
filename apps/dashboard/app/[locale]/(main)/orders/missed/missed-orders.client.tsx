@@ -104,7 +104,7 @@ export function MissedOrdersView({ storeMoney, leads, stores, storeId, range, st
         </ul>
       )}
 
-      <TemplateDialog storeMoney={storeMoney} open={editing} onOpenChange={setEditing} stores={stores} initialStoreId={storeId} />
+      <TemplateDialog key={storeId ?? ""} storeMoney={storeMoney} open={editing} onOpenChange={setEditing} stores={stores} initialStoreId={storeId} />
     </>
   );
 }

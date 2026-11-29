@@ -9,7 +9,7 @@ import { CustomersData } from "./customers.data";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-type Params = Record<"store" | "q" | "filter" | "sort" | "tag" | "page" | "size", string | string[] | undefined>;
+type Params = Record<"q" | "filter" | "sort" | "tag" | "page" | "size", string | string[] | undefined>;
 
 /** Orders › Customers: one row per customer of a store, from its orders (ROADMAP.md F-01). */
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
@@ -19,7 +19,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <PageContainer data-clarity-mask="true">
       <Suspense fallback={<ListPageSkeleton />}>
-        <CustomersData storeId={typeof params.store === "string" ? params.store : null} searchParams={params} />
+        <CustomersData searchParams={params} />
       </Suspense>
     </PageContainer>
   );

@@ -13,18 +13,18 @@ import { listDiscountRules } from "./discount-rules.server";
 import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
 
 /**
- * Automatic discounts of one store the session's seller owns (ROADMAP.md F-13a).
- * The URL's store wins when it is one of theirs, else the sidebar's selected store.
+ * Automatic discounts of one store the session's seller owns (ROADMAP.md F-13a):
+ * the sidebar's active store (stores are separate; switching it refreshes the
+ * page). Saves still name their store and check it on the server.
  */
-export async function DiscountRulesData(props: { storeId: string | null }) {
-  const [seller, { stores, selected }, t, locale, catalogSplit] = await Promise.all([
+export async function DiscountRulesData() {
+  const [seller, { selected: store }, t, locale, catalogSplit] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("discountRules"),
     getLocale(),
     isSwitchOn("stores_catalog_split"),
   ]);
-  const store = stores.find((s) => s.id === props.storeId) ?? selected;
   const [rules, storeRow, categories] = await Promise.all([
     store ? listDiscountRules(store.id) : [],
     store ? getStore(seller.sellerId, store.id) : null,
@@ -49,7 +49,6 @@ export async function DiscountRulesData(props: { storeId: string | null }) {
       <ProductStoreProvider storeId={store?.id ?? ""}>
         <DiscountRulesView
           key={store?.id ?? "none"}
-          stores={stores.map((s) => ({ id: s.id, name: s.name }))}
           storeId={store?.id ?? null}
           money={parseStoreCurrency(storeRow?.settings)}
           initial={rules}

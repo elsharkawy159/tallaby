@@ -24,6 +24,7 @@ import {
   listCatalogShareCategoriesAction,
   listCatalogShareStoresAction,
 } from "./catalog-share.server";
+import { useProductStoreId } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import type { CatalogLinkResult, CatalogShareCategory, CatalogShareStore } from "./catalog-share.dto";
 
 // wa.me link, as catalogWhatsAppHref in @workspace/lib/catalog-share (that module uses node:crypto, server only).
@@ -38,9 +39,13 @@ type Mode = "category" | "newest";
  * selection, a category or the newest products), get a link for WhatsApp and
  * a printable PDF page. Used by the products list's selection bar (dialog)
  * and by Marketing › Share catalog (page).
+ * Under a ProductStoreProvider (the products list's store, or the sidebar's
+ * active store on the page) the store is fixed: stores are separate, so there
+ * is no picker. The server checks the store against the session either way.
  */
 export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
   const t = useTranslations("catalogShare");
+  const fixedStoreId = useProductStoreId();
   const [stores, setStores] = useState<CatalogShareStore[] | null>(null);
   const [storeId, setStoreId] = useState("");
   const [categories, setCategories] = useState<CatalogShareCategory[] | null>(null);
@@ -53,15 +58,16 @@ export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
 
   useEffect(() => {
     let live = true;
-    void listCatalogShareStoresAction().then((list) => {
+    void listCatalogShareStoresAction().then((all) => {
       if (!live) return;
+      const list = fixedStoreId ? all.filter((s) => s.id === fixedStoreId) : all;
       setStores(list);
       setStoreId((current) => current || list[0]?.id || "");
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [fixedStoreId]);
 
   useEffect(() => {
     if (picking || !storeId) return;
@@ -105,6 +111,11 @@ export function CatalogShareForm({ productIds }: { productIds?: string[] }) {
           <div className="h-[46px] animate-pulse rounded-[14px] bg-(--s-fill)" />
         ) : stores.length === 0 ? (
           <p className="text-[13px] text-(--s-muted)">{t("noStores")}</p>
+        ) : fixedStoreId ? (
+          <p className="text-[14px] font-medium text-(--s-body)">
+            {store?.name}
+            {store && !store.published && ` · ${t("offlineBadge")}`}
+          </p>
         ) : (
           <Select value={storeId} onValueChange={(value) => { setStoreId(value); setCreated(null); }}>
             <SelectTrigger className={fieldClass} aria-label={t("store")}>

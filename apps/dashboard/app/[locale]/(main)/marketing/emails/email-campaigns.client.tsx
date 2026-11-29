@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
@@ -43,7 +43,7 @@ import {
   Toggle,
   type BadgeTone,
 } from "@/components/seller-ui";
-import { ChipLink, MiniStats } from "../../orders/orders-ui";
+import { MiniStats } from "../../orders/orders-ui";
 import {
   CAMPAIGN_AUDIENCES,
   CAMPAIGN_BODY_MAX,
@@ -102,8 +102,9 @@ type Data = {
 };
 
 type Props = {
-  stores: { id: string; name: string }[];
+  /** The sidebar's active store (the page follows it, no picker here); null = the seller has no store. */
   storeId: string | null;
+  storeName: string;
   storeLive: boolean;
   limits: EmailCampaignLimits;
   allowance: EmailAllowance;
@@ -139,12 +140,11 @@ const toContent = (d: Draft) => ({
   inactiveDays: d.audience === "inactive" ? d.inactiveDays : null,
 });
 
-/** Marketing › Email campaigns: store picker, stats, campaign list and composer, win-back card. */
-export function EmailCampaignsView({ stores, storeId, storeLive, limits, allowance, winbackPaused, data }: Props) {
+/** Marketing › Email campaigns: stats, campaign list and composer, win-back card. */
+export function EmailCampaignsView({ storeId, storeName, storeLive, limits, allowance, winbackPaused, data }: Props) {
   const t = useTranslations("emailCampaigns");
   const locale = useLocale();
   const egpRate = useEgpRate();
-  const pathname = usePathname();
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "delete" | "cancel"; id: string } | null>(null);
@@ -193,16 +193,6 @@ export function EmailCampaignsView({ stores, storeId, storeLive, limits, allowan
 
   return (
     <>
-      {stores.length > 1 && !editing && (
-        <nav aria-label={t("store")} className="flex flex-wrap gap-1.5">
-          {stores.map((s) => (
-            <ChipLink key={s.id} href={`${pathname}?store=${s.id}`} active={storeId === s.id}>
-              {s.name}
-            </ChipLink>
-          ))}
-        </nav>
-      )}
-
       {!storeLive && (
         <Note tone="amber">
           <span role="status">
@@ -248,7 +238,7 @@ export function EmailCampaignsView({ stores, storeId, storeLive, limits, allowan
         <Composer
           key={editing.id}
           storeId={storeId}
-          storeName={stores.find((s) => s.id === storeId)?.name ?? ""}
+          storeName={storeName}
           campaign={editing}
           products={data.products}
           limits={limits}

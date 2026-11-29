@@ -35,6 +35,7 @@ import type {
   ShippingOrderRow,
   ShippingOverview,
 } from "@/lib/shipping/shipping.types";
+import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getUser } from "./auth";
 
 interface ActionResult<T = never> {
@@ -189,9 +190,15 @@ async function loadRiders(sellerId: string): Promise<SellerRider[]> {
   }));
 }
 
+/**
+ * Orders › Delivery tracking: the orders of the sidebar's selected store only
+ * (stores are separate, owner 2026-11-29). getSellerStores returns only this
+ * seller's stores; a seller with no store lists the account. Riders are the
+ * account's people, shared by every store.
+ */
 export async function getShippingOverview(): Promise<ActionResult<ShippingOverview>> {
   try {
-    const sellerId = await requireSellerId();
+    const [sellerId, { selected }] = await Promise.all([requireSellerId(), getSellerStores()]);
 
     // Ids first (the eligibility rules are cleaner as plain SQL), then the
     // relational query for the rows themselves.
@@ -205,6 +212,7 @@ export async function getShippingOverview(): Promise<ActionResult<ShippingOvervi
       .where(
         and(
           ownedOrderCondition(orders.id, sellerId),
+          selected ? eq(orders.storeId, selected.id) : undefined,
           sql`(${orders.status} in (${sql.join(
             ELIGIBLE_ORDER_STATUSES.map((s) => sql`${s}`),
             sql`, `

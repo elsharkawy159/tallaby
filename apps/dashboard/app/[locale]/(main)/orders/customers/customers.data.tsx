@@ -17,24 +17,21 @@ import { CustomersView } from "./customers.client";
 
 /**
  * Orders › Customers (ROADMAP.md F-01b, F-43e): one page of the customers of a
- * store the session's seller owns. The URL's store wins when it is one of
- * theirs, else the sidebar's selected store. Read fresh on every request
- * (personal data).
+ * store the session's seller owns: always the sidebar's selected store (stores
+ * are separate, owner 2026-11-29; an old `?store=` link is ignored). Read
+ * fresh on every request (personal data).
  */
 export async function CustomersData({
-  storeId,
   searchParams,
 }: {
-  storeId: string | null;
   searchParams: Partial<Record<keyof CustomersListFilters, string | string[] | undefined>>;
 }) {
-  const [seller, { stores, selected }, t, cookieStore] = await Promise.all([
+  const [seller, { selected: store }, t, cookieStore] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("customers"),
     cookies(),
   ]);
-  const store = stores.find((s) => s.id === storeId) ?? selected;
   const parsed = parseCustomersListFilters(searchParams, cookieStore.get(CUSTOMER_PAGE_SIZE_COOKIE)?.value);
 
   const money = store ? (await loadStoreMoney(seller.sellerId))[store.id] : undefined;
@@ -69,7 +66,6 @@ export async function CustomersData({
           }),
         )}
         allTags={allTags}
-        stores={stores.map((s) => ({ id: s.id, name: s.name }))}
         storeId={store?.id ?? null}
       />
     </>

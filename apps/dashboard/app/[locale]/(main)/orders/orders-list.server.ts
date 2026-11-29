@@ -1,11 +1,12 @@
 "use server";
 
 import { isAccessError, requireOrdersView } from "@/lib/auth/require-seller.server";
+import { getSellerStores } from "@/lib/stores/current-store.server";
 import { listFilteredOrderIds } from "./orders-list.query";
 import { loadOrderRowContext } from "./orders-row-context.data";
 import { loadOrderSummaries, loadSellerOrders } from "./orders.query";
 import type { OrderSummary, SellerOrderRow } from "./orders.types";
-import { isOrderId, parseOrdersFilters } from "./orders-view.lib";
+import { isOrderId, parseOrdersFilters, resolveOrdersChannel } from "./orders-view.lib";
 
 /**
  * Actions on the whole filtered list, not just the page on screen (ROADMAP.md
@@ -18,7 +19,16 @@ const SELECT_ALL_MAX = 5000;
 /** Most orders one export call returns; the browser asks in chunks. */
 const EXPORT_CHUNK_MAX = 200;
 
-const parseFilters = (filters: unknown) => parseOrdersFilters((filters ?? {}) as Parameters<typeof parseOrdersFilters>[0]);
+/**
+ * The client's filters, parsed again. Its store is kept only when it is one of
+ * the session seller's stores, else the sidebar's active store, as the page lists.
+ */
+async function parseFilters(filters: unknown) {
+  const parsed = parseOrdersFilters((filters ?? {}) as Parameters<typeof parseOrdersFilters>[0]);
+  const { stores, selected } = await getSellerStores();
+  const channel = resolveOrdersChannel(parsed.channel, stores.map((s) => s.id), selected?.id ?? null);
+  return { ...parsed, channel };
+}
 
 const failure = (error: unknown, label: string) => {
   if (!isAccessError(error)) console.error(`[orders-list] ${label} failed`, error);
@@ -31,7 +41,7 @@ export async function listFilteredOrderIdsAction(
 ): Promise<{ success: true; ids: string[] } | { success: false }> {
   try {
     const { sellerId } = await requireOrdersView();
-    return { success: true, ids: await listFilteredOrderIds(sellerId, parseFilters(filters)) };
+    return { success: true, ids: await listFilteredOrderIds(sellerId, await parseFilters(filters)) };
   } catch (error) {
     return failure(error, "list ids");
   }
@@ -43,7 +53,7 @@ export async function selectFilteredOrdersAction(
 ): Promise<{ success: true; orders: OrderSummary[]; capped: boolean } | { success: false }> {
   try {
     const { sellerId } = await requireOrdersView();
-    const ids = await listFilteredOrderIds(sellerId, parseFilters(filters), SELECT_ALL_MAX + 1);
+    const ids = await listFilteredOrderIds(sellerId, await parseFilters(filters), SELECT_ALL_MAX + 1);
     const context = await loadOrderRowContext(sellerId);
     return {
       success: true,

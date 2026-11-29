@@ -56,7 +56,7 @@ export function OrderRiskNote({ order }: { order: SellerOrderRow }) {
         )}
         {phone && (
           <Link
-            href={`/orders/customers?store=${order.storeId}`}
+            href="/orders/customers"
             className="inline-flex w-fit items-center underline underline-offset-4 hover:no-underline max-[600px]:min-h-10"
           >
             {t("seeCustomers")}

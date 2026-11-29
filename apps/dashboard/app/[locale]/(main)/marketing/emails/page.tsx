@@ -11,12 +11,11 @@ export const instant = false;
 export const maxDuration = 300;
 
 /** Marketing › Email campaigns: store emails to customers and subscribers, plus win-back (ROADMAP.md F-16a, F-16e). */
-export default async function EmailCampaignsPage({ searchParams }: { searchParams: Promise<{ store?: string }> }) {
-  const params = await searchParams;
+export default function EmailCampaignsPage() {
   return (
     <PageContainer>
       <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
-        <EmailCampaignsData storeId={typeof params.store === "string" ? params.store : null} />
+        <EmailCampaignsData />
       </Suspense>
     </PageContainer>
   );

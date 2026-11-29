@@ -8,6 +8,7 @@ import {
   matchesTab,
   ordersListHref,
   parseOrdersFilters,
+  resolveOrdersChannel,
 } from "./orders-view.lib";
 
 const order = (stage: SellerOrderStage, patch: Partial<{ storeId: string | null; customerPhone: string | null }> = {}) => ({
@@ -61,9 +62,31 @@ describe("orders view", () => {
     expect(ordersListHref({ ...parseOrdersFilters({}), tab: "all" })).toBe("/orders?tab=all");
     const uuid = "6f1f7f7e-1111-4222-8333-444455556666";
     const filters = parseOrdersFilters({ tab: "new", channel: uuid, q: "mona", attention: "1", sort: "oldest", page: "3", size: "50" });
-    expect(parseOrdersFilters(Object.fromEntries(new URL(ordersListHref(filters), "http://x").searchParams))).toEqual(filters);
+    // The store never goes in the URL (it comes from the sidebar); everything else round-trips.
+    expect(ordersListHref(filters)).not.toContain("channel");
+    expect(parseOrdersFilters(Object.fromEntries(new URL(ordersListHref(filters), "http://x").searchParams))).toEqual({
+      ...filters,
+      channel: "all",
+    });
     // Actions get the page's filters as an object.
     expect(parseOrdersFilters(filters as never)).toEqual(filters);
     expect(parseOrdersFilters({ channel: "marketplace" }).channel).toBe("marketplace");
+  });
+
+  it("lists only the active store, or a requested store of the seller's own", () => {
+    const own = ["store-a", "store-b"];
+    // The page asks for nothing: the sidebar's active store.
+    expect(resolveOrdersChannel(null, own, "store-b")).toBe("store-b");
+    // An action keeps the page's store when it is the seller's.
+    expect(resolveOrdersChannel("store-a", own, "store-b")).toBe("store-a");
+    // Every store, tallaby.com and a store that isn't theirs fall back to the active store.
+    expect(resolveOrdersChannel("all", own, "store-b")).toBe("store-b");
+    expect(resolveOrdersChannel("marketplace", own, "store-b")).toBe("store-b");
+    expect(resolveOrdersChannel("store-x", own, "store-b")).toBe("store-b");
+    // An active store that isn't in the list is never trusted.
+    expect(resolveOrdersChannel(null, own, "store-x")).toBe("all");
+    // A seller with no store keeps the account list.
+    expect(resolveOrdersChannel(null, [], null)).toBe("all");
+    expect(resolveOrdersChannel("store-x", [], null)).toBe("all");
   });
 });

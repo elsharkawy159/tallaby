@@ -10,14 +10,13 @@ import { listStorePendingCarts } from "./pending-carts.query";
 
 /**
  * Orders › Pending carts (ROADMAP.md F-67): one page of the carts of a store the
- * session's seller owns. The URL's store wins when it is one of theirs, else the
- * sidebar's selected store. Read fresh on every request (personal data).
+ * session's seller owns: always the sidebar's selected store (stores are
+ * separate, owner 2026-11-29; an old `?store=` link is ignored). Read fresh on
+ * every request (personal data).
  */
 export async function PendingCartsData({
-  storeId,
   searchParams,
 }: {
-  storeId: string | null;
   searchParams: { page?: unknown; size?: unknown };
 }) {
   const [{ stores, selected }, t, locale] = await Promise.all([
@@ -25,8 +24,8 @@ export async function PendingCartsData({
     getTranslations("pendingCarts"),
     getLocale(),
   ]);
-  const picked = stores.find((s) => s.id === storeId) ?? selected;
-  const missedHref = picked ? `/orders/missed?store=${picked.id}` : "/orders/missed";
+  const picked = selected;
+  const missedHref = "/orders/missed";
 
   const header = (
     <>

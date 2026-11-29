@@ -34,10 +34,12 @@ describe("Pending carts page lock", () => {
   it("renders the list when unlocked", async () => {
     state.locked = false;
     const { default: Page } = await import("./page");
-    const element = await Page({ searchParams: Promise.resolve({ store: "abc", page: "2" }) });
+    const element = await Page({ searchParams: Promise.resolve({ store: "abc", page: "2" } as never) });
     const { PendingCartsData } = await import("./pending-carts.data");
     const suspense = element.props.children;
     expect(suspense.props.children.type).toBe(PendingCartsData);
-    expect(suspense.props.children.props.storeId).toBe("abc");
+    // The store is the sidebar's, never the URL's (owner, 2026-11-29).
+    expect(suspense.props.children.props).not.toHaveProperty("storeId");
+    expect(suspense.props.children.props.searchParams).toMatchObject({ page: "2" });
   });
 });

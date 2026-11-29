@@ -31,7 +31,7 @@ import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { deleteSubscribers, exportSubscribers, setSubscribersStatus, type SubscribersActionResult } from "./subscribers.server";
 
 type Props = {
-  stores: { id: string; name: string }[];
+  /** The sidebar's active store (the list follows it, no picker here); null = the seller has no store. */
   storeId: string | null;
   status: SubscriberFilter;
   query: string;
@@ -40,8 +40,8 @@ type Props = {
   result: SubscriberPage | null;
 };
 
-/** Marketing › Subscribers: store picker, status tabs, search, the table with bulk actions, paging and export. */
-export function SubscribersView({ stores, storeId, status, query, page, pageSize, result }: Props) {
+/** Marketing › Subscribers: status tabs, search, the table with bulk actions, paging and export. */
+export function SubscribersView({ storeId, status, query, page, pageSize, result }: Props) {
   const t = useTranslations("subscribers");
   const locale = useLocale();
   const pathname = usePathname();
@@ -51,10 +51,8 @@ export function SubscribersView({ stores, storeId, status, query, page, pageSize
   const [pending, startTransition] = useTransition();
   const [exporting, startExporting] = useTransition();
 
-  const href = (over: { store?: string; status?: SubscriberFilter; q?: string; page?: number }) => {
+  const href = (over: { status?: SubscriberFilter; q?: string; page?: number }) => {
     const params = new URLSearchParams();
-    const store = over.store ?? storeId;
-    if (store) params.set("store", store);
     const s = over.status ?? status;
     if (s !== "subscribed") params.set("status", s);
     const q = over.q ?? query;
@@ -130,16 +128,6 @@ export function SubscribersView({ stores, storeId, status, query, page, pageSize
 
   return (
     <>
-      {stores.length > 1 && (
-        <nav aria-label={t("store")} className="flex flex-wrap gap-1.5">
-          {stores.map((s) => (
-            <ChipLink key={s.id} href={href({ store: s.id, q: "", status: "subscribed" })} active={storeId === s.id}>
-              {s.name}
-            </ChipLink>
-          ))}
-        </nav>
-      )}
-
       <MiniStats
         className="min-[721px]:max-w-md"
         items={[
@@ -150,7 +138,6 @@ export function SubscribersView({ stores, storeId, status, query, page, pageSize
 
       <div className="flex flex-wrap items-center gap-2">
         <form action={pathname} method="get" role="search" className="contents">
-          <input type="hidden" name="store" value={storeId} />
           {status !== "subscribed" && <input type="hidden" name="status" value={status} />}
           <SearchPill name="q" defaultValue={query} maxLength={100} placeholder={t("search")} aria-label={t("search")} />
         </form>

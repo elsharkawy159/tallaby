@@ -47,12 +47,13 @@ function mapReviewRows(reviews: any[], t: Translate, locale: string): VendorRevi
 }
 
 export async function VendorReviewsData() {
-  // /reviews has no store in its URL: questions are the selected store's products (F-87c; none = the account).
+  // /reviews has no store in its URL: reviews and questions are the sidebar's active store's (stores are
+  // separate; switching it refreshes the page). No store = the account, as before.
   const { selected } = await getSellerStores().catch(() => ({ selected: null }));
   const questionStoreId = selected?.id ?? null;
   const [productRes, storeRes, qres, t, locale] = await Promise.all([
-    getSellerReviews({ limit: 100, offset: 0, reviewType: "product" }),
-    getSellerReviews({ limit: 100, offset: 0, reviewType: "store" }),
+    getSellerReviews({ storeId: questionStoreId, limit: 100, offset: 0, reviewType: "product" }),
+    getSellerReviews({ storeId: questionStoreId, limit: 100, offset: 0, reviewType: "store" }),
     getSellerQuestions({ storeId: questionStoreId, limit: 100, offset: 0 }),
     getTranslations("reviews"),
     getLocale(),
