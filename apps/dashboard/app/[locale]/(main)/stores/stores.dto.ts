@@ -4,6 +4,8 @@ export type StoreErrorKey =
   | "subdomainTaken"
   | "invalidSubdomain"
   | "invalidInput"
+  | "industryRequired"
+  | "nicheRequired"
   | "primaryStore"
   | "notFound"
   | "forbidden"

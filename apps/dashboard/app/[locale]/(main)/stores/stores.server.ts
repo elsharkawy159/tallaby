@@ -16,9 +16,9 @@ import {
 import { requireSeller, isAccessError } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { SELECTED_STORE_COOKIE } from "@/lib/stores/current-store.server";
-import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import type { SubdomainCheckResult } from "@/components/stores/subdomain-field.client";
 import type { StoreActionResult } from "./stores.dto";
+import { newStoreIndustry } from "./new-store-industry.lib";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
 /**
@@ -69,12 +69,14 @@ export async function checkNewStoreSubdomain(input: string): Promise<SubdomainCh
 export async function createStoreAction(input: {
   name: string;
   subdomain: string;
-  /** Optional: a STORE_INDUSTRIES id, and a niche of it (owner, 2026-11-15). */
-  industry?: string | null;
-  niche?: string | null;
+  /** Required: a STORE_INDUSTRIES id, and a niche of that industry (checked by newStoreIndustry). */
+  industry: string;
+  niche: string;
 }): Promise<StoreActionResult<{ id: string }>> {
   return guard(async () => {
     const seller = await requireSeller({ forWrite: true });
+    const choice = newStoreIndustry({ industry: input?.industry, niche: input?.niche });
+    if (!choice.ok) return { success: false, error: choice.error };
     if (!createLimiter.check(await clientKey(seller.sellerId))) return { success: false, error: "rateLimited" };
 
     const result = await createStore(seller.sellerId, {
@@ -87,27 +89,24 @@ export async function createStoreAction(input: {
       return { success: false, error };
     }
 
-    // The industry and niche, as Store settings › General saves them (an unknown
-    // industry is skipped; updateStoreSettings drops a niche of another industry).
+    // The industry and niche (checked above), as Store settings › General saves them.
     // Best-effort: the store exists, so a failure here never fails the create.
-    const industry = STORE_INDUSTRIES.find((option) => option.id === input?.industry);
-    if (industry) {
-      try {
-        const saved = await updateStoreSettings(seller.sellerId, result.data.id, {
-          storeCategory: industry.en,
-          storeCategoryAr: industry.ar,
-          niche: typeof input?.niche === "string" && input.niche ? input.niche : null,
-        });
-        if (!saved.success) console.error("[stores] industry not saved", saved.error);
-      } catch (error) {
-        console.error("[stores] industry not saved", (error as Error)?.message);
-      }
+    try {
+      const saved = await updateStoreSettings(seller.sellerId, result.data.id, {
+        storeCategory: choice.industry.en,
+        storeCategoryAr: choice.industry.ar,
+        niche: choice.niche,
+      });
+      if (!saved.success) console.error("[stores] industry not saved", saved.error);
+    } catch (error) {
+      console.error("[stores] industry not saved", (error as Error)?.message);
     }
 
     // Seller onboarding mail for the new store (best-effort, once per store).
     await sendStoreCreatedEmail(result.data.id);
 
-    // Open the new store in the sidebar (navigation preference only).
+    // The new store becomes the active one in the sidebar (navigation preference
+    // only): always the id createStore just returned for this seller.
     (await cookies()).set(SELECTED_STORE_COOKIE, result.data.id, {
       httpOnly: true,
       sameSite: "lax",

@@ -45,14 +45,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
-import { Form } from "@workspace/ui/components/form";
+import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 import { TextInput } from "@workspace/ui/components/inputs/text-input";
 
+import { IndustryTiles, NicheRadioChips } from "@/components/stores/industry-tiles.client";
 import { SubdomainField } from "@/components/stores/subdomain-field.client";
 import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note";
 import { StoreLogo } from "@/components/stores/store-logo.client";
 import { selectStore } from "@/components/dashboard/store-switcher.server";
-import { Chip, Chips, Field, IconButton, NativeSelect, Note, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
+import { IconButton, Note, PageHeader, SellerButton, SellerCard, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import type { NicheChoice, NicheChoices } from "@/lib/stores/niche-choices.lib";
 import { archiveStoreAction, checkNewStoreSubdomain, createStoreAction, restoreStoreAction } from "./stores.server";
@@ -309,9 +310,6 @@ function StoreCard({ store, isSelected }: { store: StoreCardData; isSelected: bo
   );
 }
 
-/** The "Something else" niche chip: saved as no niche. */
-const NICHE_OTHER = "other";
-
 function CreateStoreDialog({
   open,
   onOpenChange,
@@ -329,24 +327,31 @@ function CreateStoreDialog({
   const showError = useErrorToast();
   const [isPending, startTransition] = useTransition();
   const [available, setAvailable] = useState(false);
-  // Optional (owner, 2026-11-15): the industry, then a niche of it ("" = not picked).
-  const [industry, setIndustry] = useState("");
-  const [niche, setNiche] = useState("");
+
+  // Required, as at signup (owner, 2026-11-29): the industry, then a niche of it.
+  // The server checks both again (newStoreIndustry).
+  const schema = z
+    .object({
+      industry: z.string().min(1, t("errors.industryRequired")),
+      niche: z.string(),
+      name: z.string().trim().min(2, t("errors.nameTooShort")).max(80, t("errors.nameTooLong")),
+      subdomain: z.string().trim().min(3, tSignup("tooShort")).max(32, tSignup("tooLong")),
+    })
+    .refine((v) => (nicheOptions[v.industry] ?? []).some((option) => option.id === v.niche), {
+      path: ["niche"],
+      message: t("errors.nicheRequired"),
+    });
+  type Values = z.infer<typeof schema>;
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { industry: "", niche: "", name: "", subdomain: "" },
+  });
+  const industry = form.watch("industry");
+  const niche = form.watch("niche");
   const niches = nicheOptions[industry] ?? [];
 
-  const schema = z.object({
-    name: z.string().trim().min(2, t("errors.nameTooShort")).max(80, t("errors.nameTooLong")),
-    subdomain: z.string().trim().min(3, tSignup("tooShort")).max(32, tSignup("tooLong")),
-  });
-  type Values = z.infer<typeof schema>;
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: "", subdomain: "" } });
-
   useEffect(() => {
-    if (!open) {
-      form.reset();
-      setIndustry("");
-      setNiche("");
-    }
+    if (!open) form.reset();
   }, [open, form]);
 
   // Fill the address from the name until the seller edits the address themselves
@@ -363,34 +368,84 @@ function CreateStoreDialog({
       return;
     }
     startTransition(async () => {
-      const result = await createStoreAction({
-        ...values,
-        industry: industry || null,
-        niche: niche && niche !== NICHE_OTHER ? niche : null,
-      });
+      const result = await createStoreAction(values);
       if (!result.success) {
         if (result.error === "subdomainTaken") form.setError("subdomain", { message: t("errors.subdomainTaken") });
+        if (result.error === "industryRequired") form.setError("industry", { message: t("errors.industryRequired") });
+        if (result.error === "nicheRequired") form.setError("niche", { message: t("errors.nicheRequired") });
         showError(result.error);
         return;
       }
       toast.success(t("createdToast", { name: values.name }));
       onOpenChange(false);
-      // Open the new store so the seller lands on its next step, not back on the list.
-      await selectStore(result.data.id);
-      router.push(`/stores/${result.data.id}/website`);
+      // The action made the new store the active one (cookie) and refreshed the
+      // layout, so the sidebar shows it; the seller lands on its home page.
+      router.push("/");
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("createTitle")}</DialogTitle>
           <DialogDescription>{t("createDescription")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <TextInput form={form} name="name" label={t("name")} placeholder={t("namePlaceholder")} disabled={isPending} autoFocus required />
+            {/* Signup's order: the industry, its niche, then the store's name and address. */}
+            <FormField
+              control={form.control}
+              name="industry"
+              render={({ field }) => (
+                <FormItem className="flex flex-col gap-2">
+                  <p className="text-[13px] font-bold text-(--s-text)" id="new-store-industry">
+                    {tSignup("industry")}
+                  </p>
+                  <IndustryTiles
+                    options={industries}
+                    value={field.value}
+                    disabled={isPending}
+                    labelledBy="new-store-industry"
+                    onChange={(id) => {
+                      // Another industry has other niches: start again.
+                      if (id !== field.value) form.setValue("niche", "");
+                      form.setValue("industry", id, { shouldValidate: true });
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {niches.length > 0 && (
+              <FormField
+                control={form.control}
+                name="niche"
+                render={() => (
+                  <FormItem className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-0.5">
+                      <p className="text-[13px] font-bold text-(--s-text)" id="new-store-niche">
+                        {tSignup("niche")}
+                      </p>
+                      <p className="text-[12.5px] text-(--s-muted)" id="new-store-niche-hint">
+                        {t("nicheHint")}
+                      </p>
+                    </div>
+                    <NicheRadioChips
+                      options={niches}
+                      value={niche}
+                      disabled={isPending}
+                      labelledBy="new-store-niche"
+                      describedBy="new-store-niche-hint"
+                      onChange={(id) => form.setValue("niche", id, { shouldValidate: true })}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {/* No autoFocus: on phones the keyboard would cover the industry tiles (as at signup). */}
+            <TextInput form={form} name="name" label={t("name")} placeholder={t("namePlaceholder")} disabled={isPending} required />
             <SubdomainField
               form={form}
               name="subdomain"
@@ -398,35 +453,6 @@ function CreateStoreDialog({
               onAvailabilityChange={setAvailable}
               disabled={isPending}
             />
-            <Field label={tSignup("industry")} htmlFor="new-store-industry">
-              <NativeSelect
-                id="new-store-industry"
-                value={industry}
-                disabled={isPending}
-                onChange={(event) => {
-                  setIndustry(event.target.value);
-                  setNiche("");
-                }}
-              >
-                <option value="">{t("industryPlaceholder")}</option>
-                {industries.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            {niches.length > 0 && (
-              <Field label={tSignup("niche")} note={tSignup("nicheHint")}>
-                <Chips role="group" aria-label={tSignup("niche")}>
-                  {[...niches, { id: NICHE_OTHER, name: tSignup("nicheOther") }].map((option) => (
-                    <Chip key={option.id} pressed={niche === option.id} disabled={isPending} className="disabled:opacity-50" onClick={() => setNiche(option.id)}>
-                      {option.name}
-                    </Chip>
-                  ))}
-                </Chips>
-              </Field>
-            )}
             <DialogFooter>
               <SellerButton type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
                 {t("cancel")}

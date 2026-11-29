@@ -4748,9 +4748,11 @@
     "createDescription": "The store starts as a draft. Pick a template and publish its website so customers can visit and order.",
     "name": "Store name",
     "namePlaceholder": "e.g. My second store",
-    "industryPlaceholder": "Choose an industry (optional)",
+    "nicheHint": "We'll show the best-fitting templates first.",
     "createdToast": "{name} is live",
     "errors": {
+      "industryRequired": "Choose your store's industry.",
+      "nicheRequired": "Choose what you sell most.",
       "limitReached": "You have reached your plan's store limit.",
       "subdomainTaken": "This store address is taken. Choose another one.",
       "invalidSubdomain": "Choose a valid, available store address.",
