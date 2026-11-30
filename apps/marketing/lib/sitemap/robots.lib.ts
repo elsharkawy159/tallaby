@@ -54,11 +54,24 @@ export function crawlRules(defaultLocale: string = routing.defaultLocale): Metad
 /**
  * tallaby.com's robots.txt: the public group only, so every crawler, the
  * training ones included, may read the marketing pages and learn what
- * Tallaby is, with the same private-path rules (owner, 2026-11-27).
+ * Tallaby is (owner, 2026-11-27). Its private paths are redirects there, so
+ * they are not blocked (see `marketingRule`).
  * Google-Extended and Applebot-Extended fall under "*" already.
  */
 export function marketplaceRobots(baseUrl: string): MetadataRoute.Robots {
-  return { rules: [publicRule(routing.defaultLocale)], sitemap: `${baseUrl}/sitemap.xml`, host: baseUrl };
+  return { rules: [marketingRule()], sitemap: `${baseUrl}/sitemap.xml`, host: baseUrl };
+}
+
+/**
+ * tallaby.com's group. On tallaby.com every PRIVATE_PATHS page is now a
+ * redirect (cart, orders, profile, auth → account.<root>; onboarding →
+ * dashboard; wishlist → home; robots.lib.test.ts checks each one), not a page.
+ * Blocking a redirect hides it from crawlers, so the old URLs stay in search
+ * results instead of passing to their new address (Search Console, Nov 2026).
+ * Store hosts keep the full private list (`crawlRules`), where those pages exist.
+ */
+function marketingRule(): RobotsRule {
+  return { userAgent: "*", allow: "/", disallow: ["/admin/", "/dashboard/", "/api/", "/private/"] };
 }
 
 /**
