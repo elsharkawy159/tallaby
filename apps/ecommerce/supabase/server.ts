@@ -38,6 +38,8 @@ export async function createClient() {
           }
         },
       },
+      // Names this app in Supabase's edge logs (auth-calls-reduction.md step 1).
+      global: { headers: { "x-client-info": "tallaby-ecommerce" } },
     }
   );
 }

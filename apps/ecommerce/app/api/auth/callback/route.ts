@@ -42,7 +42,10 @@ export async function GET(request: NextRequest) {
     const exchange = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } },
+      {
+        cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} },
+        global: { headers: { "x-client-info": "tallaby-ecommerce" } },
+      },
     );
     const { data, error } = await exchange.auth.exchangeCodeForSession(code);
     if (error || !data.session) return NextResponse.redirect(`${handoff}/auth`);

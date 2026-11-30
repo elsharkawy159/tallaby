@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({ headers: async () => ({ get: (k: string) => mocks.headers.get(k) ?? null }) }));
 vi.mock("@/lib/storefront.server", () => ({ getCartScope: async () => mocks.scope }));
-vi.mock("@/lib/auth/current-user", () => ({ getAuthUser: async () => null }));
+vi.mock("@/lib/auth/current-user", () => ({ getAuthClaimsUser: async () => null }));
 vi.mock("@workspace/lib/store-forms/server", () => ({ submitStoreForm: mocks.submit }));
 
 const { submitStorefrontForm } = await import("./submit.server");

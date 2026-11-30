@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { submitStoreForm } from "@workspace/lib/store-forms/server";
 import { hostnameOf } from "@workspace/lib/storefront";
-import { getAuthUser } from "@/lib/auth/current-user";
+import { getAuthClaimsUser } from "@/lib/auth/current-user";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
 import { getCartScope } from "@/lib/storefront.server";
 import { storeFormSubmitSchema, type StoreFormSubmitResult } from "./submit.dto";
@@ -62,7 +62,8 @@ export async function submitStorefrontForm(input: unknown): Promise<StoreFormSub
   }
 
   try {
-    const user = await getAuthUser().catch(() => null);
+    // Who sent it, for the seller's inbox only: the verified token claims are enough.
+    const user = await getAuthClaimsUser().catch(() => null);
     const result = await submitStoreForm(scope.storeId, formId, values, {
       ipHash: hashIp(scope.storeId, ip),
       userAgent: h.get("user-agent"),

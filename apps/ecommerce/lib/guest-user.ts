@@ -7,7 +7,7 @@
 
 import { cookies } from "next/headers";
 import { db, users, userAddresses, eq, and, sql } from "@workspace/db";
-import { createClient } from "@/supabase/server";
+import { getAuthUser } from "@/lib/auth/current-user";
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -173,12 +173,12 @@ export async function getOrCreateGuestUser(): Promise<string | null> {
  */
 export async function getGuestUserId(): Promise<string | null> {
   try {
-    // Check if user is authenticated first
-    const supabase = await createClient();
-    const { data: authData } = await supabase.auth.getUser();
+    // Check if user is authenticated first: the request-wide cache()d full
+    // check (it backs cart and checkout), not a second Auth call.
+    const authUser = await getAuthUser();
 
     // If authenticated, return null (not a guest)
-    if (authData?.user) {
+    if (authUser) {
       return null;
     }
 

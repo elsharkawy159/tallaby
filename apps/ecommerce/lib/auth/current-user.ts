@@ -3,6 +3,7 @@ import { createClient } from "@/supabase/server";
 import { db, eq, users, sellers } from "@workspace/db";
 import { pickAvatarSource } from "@/lib/auth/avatar";
 import type { AuthenticatedUserDisplay } from "@/lib/auth/auth-user.types";
+import { readAuthClaimsUser } from "@/lib/auth/claims-user.lib";
 
 /**
  * The raw Supabase auth check, deduplicated across a single render/request
@@ -13,7 +14,12 @@ import type { AuthenticatedUserDisplay } from "@/lib/auth/auth-user.types";
  * into one call per request.
  *
  * getUser() (not getSession()) is deliberate: it revalidates the token with
- * the Auth server, so the identity it returns is safe to authorize against.
+ * the Auth server, so the identity it returns is safe to authorize against and
+ * a revoked session is refused at once. Keep it for money (cart, checkout,
+ * orders, payments, the customer wallet), account writes, and anything that
+ * needs a field the token does not carry or must see a metadata write at once.
+ * Read-only identity uses getAuthClaimsUser() below
+ * (docs/plans/auth-calls-reduction.md step 3).
  */
 export const getAuthUser = cache(async () => {
   const supabase = await createClient();
@@ -21,6 +27,14 @@ export const getAuthUser = cache(async () => {
   if (error) return null;
   return data?.user ?? null;
 });
+
+/**
+ * Read-only identity from the session's verified token claims, once per
+ * request. With an asymmetric signing key it makes no Auth call; with the
+ * legacy shared secret it makes one, as getUser() did. Signed out (no session
+ * cookie) costs nothing. What it carries: lib/auth/claims-user.lib.ts.
+ */
+export const getAuthClaimsUser = cache(async () => readAuthClaimsUser(await createClient()));
 
 /**
  * The canonical authenticated-user projection for UI.
@@ -32,12 +46,13 @@ export const getAuthUser = cache(async () => {
  * with `as User`; that lied to the type system and produced an object that was
  * neither a real auth user nor a real profile.
  *
- * cache()d alongside getAuthUser(), so a request that renders several
- * auth-aware components pays for at most one auth call and one profile query.
+ * cache()d alongside getAuthClaimsUser(), so a request that renders several
+ * auth-aware components pays for at most one auth check and one profile query.
+ * The identity comes from the token claims: display only, never authorization.
  */
 export const getAuthUserDisplay =
   cache(async (): Promise<AuthenticatedUserDisplay | null> => {
-    const authUser = await getAuthUser();
+    const authUser = await getAuthClaimsUser();
     if (!authUser) return null;
 
     const metadata = authUser.user_metadata ?? {};

@@ -41,6 +41,10 @@ export interface ProfileContext {
 export async function getProfileContext(): Promise<ProfileContext> {
   // getAuthUser() is the cache()d lookup shared with the rest of the request,
   // replacing a second independent supabase.auth.getUser() round-trip here.
+  // Every function in this file shares it, so a profile page makes one Auth
+  // call. It stays the full user (not token claims): the page shows
+  // user_metadata the profile form has just written, which a token issued
+  // before the write would not have yet.
   const authUser = await getAuthUser();
 
   if (authUser) {
@@ -177,9 +181,10 @@ export const updateUserProfile = async (
     const supabase = await createClient();
 
     // Get current user
+    // Uncached getUser() on purpose: this action writes user_metadata, and the
+    // cache()d getAuthUser() would hand the pre-write user to the re-render.
     const {
       data: { user },
-      error: getUserError,
     } = await supabase.auth.getUser();
 
     if (!user) {
@@ -229,12 +234,9 @@ export const updateUserProfile = async (
 /* Get user addresses */
 export const getUserAddresses = async (): Promise<UserAddress[]> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       throw new Error("Not authenticated");
@@ -281,12 +283,9 @@ export const createAddress = async (
   data: AddressFormData
 ): Promise<ActionResult> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return {
@@ -364,12 +363,9 @@ export const updateAddress = async (
   data: AddressFormData
 ): Promise<ActionResult> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return {
@@ -455,12 +451,9 @@ export const deleteAddress = async (
   addressId: string
 ): Promise<ActionResult> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return {
@@ -504,12 +497,9 @@ export const deleteAddress = async (
 /* Get user wishlists */
 export const getUserWishlists = async (): Promise<Wishlist[]> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       throw new Error("Not authenticated");
@@ -543,12 +533,9 @@ export const getUserWishlists = async (): Promise<Wishlist[]> => {
 /* Create new wishlist */
 export const createWishlist = async (name: string): Promise<ActionResult> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return {
@@ -629,9 +616,10 @@ export const generateUserReferralCode = async (): Promise<ActionResult> => {
     const supabase = await createClient();
 
     // Get current user
+    // Uncached getUser() on purpose: this action writes user_metadata, and the
+    // cache()d getAuthUser() would hand the pre-write user to the re-render.
     const {
       data: { user },
-      error: getUserError,
     } = await supabase.auth.getUser();
 
     if (!user) {
@@ -716,9 +704,7 @@ export const generateUserReferralCode = async (): Promise<ActionResult> => {
 export const getUserPoints = async (): Promise<number | null> => {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return null;
@@ -745,10 +731,7 @@ export const getUserPoints = async (): Promise<number | null> => {
 /* Get user's referredBy status from database */
 export const getUserReferredBy = async (): Promise<string | null> => {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return null;
@@ -774,13 +757,9 @@ export const applyReferralCode = async (
   referralCode: string
 ): Promise<ActionResult> => {
   try {
-    const supabase = await createClient();
 
     // Get current user
-    const {
-      data: { user },
-      error: getUserError,
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
       return {

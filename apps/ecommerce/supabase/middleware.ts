@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { cookieDomainForHost } from "@workspace/lib/storefront/cookie-domain";
+import { readAuthClaimsUser, type AuthClaimsUser } from "@/lib/auth/claims-user.lib";
 
 /** Strips a leading locale prefix (`/en`, or `/ar`: the prefixed language of an
  * English-default store) so path checks below work the same under `/auth`,
@@ -48,19 +49,38 @@ export async function updateSession(
           );
         },
       },
+      // Names this app in Supabase's edge logs (auth-calls-reduction.md step 1).
+      global: { headers: { "x-client-info": "tallaby-ecommerce" } },
     }
   );
-  // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
-
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const pathname = stripLocalePrefix(request.nextUrl.pathname);
+
+  // IMPORTANT: always load the session here (do not remove the auth call
+  // below). It refreshes an expiring session and writes the new cookies
+  // through setAll above; without it users get randomly logged out.
+  //
+  // Only /onboarding, /auth and /profile decide anything on who is signed in
+  // (the redirects below). They use getClaims(), which loads the session
+  // through getSession() (same refresh) and then verifies the access token:
+  // locally against the cached JWKS with an asymmetric signing key, with one
+  // Auth call while the project still uses the legacy shared secret. Every
+  // other path only needs the refresh, so it calls getSession() alone: no
+  // Auth call unless the token is expiring (docs/plans/auth-calls-reduction.md
+  // step 3). The session's user object is never read here. The render's own
+  // checks (lib/auth/current-user.ts) stay the authorization step.
+  const needsIdentity =
+    pathname === "/onboarding" || pathname === "/auth" || pathname.startsWith("/profile");
+  let user: AuthClaimsUser | null = null;
+  if (needsIdentity) {
+    user = await readAuthClaimsUser(supabase);
+  } else {
+    try {
+      await supabase.auth.getSession();
+    } catch {
+      // A failed refresh leaves the visitor as they were; nothing is decided here.
+    }
+  }
   const localePrefix = pathname === request.nextUrl.pathname
     ? ""
     : request.nextUrl.pathname.slice(0, request.nextUrl.pathname.length - pathname.length);
