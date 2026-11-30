@@ -35,6 +35,18 @@ describe("old marketplace pages (redirects.mjs)", () => {
     }
   });
 
+  it("send /help and /affiliate to their replacement pages permanently (308), on tallaby.com only", () => {
+    for (const [source, destination] of [
+      ["/help", "/faq"],
+      ["/en/help", "/en/faq"],
+      ["/affiliate", "/affiliates"],
+      ["/en/affiliate", "/en/affiliates"],
+    ] as const) {
+      expect(row(source), source).toMatchObject({ destination, permanent: true });
+      expect(row(source)?.has?.[0]?.type, source).toBe("host");
+    }
+  });
+
   it("are not pages of this app and don't overlap the account.<root> redirects", () => {
     const site = path.resolve(__dirname, "../app/[locale]/(marketing)");
     for (const page of MARKETPLACE_PAGES) {
