@@ -16,7 +16,7 @@ const withdrawLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 });
 
 export async function requestWithdrawal(input: unknown): Promise<WithdrawActionResult> {
   try {
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     if (!withdrawLimiter.check(`referral-withdraw:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await requestReferralPayout(seller.sellerId, input);
     if (!result.success) return { success: false, error: result.error };

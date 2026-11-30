@@ -29,7 +29,7 @@ export type TopUpActionResult = { success: true; sessionUrl: string } | { succes
 export async function startTopUp(amount: string): Promise<TopUpActionResult> {
   try {
     if (!CARD_TOP_UPS_ENABLED) return { success: false, error: "notAllowed" };
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     if (!topUpLimiter.check(`top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
     const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, seller.userId));
@@ -75,7 +75,7 @@ export async function submitManualTopUp(input: {
   senderPhone?: string;
 }): Promise<ManualTopUpActionResult> {
   try {
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     if (!manualLimiter.check(`manual-top-up:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     if (!isOwnTopUpProofPath(seller.sellerId, input?.proofPath)) return { success: false, error: "invalid_proof" };
 

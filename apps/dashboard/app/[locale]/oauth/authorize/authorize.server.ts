@@ -105,11 +105,11 @@ async function loadSellerStores(sellerId: string): Promise<ConsentStore[]> {
     .limit(100);
 }
 
-async function currentSeller(): Promise<
+async function currentSeller(verifiedSession = false): Promise<
   { ok: true; userId: string; sellerId: string } | { ok: false; check: ConsentCheck }
 > {
   try {
-    const seller = await requireSeller();
+    const seller = await requireSeller({ verifiedSession });
     return { ok: true, userId: seller.userId, sellerId: seller.sellerId };
   } catch (error) {
     if (!isAccessError(error)) throw error;
@@ -163,7 +163,8 @@ export async function approveAgentConsent(input: {
         ? { ok: true, redirectTo: request.check.to }
         : { ok: false, error: request.check.kind === "problem" ? request.check.problem : "failed" };
     }
-    const seller = await currentSeller();
+    // The full Auth check: a revoked session must not mint an agent grant.
+    const seller = await currentSeller(true);
     if (!seller.ok) return { ok: false, error: seller.check.kind === "problem" ? seller.check.problem : "failed" };
 
     const allStores = input.allStores === true;

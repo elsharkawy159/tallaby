@@ -34,7 +34,7 @@ const earningsPath = (storeId: string) => `/stores/${storeId}/earnings`;
 /** Opens a withdrawal request for the store's available earnings (default: all of it). */
 export async function requestTallabyPayWithdrawal(storeId: string, input: unknown): Promise<RequestWithdrawalResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStore(String(storeId), { forWrite: true, verifiedSession: true });
     if (!withdrawLimiter.check(`tallaby-pay-withdraw:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await requestTallabyPayPayout({
       sellerId: seller.sellerId,
@@ -57,7 +57,7 @@ export async function requestTallabyPayWithdrawal(storeId: string, input: unknow
 /** Cancels the store's open withdrawal request; its amount is available again. */
 export async function cancelTallabyPayWithdrawal(storeId: string, payoutId: string): Promise<CancelWithdrawalResult> {
   try {
-    const { seller, store } = await requireStore(String(storeId), { forWrite: true });
+    const { seller, store } = await requireStore(String(storeId), { forWrite: true, verifiedSession: true });
     if (!withdrawLimiter.check(`tallaby-pay-withdraw:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await cancelTallabyPayPayout({
       sellerId: seller.sellerId,
@@ -84,7 +84,7 @@ export async function cancelTallabyPayWithdrawal(storeId: string, payoutId: stri
 export async function submitTallabyPayKycAction(storeId: string, input: unknown): Promise<SubmitKycResult> {
   try {
     // Not forWrite on the store: a read-only store doesn't stop the account's KYC.
-    const { seller, store } = await requireStore(String(storeId));
+    const { seller, store } = await requireStore(String(storeId), { verifiedSession: true });
     if (!kycLimiter.check(`tallaby-pay-kyc:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
     const result = await submitTallabyPayKyc({ sellerId: seller.sellerId, input });
     if (!result.success) return { success: false, error: result.error };

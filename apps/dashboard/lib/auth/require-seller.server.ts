@@ -1,7 +1,7 @@
 import { getOrderLock, type OrderLock } from "@workspace/lib/billing/order-lock";
 import { cache } from "react";
 import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
-import { getSessionUser } from "./session.server";
+import { getSessionUser, getVerifiedSessionUser } from "./session.server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import {
   type AccessCode,
@@ -45,7 +45,15 @@ export type StoreContext = {
   status: string;
 };
 
-const loadSession = async (): Promise<string | null> => (await getSessionUser())?.id ?? null;
+/**
+ * `verifiedSession`: read the user with the full Auth check (`getUser()`), so a
+ * revoked session is refused at once (money, consent and store deletion;
+ * docs/plans/auth-calls-reduction.md step 2). Otherwise the token's claims.
+ */
+export type RequireSellerOptions = AccessOptions & { verifiedSession?: boolean };
+
+const loadSession = async (verified: boolean): Promise<string | null> =>
+  (await (verified ? getVerifiedSessionUser() : getSessionUser()))?.id ?? null;
 
 /** One read of the seller row per request; seller-access.ts shares it. */
 export const loadSeller = cache(async (userId: string) => {
@@ -90,8 +98,8 @@ const loadStore = cache(async (sellerId: string, storeId: string) => {
   return row ?? null;
 });
 
-export async function requireSeller(options: AccessOptions = {}): Promise<SellerContext> {
-  const userId = await loadSession();
+export async function requireSeller(options: RequireSellerOptions = {}): Promise<SellerContext> {
+  const userId = await loadSession(options.verifiedSession === true);
   if (!userId) throw new AccessError("unauthorized");
 
   const seller = await loadSeller(userId);
@@ -109,7 +117,7 @@ export async function requireSeller(options: AccessOptions = {}): Promise<Seller
 
 export async function requireStore(
   storeId: string,
-  options: AccessOptions = {},
+  options: RequireSellerOptions = {},
 ): Promise<{ seller: SellerContext; store: StoreContext }> {
   const seller = await requireSeller(options);
   if (typeof storeId !== "string" || !isUuid(storeId)) throw new AccessError("not_found");

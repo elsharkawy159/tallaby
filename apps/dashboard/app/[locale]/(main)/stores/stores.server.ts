@@ -121,7 +121,7 @@ export async function createStoreAction(input: {
 
 export async function archiveStoreAction(storeId: string): Promise<StoreActionResult<null>> {
   return guard(async () => {
-    const seller = await requireSeller({ forWrite: true });
+    const seller = await requireSeller({ forWrite: true, verifiedSession: true });
     const store = await getStore(seller.sellerId, String(storeId));
     const result = await archiveStore(seller.sellerId, String(storeId));
     if (!result.success) return { success: false, error: result.error === "primary_store" ? "primaryStore" : "notFound" };

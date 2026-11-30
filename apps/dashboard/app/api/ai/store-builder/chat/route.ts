@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { getSessionUser } from "@/lib/auth/session.server";
+import { getVerifiedSessionUser } from "@/lib/auth/session.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { answerQuestion, refreshBrief, toView, type ChatResult } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
 
   let sellerId: string;
   try {
-    sellerId = (await requireSeller({ forWrite: true })).sellerId;
+    // Verified (getUser, memoized): email_confirmed_at below is not in the token claims, so one Auth call covers both.
+    sellerId = (await requireSeller({ forWrite: true, verifiedSession: true })).sellerId;
   } catch (error) {
     if (isAccessError(error)) return fail("unauthorized");
     throw error;
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return fail("badInput");
   const body = parsed.data;
 
-  const user = await getSessionUser();
+  const user = await getVerifiedSessionUser();
   const ctx = { sellerId, emailConfirmed: Boolean(user?.email_confirmed_at), ip: clientIp(request) };
 
   try {
