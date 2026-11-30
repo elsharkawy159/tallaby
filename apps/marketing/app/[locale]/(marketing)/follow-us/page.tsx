@@ -9,9 +9,16 @@ import { SOCIAL_LINKS, type SocialId } from "@/lib/marketing/site.lib";
 import { TALLABY_SOCIAL_LINKS } from "@/lib/social-links";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
 
+/**
+ * A link-in-bio page for the social profiles, not a search landing page:
+ * kept out of the index (and the sitemap, see sitemap.lib.ts) so its ~15
+ * words don't count as a thin page; its links are still followed.
+ */
+const FOLLOW_US_ROBOTS = { index: false, follow: true } as const;
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMetadata({ locale, page: "followUs", path: "/follow-us" });
+  return { ...(await pageMetadata({ locale, page: "followUs", path: "/follow-us" })), robots: FOLLOW_US_ROBOTS };
 }
 
 const ORDER: SocialId[] = ["facebook", "instagram", "tiktok", "youtube", "x", "linkedin"];
