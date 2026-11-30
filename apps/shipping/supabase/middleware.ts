@@ -20,6 +20,9 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Names this app in Supabase's edge logs (docs/plans/auth-calls-reduction.md
+      // step 1). Lower case on purpose: @supabase/ssr overwrites "X-Client-Info".
+      global: { headers: { "x-client-info": "tallaby-shipping" } },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -37,11 +40,23 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  // Do not run code between createServerClient and supabase.auth.getUser().
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not run code between createServerClient and the auth check below.
+  // IMPORTANT: DO NOT REMOVE this call. getClaims() refreshes an expiring
+  // session through getSession() (cookies written by setAll above, as
+  // getUser() did), then verifies the access token locally against the cached
+  // JWKS when the project signs with asymmetric keys; with a symmetric key it
+  // makes one Auth call, as getUser() did (docs/plans/auth-calls-reduction.md
+  // step 3). The proxy only decides redirects: pages and actions still check
+  // the user with getUser() in lib/auth.ts. An error, a throw (getClaims()
+  // rethrows non-auth errors) or claims without a `sub` read as signed out.
+  let userId: string | null = null;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    const sub = data?.claims?.sub;
+    userId = !error && typeof sub === "string" && sub !== "" ? sub : null;
+  } catch {
+    userId = null;
+  }
 
   const { pathname } = request.nextUrl;
 
@@ -49,7 +64,7 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  if (!user) {
+  if (!userId) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
@@ -62,7 +77,7 @@ export async function updateSession(request: NextRequest) {
   const { data: profile } = await supabase
     .from("users")
     .select("role, isVerified:is_verified, isSuspended:is_suspended")
-    .eq("id", user.id)
+    .eq("id", userId)
     .single();
 
   if (!profile || profile.isSuspended) {

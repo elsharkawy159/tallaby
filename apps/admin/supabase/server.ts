@@ -14,7 +14,13 @@ export const createClient = async () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: getAdminAuthCookieOptions(),
-      global: { fetch: createTimeoutFetch() },
+      // x-client-info names this app in Supabase's edge logs
+      // (docs/plans/auth-calls-reduction.md step 1). Lower case on purpose:
+      // @supabase/ssr overwrites "X-Client-Info".
+      global: {
+        fetch: createTimeoutFetch(),
+        headers: { "x-client-info": "tallaby-admin" },
+      },
       cookies: {
         getAll() {
           return cookieStore.getAll();

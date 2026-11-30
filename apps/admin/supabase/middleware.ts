@@ -17,7 +17,13 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: getAdminAuthCookieOptions(),
-      global: { fetch: createTimeoutFetch() },
+      // x-client-info names this app in Supabase's edge logs
+      // (docs/plans/auth-calls-reduction.md step 1). Lower case on purpose:
+      // @supabase/ssr overwrites "X-Client-Info".
+      global: {
+        fetch: createTimeoutFetch(),
+        headers: { "x-client-info": "tallaby-admin" },
+      },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -41,11 +47,18 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
+  // Do not run code between createServerClient and the auth check below. A
+  // simple mistake could make it very hard to debug issues with users being
+  // randomly logged out.
 
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
+  // IMPORTANT: DO NOT REMOVE the getClaims() call below. It refreshes an
+  // expiring session through getSession() (cookies written by setAll above,
+  // as getUser() did), then verifies the access token locally against the
+  // cached JWKS when the project signs with asymmetric keys; with a symmetric
+  // key it makes one Auth call, as getUser() did
+  // (docs/plans/auth-calls-reduction.md step 3). The proxy only decides
+  // redirects: admin pages and actions still check the admin with getUser()
+  // in lib/auth/admin-auth.ts.
 
   const isPublicPath =
     request.nextUrl.pathname.startsWith("/login") ||
@@ -56,17 +69,18 @@ export async function updateSession(request: NextRequest) {
   // timeout still rejects the promise — without this try/catch, an
   // unreachable/slow Supabase project turned every navigation into an
   // uncaught rejection (Next's generic error page) instead of a redirect.
-  // Fail closed: any auth-check failure is treated like "no session".
-  let user: Awaited<ReturnType<typeof supabase.auth.getUser>>["data"]["user"] =
-    null;
+  // Fail closed: an error, a throw (getClaims() also rethrows non-auth errors,
+  // e.g. a failed JWKS fetch) or claims without a `sub` read as "no session".
+  let userId: string | null = null;
   try {
-    const { data } = await supabase.auth.getUser();
-    user = data.user;
+    const { data, error } = await supabase.auth.getClaims();
+    const sub = data?.claims?.sub;
+    userId = !error && typeof sub === "string" && sub !== "" ? sub : null;
   } catch (error) {
-    console.error("[admin-auth] auth.getUser() failed:", error);
+    console.error("[admin-auth] auth.getClaims() failed:", error);
   }
 
-  if (!user && !isPublicPath) {
+  if (!userId && !isPublicPath) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -79,7 +93,7 @@ export async function updateSession(request: NextRequest) {
   // apps/admin/lib/auth/admin-auth.ts:getCurrentAdminUser, duplicated here
   // (rather than imported) because middleware/proxy cannot use Drizzle —
   // it runs the lightweight supabase-js client only.
-  if (user && !isPublicPath) {
+  if (userId && !isPublicPath) {
     let isAdmin = false;
     let role: string | null = null;
     try {
@@ -90,7 +104,7 @@ export async function updateSession(request: NextRequest) {
       const { data: profile } = await supabase
         .from("users")
         .select("role, isVerified:is_verified")
-        .eq("id", user.id)
+        .eq("id", userId)
         .single();
 
       role = profile?.role ?? null;

@@ -20,6 +20,9 @@ export async function updateSession(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Names this app in Supabase's edge logs (docs/plans/auth-calls-reduction.md
+      // step 1). Lower case on purpose: @supabase/ssr overwrites "X-Client-Info".
+      global: { headers: { "x-client-info": "tallaby-marketing" } },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -42,12 +45,22 @@ export async function updateSession(
       },
     }
   );
-  // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
+  // Do not run code between createServerClient and the auth check below. A
+  // simple mistake could make it very hard to debug issues with users being
+  // randomly logged out.
 
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-  await supabase.auth.getUser();
+  // IMPORTANT: DO NOT REMOVE this call. getClaims() refreshes an expiring
+  // session through getSession() (cookies written by setAll above, as
+  // getUser() did), then verifies the access token locally against the cached
+  // JWKS when the project signs with asymmetric keys; with a symmetric key it
+  // makes one Auth call, as getUser() did (docs/plans/auth-calls-reduction.md
+  // step 3). Nothing here reads the user. getClaims() rethrows non-auth errors
+  // (e.g. a failed JWKS fetch); the page must still render.
+  try {
+    await supabase.auth.getClaims();
+  } catch {
+    // Treated as signed out; the response goes on unchanged.
+  }
 
   // IMPORTANT: You *must* return the response object as it is (aside from
   // the cookie mutations above).

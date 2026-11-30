@@ -8,6 +8,9 @@ export const createClient = async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // Names this app in Supabase's edge logs (docs/plans/auth-calls-reduction.md
+      // step 1). Lower case on purpose: @supabase/ssr overwrites "X-Client-Info".
+      global: { headers: { "x-client-info": "tallaby-shipping" } },
       cookies: {
         getAll() {
           return cookieStore.getAll();
