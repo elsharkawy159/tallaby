@@ -49,6 +49,7 @@ export async function SiteFooter() {
         { href: "/industries/clothing-store", label: t("solutionClothing") },
         { href: "/tools/store-cost-calculator", label: t("solutionCostTool") },
         { href: "/solutions", label: t("allSolutions") },
+        { href: "/industries", label: t("allIndustries") },
         { href: "/features", label: t("allFeatures") },
       ],
     },
