@@ -16,6 +16,10 @@ describe("sitemap lastModified", () => {
     expect(Object.keys(STATIC_PAGE_LASTMOD)).toEqual(expect.arrayContaining(["/", "/pricing", "/templates", "/privacy"]));
   });
 
+  it("keeps the noindex link-in-bio page /follow-us out of the sitemap", () => {
+    expect(STATIC_PAGE_LASTMOD["/follow-us"]).toBeUndefined();
+  });
+
   it("dates every content page", () => {
     expect(CONTENT_PAGES_LASTMOD).toMatch(ISO_DAY);
     for (const path of contentPagePaths(true)) expect(pageLastModified(path), path).toMatch(ISO_DAY);
