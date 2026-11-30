@@ -9,7 +9,8 @@ export type AddView = "choose" | "ai" | "url" | "manual";
  */
 export function resolveAddView(param: string | null, aiEnabled: boolean): AddView {
   if (param === "manual") return "manual";
-  if (param === "url") return "url";
+  // Add by link is off (owner, 2026-11-30): ?method=url shows the choice. Restore: return "url".
+  if (param === "url") return "choose";
   if (param === "ai") return aiEnabled ? "ai" : "choose";
   return "choose";
 }
