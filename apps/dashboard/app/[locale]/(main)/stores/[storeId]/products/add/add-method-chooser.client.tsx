@@ -19,7 +19,7 @@ import {
 import { Note, SellerButton, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { BULK_LIMITS } from "./from-file/from-file.dto";
-import { MAX_BULK_IMPORT_URLS } from "./parse-product-import.types";
+// import { MAX_BULK_IMPORT_URLS } from "./parse-product-import.types"; // back with the Add by link card
 import { useProductsHref } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 
 const CARD =
@@ -149,11 +149,13 @@ export function AddMethodChooser({
               </div>
             )}
           </li>
+          {/* Add by link is off until the import load issue is fixed (owner, 2026-11-30); /api/fetch-product refuses too.
           <li>
             <button type="button" className={cn(CARD, CARD_ACTIVE, "[animation-delay:60ms]")} onClick={() => onPick("url")}>
               <CardBody image="/illustrations/features/add-url.png" title={t("urlTitle")} body={t("urlBody")} meta={t("urlMeta", { max: MAX_BULK_IMPORT_URLS })} />
             </button>
           </li>
+          */}
           <li>
             <Link href={productsHref("/add/from-file")} className={cn(CARD, CARD_ACTIVE, "[animation-delay:120ms]")}>
               <CardBody image="/illustrations/features/add-file.png" title={t("fileTitle")} body={t("fileBody")} meta={t("fileMeta", { products: BULK_LIMITS.maxProducts })} />

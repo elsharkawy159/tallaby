@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { fetchPublicImage, SafeFetchError } from "@workspace/lib/agents/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 
 const bodySchema = z.object({
@@ -10,19 +11,6 @@ const bodySchema = z.object({
 const MAX_BYTES = 2 * 1024 * 1024; // 2MB (match UI expectation)
 
 const uniq = (items: string[]) => Array.from(new Set(items));
-
-const contentTypeToExtension = (contentType: string) => {
-  const ct = contentType.toLowerCase().split(";")[0]?.trim() || "";
-  if (ct === "image/jpeg") return "jpg";
-  if (ct === "image/png") return "png";
-  if (ct === "image/webp") return "webp";
-  return undefined;
-};
-
-const isAllowedImageType = (contentType: string) => {
-  const ct = contentType.toLowerCase().split(";")[0]?.trim() || "";
-  return ct === "image/jpeg" || ct === "image/png" || ct === "image/webp";
-};
 
 const getTodayDate = () => {
   const today = new Date();
@@ -59,48 +47,25 @@ export async function POST(request: NextRequest) {
 
     for (const url of urls) {
       try {
-        const res = await fetch(url, {
-          redirect: "follow",
-          headers: {
-            accept: "image/*,*/*;q=0.8",
-            "user-agent":
-              "Mozilla/5.0 (compatible; TallabyDashboardBot/1.0; +https://tallaby.local)",
-          },
-        });
-
-        if (!res.ok) {
-          skipped.push({ url, reason: `Failed to download (status ${res.status})` });
+        // Public hosts only, 2 MB and 15 s per photo, type checked from the bytes
+        // (2026-11-30: unbounded downloads froze the dashboard during bulk imports).
+        let image: Awaited<ReturnType<typeof fetchPublicImage>>;
+        try {
+          image = await fetchPublicImage(url, { maxBytes: MAX_BYTES, timeoutMs: 15_000, maxRedirects: 3 });
+        } catch (error) {
+          const code = error instanceof SafeFetchError ? error.code : "http_error";
+          skipped.push({ url, reason: code === "too_large" ? "Image is larger than 2MB" : `Failed to download (${code})` });
           continue;
         }
 
-        const contentType = res.headers.get("content-type") || "";
-        if (!isAllowedImageType(contentType)) {
-          skipped.push({ url, reason: `Unsupported image type (${contentType || "unknown"})` });
-          continue;
-        }
-
-        const contentLength = res.headers.get("content-length");
-        const reportedBytes = contentLength ? Number(contentLength) : undefined;
-        if (reportedBytes && Number.isFinite(reportedBytes) && reportedBytes > MAX_BYTES) {
-          skipped.push({ url, reason: "Image is larger than 2MB" });
-          continue;
-        }
-
-        const arrayBuffer = await res.arrayBuffer();
-        if (arrayBuffer.byteLength > MAX_BYTES) {
-          skipped.push({ url, reason: "Image is larger than 2MB" });
-          continue;
-        }
-
-        const ext = contentTypeToExtension(contentType) || "jpg";
         const folderName = getTodayDate();
-        const fileName = `${folderName}/${crypto.randomUUID()}.${ext}`;
+        const fileName = `${folderName}/${crypto.randomUUID()}.${image.ext}`;
 
-        const blob = new Blob([arrayBuffer], { type: contentType || "image/jpeg" });
+        const blob = new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mime });
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from("products")
           .upload(fileName, blob, {
-            contentType: contentType || "image/jpeg",
+            contentType: image.mime,
             cacheControl: "31536000",
             upsert: false,
           });

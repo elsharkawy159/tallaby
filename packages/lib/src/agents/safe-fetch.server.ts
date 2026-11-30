@@ -117,6 +117,84 @@ export async function fetchPublicImage(
   }
 }
 
+/**
+ * Downloads a product page a seller pasted (Add product › From a link). Same
+ * guard as fetchPublicImage (public hosts only, every redirect checked again,
+ * time and size capped), but http and https are both allowed and the body is
+ * returned as text with the URL it finally came from. Without the caps one
+ * slow or huge page held a dashboard request open and froze the server while
+ * it was parsed (2026-11-30).
+ */
+export async function fetchPublicHtml(
+  rawUrl: string,
+  {
+    maxBytes = 4 * 1024 * 1024,
+    timeoutMs = 15_000,
+    maxRedirects = 5,
+    headers = {},
+  }: { maxBytes?: number; timeoutMs?: number; maxRedirects?: number; headers?: Record<string, string> } = {},
+): Promise<{ html: string; finalUrl: string; status: number }> {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new SafeFetchError("bad_url");
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let response: Response | null = null;
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
+        throw new SafeFetchError("bad_url");
+      }
+      await assertPublicHost(url.hostname);
+      response = await fetch(url, { redirect: "manual", signal: controller.signal, headers, cache: "no-store" });
+      const location = response.headers.get("location");
+      if (response.status >= 300 && response.status < 400 && location) {
+        await response.body?.cancel().catch(() => {});
+        url = new URL(location, url);
+        response = null;
+        continue;
+      }
+      break;
+    }
+    if (!response) throw new SafeFetchError("http_error");
+    if (!response.ok || !response.body) {
+      await response.body?.cancel().catch(() => {});
+      return { html: "", finalUrl: url.toString(), status: response.status };
+    }
+
+    const declared = Number(response.headers.get("content-length") ?? "0");
+    if (declared > maxBytes) {
+      await response.body.cancel().catch(() => {});
+      throw new SafeFetchError("too_large");
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        // Keep what fits: the title, meta tags and JSON-LD sit near the top.
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      chunks.push(value);
+    }
+    return { html: Buffer.concat(chunks).toString("utf8"), finalUrl: url.toString(), status: response.status };
+  } catch (error) {
+    if (error instanceof SafeFetchError) throw error;
+    if (controller.signal.aborted) throw new SafeFetchError("timeout");
+    throw new SafeFetchError("http_error");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchPublicJson(
   rawUrl: string,
   { maxBytes = 16 * 1024, timeoutMs = 5000 }: { maxBytes?: number; timeoutMs?: number } = {},

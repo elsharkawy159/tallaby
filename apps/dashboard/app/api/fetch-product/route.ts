@@ -1,7 +1,45 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { load } from "cheerio";
 import { z } from "zod";
+import { fetchPublicHtml, SafeFetchError } from "@workspace/lib/agents/server";
 import { createClient } from "@/supabase/server";
+
+/**
+ * One dashboard server parses a page on its main thread, so a bulk link import
+ * (25 links x 2 languages per tab) must not run them all at once: at most
+ * MAX_ACTIVE_PAGES fetch+parse at a time, up to MAX_QUEUED_PAGES wait, the
+ * rest get 503 "busy" (2026-11-30: many parallel imports froze the dashboard).
+ */
+const MAX_ACTIVE_PAGES = 4;
+const MAX_QUEUED_PAGES = 40;
+let activePages = 0;
+const pageQueue: Array<() => void> = [];
+
+class PageQueueFullError extends Error {}
+
+async function withPageSlot<T> (run: () => Promise<T>): Promise<T> {
+  if (activePages >= MAX_ACTIVE_PAGES) {
+    if (pageQueue.length >= MAX_QUEUED_PAGES) throw new PageQueueFullError();
+    await new Promise<void>((resolve) => pageQueue.push(resolve));
+  } else {
+    activePages++;
+  }
+  try {
+    return await run();
+  } finally {
+    const next = pageQueue.shift();
+    if (next) next(); // hands the slot over, activePages unchanged
+    else activePages--;
+  }
+}
+
+/** Drops markup the parser never reads (scripts other than JSON-LD, styles, SVG, comments) so cheerio parses far less. */
+function stripUnusedMarkup (html: string): string {
+  return html
+    .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(style|svg|noscript|template)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+}
 
 const bodySchema = z.object({
   url: z.string().url(),
@@ -544,7 +582,17 @@ const extractShippingFromPage = (
   return extractShippingFromLines(uniq(lines));
 };
 
+/**
+ * Add by link is off (owner, 2026-11-30) after bulk link imports froze the
+ * dashboard. Its card is hidden; this also stops open tabs and the import
+ * dialog. Set it back to true to turn the feature on again.
+ */
+const PRODUCT_URL_IMPORT_ENABLED: boolean = false;
+
 export async function POST(request: NextRequest) {
+  if (!PRODUCT_URL_IMPORT_ENABLED) {
+    return NextResponse.json({ error: "urlImportDisabled" }, { status: 503 });
+  }
   try {
     const body = await request.json().catch(() => null);
     const parsed = bodySchema.safeParse(body);
@@ -570,28 +618,39 @@ export async function POST(request: NextRequest) {
         ? "ar-EG,ar;q=0.9,en-US;q=0.8,en;q=0.7"
         : "en-US,en;q=0.9,ar-EG;q=0.8,ar;q=0.7";
 
-    const res = await fetch(url, {
-      redirect: "follow",
-      headers: {
-        "user-agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "accept-language": acceptLanguage,
-        "upgrade-insecure-requests": "1",
-      },
-    });
+    let page: Awaited<ReturnType<typeof fetchPublicHtml>>;
+    try {
+      page = await withPageSlot(() =>
+        fetchPublicHtml(url, {
+          headers: {
+            "user-agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            accept:
+              "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "accept-language": acceptLanguage,
+            "upgrade-insecure-requests": "1",
+          },
+        })
+      );
+    } catch (error) {
+      if (error instanceof PageQueueFullError) {
+        return NextResponse.json({ error: "busy" }, { status: 503, headers: { "retry-after": "5" } });
+      }
+      if (error instanceof SafeFetchError) {
+        return NextResponse.json({ error: `Failed to fetch page (${error.code})` }, { status: 400 });
+      }
+      throw error;
+    }
 
-    if (!res.ok) {
+    if (page.status < 200 || page.status >= 300) {
       return NextResponse.json(
-        { error: `Failed to fetch page (status ${res.status})` },
+        { error: `Failed to fetch page (status ${page.status})` },
         { status: 400 }
       );
     }
 
-    const finalUrl = res.url || url;
-    const html = await res.text();
-    const $ = load(html);
+    const finalUrl = page.finalUrl;
+    const $ = load(stripUnusedMarkup(page.html));
 
     const jsonLdProduct = extractProductFromJsonLd($, finalUrl);
 
