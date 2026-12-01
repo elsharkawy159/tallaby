@@ -22,7 +22,8 @@ const rowsOf = <T,>(result: unknown): T[] =>
  * non-trashed products by slug in either language. Orders are the seller's
  * store-website orders containing the product, not cancelled (orders are
  * never cached, rule 8). Null when GA4 is not set up or failed, so the page
- * shows "—" and never errors. Pass `productIds` to limit the order count.
+ * shows "—" and never errors. Pass `productIds` to limit the order count
+ * and the slugs read (same results for those ids).
  *
  * `storeId` (the Products page's store, checked against the session) limits
  * the products to that store (F-87c: `productInStore`, scope `managed`;
@@ -47,6 +48,14 @@ export async function loadProductViewStats(storeId: string | null, productIds?: 
     const productFilter = productIds
       ? sql`AND oi.product_id IN (${sql.join(productIds.map((id) => sql`${id}::uuid`), sql`, `)})`
       : sql``;
+    // With productIds, only the slugs those products use, in any locale (a path
+    // falls back to the other locale). Every product sharing one of them is
+    // still read, so the oldest-wins tie (buildSlugIndex) and the fallback map
+    // each wanted product's views exactly as the full slug list did
+    // (rowsSharingSlugs mirrors this filter in the tests).
+    const slugFilter = productIds
+      ? sql`btrim(${productTranslations.slug}) IN (SELECT btrim(pt.slug) FROM ${productTranslations} pt WHERE pt.slug IS NOT NULL AND pt.product_id IN (${sql.join(productIds.map((id) => sql`${id}::uuid`), sql`, `)}))`
+      : undefined;
     // The aliased SQL below gets the shared condition on the bare products table.
     const storeFilter = inStore ? sql`AND EXISTS (SELECT 1 FROM ${products} WHERE ${products.id} = p.id AND ${inStore})` : sql``;
     // Orders per product wait for activation (ROADMAP.md F-68); views don't.
@@ -61,7 +70,7 @@ export async function loadProductViewStats(storeId: string | null, productIds?: 
         })
         .from(productTranslations)
         .innerJoin(products, eq(products.id, productTranslations.productId))
-        .where(and(eq(products.sellerId, sellerId), isNull(products.deletedAt), inStore)),
+        .where(and(eq(products.sellerId, sellerId), isNull(products.deletedAt), inStore, slugFilter)),
       locked ? [] : db.execute(sql`
         SELECT oi.product_id::text AS product_id, count(DISTINCT oi.order_id)::int AS orders
         FROM order_items oi

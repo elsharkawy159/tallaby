@@ -10,6 +10,7 @@ import { SETUP_PROMPT_CHECK_EVENT } from "@/app/[locale]/(main)/_components/setu
 import {
   headerSetupAction,
   parseSetupNextStep,
+  shouldRecheckSetupStep,
   type SetupNextStep,
 } from "@/app/[locale]/(main)/_components/setup-next-step.lib";
 
@@ -31,9 +32,10 @@ const STEP_ICONS: Record<HomeStepKey, LucideIcon> = {
  * The header slot where the search was (owner, 2026-11-18): the next home
  * setup step while setup is open, then nothing ("Visit store" is the sidebar's
  * eye since 2026-11-27). The layout renders it
- * with the current value; it asks /api/setup-next-step again after each page
- * change and on a setup action (requestSetupPromptCheck), so a finished step
- * moves it on without a reload.
+ * with the current value; it asks /api/setup-next-step again on a setup action
+ * (requestSetupPromptCheck) and on a page change once the answer is old or the
+ * seller leaves the step's own page (shouldRecheckSetupStep), so a finished
+ * step moves it on without a reload.
  */
 export function HeaderNextStep({
   initial,
@@ -50,6 +52,12 @@ export function HeaderNextStep({
   if (state.initial !== initial) setState({ initial, next: initial });
   const latestRequest = useRef(0);
   const firstPath = useRef(pathname);
+  // The answer on screen and when it was read; the layout's value counts as just read.
+  const last = useRef<{ next: SetupNextStep | null; at: number } | null>(null);
+
+  useEffect(() => {
+    last.current = { next: initial, at: Date.now() };
+  }, [initial]);
 
   useEffect(() => {
     const check = () => {
@@ -59,16 +67,18 @@ export function HeaderNextStep({
         .then((body: unknown) => {
           if (body === undefined || request !== latestRequest.current) return;
           const next = parseSetupNextStep(body);
+          last.current = { next, at: Date.now() };
           setState((current) => ({ ...current, next }));
         })
         .catch(() => {
           // Offline or a hiccup: keep what is shown; the next page change asks again.
         });
     };
-    // The layout's value is fresh on the first page; ask again only after a move.
+    // The layout's value is fresh on the first page; ask again only after a move, and only when it may have changed.
     if (pathname !== firstPath.current) {
+      const left = firstPath.current;
       firstPath.current = pathname;
-      check();
+      if (shouldRecheckSetupStep(last.current, Date.now(), left)) check();
     }
     window.addEventListener(SETUP_PROMPT_CHECK_EVENT, check);
     return () => window.removeEventListener(SETUP_PROMPT_CHECK_EVENT, check);

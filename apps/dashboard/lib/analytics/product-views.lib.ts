@@ -96,6 +96,21 @@ export function buildSlugIndex(rows: SlugRow[]): Map<string, string> {
 }
 
 /**
+ * The rows the slug query reads when it is limited to some products
+ * (product-views.data.ts mirrors this in SQL): every row whose trimmed slug is
+ * one a wanted product uses, in any locale, so collisions with other products
+ * and the cross-locale fallback resolve as over all rows.
+ */
+export function rowsSharingSlugs(rows: SlugRow[], productIds: string[]): SlugRow[] {
+  const wanted = new Set(productIds);
+  const slugs = new Set<string>();
+  for (const row of rows) {
+    if (wanted.has(row.productId) && row.slug !== null) slugs.add(row.slug.trim());
+  }
+  return rows.filter((row) => row.slug !== null && slugs.has(row.slug.trim()));
+}
+
+/**
  * Views per product id. A path is matched in its own locale first, then the
  * other one, as the storefront resolves it; paths that match none of the
  * seller's products are ignored.

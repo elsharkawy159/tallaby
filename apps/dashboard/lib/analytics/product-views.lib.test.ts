@@ -5,6 +5,7 @@ import {
   mapViewsToProducts,
   parseProductPagePath,
   parseProductViewsReport,
+  rowsSharingSlugs,
   productViewsReportBody,
   viewsToOrdersPercent,
 } from "./product-views.lib";
@@ -101,5 +102,55 @@ describe("viewsToOrdersPercent", () => {
     expect(viewsToOrdersPercent(200, 3)).toBe(1.5);
     expect(viewsToOrdersPercent(10, 0)).toBe(0);
     expect(viewsToOrdersPercent(4, -1)).toBe(0);
+  });
+});
+
+describe("rowsSharingSlugs (the slug query limited to some products)", () => {
+  // An older unwanted product owns "kob" in Arabic, so a wanted one must not take its views,
+  // and "mug" is Arabic for p3 but English for p2: the fallback must still see both.
+  const rows = [
+    { productId: "old", locale: "ar", slug: "kob", createdAt: "2025-01-01" },
+    { productId: "old", locale: "en", slug: "old-cup", createdAt: "2025-01-01" },
+    { productId: "p2", locale: "ar", slug: "kob", createdAt: "2026-02-01" },
+    { productId: "p2", locale: "en", slug: "mug", createdAt: "2026-02-01" },
+    { productId: "p3", locale: "ar", slug: "mug ", createdAt: "2026-03-01" },
+    { productId: "p3", locale: "en", slug: "plate", createdAt: "2026-03-01" },
+    { productId: "p4", locale: "ar", slug: "bowl", createdAt: "2026-04-01" },
+    { productId: "p4", locale: "en", slug: null, createdAt: "2026-04-01" },
+  ];
+  const paths = [
+    { path: "/products/kob", views: 5 },
+    { path: "/en/products/kob", views: 2 },
+    { path: "/products/mug", views: 3 },
+    { path: "/en/products/mug", views: 4 },
+    { path: "/en/products/plate", views: 6 },
+    { path: "/products/bowl", views: 7 },
+    { path: "/products/old-cup", views: 8 },
+  ];
+  const pick = (views: Map<string, number>, ids: string[]) =>
+    Object.fromEntries(ids.filter((id) => views.has(id)).map((id) => [id, views.get(id)]));
+
+  it("gives every wanted product the same views as the full slug list", () => {
+    const full = mapViewsToProducts(paths, buildSlugIndex(rows));
+    for (const ids of [["p2"], ["p3"], ["p4"], ["old"], ["p2", "p3"], ["p2", "p4", "missing"], []]) {
+      const limited = mapViewsToProducts(paths, buildSlugIndex(rowsSharingSlugs(rows, ids)));
+      expect(pick(limited, ids)).toEqual(pick(full, ids));
+    }
+  });
+
+  it("keeps the colliding rows of other products", () => {
+    expect(rowsSharingSlugs(rows, ["p2"]).map((r) => `${r.productId}:${r.locale}`)).toEqual([
+      "old:ar",
+      "p2:ar",
+      "p2:en",
+      "p3:ar",
+    ]);
+  });
+
+  it("only the wanted products' own rows would hand an older product's views to a wanted one", () => {
+    const own = rows.filter((r) => r.productId === "p2");
+    expect(mapViewsToProducts(paths, buildSlugIndex(own)).get("p2")).not.toBe(
+      mapViewsToProducts(paths, buildSlugIndex(rows)).get("p2"),
+    );
   });
 });

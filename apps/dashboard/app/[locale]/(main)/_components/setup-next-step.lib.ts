@@ -34,6 +34,32 @@ export function headerSetupAction(next: SetupNextStep | null, storeHref: string 
   return storeHref ? { kind: "visit", href: storeHref } : null;
 }
 
+/** A fresh open step is not asked again on a page change for this long. */
+export const SETUP_STEP_RECHECK_MS = 60_000;
+/** A finished setup shows nothing in the slot; it is asked again after this long. */
+export const SETUP_DONE_RECHECK_MS = 10 * 60_000;
+
+/**
+ * Whether a page change asks /api/setup-next-step again (it ran on every page
+ * change and was the dashboard's largest DB time). `last` is the answer on
+ * screen and when it was fetched (or rendered by the layout). It asks when
+ * that answer is old, and at once when the seller leaves the open step's own
+ * page, where steps are usually done, so the button moves on as before. A
+ * setup action (requestSetupPromptCheck) always asks, outside this check.
+ */
+export function shouldRecheckSetupStep(
+  last: { next: SetupNextStep | null; at: number } | null,
+  now: number,
+  leftPath: string,
+): boolean {
+  if (!last) return true;
+  const age = now - last.at;
+  if (last.next?.done) return age >= SETUP_DONE_RECHECK_MS;
+  if (age >= SETUP_STEP_RECHECK_MS) return true;
+  const step = last.next?.href.split(/[?#]/)[0];
+  return !!step && (leftPath === step || leftPath.startsWith(`${step}/`));
+}
+
 /**
  * The /api/setup-next-step body, checked before use: a known step key and a
  * dashboard path (one leading slash, never `//host`), else null.

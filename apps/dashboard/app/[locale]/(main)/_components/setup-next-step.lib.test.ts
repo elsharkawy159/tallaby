@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { SetupFlags } from "./setup-checklist.lib";
-import { headerSetupAction, parseSetupNextStep, pickSetupNextStep } from "./setup-next-step.lib";
+import {
+  SETUP_DONE_RECHECK_MS,
+  SETUP_STEP_RECHECK_MS,
+  headerSetupAction,
+  parseSetupNextStep,
+  pickSetupNextStep,
+  shouldRecheckSetupStep,
+} from "./setup-next-step.lib";
 
 const STORE = "33333333-3333-4333-8333-333333333333";
 const none: SetupFlags = { template: false, brand: false, product: false, publish: false, shipping: false, payments: false, domain: false, seo: false, wallet: false };
@@ -76,5 +83,30 @@ describe("parseSetupNextStep", () => {
     expect(parseSetupNextStep({ prompt: null })).toBeNull();
     expect(parseSetupNextStep(null)).toBeNull();
     expect(parseSetupNextStep("done")).toBeNull();
+  });
+});
+
+describe("shouldRecheckSetupStep", () => {
+  const step = { done: false as const, key: "product" as const, href: `/stores/${STORE}/products/add` };
+  const at = 1_000_000;
+
+  it("asks when nothing was read yet", () => {
+    expect(shouldRecheckSetupStep(null, at, "/orders")).toBe(true);
+  });
+
+  it("skips a fresh open step on a plain page change, asks once it is old", () => {
+    expect(shouldRecheckSetupStep({ next: step, at }, at + SETUP_STEP_RECHECK_MS - 1, "/orders")).toBe(false);
+    expect(shouldRecheckSetupStep({ next: step, at }, at + SETUP_STEP_RECHECK_MS, "/orders")).toBe(true);
+  });
+
+  it("asks at once when leaving the step's own page", () => {
+    expect(shouldRecheckSetupStep({ next: step, at }, at + 1, `/stores/${STORE}/products/add`)).toBe(true);
+    expect(shouldRecheckSetupStep({ next: step, at }, at + 1, `/stores/${STORE}/products/add/ai`)).toBe(true);
+    expect(shouldRecheckSetupStep({ next: step, at }, at + 1, `/stores/${STORE}/products/addition`)).toBe(false);
+  });
+
+  it("asks a finished setup again only after a long while", () => {
+    expect(shouldRecheckSetupStep({ next: { done: true }, at }, at + SETUP_DONE_RECHECK_MS - 1, "/orders")).toBe(false);
+    expect(shouldRecheckSetupStep({ next: { done: true }, at }, at + SETUP_DONE_RECHECK_MS, "/orders")).toBe(true);
   });
 });
