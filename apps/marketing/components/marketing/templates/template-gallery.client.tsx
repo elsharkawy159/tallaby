@@ -235,6 +235,8 @@ export function TemplateGallery({ entries, niches = [] }: { entries: GalleryEntr
                 shot={shot}
                 liveSrc={templateFrameSrc(locale, tpl.id, undefined, true, edition)}
                 sizes={GALLERY_CARD_SIZES}
+                // Lighthouse (mobile, 2026-11-30): the first card's shot is the LCP element and was lazy-loaded.
+                priority={tpl.id === visible[0]?.id}
               />
             );
           })}

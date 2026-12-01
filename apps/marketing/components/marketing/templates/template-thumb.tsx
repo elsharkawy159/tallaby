@@ -13,9 +13,33 @@ const TALL_FRAME_HEIGHT = 1707;
  * in the same frame, so the grid stays even. Phones get the phone shot,
  * wider screens the desktop shot (600 or 1200 px, by `sizes`).
  */
-export function TemplateThumb({ shot, liveSrc, className, sizes }: { shot: PreviewShot | null; liveSrc: string; className?: string; sizes?: string }) {
+export function TemplateThumb({
+  shot,
+  liveSrc,
+  className,
+  sizes,
+  priority,
+}: {
+  shot: PreviewShot | null;
+  liveSrc: string;
+  className?: string;
+  sizes?: string;
+  /** The page's largest above-the-fold image (the first gallery card): load it eagerly with high priority. */
+  priority?: boolean;
+}) {
   return shot ? (
-    <TemplateShot src={shot.src} width={shot.width} height={shot.height} mobile={shot.mobile} large={shot.large} mobileMedia={TEMPLATE_PREVIEW_MOBILE_MEDIA} sizes={sizes} className={className} />
+    <TemplateShot
+      src={shot.src}
+      width={shot.width}
+      height={shot.height}
+      mobile={shot.mobile}
+      large={shot.large}
+      mobileMedia={TEMPLATE_PREVIEW_MOBILE_MEDIA}
+      sizes={sizes}
+      className={className}
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
+    />
   ) : (
     <TemplateLiveThumb src={liveSrc} className={cn("aspect-[3/4]", className)} frameHeight={TALL_FRAME_HEIGHT} />
   );

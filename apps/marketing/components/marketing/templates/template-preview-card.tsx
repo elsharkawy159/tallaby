@@ -20,6 +20,7 @@ export function TemplatePreviewCard({
   sizes,
   hidden,
   thumbKey,
+  priority,
 }: {
   href: string;
   name: string;
@@ -35,6 +36,8 @@ export function TemplatePreviewCard({
   hidden?: boolean;
   /** Remounts the preview when the shown edition changes (the gallery's niche tabs). */
   thumbKey?: string;
+  /** The first card of the page: its shot is the LCP image on phones, so it loads eagerly with high priority. */
+  priority?: boolean;
 }) {
   return (
     <article hidden={hidden} className="tpl-shot-trigger group/card min-w-0 [&[hidden]]:hidden">
@@ -48,6 +51,7 @@ export function TemplatePreviewCard({
           shot={shot}
           liveSrc={liveSrc}
           sizes={sizes}
+          priority={priority}
           // Phones (owner, 2026-11-16): 70% of the screen's height instead of 3:4, so the shot reads big.
           className="rounded-[18px] border border-line bg-tint shadow-soft transition-shadow duration-300 group-hover/card:shadow-raise max-[640px]:aspect-auto max-[640px]:h-[70svh]"
         />
