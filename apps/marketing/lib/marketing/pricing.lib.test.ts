@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MARKETING_MAX_SHOWN_USD_CENTS, quoteTopUp } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
-import { estimatePlans, fillPriceTokens, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp } from "./pricing.lib";
+import { estimatePlans, fillPriceTokens, formatEgp, formatUsd, marketingPriceVars, PRICE_TOKENS, stripBidiIsolates, orderFee, PLAN_PRICES, priceVarsWith, proBreakEvenOrders, proBreakEvenOrdersShown, suggestedPrice, usdCentsToEgp, usdPriceParts } from "./pricing.lib";
 
 describe("PLAN_PRICES", () => {
   it("matches the agreed prices", () => {
@@ -19,6 +19,14 @@ describe("formatUsd", () => {
     expect(formatUsd(150)).toBe("$1.50");
     expect(formatUsd(2900)).toBe("$29");
     expect(formatUsd(100_000)).toBe("$1,000");
+  });
+});
+
+describe("usdPriceParts", () => {
+  it("gives cents under a dollar and dollars from one, for the plan cards' small USD line", () => {
+    expect(usdPriceParts(3)).toEqual({ unit: "cent", cents: "3", dollars: "0.03" });
+    expect(usdPriceParts(2900)).toEqual({ unit: "dollar", cents: "2,900", dollars: "29" });
+    expect(usdPriceParts(150)).toEqual({ unit: "dollar", cents: "150", dollars: "1.50" });
   });
 });
 

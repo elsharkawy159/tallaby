@@ -218,10 +218,21 @@ export function fillCopyTokens(text: string): string {
   return fillPriceTokens(text, {});
 }
 
-/** $0.03, $29, $1.50, $1,000: cents only when there are any. Internal maths and tests only, never shown (owner, 2026-11-09). */
+/** $0.03, $29, $1.50, $1,000: cents only when there are any. Shown only as the plan cards' small USD line (`usdPriceParts`, owner 2026-12-01). */
 export function formatUsd(cents: number): string {
   const whole = cents % 100 === 0;
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+/**
+ * A plan's USD price for the small line above the card's local price (owner,
+ * 2026-12-01), as `pricing.plans.usd` values: Arabic reads `cents` under a
+ * dollar ("3 سنت") and `dollars` from one ("29 دولار"); English always reads
+ * `dollars` after "$" ("$0.03", "$29"). Latin digits, no currency sign.
+ */
+export function usdPriceParts(cents: number): { unit: "cent" | "dollar"; cents: string; dollars: string } {
+  const safe = Math.max(0, Math.round(cents));
+  return { unit: safe < 100 ? "cent" : "dollar", cents: formatNumber(safe), dollars: formatUsd(safe).slice(1) };
 }
 
 /**

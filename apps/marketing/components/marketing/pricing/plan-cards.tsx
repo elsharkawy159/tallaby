@@ -1,29 +1,33 @@
 import { Check, Info } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
+import { PLANS } from "@workspace/lib/plans";
+import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
-import { TopUpCopy } from "@/components/marketing/site/top-up-copy.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
-import { PLAN_PRICES, PRICE_TOKENS, formatNumber } from "@/lib/marketing/pricing.lib";
+import { PLAN_PRICES, PRICE_TOKENS, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
 import { PlanPrice } from "./plan-price.client";
 import { withPrices } from "./with-prices";
+
+type Feature = { text: string; /** Not live yet: shows the "Soon" tag (`home.common.soon`). */ soon?: boolean };
 
 /**
  * The Free and Pro cards, on the home page and /pricing. Every number comes
  * from the code (`@workspace/lib/plans`, `@workspace/lib/billing`). Prices
- * show in the visitor's currency (owner, 2026-11-09; no "$" amount), formatted
- * by `PlanPrice` from `VisitorPricesProvider`'s rates: EGP on the Arabic
- * server render (the dashboard wallet's live rate and rounding), USD on the
- * English one, then the visitor's own currency when we have a rate for it.
- * The pages stay static.
+ * show in the visitor's currency (owner, 2026-11-09), formatted by
+ * `PlanPrice` from `VisitorPricesProvider`'s rates: EGP on the server render
+ * (the dashboard wallet's live rate and rounding), then the visitor's own
+ * currency when we have a rate for it. The billed USD price sits in small
+ * text above it (owner, 2026-12-01). The pages stay static.
  *
  * `reveal={false}` where the cards are above the fold (/pricing): a `Reveal`
  * keeps them at opacity 0 until hydration, which made them the page's late LCP.
  */
 export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
   const Card = reveal ? Reveal : "article";
-  const [t, locale] = await Promise.all([getTranslations("pricing.plans"), getLocale()]);
+  const [t, tCommon, locale] = await Promise.all([getTranslations("pricing.plans"), getTranslations("home.common"), getLocale()]);
   const { free, pro } = PLAN_PRICES;
+  const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
   // The order fee is taken only for delivered orders (fee_on_delivery, owner 2026-11-26).
   // PRICE_TOKENS stays in case the line names a price again.
@@ -36,6 +40,7 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       latinName: false,
       tagline: t("freeTagline"),
       cents: free.orderFeeCents,
+      usd: usd(free.orderFeeCents),
       per: t("perOrder"),
       note: t("freeNote"),
       activation,
@@ -45,14 +50,12 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       featured: true,
       ribbon: t("freeRibbon"),
       features: [
-        t("featureUnlimited"),
-        t("featureVisits"),
-        t("featureCredits", { count: formatNumber(free.aiCredits) }),
-        t("featureEmails", { count: formatNumber(free.emails) }),
-        t("featureShared"),
-        t("featureOrderEmail"),
-        t("featureAll"),
-      ],
+        { text: t("featureUnlimited") },
+        { text: t("featureVisits") },
+        { text: t("featureCredits", { count: formatNumber(free.aiCredits) }) },
+        { text: t("featureEmails", { count: formatNumber(free.emails) }) },
+        { text: t("featureOrderEmail") },
+      ] as Feature[],
     },
     {
       plan: "pro" as const,
@@ -60,6 +63,7 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       latinName: locale === "en",
       tagline: t("proTagline"),
       cents: pro.monthlyCents,
+      usd: usd(pro.monthlyCents),
       per: t("perMonth"),
       note: t("proNote"),
       activation: null,
@@ -68,13 +72,17 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       featured: false,
       ribbon: t("proRibbon"),
       features: [
-        t("featureEverything"),
-        t("featureSetup"),
-        t("featureCredits", { count: formatNumber(pro.aiCredits) }),
-        t("featureEmails", { count: formatNumber(pro.emails) }),
-        t("featureShared"),
-        t("featureNoFee"),
-      ],
+        { text: t("featureEverything") },
+        { text: t("featureSetup") },
+        { text: t("featureCredits", { count: formatNumber(pro.aiCredits) }) },
+        { text: t("featureEmails", { count: formatNumber(pro.emails) }) },
+        { text: t("featureStores", { count: formatNumber(PLANS.pro.maxStores), stores: PLANS.pro.maxStores }) },
+        { text: t("featureNoFee") },
+        // Shipped, delivered, cancelled and refund emails need the Order notifications app (`customer_notifications`, per order on every plan).
+        { text: t("featureStatusEmails") },
+        // WhatsApp order updates (ROADMAP.md F-109) ship off until the Meta account exists and 0180 is applied.
+        { text: t("featureWhatsapp"), soon: true },
+      ] as Feature[],
     },
   ];
 
@@ -106,7 +114,7 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
                 <h3 className={cn("text-[22px] font-bold", card.featured ? "text-white" : "text-ink-900", card.latinName && "font-latin")}>{card.name}</h3>
                 <p className={cn("text-sm", card.featured ? "text-white/75" : "text-ink-500")}>{card.tagline}</p>
               </div>
-              <PlanPrice cents={card.cents} per={card.per} note={card.note} inverted={card.featured} />
+              <PlanPrice cents={card.cents} usd={card.usd} per={card.per} note={card.note} inverted={card.featured} />
               {card.activation ? (
                 <p className={cn("m-0 flex items-start gap-1.5 text-[12.5px] leading-relaxed text-pretty", card.featured ? "text-white/75" : "text-ink-500")}>
                   <Info className="mt-0.5 size-3.5 flex-none" aria-hidden />
@@ -118,9 +126,14 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
               </SignupTrigger>
               <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[14.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
                 {card.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5">
+                  <li key={feature.text} className="flex items-start gap-2.5">
                     <Check className={cn("mt-1 size-4 flex-none", card.featured ? "text-amber-500" : "text-[#16a34a]")} aria-hidden />
-                    {feature}
+                    <span>
+                      {feature.text}
+                      {feature.soon ? (
+                        <span className="ms-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[11px] font-bold text-amber-ink">{tCommon("soon")}</span>
+                      ) : null}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -128,9 +141,6 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
           </Card>
         ))}
       </div>
-      <p className="mx-auto mt-6 max-w-[720px] text-center text-xs text-pretty text-ink-400">
-        <TopUpCopy egp={t("fx")} usdCard={t("fxOutsideEgypt")} />
-      </p>
     </>
   );
 }
