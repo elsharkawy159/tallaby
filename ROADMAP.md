@@ -1517,6 +1517,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-109c · P1 · deps: F-109a** Seller app page and checkout opt-in. Done.
 - **F-109d · P1 · deps: F-109a** Admin page. Done.
 - **F-109e · P1 · deps: owner** Go-live: Meta setup (guide), env on `tallaby-backend` (+ `ORDER_ACCESS_SECRET` on `tallaby-marketing` for tracking links), apply `0180` on staging then production (owner approval), submit templates, end-to-end test, then Admin switch on.
+- **F-109f · P1 · Owner request 2026-12-01 · deps: F-109a–d** Twilio as a second WhatsApp provider (`meta | twilio`), keeping the Meta connection; Twilio is the one switched on for now (it can send before Meta business verification). Launch with the order confirmation message only. Built, off (2026-12-01): design `docs/superpowers/specs/2026-12-01-whatsapp-twilio-design.md` (owner-approved), plan `docs/superpowers/plans/2026-12-01-whatsapp-twilio.md`, migration `0194` (not applied anywhere), go-live `docs/whatsapp-twilio-setup.md`, Sandbox test without a database `docs/whatsapp-twilio-local-test.md`. Go-live needs the owner: Twilio sender, env on `tallaby-backend`, `0180` + `0194` approval, then Admin › WhatsApp (provider Twilio, events = order confirmation only).
 
 ### F-110 Remove Tallaby badge app ($1 a month, free with Pro) — P1 · Owner request 2026-11-26
 
@@ -1821,6 +1822,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-28 | "what is the current user flow on dashboard? is it /welcome then / or what? because I was thinking about removing the /welcome page" … "okay remove it /welcome" | F-86 | Built |
 | 2026-11-28 | Website › Design › Fonts: add more fonts, and show "Arabic" and "English" sub-tabs so the seller picks fonts for the Arabic storefront and, separately, for the English one | Store fonts (no ID) | **Built** 2026-11-28, not committed or deployed; no migration (§7) |
 | 2026-11-29 | "Tallaby Theme Development System and Theme Code Editor … sellers can install, customize and modify the complete theme source code; developers can create themes and sections from scratch; import/export; publish without redeploying; later a Theme Marketplace" (planning only until approved) | F-117 | Planning 2026-11-29: plan [`docs/superpowers/specs/2026-11-29-theme-system-design.md`](docs/superpowers/specs/2026-11-29-theme-system-design.md); owner decisions D1–D12 recorded (hybrid theme package, no seller JS in the MVP, code for every seller, existing stores auto-wrapped, Postgres content-addressed storage, CodeMirror IDE, 1 live + 10 drafts, cart themable and checkout fixed, 3-way merge updates, per-theme Tailwind, browser-only MVP, Liquid conversion on demand); **approved 2026-11-29** with the §26 defaults; P0 spikes started (no migration, nothing user-facing) |
+| 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
 
 ---
 
@@ -2216,6 +2218,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-109c Seller WhatsApp page and checkout opt-in — 2026-11-26; not tried in a browser
 - [x] F-109d Admin WhatsApp page — 2026-11-26; not tried in a browser
 - [ ] F-109e WhatsApp go-live (owner: Meta account, env, 0180 approval)
+- [x] F-109f Twilio as a second WhatsApp provider — 2026-12-01; 0194 not applied; DB integration tests and Admin page not run (no test database)
 - [x] F-110a Remove Tallaby badge app ($1/month, free with Pro) and the wallet top-up prompt for paid apps — 2026-11-26; unit tests pass, DB integration tests not run (no TEST_DATABASE_URL); not tried in a browser
 - [x] F-111a Different product cards per template, `addToCart` look, contained photos on white, white gallery — 2026-11-26; store-sections tests and typecheck pass; checked in the template preview
 - [x] F-112a Round prices: rule, setting, settings card (Store settings › General) — 2026-11-26; lib and dashboard tests and typecheck pass; not tried in a browser
@@ -2241,6 +2244,21 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-116c Apply 0185 (staging, then production with owner approval) and try the exit offer in a browser
 
 ## 7. Log
+
+### 2026-12-01 — F-109f Twilio as a second WhatsApp provider built, off (owner request; migration 0194 not applied)
+
+- **Owner:** keep the Meta connection, add Twilio behind a `meta | twilio` switch, Twilio on for now; only the order confirmation message; sellers can't send anything; free for sellers.
+- **Built:** migration `0194` (provider columns, Twilio fee, `content_sid`, templates key `(provider, name, language)`), per-provider config, dispatch through each row's provider, Twilio REST client, signed Twilio webhooks (status callbacks `?m=<id>&a=<attempt>`, async retryable failures re-queued), template submit/sync on the active provider, Admin provider choice, Twilio fee, cost split and retry to the active provider; a Sandbox smoke script (`apps/backend/scripts/twilio-whatsapp-smoke.ts`, no database).
+- **Not run:** the DB integration tests (no `TEST_DATABASE_URL`) and the Admin page in a browser (the local database has no WhatsApp tables). Unit tests: lib whatsapp 181 passed; lib, backend and admin typecheck clean.
+- **Note:** the Souq plan (F-118) names `0194` for `souq_product_exclusions`; `0194` is now taken, so it moves to `0195`.
+
+### 2026-12-01 — Order fee back on every created order; fee-on-delivery backlog charged once (owner; no migration)
+
+- **Owner:** bring back the Free-plan fee ($0.03 from the USD store wallet) on every created order, whatever its later status. Answers: the backlog is charged now, every order created while `fee_on_delivery` was on that hasn't paid, cancelled and returned included; held (fake or duplicate) parts still pay only if delivered. Business model: `PLAN.md` §13.1, §13.3.
+- **Code (kept, no revert):** turning `fee_on_delivery` off restores the at-creation charge (`chargeOrderPlacementFee`); the delivery charge then only catches parts not charged yet (held parts); the 14-day job (`chargeAgedOrderFees`, also run by the `manual-order-links` cron) does nothing. The Coolify task for `/api/cron/aged-order-fees` is not needed while the switch is off.
+- **New:** `chargeFeeOnDeliveryBacklog` / `chargeBacklogOrderFee` (`packages/db/src/wallet/fee-backlog.ts`, `fee-backlog.lib.ts`, moment `backlog` in `postOrderFees`, same `order:<id>` claim, one locked transaction per order) and the script `packages/db/scripts/charge-fee-backlog.ts`: dry run by default (counts and USD per order status), `--apply` to charge, refuses while the switch is on, idempotent. Skips test orders, card orders that never reached paid, unconfirmed manual links, held parts, Pro/trial/exempt and non-USD parts, and parts already charged. Unit tests; integration test skipped without `TEST_DATABASE_URL`.
+- **Run order (controller with the owner, not done yet):** 1) `UPDATE platform_switches SET enabled = false, changed_at = now() WHERE key = 'fee_on_delivery'`; 2) `npx tsx packages/db/scripts/charge-fee-backlog.ts --to <that changed_at>` (dry run); 3) the same with `--apply`.
+- **Copy:** tallaby.com (both `apps/marketing` and the `apps/ecommerce` copies, ar + en) back to "per order" wording from before 05839d18 and f11e2759; the Free plan card shows the top-up line again; terms "Order fees" back to "when a new order is placed, or when payment is confirmed for a card order"; terms date 2026-12-01. Dashboard copy already follows the switch. No migration.
 
 ### 2026-12-01 — Orders no longer hidden before the first top-up (owner request; no migration)
 
