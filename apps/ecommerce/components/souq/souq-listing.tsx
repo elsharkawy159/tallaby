@@ -33,10 +33,11 @@ export function SouqListing({
 }) {
   const t = useTranslations("souq.listing");
   const filterProps = { query, facets, basePath, locale, hideStoreFilter, hideOnSaleFilter };
-  // Everything but the search words: "clear" keeps the shopper's search.
+  // Everything but the search (words and department scope): "clear" keeps the shopper's search.
   const clearParams = new URLSearchParams();
   if (query.q) clearParams.set("q", query.q);
-  const filtered = !isIndexableSouqQuery({ ...query, q: null, page: 1 });
+  if (query.dept) clearParams.set("dept", query.dept);
+  const filtered = !isIndexableSouqQuery({ ...query, q: null, dept: null, page: 1 });
 
   return (
     <div className="flex gap-6">

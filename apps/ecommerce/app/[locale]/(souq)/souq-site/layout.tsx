@@ -5,12 +5,15 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSouqCategoryTree } from "@workspace/lib/souq/server";
 import { souqOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { SouqBottomNav } from "@/components/souq/souq-bottom-nav.client";
 import { SouqDepartmentBar } from "@/components/souq/souq-department-bar";
+import { SouqDrawer } from "@/components/souq/souq-drawer";
 import { SouqFooter } from "@/components/souq/souq-footer";
 import { SouqHeader } from "@/components/souq/souq-header";
+import { SouqHowItWorks } from "@/components/souq/souq-how-it-works";
 import { pickMessages, SOUQ_CLIENT_NAMESPACES } from "@/i18n/client-messages.lib";
 import { loadBaseMessages } from "@/i18n/messages";
-import { souqDepartments } from "@/lib/souq/souq-departments.lib";
+import { souqDepartments, souqDrawerDepartments } from "@/lib/souq/souq-departments.lib";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import { SOUQ_SITE_NAME, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
 
@@ -41,17 +44,37 @@ export default async function SouqLayout({ children }: { children: React.ReactNo
     getSouqCategoryTree(),
     loadBaseMessages(locale),
   ]);
+  const departments = souqDepartments(tree, locale);
   return (
     <NextIntlClientProvider messages={pickMessages(messages, SOUQ_CLIENT_NAMESPACES)}>
       <div className="souq">
-        <SouqHeader locale={locale} />
-        <SouqDepartmentBar
-          departments={souqDepartments(tree, locale)}
-          label={t("header.departments")}
-          viewAllTemplate={t("header.viewAll", { name: "{name}" })}
-        />
+        <header className="sticky top-0 z-40">
+          <SouqHeader locale={locale} departments={departments} />
+          <SouqDepartmentBar
+            departments={departments}
+            locale={locale}
+            labels={{
+              nav: t("header.departments"),
+              all: t("header.allDepartments"),
+              deals: t("header.deals"),
+              more: t("header.more"),
+              viewAll: (name) => t("header.viewAll", { name }),
+            }}
+          />
+        </header>
         {children}
-        <SouqFooter locale={locale} />
+        <SouqFooter locale={locale} departments={departments} />
+        <SouqBottomNav
+          labels={{
+            nav: t("nav.label"),
+            home: t("nav.home"),
+            categories: t("nav.categories"),
+            deals: t("nav.deals"),
+            stores: t("nav.stores"),
+          }}
+        />
+        <SouqDrawer departments={souqDrawerDepartments(departments)} locale={locale} />
+        <SouqHowItWorks locale={locale} />
       </div>
     </NextIntlClientProvider>
   );

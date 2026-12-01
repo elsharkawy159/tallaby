@@ -98,7 +98,7 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
   const logo = souqImageSrc(store.logoUrl, "sellers");
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
       <header className="overflow-hidden rounded-2xl border bg-background">
         {banner ? (
           <div className="relative h-28 w-full bg-muted/40 sm:h-40 lg:h-52">

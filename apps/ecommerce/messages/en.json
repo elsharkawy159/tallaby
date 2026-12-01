@@ -3349,12 +3349,22 @@
       "departments": "Departments",
       "viewAll": "All {name}",
       "language": "العربية",
-      "languageLabel": "View this page in Arabic"
+      "languageLabel": "View this page in Arabic",
+      "allDepartments": "All departments",
+      "more": "More",
+      "deals": "Deals",
+      "howItWorks": "How Souq works",
+      "sell": "Sell on Tallaby",
+      "menu": "Departments menu",
+      "close": "Close",
+      "back": "Back"
     },
     "search": {
       "label": "Search Tallaby Souq",
       "placeholder": "Search for a product or store",
-      "submit": "Search"
+      "submit": "Search",
+      "scope": "Search in",
+      "scopeAll": "All departments"
     },
     "footer": {
       "about": "Tallaby Souq gathers products from Tallaby stores in one place. You buy from the store directly, and the seller ships your order.",
@@ -3362,7 +3372,36 @@
       "help": "Help",
       "terms": "Terms",
       "privacy": "Privacy policy",
-      "refunds": "Refund policy"
+      "refunds": "Refund policy",
+      "trust1": "You order from the store itself",
+      "trust2": "The store delivers your order",
+      "trust3": "Returns follow the store's policy",
+      "departments": "Departments",
+      "shop": "Shop",
+      "tallaby": "Tallaby",
+      "deals": "Deals",
+      "stores": "Stores",
+      "howItWorks": "How Souq works",
+      "copyright": "© {year} Tallaby"
+    },
+    "howItWorks": {
+      "title": "How Souq works",
+      "intro": "Tallaby Souq brings products from many Tallaby stores into one place.",
+      "step1Title": "Browse and compare",
+      "step1Body": "Search products from many stores and compare prices and deals.",
+      "step2Title": "Order from the store itself",
+      "step2Body": "When you buy, the store's cart opens in a new tab and you finish your order there.",
+      "step3Title": "The store delivers",
+      "step3Body": "The seller ships your order to you. Returns follow the store's policy.",
+      "help": "Help",
+      "close": "Got it"
+    },
+    "nav": {
+      "label": "Navigation",
+      "home": "Home",
+      "categories": "Departments",
+      "deals": "Deals",
+      "stores": "Stores"
     },
     "card": {
       "discount": "−{percent}%",
@@ -3443,7 +3482,10 @@
       "promptTitle": "Search Tallaby Souq",
       "promptHint": "Type a product or store name, or browse the departments.",
       "noResultsTitle": "No results for “{q}”",
-      "departments": "Browse departments"
+      "departments": "Browse departments",
+      "titleIn": "Results for “{q}” in {dept}",
+      "noResultsInTitle": "No results for “{q}” in {dept}",
+      "searchEverywhere": "Search all departments"
     },
     "store": {
       "visit": "Visit store ↗",

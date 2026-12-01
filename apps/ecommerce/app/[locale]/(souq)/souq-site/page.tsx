@@ -55,7 +55,7 @@ export default async function SouqHomePage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-3 px-3 py-3 md:space-y-4 md:px-4 md:py-4">
+    <main className="mx-auto w-full max-w-[1440px] space-y-3 px-3 py-3 md:space-y-4 md:px-6 md:py-4">
       <JsonLd data={[souqWebsiteJsonLd(locale), souqOrganizationJsonLd(locale)]} />
       <h1 className="sr-only">{t("home.heading")}</h1>
 

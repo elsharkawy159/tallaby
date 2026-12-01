@@ -5,6 +5,9 @@ export const SOUQ_MAX_PAGE = 100;
 
 const MAX_Q_LENGTH = 64;
 const MAX_STORES = 10;
+const MAX_DEPT_LENGTH = 100;
+/** Category slugs: letters (any script), digits, `-` and `_`. */
+const DEPT_PATTERN = /^[\p{L}\p{N}_-]+$/u;
 const MAX_PRICE = 100_000_000;
 const SORTS: readonly SouqSort[] = [
   "relevance",
@@ -37,6 +40,9 @@ function wholeNumber(raw: string | null): number | null {
 export function parseSouqQuery(params: ParamsInput): SouqQuery {
   const rawQ = getOne(params, "q")?.trim().slice(0, MAX_Q_LENGTH).trim() ?? "";
 
+  const deptRaw = getOne(params, "dept")?.trim() ?? "";
+  const dept = deptRaw.length <= MAX_DEPT_LENGTH && DEPT_PATTERN.test(deptRaw) ? deptRaw : null;
+
   const stores: string[] = [];
   for (const value of getAll(params, "store")) {
     const sub = normalizeSubdomain(value);
@@ -64,6 +70,7 @@ export function parseSouqQuery(params: ParamsInput): SouqQuery {
 
   return {
     q: rawQ === "" ? null : rawQ,
+    dept,
     stores,
     priceMin,
     priceMax,
@@ -75,10 +82,11 @@ export function parseSouqQuery(params: ParamsInput): SouqQuery {
   };
 }
 
-/** Omits defaults. Key order: q, store..., min, max, rating, sale, stock, sort, page. */
+/** Omits defaults. Key order: q, dept, store..., min, max, rating, sale, stock, sort, page. */
 export function souqQueryToSearchParams(query: SouqQuery): URLSearchParams {
   const p = new URLSearchParams();
   if (query.q) p.set("q", query.q);
+  if (query.dept) p.set("dept", query.dept);
   for (const s of query.stores) p.append("store", s);
   if (query.priceMin !== null) p.set("min", String(query.priceMin));
   if (query.priceMax !== null) p.set("max", String(query.priceMax));

@@ -161,12 +161,14 @@ const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", bool
 
 /** One page of product cards for a query in a scope (home, category, deals, store, search). */
 export async function getSouqListing(query: SouqQuery, scope: SouqScope, locale: "ar" | "en"): Promise<SouqListing> {
-  return cachedListing(query, cleanScope(scope), locale, await souqExclusionsReady());
+  // `dept` only picks the scope (search page), which is already in the key.
+  return cachedListing({ ...query, dept: null }, cleanScope(scope), locale, await souqExclusionsReady());
 }
 
 /** Facets depend on scope + `q` only, so the other filters stay out of the key too. */
 const FACETS_BASE_QUERY: SouqQuery = {
   q: null,
+  dept: null,
   stores: [],
   priceMin: null,
   priceMax: null,

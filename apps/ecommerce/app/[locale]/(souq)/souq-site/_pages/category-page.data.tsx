@@ -100,7 +100,7 @@ export async function SouqCategoryPageView({ slug, raw }: { slug: string; raw: S
   ];
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
       <SouqBreadcrumb items={crumbs} />
       <header className="space-y-1">
         <h1 className="text-2xl font-bold break-words">{name}</h1>

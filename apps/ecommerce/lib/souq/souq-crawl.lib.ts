@@ -11,7 +11,7 @@ import { serializeUrlset, type ChangeFrequency, type SitemapEntry, type SitemapP
 import { souqCollapsedTarget, souqAbsoluteUrl, souqLanguageAlternates, SOUQ_LOCALES } from "./souq-seo.lib";
 
 /** Query parameters of filtered and sorted views (`lib/souq` parseSouqQuery), never paging. */
-export const SOUQ_FILTER_PARAMS = ["q", "store", "min", "max", "rating", "sale", "stock", "sort"] as const;
+export const SOUQ_FILTER_PARAMS = ["q", "dept", "store", "min", "max", "rating", "sale", "stock", "sort"] as const;
 
 /**
  * Search and filtered/sorted views are kept out of the crawl; `page=` stays

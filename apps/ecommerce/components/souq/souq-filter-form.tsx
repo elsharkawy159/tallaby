@@ -15,13 +15,14 @@ export type SouqFilterProps = {
 
 /**
  * The filter fields as a plain GET form (works before hydration). It carries
- * `q` and `sort` as hidden fields and never `page`, so every change resets paging.
+ * `q`, `dept` and `sort` as hidden fields and never `page`, so every change resets paging.
  * Shared by the desktop sidebar and the phone sheet.
  */
 export function SouqFilterForm({ query, facets, basePath, locale, hideStoreFilter, hideOnSaleFilter }: SouqFilterProps) {
   const t = useTranslations("souq.filters");
   const clear = new URLSearchParams();
   if (query.q) clear.set("q", query.q);
+  if (query.dept) clear.set("dept", query.dept);
   if (query.sort !== "relevance") clear.set("sort", query.sort);
   const hasFilters =
     query.stores.length > 0 ||
@@ -35,6 +36,7 @@ export function SouqFilterForm({ query, facets, basePath, locale, hideStoreFilte
   return (
     <form action={souqHref(locale, basePath)} method="get" className="space-y-5 text-sm">
       {query.q ? <input type="hidden" name="q" value={query.q} /> : null}
+      {query.dept ? <input type="hidden" name="dept" value={query.dept} /> : null}
       {query.sort !== "relevance" ? <input type="hidden" name="sort" value={query.sort} /> : null}
 
       <fieldset className="space-y-2">

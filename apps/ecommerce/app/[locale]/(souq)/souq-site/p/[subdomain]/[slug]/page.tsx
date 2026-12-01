@@ -141,7 +141,7 @@ export default async function SouqProductPage({ params }: Props) {
       : null;
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-8 px-3 py-6 md:px-6">
       <SouqBreadcrumb items={crumbs} />
 
       <div className="souq-panel grid gap-6 p-4 md:grid-cols-2 md:p-6 lg:gap-10">

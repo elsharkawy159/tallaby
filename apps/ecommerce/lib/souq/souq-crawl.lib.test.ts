@@ -16,7 +16,7 @@ describe("souqRobotsFile", () => {
 
   it("allows all, keeps search and filter/sort parameters out, and names the sitemap", () => {
     expect(text).toContain("User-Agent: *\nAllow: /\n");
-    for (const line of ["Disallow: /search", "Disallow: /en/search", "Disallow: /*?sort=", "Disallow: /*&sort=", "Disallow: /*?store=", "Disallow: /*?q="]) {
+    for (const line of ["Disallow: /search", "Disallow: /en/search", "Disallow: /*?sort=", "Disallow: /*&sort=", "Disallow: /*?store=", "Disallow: /*?q=", "Disallow: /*&dept="]) {
       expect(text).toContain(`${line}\n`);
     }
     expect(text).toContain("Sitemap: https://souq.tallaby.com/sitemap.xml\n");

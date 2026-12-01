@@ -68,3 +68,90 @@
 .souq .souq-rail-track::-webkit-scrollbar {
   display: none;
 }
+
+/*
+ * Souq's modal dialogs (C2): the phone drawer slides in from the start side,
+ * "كيف يعمل السوق؟" rises as a bottom sheet on phones. The page behind does
+ * not scroll while one is open. No motion when the shopper asks for less.
+ */
+html:has(.souq dialog[open]) {
+  overflow: hidden;
+}
+@keyframes souq-drawer-in {
+  from {
+    translate: calc(-100% * var(--souq-dir, 1)) 0;
+  }
+}
+@keyframes souq-sheet-in {
+  from {
+    translate: 0 24px;
+    opacity: 0;
+  }
+}
+.souq .souq-drawer {
+  --souq-dir: 1;
+}
+[dir="rtl"] .souq .souq-drawer {
+  --souq-dir: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .souq .souq-drawer[open] {
+    animation: souq-drawer-in 200ms ease-out;
+  }
+  .souq .souq-sheet[open] {
+    animation: souq-sheet-in 180ms ease-out;
+  }
+}
+.souq dialog::backdrop {
+  background: rgb(8 24 30 / 0.55);
+}
+
+/*
+ * Navigation links repeated hundreds of times (mega menu, drawer): short class
+ * names here instead of long utility lists, because every class string ships
+ * twice per page (HTML and the RSC payload). In the components layer, so a
+ * utility on the same element (a colour, a weight) still wins.
+ */
+@layer components {
+  .souq .souq-nav-head {
+    display: block;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--souq-ink);
+  }
+  .souq .souq-nav-sub {
+    display: block;
+    padding-block: 2px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--souq-muted);
+  }
+  .souq .souq-nav-head:hover,
+  .souq .souq-nav-sub:hover {
+    color: var(--souq-brand);
+    text-decoration: underline;
+  }
+  .souq .souq-drawer-row {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 20px;
+    text-align: start;
+    font-size: 15px;
+    color: var(--souq-ink);
+  }
+  .souq .souq-drawer-row:hover,
+  .souq .souq-drawer-row:focus-visible {
+    background: var(--souq-brand-soft);
+    outline: none;
+  }
+  .souq .souq-count {
+    margin-inline-start: auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--souq-muted);
+  }
+}

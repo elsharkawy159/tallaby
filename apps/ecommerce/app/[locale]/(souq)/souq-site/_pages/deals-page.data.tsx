@@ -68,7 +68,7 @@ export async function SouqDealsPageView({ raw }: { raw: SouqRawQuery }) {
   if (query.page > 1 && query.page > listing.pageCount) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("intro")}</p>

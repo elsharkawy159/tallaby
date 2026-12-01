@@ -3,6 +3,12 @@ export type SouqSort = "relevance" | "newest" | "price_asc" | "price_desc" | "be
 export type SouqQuery = {
   /** Trimmed, at most 64 characters, null when empty. */
   q: string | null;
+  /**
+   * Department scope of a search (the header's scope select, `?dept=<slug>`):
+   * a category slug, trimmed, at most 100 characters, null when absent or
+   * malformed. Only the search page applies it (as a category scope).
+   */
+  dept: string | null;
   /** Store subdomains, lowercased, at most 10, deduplicated. */
   stores: string[];
   /** Whole EGP, 0 or more. */

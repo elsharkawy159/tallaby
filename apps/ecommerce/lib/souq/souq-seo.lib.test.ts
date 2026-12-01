@@ -30,7 +30,7 @@ describe("souqRobots", () => {
   });
 
   it("keeps filtered, sorted, thin, search and product views out of the index, links followed", () => {
-    for (const s of ["sort=newest", "min=10", "store=ward", "sale=1", "stock=1", "rating=4", "q=x", "sort=newest&page=2"]) {
+    for (const s of ["sort=newest", "min=10", "store=ward", "sale=1", "stock=1", "rating=4", "q=x", "dept=phones", "sort=newest&page=2"]) {
       expect(souqRobots({ indexable: true, kind: "listing", query: q(s) })).toEqual({ index: false, follow: true });
     }
     expect(souqRobots({ indexable: true, kind: "listing", query: q(""), thin: true }).index).toBe(false);
@@ -129,6 +129,9 @@ describe("souqPublicPath and souqOtherLanguageHref", () => {
 
   it("links the same page in the other language with Souq's own query only", () => {
     expect(souqOtherLanguageHref("/c/x", new URLSearchParams("page=2&utm_source=x"))).toEqual({ locale: "en", href: "/en/c/x?page=2" });
+    expect(souqOtherLanguageHref("/search", new URLSearchParams("q=shoes&dept=electronics&utm_source=x")).href).toBe(
+      "/en/search?q=shoes&dept=electronics",
+    );
     expect(souqOtherLanguageHref("/en/search", new URLSearchParams("q=shoes&sort=newest"))).toEqual({
       locale: "ar",
       href: "/search?q=shoes&sort=newest",

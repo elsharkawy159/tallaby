@@ -8,6 +8,7 @@ import type { SouqQuery } from "./souq.types";
 
 const DEFAULT: SouqQuery = {
   q: null,
+  dept: null,
   stores: [],
   priceMin: null,
   priceMax: null,
@@ -58,6 +59,20 @@ describe("parseSouqQuery", () => {
     expect(new Set(q.stores).size).toBe(q.stores.length);
   });
 
+  it("keeps a slug-shaped dept and drops anything else", () => {
+    expect(parse("dept=electronics").dept).toBe("electronics");
+    expect(parse("dept=%20smart-watches%20").dept).toBe("smart-watches");
+    expect(parse("dept=home_kitchen2").dept).toBe("home_kitchen2");
+    expect(parse(`dept=${encodeURIComponent("إلكترونيات")}`).dept).toBe("إلكترونيات");
+    expect(parse("dept=").dept).toBeNull();
+    expect(parse("dept=a%2Fb").dept).toBeNull();
+    expect(parse("dept=a%20b").dept).toBeNull();
+    expect(parse("dept=%3Cscript%3E").dept).toBeNull();
+    expect(parse(`dept=${"a".repeat(101)}`).dept).toBeNull();
+    expect(parse(`dept=${"a".repeat(100)}`).dept).toHaveLength(100);
+    expect(parseSouqQuery({ dept: ["phones", "x"] }).dept).toBe("phones");
+  });
+
   it("trims and caps q", () => {
     expect(parse(`q=${"a".repeat(200)}`).q).toHaveLength(64);
     expect(parse("q=%20%20").q).toBeNull();
@@ -70,6 +85,7 @@ describe("parseSouqQuery", () => {
   it("round-trips a full query and emits nothing for the default", () => {
     const full: SouqQuery = {
       q: "تيشيرت",
+      dept: "electronics",
       stores: ["ward", "nile"],
       priceMin: 10,
       priceMax: 900,
@@ -82,7 +98,7 @@ describe("parseSouqQuery", () => {
     expect(parseSouqQuery(souqQueryToSearchParams(full))).toEqual(full);
     expect(souqQueryToSearchParams(DEFAULT).toString()).toBe("");
     expect([...souqQueryToSearchParams(full).keys()]).toEqual([
-      "q", "store", "store", "min", "max", "rating", "sale", "stock", "sort", "page",
+      "q", "dept", "store", "store", "min", "max", "rating", "sale", "stock", "sort", "page",
     ]);
   });
 });
@@ -94,5 +110,6 @@ describe("isIndexableSouqQuery", () => {
     expect(isIndexableSouqQuery({ ...DEFAULT, sort: "newest" })).toBe(false);
     expect(isIndexableSouqQuery({ ...DEFAULT, q: "x" })).toBe(false);
     expect(isIndexableSouqQuery({ ...DEFAULT, onSale: true })).toBe(false);
+    expect(isIndexableSouqQuery({ ...DEFAULT, dept: "electronics" })).toBe(false);
   });
 });
