@@ -1,8 +1,5 @@
 /** Pure maths behind the home page's demos and the templates carousel. */
 
-/** The hero dashboard's sample wallet balance in USD cents; the hero server part shows it as "≈ … جنيه" at the live rate. */
-export const HERO_DEMO_WALLET_USD_CENTS = 1240;
-
 /** `i` wrapped into 0..n-1. */
 export function wrapIndex(i: number, n: number): number {
   return n > 0 ? ((i % n) + n) % n : 0;
