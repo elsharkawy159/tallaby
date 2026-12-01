@@ -199,7 +199,7 @@ export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, c
   form.set("To", `whatsapp:+${row.to_phone}`);
   if (config.messagingServiceSid) form.set("MessagingServiceSid", config.messagingServiceSid);
   else form.set("From", `whatsapp:${config.from}`);
-  form.set("StatusCallback", twilioStatusCallbackUrl(config, row.id));
+  form.set("StatusCallback", twilioStatusCallbackUrl(config, row.id, row.attempts));
   if (row.kind === "text") {
     const text = typeof payload.text === "string" ? payload.text.slice(0, 4096) : "";
     if (!text) throw new Error("whatsapp: empty text");
@@ -333,12 +333,17 @@ async function sendOne(row: ClaimedMessage, configs: WhatsAppProviderConfigs, se
   const result = meta ? await sendViaMeta(row, meta) : await sendViaTwilio(row, twilio!);
   if (typeof result === "string") return result;
   if (result.ok) {
-    // A status webhook may already have moved the row on (it matches by our id): keep its status.
+    // A status webhook may already have moved the row on (it matches by our id): keep its
+    // status, its error and its (unset) sent_at. The provider's message id is stored, except
+    // on a row a Twilio callback re-queued: that SID belongs to the failed attempt.
     await db.execute(sql`
       UPDATE whatsapp_messages
-         SET wamid = ${result.wamid}, sent_at = coalesce(sent_at, now()),
+         SET wamid = CASE WHEN status = 'queued' THEN wamid ELSE ${result.wamid} END,
+             sent_at = CASE WHEN status IN ('sending', 'unknown') THEN coalesce(sent_at, now()) ELSE sent_at END,
              status = CASE WHEN status IN ('sending', 'unknown') THEN 'sent' ELSE status END,
-             error_code = NULL, error_title = NULL, error_detail = NULL
+             error_code = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_code END,
+             error_title = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_title END,
+             error_detail = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_detail END
        WHERE id = ${row.id}::uuid
     `);
     return "sent";

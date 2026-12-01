@@ -10,8 +10,10 @@ import type { IsolationWorld } from '../stores/isolation.fixtures'
 /**
  * The WhatsApp outbox through Twilio against a real database (ROADMAP.md
  * F-109f): enqueue stamps Admin's provider on the row, and the dispatcher
- * sends each row through its own provider. Twilio and Graph are mocked (no
- * request leaves). Needs 0180 and 0194; runs only when TEST_DATABASE_URL is
+ * sends each row through its own provider; Twilio's status callbacks move a
+ * row forward only (also when one arrives before the send response is
+ * stored), and a signed quick-reply tap through the Twilio webhook confirms
+ * the order once. Twilio and Graph are mocked (no request leaves). Needs 0180 and 0194; runs only when TEST_DATABASE_URL is
  * set. Creates and deletes its own rows and puts whatsapp_settings, the
  * Twilio template rows it touches and the WhatsApp env back as it found them.
  */
@@ -59,6 +61,8 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
   let savedTemplates: (typeof s.whatsappTemplates.$inferSelect)[] = []
   let wa: typeof import('./server')
   const fetchCalls: { url: string; body: string }[] = []
+  /** One-shot: runs inside the next Twilio send, before its response (and SID) is returned. */
+  let onTwilioSend: ((form: URLSearchParams) => Promise<string>) | null = null
 
   /** Places a pending COD order for a new buyer with its own phone, opted in, in `locale`. */
   async function placeOrder(locale: 'ar' | 'en'): Promise<{ orderId: string; phone: string }> {
@@ -134,8 +138,12 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
       'fetch',
       vi.fn(async (url: string | URL, init?: RequestInit) => {
         const href = String(url)
-        fetchCalls.push({ url: href, body: typeof init?.body === 'string' ? init.body : '' })
-        const body = href.startsWith('https://api.twilio.com/') ? { sid: `SM${hex32()}` } : { messages: [{ id: `wamid.out-${randomUUID()}` }] }
+        const sent = typeof init?.body === 'string' ? init.body : ''
+        fetchCalls.push({ url: href, body: sent })
+        const hook = href.startsWith('https://api.twilio.com/') ? onTwilioSend : null
+        if (hook) onTwilioSend = null
+        const sid = hook ? await hook(new URLSearchParams(sent)) : `SM${hex32()}`
+        const body = href.startsWith('https://api.twilio.com/') ? { sid } : { messages: [{ id: `wamid.out-${randomUUID()}` }] }
         return new Response(JSON.stringify(body), { status: href.startsWith('https://api.twilio.com/') ? 201 : 200 })
       })
     )
@@ -176,7 +184,9 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
       await db.delete(s.orderItems).where(inArray(s.orderItems.orderId, orderIds))
       await db.delete(s.orders).where(inArray(s.orders.id, orderIds))
     }
+    if (orderIds.length > 0) await db.delete(s.whatsappInbound).where(inArray(s.whatsappInbound.orderId, orderIds))
     if (phones.length > 0) {
+      await db.delete(s.whatsappInbound).where(inArray(s.whatsappInbound.fromPhone, phones))
       await db.delete(s.whatsappMessages).where(inArray(s.whatsappMessages.toPhone, phones))
       await db.delete(s.whatsappContacts).where(inArray(s.whatsappContacts.phone, phones))
     }
@@ -212,7 +222,7 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     const form = new URLSearchParams(calls[0]!.body)
     expect(form.get('ContentSid')).toBe(CONTENT_SID)
     expect(form.get('From')).toBe(`whatsapp:${TWILIO_ENV.TWILIO_WHATSAPP_FROM}`)
-    expect(form.get('StatusCallback')).toBe(`${TWILIO_ENV.TWILIO_WEBHOOK_BASE_URL}/api/webhooks/twilio/whatsapp/status?m=${row!.id}`)
+    expect(form.get('StatusCallback')).toBe(`${TWILIO_ENV.TWILIO_WEBHOOK_BASE_URL}/api/webhooks/twilio/whatsapp/status?m=${row!.id}&a=1`)
 
     const sent = await messageById(row!.id)
     expect(sent.status).toBe('sent')
@@ -277,5 +287,269 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     } finally {
       setEnv(TWILIO_ENV)
     }
+  })
+
+  // ── Status callbacks and inbound through the Twilio webhook (Task 8) ──────
+
+  const sidOf = () => `SM${hex32()}`
+  const newPhone = () => {
+    const phone = `2010${String(randomInt(10_000_000, 99_999_999))}`
+    phones.push(phone)
+    return phone
+  }
+
+  /** A Twilio reply row in any state, as if the dispatcher had taken it that far. */
+  async function insertTwilioRow(values: Partial<typeof s.whatsappMessages.$inferInsert> = {}): Promise<string> {
+    const [row] = await db
+      .insert(s.whatsappMessages)
+      .values({
+        event: 'reply',
+        dedupeKey: `test:${randomUUID()}`,
+        toPhone: newPhone(),
+        locale: 'en',
+        kind: 'text',
+        payload: { text: 'Hello' },
+        provider: 'twilio',
+        ...values,
+      })
+      .returning({ id: s.whatsappMessages.id })
+    return row!.id
+  }
+
+  /** The dispatcher's success write (dispatch.server.ts sendOne), verbatim. */
+  const dispatcherSuccessWrite = (id: string, sid: string) =>
+    db.execute(sql`
+      UPDATE whatsapp_messages
+         SET wamid = CASE WHEN status = 'queued' THEN wamid ELSE ${sid} END,
+             sent_at = CASE WHEN status IN ('sending', 'unknown') THEN coalesce(sent_at, now()) ELSE sent_at END,
+             status = CASE WHEN status IN ('sending', 'unknown') THEN 'sent' ELSE status END,
+             error_code = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_code END,
+             error_title = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_title END,
+             error_detail = CASE WHEN status IN ('sending', 'unknown') THEN NULL ELSE error_detail END
+       WHERE id = ${id}::uuid
+    `)
+
+  const setPricing = (utility: number, fee: number) =>
+    db
+      .update(s.whatsappSettings)
+      .set({ metaRateMicros: { utility, authentication: utility, marketing: 64400, service: utility }, twilioFeeMicros: fee })
+      .where(eq(s.whatsappSettings.id, 1))
+
+  /** The `m` and `a` of the StatusCallback URL the dispatcher sent. */
+  const callbackHint = (form: URLSearchParams) => {
+    const url = new URL(form.get('StatusCallback')!)
+    return { m: url.searchParams.get('m'), a: url.searchParams.get('a') }
+  }
+
+  it('keeps a failure that arrives before the send response (Review Focus 1)', async () => {
+    const id = await insertTwilioRow()
+    const sid = sidOf()
+    let during: string | null = null
+    onTwilioSend = async (form) => {
+      const { m, a } = callbackHint(form)
+      expect(m).toBe(id)
+      expect(a).toBe('1')
+      // The row is still `sending` with no SID: matched by ?m=&a=.
+      expect(await messageById(id)).toMatchObject({ status: 'sending', wamid: null })
+      during = await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'failed', errorCode: 63016 }, m, a)
+      expect(await messageById(id)).toMatchObject({ status: 'failed', wamid: sid, errorCode: 63016 })
+      return sid
+    }
+    const summary = await wa.dispatchWhatsAppMessages({ ids: [id] })
+    expect(summary).toMatchObject({ claimed: 1, sent: 1 })
+    expect(during).toBe('failed')
+    // The dispatcher's later success write keeps the callback's status and error, and sets no sent_at.
+    const row = await messageById(id)
+    expect(row).toMatchObject({ status: 'failed', wamid: sid, errorCode: 63016, errorTitle: 'twilio_63016', sentAt: null })
+    expect(row.failedAt).not.toBeNull()
+  })
+
+  it('keeps a re-queue that arrives before the send response', async () => {
+    const id = await insertTwilioRow()
+    const sid = sidOf()
+    onTwilioSend = async (form) => {
+      const { m, a } = callbackHint(form)
+      expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, m, a)).toBe('requeued')
+      return sid
+    }
+    await wa.dispatchWhatsAppMessages({ ids: [id] })
+    // The success write of the failed attempt stores neither its SID nor a sent_at.
+    const row = await messageById(id)
+    expect(row).toMatchObject({
+      status: 'queued',
+      attempts: 1,
+      claimedAt: null,
+      wamid: null,
+      sentAt: null,
+      errorCode: 63018,
+      errorTitle: 'twilio_63018',
+      errorDetail: `previous sid ${sid}`,
+    })
+
+    // The same SQL as the dispatcher, once more: nothing changes.
+    await dispatcherSuccessWrite(id, sid)
+    expect(await messageById(id)).toEqual(row)
+  })
+
+  it('a failed callback on a claimed row survives the success write with its error', async () => {
+    const id = await insertTwilioRow()
+    const [claimed] = await wa.claimWhatsAppMessages({ ids: [id], limit: 1 })
+    expect(claimed).toMatchObject({ id, attempts: 1 })
+    const sid = sidOf()
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'failed', errorCode: 63016 }, id, '1')).toBe('failed')
+    expect(await messageById(id)).toMatchObject({ status: 'failed', wamid: sid, errorCode: 63016, errorTitle: 'twilio_63016' })
+    await dispatcherSuccessWrite(id, sid)
+    expect(await messageById(id)).toMatchObject({ status: 'failed', wamid: sid, errorCode: 63016, errorTitle: 'twilio_63016', sentAt: null })
+  })
+
+  it('a late callback for an earlier attempt matches nothing once the row is re-sent', async () => {
+    const oldSid = sidOf()
+    const id = await insertTwilioRow({ status: 'sent', attempts: 1, wamid: oldSid, sentAt: new Date().toISOString() })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: oldSid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('requeued')
+    expect(await messageById(id)).toMatchObject({ status: 'queued', wamid: null, errorDetail: `previous sid ${oldSid}` })
+
+    // Due now, and claimed again: attempt 2, still no SID.
+    await db.update(s.whatsappMessages).set({ nextAttemptAt: sql`now()` }).where(eq(s.whatsappMessages.id, id))
+    const [claimed] = await wa.claimWhatsAppMessages({ ids: [id], limit: 1 })
+    expect(claimed).toMatchObject({ id, attempts: 2 })
+    const resending = await messageById(id)
+    expect(resending).toMatchObject({ status: 'sending', wamid: null })
+
+    // The old attempt's callbacks: not by SID (cleared), not by the hint (attempt 1 ≠ 2).
+    expect(await wa.handleTwilioStatusCallback({ messageSid: oldSid, status: 'failed', errorCode: 63016 }, id, '1')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: oldSid, status: 'delivered', errorCode: null }, id, '1')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: oldSid, status: 'failed', errorCode: 63016 }, null, null)).toBe('unmatched')
+    expect(await messageById(id)).toEqual(resending)
+
+    // The current attempt's callback still matches.
+    const newSid = sidOf()
+    expect(await wa.handleTwilioStatusCallback({ messageSid: newSid, status: 'sent', errorCode: null }, id, '2')).toBe('applied')
+    expect(await messageById(id)).toMatchObject({ status: 'sent', wamid: newSid })
+  })
+
+  it('prices a Twilio template once, on its first sent status', async () => {
+    await setPricing(3600, 5000)
+    const id = await insertTwilioRow({ kind: 'template', templateName: TEMPLATE, templateLanguage: 'en', status: 'sending', attempts: 1 })
+    const sid = sidOf()
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'sent', errorCode: null }, id, '1')).toBe('applied')
+    expect(await messageById(id)).toMatchObject({ status: 'sent', wamid: sid, metaCostMicros: 3600, providerFeeMicros: 5000 })
+    expect((await messageById(id)).sentAt).not.toBeNull()
+
+    // A changed fee does not re-price a priced row; matched by SID alone now.
+    await setPricing(3600, 7000)
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'delivered', errorCode: null }, null, null)).toBe('applied')
+    const row = await messageById(id)
+    expect(row).toMatchObject({ status: 'delivered', metaCostMicros: 3600, providerFeeMicros: 5000 })
+    expect(row.deliveredAt).not.toBeNull()
+    await setPricing(3600, 5000)
+
+    // A late `sent` is a no-op.
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'sent', errorCode: null }, null, null)).toBe('none')
+  })
+
+  it('charges Meta nothing for a free-form reply', async () => {
+    await setPricing(3600, 5000)
+    const sid = sidOf()
+    const id = await insertTwilioRow({ status: 'sent', attempts: 1, wamid: sid })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'delivered', errorCode: null }, null, null)).toBe('applied')
+    expect(await messageById(id)).toMatchObject({ status: 'delivered', metaCostMicros: 0, providerFeeMicros: 5000 })
+  })
+
+  it('re-queues a retryable async failure once; repeats and late failures do nothing (Review Focus 3)', async () => {
+    const sid = sidOf()
+    const id = await insertTwilioRow({ status: 'sent', attempts: 1, wamid: sid })
+    const before = Date.now()
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('requeued')
+    const requeued = await messageById(id)
+    expect(requeued).toMatchObject({ status: 'queued', attempts: 1, claimedAt: null, wamid: null, errorCode: 63018, errorTitle: 'twilio_63018' })
+    const due = new Date(requeued.nextAttemptAt).getTime()
+    expect(due).toBeGreaterThanOrEqual(before + 50_000)
+    expect(due).toBeLessThanOrEqual(Date.now() + 70_000)
+
+    // The same callback again (matched by its hint while queued): nothing moves.
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('none')
+    expect(await messageById(id)).toEqual(requeued)
+
+    // Failed after read never moves back.
+    const readSid = sidOf()
+    const readId = await insertTwilioRow({ status: 'read', attempts: 1, wamid: readSid })
+    const readRow = await messageById(readId)
+    expect(await wa.handleTwilioStatusCallback({ messageSid: readSid, status: 'failed', errorCode: 63016 }, null, null)).toBe('none')
+    expect(await messageById(readId)).toEqual(readRow)
+
+    // A retryable failure with no attempts left fails the row.
+    const lastSid = sidOf()
+    const lastId = await insertTwilioRow({ status: 'sent', attempts: 5, wamid: lastSid })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: lastSid, status: 'undelivered', errorCode: 63018 }, null, null)).toBe('failed')
+    expect(await messageById(lastId)).toMatchObject({ status: 'failed', errorCode: 63018 })
+  })
+
+  it('matches only Twilio rows, and only a valid uuid + attempt hint', async () => {
+    const metaId = await insertTwilioRow({ provider: 'meta', status: 'sending', attempts: 1 })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, metaId, '1')).toBe('unmatched')
+    expect(await messageById(metaId)).toMatchObject({ status: 'sending', wamid: null })
+    const twilioId = await insertTwilioRow({ status: 'sending', attempts: 1 })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, twilioId, null)).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, twilioId, '0')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, twilioId, '2')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, 'not-a-uuid', '1')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sidOf(), status: 'sent', errorCode: null }, null, null)).toBe('unmatched')
+    expect(await messageById(twilioId)).toMatchObject({ status: 'sending', wamid: null })
+  })
+
+  it('confirms by a signed quick-reply tap through the Twilio webhook once', async () => {
+    const config = wa.getTwilioConfig()!
+    const { signQuickReplyPayload } = await import('./payload.lib')
+    const { orderId, phone } = await placeOrder('en')
+    expect((await wa.enqueueOrderWhatsApp(orderId, 'order_placed')).queued).toBe(true)
+    const [row] = await messagesOf(orderId)
+    await wa.dispatchWhatsAppMessages({ ids: [row!.id] })
+    const sent = await messageById(row!.id)
+    expect(sent.wamid).toMatch(/^SM[0-9a-f]{32}$/)
+
+    const tapFields = (messageSid: string, waId: string) => ({
+      AccountSid: config.accountSid,
+      To: `whatsapp:${config.from}`,
+      From: `whatsapp:+${waId}`,
+      WaId: waId,
+      MessageSid: messageSid,
+      MessageType: 'button',
+      ButtonText: 'Confirm order',
+      ButtonPayload: signQuickReplyPayload('confirm', row!.id, config.payloadSecret),
+      OriginalRepliedMessageSid: sent.wamid!,
+    })
+
+    const firstTap = sidOf()
+    const first = await wa.handleTwilioInbound(tapFields(firstTap, phone), config, {})
+    expect(first.handled).toBe(true)
+    expect(first.replyId).not.toBeNull()
+    const [order] = await db.select({ status: s.orders.status }).from(s.orders).where(eq(s.orders.id, orderId))
+    expect(order!.status).toBe('confirmed')
+    const [inbound] = await db.select().from(s.whatsappInbound).where(eq(s.whatsappInbound.wamid, firstTap))
+    expect(inbound).toMatchObject({ provider: 'twilio', action: 'confirm', result: 'confirmed', orderId })
+    const reply = await messageById(first.replyId!)
+    expect(reply).toMatchObject({ provider: 'twilio', kind: 'text', event: 'reply', toPhone: phone })
+
+    // A replay of the same MessageSid does nothing.
+    expect(await wa.handleTwilioInbound(tapFields(firstTap, phone), config, {})).toEqual({ handled: true, replyId: null })
+    expect(await db.select().from(s.whatsappInbound).where(eq(s.whatsappInbound.wamid, firstTap))).toHaveLength(1)
+    const bells = await db
+      .select()
+      .from(s.sellerNotifications)
+      .where(sql`${s.sellerNotifications.type} = 'whatsapp_order_confirmed' AND ${s.sellerNotifications.data} ->> 'orderId' = ${orderId}`)
+    expect(bells).toHaveLength(1)
+
+    // The same signed payload from another phone is refused.
+    const otherTap = sidOf()
+    const other = newPhone()
+    expect(await wa.handleTwilioInbound(tapFields(otherTap, other), config, {})).toEqual({ handled: true, replyId: null })
+    const [refused] = await db.select().from(s.whatsappInbound).where(eq(s.whatsappInbound.wamid, otherTap))
+    expect(refused).toMatchObject({ provider: 'twilio', result: 'ignored', fromPhone: other })
+
+    // A tap that names another message as its context is refused too.
+    const wrongContext = sidOf()
+    await wa.handleTwilioInbound({ ...tapFields(wrongContext, phone), OriginalRepliedMessageSid: sidOf() }, config, {})
+    const [mismatch] = await db.select().from(s.whatsappInbound).where(eq(s.whatsappInbound.wamid, wrongContext))
+    expect(mismatch?.result).toBe('ignored')
   })
 })

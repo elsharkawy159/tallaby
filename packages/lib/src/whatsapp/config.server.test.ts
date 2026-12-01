@@ -21,8 +21,8 @@ const T = {
 describe("twilio config", () => {
   it("reads a complete Twilio env", () => {
     expect(getTwilioConfig(T)).toMatchObject({ webhookBaseUrl: "https://api.tallaby.com", apiKeySid: null, messagingServiceSid: null });
-    expect(twilioStatusCallbackUrl(getTwilioConfig(T)!, "0b6b7f7e-2a8c-4a3f-9f3e-1c2d3e4f5a6b")).toBe(
-      "https://api.tallaby.com/api/webhooks/twilio/whatsapp/status?m=0b6b7f7e-2a8c-4a3f-9f3e-1c2d3e4f5a6b"
+    expect(twilioStatusCallbackUrl(getTwilioConfig(T)!, "0b6b7f7e-2a8c-4a3f-9f3e-1c2d3e4f5a6b", 2)).toBe(
+      "https://api.tallaby.com/api/webhooks/twilio/whatsapp/status?m=0b6b7f7e-2a8c-4a3f-9f3e-1c2d3e4f5a6b&a=2"
     );
   });
 

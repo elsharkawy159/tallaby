@@ -83,7 +83,11 @@ export function anyWhatsAppProviderConfigured(env: NodeJS.ProcessEnv = process.e
   return configs.meta !== null || configs.twilio !== null;
 }
 
-/** The status callback Twilio calls for one outbound message; `m` is `whatsapp_messages.id`. */
-export function twilioStatusCallbackUrl(config: TwilioConfig, messageId: string): string {
-  return `${config.webhookBaseUrl}${TWILIO_WEBHOOK_PATHS.status}?m=${encodeURIComponent(messageId)}`;
+/**
+ * The status callback Twilio calls for one outbound message: `m` is
+ * `whatsapp_messages.id`, `a` the send attempt (`attempts` after the claim),
+ * so a late callback for an earlier attempt can't match a re-send.
+ */
+export function twilioStatusCallbackUrl(config: TwilioConfig, messageId: string, attempt: number): string {
+  return `${config.webhookBaseUrl}${TWILIO_WEBHOOK_PATHS.status}?m=${encodeURIComponent(messageId)}&a=${encodeURIComponent(String(attempt))}`;
 }

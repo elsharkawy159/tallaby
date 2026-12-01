@@ -195,7 +195,7 @@ describe("buildTwilioSendForm", () => {
     expect(form.get("To")).toBe("whatsapp:+201012345678");
     expect(form.get("From")).toBe("whatsapp:+201000000001");
     expect(form.get("MessagingServiceSid")).toBeNull();
-    expect(form.get("StatusCallback")!.endsWith(`/status?m=${row.id}`)).toBe(true);
+    expect(form.get("StatusCallback")!.endsWith(`/status?m=${row.id}&a=${row.attempts}`)).toBe(true);
     expect(form.get("ContentSid")).toBe(HX);
     expect(form.get("Body")).toBeNull();
     const vars = JSON.parse(form.get("ContentVariables")!) as Record<string, string>;
