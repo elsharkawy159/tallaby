@@ -553,3 +553,137 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     expect(mismatch?.result).toBe('ignored')
   })
 })
+
+/**
+ * Templates through the active provider (Task 9): the Twilio path creates each
+ * code template x language once, asks for its approval, mirrors the approval
+ * state, and never touches Meta's rows. Twilio is mocked.
+ */
+describe.skipIf(!TEST_DATABASE_URL)('WhatsApp templates on Twilio (integration)', { timeout: 60_000 }, () => {
+  const client = postgres(TEST_DATABASE_URL ?? 'postgres://unused', { prepare: false, max: 2 })
+  const db = drizzle(client, { schema: DB_SCHEMA })
+  const s = DB_SCHEMA
+  const savedEnv: Record<string, string | undefined> = {}
+  let savedSettings: typeof s.whatsappSettings.$inferSelect | undefined
+  let savedTwilio: (typeof s.whatsappTemplates.$inferSelect)[] = []
+  let savedMeta: (typeof s.whatsappTemplates.$inferSelect)[] = []
+  let wa: typeof import('./server')
+  let list: typeof import('./templates.lib')
+  let locales: readonly string[]
+  let approvalStatus = 'approved'
+  const calls: { method: string; url: string }[] = []
+
+  const META_ROW = { provider: 'meta', name: 'tallaby_order_placed', language: 'en', status: 'approved', metaTemplateId: 'meta-template-1' } as const
+  const metaKey = () => and(eq(s.whatsappTemplates.provider, 'meta'), eq(s.whatsappTemplates.name, META_ROW.name), eq(s.whatsappTemplates.language, META_ROW.language))
+  const total = () => list.WHATSAPP_TEMPLATE_LIST.length * locales.length
+  const count = (method: string, re: RegExp) => calls.filter((c) => c.method === method && re.test(c.url)).length
+  const twilioRows = () => db.select().from(s.whatsappTemplates).where(eq(s.whatsappTemplates.provider, 'twilio'))
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL
+    for (const key of ENV_KEYS) savedEnv[key] = process.env[key]
+    for (const key of ENV_KEYS) delete process.env[key]
+    Object.assign(process.env, TWILIO_ENV)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        const href = String(url)
+        const method = init?.method ?? 'GET'
+        calls.push({ method, url: href })
+        if (method === 'POST' && href === 'https://content.twilio.com/v1/Content') {
+          return new Response(JSON.stringify({ sid: `HX${hex32()}` }), { status: 201 })
+        }
+        if (method === 'POST' && href.endsWith('/ApprovalRequests/whatsapp')) {
+          return new Response(JSON.stringify({ status: 'received' }), { status: 201 })
+        }
+        if (method === 'GET' && href.endsWith('/ApprovalRequests')) {
+          return new Response(JSON.stringify({ whatsapp: { status: approvalStatus, category: 'UTILITY' } }), { status: 200 })
+        }
+        return new Response('{}', { status: 404 })
+      })
+    )
+    wa = await import('./server')
+    list = await import('./templates.lib')
+    locales = (await import('./events.lib')).WHATSAPP_LOCALES
+
+    ;[savedSettings] = await db.select().from(s.whatsappSettings).where(eq(s.whatsappSettings.id, 1))
+    await db
+      .insert(s.whatsappSettings)
+      .values({ id: 1, provider: 'twilio' })
+      .onConflictDoUpdate({ target: s.whatsappSettings.id, set: { provider: 'twilio' } })
+    savedTwilio = await twilioRows()
+    savedMeta = await db.select().from(s.whatsappTemplates).where(metaKey())
+    await db.delete(s.whatsappTemplates).where(eq(s.whatsappTemplates.provider, 'twilio'))
+    await db.delete(s.whatsappTemplates).where(metaKey())
+    await db.insert(s.whatsappTemplates).values(META_ROW)
+  }, 60_000)
+
+  afterAll(async () => {
+    vi.unstubAllGlobals()
+    for (const key of ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key]
+      else process.env[key] = savedEnv[key]
+    }
+    await db.delete(s.whatsappTemplates).where(eq(s.whatsappTemplates.provider, 'twilio'))
+    await db.delete(s.whatsappTemplates).where(metaKey())
+    if (savedTwilio.length > 0) await db.insert(s.whatsappTemplates).values(savedTwilio)
+    if (savedMeta.length > 0) await db.insert(s.whatsappTemplates).values(savedMeta)
+    if (savedSettings) await db.update(s.whatsappSettings).set(savedSettings).where(eq(s.whatsappSettings.id, 1))
+    else await db.delete(s.whatsappSettings).where(eq(s.whatsappSettings.id, 1))
+    await client.end()
+  })
+
+  it('creates every template x language once and asks for its approval', async () => {
+    const result = await wa.submitWhatsAppTemplates()
+    expect(result).toEqual({ ok: true, provider: 'twilio', submitted: total(), skipped: 0, failed: [] })
+    expect(count('POST', /\/v1\/Content$/)).toBe(total())
+    expect(count('POST', /\/ApprovalRequests\/whatsapp$/)).toBe(total())
+    const rows = await twilioRows()
+    expect(rows).toHaveLength(total())
+    for (const row of rows) {
+      expect(row.contentSid).toMatch(/^HX[0-9a-f]{32}$/)
+      expect(row.status).toBe('pending')
+    }
+  })
+
+  it('a second submit creates and requests nothing', async () => {
+    const before = calls.length
+    const result = await wa.submitWhatsAppTemplates()
+    expect(result).toEqual({ ok: true, provider: 'twilio', submitted: 0, skipped: total(), failed: [] })
+    expect(calls.length).toBe(before)
+  })
+
+  it('sync maps the approval state onto every row', async () => {
+    approvalStatus = 'approved'
+    const result = await wa.syncWhatsAppTemplates()
+    expect(result).toEqual({ ok: true, provider: 'twilio', updated: total(), skipped: 0, total: total() })
+    const rows = await twilioRows()
+    expect(rows.every((r) => r.status === 'approved' && r.category === 'UTILITY' && r.contentSid !== null)).toBe(true)
+  })
+
+  it('retries only the approval request when it failed after the content was created', async () => {
+    const one = and(eq(s.whatsappTemplates.provider, 'twilio'), eq(s.whatsappTemplates.name, META_ROW.name), eq(s.whatsappTemplates.language, 'en'))
+    await db.update(s.whatsappTemplates).set({ status: 'not_submitted' }).where(one)
+    const before = calls.length
+    const result = await wa.submitWhatsAppTemplates()
+    expect(result).toEqual({ ok: true, provider: 'twilio', submitted: 1, skipped: total() - 1, failed: [] })
+    expect(calls.slice(before).map((c) => `${c.method} ${c.url.replace(/HX[0-9a-f]{32}/, 'HX')}`)).toEqual([
+      'POST https://content.twilio.com/v1/Content/HX/ApprovalRequests/whatsapp',
+    ])
+  })
+
+  it("never touches Meta's rows", async () => {
+    const [row] = await db.select().from(s.whatsappTemplates).where(metaKey())
+    expect(row).toMatchObject({ status: 'approved', metaTemplateId: 'meta-template-1', contentSid: null })
+  })
+
+  it('reports not_configured when Twilio env is missing', async () => {
+    for (const key of ENV_KEYS) delete process.env[key]
+    try {
+      expect(await wa.submitWhatsAppTemplates()).toEqual({ ok: false, error: 'not_configured' })
+      expect(await wa.syncWhatsAppTemplates()).toEqual({ ok: false, error: 'not_configured' })
+    } finally {
+      Object.assign(process.env, TWILIO_ENV)
+    }
+  })
+})

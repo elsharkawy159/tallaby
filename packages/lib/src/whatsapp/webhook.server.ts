@@ -124,6 +124,7 @@ async function applyTemplateUpdate(update: TemplateStatusUpdate): Promise<boolea
   await db
     .insert(whatsappTemplates)
     .values({
+      provider: "meta",
       name: update.name,
       language: update.language,
       metaTemplateId: update.metaTemplateId,
@@ -132,7 +133,7 @@ async function applyTemplateUpdate(update: TemplateStatusUpdate): Promise<boolea
       syncedAt: sql`now()`,
     })
     .onConflictDoUpdate({
-      target: [whatsappTemplates.name, whatsappTemplates.language],
+      target: [whatsappTemplates.provider, whatsappTemplates.name, whatsappTemplates.language],
       set: {
         status: update.status,
         metaTemplateId: sql`coalesce(excluded.meta_template_id, ${whatsappTemplates.metaTemplateId})`,

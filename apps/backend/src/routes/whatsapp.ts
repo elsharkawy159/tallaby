@@ -61,13 +61,13 @@ internal.post("/dispatch", async (c) => {
 internal.post("/templates/submit", async (c) => {
   const result = await submitWhatsAppTemplates();
   if (!result.ok) return c.json({ error: result.error }, result.error === "not_configured" ? 503 : 502);
-  return c.json({ submitted: result.submitted, skipped: result.skipped, failed: result.failed });
+  return c.json({ provider: result.provider, submitted: result.submitted, skipped: result.skipped, failed: result.failed });
 });
 
 internal.post("/templates/sync", async (c) => {
   const result = await syncWhatsAppTemplates();
   if (!result.ok) return c.json({ error: result.error }, result.error === "not_configured" ? 503 : 502);
-  return c.json({ updated: result.updated, skipped: result.skipped, total: result.total });
+  return c.json({ provider: result.provider, updated: result.updated, skipped: result.skipped, total: result.total });
 });
 
 /** Which env values are set (booleans, never values) and the number's state at Meta. */

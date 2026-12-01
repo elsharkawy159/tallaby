@@ -4,7 +4,7 @@ import { getWhatsAppConfig, getWhatsAppPhoneInfo, listMetaTemplates, sendWhatsAp
 import { buildTwilioSendForm, buildWhatsAppSendBody, type ClaimedMessage } from "./dispatch.server";
 import { getTwilioConfig } from "./config.server";
 import { filterWebhookForNumber } from "./webhook.server";
-import { normalizeTemplateStatus } from "./templates-sync.server";
+import { normalizeTemplateStatus, normalizeTwilioApprovalStatus, twilioSubmitStep } from "./templates-sync.server";
 import { readWhatsAppTrackingToken, signWhatsAppTrackingToken } from "./tracking.server";
 import { verifyQuickReplyPayload } from "./payload.lib";
 import { sendErrorOutcome } from "./errors.lib";
@@ -262,5 +262,41 @@ describe("normalizeTemplateStatus", () => {
     expect(normalizeTemplateStatus("APPROVED")).toBe("approved");
     expect(normalizeTemplateStatus("IN_APPEAL")).toBe("pending");
     expect(normalizeTemplateStatus(null)).toBe("pending");
+  });
+});
+
+describe("normalizeTwilioApprovalStatus", () => {
+  it("maps Twilio's WhatsApp approval statuses, case-insensitively", () => {
+    expect(normalizeTwilioApprovalStatus("approved")).toBe("approved");
+    expect(normalizeTwilioApprovalStatus("APPROVED")).toBe("approved");
+    expect(normalizeTwilioApprovalStatus("Rejected")).toBe("rejected");
+    expect(normalizeTwilioApprovalStatus("paused")).toBe("paused");
+    expect(normalizeTwilioApprovalStatus("disabled")).toBe("disabled");
+    expect(normalizeTwilioApprovalStatus("unsubmitted")).toBe("not_submitted");
+  });
+  it("reads received, pending and anything unknown as pending", () => {
+    expect(normalizeTwilioApprovalStatus("received")).toBe("pending");
+    expect(normalizeTwilioApprovalStatus("pending")).toBe("pending");
+    expect(normalizeTwilioApprovalStatus("in_review")).toBe("pending");
+    expect(normalizeTwilioApprovalStatus("")).toBe("pending");
+    expect(normalizeTwilioApprovalStatus(null)).toBe("pending");
+    expect(normalizeTwilioApprovalStatus(undefined)).toBe("pending");
+  });
+});
+
+describe("twilioSubmitStep", () => {
+  const sid = `HX${"a".repeat(32)}`;
+  it("creates the content when there is no row or no SID", () => {
+    expect(twilioSubmitStep(null)).toBe("create");
+    expect(twilioSubmitStep(undefined)).toBe("create");
+    expect(twilioSubmitStep({ contentSid: null, status: "not_submitted" })).toBe("create");
+  });
+  it("only asks for approval when a SID exists and nothing was submitted", () => {
+    expect(twilioSubmitStep({ contentSid: sid, status: "not_submitted" })).toBe("approve");
+  });
+  it("leaves a submitted content alone, whatever its state", () => {
+    for (const status of ["pending", "approved", "rejected", "paused", "disabled"]) {
+      expect(twilioSubmitStep({ contentSid: sid, status })).toBe("skip");
+    }
   });
 });
