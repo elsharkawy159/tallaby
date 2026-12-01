@@ -8,14 +8,18 @@ import { SouqListing } from "@/components/souq/souq-listing";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqIsolate } from "@/lib/souq/souq-page.lib";
 import { SOUQ_NOINDEX } from "@/lib/souq/souq-seo.lib";
+import { souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const SCOPE = {} as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("souq.searchPage");
-  return { title: { absolute: t("metaTitle") }, robots: SOUQ_NOINDEX };
+  const [t, localeRaw] = await Promise.all([getTranslations("souq.searchPage"), getLocale()]);
+  const locale: SouqLocale = localeRaw === "en" ? "en" : "ar";
+  const title = t("metaTitle");
+  const description = t("metaDescription");
+  return { title: { absolute: title }, description, robots: SOUQ_NOINDEX, ...souqSocialMetadata({ locale, title, description }) };
 }
 
 export default async function SouqSearchPage({ searchParams }: Props) {

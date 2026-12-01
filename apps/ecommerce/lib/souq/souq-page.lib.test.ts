@@ -5,6 +5,7 @@ import {
   souqCategoryTitle,
   souqFacetCategoryChips,
   souqIsolate as i,
+  souqRoundedCount,
   souqShouldIndex,
   souqStoreIntro,
   souqStoreTitle,
@@ -12,13 +13,24 @@ import {
 
 describe("souq page titles", () => {
   it("formats the category title in both locales", () => {
-    expect(souqCategoryTitle("أحذية", 42, "ar")).toBe("أحذية — 42 منتج من متاجر مصرية | سوق طلبي");
-    expect(souqCategoryTitle("Shoes", 42, "en")).toBe("Shoes — 42 products from Egyptian stores | Tallaby Souq");
+    expect(souqCategoryTitle("أحذية", 573, "ar")).toBe("أحذية في مصر: أسعار وعروض من 570+ منتج | سوق طلبي");
+    expect(souqCategoryTitle("Shoes", 573, "en")).toBe("Shoes in Egypt: prices and deals on 570+ products | Tallaby Souq");
+  });
+
+  it("leaves a small count out and names page 2 and later", () => {
+    expect(souqCategoryTitle("أحذية", 7, "ar")).toBe("أحذية في مصر: أسعار وعروض | سوق طلبي");
+    expect(souqCategoryTitle("Shoes", 42, "en", 2)).toBe("Shoes in Egypt: prices and deals on 40+ products - page 2 | Tallaby Souq");
+    expect(souqCategoryTitle("أحذية", 42, "ar", 3)).toBe("أحذية في مصر: أسعار وعروض من 40+ منتج - صفحة 3 | سوق طلبي");
+  });
+
+  it("rounds counts so titles don't change every day", () => {
+    expect([9, 10, 573, 1999, 14236].map(souqRoundedCount)).toEqual([null, "10+", "570+", "1900+", "14000+"]);
   });
 
   it("formats the store title in both locales", () => {
-    expect(souqStoreTitle("متجر نور", "ar")).toBe("متجر نور على سوق طلبي");
-    expect(souqStoreTitle("Nour", "en")).toBe("Nour on Tallaby Souq");
+    expect(souqStoreTitle("متجر نور", "ar")).toBe("متجر نور: منتجات وأسعار | سوق طلبي");
+    expect(souqStoreTitle("Nour", "en")).toBe("Nour: products and prices | Tallaby Souq");
+    expect(souqStoreTitle("Nour", "en", 2)).toBe("Nour: products and prices - page 2 | Tallaby Souq");
   });
 });
 

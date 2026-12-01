@@ -12,10 +12,19 @@ import { pickMessages, SOUQ_CLIENT_NAMESPACES } from "@/i18n/client-messages.lib
 import { loadBaseMessages } from "@/i18n/messages";
 import { souqDepartments } from "@/lib/souq/souq-departments.lib";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
+import { SOUQ_SITE_NAME, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
 
-/** Relative metadata URLs resolve on the Souq host, not on tallaby.com (the root layout's base). */
-export function generateMetadata(): Metadata {
-  return { metadataBase: new URL(souqOrigin()) };
+/**
+ * Relative metadata URLs resolve on the Souq host, not on tallaby.com (the root
+ * layout's base). Souq's own Open Graph and Twitter defaults, so no page shows
+ * tallaby.com's share card; each page sets its own on top.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale: SouqLocale = (await getLocale()) === "en" ? "en" : "ar";
+  return {
+    metadataBase: new URL(souqOrigin()),
+    ...souqSocialMetadata({ locale, title: SOUQ_SITE_NAME[locale] }),
+  };
 }
 
 /**

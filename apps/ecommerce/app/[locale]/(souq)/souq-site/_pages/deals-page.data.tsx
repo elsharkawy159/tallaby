@@ -5,7 +5,11 @@ import { parseSouqQuery, SOUQ_THIN_CATEGORY_MIN } from "@workspace/lib/souq";
 import { getSouqFacets, getSouqListing } from "@workspace/lib/souq/server";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
-import type { SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqItemListJsonLd } from "@/lib/souq/souq-jsonld.lib";
+import { souqShareImage, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { souqPagedTitle } from "@/lib/souq/souq-page.lib";
+import { JsonLd } from "@/components/seo/json-ld";
 import { souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 import type { SouqRawQuery } from "./souq-page-props";
 
@@ -32,16 +36,23 @@ export async function souqDealsMetadata(raw: SouqRawQuery): Promise<Metadata> {
     // The cached first page (the same read the clean page makes), for its total.
     getSouqListing(parseSouqQuery({}), SCOPE, "ar"),
   ]);
+  const seo = souqPageMetadata({
+    indexable,
+    kind: "listing",
+    locale,
+    path: "/deals",
+    query,
+    thin: all.total < SOUQ_THIN_CATEGORY_MIN,
+  });
+  const title = souqPagedTitle(t("metaTitle"), query.page, locale);
+  const description = t("metaDescription");
+  // The first deal's photo (Souq has no share image of its own yet).
+  const image = all.items.map((card) => souqShareImage(card.imageKey, "products")).find(Boolean) ?? null;
   return {
-    title: { absolute: t("metaTitle") },
-    ...souqPageMetadata({
-      indexable,
-      kind: "listing",
-      locale,
-      path: "/deals",
-      query,
-      thin: all.total < SOUQ_THIN_CATEGORY_MIN,
-    }),
+    title: { absolute: title },
+    description,
+    ...seo,
+    ...souqSocialMetadata({ locale, url: seo.alternates.canonical, title, description, image }),
   };
 }
 
@@ -63,6 +74,7 @@ export async function SouqDealsPageView({ raw }: { raw: SouqRawQuery }) {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </header>
       <SouqListing query={query} listing={listing} facets={facets} basePath="/deals" locale={locale} hideOnSaleFilter />
+      <JsonLd data={souqItemListJsonLd(listing.items.map((card) => souqProductHref(locale, card.storeSubdomain, card.slug)))} />
     </main>
   );
 }

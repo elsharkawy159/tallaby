@@ -27,14 +27,40 @@ function joinNames(names: string[], locale: SouqLocale): string {
 
 const enProducts = (count: number) => `${count} ${count === 1 ? "product" : "products"}`;
 
-export function souqCategoryTitle(name: string, count: number, locale: SouqLocale): string {
-  return locale === "ar"
-    ? `${name} — ${count} منتج من متاجر مصرية | سوق طلبي`
-    : `${name} — ${enProducts(count)} from Egyptian stores | Tallaby Souq`;
+/**
+ * A count for a title or description that doesn't change every day: 573 →
+ * "570+", 14236 → "14000+". Under 10, null (the copy leaves the count out).
+ */
+export function souqRoundedCount(count: number): string | null {
+  if (!Number.isFinite(count) || count < 10) return null;
+  const step = count < 1000 ? 10 : count < 10000 ? 100 : 1000;
+  return `${Math.floor(count / step) * step}+`;
 }
 
-export function souqStoreTitle(storeName: string, locale: SouqLocale): string {
-  return locale === "ar" ? `${storeName} على سوق طلبي` : `${storeName} on Tallaby Souq`;
+/** "<title> - صفحة 2 | سوق طلبي": page 2 and later have their own canonical, so their own title. */
+export function souqPagedTitle(title: string, page: number, locale: SouqLocale): string {
+  if (!(page > 1)) return title;
+  const suffix = locale === "ar" ? ` - صفحة ${page}` : ` - page ${page}`;
+  const bar = title.lastIndexOf(" | ");
+  return bar === -1 ? `${title}${suffix}` : `${title.slice(0, bar)}${suffix}${title.slice(bar)}`;
+}
+
+/**
+ * «{name} في مصر: أسعار وعروض من 570+ منتج | سوق طلبي», the way shoppers in
+ * Egypt search (audit M1). The count is rounded, and left out under 10.
+ */
+export function souqCategoryTitle(name: string, count: number, locale: SouqLocale, page = 1): string {
+  const n = souqRoundedCount(count);
+  const title =
+    locale === "ar"
+      ? `${name} في مصر: أسعار وعروض${n ? ` من ${n} منتج` : ""} | سوق طلبي`
+      : `${name} in Egypt: prices and deals${n ? ` on ${n} products` : ""} | Tallaby Souq`;
+  return souqPagedTitle(title, page, locale);
+}
+
+export function souqStoreTitle(storeName: string, locale: SouqLocale, page = 1): string {
+  const title = locale === "ar" ? `${storeName}: منتجات وأسعار | سوق طلبي` : `${storeName}: products and prices | Tallaby Souq`;
+  return souqPagedTitle(title, page, locale);
 }
 
 /** One sentence: the category, its product count and up to 3 of its top stores. */

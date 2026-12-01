@@ -23,6 +23,9 @@ import {
 } from "@/lib/souq/souq-links.lib";
 import { souqProductView } from "@/lib/souq/souq-product.lib";
 import { SOUQ_NOINDEX } from "@/lib/souq/souq-seo.lib";
+import { souqBreadcrumbJsonLd } from "@/lib/souq/souq-jsonld.lib";
+import { souqMetaDescription, souqShareImage, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { JsonLd } from "@/components/seo/json-ld";
 
 type Props = { params: Promise<{ subdomain: string; slug: string }> };
 
@@ -71,12 +74,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const robots = SOUQ_NOINDEX;
   if (!found) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots };
   const t = await getTranslations("souq.product");
+  const title = t("metaTitle", { name: found.product.title });
+  const description = souqMetaDescription(found.product.description);
+  const photo = (found.product.images as string[] | undefined)?.find((i) => typeof i === "string" && i.trim());
+  const image = souqShareImage(photo, "products");
   return {
-    title: { absolute: t("metaTitle", { name: found.product.title }) },
-    description: found.product.description?.slice(0, 160) ?? undefined,
+    title: { absolute: title },
+    ...(description && { description }),
     robots,
     // The store's product page is the real copy (D3); Souq gives no Product structured data (§9).
     alternates: { canonical: found.canonical },
+    ...souqSocialMetadata({
+      locale,
+      url: found.canonical,
+      title,
+      description,
+      image: image && { ...image, alt: found.product.title },
+    }),
   };
 }
 
@@ -205,6 +219,9 @@ export default async function SouqProductPage({ params }: Props) {
         )}
       </section>
 
+      <JsonLd
+        data={souqBreadcrumbJsonLd([...crumbs, { label: view.title, href: null }])}
+      />
       <SouqRail
         title={t("product.moreFromStore", { store: store.name })}
         href={souqStoreHref(locale, store.subdomain)}

@@ -11,6 +11,9 @@ import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import { souqCategoryHref, souqHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqPageMetadata } from "@/lib/souq/souq-seo.lib";
+import { souqOrganizationJsonLd, souqWebsiteJsonLd } from "@/lib/souq/souq-jsonld.lib";
+import { souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { JsonLd } from "@/components/seo/json-ld";
 
 const RAIL_SIZE = 12;
 const FEATURED_STORES = 8;
@@ -22,10 +25,15 @@ async function pageLocale(): Promise<SouqLocale> {
 
 export async function generateMetadata(): Promise<Metadata> {
   const [t, locale, indexable] = await Promise.all([getTranslations("souq.home"), pageLocale(), isSouqIndexable()]);
+  const seo = souqPageMetadata({ indexable, kind: "home", locale, path: "/" });
+  const title = t("metaTitle");
+  const description = t("metaDescription");
   return {
-    title: { absolute: t("metaTitle") },
-    description: t("metaDescription"),
-    ...souqPageMetadata({ indexable, kind: "home", locale, path: "/" }),
+    title: { absolute: title },
+    description,
+    ...seo,
+    // No Souq share image exists yet: the home card has none (a small card).
+    ...souqSocialMetadata({ locale, url: seo.alternates.canonical, title, description }),
   };
 }
 
@@ -48,6 +56,7 @@ export default async function SouqHomePage() {
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-6 md:py-8">
+      <JsonLd data={[souqWebsiteJsonLd(locale), souqOrganizationJsonLd(locale)]} />
       <h1 className="sr-only">{t("home.heading")}</h1>
 
       {deals.items.length > 0 ? (

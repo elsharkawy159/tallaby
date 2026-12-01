@@ -3407,8 +3407,8 @@
       "top_rated": "Top rated"
     },
     "home": {
-      "metaTitle": "Tallaby Souq: products from Egyptian stores in one place",
-      "metaDescription": "Shop Tallaby stores in one place. Buy from the store directly, and the seller delivers your order.",
+      "metaTitle": "Tallaby Souq: shop online from Egyptian stores",
+      "metaDescription": "Shop online from Egyptian stores in one place, and compare prices and deals in every department. You buy from the store directly, and the seller delivers your order.",
       "heading": "Tallaby Souq",
       "dealsStrip": "Today's deals",
       "departments": "Shop by department",
@@ -3422,11 +3422,13 @@
     },
     "deals": {
       "title": "Deals",
-      "metaTitle": "Deals | Tallaby Souq",
+      "metaTitle": "Today's deals and discounts in Egypt | Tallaby Souq",
+      "metaDescription": "Today's discounts on products from Egyptian stores in every department. Compare prices and order from the store directly.",
       "intro": "Products on sale now from Tallaby stores."
     },
     "searchPage": {
       "metaTitle": "Search | Tallaby Souq",
+      "metaDescription": "Search for a product or store across Egyptian stores on Tallaby Souq.",
       "title": "Results for “{q}”",
       "promptTitle": "Search Tallaby Souq",
       "promptHint": "Type a product or store name, or browse the departments.",

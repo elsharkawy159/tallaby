@@ -8,7 +8,11 @@ import { SouqCategoryChips } from "@/components/souq/souq-category-chips";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
-import { souqCategoryHref, souqHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqCategoryHref, souqHref, souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqBreadcrumbJsonLd, souqItemListJsonLd } from "@/lib/souq/souq-jsonld.lib";
+import { souqCategoryDescription, souqCategorySeoText, souqShareImage, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { JsonLd } from "@/components/seo/json-ld";
+import { SouqSeoText } from "@/components/souq/souq-seo-text";
 import { souqCategoryIntro, souqCategoryTitle } from "@/lib/souq/souq-page.lib";
 import { SOUQ_NOINDEX, souqCollapsedTarget, souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 import { souqRedirectQuery, type SouqRawQuery } from "./souq-page-props";
@@ -34,20 +38,38 @@ const categoryPath = (slug: string) => `/c/${encodeURIComponent(slug)}`;
 export async function souqCategoryMetadata(slug: string, raw: SouqRawQuery): Promise<Metadata> {
   const [found, locale, indexable] = await Promise.all([loadCategory(slug), pageLocale(), isSouqIndexable()]);
   if (!found) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots: SOUQ_NOINDEX };
-  const name = souqCategoryName(found.node, locale);
-  const title = { absolute: souqCategoryTitle(name, found.node.totalCount, locale) };
+  const { node } = found;
+  const name = souqCategoryName(node, locale);
+  const query = parseSouqQuery(raw);
+  const titleText = souqCategoryTitle(name, node.totalCount, locale, query.page);
+  const title = { absolute: titleText };
   // A collapsed category redirects to its child (the page does it); nothing to index here.
-  if (souqCollapsedTarget(found.node)) return { title, robots: SOUQ_NOINDEX };
+  if (souqCollapsedTarget(node)) return { title, robots: SOUQ_NOINDEX };
+  // The clean first page's reads (cached, the same the clean page makes): its top stores and first photo.
+  const base = parseSouqQuery({});
+  const scope = { categoryIds: souqDescendantIds(node) };
+  const [facets, listing] = await Promise.all([getSouqFacets(base, scope), getSouqListing(base, scope, locale)]);
+  const description = souqCategoryDescription(
+    { name, count: node.totalCount, topStores: facets.stores.map((s) => s.name) },
+    locale,
+  );
+  const seo = souqPageMetadata({
+    indexable,
+    kind: "listing",
+    locale,
+    path: categoryPath(node.slug),
+    query,
+    thin: isThinSouqCategory(node),
+  });
+  const image =
+    souqShareImage(node.imageUrl, "categories") ??
+    listing.items.map((card) => souqShareImage(card.imageKey, "products")).find(Boolean) ??
+    null;
   return {
     title,
-    ...souqPageMetadata({
-      indexable,
-      kind: "listing",
-      locale,
-      path: categoryPath(found.node.slug),
-      query: parseSouqQuery(raw),
-      thin: isThinSouqCategory(found.node),
-    }),
+    description,
+    ...seo,
+    ...souqSocialMetadata({ locale, url: seo.alternates.canonical, title: titleText, description, image: image && { ...image, alt: name } }),
   };
 }
 
@@ -95,6 +117,25 @@ export async function SouqCategoryPageView({ slug, raw }: { slug: string; raw: S
         </nav>
       ) : null}
       <SouqListing query={query} listing={listing} facets={facets} basePath={basePath} locale={locale} />
+      {query.page === 1 ? (
+        <SouqSeoText
+          {...souqCategorySeoText(
+            {
+              name,
+              count: node.totalCount,
+              topStores: facets.stores.map((s) => s.name),
+              subcategories: node.children.map((child) => souqCategoryName(child, locale)),
+            },
+            locale,
+          )}
+        />
+      ) : null}
+      <JsonLd
+        data={[
+          souqBreadcrumbJsonLd(crumbs),
+          souqItemListJsonLd(listing.items.map((card) => souqProductHref(locale, card.storeSubdomain, card.slug))),
+        ]}
+      />
     </main>
   );
 }

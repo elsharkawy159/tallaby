@@ -13,7 +13,10 @@ import { storeLocalePrefix, storeUrl } from "@workspace/lib/storefront";
 import { SouqImage } from "@/components/souq/souq-image.client";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
-import { souqCategoryHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqCategoryHref, souqHref, souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqBreadcrumbJsonLd, souqItemListJsonLd } from "@/lib/souq/souq-jsonld.lib";
+import { souqShareImage, souqSocialMetadata, souqStoreDescription } from "@/lib/souq/souq-meta.lib";
+import { JsonLd } from "@/components/seo/json-ld";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqFacetCategoryChips, souqStoreIntro, souqStoreTitle } from "@/lib/souq/souq-page.lib";
 import { SOUQ_NOINDEX, souqPageMetadata } from "@/lib/souq/souq-seo.lib";
@@ -31,17 +34,43 @@ async function pageLocale(): Promise<SouqLocale> {
 export async function souqStoreMetadata(subdomain: string, raw: SouqRawQuery): Promise<Metadata> {
   const [locale, store, indexable] = await Promise.all([pageLocale(), getSouqStoreBySubdomain(subdomain), isSouqIndexable()]);
   if (!store) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots: SOUQ_NOINDEX };
+  // The page is the store: a store filter from the URL is ignored, as in the view.
+  const query = { ...parseSouqQuery(raw), stores: [] };
+  const title = souqStoreTitle(store.name, locale, query.page);
+  // The clean first page's reads (cached, the same the clean page makes): its categories and first photo.
+  const base = parseSouqQuery({});
+  const scope = { storeId: store.id };
+  const [tree, facets, listing] = await Promise.all([
+    getSouqCategoryTree(),
+    getSouqFacets(base, scope),
+    getSouqListing(base, scope, locale),
+  ]);
+  const description = souqStoreDescription(
+    {
+      storeName: store.name,
+      description: store.description,
+      count: store.productCount,
+      topCategories: souqFacetCategoryChips(tree, facets.categories, locale).map((c) => c.label),
+    },
+    locale,
+  );
+  const seo = souqPageMetadata({
+    indexable,
+    kind: "listing",
+    locale,
+    path: `/s/${encodeURIComponent(store.subdomain)}`,
+    query,
+  });
+  const image =
+    souqShareImage(store.bannerUrl, "sellers") ??
+    souqShareImage(store.logoUrl, "sellers") ??
+    listing.items.map((card) => souqShareImage(card.imageKey, "products")).find(Boolean) ??
+    null;
   return {
-    title: { absolute: souqStoreTitle(store.name, locale) },
-    description: store.description ?? undefined,
-    ...souqPageMetadata({
-      indexable,
-      kind: "listing",
-      locale,
-      path: `/s/${encodeURIComponent(store.subdomain)}`,
-      // The page is the store: a store filter from the URL is ignored, as in the view.
-      query: { ...parseSouqQuery(raw), stores: [] },
-    }),
+    title: { absolute: title },
+    description,
+    ...seo,
+    ...souqSocialMetadata({ locale, url: seo.alternates.canonical, title, description, image: image && { ...image, alt: store.name } }),
   };
 }
 
@@ -133,6 +162,15 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
         basePath={`/s/${encodeURIComponent(store.subdomain)}`}
         locale={locale}
         hideStoreFilter
+      />
+      <JsonLd
+        data={[
+          souqBreadcrumbJsonLd([
+            { label: t("category.home"), href: souqHref(locale, "/") },
+            { label: store.name, href: null },
+          ]),
+          souqItemListJsonLd(listing.items.map((card) => souqProductHref(locale, card.storeSubdomain, card.slug))),
+        ]}
       />
     </main>
   );
