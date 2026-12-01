@@ -1,20 +1,37 @@
 # WhatsApp order notifications (ROADMAP.md F-109)
 
-Design and architecture of Tallaby's WhatsApp Business Cloud API integration. Owner request 2026-11-26. Setup steps in Meta: [`whatsapp-meta-setup.md`](whatsapp-meta-setup.md).
+Design and architecture of Tallaby's WhatsApp Business integration. Owner request 2026-11-26. Two providers (§1a): Twilio (default, owner 2026-12-01) and Meta's own Cloud API. Setup: Twilio [`whatsapp-twilio-setup.md`](whatsapp-twilio-setup.md) (Sandbox test first: [`whatsapp-twilio-local-test.md`](whatsapp-twilio-local-test.md)), Meta [`whatsapp-meta-setup.md`](whatsapp-meta-setup.md).
 
-Meta's official Cloud API only (Graph API, `graph.facebook.com`). No BSP, no unofficial API, no browser automation.
+Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.facebook.com`). No unofficial API, no browser automation.
 
 ## 1. Decisions
 
 | # | Decision | Why |
 | - | -------- | --- |
-| D1 | **One Tallaby number** sends for every store. The display name is **Tallaby / طلبي**. Every message names the store as the seller and Tallaby as the platform: "your order … from {store} on Tallaby". Sellers never get access to the number. | Meta's Messaging Policy forbids impersonating another business and speaking in its voice without permission. Its Terms (§4.1c, §4.4) forbid reselling or sublicensing the platform. Tallaby messaging about orders placed through Tallaby, under its own brand, fits both. Per-store numbers would need Tech Provider status, Embedded Signup and App Review; that is a later option (§9). |
+| D1 | **One Tallaby number** sends for every store, through **Twilio** (a BSP; allowed by the owner on 2026-12-01) or through Meta's Cloud API directly (kept). Admin picks the provider (§1a). The display name is **Tallaby / طلبي**. Every message names the store as the seller and Tallaby as the platform: "your order … from {store} on Tallaby". Sellers never get access to the number. | Meta's Messaging Policy forbids impersonating another business and speaking in its voice without permission. Its Terms (§4.1c, §4.4) forbid reselling or sublicensing the platform. Tallaby messaging about orders placed through Tallaby, under its own brand, fits both. A BSP does not change this: the sender is still Tallaby's own number. Per-store numbers would need Tech Provider status, Embedded Signup and App Review; that is a later option (§9). |
 | D2 | **Templates are Tallaby's, in code** (`packages/lib/src/whatsapp/templates.lib.ts`), utility category, Arabic + English, named parameters. Sellers choose events; they do not write template text. | Template quality and category are judged on the whole WABA. One seller's promotional wording could get our utility templates reclassified as marketing (about 18× the price) or paused. |
 | D3 | **Free for sellers for now** (owner, 2026-11-26). Admin stores a seller price per message, default `0`. While it is 0, nothing posts to the store wallet. Charging later goes through the apps engine (`chargeAppUsage`, one claim per message id) and **needs owner approval** first (CLAUDE.md rule 4). Tallaby pays Meta. | Owner instruction. |
 | D4 | **Opt-in at checkout**: an unticked checkbox, «ابعتلي تحديثات الطلب على واتساب من طلبي» / "Send me order updates on WhatsApp from Tallaby (طلبي)". It shows only while WhatsApp is live for that store. Consent is saved on the order and on a contact row with the text version, time, store and source. | Meta requires opt-in that names the business. Egypt's data protection law 151/2020 asks for explicit consent. |
 | D5 | **Opt-out is global per phone.** STOP, إيقاف, الغاء الاشتراك or "unsubscribe" in a reply stops every Tallaby message to that phone, for every store. A later ticked checkbox opts the phone back in. | Meta requires honouring every opt-out request. |
-| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env is set, the store has WhatsApp on, and the order has consent. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **off**). | Deploying is safe, and admin controls Tallaby's Meta spend. |
-| D7 | **Secrets live only in the backend** (`apps/backend`, `api.tallaby.com`). The Next apps queue events through the internal API (Bearer `INTERNAL_API_SECRET`), like order emails do. | CLAUDE.md rule 10. One place holds the Meta token. |
+| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env of the row's provider is set, the store has WhatsApp on, and the order has consent. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **off**). | Deploying is safe, and admin controls Tallaby's Meta spend. |
+| D7 | **Secrets live only in the backend** (`apps/backend`, `api.tallaby.com`). The Next apps queue events through the internal API (Bearer `INTERNAL_API_SECRET`), like order emails do. | CLAUDE.md rule 10. One place holds the Meta and Twilio secrets. |
+
+## 1a. Providers (F-109f, owner 2026-12-01)
+
+- **Switch**: Admin › WhatsApp › Settings, `whatsapp_settings.provider` (`twilio` | `meta`, default `twilio`). Choosing another provider, or saving with the switch on, needs that provider's backend env to be complete (else `provider_not_configured`).
+- **Each row keeps its provider.** `whatsapp_messages.provider` is stamped at enqueue and the dispatcher sends through it. Switching does not move queued rows. Admin **Retry** of a failed, unknown or retryable-skipped row re-queues it on the **active** provider.
+- **Skip and fail titles** (dispatcher): `provider_not_configured` (skipped: the row's provider has no env; Admin may retry), `order_moved_on` (skipped, both providers: the order moved past `pending` before its confirm template went out), `template_not_approved` (failed: a Twilio template with no approved content SID).
+- **`wamid` is the provider's message id**: Meta's `wamid.…`, Twilio's `SM…` (or `MM…`). Still UNIQUE, and the key that status callbacks match.
+- **Twilio sending**: `POST https://api.twilio.com/2010-04-01/Accounts/{AccountSid}/Messages.json`, form-encoded, Basic auth (the API key pair if set, else Account SID and Auth Token), 15 s timeout, `From=whatsapp:<TWILIO_WHATSAPP_FROM>`. Templates go by `ContentSid` (`HX…`, `whatsapp_templates.content_sid`) with `ContentVariables` as **numbered** values (`"1"`, `"2"`, …). Twilio content has **no footer**, so the `Tallaby · طلبي` footer is dropped there. Plain replies in the 24 h window go as `Body`. The status callback URL is set per message: `<TWILIO_WEBHOOK_BASE_URL>/api/webhooks/twilio/whatsapp/status?m=<message id>&a=<attempt>`.
+- **Twilio webhooks** (backend, public, `apps/backend/src/routes/twilio-whatsapp.ts`):
+  - `POST /api/webhooks/twilio/whatsapp`: inbound messages and quick-reply taps. Answers `200` with an empty TwiML `<Response/>`.
+  - `POST /api/webhooks/twilio/whatsapp/status`: status callbacks. Answers `204`.
+  - Both: `413` over 64 KB, `503` while the Twilio env is missing, `403` on a missing or wrong `X-Twilio-Signature`, and `200`/`204` with no work for another `AccountSid` or an inbound `To` that is not our number.
+  - Signature: base64 HMAC-SHA1, keyed with `TWILIO_AUTH_TOKEN`, of `TWILIO_WEBHOOK_BASE_URL + path + query` followed by every POST param sorted by key as `key+value`. Constant-time compare. It uses the configured public URL, never the `Host` header.
+  - A callback matches its row by SID, or by `?m=` and `a=` while `wamid` is still empty (Twilio can call back before the send response is stored). Status only moves forward. `failed`/`undelivered` with a retryable code on a `sending` or `sent` row goes back to `queued` with the normal backoff and its SID cleared (so later callbacks of the old attempt match nothing); a permanent code, or no attempts left, makes it `failed`.
+  - Button taps and STOP replies reuse the same signed payloads and order functions as Meta (§4).
+- **Cost split**: Twilio does not report Meta's price, so on the first `sent` or `delivered` of a Twilio row `meta_cost_micros` is an **estimate** (`meta_rate_micros.utility` for a template, 0 for a plain reply) and `provider_fee_micros` = `whatsapp_settings.twilio_fee_micros` (Admin setting, default 5000 = $0.005 per message). Meta rows keep `provider_fee_micros = 0`.
+- **Launch scope**: only the order confirmation event (`order_placed`) is on in Admin. The other events stay off until their templates are approved on Twilio.
 
 ## 2. Events and templates
 
@@ -32,6 +49,8 @@ Body parameters (named): `customer_name`, `store_name`, `order_number`, `total` 
 Language: the shopper's checkout locale (saved with the consent), else the store's `default_locale`, else `ar`. The Meta language codes are `ar` and `en`.
 
 ## 3. Data (migration `0180_whatsapp.sql`)
+
+Migration `0194_whatsapp_twilio.sql` (after `0180`) adds: `whatsapp_settings.provider` (default `twilio`) and `twilio_fee_micros` (default 5000), `provider` (`meta | twilio`) on `whatsapp_messages`, `whatsapp_inbound` and `whatsapp_templates`, `whatsapp_messages.provider_fee_micros`, `whatsapp_templates.content_sid` (`HX…`), and the templates key `(provider, name, language)`.
 
 All tables are server-only (RLS on, no policies). Money columns: seller price in integer US cents. Meta cost in integer **micro-USD**, because Meta's rates (about $0.0036) are below one cent.
 
@@ -63,7 +82,7 @@ All tables are server-only (RLS on, no policies). Money columns: seller price in
   - Status:
     - `status` (`queued | sending | sent | delivered | read | failed | skipped | unknown`)
     - `attempts`, `next_attempt_at`, `claimed_at`
-    - `wamid` (UNIQUE, nullable)
+    - `wamid` (UNIQUE, nullable; the provider's message id)
     - `error_code`, `error_title`, `error_detail`
   - Pricing:
     - `pricing_category`, `pricing_type` (from the status webhook)
@@ -148,9 +167,22 @@ Page `apps/admin/app/(dashboard)/whatsapp` (sidebar under Settings), guarded by 
 
 The ecommerce app needs nothing new (the tracking route uses the existing order-access secret).
 
+### Twilio (F-109f)
+
+| Variable | What |
+| -------- | ---- |
+| `TWILIO_ACCOUNT_SID` | `AC` + 32 hex |
+| `TWILIO_AUTH_TOKEN` | 32+ chars (webhook signature, and send auth when no API key) |
+| `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` | Optional pair (`SK` + 32 hex, 32+ chars); both or neither |
+| `TWILIO_WHATSAPP_FROM` | Our sender in E.164, `+` and 8 to 15 digits |
+| `TWILIO_MESSAGING_SERVICE_SID` | Optional, `MG` + 32 hex |
+| `TWILIO_WEBHOOK_BASE_URL` | Public `https://` origin of the backend (optional path, no query), trailing `/` stripped |
+
+`WHATSAPP_PAYLOAD_SECRET` and `WHATSAPP_WORKER` are shared by both providers. A malformed value counts as not configured. Go-live steps: [`whatsapp-twilio-setup.md`](whatsapp-twilio-setup.md).
+
 ## 8. Security checklist
 
-- The webhook signature is checked on the raw bytes, in constant time, before any parse. The webhook path is public only through `/api/webhooks/`. The body is size-capped (1 MB).
+- The Twilio webhooks check `X-Twilio-Signature` before any database work (§1a). The Meta webhook signature is checked on the raw bytes, in constant time, before any parse. The webhook path is public only through `/api/webhooks/`. The body is size-capped (1 MB).
 - Button payloads are HMAC-signed and bound to the message's wamid and recipient. The client never sends an order or store id.
 - Tenant isolation: the seller page uses `requireStore`, and every query has `seller_id` + `store_id`. Admin uses its guard.
 - The token and secrets are never logged. Phone numbers are masked in seller UI and logs. Inbound text is capped and never rendered as HTML.
@@ -172,3 +204,12 @@ The ecommerce app needs nothing new (the tracking route uses the existing order-
   - `errors.lib.ts`: Graph error classes and retry backoff.
   - `signature.lib.ts`: `X-Hub-Signature-256` check.
   - `inbound.lib.ts`: webhook parsing, `detectOptOut`, `metaCostMicros`.
+- Twilio (F-109f):
+  - `packages/db/migrations/0194_whatsapp_twilio.sql`.
+  - `config.server.ts`: env for both providers, `getTwilioConfig`, `twilioWebhookUrl`, `twilioStatusCallbackUrl`.
+  - `twilio.server.ts`: Messages API and Content API calls.
+  - `twilio-inbound.lib.ts`: webhook signature check, form, status and inbound parsing.
+  - `twilio-webhook.server.ts`: inbound and status handling (row matching, forward-only status, requeue, cost split).
+  - `templates-sync.server.ts`: submit and sync templates on the active provider.
+  - `dispatch.server.ts`: sending through each row's provider. `admin.server.ts`: provider switch, retry on the active provider.
+  - `apps/backend/src/routes/twilio-whatsapp.ts`: the two webhook routes.

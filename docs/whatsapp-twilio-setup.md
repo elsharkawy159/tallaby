@@ -1,0 +1,72 @@
+# WhatsApp go-live with Twilio (owner checklist)
+
+How to take Tallaby's WhatsApp order messages live through Twilio (ROADMAP.md F-109f, design in [`whatsapp.md`](whatsapp.md) §1a). Do the Sandbox test first: [`whatsapp-twilio-local-test.md`](whatsapp-twilio-local-test.md). No secret values go in this file or in the repo (CLAUDE.md rule 10).
+
+## 1. Twilio account
+
+1. Create or open the Twilio account that will own the sender.
+2. Note the Account SID (`AC…`) and the Auth Token. Optionally create an API key (`SK…` and its secret) for sending.
+3. Add billing. Twilio charges its own fee per message on top of Meta's price.
+
+## 2. Choose the number
+
+- **Recommended: the owner's own Egyptian business number.** It must not be active in the WhatsApp or WhatsApp Business app (delete that account first), and it must be able to receive an SMS or a call for verification.
+- A number bought from Twilio works, but shoppers see a foreign country code.
+- A number sits with **one provider at a time**. Moving it back to Meta later needs a different number, or Meta's number migration.
+
+## 3. Register the sender
+
+1. Twilio Console: Messaging > Senders > WhatsApp senders > Self Sign-up.
+2. Log in to the Tallaby Meta Business portfolio when asked.
+3. Display name: **Tallaby**.
+4. Verify the number with the code Twilio or Meta sends.
+5. Start **Meta business verification** now (Business Settings > Security Center). It takes days. Before it is done, WhatsApp limits you to 2 senders and a lower daily number of new customers.
+
+## 4. Inbound webhook
+
+On the sender, set the inbound ("When a message comes in") URL to:
+
+`https://api.tallaby.com/api/webhooks/twilio/whatsapp`
+
+Method POST. Do not set a status callback on the sender: the code sets one on every message.
+
+## 5. Env on `tallaby-backend`
+
+Set these on the backend app only (names and shapes; values stay in the host's secret store). Full table: [`whatsapp.md`](whatsapp.md) §7.
+
+- `TWILIO_ACCOUNT_SID` (`AC` + 32 hex)
+- `TWILIO_AUTH_TOKEN` (32+ chars)
+- `TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` (optional; both or neither)
+- `TWILIO_WHATSAPP_FROM` (the sender in E.164, e.g. `+20…`)
+- `TWILIO_MESSAGING_SERVICE_SID` (optional, `MG` + 32 hex)
+- `TWILIO_WEBHOOK_BASE_URL` (`https://api.tallaby.com`, no trailing slash)
+- `WHATSAPP_PAYLOAD_SECRET` (32+ chars; already set if Meta was ever configured)
+- `WHATSAPP_WORKER` = `1`
+
+A malformed value counts as not configured, and the webhooks answer `503`.
+
+## 6. Database
+
+Apply `0180_whatsapp.sql` (if it is not there yet) and then `0194_whatsapp_twilio.sql`, on staging first and then on production with the owner's approval. Do both **before** deploying the code, because Drizzle selects every `whatsapp_*` column. `0194` stops with an error if `0180` is missing.
+
+## 7. Turn it on in Admin
+
+Admin > WhatsApp:
+
+1. Settings: provider **Twilio**. Check the Twilio fee per message (default $0.005).
+2. Connection: the sender shows its status (for example `ONLINE`).
+3. Templates: **Submit** each template, then **Sync** until it shows `approved`. Approval can take minutes to a day.
+4. Events: turn on **order confirmation only**. Leave the rest off.
+5. Turn the global switch on, with the stores' default **off**.
+6. Turn WhatsApp on for **one test store**.
+7. Place a COD test order on that store with the WhatsApp box ticked, using your own phone.
+8. Check the message arrives with the Confirm and Cancel buttons. Tap **Confirm**: the order must become confirmed and you get a short reply.
+9. Look at Admin > WhatsApp > Usage: the message shows delivered, with the Meta estimate and the Twilio fee.
+10. When it all works, set the stores' default to on.
+
+## If something fails
+
+- `provider_not_configured`: the env above is missing or malformed on the backend.
+- `template_not_approved`: Submit and Sync that template again.
+- Webhooks answer `403`: `TWILIO_WEBHOOK_BASE_URL` or the Auth Token does not match what Twilio calls.
+- Switching back to Meta: the number cannot be on both. Use Meta's own number, see [`whatsapp-meta-setup.md`](whatsapp-meta-setup.md).

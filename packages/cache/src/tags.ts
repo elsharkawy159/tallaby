@@ -169,6 +169,15 @@ export const adminTags = {
   integrationSummary: () => "admin:integration-summary",
 } as const;
 
+/**
+ * Tallaby Souq (souq.tallaby.com; docs/plans/souq-marketplace.md §10): one
+ * public catalog across sellers, so this tag has no seller id. Only public
+ * fields are cached under it, with a short TTL.
+ */
+export const souqTags = {
+  catalog: () => "souq:catalog",
+} as const;
+
 export const searchTags = {
   suggestions: () => "search:suggestions",
   trending: () => "search:trending",
