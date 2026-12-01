@@ -30,5 +30,9 @@
 ## Phase C — marketplace design (after the owner answers O1–O6; defaults in the proposal §13)
 Design proposal §14 tasks 2–16, in that order (task 1 = A1). Task 7 depends on O4/O5, 9 on O1/O2, 12 on O6, 2 on O3.
 
+**Owner, 2026-12-02: "go on with the design you created"** → the proposal's defaults: O1 no countdown ("عروض اليوم" without a timer), O2 hero built from data only (no migration), O3 keep Noto Kufi Arabic, O4 show "+N طلب هذا الشهر" only at ≥ 10 (rounded down), O5 no low-stock label, O6 build `/stores` and the "المتاجر" bottom-nav tab. **Category images (owner):** a category with no `image_url` uses the photo of the **first product added** to it (oldest `created_at` among listed products in its subtree), replacing the proposal's "most-ordered" rule. Deferred (optional in the proposal): task 13 store rating, task 15 search suggestions.
+
+Batches (one subagent each, in order): C1 = tasks 2, 6, 7 (tokens, price format, card v2, order count); C2 = tasks 3, 4, 5, 14 (header, department row + mega menu, phone drawer + bottom nav, footer); C3 = tasks 8, 9 (category images, home v2); C4 = task 10 (listing v2); C5 = task 11 (product page v2); C6 = task 12 (store page v2 + `/stores`, added to the Souq sitemap); C7 = task 16 (QA).
+
 ## Phase D — before indexing on
 Audit §(d) checklist re-run with Lighthouse; owner turns `souq_indexable` on and adds the Search Console property.
