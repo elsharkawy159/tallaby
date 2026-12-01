@@ -23,8 +23,10 @@ import {
 } from "@/lib/souq/souq-links.lib";
 import { souqProductView } from "@/lib/souq/souq-product.lib";
 import { SOUQ_NOINDEX } from "@/lib/souq/souq-seo.lib";
+import { souqStoreProductCanonical } from "@/lib/souq/souq-canonical.server";
 import { souqBreadcrumbJsonLd } from "@/lib/souq/souq-jsonld.lib";
 import { souqMetaDescription, souqShareImage, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
+import { souqStoreLink } from "@/lib/souq/souq-store-link.lib";
 import { JsonLd } from "@/components/seo/json-ld";
 
 type Props = { params: Promise<{ subdomain: string; slug: string }> };
@@ -55,7 +57,18 @@ const loadProduct = cache(async (subdomain: string, slug: string, locale: SouqLo
   const product = result.success ? (result.data as Product | undefined) : undefined;
   // A slug two products of the store share opens the store's pick; it must be the listed one.
   if (!product || product.id !== ref.productId) return null;
-  return { ref, product, canonical: storeProductUrl(ref.store, product.slug || slug, locale) };
+  // The store page's own canonical for this product and language (B4, audit M3), never a chain.
+  const canonical = await souqStoreProductCanonical({
+    subdomain: ref.store.subdomain,
+    sellerId: ref.sellerId,
+    storeId: ref.storeId,
+    productId: product.id,
+    slug: product.slug || slug,
+    locale,
+  });
+  // Links to the store: its canonical URL (else the plain product URL) with the Souq attribution.
+  const storeHref = souqStoreLink(canonical ?? storeProductUrl(ref.store, product.slug || slug, locale));
+  return { ref, product, canonical, storeHref };
 });
 
 function categoryPath(roots: SouqCategoryNode[], id: string): SouqCategoryNode[] {
@@ -83,10 +96,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ...(description && { description }),
     robots,
     // The store's product page is the real copy (D3); Souq gives no Product structured data (§9).
-    alternates: { canonical: found.canonical },
+    // No store record: no canonical rather than a wrong one (audit (c)).
+    ...(found.canonical && { alternates: { canonical: found.canonical } }),
     ...souqSocialMetadata({
       locale,
-      url: found.canonical,
+      url: found.canonical ?? undefined,
       title,
       description,
       image: image && { ...image, alt: found.product.title },
@@ -98,7 +112,7 @@ export default async function SouqProductPage({ params }: Props) {
   const [{ subdomain, slug }, locale] = await Promise.all([params, pageLocale()]);
   const found = await loadProduct(subdomain, slug, locale);
   if (!found) notFound();
-  const { ref, product, canonical } = found;
+  const { ref, product, storeHref } = found;
   const { store } = ref;
   const view = souqProductView(product, locale);
   const defaultQuery = parseSouqQuery(new URLSearchParams());
@@ -145,11 +159,11 @@ export default async function SouqProductPage({ params }: Props) {
             options={view.options}
             defaultOptionIndex={view.defaultOptionIndex}
             minQuantity={view.minQuantity}
-            storeHref={canonical}
+            storeHref={storeHref}
             storeName={store.name}
             locale={locale}
           />
-          <SouqSoldBy store={store} rating={sellerRating} locale={locale} />
+          <SouqSoldBy store={store} rating={sellerRating} locale={locale} storeProductHref={storeHref} />
         </div>
       </div>
 

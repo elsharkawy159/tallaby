@@ -16,6 +16,7 @@ import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryHref, souqHref, souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqBreadcrumbJsonLd, souqItemListJsonLd } from "@/lib/souq/souq-jsonld.lib";
 import { souqShareImage, souqSocialMetadata, souqStoreDescription } from "@/lib/souq/souq-meta.lib";
+import { souqStoreLink } from "@/lib/souq/souq-store-link.lib";
 import { JsonLd } from "@/components/seo/json-ld";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqFacetCategoryChips, souqStoreIntro, souqStoreTitle } from "@/lib/souq/souq-page.lib";
@@ -90,7 +91,8 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
   // A page past the last one is not a page (no soft 404).
   if (query.page > 1 && query.page > listing.pageCount) notFound();
   const chips = souqFacetCategoryChips(tree, facets.categories, locale);
-  const visitHref = `${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`;
+  // A plain followed link to the store's home, with the Souq attribution (B4).
+  const visitHref = souqStoreLink(`${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`);
   const storeParam = new URLSearchParams({ store: store.subdomain }).toString();
   const banner = souqImageSrc(store.bannerUrl, "sellers");
   const logo = souqImageSrc(store.logoUrl, "sellers");
