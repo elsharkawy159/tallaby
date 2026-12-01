@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyGraphError, nextAttemptDelayMs, sendErrorOutcome, WHATSAPP_MAX_ATTEMPTS } from "./errors.lib";
+import { classifyGraphError, classifyTwilioError, nextAttemptDelayMs, sendErrorOutcome, WHATSAPP_MAX_ATTEMPTS } from "./errors.lib";
 
 describe("classifyGraphError", () => {
   it("classifies the listed codes", () => {
@@ -49,5 +49,33 @@ describe("sendErrorOutcome", () => {
   it("marks a timeout after the body was sent unknown", () => {
     expect(sendErrorOutcome({ network: "after_send" }, 1)).toEqual({ status: "unknown" });
     expect(sendErrorOutcome({ network: "before_send" }, 1)).toEqual({ status: "queued", delayMs: 60_000 });
+  });
+});
+
+describe("classifyTwilioError", () => {
+  it("classifies Twilio codes", () => {
+    expect(classifyTwilioError({ code: 63018 })).toBe("retryable");
+    expect(classifyTwilioError({ code: 20429 })).toBe("retryable");
+    for (const code of [63017, 63119, 63038, 63010, 63012, 63053]) expect(classifyTwilioError({ code })).toBe("retryable");
+    expect(classifyTwilioError({ code: 63013 })).toBe("permanent");
+    expect(classifyTwilioError({ code: 20003 })).toBe("auth");
+    for (const code of [21211, 21408, 21610, 63003, 63016, 63024, 63032, 63051, 63112]) expect(classifyTwilioError({ code, httpStatus: 400 })).toBe("permanent");
+  });
+
+  it("falls back on the HTTP status and network phase", () => {
+    expect(classifyTwilioError({ httpStatus: 503 })).toBe("retryable");
+    expect(classifyTwilioError({ httpStatus: 429 })).toBe("retryable");
+    expect(classifyTwilioError({ network: "before_send" })).toBe("retryable");
+    expect(classifyTwilioError({ httpStatus: 401 })).toBe("auth");
+    expect(classifyTwilioError({ httpStatus: 400 })).toBe("permanent");
+    expect(classifyTwilioError({})).toBe("permanent");
+  });
+
+  it("drives sendErrorOutcome as the classifier", () => {
+    expect(sendErrorOutcome({ network: "after_send" }, 1, classifyTwilioError)).toEqual({ status: "unknown" });
+    expect(sendErrorOutcome({ code: 63018, httpStatus: 429 }, 1, classifyTwilioError)).toEqual({ status: "queued", delayMs: 60_000 });
+    expect(sendErrorOutcome({ code: 20003, httpStatus: 401 }, 1, classifyTwilioError)).toEqual({ status: "failed", auth: true });
+    expect(sendErrorOutcome({ code: 21211, httpStatus: 400 }, 1, classifyTwilioError)).toEqual({ status: "failed", auth: false });
+    expect(sendErrorOutcome({ code: 63018, httpStatus: 429 }, 5, classifyTwilioError)).toEqual({ status: "failed", auth: false });
   });
 });
