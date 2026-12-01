@@ -1,7 +1,8 @@
 # Seller top-up rules
 
-Owner decision, 2026-11-17. This file is the source of truth for what a seller
-gets before their first top-up and what happens when the trial ends. It replaces
+Owner decision, 2026-11-17, updated 2026-12-01 (orders are no longer
+hidden). This file is the source of truth for what a seller gets before
+their first top-up and what happens when the trial ends. It replaces
 the earlier rules (F-84 grace of 2026-11-09, the short window of 2026-11-15 and
 "old sellers never go offline"). The code lives in
 `packages/lib/src/billing/order-lock.lib.ts`.
@@ -36,9 +37,9 @@ shorten it.
 ## 3. During the trial
 
 - The store is online and takes orders (once published, rule 12 in `CLAUDE.md`).
-- Orders, customers and sales totals are hidden in the dashboard. The bell and
-  push only say a new order arrived, with no details; the home shows how many
-  orders came in.
+- Orders, customers and sales totals show normally in the dashboard, with full
+  details in the bell, push and emails (owner, 2026-12-01; from 2026-11-16 to
+  2026-12-01 they were hidden until activation).
 - Campaign and win-back emails are held.
 - AI: 20 requests (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`).
 - The dashboard shows how many days are left before the store goes offline.
@@ -50,7 +51,8 @@ shorten it.
   unpublished store. Marketplace listings follow the same rule they follow for
   an unpublished store.
 - **AI stops**: 0 requests until the seller is activated.
-- Orders, customers and sales totals stay hidden; emails stay held.
+- Orders, customers and sales totals still show normally (owner, 2026-12-01);
+  campaign and win-back emails stay held.
 - The seller **cannot bring the store back online** by any switch or button.
   When they try (the "Website live" switch, Publish, or any other action that
   would put the store online), the dashboard sends them to the wallet top-up
@@ -60,8 +62,8 @@ shorten it.
 
 ## 5. Coming back
 
-- Activation (section 1) brings every store back online at once, shows the
-  hidden orders, releases the held emails and restores the full AI allowance.
+- Activation (section 1) brings every store back online at once, releases the
+  held emails and restores the full AI allowance.
 - A manual top-up waiting for review keeps the stores online (or brings them
   back) while it is reviewed. If it is rejected and the trial is over, the
   stores go offline again.

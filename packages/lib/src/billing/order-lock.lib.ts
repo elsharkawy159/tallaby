@@ -9,10 +9,11 @@ import { isProActive } from "./billing.lib";
  *   zero (a gift, an admin credit), or active Pro. It is for good. Until then a
  *   Free seller has 20 AI requests a month while the trial days last and none
  *   after them (`trialDaysOver`), and their campaign and win-back emails are held.
- * - `ordersLocked`: not activated, from the start (owner, 2026-11-16: no grace
- *   for orders and no first-order exception). Orders, customers and sales totals
- *   are hidden; the bell and push only say a new order arrived, with no details,
- *   and the home shows how many orders came in. The storefront keeps selling.
+ * - `ordersLocked`: always false since 2026-12-01 (owner: a seller who isn't
+ *   activated sees orders, customers and sales totals normally, with full
+ *   details in the bell, push and emails, during the trial and after it). Kept
+ *   so the shape doesn't change; from 2026-11-16 it was true for every seller
+ *   not activated.
  * - `storeOffline`: every seller (owner, 2026-11-17). Not activated, the trial's
  *   DAYS have run out (the second order alone never does it) and no manual
  *   top-up is waiting for review: every store of the seller shows the
@@ -56,9 +57,9 @@ export type OrderGrace = {
 export type OrderLock = {
   /** Activated (or the USD switch is off): full AI allowance, campaign and win-back emails. */
   activated: boolean;
-  /** Orders, customers and sales totals hidden: not activated (from the start, owner 2026-11-16). */
+  /** Always false since 2026-12-01: orders are never hidden (owner). Kept so the shape doesn't change. */
   ordersLocked: boolean;
-  /** Always null since 2026-11-16: no order stays visible while orders are locked. Kept so the shape doesn't change. */
+  /** Always null since 2026-11-16. Kept so the shape doesn't change. */
   firstOrderId: string | null;
   /** A manual top-up is waiting for approval, so the message says it's in review. */
   pendingReview: boolean;
@@ -159,7 +160,7 @@ export function orderLockState(
     firstOrders: { id: string; createdAt: string }[];
   },
 ): OrderLock {
-  // Before the switch nothing changes, and a deploy alone never hides orders.
+  // Before the switch nothing changes.
   if (isActivated(input)) return ORDERS_UNLOCKED;
   const at = input.at ?? new Date();
   const start = orderGraceStart(input.seller?.createdAt);
@@ -172,8 +173,8 @@ export function orderLockState(
   const endsAt = endedBy === "second_order" ? second! : daysEnd;
   return {
     activated: false,
-    // Locked from the start, and no order stays visible (owner, 2026-11-16).
-    ordersLocked: true,
+    // Orders are never hidden, during the trial or after it (owner, 2026-12-01).
+    ordersLocked: false,
     firstOrderId: null,
     pendingReview: input.hasPendingManualTopUp,
     grace: {

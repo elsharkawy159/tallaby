@@ -39,10 +39,10 @@ describe("activation", () => {
     expect(isActivated({ ...base, usdLive: false })).toBe(true);
   });
 
-  it("a seller who never topped up is locked from the start, with no order shown (owner, 2026-11-16)", () => {
+  it("a seller who never topped up is not activated, and their orders are not hidden (owner, 2026-12-01)", () => {
     const lock = orderLockState(base);
     expect(lock.activated).toBe(false);
-    expect(lock.ordersLocked).toBe(true);
+    expect(lock.ordersLocked).toBe(false);
     expect(lock.firstOrderId).toBeNull();
     expect(lock.grace).toEqual({ endsAt: iso(SIGNUP_MS + 14 * DAY), firstOrderReceived: false, endedBy: null, offlineAt: iso(SIGNUP_MS + 14 * DAY) });
     expect(lock.storeOffline).toBe(false);
@@ -69,18 +69,32 @@ describe("activation", () => {
     const ended = { ...free, plan: "pro", planExpiresAt: iso(SIGNUP_MS + 5 * DAY) };
     const lock = orderLockState({ ...base, seller: ended, at: new Date(SIGNUP_MS + 20 * DAY) });
     expect(lock.activated).toBe(false);
-    expect(lock.ordersLocked).toBe(true);
+    expect(lock.ordersLocked).toBe(false);
   });
 
   it("doesn't lock when the seller row is missing", () => {
     expect(orderLockState({ ...base, seller: null })).toEqual(ORDERS_UNLOCKED);
   });
+
+  it("never hides orders from a seller who isn't activated, during the trial or after it (owner, 2026-12-01)", () => {
+    for (const createdAt of [SIGNUP, SHORT_GRACE_FROM]) {
+      const seller = { ...free, createdAt };
+      const start = Date.parse(createdAt);
+      const orders = [order("a", start + DAY), order("b", start + 2 * DAY)];
+      const during = orderLockState({ ...base, seller, firstOrders: orders, at: new Date(start + 3 * DAY) });
+      const after = orderLockState({ ...base, seller, firstOrders: orders, at: new Date(start + 30 * DAY) });
+      expect(during).toMatchObject({ activated: false, ordersLocked: false, storeOffline: false });
+      // The trial's other rules are unchanged: every store goes offline once the days end.
+      expect(after).toMatchObject({ activated: false, ordersLocked: false, storeOffline: true });
+      expect(trialDaysOver(after, new Date(start + 30 * DAY))).toBe(true);
+    }
+  });
 });
 
-describe("grace window (dates only; orders are locked all along)", () => {
-  it("stays open through day 14, while orders are already locked", () => {
+describe("grace window (dates only; orders are never hidden)", () => {
+  it("stays open through day 14", () => {
     const lock = orderLockState({ ...base, at: new Date(SIGNUP_MS + 14 * DAY - 1) });
-    expect(lock.ordersLocked).toBe(true);
+    expect(lock.ordersLocked).toBe(false);
     expect(lock.grace?.endedBy).toBeNull();
     expect(graceDaysLeft(lock.grace!, new Date(SIGNUP_MS + 14 * DAY - 1))).toBe(1);
     expect(graceDaysLeft(lock.grace!, new Date(SIGNUP_MS + 3 * DAY))).toBe(11);
@@ -88,34 +102,34 @@ describe("grace window (dates only; orders are locked all along)", () => {
 
   it("closes on day 15 with no orders, and says why", () => {
     const lock = orderLockState({ ...base, at: new Date(SIGNUP_MS + 14 * DAY) });
-    expect(lock).toMatchObject({ activated: false, ordersLocked: true, firstOrderId: null });
+    expect(lock).toMatchObject({ activated: false, ordersLocked: false, firstOrderId: null });
     expect(lock.grace).toMatchObject({ endedBy: "days", firstOrderReceived: false });
     expect(graceDaysLeft(lock.grace!, new Date(SIGNUP_MS + 14 * DAY))).toBe(0);
   });
 
-  it("the first order inside the window keeps it open but is not shown", () => {
+  it("the first order inside the window keeps it open", () => {
     const lock = orderLockState({ ...base, firstOrders: [order("first", SIGNUP_MS + DAY)] });
-    expect(lock.ordersLocked).toBe(true);
+    expect(lock.ordersLocked).toBe(false);
     expect(lock.firstOrderId).toBeNull();
     expect(lock.grace).toMatchObject({ firstOrderReceived: true, endedBy: null, endsAt: iso(SIGNUP_MS + 14 * DAY) });
   });
 
-  it("the second order closes the window at once; no order is shown", () => {
+  it("the second order closes the window at once", () => {
     const second = SIGNUP_MS + 2 * DAY;
     const lock = orderLockState({ ...base, firstOrders: [order("first", SIGNUP_MS + DAY), order("second", second)] });
-    expect(lock).toMatchObject({ activated: false, ordersLocked: true, firstOrderId: null });
+    expect(lock).toMatchObject({ activated: false, ordersLocked: false, firstOrderId: null });
     expect(lock.grace).toEqual({ endsAt: iso(second), firstOrderReceived: true, endedBy: "second_order", offlineAt: iso(SIGNUP_MS + 14 * DAY) });
   });
 
-  it("after day 14, still no order is shown", () => {
+  it("after day 14, orders are still not hidden", () => {
     const lock = orderLockState({ ...base, at: new Date(SIGNUP_MS + 30 * DAY), firstOrders: [order("first", SIGNUP_MS + 20 * DAY)] });
-    expect(lock).toMatchObject({ ordersLocked: true, firstOrderId: null });
+    expect(lock).toMatchObject({ ordersLocked: false, firstOrderId: null });
     expect(lock.grace?.endedBy).toBe("days");
   });
 
   it("says a manual top-up is in review", () => {
     const lock = orderLockState({ ...base, hasPendingManualTopUp: true, at: new Date(SIGNUP_MS + 20 * DAY) });
-    expect(lock).toMatchObject({ ordersLocked: true, pendingReview: true });
+    expect(lock).toMatchObject({ ordersLocked: false, pendingReview: true });
   });
 
   it("a seller from before 2026-11-09 gets 14 days from the floor, and older orders don't count", () => {
@@ -130,7 +144,7 @@ describe("grace window (dates only; orders are locked all along)", () => {
       at: new Date(FLOOR + 13 * DAY),
       firstOrders: [order("old-1", FLOOR - 5 * DAY), order("old-2", FLOOR - 4 * DAY)],
     });
-    expect(lock).toMatchObject({ ordersLocked: true, firstOrderId: null });
+    expect(lock).toMatchObject({ ordersLocked: false, firstOrderId: null });
     expect(lock.grace).toMatchObject({ endsAt: iso(FLOOR + 14 * DAY), endedBy: null, firstOrderReceived: false });
     expect(orderLockState({ ...base, seller: old, at: new Date(FLOOR + 14 * DAY) }).grace?.endedBy).toBe("days");
   });
@@ -148,7 +162,7 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
     expect(orderGraceDays(SIGNUP)).toBe(14);
     expect(orderGraceDays(iso(NEW_SIGNUP))).toBe(7);
     const day8 = orderLockState({ ...base, at: at(SIGNUP_MS + 8 * DAY) });
-    expect(day8).toMatchObject({ ordersLocked: true, storeOffline: false });
+    expect(day8).toMatchObject({ ordersLocked: false, storeOffline: false });
     expect(day8.grace?.offlineAt).toBe(iso(SIGNUP_MS + 14 * DAY));
     expect(storeMayBeBillingOffline(SIGNUP, at(SIGNUP_MS + 8 * DAY))).toBe(false);
   });
@@ -165,18 +179,18 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
     expect(isShortGraceSeller(iso(CUTOFF))).toBe(true);
     expect(isShortGraceSeller(iso(CUTOFF - 1))).toBe(false);
     const lock = orderLockState({ ...base, seller: { ...free, createdAt: iso(CUTOFF) }, at: at(CUTOFF + 7 * DAY) });
-    expect(lock).toMatchObject({ ordersLocked: true, storeOffline: true });
+    expect(lock).toMatchObject({ ordersLocked: false, storeOffline: true });
   });
 
   it("is online through day 7 and offline once 7 days have passed", () => {
     const day6 = state({ at: at(NEW_SIGNUP + 7 * DAY - 1) });
-    expect(day6).toMatchObject({ activated: false, ordersLocked: true, firstOrderId: null, storeOffline: false });
+    expect(day6).toMatchObject({ activated: false, ordersLocked: false, firstOrderId: null, storeOffline: false });
     expect(day6.grace).toEqual({ endsAt: iso(NEW_SIGNUP + 7 * DAY), firstOrderReceived: false, endedBy: null, offlineAt: iso(NEW_SIGNUP + 7 * DAY) });
     expect(graceDaysLeft(day6.grace!, at(NEW_SIGNUP + 3 * DAY))).toBe(4);
     expect(storeMayBeBillingOffline(iso(NEW_SIGNUP), at(NEW_SIGNUP + 7 * DAY - 1))).toBe(false);
 
     const day7 = state({ at: at(NEW_SIGNUP + 7 * DAY) });
-    expect(day7).toMatchObject({ ordersLocked: true, storeOffline: true });
+    expect(day7).toMatchObject({ ordersLocked: false, storeOffline: true });
     expect(day7.grace?.endedBy).toBe("days");
     expect(storeMayBeBillingOffline(iso(NEW_SIGNUP), at(NEW_SIGNUP + 7 * DAY))).toBe(true);
   });
@@ -184,7 +198,7 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
   it("the second order on day 2 keeps the store online until the days run out", () => {
     const firstOrders = [order("first", NEW_SIGNUP + DAY), order("second", NEW_SIGNUP + 2 * DAY)];
     const day3 = state({ firstOrders, at: at(NEW_SIGNUP + 3 * DAY) });
-    expect(day3).toMatchObject({ ordersLocked: true, storeOffline: false, firstOrderId: null });
+    expect(day3).toMatchObject({ ordersLocked: false, storeOffline: false, firstOrderId: null });
     expect(day3.grace).toMatchObject({ endedBy: "second_order", offlineAt: iso(NEW_SIGNUP + 7 * DAY) });
     expect(daysUntilOffline(day3.grace!, at(NEW_SIGNUP + 3 * DAY))).toBe(4);
     expect(state({ firstOrders, at: at(NEW_SIGNUP + 7 * DAY) }).storeOffline).toBe(true);
@@ -197,9 +211,9 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
     expect(state({ at: late, seller: { ...fresh, plan: "pro" } }).storeOffline).toBe(false);
   });
 
-  it("a manual top-up in review keeps the store online (orders stay hidden)", () => {
+  it("a manual top-up in review keeps the store online", () => {
     const lock = state({ at: at(NEW_SIGNUP + 20 * DAY), hasPendingManualTopUp: true });
-    expect(lock).toMatchObject({ ordersLocked: true, pendingReview: true, storeOffline: false });
+    expect(lock).toMatchObject({ ordersLocked: false, pendingReview: true, storeOffline: false });
   });
 
   it("nothing applies before the USD switch", () => {
@@ -222,7 +236,7 @@ describe("14-day sellers go offline too (owner, 2026-11-17; docs/seller-top-up-r
   it("is online and counting down the day before", () => {
     const now = at(END - DAY);
     const lock = state({ at: now });
-    expect(lock).toMatchObject({ activated: false, ordersLocked: true, storeOffline: false });
+    expect(lock).toMatchObject({ activated: false, ordersLocked: false, storeOffline: false });
     expect(lock.grace?.endedBy).toBeNull();
     expect(daysUntilOffline(lock.grace!, now)).toBe(1);
     expect(trialDaysOver(lock, now)).toBe(false);
@@ -235,7 +249,7 @@ describe("14-day sellers go offline too (owner, 2026-11-17; docs/seller-top-up-r
   it("goes offline the moment the days end, and AI stops", () => {
     const now = at(END);
     const lock = state({ at: now });
-    expect(lock).toMatchObject({ activated: false, ordersLocked: true, storeOffline: true });
+    expect(lock).toMatchObject({ activated: false, ordersLocked: false, storeOffline: true });
     expect(lock.grace).toMatchObject({ endedBy: "days", offlineAt: iso(END) });
     expect(daysUntilOffline(lock.grace!, now)).toBe(0);
     expect(trialDaysOver(lock, now)).toBe(true);
@@ -255,7 +269,7 @@ describe("14-day sellers go offline too (owner, 2026-11-17; docs/seller-top-up-r
   it("a manual top-up in review keeps the stores online, but AI stays stopped", () => {
     const now = at(END + 3 * DAY);
     const lock = state({ at: now, hasPendingManualTopUp: true });
-    expect(lock).toMatchObject({ activated: false, ordersLocked: true, pendingReview: true, storeOffline: false });
+    expect(lock).toMatchObject({ activated: false, ordersLocked: false, pendingReview: true, storeOffline: false });
     expect(trialDaysOver(lock, now)).toBe(true);
     // Rejected: offline again.
     expect(state({ at: now, hasPendingManualTopUp: false }).storeOffline).toBe(true);

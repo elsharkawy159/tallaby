@@ -89,7 +89,7 @@ export async function isActivatedByMoney(sellerId: string): Promise<boolean> {
  * ledger entry with `balance_after` above zero. USD only, so an old EGP gift spent
  * before the switch doesn't count, while a wallet with money at the switch has a
  * positive USD conversion entry and does. Read fresh for one seller, never cached. If
- * the check throws nothing is locked: an error must not hide someone's orders.
+ * the check throws nothing applies: an error must not take someone's store offline.
  */
 export async function getOrderLock(sellerId: string, reads: OrderLockReads = {}): Promise<OrderLock> {
   try {
@@ -137,7 +137,7 @@ export async function readOrderLockStrict(sellerId: string, reads: OrderLockRead
  * test orders (F-76), not an online payment that isn't paid yet (not a real order
  * until it is, as in 0098/0116), and not one the seller typed in themselves
  * (manual, F-05). Cancelled orders count. They only date the grace window now
- * (no order stays visible while locked, owner 2026-11-16). Migration 0159's
+ * (orders are never hidden since owner 2026-12-01). Migration 0159's
  * first-order bell uses the same rule.
  */
 async function loadGraceOrders(sellerId: string, since: Date): Promise<{ id: string; createdAt: string }[]> {

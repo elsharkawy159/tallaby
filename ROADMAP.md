@@ -2242,6 +2242,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-01 — Orders no longer hidden before the first top-up (owner request; no migration)
+
+- **Owner:** "On dashboard, disable the restriction on orders for new users; keep only the 7-day-for-new-sellers top-up condition. Make the orders page work normally."
+- **Code:** `orderLockState` (`packages/lib/src/billing/order-lock.lib.ts`) now returns `ordersLocked: false` for every seller; the field stays so the `OrderLock` shape doesn't change. Every consumer (Orders pages, customers, reports, financial, home KPIs, sidebar, search, bell and push masking, seller emails, order actions and guards) already keys on it, so orders, customers and sales totals show normally, with full details in the bell, push and emails, during the trial and after it. The home top-up notice and its countdown (`grace-notice.lib.ts`) now follow "not activated" instead of `ordersLocked`, so they keep showing. Unchanged: the trial days (7 from 2026-11-16, 14 before), every store going offline when they end without activation and the top-up redirect, AI limits, held campaign and win-back emails, test orders (F-76), and all money, fee and ledger logic.
+- **Copy (ar + en):** `orderLock.reviewBody`, `home.setup.tasks.wallet.description` and `notifications.types.top_up_reminder.body` now talk about keeping the store online instead of seeing orders. `docs/seller-top-up-rules.md` §3–§5 updated.
+- **Left as-is:** the now-unreachable locked UI and strings (`OrdersLocked`, `orderLock.sidebar`, `home.kpis.ordersLockedHint`, `notifications.types.order_locked`, `pushAlerts…lockedBody`); 0159's trigger still writes the retired `first_order_top_up` rows (hidden from the bell); tallaby.com pricing, FAQ, legal, compare and tools pages and `llms.txt` still say a first top-up is needed "to see your orders" (marketing follow-up).
+
 ### 2026-11-29 — No wallet pill in the top bar (owner request; no migration)
 
 - **Owner:** remove the wallet button and balance («رصيد المحفظة $4.04») from the header, on desktop and phones.
