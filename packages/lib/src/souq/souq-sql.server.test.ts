@@ -2,7 +2,14 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { parseSouqQuery } from "./souq-query.lib";
-import { souqActivatedSellerSql, souqFacetsSql, souqListingSql, souqNormalizedSql, souqStoresSql } from "./souq-sql.server";
+import {
+  souqActivatedSellerSql,
+  souqFacetsSql,
+  souqListingSql,
+  souqNormalizedSql,
+  souqProductRefSql,
+  souqStoresSql,
+} from "./souq-sql.server";
 import type { SouqQuery } from "./souq.types";
 
 const dialect = new PgDialect();
@@ -111,5 +118,31 @@ describe("souqStoresSql", () => {
     expect(text).toContain("ss.default_locale");
     expect(text).not.toContain("shop-a");
     expect(params).toContain("shop-a");
+  });
+});
+
+describe("souqProductRefSql", () => {
+  it("binds the subdomain and slug and reads the listed, deduped set", () => {
+    const { sql: text, params } = render(
+      souqProductRefSql({ exclusions: false, subdomain: "shop-a", slug: "red-shoe'; --", locale: "ar" }),
+    );
+    expect(text).toContain("souq_ranked");
+    expect(text).not.toContain("shop-a");
+    expect(text).not.toContain("red-shoe");
+    expect(params).toContain("shop-a");
+    expect(params).toContain("red-shoe'; --");
+    expect(text).toMatch(/LIMIT 1\s*$/);
+  });
+
+  it("reads exclusions only once the table exists", () => {
+    const off = render(souqProductRefSql({ exclusions: false, subdomain: "s", slug: "x", locale: "ar" })).sql;
+    const on = render(souqProductRefSql({ exclusions: true, subdomain: "s", slug: "x", locale: "ar" })).sql;
+    expect(off).not.toContain("souq_product_exclusions");
+    expect(on).toContain("souq_product_exclusions");
+  });
+
+  it("looks the page locale's slug up first", () => {
+    const { params } = render(souqProductRefSql({ exclusions: false, subdomain: "s", slug: "x", locale: "en" }));
+    expect(params.indexOf("en")).toBeLessThan(params.indexOf("ar"));
   });
 });

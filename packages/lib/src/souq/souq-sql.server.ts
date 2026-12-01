@@ -286,3 +286,35 @@ export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string })
     ${opts.subdomain != null ? sql`WHERE ss.subdomain = ${opts.subdomain}` : sql``}
     ORDER BY product_count DESC, ss.name ASC`;
 }
+
+/**
+ * The listed product behind a Souq product page (`/p/<subdomain>/<slug>`): in
+ * the eligible, deduped set of that store, matched by the slug Souq links use
+ * (the latest translation per locale, as in `souqCardsCte`), the page locale's
+ * first, else the other locale's. One row at most; `seller_id` stays on the
+ * server (the page needs it for the store's own product read).
+ */
+export function souqProductRefSql(opts: {
+  exclusions: boolean;
+  subdomain: string;
+  slug: string;
+  locale: "ar" | "en";
+}): SQL {
+  const other = opts.locale === "ar" ? "en" : "ar";
+  const slugOf = (locale: string) => sql`(
+      SELECT t.slug FROM product_translations t
+      WHERE t.product_id = r.id AND t.locale = ${locale}
+      ORDER BY t.created_at DESC NULLS LAST, t.id
+      LIMIT 1
+    )`;
+  return sql`WITH ${souqListedProductsCte({ exclusions: opts.exclusions })}
+    SELECT r.id, r.store_id, r.category_id, st.seller_id
+    FROM souq_ranked r
+    JOIN stores st ON st.id = r.store_id
+    LEFT JOIN LATERAL (SELECT ${slugOf(opts.locale)} AS slug) own ON TRUE
+    LEFT JOIN LATERAL (SELECT ${slugOf(other)} AS slug) alt ON TRUE
+    WHERE r.store_subdomain = ${opts.subdomain}
+      AND (own.slug = ${opts.slug} OR alt.slug = ${opts.slug})
+    ORDER BY (own.slug = ${opts.slug}) IS TRUE DESC, r.created_at ASC, r.id ASC
+    LIMIT 1`;
+}

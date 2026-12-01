@@ -96,7 +96,13 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     name: string,
     storeId: string,
     sellerId: string,
-    opts: { title?: string; price?: Record<string, unknown>; quantity?: number; extra?: Partial<typeof s.products.$inferInsert> } = {},
+    opts: {
+      title?: string;
+      price?: Record<string, unknown>;
+      quantity?: number;
+      slugs?: { ar: string; en: string };
+      extra?: Partial<typeof s.products.$inferInsert>;
+    } = {},
   ) {
     const [row] = await db
       .insert(s.products)
@@ -113,8 +119,8 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       .returning({ id: s.products.id });
     const id = row!.id;
     await db.insert(s.productTranslations).values([
-      { productId: id, locale: "ar", title: opts.title ?? `منتج ${name} ${token}`, slug: `p-${tag}-${name.toLowerCase()}` },
-      { productId: id, locale: "en", title: `Product ${name} ${token}`, slug: `p-${tag}-${name.toLowerCase()}` },
+      { productId: id, locale: "ar", title: opts.title ?? `منتج ${name} ${token}`, slug: opts.slugs?.ar ?? `p-${tag}-${name.toLowerCase()}` },
+      { productId: id, locale: "en", title: `Product ${name} ${token}`, slug: opts.slugs?.en ?? `p-${tag}-${name.toLowerCase()}` },
     ]);
     product[name] = id;
     return id;
@@ -185,6 +191,7 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     await makeProduct("P1", store.SA!, ids.A);
     await makeProduct("P2", store.S2!, ids.A);
     await db.insert(s.productStoreSplit).values({ entity: "product", oldId: product.P1!, storeId: store.S2!, newId: product.P2!, kind: "copy" });
+    await makeProduct("PSLUG", store.SA!, ids.A, { slugs: { ar: `حذاء-${tag}`, en: `shoe-${tag}` } });
   });
 
   afterAll(async () => {
@@ -269,6 +276,26 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     expect((await catalog.getSouqStoreBySubdomain(sub))?.defaultLocale).toBe("en");
     expect((await catalog.getSouqStores()).find((row) => row.id === store.SC)?.defaultLocale).toBe("en");
     await db.update(s.stores).set({ defaultLocale: "ar" }).where(eq(s.stores.id, store.SC!));
+  });
+
+  it("resolves a listed product's Souq page to its store and seller", async () => {
+    const ref = await catalog.getSouqProductRef(`sq-${tag}-sa`, `p-${tag}-pa`, "ar");
+    expect(ref).toMatchObject({ productId: product.PA, storeId: store.SA, sellerId: ids.A, categoryId: childCat });
+    expect(ref?.store.subdomain).toBe(`sq-${tag}-sa`);
+  });
+
+  it("gives no product page to a hidden split copy, an ineligible store or a Trash product", async () => {
+    expect(await catalog.getSouqProductRef(`sq-${tag}-s2`, `p-${tag}-p2`, "ar")).toBeNull();
+    expect(await catalog.getSouqProductRef(`sq-${tag}-sb`, `p-${tag}-pb`, "ar")).toBeNull();
+    expect(await catalog.getSouqProductRef(`sq-${tag}-soff`, `p-${tag}-poff`, "ar")).toBeNull();
+    expect(await catalog.getSouqProductRef(`sq-${tag}-sa`, `p-${tag}-ptrash`, "ar")).toBeNull();
+    // A listed product's slug under another store's subdomain.
+    expect(await catalog.getSouqProductRef(`sq-${tag}-sc`, `p-${tag}-pa`, "ar")).toBeNull();
+  });
+
+  it("falls back to the other language's slug", async () => {
+    expect((await catalog.getSouqProductRef(`sq-${tag}-sa`, `shoe-${tag}`, "ar"))?.productId).toBe(product.PSLUG);
+    expect((await catalog.getSouqProductRef(`sq-${tag}-sa`, `حذاء-${tag}`, "en"))?.productId).toBe(product.PSLUG);
   });
 
   it("builds the category tree from listed products only", async () => {

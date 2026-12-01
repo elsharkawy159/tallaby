@@ -14,6 +14,7 @@ import {
   souqCountSql,
   souqFacetsSql,
   souqListingSql,
+  souqProductRefSql,
   souqStoresSql,
   type SouqScope,
 } from "./souq-sql.server";
@@ -276,4 +277,49 @@ export async function getSouqStoreBySubdomain(subdomain: string): Promise<SouqSt
   const clean = subdomain.trim().toLowerCase();
   if (!/^[a-z0-9-]{1,63}$/.test(clean)) return null;
   return cachedStoreBySubdomain(clean, await souqExclusionsReady());
+}
+
+/**
+ * A Souq product page's product, server only: `sellerId` is for the store's own
+ * product read (`getProductBySlug`) and is never sent to the client.
+ */
+export type SouqProductRef = {
+  productId: string;
+  storeId: string;
+  sellerId: string;
+  store: SouqStore;
+  categoryId: string;
+};
+
+type ProductRefRow = { productId: string; storeId: string; sellerId: string; categoryId: string };
+
+const cachedProductRef = createCachedQuery<[string, string, "ar" | "en", boolean], ProductRefRow | null>({
+  name: "souq:product-ref:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (subdomain: string, slug: string, locale: "ar" | "en", exclusions: boolean): Promise<ProductRefRow | null> => {
+    const [row] = await rows(souqProductRefSql({ exclusions, subdomain, slug, locale }));
+    if (!row) return null;
+    return {
+      productId: String(row.id),
+      storeId: String(row.store_id),
+      sellerId: String(row.seller_id),
+      categoryId: String(row.category_id),
+    };
+  },
+});
+
+/**
+ * The listed product at `/p/<subdomain>/<slug>` (docs/plans/souq-marketplace.md §6),
+ * or null when the store isn't on Souq or the product isn't listed there (Trash,
+ * draft, excluded, a split copy hidden by an older store's, another store's slug).
+ */
+export async function getSouqProductRef(subdomain: string, slug: string, locale: "ar" | "en"): Promise<SouqProductRef | null> {
+  const cleanSlug = slug.trim();
+  if (cleanSlug === "" || cleanSlug.length > 300) return null;
+  const store = await getSouqStoreBySubdomain(subdomain);
+  if (!store) return null;
+  const ref = await cachedProductRef(store.subdomain, cleanSlug, locale, await souqExclusionsReady());
+  if (!ref || ref.storeId !== store.id) return null;
+  return { ...ref, store };
 }
