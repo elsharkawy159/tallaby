@@ -91,9 +91,26 @@ describe("souqListingSql", () => {
     expect(text.match(/LEFT JOIN LATERAL \(\s+SELECT t\.title, t\.slug FROM product_translations t[\s\S]*?LIMIT 1\s+\) (ar|en) ON TRUE/g)).toHaveLength(2);
   });
 
-  it("only joins 30-day sales when the sort needs them", () => {
-    expect(render(souqListingSql({ ...base, query: query({ sort: "relevance" }) })).sql).toContain("interval '30 days'");
-    expect(render(souqListingSql({ ...base, query: query({ sort: "newest" }) })).sql).not.toContain("interval '30 days'");
+  it("returns each card's 30-day order count for every sort", () => {
+    for (const sort of ["relevance", "newest", "price_asc", "price_desc", "best_selling", "top_rated"] as const) {
+      const { sql: text } = render(souqListingSql({ ...base, query: query({ sort }) }));
+      expect(text).toContain("interval '30 days'");
+      expect(text).toContain("COALESCE(sl.sales, 0) AS order_count_30d");
+      expect(text).toContain("LEFT JOIN souq_sales sl ON sl.product_id = c.id");
+      expect(text).toContain("o.is_test = false");
+      expect(text).toContain("o.status NOT IN ('cancelled', 'payment_processing')");
+    }
+  });
+
+  it("orders by sales only for the sorts that use them", () => {
+    const orderBy = (sort: SouqQuery["sort"]) => {
+      const { sql: text } = render(souqListingSql({ ...base, query: query({ sort }) }));
+      return text.slice(text.lastIndexOf("ORDER BY"));
+    };
+    expect(orderBy("relevance")).toContain("sl.sales");
+    expect(orderBy("best_selling")).toContain("sl.sales");
+    expect(orderBy("newest")).not.toContain("sl.sales");
+    expect(orderBy("price_asc")).not.toContain("sl.sales");
   });
 });
 

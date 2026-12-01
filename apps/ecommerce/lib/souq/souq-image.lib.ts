@@ -65,8 +65,8 @@ export function souqImageSrc(value: string | null | undefined, bucket: SouqImage
  * Wrong `sizes` make the browser pick a larger file than the box needs.
  */
 export const SOUQ_IMAGE_SIZES = {
-  /** `souq-rail.tsx`: `w-40 sm:w-48` cards. */
-  rail: "(min-width: 640px) 192px, 160px",
+  /** `souq-rail.tsx`: `w-39 sm:w-48 lg:w-49` cards. */
+  rail: "(min-width: 1024px) 196px, (min-width: 640px) 192px, 156px",
   /** `souq-product-grid.tsx`: 2 / 3 / 4 / 5 columns in `max-w-7xl`, beside the `w-64` filters from `lg`. */
   grid: "(min-width: 1280px) 200px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
   /** Product page main photo (`md:grid-cols-2`, `max-w-7xl`). */

@@ -144,7 +144,7 @@ export default async function SouqProductPage({ params }: Props) {
     <main className="mx-auto w-full max-w-7xl space-y-8 px-4 py-6">
       <SouqBreadcrumb items={crumbs} />
 
-      <div className="grid gap-6 md:grid-cols-2 lg:gap-10">
+      <div className="souq-panel grid gap-6 p-4 md:grid-cols-2 md:p-6 lg:gap-10">
         <SouqProductGallery images={view.images} name={view.title} />
         <div className="min-w-0 space-y-5">
           <h1 className="text-xl font-bold break-words md:text-2xl">{view.title}</h1>
@@ -168,7 +168,7 @@ export default async function SouqProductPage({ params }: Props) {
       </div>
 
       {view.descriptionHtml || view.bulletPoints.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="souq-panel grid gap-6 p-4 md:grid-cols-2 md:p-6">
           {view.descriptionHtml ? (
             <section className="space-y-2">
               <h2 className="text-lg font-bold">{t("product.description")}</h2>
@@ -204,7 +204,7 @@ export default async function SouqProductPage({ params }: Props) {
         </div>
       ) : null}
 
-      <section id="ratings" className="space-y-3">
+      <section id="ratings" className="souq-panel space-y-3 p-4 md:p-6">
         <h2 className="text-lg font-bold">{t("product.reviews")}</h2>
         {view.rating ? (
           <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">

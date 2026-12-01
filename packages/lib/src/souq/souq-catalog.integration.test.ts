@@ -249,6 +249,8 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     expect(listed.at(-1)).toBe(product.PCHEAPOUT);
     const card = (await catalog.getSouqListing(q({ sort: "price_asc" }), {}, "en")).items.at(-1);
     expect(card?.inStock).toBe(false);
+    // No orders in the fixture: every sort returns the 30-day count, 0 here.
+    expect(card?.orderCount30d).toBe(0);
   });
 
   it("matches Arabic search without hamza or teh marbuta, and escapes %", async () => {

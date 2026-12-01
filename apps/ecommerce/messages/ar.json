@@ -3342,7 +3342,17 @@
       "discount": "−{percent}%",
       "outOfStock": "غير متوفر",
       "rating": "التقييم {rating} من 5، {count} تقييم",
-      "addToCart": "أضف للسلة ↗"
+      "addAria": "أضف إلى السلة: {name}",
+      "save": "وفّر {amount}",
+      "orders": "{count, plural, zero {+{n} طلب هذا الشهر} one {+{n} طلب هذا الشهر} two {+{n} طلب هذا الشهر} few {+{n} طلبات هذا الشهر} many {+{n} طلبًا هذا الشهر} other {+{n} طلب هذا الشهر}}",
+      "soldBy": "يباع من <store>{name}</store>"
+    },
+    "price": {
+      "was": "السعر قبل الخصم {price}"
+    },
+    "rail": {
+      "prev": "المنتجات السابقة",
+      "next": "المنتجات التالية"
     },
     "listing": {
       "seeAll": "عرض الكل",

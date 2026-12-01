@@ -1,15 +1,23 @@
 import Link from "next/link";
-import { StarIcon } from "lucide-react";
+import { ShoppingCartIcon, StarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SouqProductCard } from "@workspace/lib/souq/server";
-import { formatPrice } from "@workspace/lib";
+import { cn } from "@workspace/ui/lib/utils";
+import { souqOrderCountFloor } from "@/lib/souq/souq-card.lib";
 import { souqProductHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
+import { souqAmount, souqPriceText } from "@/lib/souq/souq-price.lib";
 import { SouqImage } from "./souq-image.client";
+import { SouqPrice } from "./souq-price";
 
 /**
- * One product on Souq: photo stage, 2-line name, price, rating, store.
- * `sizes` matches the slot (rail or grid); `eager` marks a card of the page's first row (LCP).
+ * One product on Souq (design proposal §6): photo stage with the red discount
+ * badge and a small round add button, 2-line name, rating, black price with
+ * the old one struck, «وفّر …», "+N orders this month" (≥ 10, rounded down),
+ * and «يباع من <store>» linking to the store's Souq page.
+ * The add button goes to the Souq product page until the cart handoff (spec §7,
+ * F-118e) ships. `sizes` matches the slot (rail or grid); `eager` marks a card
+ * of the page's first row (LCP).
  */
 export function SouqProductCardView({
   card,
@@ -22,71 +30,95 @@ export function SouqProductCardView({
   sizes?: string;
   eager?: boolean;
 }) {
-  const t = useTranslations("souq");
+  const t = useTranslations("souq.card");
+  const tPrice = useTranslations("souq.price");
   const productHref = souqProductHref(locale, card.storeSubdomain, card.slug);
   const hasSale = card.listPrice !== null && card.listPrice > card.price;
+  const orders = souqOrderCountFloor(card.orderCount30d);
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-background">
-      <div className="relative aspect-square bg-muted/40">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-(--souq-line) bg-(--souq-panel) text-(--souq-ink) transition-colors focus-within:border-(--souq-brand) hover:border-(--souq-brand)">
+      <div className="relative m-1.5 aspect-square overflow-hidden rounded-md bg-(--souq-stage)">
         <SouqImage
           image={souqImageSrc(card.imageKey)}
           alt=""
           sizes={sizes}
           eager={eager}
-          className="object-contain p-2 transition group-hover:scale-[1.02]"
+          className={cn("object-contain p-3", !card.inStock && "opacity-60 grayscale")}
         />
         {card.discountPercent !== null && card.discountPercent > 0 ? (
-          <span className="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-            {t("card.discount", { percent: card.discountPercent })}
+          <span
+            dir="ltr"
+            className="absolute start-1.5 top-1.5 rounded-full bg-(--souq-sale) px-2 text-[11px] leading-[18px] font-bold text-white"
+          >
+            {t("discount", { percent: card.discountPercent })}
           </span>
         ) : null}
-        {!card.inStock ? (
-          <span className="absolute bottom-2 start-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-            {t("card.outOfStock")}
+        {card.inStock ? (
+          <Link
+            href={productHref}
+            aria-label={t("addAria", { name: card.name })}
+            className="absolute end-1.5 bottom-1.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-(--souq-line) bg-(--souq-panel) text-(--souq-brand) shadow-sm transition hover:border-(--souq-brand) hover:bg-(--souq-brand) hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--souq-brand) md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
+          >
+            <ShoppingCartIcon aria-hidden className="size-[18px]" />
+          </Link>
+        ) : (
+          <span className="absolute start-1.5 bottom-1.5 rounded-full bg-(--souq-panel)/90 px-2 py-0.5 text-xs font-medium text-(--souq-muted)">
+            {t("outOfStock")}
           </span>
-        ) : null}
+        )}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <h3 className="line-clamp-2 break-words text-sm font-medium leading-snug">
-          <Link href={productHref} className="after:absolute after:inset-0">
+      <div className="flex flex-1 flex-col gap-1 px-2 pt-1 pb-2.5 md:px-3 md:pb-3">
+        <h3 className="line-clamp-2 h-9 text-[12.5px] leading-[18px] font-normal break-words md:h-10 md:text-[13.5px] md:leading-5">
+          <Link
+            href={productHref}
+            className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-(--souq-brand)"
+          >
             {card.name}
           </Link>
         </h3>
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span
-            className="font-bold text-primary"
-            dangerouslySetInnerHTML={{ __html: formatPrice(card.price, locale, "md") }}
-          />
-          {hasSale ? (
-            <span
-              className="text-xs text-muted-foreground line-through"
-              dangerouslySetInnerHTML={{ __html: formatPrice(card.listPrice as number, locale, "sm") }}
-            />
-          ) : null}
-        </div>
         {card.rating !== null ? (
-          <div
-            className="flex items-center gap-1 text-xs text-muted-foreground"
-            aria-label={t("card.rating", { rating: card.rating.toFixed(1), count: card.reviewCount })}
+          <p
+            className="flex items-center gap-1 text-xs text-(--souq-muted)"
+            aria-label={t("rating", { rating: card.rating.toFixed(1), count: card.reviewCount })}
           >
-            <StarIcon className="size-3.5 fill-amber-400 text-amber-400" aria-hidden />
-            <span>{card.rating.toFixed(1)}</span>
-            <span>({card.reviewCount})</span>
-          </div>
+            <StarIcon className="size-3.5 fill-(--souq-star) text-(--souq-star)" aria-hidden />
+            <span aria-hidden>{card.rating.toFixed(1)}</span>
+            <span aria-hidden>({card.reviewCount})</span>
+          </p>
         ) : null}
-        <Link
-          href={souqStoreHref(locale, card.storeSubdomain)}
-          className="relative z-10 line-clamp-1 w-fit max-w-full break-words text-xs text-muted-foreground hover:text-foreground"
-        >
-          {card.storeName}
-        </Link>
-        <Link
-          href={productHref}
-          className="relative z-10 mt-auto inline-flex h-9 items-center justify-center rounded-lg border border-primary px-3 text-sm font-medium text-primary transition hover:bg-primary hover:text-primary-foreground"
-        >
-          {t("card.addToCart")}
-        </Link>
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <SouqPrice value={card.price} locale={locale} className="text-[15px] leading-[22px] font-extrabold md:text-[17px]" />
+          {hasSale ? (
+            <del className="text-xs text-(--souq-muted)">
+              <span className="sr-only">{tPrice("was", { price: souqPriceText(card.listPrice as number, locale) })}</span>
+              <span aria-hidden>{souqAmount(card.listPrice as number, locale)}</span>
+            </del>
+          ) : null}
+        </p>
+        {hasSale ? (
+          <p className="text-xs font-semibold text-(--souq-sale)">
+            {t("save", { amount: souqPriceText((card.listPrice as number) - card.price, locale) })}
+          </p>
+        ) : null}
+        {orders !== null ? (
+          <p className="w-fit rounded bg-(--souq-chip) px-1.5 text-[11.5px] leading-[18px] text-(--souq-ink)/80">
+            {t("orders", { count: orders, n: orders.toLocaleString("en-US") })}
+          </p>
+        ) : null}
+        <p className="mt-auto truncate pt-1 text-xs text-(--souq-muted)">
+          {t.rich("soldBy", {
+            name: card.storeName,
+            store: (chunks) => (
+              <Link
+                href={souqStoreHref(locale, card.storeSubdomain)}
+                className="relative z-10 font-semibold text-(--souq-brand) hover:underline"
+              >
+                <bdi>{chunks}</bdi>
+              </Link>
+            ),
+          })}
+        </p>
       </div>
     </article>
   );

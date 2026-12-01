@@ -42,6 +42,12 @@ export type SouqProductCard = {
   reviewCount: number;
   inStock: boolean;
   createdAt: string;
+  /**
+   * Orders of this product in the last 30 days (real, not cancelled; the
+   * best-selling sort's count). Exact here; the card shows it only from 10 up,
+   * rounded down (design proposal §6, owner O4).
+   */
+  orderCount30d: number;
 };
 
 export type SouqListing = { items: SouqProductCard[]; total: number; page: number; pageCount: number };
@@ -126,11 +132,13 @@ function toCard(row: Row, locale: "ar" | "en"): SouqProductCard {
     reviewCount: num(row.review_count),
     inStock: row.in_stock === true,
     createdAt: iso(row.created_at),
+    orderCount30d: num(row.order_count_30d),
   };
 }
 
 const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", boolean], SouqListing>({
-  name: "souq:listing:v1",
+  // v2: cards carry orderCount30d (C1, 2026-12-02); v1 entries lack it.
+  name: "souq:listing:v2",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (query: SouqQuery, scope: SouqScope, locale: "ar" | "en", exclusions: boolean): Promise<SouqListing> => {

@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { formatPrice } from "@workspace/lib";
 import { cn } from "@workspace/ui/lib/utils";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import type { SouqBuyOption } from "@/lib/souq/souq-product.lib";
+import { souqAmount, souqPriceText } from "@/lib/souq/souq-price.lib";
+import { SouqPrice } from "./souq-price";
 
 type Props = {
   options: SouqBuyOption[];
@@ -27,6 +28,7 @@ const buttonBase = "inline-flex h-11 flex-1 items-center justify-center rounded-
  */
 export function SouqProductBuy({ options, defaultOptionIndex, minQuantity, storeHref, storeName, locale }: Props) {
   const t = useTranslations("souq.product");
+  const tPrice = useTranslations("souq.price");
   const [index, setIndex] = useState(defaultOptionIndex);
   const option = options[index] ?? options[0]!;
   const max = option.maxQuantity;
@@ -40,18 +42,15 @@ export function SouqProductBuy({ options, defaultOptionIndex, minQuantity, store
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span
-          className="text-2xl font-bold text-primary"
-          dangerouslySetInnerHTML={{ __html: formatPrice(option.price, locale, "lg") }}
-        />
+        <SouqPrice value={option.price} locale={locale} className="text-2xl leading-7 font-bold text-(--souq-ink)" />
         {hasSale ? (
-          <span
-            className="text-sm text-muted-foreground line-through"
-            dangerouslySetInnerHTML={{ __html: formatPrice(option.listPrice as number, locale, "sm") }}
-          />
+          <del className="text-sm text-(--souq-muted)">
+            <span className="sr-only">{tPrice("was", { price: souqPriceText(option.listPrice as number, locale) })}</span>
+            <span aria-hidden>{souqAmount(option.listPrice as number, locale)}</span>
+          </del>
         ) : null}
         {hasSale && option.discountPercent != null && option.discountPercent > 0 ? (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+          <span dir="ltr" className="rounded-full bg-(--souq-sale) px-2 py-0.5 text-xs font-bold text-white">
             −{option.discountPercent}%
           </span>
         ) : null}

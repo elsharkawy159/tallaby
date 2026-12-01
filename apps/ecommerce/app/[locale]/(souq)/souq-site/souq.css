@@ -13,3 +13,58 @@
     font-size: 16px;
   }
 }
+
+/*
+ * Souq tokens (design proposal §2.1, F-118d). Scoped to `.souq`, so storefronts,
+ * tallaby.com and packages/ui globals.css are untouched. Components read them
+ * through Tailwind arbitrary values, e.g. `bg-(--souq-panel)`.
+ * Cool grey page, white panels, black prices, one red for discounts.
+ */
+.souq {
+  --souq-brand: #145163;
+  --souq-brand-deep: #0d3a47;
+  --souq-brand-soft: #e6eff1;
+  --souq-deal: #fdad28;
+  --souq-ink: #16202a;
+  --souq-sale: #c62a37;
+  --souq-star: #f2a100;
+  --souq-ok: #1d7a4c;
+  --souq-page: #eef1f2;
+  --souq-panel: #ffffff;
+  --souq-stage: #f5f7f7;
+  --souq-line: #dfe4e6;
+  --souq-muted: #5d6b73;
+  --souq-chip: #f1f4f5;
+
+  min-height: 100dvh;
+  background: var(--souq-page);
+}
+
+/* Dark follows the app's `.dark` class (proposal §2.1: Souq ships light-first). */
+.dark .souq {
+  --souq-brand: #3b9bb0;
+  --souq-brand-deep: #0d3a47;
+  --souq-brand-soft: #1b3a42;
+  --souq-ink: #eef3f5;
+  --souq-sale: #ff6b74;
+  --souq-page: #0f1416;
+  --souq-panel: #172024;
+  --souq-stage: #1d282d;
+  --souq-line: #2b383e;
+  --souq-muted: #9aa8af;
+  --souq-chip: #222e33;
+}
+
+/* A white section on the grey page: rails, filters, product blocks. */
+.souq .souq-panel {
+  background: var(--souq-panel);
+  border-radius: 12px;
+}
+
+/* Rails: no scrollbar (arrows on desktop, swipe on phones). */
+.souq .souq-rail-track {
+  scrollbar-width: none;
+}
+.souq .souq-rail-track::-webkit-scrollbar {
+  display: none;
+}

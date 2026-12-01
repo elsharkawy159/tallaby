@@ -4,9 +4,12 @@ import type { SouqProductCard } from "@workspace/lib/souq/server";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import { SOUQ_EAGER_CARDS, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { SouqProductCardView } from "./souq-product-card";
+import { SouqRailTrack } from "./souq-rail-track.client";
 
 /**
- * A titled horizontal row of cards with an optional "see all" link.
+ * A titled horizontal row of cards in a white panel, with an optional "see all"
+ * link and, on desktop, arrows (design proposal P7). About 2.3 cards show on a
+ * 390 px phone and 6 at 1280+.
  * `eager`: this is the page's first rail, so its first cards are the LCP and load eagerly.
  */
 export function SouqRail({
@@ -25,18 +28,25 @@ export function SouqRail({
   const t = useTranslations("souq");
   if (cards.length === 0) return null;
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold">{title}</h2>
-        {href ? (
-          <Link href={href} className="shrink-0 text-sm font-medium text-primary hover:underline">
-            {t("listing.seeAll")}
-          </Link>
-        ) : null}
-      </div>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
+    <section className="souq-panel px-3 py-4 md:px-5 md:py-5">
+      <SouqRailTrack
+        prevLabel={t("rail.prev")}
+        nextLabel={t("rail.next")}
+        header={
+          <>
+            <h2 className="min-w-0 flex-1 text-[17px] leading-[26px] font-bold text-(--souq-ink) md:text-xl md:leading-7">
+              {title}
+            </h2>
+            {href ? (
+              <Link href={href} className="shrink-0 text-[13px] font-semibold text-(--souq-brand) hover:underline">
+                {t("listing.seeAll")}
+              </Link>
+            ) : null}
+          </>
+        }
+      >
         {cards.map((card, i) => (
-          <li key={card.id} className="w-40 shrink-0 snap-start sm:w-48">
+          <li key={card.id} className="w-39 shrink-0 snap-start sm:w-48 lg:w-49">
             <SouqProductCardView
               card={card}
               locale={locale}
@@ -45,7 +55,7 @@ export function SouqRail({
             />
           </li>
         ))}
-      </ul>
+      </SouqRailTrack>
     </section>
   );
 }

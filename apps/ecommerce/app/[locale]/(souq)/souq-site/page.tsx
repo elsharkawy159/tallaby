@@ -55,25 +55,21 @@ export default async function SouqHomePage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-6 md:py-8">
+    <main className="mx-auto w-full max-w-7xl space-y-3 px-3 py-3 md:space-y-4 md:px-4 md:py-4">
       <JsonLd data={[souqWebsiteJsonLd(locale), souqOrganizationJsonLd(locale)]} />
       <h1 className="sr-only">{t("home.heading")}</h1>
 
-      {deals.items.length > 0 ? (
-        <div className="rounded-2xl bg-primary/5 px-4 py-5">
-          <SouqRail
-            title={t("home.dealsStrip")}
-            href={souqHref(locale, "/deals")}
-            cards={deals.items.slice(0, RAIL_SIZE)}
-            locale={locale}
-            eager
-          />
-        </div>
-      ) : null}
+      <SouqRail
+        title={t("home.dealsStrip")}
+        href={souqHref(locale, "/deals")}
+        cards={deals.items.slice(0, RAIL_SIZE)}
+        locale={locale}
+        eager
+      />
 
       {tree.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">{t("home.departments")}</h2>
+        <section className="souq-panel space-y-3 px-3 py-4 md:px-5 md:py-5">
+          <h2 className="text-[17px] font-bold md:text-xl">{t("home.departments")}</h2>
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
             {tree.map((root) => (
               <li key={root.id} className="min-w-0">
@@ -101,8 +97,8 @@ export default async function SouqHomePage() {
       />
 
       {stores.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold">{t("home.featuredStores")}</h2>
+        <section className="souq-panel space-y-3 px-3 py-4 md:px-5 md:py-5">
+          <h2 className="text-[17px] font-bold md:text-xl">{t("home.featuredStores")}</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {stores.slice(0, FEATURED_STORES).map((store) => (
               <li key={store.id} className="min-w-0">

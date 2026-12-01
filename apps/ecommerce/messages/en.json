@@ -3368,7 +3368,17 @@
       "discount": "−{percent}%",
       "outOfStock": "Out of stock",
       "rating": "Rated {rating} out of 5, {count} reviews",
-      "addToCart": "Add to cart ↗"
+      "addAria": "Add to cart: {name}",
+      "save": "Save {amount}",
+      "orders": "{n}+ orders this month",
+      "soldBy": "Sold by <store>{name}</store>"
+    },
+    "price": {
+      "was": "Was {price}"
+    },
+    "rail": {
+      "prev": "Previous products",
+      "next": "Next products"
     },
     "listing": {
       "seeAll": "See all",

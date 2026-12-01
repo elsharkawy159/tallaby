@@ -177,8 +177,6 @@ function souqFilterWhere(query: SouqQuery): SQL {
   return sql.join(where, sql` AND `);
 }
 
-const SALES_SORTS: ReadonlySet<SouqSort> = new Set(["relevance", "best_selling"]);
-
 function sortSql(sort: SouqSort): SQL {
   switch (sort) {
     case "newest":
@@ -218,16 +216,21 @@ export type SouqListingSqlInput = {
   offset: number;
 };
 
-/** One page of cards, in-stock first, with the filtered total on every row. */
+/**
+ * One page of cards, in-stock first, with the filtered total on every row and
+ * each card's 30-day order count (`order_count_30d`, shown rounded down on the
+ * card from 10 up, design proposal §6, owner O4). Sales only order the rows for
+ * the sorts that use them.
+ */
 export function souqListingSql(input: SouqListingSqlInput): SQL {
-  const withSales = SALES_SORTS.has(input.query.sort);
-  return sql`WITH ${souqCardsCte(input)}${withSales ? sql`, ${SALES_CTE}` : sql``}
+  return sql`WITH ${souqCardsCte(input)}, ${SALES_CTE}
     SELECT c.id, c.store_id, c.store_name, c.store_subdomain, c.image_key,
       c.title_ar, c.title_en, c.slug_ar, c.slug_en,
       c.final_price, c.list_price, c.average_rating, c.review_count, c.in_stock, c.created_at,
+      COALESCE(sl.sales, 0) AS order_count_30d,
       count(*) OVER () AS total
     FROM souq_cards c
-    ${withSales ? sql`LEFT JOIN souq_sales sl ON sl.product_id = c.id` : sql``}
+    LEFT JOIN souq_sales sl ON sl.product_id = c.id
     WHERE ${souqFilterWhere(input.query)}
     ORDER BY c.in_stock DESC, ${sortSql(input.query.sort)}, c.id ASC
     LIMIT ${input.limit} OFFSET ${input.offset}`;
