@@ -78,6 +78,12 @@ describe("souqListingSql", () => {
     }
   });
 
+  it("takes one translation per locale", () => {
+    const { sql: text } = render(souqListingSql({ ...base, query: query() }));
+    expect(text).not.toMatch(/LEFT JOIN product_translations/);
+    expect(text.match(/LEFT JOIN LATERAL \(\s+SELECT t\.title, t\.slug FROM product_translations t[\s\S]*?LIMIT 1\s+\) (ar|en) ON TRUE/g)).toHaveLength(2);
+  });
+
   it("only joins 30-day sales when the sort needs them", () => {
     expect(render(souqListingSql({ ...base, query: query({ sort: "relevance" }) })).sql).toContain("interval '30 days'");
     expect(render(souqListingSql({ ...base, query: query({ sort: "newest" }) })).sql).not.toContain("interval '30 days'");

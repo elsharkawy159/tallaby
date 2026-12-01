@@ -144,8 +144,18 @@ function souqCardsCte(input: { query: SouqQuery; scope: SouqScope; exclusions: b
       ${price.list} AS list_price,
       ${souqInStockSql({ id: sql.raw("r.id"), trackStock: sql.raw("r.track_stock"), quantity: sql.raw("r.quantity") })} AS in_stock
     FROM souq_ranked r
-    LEFT JOIN product_translations ar ON ar.product_id = r.id AND ar.locale = 'ar'
-    LEFT JOIN product_translations en ON en.product_id = r.id AND en.locale = 'en'
+    LEFT JOIN LATERAL (
+      SELECT t.title, t.slug FROM product_translations t
+      WHERE t.product_id = r.id AND t.locale = 'ar'
+      ORDER BY t.created_at DESC NULLS LAST, t.id
+      LIMIT 1
+    ) ar ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT t.title, t.slug FROM product_translations t
+      WHERE t.product_id = r.id AND t.locale = 'en'
+      ORDER BY t.created_at DESC NULLS LAST, t.id
+      LIMIT 1
+    ) en ON TRUE
     WHERE ${sql.join(where, sql` AND `)}
   ),
   souq_cards AS (

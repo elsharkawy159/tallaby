@@ -220,6 +220,23 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     await db.update(s.stores).set({ siteStatus: "published" }).where(eq(s.stores.id, store.SA!));
   });
 
+  it("shows one card when a product has two translations in one locale", async () => {
+    const before = await catalog.getSouqListing(q(), {}, "ar");
+    // A database with a unique (product_id, locale) index refuses the duplicate:
+    // nothing to test there, so the savepoint keeps the transaction usable.
+    await client.unsafe("SAVEPOINT dup_translation");
+    try {
+      await db.insert(s.productTranslations).values({ productId: product.PA!, locale: "ar", title: `نسخة ${token}`, slug: `p-${tag}-pa-dup` });
+    } catch {
+      await client.unsafe("ROLLBACK TO SAVEPOINT dup_translation");
+      return;
+    }
+    const after = await catalog.getSouqListing(q(), {}, "ar");
+    expect(after.items.filter((item) => item.id === product.PA)).toHaveLength(1);
+    expect(after.total).toBe(before.total);
+    await client.unsafe("ROLLBACK TO SAVEPOINT dup_translation");
+  });
+
   it("puts out-of-stock products last even when cheapest", async () => {
     const listed = await listedIds(q({ sort: "price_asc" }));
     expect(listed.at(-1)).toBe(product.PCHEAPOUT);
