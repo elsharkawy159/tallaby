@@ -28,7 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
-import { IconButton, Note, OptionCard, OptionCards, SaveBar, SellerButton, Tag } from "@/components/seller-ui";
+import { IconButton, Note, OptionCard, OptionCards, SaveBar, SellerButton, Tag, Toggle } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { useHashHighlight } from "@/hooks/use-hash-highlight";
 import type { ShippingMode } from "@workspace/lib/shipping/mode";
@@ -40,6 +40,7 @@ import { DescribeZonesSheet } from "./ai/ai-zones.client";
 import { deleteShippingZone, saveShippingSettings } from "./shipping.server";
 import type { CoverageItem, TemplateOption, ZoneView } from "./shipping.dto";
 import { TemplatesSheet } from "./templates.client";
+import { freeShippingOverFor, freeSwitchOf, type FreeChoice } from "./free-delivery.lib";
 import { formatEgp, ZoneSheet } from "./zone-sheet.client";
 import { toAsciiDigits } from "@/components/form/form-ui";
 
@@ -400,8 +401,11 @@ function useSettingsForm(storeId: string, initial: Settings) {
   const method: Settings["method"] = "own";
   const [handlingDays, setHandlingDays] = useState(String(initial.handlingDays));
   const [otherPlaces, setOtherPlaces] = useState(initial.otherPlaces);
-  // Store-wide free delivery on the seller's zones (F-13b): none, every order, or over an amount.
-  const [freeMode, setFreeMode] = useState<FreeMode>(freeModeOf(initial.freeShippingOver));
+  // Store-wide free delivery on the seller's zones (F-13b): a switch, then every order or over an amount.
+  // Turning it off keeps the picked option and amount, so turning it back on restores them.
+  const [freeOn, setFreeOn] = useState(() => freeSwitchOf(initial.freeShippingOver).on);
+  const [freeChoice, setFreeChoice] = useState<FreeChoice>(() => freeSwitchOf(initial.freeShippingOver).choice);
+  const freeMode = freeOn ? freeChoice : "none";
   const [freeOver, setFreeOver] = useState(initial.freeShippingOver ? String(initial.freeShippingOver) : "");
   // const [showRates, setShowRates] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -433,7 +437,9 @@ function useSettingsForm(storeId: string, initial: Settings) {
   const discard = () => {
     setHandlingDays(String(saved.handlingDays));
     setOtherPlaces(saved.otherPlaces);
-    setFreeMode(freeModeOf(saved.freeShippingOver));
+    const savedFree = freeSwitchOf(saved.freeShippingOver);
+    setFreeOn(savedFree.on);
+    setFreeChoice(savedFree.choice);
     setFreeOver(saved.freeShippingOver ? String(saved.freeShippingOver) : "");
   };
 
@@ -445,8 +451,10 @@ function useSettingsForm(storeId: string, initial: Settings) {
     setHandlingDays,
     otherPlaces,
     setOtherPlaces,
-    freeMode,
-    setFreeMode,
+    freeOn,
+    setFreeOn,
+    freeChoice,
+    setFreeChoice,
     freeOver,
     setFreeOver,
     freeOverValid,
@@ -455,20 +463,6 @@ function useSettingsForm(storeId: string, initial: Settings) {
     submit,
     discard,
   };
-}
-
-type FreeMode = "none" | "all" | "over";
-
-/** settings.shipping.freeShippingOver ↔ the three choices: null = none, 0 = every order, X = over X. */
-function freeModeOf(value: number | null): FreeMode {
-  return value === null ? "none" : value === 0 ? "all" : "over";
-}
-
-function freeShippingOverFor(mode: FreeMode, amount: string): number | null {
-  if (mode === "none") return null;
-  if (mode === "all") return 0;
-  const n = Number(amount.replace(",", "."));
-  return amount.trim() !== "" && Number.isFinite(n) ? n : null;
 }
 
 type SettingsForm = ReturnType<typeof useSettingsForm>;
@@ -481,7 +475,7 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
   const locale = useLocale();
   // Marketing tools › Free shipping & minimum order links to #free-shipping (owner, 2026-11-27).
   const highlighted = useHashHighlight("free-shipping");
-  const { handlingDays, setHandlingDays, otherPlaces, setOtherPlaces, freeMode, setFreeMode, freeOver, setFreeOver, freeOverValid } = form;
+  const { handlingDays, setHandlingDays, otherPlaces, setOtherPlaces, freeOn, setFreeOn, freeChoice, setFreeChoice, freeOver, setFreeOver, freeOverValid } = form;
   const stepDays = (delta: number) =>
     setHandlingDays(String(Math.min(HANDLING_DAYS_MAX, Math.max(0, (Number(handlingDays) || 0) + delta))));
 
@@ -491,61 +485,82 @@ function SettingsCard({ storeId, form, readOnly, money }: { storeId: string; for
           ChoiceGroup, the seller-funded free-over field and Tallaby's read-only rate table were here. The same
           rates are now the "Tallaby's rates" shipping template. */}
 
-      <fieldset
+      <div
         id="free-shipping"
         className={cn(
           "-m-2 flex min-w-0 scroll-mt-24 flex-col gap-2.5 rounded-[18px] p-2 transition-shadow duration-500",
           highlighted && "ring-2 ring-(--s-primary) ring-offset-2 ring-offset-(--s-surface)",
         )}
       >
-        <legend className="mb-2.5 text-[13.5px] font-bold text-(--s-text)">{t("freeDelivery.title")}</legend>
-        <OptionCards>
-          {(
-            [
-              ["none", "freeDelivery.none", "freeDelivery.noneDescription"],
-              ["over", "freeDelivery.over", "freeDelivery.overDescription"],
-              ["all", "freeDelivery.all", "freeDelivery.allDescription"],
-            ] as const
-          ).map(([value, title, description]) => (
-            <OptionCard
-              key={value}
-              name="free-delivery"
-              value={value}
-              checked={freeMode === value}
-              disabled={readOnly}
-              onChange={() => setFreeMode(value)}
-              title={t(title)}
-              description={t(description)}
-            />
-          ))}
-        </OptionCards>
-        {freeMode === "over" && (
-          <div className="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-(--tallaby-amber-100) bg-accent-soft px-3.5 py-3 text-[13px] text-accent-ink dark:border-transparent">
-            <label htmlFor="free-over" className="font-semibold">
-              {t("freeDelivery.amount", moneyParams(locale, money))}
-            </label>
-            <div className="w-40 max-w-full">
-              <CurrencyInput
-                {...money}
-                id="free-over"
-                disabled={readOnly}
-                placeholder="500"
-                value={freeOver}
-                onChange={setFreeOver}
-                invalid={!freeOverValid}
-              />
-            </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <b id="free-delivery-title" className="block text-[13.5px] font-bold text-(--s-text)">
+              {t("freeDelivery.title")}
+            </b>
+            <small id="free-delivery-description" className="mt-0.5 block text-pretty text-xs leading-normal text-(--s-subtle)">
+              {t("freeDelivery.toggleDescription")}
+            </small>
           </div>
+          <Toggle
+            aria-labelledby="free-delivery-title"
+            aria-describedby="free-delivery-description"
+            checked={freeOn}
+            disabled={readOnly}
+            onCheckedChange={setFreeOn}
+            className="mt-0.5 shrink-0 max-[600px]:min-h-10"
+          />
+        </div>
+        {freeOn && (
+          <>
+            <OptionCards role="radiogroup" aria-labelledby="free-delivery-title">
+              {(
+                [
+                  ["over", "freeDelivery.over", "freeDelivery.overDescription"],
+                  ["all", "freeDelivery.all", "freeDelivery.allDescription"],
+                ] as const
+              ).map(([value, title, description]) => (
+                <OptionCard
+                  key={value}
+                  name="free-delivery"
+                  value={value}
+                  checked={freeChoice === value}
+                  disabled={readOnly}
+                  onChange={() => setFreeChoice(value)}
+                  title={t(title)}
+                  description={t(description)}
+                />
+              ))}
+            </OptionCards>
+            {freeChoice === "over" && (
+              <div className="flex flex-wrap items-center gap-2.5 rounded-[14px] border border-(--tallaby-amber-100) bg-accent-soft px-3.5 py-3 text-[13px] text-accent-ink dark:border-transparent">
+                <label htmlFor="free-over" className="font-semibold">
+                  {t("freeDelivery.amount", moneyParams(locale, money))}
+                </label>
+                <div className="w-40 max-w-full">
+                  <CurrencyInput
+                    {...money}
+                    id="free-over"
+                    disabled={readOnly}
+                    placeholder="500"
+                    value={freeOver}
+                    onChange={setFreeOver}
+                    invalid={!freeOverValid}
+                  />
+                </div>
+              </div>
+            )}
+            <p className="text-pretty text-xs text-(--s-faint)">{t("freeDelivery.note")}</p>
+          </>
         )}
-        <p className="text-pretty text-xs text-(--s-faint)">{t("freeDelivery.note")}</p>
-        {/* The store minimum order lives in Store settings › Checkout (F-13b). */}
+        {/* The store minimum order lives in Store settings › Checkout (F-13b). Shown with the switch off too:
+            a minimum order is its own setting, not part of free delivery. */}
         <p className="text-pretty text-xs text-(--s-muted)">
           {t("freeDelivery.minOrderHint")}{" "}
           <Link href={`/stores/${storeId}/settings/checkout#min-order`} className="font-bold text-(--s-link) hover:underline">
             {t("freeDelivery.minOrderLink")}
           </Link>
         </p>
-      </fieldset>
+      </div>
 
       <div className="h-px bg-(--s-line-soft)" />
 
