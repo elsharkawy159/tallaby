@@ -3,7 +3,8 @@
  * domains (`faster-eg.com`, migration 0048).
  *
  * Edge-safe: no database or Node imports, so the ecommerce proxy can use it.
- * The same rules are enforced in SQL by migration 0044 — keep both in sync.
+ * The same rules are enforced in SQL by is_reserved_subdomain and the
+ * subdomain constraints — keep them in sync.
  */
 
 export const SUBDOMAIN_MIN_LENGTH = 3;
@@ -14,11 +15,12 @@ export const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 /**
  * Hosts Tallaby uses itself or may need later. Mirrored in the SQL function
- * `is_reserved_subdomain` (0044), except entries marked "app only" below.
+ * `is_reserved_subdomain` (0193).
  * `glow`: tallaby.com's home page shows `glow.tallaby.com` as its demo store.
+ * `souq` and `souk`: reserved for Tallaby Souq.
  */
 export const RESERVED_SUBDOMAINS = new Set([
-  "glow", // app only (not yet in is_reserved_subdomain)
+  "glow", "souq", "souk",
   "www", "api", "app", "admin", "dashboard", "seller", "sellers", "shipping",
   "driver", "drivers", "store", "stores", "shop", "shops", "mail", "email",
   "smtp", "imap", "pop", "ftp", "cdn", "static", "assets", "media", "img",

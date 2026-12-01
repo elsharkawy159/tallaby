@@ -26,10 +26,14 @@ describe("validateSubdomain reserved names", () => {
     expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
   });
 
-  it("still accepts names that only contain it", () => {
-    expect(validateSubdomain("glow-beauty")).toBeNull();
-    expect(validateSubdomain("myglow")).toBeNull();
+  it.each(["souq", "souk", " SOUQ ", " Souk "])("rejects %j as reserved", (input) => {
+    expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
   });
+
+  it.each(["glow-beauty", "myglow", "souq-beauty", "mysouk"])(
+    "accepts %j when it only contains a reserved name",
+    (input) => expect(validateSubdomain(input)).toBeNull(),
+  );
 });
 
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
