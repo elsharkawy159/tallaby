@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { getWhatsAppConfig, getWhatsAppPhoneInfo, listMetaTemplates, sendWhatsAppMessage, type WhatsAppConfig } from "./graph.server";
-import { buildWhatsAppSendBody, type ClaimedMessage } from "./dispatch.server";
+import { buildTwilioSendForm, buildWhatsAppSendBody, type ClaimedMessage } from "./dispatch.server";
+import { getTwilioConfig } from "./config.server";
 import { filterWebhookForNumber } from "./webhook.server";
 import { normalizeTemplateStatus } from "./templates-sync.server";
 import { readWhatsAppTrackingToken, signWhatsAppTrackingToken } from "./tracking.server";
@@ -133,6 +134,7 @@ describe("buildWhatsAppSendBody", () => {
     template_language: "ar",
     payload: { params: { customer_name: "Mona", order_number: "TB-1", store_name: "Rose", total: "EGP 450" } },
     attempts: 1,
+    provider: "meta",
   };
 
   it("signs the quick replies with the message id", () => {
@@ -160,6 +162,69 @@ describe("buildWhatsAppSendBody", () => {
   it("refuses to build a broken message", () => {
     expect(() => buildWhatsAppSendBody({ ...row, template_name: "nope" }, config)).toThrow();
     expect(() => buildWhatsAppSendBody({ ...row, kind: "text", payload: {} }, config)).toThrow();
+  });
+});
+
+describe("buildTwilioSendForm", () => {
+  const twilioConfig = getTwilioConfig({
+    TWILIO_ACCOUNT_SID: `AC${"a".repeat(32)}`,
+    TWILIO_AUTH_TOKEN: "t".repeat(32),
+    TWILIO_WHATSAPP_FROM: "+201000000001",
+    TWILIO_WEBHOOK_BASE_URL: "https://backend.example.com",
+    WHATSAPP_PAYLOAD_SECRET: ENV.WHATSAPP_PAYLOAD_SECRET,
+  } as NodeJS.ProcessEnv)!;
+  const HX = `HX${"d".repeat(32)}`;
+  const row: ClaimedMessage = {
+    id: "0b6b7f7e-2a8c-4a3f-9f3e-1c2d3e4f5a6b",
+    seller_id: "s",
+    store_id: "st",
+    order_id: "6f1f3b1e-1111-4222-8333-944455556666",
+    event: "order_placed",
+    to_phone: "201012345678",
+    locale: "en",
+    kind: "template",
+    template_name: "tallaby_order_placed",
+    template_language: "en",
+    payload: { params: { customer_name: "Mona", order_number: "TB-1", store_name: "Rose", total: "EGP 450" } },
+    attempts: 1,
+    provider: "twilio",
+  };
+
+  it("sends the approved content with numbered variables and signed quick replies", () => {
+    const form = buildTwilioSendForm(row, twilioConfig, HX);
+    expect(form.get("To")).toBe("whatsapp:+201012345678");
+    expect(form.get("From")).toBe("whatsapp:+201000000001");
+    expect(form.get("MessagingServiceSid")).toBeNull();
+    expect(form.get("StatusCallback")!.endsWith(`/status?m=${row.id}`)).toBe(true);
+    expect(form.get("ContentSid")).toBe(HX);
+    expect(form.get("Body")).toBeNull();
+    const vars = JSON.parse(form.get("ContentVariables")!) as Record<string, string>;
+    expect(Object.keys(vars).sort()).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(verifyQuickReplyPayload(vars["5"], twilioConfig.payloadSecret)).toEqual({ action: "confirm", messageId: row.id });
+    expect(verifyQuickReplyPayload(vars["6"], twilioConfig.payloadSecret)).toEqual({ action: "cancel", messageId: row.id });
+  });
+
+  it("uses the messaging service instead of From when one is set", () => {
+    const form = buildTwilioSendForm(row, { ...twilioConfig, messagingServiceSid: `MG${"e".repeat(32)}` }, HX);
+    expect(form.get("MessagingServiceSid")).toBe(`MG${"e".repeat(32)}`);
+    expect(form.has("From")).toBe(false);
+  });
+
+  it("sends a text reply as Body, without context", () => {
+    const form = buildTwilioSendForm(
+      { ...row, kind: "text", event: "reply", template_name: null, payload: { text: "ok", contextWamid: "SMx" } },
+      twilioConfig,
+      null
+    );
+    expect(form.get("Body")).toBe("ok");
+    expect(form.has("ContentSid")).toBe(false);
+    expect(form.has("ContentVariables")).toBe(false);
+  });
+
+  it("refuses a template without an approved content SID, or a broken row", () => {
+    expect(() => buildTwilioSendForm(row, twilioConfig, null)).toThrow();
+    expect(() => buildTwilioSendForm({ ...row, template_name: "nope" }, twilioConfig, HX)).toThrow();
+    expect(() => buildTwilioSendForm({ ...row, kind: "text", payload: {} }, twilioConfig, null)).toThrow();
   });
 });
 

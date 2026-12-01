@@ -52,8 +52,8 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox (integration)', { timeout: 
     ;[savedSettings] = await db.select().from(s.whatsappSettings).where(eq(s.whatsappSettings.id, 1))
     await db
       .insert(s.whatsappSettings)
-      .values({ id: 1, enabled: true })
-      .onConflictDoUpdate({ target: s.whatsappSettings.id, set: { enabled: true, eventsEnabled: ['order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled'] } })
+      .values({ id: 1, enabled: true, provider: 'meta' })
+      .onConflictDoUpdate({ target: s.whatsappSettings.id, set: { enabled: true, provider: 'meta', eventsEnabled: ['order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled'] } })
     await db.insert(s.storeWhatsappSettings).values({ storeId: w.a.a1, sellerId: w.a.sellerId, enabled: true })
 
     const [category] = await db.select({ id: s.categories.id }).from(s.categories).limit(1)

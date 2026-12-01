@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { WHATSAPP_EVENTS, verifyMetaSignature } from "@workspace/lib/whatsapp";
 import {
+  anyWhatsAppProviderConfigured,
   dispatchWhatsAppMessages,
   getWhatsAppConfig,
   getWhatsAppPhoneInfo,
@@ -52,7 +53,7 @@ const dispatchSchema = z.object({ limit: z.number().int().min(1).max(50).optiona
 internal.post("/dispatch", async (c) => {
   const parsed = dispatchSchema.safeParse(await c.req.json().catch(() => null));
   const limit = parsed.success ? parsed.data?.limit : undefined;
-  if (!getWhatsAppConfig()) return c.json({ accepted: false, reason: "not_configured" });
+  if (!anyWhatsAppProviderConfigured()) return c.json({ accepted: false, reason: "not_configured" });
   void dispatchWhatsAppMessages({ limit });
   return c.json({ accepted: true }, 202);
 });

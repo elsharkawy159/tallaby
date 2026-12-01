@@ -9,23 +9,40 @@
  * 2. Claim: `queued` rows due now → `sending` (attempts + 1), FOR UPDATE SKIP
  *    LOCKED, so two dispatchers never take the same row. A phone that got a
  *    message in the last 10 s, or has one in flight, waits.
- * 3. The gates are checked again; an opted-out phone (or a store or event
- *    switched off since) makes the row `skipped`.
+ * 3. Each row goes through the provider stamped on it at enqueue (F-109f):
+ *    a row whose provider has no env is `skipped` (`provider_not_configured`).
+ *    The gates are checked again; an opted-out phone (or a store or event
+ *    switched off since, or an order that moved on past "pending" before its
+ *    confirm template went out) makes the row `skipped`. A Twilio template
+ *    with no approved content SID is `failed` (`template_not_approved`).
  * 4. Send with concurrency 10; the result is written with a `status =
- *    'sending'` guard, by sendErrorOutcome (errors.lib.ts) on failure.
+ *    'sending'` guard, by sendErrorOutcome (errors.lib.ts) on failure, with
+ *    the provider's own error classes.
  *
- * Nothing runs (no claim, no sweep) while the env is missing or Admin's
+ * Nothing runs (no claim, no sweep) while no provider has its env or Admin's
  * switch is off.
  */
-import { db, eq, orders, sql, whatsappContacts } from "@workspace/db";
-import { sendErrorOutcome } from "./errors.lib";
-import { isWhatsAppEvent, isWhatsAppLocale } from "./events.lib";
-import { getWhatsAppConfig, sendWhatsAppMessage, type GraphError, type GraphMessageBody, type WhatsAppConfig } from "./graph.server";
-import { isWhatsAppOptedOut, readWhatsAppConsent, type WhatsAppGlobalSettings } from "./order-message.lib";
+import { and, db, eq, orders, sql, whatsappContacts, whatsappTemplates } from "@workspace/db";
+import {
+  getWhatsAppProviderConfigs,
+  twilioStatusCallbackUrl,
+  type TwilioConfig,
+  type WhatsAppProviderConfigs,
+} from "./config.server";
+import { classifyGraphError, classifyTwilioError, sendErrorOutcome } from "./errors.lib";
+import { isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider } from "./events.lib";
+import { sendWhatsAppMessage, type GraphError, type GraphMessageBody, type WhatsAppConfig } from "./graph.server";
+import { isStaleConfirmation, isWhatsAppOptedOut, readWhatsAppConsent, type WhatsAppGlobalSettings } from "./order-message.lib";
 import { signQuickReplyPayload } from "./payload.lib";
 import { getStoreWhatsAppSettings, getWhatsAppSettings } from "./settings.server";
-import { buildTemplateSendComponents, getWhatsAppTemplate, type TemplateParams } from "./templates.lib";
+import {
+  buildTemplateSendComponents,
+  buildTwilioContentVariables,
+  getWhatsAppTemplate,
+  type TemplateParams,
+} from "./templates.lib";
 import { signWhatsAppTrackingToken } from "./tracking.server";
+import { sendTwilioMessage } from "./twilio.server";
 
 export const DISPATCH_CONCURRENCY = 10;
 export const DISPATCH_MAX_BATCH = 50;
@@ -57,6 +74,8 @@ export interface ClaimedMessage {
   template_language: string | null;
   payload: Record<string, unknown> | null;
   attempts: number;
+  /** The provider stamped at enqueue: 'meta' | 'twilio' (0194). */
+  provider: string;
 }
 
 const rowsOf = <T,>(result: unknown): T[] => [...(result as Iterable<T>)];
@@ -100,7 +119,7 @@ export async function claimWhatsAppMessages({ ids, limit }: { ids?: readonly str
           FOR UPDATE OF x SKIP LOCKED
        )
       RETURNING m.id, m.seller_id, m.store_id, m.order_id, m.event, m.to_phone, m.locale, m.kind,
-                m.template_name, m.template_language, m.payload, m.attempts
+                m.template_name, m.template_language, m.payload, m.attempts, m.provider
     `)
   );
   // Two rows for one phone in the same batch: the later ones wait for the spacing.
@@ -168,6 +187,63 @@ export function buildWhatsAppSendBody(row: ClaimedMessage, config: WhatsAppConfi
   };
 }
 
+/**
+ * The Twilio form of a claimed row (Messages API, form-encoded); throws when it
+ * can't be built, like buildWhatsAppSendBody. A template needs its approved
+ * content SID; a text reply goes as `Body` (Twilio has no reply context, so
+ * `contextWamid` is ignored).
+ */
+export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, contentSid: string | null): URLSearchParams {
+  const payload = row.payload ?? {};
+  const form = new URLSearchParams();
+  form.set("To", `whatsapp:+${row.to_phone}`);
+  if (config.messagingServiceSid) form.set("MessagingServiceSid", config.messagingServiceSid);
+  else form.set("From", `whatsapp:${config.from}`);
+  form.set("StatusCallback", twilioStatusCallbackUrl(config, row.id));
+  if (row.kind === "text") {
+    const text = typeof payload.text === "string" ? payload.text.slice(0, 4096) : "";
+    if (!text) throw new Error("whatsapp: empty text");
+    form.set("Body", text);
+    return form;
+  }
+  const template = row.template_name ? getWhatsAppTemplate(row.template_name) : null;
+  if (!template || !isWhatsAppLocale(row.template_language)) throw new Error("whatsapp: unknown template");
+  if (!contentSid) throw new Error("whatsapp: template not approved on Twilio");
+  const params = (payload.params && typeof payload.params === "object" ? payload.params : {}) as TemplateParams;
+  const variables = buildTwilioContentVariables({
+    template,
+    params,
+    quickReplyPayloads:
+      template.buttons === "confirm_cancel"
+        ? {
+            confirm: signQuickReplyPayload("confirm", row.id, config.payloadSecret),
+            cancel: signQuickReplyPayload("cancel", row.id, config.payloadSecret),
+          }
+        : undefined,
+    trackingToken: template.buttons === "track" && row.order_id ? signWhatsAppTrackingToken(row.order_id) : undefined,
+  });
+  form.set("ContentSid", contentSid);
+  form.set("ContentVariables", JSON.stringify(variables));
+  return form;
+}
+
+/** The approved Twilio content SID of a template in one language, or null. */
+export async function getApprovedTwilioContentSid(name: string, language: string): Promise<string | null> {
+  const [row] = await db
+    .select({ contentSid: whatsappTemplates.contentSid })
+    .from(whatsappTemplates)
+    .where(
+      and(
+        eq(whatsappTemplates.provider, "twilio"),
+        eq(whatsappTemplates.name, name),
+        eq(whatsappTemplates.language, language),
+        eq(whatsappTemplates.status, "approved")
+      )
+    )
+    .limit(1);
+  return row?.contentSid ?? null;
+}
+
 /** The send gates again, at send time (§4 Gates). Null = send. */
 async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSettings): Promise<string | null> {
   if (row.kind !== "template") return null;
@@ -182,9 +258,11 @@ async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSetting
       .from(whatsappContacts)
       .where(eq(whatsappContacts.phone, row.to_phone))
       .limit(1),
-    db.select({ metadata: orders.metadata }).from(orders).where(eq(orders.id, row.order_id)).limit(1),
+    db.select({ metadata: orders.metadata, status: orders.status }).from(orders).where(eq(orders.id, row.order_id)).limit(1),
   ]);
   if (isWhatsAppOptedOut(contact ?? null, readWhatsAppConsent(order?.metadata).at)) return "opted_out";
+  // The confirm/cancel buttons mean nothing once the order has left "pending".
+  if (isStaleConfirmation(row.template_name, order?.status)) return "order_moved_on";
   return null;
 }
 
@@ -194,30 +272,66 @@ function errorColumns(error: GraphError) {
 
 type RowOutcome = "sent" | "retried" | "failed" | "unknown" | "skipped";
 
-async function sendOne(row: ClaimedMessage, config: WhatsAppConfig, settings: WhatsAppGlobalSettings): Promise<RowOutcome> {
-  const skip = await sendTimeSkip(row, settings);
-  if (skip) {
-    await db.execute(sql`
-      UPDATE whatsapp_messages SET status = 'skipped', error_title = ${skip}
-       WHERE id = ${row.id}::uuid AND status = 'sending'
-    `);
-    return "skipped";
-  }
+async function markSkipped(row: ClaimedMessage, reason: string): Promise<RowOutcome> {
+  await db.execute(sql`
+    UPDATE whatsapp_messages SET status = 'skipped', error_title = ${reason}
+     WHERE id = ${row.id}::uuid AND status = 'sending'
+  `);
+  return "skipped";
+}
 
+async function markFailed(row: ClaimedMessage, title: string, detail: string | null): Promise<RowOutcome> {
+  await db.execute(sql`
+    UPDATE whatsapp_messages
+       SET status = 'failed', failed_at = now(), error_title = ${title}, error_detail = ${detail}
+     WHERE id = ${row.id}::uuid AND status = 'sending'
+  `);
+  return "failed";
+}
+
+type SendAttempt = { ok: true; wamid: string } | { ok: false; error: GraphError };
+
+const buildError = (error: unknown) => ((error as Error)?.message ?? "").slice(0, 500);
+
+/** Builds and sends through Meta; a body that can't be built fails the row. */
+async function sendViaMeta(row: ClaimedMessage, config: WhatsAppConfig): Promise<SendAttempt | RowOutcome> {
   let body: GraphMessageBody;
   try {
     body = buildWhatsAppSendBody(row, config);
   } catch (error) {
-    await db.execute(sql`
-      UPDATE whatsapp_messages
-         SET status = 'failed', failed_at = now(), error_title = 'build_failed',
-             error_detail = ${((error as Error)?.message ?? "").slice(0, 500)}
-       WHERE id = ${row.id}::uuid AND status = 'sending'
-    `);
-    return "failed";
+    return markFailed(row, "build_failed", buildError(error));
   }
+  return sendWhatsAppMessage(config, body);
+}
 
-  const result = await sendWhatsAppMessage(config, body);
+/** Builds and sends through Twilio; `wamid` then holds Twilio's message SID. */
+async function sendViaTwilio(row: ClaimedMessage, config: TwilioConfig): Promise<SendAttempt | RowOutcome> {
+  let contentSid: string | null = null;
+  if (row.kind === "template" && row.template_name && row.template_language) {
+    contentSid = await getApprovedTwilioContentSid(row.template_name, row.template_language);
+    if (!contentSid) return markFailed(row, "template_not_approved", null);
+  }
+  let form: URLSearchParams;
+  try {
+    form = buildTwilioSendForm(row, config, contentSid);
+  } catch (error) {
+    return markFailed(row, "build_failed", buildError(error));
+  }
+  const result = await sendTwilioMessage(config, form);
+  return result.ok ? { ok: true, wamid: result.sid } : result;
+}
+
+async function sendOne(row: ClaimedMessage, configs: WhatsAppProviderConfigs, settings: WhatsAppGlobalSettings): Promise<RowOutcome> {
+  const provider = isWhatsAppProvider(row.provider) ? row.provider : null;
+  const meta = provider === "meta" ? configs.meta : null;
+  const twilio = provider === "twilio" ? configs.twilio : null;
+  if (!meta && !twilio) return markSkipped(row, "provider_not_configured");
+
+  const skip = await sendTimeSkip(row, settings);
+  if (skip) return markSkipped(row, skip);
+
+  const result = meta ? await sendViaMeta(row, meta) : await sendViaTwilio(row, twilio!);
+  if (typeof result === "string") return result;
   if (result.ok) {
     // A status webhook may already have moved the row on (it matches by our id): keep its status.
     await db.execute(sql`
@@ -230,7 +344,7 @@ async function sendOne(row: ClaimedMessage, config: WhatsAppConfig, settings: Wh
     return "sent";
   }
 
-  const outcome = sendErrorOutcome(result.error, row.attempts);
+  const outcome = sendErrorOutcome(result.error, row.attempts, twilio ? classifyTwilioError : classifyGraphError);
   if (outcome.status === "queued") {
     await db.execute(sql`
       UPDATE whatsapp_messages
@@ -249,8 +363,12 @@ async function sendOne(row: ClaimedMessage, config: WhatsAppConfig, settings: Wh
     return "unknown";
   }
   if (outcome.auth) {
-    // One ops line, no secrets: the token expired or was revoked.
-    console.error("[whatsapp] Graph auth error (code 190 / 401): check WHATSAPP_ACCESS_TOKEN");
+    // One ops line, no secrets: the credentials expired or were revoked.
+    console.error(
+      twilio
+        ? "[whatsapp] Twilio auth error (20003 / 401): check TWILIO_* credentials"
+        : "[whatsapp] Graph auth error (code 190 / 401): check WHATSAPP_ACCESS_TOKEN"
+    );
   }
   await db.execute(sql`
     UPDATE whatsapp_messages SET status = 'failed', failed_at = now(), ${errorColumns(result.error)}
@@ -279,8 +397,8 @@ export async function dispatchWhatsAppMessages({
   ids,
   limit = DISPATCH_MAX_BATCH,
 }: { ids?: readonly string[]; limit?: number } = {}): Promise<DispatchSummary> {
-  const config = getWhatsAppConfig();
-  if (!config) return EMPTY;
+  const configs = getWhatsAppProviderConfigs();
+  if (!configs.meta && !configs.twilio) return EMPTY;
   try {
     const settings = await getWhatsAppSettings();
     if (!settings?.enabled) return EMPTY;
@@ -290,7 +408,7 @@ export async function dispatchWhatsAppMessages({
     summary.claimed = rows.length;
     const outcomes = await inPool(rows, DISPATCH_CONCURRENCY, async (row) => {
       try {
-        return await sendOne(row, config, settings);
+        return await sendOne(row, configs, settings);
       } catch (error) {
         // A database error after the claim: the row stays `sending` and the sweep marks it unknown.
         console.error("[whatsapp] dispatch row failed", row.id, (error as Error)?.name);

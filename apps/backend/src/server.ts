@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { fetch as handle } from "./vercel-entry";
-import { dispatchWhatsAppMessages, getWhatsAppConfig } from "@workspace/lib/whatsapp/server";
+import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 
 /**
  * Production Node entry for the self-hosted image (apps/backend/Dockerfile,
@@ -30,13 +30,13 @@ const server = serve({ fetch: (request) => handle(withForwardedProto(request)), 
 
 /**
  * WhatsApp dispatch loop (ROADMAP.md F-109, docs/whatsapp.md §4): every 15 s
- * when WHATSAPP_WORKER=1 and the WhatsApp env is complete; otherwise it never
+ * when WHATSAPP_WORKER=1 and a provider's env (Meta or Twilio) is complete; otherwise it never
  * starts. One pass at a time; a pass with Admin's switch off reads one row
  * and sends nothing.
  */
 const WHATSAPP_TICK_MS = 15_000;
 let whatsAppTimer: NodeJS.Timeout | null = null;
-if (process.env.WHATSAPP_WORKER === "1" && getWhatsAppConfig()) {
+if (process.env.WHATSAPP_WORKER === "1" && anyWhatsAppProviderConfigured()) {
   let inFlight = false;
   whatsAppTimer = setInterval(() => {
     if (inFlight) return;

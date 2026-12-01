@@ -12,7 +12,7 @@
 import { db, eq, orderItems, orders, shipments, sql, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
 import { customerCanConfirm } from "../orders/customer-order-actions.lib";
 import { orderEventDedupeKey, type WhatsAppEvent } from "./events.lib";
-import { getWhatsAppConfig } from "./graph.server";
+import { anyWhatsAppProviderConfigured, isWhatsAppProviderConfigured } from "./config.server";
 import {
   formatWhatsAppTotal,
   readWhatsAppConsent,
@@ -78,13 +78,16 @@ export async function enqueueOrderWhatsApp(
   event: WhatsAppEvent,
   opts: EnqueueOptions = {}
 ): Promise<EnqueueResult> {
-  const configured = getWhatsAppConfig() !== null;
-  if (!configured) return { queued: false, reason: "not_configured" };
+  // No provider env at all: nothing to read (the settings table may not even exist).
+  if (!anyWhatsAppProviderConfigured()) return { queued: false, reason: "not_configured" };
   try {
     const settings = await getWhatsAppSettings();
     // The global gates first, so a disabled WhatsApp costs one settings read.
     if (!settings?.enabled) return { queued: false, reason: "disabled" };
     if (!settings.eventsEnabled.includes(event)) return { queued: false, reason: "event_disabled" };
+    // New rows go through Admin's chosen provider, which needs its own env.
+    const configured = isWhatsAppProviderConfigured(settings.provider);
+    if (!configured) return { queued: false, reason: "not_configured" };
 
     const loaded = await loadOrderForMessage(orderId);
     const order = loaded?.order ?? null;
@@ -170,6 +173,7 @@ export async function enqueueOrderWhatsApp(
         payload: { params, buttons: template.buttons },
         // Free for now (D3): nothing is charged and no wallet is touched.
         priceUsdCents: 0,
+        provider: settings.provider,
       })
       .onConflictDoNothing({ target: whatsappMessages.dedupeKey })
       .returning({ id: whatsappMessages.id });
