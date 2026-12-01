@@ -3,27 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  Footprints,
-  Gem,
-  Gift,
-  Laptop,
-  Loader2,
-  LogOut,
-  MailCheck,
-  Shapes,
-  Shirt,
-  ShoppingBasket,
-  Smartphone,
-  Sofa,
-  Sparkles,
-  Store,
-  ToyBrick,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, LogOut, MailCheck } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -39,7 +19,6 @@ import {
 import { Note, SellerButton } from "@/components/seller-ui";
 import { SubdomainField } from "@/components/stores/subdomain-field.client";
 import { logout, resendConfirmation } from "@/actions/auth";
-import { OTHER_INDUSTRY_ID, SIGNUP_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { withQuery } from "@/lib/auth/after-signup.lib";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/supabase/client";
@@ -61,30 +40,17 @@ import {
 } from "./signup.server";
 import type { SignupErrorKey, SignupResult } from "./signup.dto";
 import type { NicheChoices } from "@/lib/stores/niche-choices.lib";
+import { IndustryPicker } from "./industry-picker.client";
 
 const EGYPT_MOBILE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 /** The "Something else" niche chip: saved as no niche. */
 const NICHE_OTHER = "other";
 
-/** Step 2's industry tile icons (UI only); a new signup industry falls back to Store. */
-const INDUSTRY_ICONS: Record<string, LucideIcon> = {
-  fashion: Shirt,
-  "shoes-bags": Footprints,
-  electronics: Laptop,
-  "mobile-accessories": Smartphone,
-  beauty: Sparkles,
-  home: Sofa,
-  food: ShoppingBasket,
-  kids: ToyBrick,
-  jewelry: Gem,
-  handmade: Gift,
-  [OTHER_INDUSTRY_ID]: Shapes,
-};
-
 type FormValues = {
   subdomain: string;
+  /** A catalogue industry id, or `OTHER_INDUSTRY_ID` for the seller's own words. */
   industry: string;
-  /** The seller's own words when the industry is "Other". */
+  /** The seller's own words (the «Use "…"» tile of the industry search). */
   industryOther: string;
   /** A niche id of the chosen industry, `NICHE_OTHER` ("Something else") or "" (not picked). Optional. */
   niche: string;
@@ -143,6 +109,7 @@ export function SignupForm({
                 .min(3, t("tooShort"))
                 .max(32, t("tooLong")),
               industry: z.string().min(1, t("errors.industryRequired")),
+              // The picker checks the typed words (length, blocklist); the server checks again.
               industryOther: z.string().max(60),
               niche: z.string(),
               phone: z
@@ -155,15 +122,6 @@ export function SignupForm({
               password: z.string(),
               confirmPassword: z.string(),
             })
-            .refine(
-              (v) =>
-                v.industry !== OTHER_INDUSTRY_ID ||
-                v.industryOther.trim().length >= 2,
-              {
-                path: ["industryOther"],
-                message: t("errors.industryOtherRequired"),
-              },
-            )
         : z
             .object({
               subdomain: z.string(),
@@ -200,7 +158,9 @@ export function SignupForm({
   });
 
   const industry = form.watch("industry");
+  const industryOther = form.watch("industryOther");
   const niche = form.watch("niche");
+  // Niche chips only for a broad pick (a STORE_INDUSTRIES industry): a catalogue pick is already specific.
   const niches = nicheOptions[industry] ?? [];
 
   const handleResult = (result: SignupResult, email?: string) => {
@@ -222,8 +182,8 @@ export function SignupForm({
         form.setError("subdomain", { message: t("errors.subdomainTaken") });
       else if (result.error === "phoneInvalid")
         form.setError("phone", { message: t("errors.phoneInvalid") });
-      else if (result.error === "industryRequired")
-        form.setError("industry", { message: t("errors.industryRequired") });
+      else if (result.error === "industryRequired" || result.error === "industryNotAllowed")
+        form.setError("industry", { message: t(`errors.${result.error}`) });
       else setFormError(result.error);
       toast.error(t(`errors.${result.error}`));
     }
@@ -381,67 +341,20 @@ export function SignupForm({
                 control={form.control}
                 name="industry"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col gap-2">
-                    <p
-                      className="text-[13px] font-bold text-(--s-text)"
-                      id="signup-industry"
-                    >
-                      {t("industry")}
-                    </p>
-                    <div
-                      className="grid grid-cols-3 gap-2"
-                      role="radiogroup"
-                      aria-labelledby="signup-industry"
-                    >
-                      {[
-                        ...SIGNUP_INDUSTRIES.map((option) => ({
-                          id: option.id,
-                          label: locale === "en" ? option.en : option.ar,
-                        })),
-                        { id: OTHER_INDUSTRY_ID, label: t("industryOther") },
-                      ].map((option) => {
-                        const selected = field.value === option.id;
-                        const Icon = INDUSTRY_ICONS[option.id] ?? Store;
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            disabled={busy}
-                            onClick={() => {
-                              form.setValue("industry", option.id, {
-                                shouldValidate: true,
-                              });
-                              // Another industry has other niches: start again.
-                              if (option.id !== field.value) form.setValue("niche", "");
-                            }}
-                            className={cn(
-                              "relative flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-1.5 py-3 text-center transition-[border-color,background-color,transform] duration-150 active:scale-[0.97] focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)]:hover:border-(--tallaby-teal-300)",
-                              selected && "border-(--s-primary) bg-(--s-hover)",
-                            )}
-                          >
-                            {selected && (
-                              <span className="absolute end-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-(--s-solid) text-(--s-solid-fg)">
-                                <Check className="size-3" strokeWidth={3} aria-hidden />
-                              </span>
-                            )}
-                            <span
-                              className={cn(
-                                "grid size-10 place-items-center rounded-full bg-(--s-fill) text-(--s-primary) transition-colors",
-                                selected && "bg-(--s-solid) text-(--s-solid-fg)",
-                              )}
-                            >
-                              <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                            </span>
-                            <span className="text-[12.5px] leading-tight font-semibold text-(--s-text) [text-wrap:balance]">
-                              {option.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <FormMessage />
+                  <FormItem className="gap-0">
+                    <IndustryPicker
+                      locale={locale}
+                      disabled={busy}
+                      value={{ industry: field.value, industryOther }}
+                      onPick={(next) => {
+                        // Another industry has other niches: start again.
+                        if (next.industry !== field.value) form.setValue("niche", "");
+                        form.setValue("industryOther", next.industryOther);
+                        form.setValue("industry", next.industry, { shouldValidate: true });
+                      }}
+                      onNotAllowed={() => form.setError("industry", { message: t("errors.industryNotAllowed") })}
+                    />
+                    <FormMessage className="mt-1.5 text-xs font-semibold" />
                   </FormItem>
                 )}
               />
@@ -489,17 +402,6 @@ export function SignupForm({
                     ))}
                   </div>
                 </div>
-              )}
-              {industry === OTHER_INDUSTRY_ID && (
-                <AuthField
-                  form={form}
-                  name="industryOther"
-                  type="text"
-                  label={t("industryOtherLabel")}
-                  placeholder={t("industryOtherPlaceholder")}
-                  disabled={busy}
-                  autoFocus
-                />
               )}
               {/* No autoFocus: on phones the keyboard would cover the industry tiles. */}
               <SubdomainField

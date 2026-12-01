@@ -6,8 +6,8 @@ import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { createClient } from "@/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import { OTHER_INDUSTRY_ID, STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { completeSignup } from "./signup-complete.server";
+import { signupIndustry } from "./signup-industry.lib";
 import { signupNiche } from "./signup-niche.lib";
 import { clearSignupIntentCookie, cleanSubdomainPrefill, setSignupPrefillCookie } from "./signup-intent.server";
 import {
@@ -135,23 +135,6 @@ async function startStoreStep(prefill: string | null) {
 }
 
 /**
- * The store category columns for the chosen industry. "Other" stores the
- * seller's own words: Arabic text in the Arabic column only, so the editor
- * never runs stock-photo searches on it.
- */
-function industryCategory(input: StoreSetupInput) {
-  if (input.industry === OTHER_INDUSTRY_ID) {
-    const text = String(input.industryOther ?? "").trim().slice(0, 60);
-    if (text.length < 2) return null;
-    return /[؀-ۿ]/.test(text)
-      ? { storeCategory: null, storeCategoryAr: text }
-      : { storeCategory: text, storeCategoryAr: null };
-  }
-  const industry = STORE_INDUSTRIES.find((i) => i.id === input.industry);
-  return industry ? { storeCategory: industry.en, storeCategoryAr: industry.ar } : null;
-}
-
-/**
  * Signed-in user without a seller row (after Google, or an existing customer):
  * only the store setup step (address, industry, phone).
  */
@@ -161,8 +144,8 @@ export async function createStoreForCurrentUser(input: StoreSetupInput): Promise
   if (!user) return fail("notSignedIn");
   if (await isSeller(user.id)) return fail("alreadySeller");
 
-  const category = industryCategory(input);
-  if (!category) return fail("industryRequired");
+  const industry = signupIndustry(input);
+  if (!industry.ok) return fail(industry.error);
   const choice = await checkChoice(input, user.id);
   if (!choice.ok) return fail(choice.error);
   const done = await completeSignup(user, choice.intent);
@@ -170,14 +153,18 @@ export async function createStoreForCurrentUser(input: StoreSetupInput): Promise
   await setSignupPrefillCookie(null);
 
   // The same columns Store settings › General fills when an industry is picked,
-  // and the optional niche (only a known niche of that industry; otherwise none).
+  // the optional niche (only a known niche of that industry; otherwise none) and
+  // the specific catalogue pick under that industry (`industryPick`, a catalogue id).
   if (done.data.created && done.data.storeId) {
-    const niche = signupNiche(input);
+    const niche = signupNiche({ industryId: industry.industryId, niche: input.niche });
+    const settings = { ...(niche && { niche }), ...(industry.industryPick && { industryPick: industry.industryPick }) };
     await db
       .update(stores)
       .set({
-        ...category,
-        ...(niche && { settings: sql`coalesce(${stores.settings}, '{}'::jsonb) || jsonb_build_object('niche', ${niche}::text)` }),
+        ...industry.category,
+        ...(Object.keys(settings).length > 0 && {
+          settings: sql`coalesce(${stores.settings}, '{}'::jsonb) || ${JSON.stringify(settings)}::jsonb`,
+        }),
       })
       .where(and(eq(stores.id, done.data.storeId), eq(stores.sellerId, user.id)));
   }

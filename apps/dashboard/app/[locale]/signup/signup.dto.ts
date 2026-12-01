@@ -13,8 +13,9 @@ export type StoreChoiceInput = z.input<typeof storeChoiceSchema>;
 
 /**
  * The setup step for a signed-in user: the store choice plus an industry id
- * (STORE_INDUSTRIES), or "other" with the seller's own words in `industryOther`,
- * and optionally a niche of that industry (null or absent: none; checked on the server).
+ * (STORE_INDUSTRIES or the signup catalogue), or "other" with the seller's own
+ * words in `industryOther`, and optionally a niche of that industry (null or
+ * absent: none). All checked on the server (`signupIndustry`).
  */
 export type StoreSetupInput = StoreChoiceInput & { industry: string; industryOther?: string; niche?: string | null };
 
@@ -31,6 +32,7 @@ export type SignupErrorKey =
   | "invalidSubdomain"
   | "phoneInvalid"
   | "industryRequired"
+  | "industryNotAllowed"
   | "subdomainTaken"
   | "emailTaken"
   | "rateLimited"
