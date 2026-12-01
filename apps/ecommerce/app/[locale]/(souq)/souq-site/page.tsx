@@ -1,17 +1,158 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { ShoppingBagIcon } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import { parseSouqQuery, souqCategoryLinkTarget, souqDescendantIds, type SouqCategoryNode } from "@workspace/lib/souq";
+import { getSouqCategoryTree, getSouqListing, getSouqStores, type SouqStore } from "@workspace/lib/souq/server";
+import { getPublicUrl } from "@workspace/ui/lib/utils";
+import { SouqRail } from "@/components/souq/souq-rail";
+import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
+import { souqCategoryHref, souqHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+
+const RAIL_SIZE = 12;
+const FEATURED_STORES = 8;
+const DEPARTMENT_RAILS = 4;
+
+async function pageLocale(): Promise<SouqLocale> {
+  return (await getLocale()) === "en" ? "en" : "ar";
+}
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("souq");
-  return { title: t("brand"), robots: { index: false, follow: false } };
+  const t = await getTranslations("souq.home");
+  return {
+    title: { absolute: t("metaTitle") },
+    description: t("metaDescription"),
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function SouqHomePage() {
-  const t = await getTranslations("souq");
+  const locale = await pageLocale();
+  const base = parseSouqQuery({});
+  const [t, tree, deals, newest, best, stores] = await Promise.all([
+    getTranslations("souq"),
+    getSouqCategoryTree(),
+    getSouqListing(base, { dealsOnly: true }, locale),
+    getSouqListing({ ...base, sort: "newest" }, {}, locale),
+    getSouqListing({ ...base, sort: "best_selling" }, {}, locale),
+    getSouqStores(),
+  ]);
+  // Roots arrive biggest first, so these are the top departments.
+  const topDepartments = tree.slice(0, DEPARTMENT_RAILS);
+  const departmentListings = await Promise.all(
+    topDepartments.map((root) => getSouqListing(base, { categoryIds: souqDescendantIds(root) }, locale)),
+  );
+
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
-      <h1 className="text-4xl font-bold">{t("brand")}</h1>
-      <p className="text-muted-foreground">{t("comingSoon")}</p>
+    <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-6 md:py-8">
+      <h1 className="sr-only">{t("home.heading")}</h1>
+
+      {deals.items.length > 0 ? (
+        <div className="rounded-2xl bg-primary/5 px-4 py-5">
+          <SouqRail
+            title={t("home.dealsStrip")}
+            href={souqHref(locale, "/deals")}
+            cards={deals.items.slice(0, RAIL_SIZE)}
+            locale={locale}
+          />
+        </div>
+      ) : null}
+
+      {tree.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">{t("home.departments")}</h2>
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+            {tree.map((root) => (
+              <li key={root.id} className="min-w-0">
+                <DepartmentTile node={root} locale={locale} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* The strip shows the first deals; this rail carries the rest of the first page. */}
+      <SouqRail title={t("home.deals")} href={souqHref(locale, "/deals")} cards={deals.items.slice(RAIL_SIZE)} locale={locale} />
+      <SouqRail
+        title={t("home.newArrivals")}
+        href={null}
+        cards={newest.items.slice(0, RAIL_SIZE)}
+        locale={locale}
+      />
+      <SouqRail
+        title={t("home.bestSellers")}
+        href={null}
+        cards={best.items.slice(0, RAIL_SIZE)}
+        locale={locale}
+      />
+
+      {stores.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">{t("home.featuredStores")}</h2>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {stores.slice(0, FEATURED_STORES).map((store) => (
+              <li key={store.id} className="min-w-0">
+                <StoreTile store={store} locale={locale} countLabel={t("listing.count", { count: store.productCount })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {topDepartments.map((root, i) => (
+        <SouqRail
+          key={root.id}
+          title={souqCategoryName(root, locale)}
+          href={souqCategoryHref(locale, souqCategoryLinkTarget(root).slug)}
+          cards={departmentListings[i]?.items.slice(0, RAIL_SIZE) ?? []}
+          locale={locale}
+        />
+      ))}
     </main>
+  );
+}
+
+function DepartmentTile({ node, locale }: { node: SouqCategoryNode; locale: SouqLocale }) {
+  const name = souqCategoryName(node, locale);
+  const image = node.imageUrl ? getPublicUrl(node.imageUrl, "categories") : "";
+  return (
+    <Link
+      href={souqCategoryHref(locale, souqCategoryLinkTarget(node).slug)}
+      className="group flex h-full flex-col overflow-hidden rounded-xl border bg-background transition hover:border-primary"
+    >
+      <div className={`flex items-center justify-center bg-muted/40 p-2 ${image ? "aspect-square" : "h-16"}`}>
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element -- category photos come from storage or other hosts
+          <img src={image} alt="" loading="lazy" className="size-full object-contain" />
+        ) : (
+          <ShoppingBagIcon aria-hidden className="size-7 text-primary/60" />
+        )}
+      </div>
+      <span className="flex flex-1 items-center justify-center px-2 py-2">
+        <span className="line-clamp-2 break-words text-center text-xs font-medium sm:text-sm">{name}</span>
+      </span>
+    </Link>
+  );
+}
+
+function StoreTile({ store, locale, countLabel }: { store: SouqStore; locale: SouqLocale; countLabel: string }) {
+  return (
+    <Link
+      href={souqStoreHref(locale, store.subdomain)}
+      className="flex h-full items-center gap-3 rounded-xl border bg-background p-3 transition hover:border-primary"
+    >
+      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/40">
+        {store.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- store logos come from many hosts
+          <img src={store.logoUrl} alt="" loading="lazy" className="size-full object-contain" />
+        ) : (
+          <span className="text-lg font-bold text-primary">{store.name.trim().charAt(0)}</span>
+        )}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{store.name}</span>
+        <span className="block text-xs text-muted-foreground">{countLabel}</span>
+      </span>
+    </Link>
   );
 }

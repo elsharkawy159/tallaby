@@ -3344,7 +3344,6 @@
   },
   "souq": {
     "brand": "Tallaby Souq",
-    "comingSoon": "Coming soon: every Tallaby store in one place",
     "header": {
       "home": "Tallaby Souq, home",
       "departments": "Departments",
@@ -3404,6 +3403,44 @@
       "price_desc": "Price: high to low",
       "best_selling": "Best selling",
       "top_rated": "Top rated"
+    },
+    "home": {
+      "metaTitle": "Tallaby Souq: products from Egyptian stores in one place",
+      "metaDescription": "Shop Tallaby stores in one place. Buy from the store directly, and the seller delivers your order.",
+      "heading": "Tallaby Souq",
+      "dealsStrip": "Today's deals",
+      "departments": "Shop by department",
+      "deals": "More deals",
+      "newArrivals": "New arrivals",
+      "bestSellers": "Best sellers",
+      "featuredStores": "Featured stores"
+    },
+    "category": {
+      "home": "Home"
+    },
+    "deals": {
+      "title": "Deals",
+      "metaTitle": "Deals | Tallaby Souq",
+      "intro": "Products on sale now from Tallaby stores."
+    },
+    "searchPage": {
+      "metaTitle": "Search | Tallaby Souq",
+      "title": "Results for “{q}”",
+      "promptTitle": "Search Tallaby Souq",
+      "promptHint": "Type a product or store name, or browse the departments.",
+      "noResultsTitle": "No results for “{q}”",
+      "departments": "Browse departments"
+    },
+    "store": {
+      "visit": "Visit store ↗",
+      "categories": "Store categories",
+      "logo": "{name} logo"
+    },
+    "notFound": {
+      "metaTitle": "Page not found | Tallaby Souq",
+      "title": "Page not found",
+      "body": "The link may have changed, or this category or store has no products now.",
+      "cta": "Back to Tallaby Souq"
     }
   }
 }

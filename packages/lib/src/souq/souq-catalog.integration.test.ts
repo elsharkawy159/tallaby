@@ -262,6 +262,15 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     expect(deals).not.toContain(product.PEXPIRED);
   });
 
+  it("returns a store's default language for links to its pages", async () => {
+    const sub = `sq-${tag}-sc`;
+    expect((await catalog.getSouqStoreBySubdomain(sub))?.defaultLocale).toBe("ar");
+    await db.update(s.stores).set({ defaultLocale: "en" }).where(eq(s.stores.id, store.SC!));
+    expect((await catalog.getSouqStoreBySubdomain(sub))?.defaultLocale).toBe("en");
+    expect((await catalog.getSouqStores()).find((row) => row.id === store.SC)?.defaultLocale).toBe("en");
+    await db.update(s.stores).set({ defaultLocale: "ar" }).where(eq(s.stores.id, store.SC!));
+  });
+
   it("builds the category tree from listed products only", async () => {
     const tree = await catalog.getSouqCategoryTree();
     const parent = tree.find((node) => node.id === parentCat);

@@ -84,7 +84,8 @@ export function souqListedProductsCte(opts: { exclusions: boolean }): SQL {
     ? sql`AND NOT EXISTS (SELECT 1 FROM souq_product_exclusions x WHERE x.product_id = p.id)`
     : sql``;
   return sql`souq_stores AS (
-    SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description
+    SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description,
+      stores.default_locale
     FROM stores
     JOIN sellers se ON se.id = stores.seller_id
     WHERE stores.deleted_at IS NULL
@@ -271,7 +272,7 @@ export function souqCategoryCountsSql(opts: { exclusions: boolean }): SQL {
  */
 export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)}
-    SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description,
+    SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description, ss.default_locale,
       dom.host AS custom_domain,
       (SELECT count(*) FROM souq_ranked r WHERE r.store_id = ss.id) AS product_count
     FROM souq_stores ss

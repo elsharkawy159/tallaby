@@ -2,7 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { parseSouqQuery } from "./souq-query.lib";
-import { souqActivatedSellerSql, souqFacetsSql, souqListingSql, souqNormalizedSql } from "./souq-sql.server";
+import { souqActivatedSellerSql, souqFacetsSql, souqListingSql, souqNormalizedSql, souqStoresSql } from "./souq-sql.server";
 import type { SouqQuery } from "./souq.types";
 
 const dialect = new PgDialect();
@@ -102,5 +102,14 @@ describe("souqFacetsSql", () => {
     expect(params).toContain("c1");
     expect(params).toContain("%shoes%");
     for (const value of ["shop-a", 10, 90]) expect(params).not.toContain(value);
+  });
+});
+
+describe("souqStoresSql", () => {
+  it("selects the store's default language and binds the subdomain", () => {
+    const { sql: text, params } = render(souqStoresSql({ exclusions: false, subdomain: "shop-a" }));
+    expect(text).toContain("ss.default_locale");
+    expect(text).not.toContain("shop-a");
+    expect(params).toContain("shop-a");
   });
 });

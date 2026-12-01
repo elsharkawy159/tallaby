@@ -63,6 +63,8 @@ export type SouqStore = {
   bannerUrl: string | null;
   description: string | null;
   customDomain: string | null;
+  /** The store's own default language, for links to its pages. */
+  defaultLocale: "ar" | "en";
   productCount: number;
 };
 
@@ -241,12 +243,13 @@ function toStore(row: Row): SouqStore {
     bannerUrl: str(row.banner_url),
     description: str(row.description),
     customDomain: str(row.custom_domain),
+    defaultLocale: row.default_locale === "en" ? "en" : "ar",
     productCount: num(row.product_count),
   };
 }
 
 const cachedStores = createCachedQuery<[boolean], SouqStore[]>({
-  name: "souq:stores:v1",
+  name: "souq:stores:v2",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (exclusions: boolean): Promise<SouqStore[]> =>
@@ -259,7 +262,7 @@ export async function getSouqStores(): Promise<SouqStore[]> {
 }
 
 const cachedStoreBySubdomain = createCachedQuery<[string, boolean], SouqStore | null>({
-  name: "souq:store:v1",
+  name: "souq:store:v2",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (subdomain: string, exclusions: boolean): Promise<SouqStore | null> => {

@@ -9,6 +9,8 @@ export type SouqFilterProps = {
   basePath: string;
   locale: SouqLocale;
   hideStoreFilter?: boolean;
+  /** The deals page lists sale items only, so its "on sale" box would do nothing. */
+  hideOnSaleFilter?: boolean;
 };
 
 /**
@@ -16,7 +18,7 @@ export type SouqFilterProps = {
  * `q` and `sort` as hidden fields and never `page`, so every change resets paging.
  * Shared by the desktop sidebar and the phone sheet.
  */
-export function SouqFilterForm({ query, facets, basePath, locale, hideStoreFilter }: SouqFilterProps) {
+export function SouqFilterForm({ query, facets, basePath, locale, hideStoreFilter, hideOnSaleFilter }: SouqFilterProps) {
   const t = useTranslations("souq.filters");
   const clear = new URLSearchParams();
   if (query.q) clear.set("q", query.q);
@@ -83,11 +85,13 @@ export function SouqFilterForm({ query, facets, basePath, locale, hideStoreFilte
       </fieldset>
 
       <fieldset className="space-y-2">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="sale" value="1" defaultChecked={query.onSale} />
-          <span>{t("onSale")}</span>
-          <span className="text-muted-foreground">({facets.onSaleCount})</span>
-        </label>
+        {hideOnSaleFilter ? null : (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="sale" value="1" defaultChecked={query.onSale} />
+            <span>{t("onSale")}</span>
+            <span className="text-muted-foreground">({facets.onSaleCount})</span>
+          </label>
+        )}
         <label className="flex items-center gap-2">
           <input type="checkbox" name="stock" value="1" defaultChecked={query.inStock} />
           <span>{t("inStock")}</span>
