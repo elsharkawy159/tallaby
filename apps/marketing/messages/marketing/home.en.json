@@ -14,8 +14,8 @@
       "check2": "Just <num>{cents}</num> cents per order",
       "check3": "Unlimited products and orders",
       "mockup": {
-        "storeName": "Lamar Bags",
-        "storeUrl": "lamar.tallaby.com",
+        "storeName": "Your store",
+        "storeUrl": "yourstore.tallaby.com",
         "search": "Search orders and products",
         "nav": {
           "dashboard": "Dashboard",

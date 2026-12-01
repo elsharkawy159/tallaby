@@ -14,8 +14,8 @@
       "check2": "<num>{cents}</num> سنت فقط عن كل طلب",
       "check3": "منتجات وطلبات غير محدودة",
       "mockup": {
-        "storeName": "لمار للحقائب",
-        "storeUrl": "lamar.tallaby.com",
+        "storeName": "متجرك",
+        "storeUrl": "yourstore.tallaby.com",
         "search": "ابحث في الطلبات والمنتجات",
         "nav": {
           "dashboard": "لوحة التحكم",
