@@ -8,7 +8,7 @@ import { souqDealsMetadata, SouqDealsPageView } from "../../_pages/deals-page.da
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
-  return souqDealsMetadata();
+  return souqDealsMetadata({});
 }
 
 export default function SouqCachedDealsPage() {

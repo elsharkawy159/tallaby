@@ -14,7 +14,9 @@ import { SouqImage } from "@/components/souq/souq-image.client";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqFacetCategoryChips, souqStoreIntro, souqStoreTitle } from "@/lib/souq/souq-page.lib";
+import { SOUQ_NOINDEX, souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 import type { SouqRawQuery } from "./souq-page-props";
 
 /**
@@ -26,15 +28,20 @@ async function pageLocale(): Promise<SouqLocale> {
   return (await getLocale()) === "en" ? "en" : "ar";
 }
 
-export async function souqStoreMetadata(subdomain: string): Promise<Metadata> {
-  const locale = await pageLocale();
-  const store = await getSouqStoreBySubdomain(subdomain);
-  const robots = { index: false, follow: false };
-  if (!store) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots };
+export async function souqStoreMetadata(subdomain: string, raw: SouqRawQuery): Promise<Metadata> {
+  const [locale, store, indexable] = await Promise.all([pageLocale(), getSouqStoreBySubdomain(subdomain), isSouqIndexable()]);
+  if (!store) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots: SOUQ_NOINDEX };
   return {
     title: { absolute: souqStoreTitle(store.name, locale) },
     description: store.description ?? undefined,
-    robots,
+    ...souqPageMetadata({
+      indexable,
+      kind: "listing",
+      locale,
+      path: `/s/${encodeURIComponent(store.subdomain)}`,
+      // The page is the store: a store filter from the URL is ignored, as in the view.
+      query: { ...parseSouqQuery(raw), stores: [] },
+    }),
   };
 }
 
@@ -51,6 +58,8 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
     getSouqListing(query, scope, locale),
     getSouqFacets(query, scope),
   ]);
+  // A page past the last one is not a page (no soft 404).
+  if (query.page > 1 && query.page > listing.pageCount) notFound();
   const chips = souqFacetCategoryChips(tree, facets.categories, locale);
   const visitHref = `${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`;
   const storeParam = new URLSearchParams({ store: store.subdomain }).toString();

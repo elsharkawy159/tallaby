@@ -18,6 +18,9 @@ export const PLATFORM_SWITCHES = [
   // Off until the owner turns it on. A missing row reads as off, so it needs no migration. Also read in
   // packages/db (FEE_ON_DELIVERY_SWITCH in wallet/fee-switch.ts), which cannot import this list.
   "fee_on_delivery",
+  // Tallaby Souq indexing (F-118g, docs/plans/souq-marketplace.md §9): every Souq page is noindex until the owner
+  // turns it on. A missing row reads as off, so it needs no migration.
+  "souq_indexable",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

@@ -15,7 +15,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return souqStoreMetadata((await params).subdomain);
+  return souqStoreMetadata((await params).subdomain, {});
 }
 
 export default async function SouqCachedStorePage({ params }: Props) {

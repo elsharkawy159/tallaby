@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import type { SouqCategoryNode } from "@workspace/lib/souq";
 import ar from "../../../../messages/ar.json";
+
+const tree = vi.hoisted(() => ({ roots: [] as SouqCategoryNode[] }));
 
 // The category tree only holds categories with listed products, and the store
 // lookup only returns eligible stores: both pages turn a miss into a 404.
 vi.mock("@workspace/lib/souq/server", () => ({
-  getSouqCategoryTree: vi.fn(async () => []),
+  getSouqCategoryTree: vi.fn(async () => tree.roots),
   getSouqStoreBySubdomain: vi.fn(async () => null),
   getSouqListing: vi.fn(async () => {
     throw new Error("no listing read for a 404");
@@ -13,6 +16,8 @@ vi.mock("@workspace/lib/souq/server", () => ({
     throw new Error("no facets read for a 404");
   }),
 }));
+
+vi.mock("@/lib/souq/souq-indexable.server", () => ({ isSouqIndexable: vi.fn(async () => false) }));
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
@@ -34,7 +39,19 @@ describe("Souq 404s", () => {
     for (const route of ["./c/[slug]/page", "./cached/c/[slug]/page"]) {
       const { generateMetadata } = await import(/* @vite-ignore */ route);
       const meta = await generateMetadata(props({ slug: "no-such-slug" }));
-      expect(meta.robots).toEqual({ index: false, follow: false });
+      expect(meta.robots).toEqual({ index: false, follow: true });
+    }
+  });
+
+  it("a collapsed category (no direct products, one shown child) redirects 308 to the child", async () => {
+    const child: SouqCategoryNode = { id: "c", parentId: "p", slug: "phones", name: "Phones", nameAr: "هواتف", imageUrl: null, directCount: 9, totalCount: 9, children: [] };
+    tree.roots = [{ id: "p", parentId: null, slug: "mobiles", name: "Mobiles", nameAr: "موبايلات", imageUrl: null, directCount: 0, totalCount: 9, children: [child] }];
+    try {
+      const { SouqCategoryPageView } = await import("./_pages/category-page.data");
+      const error = await SouqCategoryPageView({ slug: "mobiles", raw: { sort: "newest", utm_source: "x" } }).catch((e: unknown) => e);
+      expect((error as { digest?: string }).digest).toBe("NEXT_REDIRECT;replace;/c/phones?sort=newest&utm_source=x;308;");
+    } finally {
+      tree.roots = [];
     }
   });
 

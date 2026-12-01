@@ -9,6 +9,8 @@ import { SouqRail } from "@/components/souq/souq-rail";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import { souqCategoryHref, souqHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
+import { souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 
 const RAIL_SIZE = 12;
 const FEATURED_STORES = 8;
@@ -19,11 +21,11 @@ async function pageLocale(): Promise<SouqLocale> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("souq.home");
+  const [t, locale, indexable] = await Promise.all([getTranslations("souq.home"), pageLocale(), isSouqIndexable()]);
   return {
     title: { absolute: t("metaTitle") },
     description: t("metaDescription"),
-    robots: { index: false, follow: false },
+    ...souqPageMetadata({ indexable, kind: "home", locale, path: "/" }),
   };
 }
 

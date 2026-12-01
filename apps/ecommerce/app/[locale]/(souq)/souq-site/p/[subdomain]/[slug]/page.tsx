@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StarIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { parseSouqQuery, type SouqCategoryNode } from "@workspace/lib/souq";
+import { parseSouqQuery, souqCategoryLinkTarget, type SouqCategoryNode } from "@workspace/lib/souq";
 import { getSouqCategoryTree, getSouqListing, getSouqProductRef } from "@workspace/lib/souq/server";
 import { getProductBySlug } from "@/actions/products";
 import type { Product } from "@/components/product-page/product-page.types";
@@ -22,6 +22,7 @@ import {
   type SouqLocale,
 } from "@/lib/souq/souq-links.lib";
 import { souqProductView } from "@/lib/souq/souq-product.lib";
+import { SOUQ_NOINDEX } from "@/lib/souq/souq-seo.lib";
 
 type Props = { params: Promise<{ subdomain: string; slug: string }> };
 
@@ -66,7 +67,8 @@ function categoryPath(roots: SouqCategoryNode[], id: string): SouqCategoryNode[]
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [{ subdomain, slug }, locale] = await Promise.all([params, pageLocale()]);
   const found = await loadProduct(subdomain, slug, locale);
-  const robots = { index: false, follow: false };
+  // Never indexed (D3, D11), but its links are followed (audit (c)).
+  const robots = SOUQ_NOINDEX;
   if (!found) return { title: { absolute: (await getTranslations("souq.notFound"))("metaTitle") }, robots };
   const t = await getTranslations("souq.product");
   return {
@@ -103,7 +105,7 @@ export default async function SouqProductPage({ params }: Props) {
   // The category path only: the title is the h1 right below, and a long one would not fit a crumb.
   const crumbs = [
     { label: t("category.home"), href: souqHref(locale, "/") },
-    ...path.map((node) => ({ label: souqCategoryName(node, locale), href: souqCategoryHref(locale, node.slug) })),
+    ...path.map((node) => ({ label: souqCategoryName(node, locale), href: souqCategoryHref(locale, souqCategoryLinkTarget(node).slug) })),
   ];
   const sellerRating =
     product.seller?.storeRating != null && Number(product.seller.storeRating) > 0 && Number(product.seller.totalRatings ?? 0) > 0

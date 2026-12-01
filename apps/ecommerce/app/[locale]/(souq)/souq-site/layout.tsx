@@ -1,8 +1,10 @@
 import "@workspace/ui/globals.css";
 import "./souq.css";
+import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSouqCategoryTree } from "@workspace/lib/souq/server";
+import { souqOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { SouqDepartmentBar } from "@/components/souq/souq-department-bar";
 import { SouqFooter } from "@/components/souq/souq-footer";
 import { SouqHeader } from "@/components/souq/souq-header";
@@ -10,6 +12,11 @@ import { pickMessages, SOUQ_CLIENT_NAMESPACES } from "@/i18n/client-messages.lib
 import { loadBaseMessages } from "@/i18n/messages";
 import { souqDepartments } from "@/lib/souq/souq-departments.lib";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
+
+/** Relative metadata URLs resolve on the Souq host, not on tallaby.com (the root layout's base). */
+export function generateMetadata(): Metadata {
+  return { metadataBase: new URL(souqOrigin()) };
+}
 
 /**
  * Tallaby Souq (souq.<root>, F-118c), reached only through lib/souq-routing.ts.

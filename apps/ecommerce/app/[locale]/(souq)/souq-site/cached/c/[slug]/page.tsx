@@ -15,7 +15,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return souqCategoryMetadata((await params).slug);
+  return souqCategoryMetadata((await params).slug, {});
 }
 
 export default async function SouqCachedCategoryPage({ params }: Props) {

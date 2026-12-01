@@ -3321,7 +3321,9 @@
     "header": {
       "home": "سوق طلبي، الصفحة الرئيسية",
       "departments": "الأقسام",
-      "viewAll": "كل {name}"
+      "viewAll": "كل {name}",
+      "language": "English",
+      "languageLabel": "عرض هذه الصفحة بالإنجليزية"
     },
     "search": {
       "label": "ابحث في سوق طلبي",

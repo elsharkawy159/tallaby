@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { parseSouqQuery } from "@workspace/lib/souq";
+import { parseSouqQuery, SOUQ_THIN_CATEGORY_MIN } from "@workspace/lib/souq";
 import { getSouqFacets, getSouqListing } from "@workspace/lib/souq/server";
 import { SouqListing } from "@/components/souq/souq-listing";
+import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 import type { SouqRawQuery } from "./souq-page-props";
 
 /**
@@ -13,20 +16,45 @@ import type { SouqRawQuery } from "./souq-page-props";
 
 const SCOPE = { dealsOnly: true } as const;
 
-export async function souqDealsMetadata(): Promise<Metadata> {
-  const t = await getTranslations("souq.deals");
-  return { title: { absolute: t("metaTitle") }, robots: { index: false, follow: false } };
+async function pageLocale(): Promise<SouqLocale> {
+  return (await getLocale()) === "en" ? "en" : "ar";
+}
+
+/** Every product here is on sale: the "on sale" filter is hidden and ignored. */
+const dealsQuery = (raw: SouqRawQuery) => ({ ...parseSouqQuery(raw), onSale: false });
+
+export async function souqDealsMetadata(raw: SouqRawQuery): Promise<Metadata> {
+  const query = dealsQuery(raw);
+  const [t, locale, indexable, all] = await Promise.all([
+    getTranslations("souq.deals"),
+    pageLocale(),
+    isSouqIndexable(),
+    // The cached first page (the same read the clean page makes), for its total.
+    getSouqListing(parseSouqQuery({}), SCOPE, "ar"),
+  ]);
+  return {
+    title: { absolute: t("metaTitle") },
+    ...souqPageMetadata({
+      indexable,
+      kind: "listing",
+      locale,
+      path: "/deals",
+      query,
+      thin: all.total < SOUQ_THIN_CATEGORY_MIN,
+    }),
+  };
 }
 
 export async function SouqDealsPageView({ raw }: { raw: SouqRawQuery }) {
-  const locale: SouqLocale = (await getLocale()) === "en" ? "en" : "ar";
-  // Every product here is on sale: the "on sale" filter is hidden and ignored.
-  const query = { ...parseSouqQuery(raw), onSale: false };
+  const locale = await pageLocale();
+  const query = dealsQuery(raw);
   const [t, listing, facets] = await Promise.all([
     getTranslations("souq.deals"),
     getSouqListing(query, SCOPE, locale),
     getSouqFacets(query, SCOPE),
   ]);
+  // A page past the last one is not a page (no soft 404).
+  if (query.page > 1 && query.page > listing.pageCount) notFound();
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6">

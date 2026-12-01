@@ -19,9 +19,8 @@
  * A public request for a `cached/` path is a 404.
  *
  * No session refresh: Souq has no sign-in, so its pages stay cacheable.
- * Every response is noindex for now; F-118g replaces SOUQ_ROBOTS (and the
- * robots.txt / sitemap.xml fall-through to the same rewrite) with the
- * `souq_indexable` switch.
+ * No X-Robots-Tag: each page's robots meta decides, from the `souq_indexable`
+ * switch (lib/souq/souq-seo.lib.ts; noindex, follow while it is off).
  */
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -29,7 +28,6 @@ import { isIndexableSouqQuery, parseSouqQuery } from "@workspace/lib/souq";
 import { routing } from "@/i18n/routing";
 
 export const SOUQ_SEGMENT = "souq-site";
-export const SOUQ_ROBOTS = "noindex, nofollow";
 /** The folder of the clean listing URLs' ISR twins (app/[locale]/(souq)/souq-site/cached). */
 export const SOUQ_CACHED_SEGMENT = "cached";
 
@@ -61,12 +59,6 @@ function prefixed(pathname: string, locale: string): string | null {
 
 export function routeSouqRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
-  const response = respond(request, pathname, search);
-  response.headers.set("X-Robots-Tag", SOUQ_ROBOTS);
-  return response;
-}
-
-function respond(request: NextRequest, pathname: string, search: string): NextResponse {
   // Arabic is the unprefixed default: /ar/... goes to the plain address.
   const arabic = prefixed(pathname, "ar");
   if (arabic !== null) return NextResponse.redirect(new URL(`${arabic || "/"}${search}`, request.url), 308);

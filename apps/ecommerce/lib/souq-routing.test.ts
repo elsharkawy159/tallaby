@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
-import { isInternalSouqPath, SOUQ_ROBOTS } from "./souq-routing";
+import { isInternalSouqPath } from "./souq-routing";
 
 const storeHostForSubdomain = vi.fn(async (..._args: [string]) => null);
 vi.mock("@/lib/custom-domain-lookup", () => ({
@@ -84,10 +84,10 @@ describe("proxy on souq.<root>", () => {
     expect((await shape("souq.tallaby.com", "/ar")).location).toMatch(/\/$/);
   });
 
-  it("marks every response noindex and sends no storefront CSP", async () => {
-    for (const path of ["/", "/en/c/x", "/ar/c/x", "/robots.txt"]) {
+  it("sends no X-Robots-Tag (the page meta decides, F-118g) and no storefront CSP", async () => {
+    for (const path of ["/", "/en/c/x", "/ar/c/x", "/c/x?sort=newest"]) {
       const result = await shape("souq.tallaby.com", path);
-      expect(result.robots).toBe(SOUQ_ROBOTS);
+      expect(result.robots).toBeNull();
       expect(result.csp).toBeNull();
     }
   });

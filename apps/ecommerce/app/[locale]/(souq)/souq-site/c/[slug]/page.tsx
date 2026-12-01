@@ -11,8 +11,9 @@ type Props = {
  * A filtered, sorted or paged category (dynamic). The clean URL is served from
  * `cached/c/[slug]` instead (lib/souq-routing.ts).
  */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return souqCategoryMetadata((await params).slug);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, raw] = await Promise.all([params, searchParams]);
+  return souqCategoryMetadata(slug, raw);
 }
 
 export default async function SouqCategoryPage({ params, searchParams }: Props) {

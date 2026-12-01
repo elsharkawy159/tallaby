@@ -11,8 +11,9 @@ type Props = {
  * A store's page with a filter, sort or page (dynamic). The clean URL is served
  * from `cached/s/[subdomain]` instead (lib/souq-routing.ts).
  */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return souqStoreMetadata((await params).subdomain);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ subdomain }, raw] = await Promise.all([params, searchParams]);
+  return souqStoreMetadata(subdomain, raw);
 }
 
 export default async function SouqStorePage({ params, searchParams }: Props) {

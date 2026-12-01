@@ -7,6 +7,7 @@ import { SouqEmpty } from "@/components/souq/souq-empty";
 import { SouqListing } from "@/components/souq/souq-listing";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqIsolate } from "@/lib/souq/souq-page.lib";
+import { SOUQ_NOINDEX } from "@/lib/souq/souq-seo.lib";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -14,7 +15,7 @@ const SCOPE = {} as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("souq.searchPage");
-  return { title: { absolute: t("metaTitle") }, robots: { index: false, follow: false } };
+  return { title: { absolute: t("metaTitle") }, robots: SOUQ_NOINDEX };
 }
 
 export default async function SouqSearchPage({ searchParams }: Props) {

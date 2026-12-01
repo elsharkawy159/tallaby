@@ -3347,7 +3347,9 @@
     "header": {
       "home": "Tallaby Souq, home",
       "departments": "Departments",
-      "viewAll": "All {name}"
+      "viewAll": "All {name}",
+      "language": "العربية",
+      "languageLabel": "View this page in Arabic"
     },
     "search": {
       "label": "Search Tallaby Souq",
