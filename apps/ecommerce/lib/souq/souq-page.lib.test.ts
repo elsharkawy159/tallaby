@@ -84,6 +84,7 @@ describe("souqFacetCategoryChips", () => {
     name: `N${id}`,
     nameAr: `ع${id}`,
     imageUrl: null,
+    image: null,
     directCount: 1,
     totalCount: 1,
     children,

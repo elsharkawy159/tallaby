@@ -10,15 +10,15 @@ import { asc, categories, db, sql } from "@workspace/db";
 import { buildSouqCategoryTree } from "./souq-categories.lib";
 import { SOUQ_MAX_PAGE } from "./souq-query.lib";
 import {
-  souqCategoryCountsSql,
   souqCountSql,
   souqFacetsSql,
   souqListingSql,
   souqProductRefSql,
+  souqCategoryStatsSql,
   souqStoresSql,
   type SouqScope,
 } from "./souq-sql.server";
-import type { SouqCategoryNode, SouqQuery, SouqTaxonomyRow } from "./souq.types";
+import type { SouqCategoryFirstPhoto, SouqCategoryNode, SouqQuery, SouqTaxonomyRow } from "./souq.types";
 
 export type { SouqScope };
 
@@ -231,18 +231,42 @@ const cachedTaxonomy = createCachedQuery({
   },
 });
 
-const cachedCategoryCounts = createCachedQuery<[boolean], [string, number][]>({
-  name: "souq:category-counts:v1",
+type CategoryStat = { id: string; count: number; firstPhoto: SouqCategoryFirstPhoto | null };
+
+const cachedCategoryStats = createCachedQuery<[boolean], CategoryStat[]>({
+  // Was souq:category-counts:v1 ([id, count] pairs); now with each category's first photo (C3, 2026-12-02).
+  name: "souq:category-stats:v1",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
-  query: async (exclusions: boolean): Promise<[string, number][]> =>
-    (await rows(souqCategoryCountsSql({ exclusions }))).map((row) => [String(row.category_id), num(row.n)]),
+  query: async (exclusions: boolean): Promise<CategoryStat[]> =>
+    (await rows(souqCategoryStatsSql({ exclusions }))).map((row) => {
+      const imageKey = str(row.first_image_key);
+      const createdAt = row.first_created_ms == null ? NaN : Number(row.first_created_ms);
+      return {
+        id: String(row.category_id),
+        count: num(row.n),
+        firstPhoto:
+          imageKey && row.first_product_id != null
+            ? {
+                imageKey,
+                // A product with no created_at sorts last, as NULLS LAST does in SQL.
+                createdAt: Number.isFinite(createdAt) ? createdAt : Number.MAX_SAFE_INTEGER,
+                productId: String(row.first_product_id),
+              }
+            : null,
+      };
+    }),
 });
 
-/** The platform category tree, only categories with listed products (D10). */
+/**
+ * The platform category tree, only categories with listed products (D10), each
+ * with its photo (`image`: own image, else its subtree's first-added product).
+ */
 export async function getSouqCategoryTree(): Promise<SouqCategoryNode[]> {
-  const [taxonomy, counts] = await Promise.all([cachedTaxonomy(), cachedCategoryCounts(await souqExclusionsReady())]);
-  return buildSouqCategoryTree(taxonomy, new Map(counts));
+  const [taxonomy, stats] = await Promise.all([cachedTaxonomy(), cachedCategoryStats(await souqExclusionsReady())]);
+  const counts = new Map(stats.map((s) => [s.id, s.count]));
+  const photos = new Map(stats.flatMap((s) => (s.firstPhoto ? [[s.id, s.firstPhoto] as const] : [])));
+  return buildSouqCategoryTree(taxonomy, counts, photos);
 }
 
 function toStore(row: Row): SouqStore {

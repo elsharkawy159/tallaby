@@ -307,6 +307,43 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     expect(tree.find((node) => node.id === emptyCat)).toBeUndefined();
   });
 
+  it("gives a category with no image the photo of the first listed product added to its subtree", async () => {
+    await client.unsafe("SAVEPOINT category_photo");
+    try {
+      const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+      // Oldest of all, but its store is not on Souq (seller B is not activated).
+      await db.update(s.products).set({ createdAt: daysAgo(900) }).where(eq(s.products.id, product.PB!));
+      // Older still, but a hidden split copy.
+      await db.update(s.products).set({ createdAt: daysAgo(950) }).where(eq(s.products.id, product.P2!));
+      // Listed, in the parent itself, but its first photo is a split-import fragment.
+      await db
+        .update(s.products)
+        .set({ createdAt: daysAgo(800), categoryId: parentCat, images: ["https://artisanalscent", "jpg"] })
+        .where(eq(s.products.id, product.PE!));
+      // Listed, in the parent itself, newer than PDEAL.
+      await db.update(s.products).set({ createdAt: daysAgo(300), categoryId: parentCat }).where(eq(s.products.id, product.PC!));
+      // The first listed product with a usable photo, in the child.
+      await db.update(s.products).set({ createdAt: daysAgo(400) }).where(eq(s.products.id, product.PDEAL!));
+
+      let tree = await catalog.getSouqCategoryTree();
+      let parent = tree.find((node) => node.id === parentCat);
+      expect(parent?.image).toEqual({ key: "https://example.com/PDEAL.jpg", bucket: "products" });
+      expect(parent?.children.find((c) => c.id === childCat)?.image).toEqual({
+        key: "https://example.com/PDEAL.jpg",
+        bucket: "products",
+      });
+
+      // A category's own image wins; its parent still uses the subtree's first product.
+      await db.update(s.categories).set({ imageUrl: "child.png" }).where(eq(s.categories.id, childCat));
+      tree = await catalog.getSouqCategoryTree();
+      parent = tree.find((node) => node.id === parentCat);
+      expect(parent?.children.find((c) => c.id === childCat)?.image).toEqual({ key: "child.png", bucket: "categories" });
+      expect(parent?.image).toEqual({ key: "https://example.com/PDEAL.jpg", bucket: "products" });
+    } finally {
+      await client.unsafe("ROLLBACK TO SAVEPOINT category_photo");
+    }
+  });
+
   it("agrees with the billing activation check for sellers A to E", async () => {
     const { isActivatedByMoney } = await import("../billing/order-lock.server");
     const { isProActive } = await import("../billing/billing.lib");

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseSouqQuery } from "./souq-query.lib";
 import {
   souqActivatedSellerSql,
+  souqCategoryStatsSql,
   souqFacetsSql,
   souqListingSql,
   souqNormalizedSql,
@@ -161,5 +162,30 @@ describe("souqProductRefSql", () => {
   it("looks the page locale's slug up first", () => {
     const { params } = render(souqProductRefSql({ exclusions: false, subdomain: "s", slug: "x", locale: "en" }));
     expect(params.indexOf("en")).toBeLessThan(params.indexOf("ar"));
+  });
+});
+
+describe("souqCategoryStatsSql", () => {
+  const text = render(souqCategoryStatsSql({ exclusions: false })).sql;
+
+  it("counts and picks each category's first photo in one query over the listed, deduped set", () => {
+    expect(text).toContain("souq_ranked");
+    expect(text).toContain("GROUP BY category_id");
+    expect(text).toContain("DISTINCT ON (x.category_id)");
+    expect(text).toContain("ORDER BY x.category_id, x.created_at ASC NULLS LAST, x.id ASC");
+    expect(text).toContain("first_image_key");
+    expect(text).toContain("first_created_ms");
+    expect(text).toContain("first_product_id");
+    expect(text.match(/\bWITH\b/g)).toHaveLength(1);
+  });
+
+  it("skips photo values that cannot be a photo", () => {
+    expect(text).toContain(String.raw`~* '^(https?:)?//[^/]+\.[^/]+/.'`);
+    expect(text).toContain(String.raw`~* '\.[a-z0-9]{2,5}$'`);
+  });
+
+  it("reads exclusions only once the table exists", () => {
+    expect(text).not.toContain("souq_product_exclusions");
+    expect(render(souqCategoryStatsSql({ exclusions: true })).sql).toContain("souq_product_exclusions");
   });
 });

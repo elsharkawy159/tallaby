@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 function node(slug: string, directCount: number, children: SouqCategoryNode[] = []): SouqCategoryNode {
   const totalCount = children.reduce((s, c) => s + c.totalCount, directCount);
-  return { id: slug, parentId: null, slug, name: slug, nameAr: slug, imageUrl: null, directCount, totalCount, children };
+  return { id: slug, parentId: null, slug, name: slug, nameAr: slug, imageUrl: null, image: null, directCount, totalCount, children };
 }
 
 describe("souqRobotsFile", () => {

@@ -1,4 +1,4 @@
-import type { SouqCategoryNode, SouqTaxonomyRow } from "./souq.types";
+import type { SouqCategoryFirstPhoto, SouqCategoryNode, SouqTaxonomyRow } from "./souq.types";
 
 /** A category with fewer products than this (whole subtree) is "thin". */
 export const SOUQ_THIN_CATEGORY_MIN = 6;
@@ -8,14 +8,24 @@ function compareNodes(a: SouqCategoryNode, b: SouqCategoryNode): number {
   return (a.nameAr ?? "").localeCompare(b.nameAr ?? "", "ar");
 }
 
+/** The older of two first photos (`created_at`, then product id, as the SQL orders them). */
+function olderPhoto(a: SouqCategoryFirstPhoto | null, b: SouqCategoryFirstPhoto | null): SouqCategoryFirstPhoto | null {
+  if (!a) return b;
+  if (!b) return a;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? a : b;
+  return a.productId <= b.productId ? a : b;
+}
+
 /**
  * Builds the tree from flat rows. A row whose parent is missing becomes a root;
  * rows only reachable through a cycle are dropped. Categories whose subtree has
- * no products are left out.
+ * no products are left out. Each node's `image` is its own `imageUrl`, else the
+ * oldest of `firstPhotos` in its shown subtree (`souqCategoryStatsSql`).
  */
 export function buildSouqCategoryTree(
   rows: SouqTaxonomyRow[],
   directCounts: ReadonlyMap<string, number>,
+  firstPhotos: ReadonlyMap<string, SouqCategoryFirstPhoto> = new Map(),
 ): SouqCategoryNode[] {
   const ids = new Set(rows.map((r) => r.id));
   const byParent = new Map<string | null, SouqTaxonomyRow[]>();
@@ -27,24 +37,34 @@ export function buildSouqCategoryTree(
   }
 
   const visited = new Set<string>();
-  const build = (row: SouqTaxonomyRow): SouqCategoryNode | null => {
+  // Each built node with the oldest product photo of its shown subtree.
+  const build = (row: SouqTaxonomyRow): { node: SouqCategoryNode; photo: SouqCategoryFirstPhoto | null } | null => {
     if (visited.has(row.id)) return null;
     visited.add(row.id);
     const directCount = directCounts.get(row.id) ?? 0;
+    let photo = directCount > 0 ? (firstPhotos.get(row.id) ?? null) : null;
     const children: SouqCategoryNode[] = [];
     for (const child of byParent.get(row.id) ?? []) {
-      const node = build(child);
-      if (node && node.totalCount > 0) children.push(node);
+      const built = build(child);
+      if (built && built.node.totalCount > 0) {
+        children.push(built.node);
+        photo = olderPhoto(photo, built.photo);
+      }
     }
     children.sort(compareNodes);
     const totalCount = children.reduce((sum, c) => sum + c.totalCount, directCount);
-    return { ...row, directCount, totalCount, children };
+    const image = row.imageUrl
+      ? { key: row.imageUrl, bucket: "categories" as const }
+      : photo
+        ? { key: photo.imageKey, bucket: "products" as const }
+        : null;
+    return { node: { ...row, directCount, totalCount, image, children }, photo };
   };
 
   const roots: SouqCategoryNode[] = [];
   for (const row of byParent.get(null) ?? []) {
-    const node = build(row);
-    if (node && node.totalCount > 0) roots.push(node);
+    const built = build(row);
+    if (built && built.node.totalCount > 0) roots.push(built.node);
   }
   return roots.sort(compareNodes);
 }

@@ -3,7 +3,7 @@ import { parseSouqQuery, type SouqCategoryNode } from "@workspace/lib/souq";
 import { souqSearchScope } from "./souq-search-scope.lib";
 
 const node = (id: string, slug: string, over: Partial<SouqCategoryNode> = {}): SouqCategoryNode =>
-  ({ id, parentId: null, slug, name: slug, nameAr: slug, imageUrl: null, directCount: 1, totalCount: 1, children: [], ...over }) as SouqCategoryNode;
+  ({ id, parentId: null, slug, name: slug, nameAr: slug, imageUrl: null, image: null, directCount: 1, totalCount: 1, children: [], ...over }) as SouqCategoryNode;
 
 const phones = node("2", "phones", { children: [node("3", "cases")] });
 const tree = [node("1", "electronics", { children: [phones] }), node("9", "fashion")];

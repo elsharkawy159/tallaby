@@ -100,7 +100,7 @@ describe("souqLanguageAlternates", () => {
 
 function node(id: string, directCount: number, children: SouqCategoryNode[] = []): SouqCategoryNode {
   const totalCount = children.reduce((s, c) => s + c.totalCount, directCount);
-  return { id, parentId: null, slug: id, name: id, nameAr: id, imageUrl: null, directCount, totalCount, children };
+  return { id, parentId: null, slug: id, name: id, nameAr: id, imageUrl: null, image: null, directCount, totalCount, children };
 }
 
 describe("souqCollapsedTarget", () => {

@@ -262,10 +262,39 @@ export function souqFacetsSql(input: { query: SouqQuery; scope: SouqScope; exclu
     FROM souq_cards c`;
 }
 
-/** Listed products per platform category (the Souq category tree's direct counts). */
-export function souqCategoryCountsSql(opts: { exclusions: boolean }): SQL {
-  return sql`WITH ${souqListedProductsCte(opts)}
-    SELECT category_id, count(*) AS n FROM souq_ranked GROUP BY category_id`;
+/**
+ * A stored photo value that can be a photo, in SQL: an `http(s)://` or `//` URL
+ * with a dotted host and a path, or a Storage path (no scheme) ending in a file
+ * extension. Mirrors `souqImageSrc` (apps/ecommerce/lib/souq/souq-image.lib.ts)
+ * closely enough to skip the split-import fragments (`https://artisanalscent`,
+ * `jpg`); the app still checks the value and shows a placeholder if it fails.
+ */
+function souqUsablePhotoSql(key: SQL): SQL {
+  return sql`(${key} ~* '^(https?:)?//[^/]+\\.[^/]+/.' OR (${key} !~* '^[a-z][a-z0-9+.-]*:' AND ${key} ~* '\\.[a-z0-9]{2,5}$'))`;
+}
+
+/**
+ * Per platform category, in one query for the whole tree: its listed products
+ * (`n`, the tree's direct counts) and the first-added one with a usable photo
+ * (oldest `created_at`, then id) in the listed, deduped set, so a category with
+ * no `image_url` shows a product shoppers can open (owner, 2026-12-02, F-118d).
+ * `buildSouqCategoryTree` picks the oldest of a whole subtree from these rows.
+ */
+export function souqCategoryStatsSql(opts: { exclusions: boolean }): SQL {
+  return sql`WITH ${souqListedProductsCte(opts)},
+  souq_category_photos AS (
+    SELECT DISTINCT ON (x.category_id) x.category_id, x.image_key, x.created_at, x.id
+    FROM (
+      SELECT r.category_id, r.created_at, r.id,
+        btrim(CASE jsonb_typeof(r.images->0) WHEN 'string' THEN r.images->>0 WHEN 'object' THEN r.images->0->>'url' END) AS image_key
+      FROM souq_ranked r
+    ) x
+    WHERE ${souqUsablePhotoSql(sql.raw("x.image_key"))}
+    ORDER BY x.category_id, x.created_at ASC NULLS LAST, x.id ASC
+  )
+  SELECT c.category_id, c.n, f.image_key AS first_image_key, floor(extract(epoch FROM f.created_at) * 1000) AS first_created_ms, f.id AS first_product_id
+  FROM (SELECT category_id, count(*) AS n FROM souq_ranked GROUP BY category_id) c
+  LEFT JOIN souq_category_photos f ON f.category_id = c.category_id`;
 }
 
 /**

@@ -3,7 +3,7 @@ import type { SouqCategoryNode } from "@workspace/lib/souq";
 import { souqCategoryName, souqDepartments, souqDrawerDepartments, souqOverflowStart } from "./souq-departments.lib";
 
 const node = (id: string, slug: string, over: Partial<SouqCategoryNode> = {}): SouqCategoryNode =>
-  ({ id, parentId: null, slug, name: slug.toUpperCase(), nameAr: `ar-${slug}`, imageUrl: null, directCount: 1, totalCount: 1, children: [], ...over }) as SouqCategoryNode;
+  ({ id, parentId: null, slug, name: slug.toUpperCase(), nameAr: `ar-${slug}`, imageUrl: null, image: null, directCount: 1, totalCount: 1, children: [], ...over }) as SouqCategoryNode;
 
 describe("souqDepartments", () => {
   it("names in the page locale with fallback", () => {

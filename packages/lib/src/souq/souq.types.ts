@@ -32,8 +32,20 @@ export type SouqTaxonomyRow = {
   imageUrl: string | null;
 };
 
+/** A category's photo: its own `image_url` (categories bucket), else a product photo. */
+export type SouqCategoryImage = { key: string; bucket: "categories" | "products" };
+
+/** The first-added listed product with a usable photo directly in one category. */
+export type SouqCategoryFirstPhoto = { imageKey: string; createdAt: number; productId: string };
+
 export type SouqCategoryNode = SouqTaxonomyRow & {
   directCount: number;
   totalCount: number;
+  /**
+   * `imageUrl` when set, else the photo of the first product added to this
+   * category's subtree (oldest `created_at` among listed products; owner,
+   * 2026-12-02, F-118d), else null.
+   */
+  image: SouqCategoryImage | null;
   children: SouqCategoryNode[];
 };

@@ -6,7 +6,7 @@ import {
   souqCategoryLinkTarget,
   souqDescendantIds,
 } from "./souq-categories.lib";
-import type { SouqCategoryNode, SouqTaxonomyRow } from "./souq.types";
+import type { SouqCategoryFirstPhoto, SouqCategoryNode, SouqTaxonomyRow } from "./souq.types";
 
 const row = (id: string, parentId: string | null, nameAr: string): SouqTaxonomyRow => ({
   id,
@@ -97,5 +97,57 @@ describe("tree helpers", () => {
   it("flags thin categories below 6", () => {
     expect(isThinSouqCategory({ ...fashion, totalCount: 5 })).toBe(true);
     expect(isThinSouqCategory({ ...fashion, totalCount: 6 })).toBe(false);
+  });
+});
+
+describe("category photos", () => {
+  const photo = (imageKey: string, createdAt: number, productId = imageKey): SouqCategoryFirstPhoto => ({
+    imageKey,
+    createdAt,
+    productId,
+  });
+  const find = (nodes: SouqCategoryNode[], id: string): SouqCategoryNode | undefined =>
+    nodes.flatMap((n) => [n, ...n.children.flatMap((c) => [c, ...c.children])]).find((n) => n.id === id);
+
+  it("uses the oldest product photo of the subtree when a category has no image", () => {
+    const tree = buildSouqCategoryTree(
+      rows,
+      new Map([...counts, ["women", 2]]),
+      new Map([
+        ["dresses", photo("d.jpg", 200)],
+        ["women", photo("w.jpg", 100)],
+        ["kitchen", photo("k.jpg", 50)],
+      ]),
+    );
+    expect(find(tree, "fashion")?.image).toEqual({ key: "w.jpg", bucket: "products" });
+    expect(find(tree, "women")?.image).toEqual({ key: "w.jpg", bucket: "products" });
+    expect(find(tree, "dresses")?.image).toEqual({ key: "d.jpg", bucket: "products" });
+    expect(find(tree, "home")?.image).toEqual({ key: "k.jpg", bucket: "products" });
+  });
+
+  it("keeps a category's own image, while its parent still takes the product photo", () => {
+    const withImage = rows.map((r) => (r.id === "dresses" ? { ...r, imageUrl: "dresses.png" } : r));
+    const tree = buildSouqCategoryTree(withImage, counts, new Map([["dresses", photo("d.jpg", 200)]]));
+    expect(find(tree, "dresses")?.image).toEqual({ key: "dresses.png", bucket: "categories" });
+    expect(find(tree, "fashion")?.image).toEqual({ key: "d.jpg", bucket: "products" });
+  });
+
+  it("breaks a created_at tie by product id, and ignores hidden categories", () => {
+    const tree = buildSouqCategoryTree(
+      rows,
+      new Map([...counts, ["women", 1]]),
+      new Map([
+        ["dresses", photo("d.jpg", 100, "b")],
+        ["women", photo("w.jpg", 100, "a")],
+        // "men" has no listed products, so it is not in the tree and its photo is unused.
+        ["men", photo("m.jpg", 1)],
+      ]),
+    );
+    expect(find(tree, "fashion")?.image).toEqual({ key: "w.jpg", bucket: "products" });
+  });
+
+  it("has no image without an own image or a listed photo", () => {
+    const tree = buildSouqCategoryTree(rows, counts);
+    expect(find(tree, "fashion")?.image).toBeNull();
   });
 });

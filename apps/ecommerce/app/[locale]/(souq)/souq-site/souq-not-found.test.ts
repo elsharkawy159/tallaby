@@ -44,8 +44,8 @@ describe("Souq 404s", () => {
   });
 
   it("a collapsed category (no direct products, one shown child) redirects 308 to the child", async () => {
-    const child: SouqCategoryNode = { id: "c", parentId: "p", slug: "phones", name: "Phones", nameAr: "هواتف", imageUrl: null, directCount: 9, totalCount: 9, children: [] };
-    tree.roots = [{ id: "p", parentId: null, slug: "mobiles", name: "Mobiles", nameAr: "موبايلات", imageUrl: null, directCount: 0, totalCount: 9, children: [child] }];
+    const child: SouqCategoryNode = { id: "c", parentId: "p", slug: "phones", name: "Phones", nameAr: "هواتف", imageUrl: null, image: null, directCount: 9, totalCount: 9, children: [] };
+    tree.roots = [{ id: "p", parentId: null, slug: "mobiles", name: "Mobiles", nameAr: "موبايلات", imageUrl: null, image: null, directCount: 0, totalCount: 9, children: [child] }];
     try {
       const { SouqCategoryPageView } = await import("./_pages/category-page.data");
       const error = await SouqCategoryPageView({ slug: "mobiles", raw: { sort: "newest", utm_source: "x" } }).catch((e: unknown) => e);
