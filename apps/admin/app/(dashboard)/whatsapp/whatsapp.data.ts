@@ -52,7 +52,8 @@ export const loadWhatsAppConnection = () => load("connection", (id) => getWhatsA
 
 export const loadWhatsAppTemplates = () => load("templates", (id) => listWhatsAppTemplates(id));
 
-export const loadWhatsAppUsage = (days: unknown) => load("usage", (id) => getWhatsAppUsage(id, { days }));
+export const loadWhatsAppUsage = (days: unknown, provider?: unknown) =>
+  load("usage", (id) => getWhatsAppUsage(id, { days, provider }));
 
 export const loadFailedWhatsAppMessages = (page: unknown, code: unknown) =>
   load("failed messages", (id) => listFailedWhatsAppMessages(id, { page, code }));

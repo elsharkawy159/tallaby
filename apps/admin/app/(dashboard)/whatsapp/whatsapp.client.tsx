@@ -7,9 +7,11 @@ import { LoaderCircle } from "lucide-react";
 import {
   META_RATE_MAX_MICROS,
   WHATSAPP_EVENTS,
+  WHATSAPP_PROVIDERS,
   WHATSAPP_RATE_CATEGORIES,
   formatMicrosUsd,
   type WhatsAppAdminSettings,
+  type WhatsAppProvider,
   type WhatsAppRateCategory,
 } from "@workspace/lib/whatsapp/admin";
 import type { WhatsAppFailedMessage } from "@workspace/lib/whatsapp/admin/server";
@@ -36,6 +38,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { RadioGroup, RadioGroupItem } from "@workspace/ui/components/radio-group";
 import { Switch } from "@workspace/ui/components/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
 import {
@@ -44,7 +47,7 @@ import {
   syncWhatsAppTemplatesAction,
   updateWhatsAppSettingsAction,
 } from "./whatsapp.server";
-import { EVENT_LABELS, RATE_LABELS, cairoTime } from "./whatsapp.lib";
+import { EVENT_LABELS, PROVIDER_LABELS, RATE_LABELS, cairoTime } from "./whatsapp.lib";
 
 // ── Settings ─────────────────────────────────────────────────────────────
 
@@ -61,6 +64,8 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         string
       >,
   );
+  const [provider, setProvider] = useState<WhatsAppProvider>(initial.provider);
+  const [twilioFee, setTwilioFee] = useState(String(initial.twilioFeeMicros));
   const [pending, startTransition] = useTransition();
 
   const rateValue = (raw: string) => (/^\d{1,7}$/.test(raw.trim()) ? Number(raw.trim()) : NaN);
@@ -68,6 +73,9 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
     const v = rateValue(rates[k]);
     return Number.isInteger(v) && v >= 0 && v <= META_RATE_MAX_MICROS;
   });
+
+  const twilioFeeValue = rateValue(twilioFee);
+  const twilioFeeOk = Number.isInteger(twilioFeeValue) && twilioFeeValue >= 0 && twilioFeeValue <= META_RATE_MAX_MICROS;
 
   const toggleEvent = (event: string, on: boolean) =>
     setEvents((current) => (on ? [...new Set([...current, event])] : current.filter((e) => e !== event)));
@@ -81,9 +89,8 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         sellerPriceUsdCents: 0,
         metaRateMicros: Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((k) => [k, rateValue(rates[k])])),
         eventsEnabled: events,
-        // Kept as saved until the form gets its own fields (Task 11).
-        provider: initial.provider,
-        twilioFeeMicros: initial.twilioFeeMicros,
+        provider,
+        twilioFeeMicros: twilioFeeValue,
       });
       if (!result.success) {
         toast.error(result.error);
@@ -114,6 +121,22 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         </div>
         <Switch id="wa-default" checked={storesDefaultOn} onCheckedChange={setStoresDefaultOn} />
       </div>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Provider</legend>
+        <RadioGroup value={provider} onValueChange={(v) => setProvider(v as WhatsAppProvider)} className="gap-2">
+          {WHATSAPP_PROVIDERS.map((p) => (
+            <label key={p} htmlFor={`wa-provider-${p}`} className="flex items-center gap-2 text-sm">
+              <RadioGroupItem id={`wa-provider-${p}`} value={p} />
+              {PROVIDER_LABELS[p]}
+            </label>
+          ))}
+        </RadioGroup>
+        <p className="text-xs text-muted-foreground">
+          The provider every new message goes through. Switching needs that provider&apos;s backend env to be complete (see
+          Connection). Messages already queued keep their provider.
+        </p>
+      </fieldset>
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-medium">Events Tallaby may send</legend>
@@ -157,9 +180,23 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         <p className="text-xs text-muted-foreground">
           Used to price each paid message when Meta reports it. Check them against Meta&apos;s rate card for Egypt.
         </p>
+        <div className="max-w-60 space-y-1.5">
+          <Label htmlFor="wa-twilio-fee">Twilio fee per message (micro-USD)</Label>
+          <Input
+            id="wa-twilio-fee"
+            inputMode="numeric"
+            value={twilioFee}
+            aria-invalid={!twilioFeeOk}
+            onChange={(e) => setTwilioFee(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {twilioFeeOk ? formatMicrosUsd(twilioFeeValue) : "0 to 1,000,000"}
+          </p>
+          <p className="text-xs text-muted-foreground">Twilio&apos;s own charge on top of Meta&apos;s rate, counted on Twilio messages.</p>
+        </div>
       </fieldset>
 
-      <Button onClick={save} disabled={pending || !ratesValid}>
+      <Button onClick={save} disabled={pending || !ratesValid || !twilioFeeOk}>
         {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
         Save settings
       </Button>
@@ -170,7 +207,7 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
 // ── Templates ────────────────────────────────────────────────────────────
 
 /** "Submit to Meta" and "Sync statuses": both run in the backend, which holds the token. */
-export function TemplateActions() {
+export function TemplateActions({ provider }: { provider: WhatsAppProvider }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<"submit" | "sync" | null>(null);
@@ -190,7 +227,7 @@ export function TemplateActions() {
     <div className="flex flex-wrap gap-2">
       <Button onClick={() => run("submit")} disabled={pending}>
         {running === "submit" && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-        Submit to Meta
+        Submit to {PROVIDER_LABELS[provider].split(" ")[0]}
       </Button>
       <Button variant="outline" onClick={() => run("sync")} disabled={pending}>
         {running === "sync" && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
@@ -285,6 +322,7 @@ export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] })
                 />
               </TableHead>
               <TableHead>Error</TableHead>
+              <TableHead>Provider</TableHead>
               <TableHead>Store</TableHead>
               <TableHead>Event</TableHead>
               <TableHead>Phone</TableHead>
@@ -304,13 +342,14 @@ export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] })
                 </TableCell>
                 <TableCell className="max-w-72">
                   <div className="flex items-center gap-2">
-                    <Badge variant={row.status === "unknown" ? "outline" : "destructive"}>
-                      {row.status === "unknown" ? "Unknown" : "Failed"}
+                    <Badge variant={row.status === "failed" ? "destructive" : "outline"}>
+                      {row.status === "unknown" ? "Unknown" : row.status === "skipped" ? "Skipped: provider not configured" : "Failed"}
                     </Badge>
                     {row.errorCode !== null && <span className="font-mono text-xs">{row.errorCode}</span>}
                   </div>
-                  {row.errorTitle && <p className="mt-1 truncate text-xs text-muted-foreground">{row.errorTitle}</p>}
+                  {row.errorTitle && row.status !== "skipped" && <p className="mt-1 truncate text-xs text-muted-foreground">{row.errorTitle}</p>}
                 </TableCell>
+                <TableCell>{PROVIDER_LABELS[row.provider]}</TableCell>
                 <TableCell>{row.storeName ?? "—"}</TableCell>
                 <TableCell>{EVENT_LABELS[row.event] ?? row.event}</TableCell>
                 <TableCell className="font-mono text-xs" dir="ltr">
@@ -333,7 +372,7 @@ export function FailedMessagesTable({ rows }: { rows: WhatsAppFailedMessage[] })
           <AlertDialogHeader>
             <AlertDialogTitle>Retry messages with an unknown result?</AlertDialogTitle>
             <AlertDialogDescription>
-              Meta may already have delivered some of these. Retrying can send the shopper the same message twice.
+              The provider may already have delivered some of these. Retrying can send the shopper the same message twice.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

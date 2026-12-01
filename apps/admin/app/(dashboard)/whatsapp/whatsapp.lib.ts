@@ -1,4 +1,5 @@
 /** Display helpers of Admin › WhatsApp (F-109). Pure, used by the page and the client parts. */
+import { WHATSAPP_PROVIDERS, type WhatsAppProvider } from "@workspace/lib/whatsapp/admin";
 
 export const WHATSAPP_TABS = [
   { key: "settings", label: "Settings" },
@@ -38,9 +39,20 @@ export const BACKEND_ERROR_MESSAGES: Record<"not_configured" | "not_ready" | "fa
   timeout: "The backend took too long to answer. Try again.",
 };
 
-export function templateSummaryText(kind: "submit" | "sync", summary: Record<string, number>): string {
+export const PROVIDER_LABELS: Record<WhatsAppProvider, string> = { meta: "Meta (Cloud API)", twilio: "Twilio" };
+
+/** The `?provider=` filter of the Usage tab; anything else means every provider. */
+export function parseProviderFilter(value: unknown): WhatsAppProvider | null {
+  return WHATSAPP_PROVIDERS.find((p) => p === value) ?? null;
+}
+
+export function templateSummaryText(
+  kind: "submit" | "sync",
+  summary: Record<string, number>,
+  provider?: WhatsAppProvider,
+): string {
   const parts = Object.entries(summary).map(([key, n]) => `${n} ${key}`);
-  const head = kind === "submit" ? "Sent to Meta" : "Statuses synced";
+  const head = kind === "submit" ? (provider === "twilio" ? "Sent to Twilio" : "Sent to Meta") : "Statuses synced";
   return parts.length ? `${head}: ${parts.join(", ")}` : head;
 }
 

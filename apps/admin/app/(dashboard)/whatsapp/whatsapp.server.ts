@@ -5,6 +5,7 @@ import { z } from "zod";
 import { logServerError } from "@workspace/db/log";
 import { WHATSAPP_RETRY_ERROR_MESSAGES, WHATSAPP_RETRY_MAX, WHATSAPP_SETTINGS_ERROR_MESSAGES } from "@workspace/lib/whatsapp/admin";
 import {
+  getWhatsAppAdminSettings,
   retryWhatsAppMessages,
   submitWhatsAppTemplates,
   syncWhatsAppTemplates,
@@ -72,7 +73,9 @@ async function templateAction(kind: "submit" | "sync"): Promise<AdminActionResul
     const result = kind === "submit" ? await submitWhatsAppTemplates(adminId) : await syncWhatsAppTemplates(adminId);
     if (!result.ok) return { success: false, error: BACKEND_ERROR_MESSAGES[result.error] };
     revalidatePath("/whatsapp");
-    return { success: true, message: templateSummaryText(kind, result.summary) };
+    // The backend sends to the provider saved in settings.
+    const { provider } = await getWhatsAppAdminSettings(adminId);
+    return { success: true, message: templateSummaryText(kind, result.summary, provider) };
   } catch (error) {
     logServerError("admin", `whatsapp templates ${kind} failed`, {}, error);
     return { success: false, error: GENERIC };

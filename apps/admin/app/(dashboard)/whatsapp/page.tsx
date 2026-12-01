@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
+  WHATSAPP_PROVIDERS,
   WHATSAPP_USAGE_DAYS,
   deliveredPercent,
   isBackendFullyConfigured,
@@ -10,6 +11,7 @@ import {
   parseUsageDays,
   profitMicros,
   sumUsage,
+  totalCostMicros,
   type WhatsAppUsageCounts,
 } from "@workspace/lib/whatsapp/admin";
 import { Badge } from "@workspace/ui/components/badge";
@@ -26,11 +28,22 @@ import {
   loadWhatsAppUsage,
   type WhatsAppLoadError,
 } from "./whatsapp.data";
-import { BACKEND_ERROR_MESSAGES, WHATSAPP_TABS, cairoTime, num, parseTab, templateStatusTone, type Tone, type WhatsAppTab } from "./whatsapp.lib";
+import {
+  BACKEND_ERROR_MESSAGES,
+  PROVIDER_LABELS,
+  WHATSAPP_TABS,
+  cairoTime,
+  num,
+  parseProviderFilter,
+  parseTab,
+  templateStatusTone,
+  type Tone,
+  type WhatsAppTab,
+} from "./whatsapp.lib";
 
 export const dynamic = "force-dynamic";
 
-type Search = { tab?: string; days?: string; page?: string; code?: string };
+type Search = { tab?: string; days?: string; page?: string; code?: string; provider?: string };
 type SettingsLoad = Awaited<ReturnType<typeof loadWhatsAppSettings>>;
 
 const TONE_CLASS: Record<Tone, string> = {
@@ -72,8 +85,8 @@ function OffBanner() {
     <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
-        WhatsApp is off. It stays off until the Meta business account is verified and the number is registered
-        (docs/whatsapp-meta-setup.md).
+        WhatsApp is off. It stays off until the chosen provider is configured: the Twilio env and sender, or the verified Meta
+        business account and registered number (docs/whatsapp-meta-setup.md).
       </span>
     </div>
   );
@@ -91,8 +104,8 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">WhatsApp</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Order updates sent to shoppers from the Tallaby number. Tallaby pays Meta; sellers use it for free. Every change here is
-          logged.
+          Order updates sent to shoppers from the Tallaby number, through Twilio or Meta directly. Tallaby pays the provider;
+          sellers use it for free. Every change here is logged.
         </p>
       </div>
       {!isOn && <OffBanner />}
@@ -125,7 +138,7 @@ async function TabContent({ tab, sp, settings }: { tab: WhatsAppTab; sp: Search;
     case "templates":
       return <TemplatesTab />;
     case "usage":
-      return <UsageTab days={sp.days} />;
+      return <UsageTab days={sp.days} provider={sp.provider} />;
     case "failed":
       return <FailedTab page={sp.page} code={sp.code} />;
   }
@@ -153,13 +166,33 @@ const ENV_LABELS = [
   ["payloadSecret", "WHATSAPP_PAYLOAD_SECRET"],
 ] as const;
 
+const TWILIO_ENV_LABELS = [
+  ["accountSid", "TWILIO_ACCOUNT_SID"],
+  ["authToken", "TWILIO_AUTH_TOKEN"],
+  ["apiKey", "TWILIO_API_KEY_SID / TWILIO_API_KEY_SECRET (optional pair)"],
+  ["from", "TWILIO_WHATSAPP_FROM"],
+  ["messagingServiceSid", "TWILIO_MESSAGING_SERVICE_SID (optional)"],
+  ["webhookBaseUrl", "TWILIO_WEBHOOK_BASE_URL"],
+  ["payloadSecret", "WHATSAPP_PAYLOAD_SECRET"],
+] as const;
+
+function ReadyBadge({ ready }: { ready: boolean }) {
+  return <ToneBadge tone={ready ? "success" : "danger"}>{ready ? "Ready" : "Not ready"}</ToneBadge>;
+}
+
 async function ConnectionTab() {
   const result = await loadWhatsAppConnection();
   if (!result.data) return <LoadError error={result.error} />;
   const connection = result.data;
   if (!connection.ok) return <Message danger>{BACKEND_ERROR_MESSAGES[connection.error]}</Message>;
-  const { configured, phone, error } = connection.data;
+  const { configured, phone, error, providers } = connection.data;
+  const twilio = providers.twilio;
   return (
+    <div className="space-y-6">
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-3 text-base font-semibold">
+        {PROVIDER_LABELS.meta} <ReadyBadge ready={providers.meta.ready} />
+      </h2>
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
@@ -207,6 +240,49 @@ async function ConnectionTab() {
         </CardContent>
       </Card>
     </div>
+    </section>
+    <section className="space-y-3">
+      <h2 className="flex items-center gap-3 text-base font-semibold">
+        {PROVIDER_LABELS.twilio} <ReadyBadge ready={twilio.ready} />
+      </h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center justify-between gap-3 text-base">
+              Backend env
+              <ToneBadge tone={twilio.ready ? "success" : "danger"}>{twilio.ready ? "Configured" : "Not configured"}</ToneBadge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {TWILIO_ENV_LABELS.map(([key, label]) => (
+              <div key={key} className="flex items-center justify-between gap-3 text-sm">
+                <span className="font-mono text-xs">{label}</span>
+                <ToneBadge tone={twilio.env[key] ? "success" : "neutral"}>{twilio.env[key] ? "Set" : "Not set"}</ToneBadge>
+              </div>
+            ))}
+            <p className="pt-2 text-xs text-muted-foreground">Only whether each value is set. The values stay in the backend.</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">WhatsApp sender</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {!twilio.ready ? (
+              <p className="text-muted-foreground">Complete the Twilio env first.</p>
+            ) : twilio.sender?.status ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-muted-foreground">Sender status</span>
+                <ToneBadge tone={twilio.sender.status.toUpperCase() === "ONLINE" ? "success" : "warning"}>{twilio.sender.status}</ToneBadge>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">Configured. Twilio did not report the sender&apos;s status.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+    </div>
   );
 }
 
@@ -222,13 +298,18 @@ const STATUS_LABEL: Record<string, string> = {
 async function TemplatesTab() {
   const result = await loadWhatsAppTemplates();
   if (!result.data) return <LoadError error={result.error} />;
+  const { provider } = result.data;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Tallaby&apos;s templates are in code. Submit sends the ones Meta doesn&apos;t have yet; Sync reads every status back.
-        </p>
-        <TemplateActions />
+        <div className="space-y-2">
+          <Badge variant="outline">Provider: {PROVIDER_LABELS[provider]}</Badge>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Tallaby&apos;s templates are in code. Submit sends the ones the active provider doesn&apos;t have yet; Sync reads every
+            status back.
+          </p>
+        </div>
+        <TemplateActions provider={provider} />
       </div>
       <div className="overflow-x-auto rounded-md border">
         <Table>
@@ -238,6 +319,7 @@ async function TemplatesTab() {
               <TableHead>Language</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Provider id</TableHead>
               <TableHead>Reason</TableHead>
               <TableHead>Quality</TableHead>
               <TableHead>Synced</TableHead>
@@ -252,6 +334,9 @@ async function TemplatesTab() {
                 <TableCell>{t.category}</TableCell>
                 <TableCell>
                   <ToneBadge tone={templateStatusTone(t.status)}>{STATUS_LABEL[t.status] ?? t.status}</ToneBadge>
+                </TableCell>
+                <TableCell className="max-w-48 truncate font-mono text-xs" title={t.metaTemplateId ?? t.contentSid ?? undefined}>
+                  {t.metaTemplateId ?? t.contentSid ?? "—"}
                 </TableCell>
                 <TableCell className="max-w-60 text-xs text-muted-foreground">{t.rejectedReason ?? "—"}</TableCell>
                 <TableCell className="text-xs">{t.quality ?? "—"}</TableCell>
@@ -292,9 +377,14 @@ function UsageCells({ c }: { c: WhatsAppUsageCounts }) {
       <TableCell className="text-right tabular-nums">{pct(c)}</TableCell>
       <TableCell className="text-right tabular-nums">{num(c.read)}</TableCell>
       <TableCell className="text-right tabular-nums">{num(c.failed)}</TableCell>
-      <TableCell className="text-right tabular-nums">{formatMicrosUsd(c.costMicros)}</TableCell>
+      <TableCell className="text-right tabular-nums">
+        {formatMicrosUsd(c.costMicros)}
+        {c.estimatedCostMessages > 0 && <span className="ml-1 text-xs text-muted-foreground">estimated</span>}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{formatMicrosUsd(c.providerFeeMicros)}</TableCell>
+      <TableCell className="text-right tabular-nums">{formatMicrosUsd(totalCostMicros(c))}</TableCell>
       <TableCell className="text-right tabular-nums">{formatCentsUsd(c.revenueCents)}</TableCell>
-      <TableCell className="text-right tabular-nums">{formatMicrosUsd(profitMicros(c.revenueCents, c.costMicros))}</TableCell>
+      <TableCell className="text-right tabular-nums">{formatMicrosUsd(profitMicros(c.revenueCents, totalCostMicros(c)))}</TableCell>
       <TableCell className="text-right tabular-nums">
         {num(c.confirms)} / {num(c.cancels)}
       </TableCell>
@@ -302,29 +392,49 @@ function UsageCells({ c }: { c: WhatsAppUsageCounts }) {
   );
 }
 
-const USAGE_HEADS = ["Messages", "Delivered", "Read", "Failed", "Meta cost", "Revenue", "Profit", "Confirms / cancels"];
+const USAGE_HEADS = ["Messages", "Delivered", "Read", "Failed", "Meta cost", "Twilio fee", "Total cost", "Revenue", "Profit", "Confirms / cancels"];
 
-async function UsageTab({ days: daysRaw }: { days?: string }) {
+async function UsageTab({ days: daysRaw, provider: providerRaw }: { days?: string; provider?: string }) {
   const days = parseUsageDays(daysRaw);
-  const result = await loadWhatsAppUsage(days);
+  const provider = parseProviderFilter(providerRaw);
+  const providerQuery = provider ? `&provider=${provider}` : "";
+  const result = await loadWhatsAppUsage(days, provider);
   if (!result.data) return <LoadError error={result.error} />;
   const { perDay, topStores } = result.data;
   const total = sumUsage(perDay);
   return (
     <div className="space-y-5">
-      <div className="flex gap-2" role="group" aria-label="Range">
-        {WHATSAPP_USAGE_DAYS.map((d) => (
-          <Button key={d} asChild size="sm" variant={d === days ? "default" : "outline"}>
-            <Link href={`/whatsapp?tab=usage&days=${d}`}>{d} days</Link>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <div className="flex gap-2" role="group" aria-label="Range">
+          {WHATSAPP_USAGE_DAYS.map((d) => (
+            <Button key={d} asChild size="sm" variant={d === days ? "default" : "outline"}>
+              <Link href={`/whatsapp?tab=usage&days=${d}${providerQuery}`}>{d} days</Link>
+            </Button>
+          ))}
+        </div>
+        <div className="flex gap-2" role="group" aria-label="Provider">
+          <Button asChild size="sm" variant={provider ? "outline" : "default"}>
+            <Link href={`/whatsapp?tab=usage&days=${days}`}>All providers</Link>
           </Button>
-        ))}
+          {WHATSAPP_PROVIDERS.map((p) => (
+            <Button key={p} asChild size="sm" variant={p === provider ? "default" : "outline"}>
+              <Link href={`/whatsapp?tab=usage&days=${days}&provider=${p}`}>{PROVIDER_LABELS[p]}</Link>
+            </Button>
+          ))}
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
         <Fact label="Messages" value={num(total.messages)} />
         <Fact label="Delivered" value={pct(total)} hint={`${num(total.delivered)} of ${num(total.attempted)} sent`} />
-        <Fact label="Meta cost" value={formatMicrosUsd(total.costMicros)} />
+        <Fact
+          label="Meta cost"
+          value={formatMicrosUsd(total.costMicros)}
+          hint={total.estimatedCostMessages > 0 ? "Estimated on Twilio messages" : undefined}
+        />
+        <Fact label="Twilio fee" value={formatMicrosUsd(total.providerFeeMicros)} />
+        <Fact label="Total cost" value={formatMicrosUsd(totalCostMicros(total))} />
         <Fact label="Revenue" value={formatCentsUsd(total.revenueCents)} hint="Free for sellers" />
-        <Fact label="Profit" value={formatMicrosUsd(profitMicros(total.revenueCents, total.costMicros))} />
+        <Fact label="Profit" value={formatMicrosUsd(profitMicros(total.revenueCents, totalCostMicros(total)))} />
         <Fact label="Confirms / cancels" value={`${num(total.confirms)} / ${num(total.cancels)}`} hint="By WhatsApp button" />
       </div>
 
