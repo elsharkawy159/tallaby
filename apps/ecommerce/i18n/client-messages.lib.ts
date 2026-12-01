@@ -9,6 +9,8 @@ import type { Messages } from "./merge-messages.lib";
  * - tallaby.com ((marketing)/layout.tsx): the namespaces its client components
  *   use, picked from the base and marketing strings, instead of all of
  *   ar.json plus 17 marketing groups (~350 KB per page before).
+ * - Tallaby Souq ((souq)/souq-site/layout.tsx): only its own `souq` strings
+ *   (~3 KB instead of all of ar.json, ~200 KB).
  * - (shop), (dev-library), (template-preview): every base string, as before.
  *
  * client-messages.lib.test.ts walks the imports of each route tree and fails
@@ -37,6 +39,9 @@ export const MARKETING_CLIENT_NAMESPACES = [
   "toolPages.store-cost-calculator.calculator",
   "trackingConsent",
 ] as const;
+
+// All of `souq` (~3 KB): the test also counts server components that call useTranslations.
+export const SOUQ_CLIENT_NAMESPACES = ["souq"] as const;
 
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);

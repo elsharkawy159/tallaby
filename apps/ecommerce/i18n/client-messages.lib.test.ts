@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MARKETING_CLIENT_NAMESPACES, ROOT_CLIENT_NAMESPACES, namespaceCovered, pickMessages } from "./client-messages.lib";
+import {
+  MARKETING_CLIENT_NAMESPACES,
+  ROOT_CLIENT_NAMESPACES,
+  SOUQ_CLIENT_NAMESPACES,
+  namespaceCovered,
+  pickMessages,
+} from "./client-messages.lib";
 
 const APP = path.resolve(__dirname, "..");
 const REPO = path.resolve(APP, "../..");
@@ -26,7 +32,8 @@ function resolveImport(spec: string, from: string): string | null {
   return asFile(path.join(dir, "src", pkg[2] ?? "index")) ?? asFile(path.join(dir, pkg[2] ?? "index"));
 }
 
-const IMPORT_RE = /(?:import|export)\s[^"';]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|import\s+["']([^"']+)["']/g;
+// `import type` / `export type` bring in no code, so they are not followed.
+const IMPORT_RE = /(?:import|export)\s(?!type\s)[^"';]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|import\s+["']([^"']+)["']/g;
 const NAMESPACE_RE = /useTranslations\(\s*["']([^"']+)["']\s*\)/g;
 
 /** Every `useTranslations` namespace in the files reachable from `entries`, and any call without a literal one. */
@@ -72,6 +79,10 @@ function expectCovered(entries: string[], list: readonly string[]) {
 describe("client messages per route group", () => {
   it("tallaby.com sends every namespace its client components use", () => {
     expectCovered(routeFiles(path.join(LOCALE_DIR, "(marketing)")), MARKETING_CLIENT_NAMESPACES);
+  });
+
+  it("Tallaby Souq sends every namespace its client components use", () => {
+    expectCovered(routeFiles(path.join(LOCALE_DIR, "(souq)")), SOUQ_CLIENT_NAMESPACES);
   });
 
   it("the root layout sends what the root layout, 404 and catch-all use", () => {

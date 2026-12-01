@@ -29,14 +29,17 @@ const props = <P>(params: P) => ({ params: Promise.resolve(params), searchParams
 
 describe("Souq 404s", () => {
   it("a category slug with no listed products (or unknown) is a 404", async () => {
-    const { default: Page, generateMetadata } = await import("./c/[slug]/page");
-    await expect(Page(props({ slug: "no-such-slug" }))).rejects.toSatisfy(isNotFound);
-    const meta = await generateMetadata(props({ slug: "no-such-slug" }));
-    expect(meta.robots).toEqual({ index: false, follow: false });
+    const { SouqCategoryPageView } = await import("./_pages/category-page.data");
+    await expect(SouqCategoryPageView({ slug: "no-such-slug", raw: {} })).rejects.toSatisfy(isNotFound);
+    for (const route of ["./c/[slug]/page", "./cached/c/[slug]/page"]) {
+      const { generateMetadata } = await import(/* @vite-ignore */ route);
+      const meta = await generateMetadata(props({ slug: "no-such-slug" }));
+      expect(meta.robots).toEqual({ index: false, follow: false });
+    }
   });
 
   it("a store that isn't on Souq is a 404", async () => {
-    const { default: Page } = await import("./s/[subdomain]/page");
-    await expect(Page(props({ subdomain: "not-eligible" }))).rejects.toSatisfy(isNotFound);
+    const { SouqStorePageView } = await import("./_pages/store-page.data");
+    await expect(SouqStorePageView({ subdomain: "not-eligible", raw: {} })).rejects.toSatisfy(isNotFound);
   });
 });

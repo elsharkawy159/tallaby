@@ -1,7 +1,7 @@
 import { and, asc, db, eq } from "@workspace/db";
 import { products, productTranslations } from "@workspace/db/schema";
 import { productShownInStore } from "@workspace/lib/stores/scope/server";
-import { isRichTextEmpty, hasRichTextMedia, mergeRichTextMediaFallback, sanitizeRichTextHtml } from "@workspace/tiptap";
+import { isRichTextEmpty, hasRichTextMedia, mergeRichTextMediaFallback, sanitizeRichTextHtml } from "@workspace/tiptap/content";
 import { plainTextToRichText, richTextToPlainText } from "@workspace/tiptap/plain-text";
 
 export type ProductLocale = "en" | "ar";

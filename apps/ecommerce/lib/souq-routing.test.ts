@@ -47,8 +47,35 @@ describe("proxy on souq.<root>", () => {
   it("rewrites Arabic (unprefixed) and English (/en) to the souq-site group", async () => {
     expect(await shape("souq.tallaby.com", "/")).toMatchObject({ status: 200, rewrite: "/ar/souq-site" });
     expect((await shape("souq.tallaby.com", "/c/fashion?sort=newest")).rewrite).toBe("/ar/souq-site/c/fashion?sort=newest");
-    expect((await shape("souq.tallaby.com", "/en/c/fashion")).rewrite).toBe("/en/souq-site/c/fashion");
+    expect((await shape("souq.tallaby.com", "/en/p/ward/scarf")).rewrite).toBe("/en/souq-site/p/ward/scarf");
     expect((await shape("souq.tallaby.com", "/en")).rewrite).toBe("/en/souq-site");
+  });
+
+  it("serves clean category, store and deals URLs from their ISR twins", async () => {
+    expect((await shape("souq.tallaby.com", "/c/fashion")).rewrite).toBe("/ar/souq-site/cached/c/fashion");
+    expect((await shape("souq.tallaby.com", "/en/c/fashion")).rewrite).toBe("/en/souq-site/cached/c/fashion");
+    expect((await shape("souq.tallaby.com", "/s/ward")).rewrite).toBe("/ar/souq-site/cached/s/ward");
+    expect((await shape("souq.tallaby.com", "/deals")).rewrite).toBe("/ar/souq-site/cached/deals");
+    // Parameters Souq ignores (and page=1, the default) still get the cached page.
+    expect((await shape("souq.tallaby.com", "/c/fashion?utm_source=fb&fbclid=1&page=1")).rewrite).toBe(
+      "/ar/souq-site/cached/c/fashion?utm_source=fb&fbclid=1&page=1",
+    );
+  });
+
+  it("sends a filter, sort, page or search to the dynamic page", async () => {
+    for (const query of ["sort=newest", "page=2", "min=10", "store=ward", "sale=1", "stock=1", "rating=4", "q=x"]) {
+      expect((await shape("souq.tallaby.com", `/c/fashion?${query}`)).rewrite).toBe(`/ar/souq-site/c/fashion?${query}`);
+    }
+    expect((await shape("souq.tallaby.com", "/deals?sort=price_asc")).rewrite).toBe("/ar/souq-site/deals?sort=price_asc");
+    expect((await shape("souq.tallaby.com", "/search")).rewrite).toBe("/ar/souq-site/search");
+    expect((await shape("souq.tallaby.com", "/c/a/b")).rewrite).toBe("/ar/souq-site/c/a/b");
+  });
+
+  it("404s a public request for a cached twin path", async () => {
+    for (const path of ["/cached", "/cached/c/fashion", "/en/cached/deals"]) {
+      expect((await shape("souq.tallaby.com", path)).status).toBe(404);
+    }
+    expect((await shape("souq.tallaby.com", "/cachedx")).rewrite).toBe("/ar/souq-site/cachedx");
   });
 
   it("redirects the /ar prefix to the unprefixed address (308), keeping the query", async () => {

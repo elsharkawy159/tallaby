@@ -1,0 +1,15 @@
+/*
+ * Tallaby Souq only (F-118). Souq imports the shared Tailwind stylesheet but not
+ * (shop)/globals.css (storefront maps, cart and product-page animations); the one
+ * rule from it that Souq needs is kept here, scoped to `.souq`.
+ *
+ * Phones zoom the whole page when a focused field's text is under 16px (iOS
+ * Safari): lift every field to 16px on touch phones only, as the shop does.
+ */
+@media (max-width: 639px) and (pointer: coarse) {
+  .souq input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]),
+  .souq select,
+  .souq textarea {
+    font-size: 16px;
+  }
+}

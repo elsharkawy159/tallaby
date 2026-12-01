@@ -27,6 +27,14 @@ type Props = { params: Promise<{ subdomain: string; slug: string }> };
 
 const RAIL_SIZE = 12;
 
+// The page reads no request data, so it is ISR: rendered on the first visit and
+// refreshed every 300 s, like the catalog cache it reads (audit M2).
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
+
 async function pageLocale(): Promise<SouqLocale> {
   return (await getLocale()) === "en" ? "en" : "ar";
 }
