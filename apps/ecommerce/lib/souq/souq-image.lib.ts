@@ -1,0 +1,84 @@
+/**
+ * Photo sources for Tallaby Souq (F-118, audit C1/C2, design P5). Pure and client-safe.
+ *
+ * A Souq photo goes through `next/image` (resized, WebP, cached 30 days by
+ * `images.minimumCacheTTL`) when its host is in `next.config.mjs` `remotePatterns`,
+ * and is shown as a plain `<img>` otherwise (the optimizer refuses other hosts).
+ * A key that cannot be a photo returns `null`, and the caller shows the placeholder.
+ */
+
+import { getPublicUrl } from "@workspace/ui/lib/utils";
+
+/**
+ * Hosts the optimizer may fetch. Keep in step with `images.remotePatterns` in
+ * `apps/ecommerce/next.config.mjs` (a test checks every entry is there).
+ */
+export const SOUQ_OPTIMIZED_HOSTS: readonly string[] = [
+  "sakwqwocbccpyrmwjowq.supabase.co",
+  "cxqjrwjianxskhzmrkla.supabase.co",
+  "images.pexels.com",
+  "images.unsplash.com",
+];
+
+export type SouqImageSrc = { src: string; optimized: boolean };
+
+export type SouqImageBucket = "products" | "categories" | "sellers";
+
+/**
+ * Resolves a stored photo value: a Storage path (`<seller>/<date>/<file>`, an
+ * optional leading `/` or `<bucket>/`), or a full `http(s)://` / `//` URL.
+ * Broken values return `null`: empty, a URL with no dotted host or no path
+ * (production has 121 products whose image list was split on "." by an import,
+ * so their first entry is `https://artisanalscent`), or a path with no extension.
+ */
+export function souqImageSrc(value: string | null | undefined, bucket: SouqImageBucket = "products"): SouqImageSrc | null {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) return null;
+
+  if (/^(https?:)?\/\//i.test(raw)) {
+    let url: URL;
+    try {
+      url = new URL(raw.startsWith("//") ? `https:${raw}` : raw);
+    } catch {
+      return null;
+    }
+    if (!url.hostname.includes(".") || url.pathname.length <= 1) return null;
+    if (url.protocol === "http:") url.protocol = "https:";
+    return { src: url.toString(), optimized: SOUQ_OPTIMIZED_HOSTS.includes(url.hostname) };
+  }
+
+  // `data:`, `blob:` and other schemes are never stored photos.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || /[\r\n\t]/.test(raw)) return null;
+  let path = raw.replace(/^\/+/, "");
+  if (path.startsWith(`${bucket}/`)) path = path.slice(bucket.length + 1);
+  // Every stored photo path ends in its extension; the split fragments above ("jpg",
+  // "com/wp-content/uploads/2026/01/375x500") do not.
+  if (!path || !/\.[a-z0-9]{2,5}$/i.test(path)) return null;
+
+  const src = getPublicUrl(path, bucket);
+  if (!/^https:\/\//.test(src)) return null;
+  return { src, optimized: SOUQ_OPTIMIZED_HOSTS.includes(new URL(src).hostname) };
+}
+
+/**
+ * `sizes` for each Souq photo slot, matching the Tailwind widths that draw them.
+ * Wrong `sizes` make the browser pick a larger file than the box needs.
+ */
+export const SOUQ_IMAGE_SIZES = {
+  /** `souq-rail.tsx`: `w-40 sm:w-48` cards. */
+  rail: "(min-width: 640px) 192px, 160px",
+  /** `souq-product-grid.tsx`: 2 / 3 / 4 / 5 columns in `max-w-7xl`, beside the `w-64` filters from `lg`. */
+  grid: "(min-width: 1280px) 200px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
+  /** Product page main photo (`md:grid-cols-2`, `max-w-7xl`). */
+  gallery: "(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw",
+  galleryThumb: "64px",
+  /** Store logos: 48 px boxes, 64 px on the store page. */
+  logo: "48px",
+  logoLarge: "64px",
+  banner: "(min-width: 1280px) 1280px, 100vw",
+  /** Home department tiles: 3 / 4 / 6 / 8 columns. */
+  tile: "(min-width: 1024px) 150px, (min-width: 640px) 25vw, 33vw",
+} as const;
+
+/** How many cards of the first rail or grid on a page load eagerly (the LCP row). */
+export const SOUQ_EAGER_CARDS = 4;

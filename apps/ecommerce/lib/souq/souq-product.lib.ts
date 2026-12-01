@@ -10,7 +10,8 @@ import { getVariantImageUrls } from "@/lib/variant-images";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
 import { LOW_STOCK_THRESHOLD, productBelowMinimum, productPricing } from "@/components/product-page/product-page.lib";
 import type { Product } from "@/components/product-page/product-page.types";
-import { souqImageUrl, type SouqLocale } from "./souq-links.lib";
+import { souqImageSrc, type SouqImageSrc } from "./souq-image.lib";
+import type { SouqLocale } from "./souq-links.lib";
 
 /** Stock as the store's own page reads it. */
 export type SouqStockState = { kind: "out" } | { kind: "low"; count: number } | { kind: "in" };
@@ -29,7 +30,8 @@ export type SouqBuyOption = {
 
 export type SouqProductView = {
   title: string;
-  images: string[];
+  /** Usable photos only; empty when none is usable (the gallery shows the placeholder). */
+  images: SouqImageSrc[];
   descriptionHtml: string | null;
   bulletPoints: string[];
   options: SouqBuyOption[];
@@ -94,7 +96,9 @@ export function souqProductView(product: Product, locale: SouqLocale, now = Date
   const defaultOptionIndex = Math.max(0, options.findIndex((o) => o.id === defaultId));
 
   const keys = [...imageKeys(product.images), ...variants.flatMap((v) => getVariantImageUrls(v))];
-  const images = [...new Set(keys)].map((key) => souqImageUrl(key));
+  const images = [...new Set(keys)]
+    .map((key) => souqImageSrc(key))
+    .filter((image): image is SouqImageSrc => image !== null);
 
   const bulletPoints = Array.isArray(product.bulletPoints)
     ? product.bulletPoints.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
@@ -110,7 +114,7 @@ export function souqProductView(product: Product, locale: SouqLocale, now = Date
 
   return {
     title: product.title,
-    images: images.length > 0 ? images : [souqImageUrl(null)],
+    images,
     descriptionHtml: product.descriptionHtml ?? null,
     bulletPoints,
     options,

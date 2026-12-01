@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Product } from "@/components/product-page/product-page.types";
 import { souqProductView } from "./souq-product.lib";
 
@@ -24,7 +24,16 @@ const product = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   }) as unknown as Product;
 
+beforeAll(() => vi.stubEnv("NEXT_PUBLIC_SUPABASE_PROJECT_ID", "sakwqwocbccpyrmwjowq"));
+afterAll(() => vi.unstubAllEnvs());
+
 describe("souqProductView", () => {
+  it("keeps only usable photos, so a broken import shows the placeholder", () => {
+    const split = souqProductView(product({ images: ["https://artisanalscent", "com/wp-content/uploads/2026/01/375x500", "jpg"] }), "en", NOW);
+    expect(split.images).toEqual([]);
+    const mixed = souqProductView(product({ images: ["https://artisanalscent", "seller/a.jpg", "seller/a.jpg"] }), "en", NOW);
+    expect(mixed.images).toEqual([{ src: expect.stringContaining("/products/seller/a.jpg"), optimized: true }]);
+  });
   it("keeps only public fields and string bullet points", () => {
     const view = souqProductView(product({ sellerId: "secret-seller" }), "en", NOW);
     expect(JSON.stringify(view)).not.toContain("secret-seller");

@@ -3,10 +3,25 @@ import { StarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SouqProductCard } from "@workspace/lib/souq/server";
 import { formatPrice } from "@workspace/lib";
-import { souqImageUrl, souqProductHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqProductHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
+import { SouqImage } from "./souq-image.client";
 
-/** One product on Souq: photo stage, 2-line name, price, rating, store. */
-export function SouqProductCardView({ card, locale }: { card: SouqProductCard; locale: SouqLocale }) {
+/**
+ * One product on Souq: photo stage, 2-line name, price, rating, store.
+ * `sizes` matches the slot (rail or grid); `eager` marks a card of the page's first row (LCP).
+ */
+export function SouqProductCardView({
+  card,
+  locale,
+  sizes = SOUQ_IMAGE_SIZES.grid,
+  eager = false,
+}: {
+  card: SouqProductCard;
+  locale: SouqLocale;
+  sizes?: string;
+  eager?: boolean;
+}) {
   const t = useTranslations("souq");
   const productHref = souqProductHref(locale, card.storeSubdomain, card.slug);
   const hasSale = card.listPrice !== null && card.listPrice > card.price;
@@ -14,12 +29,12 @@ export function SouqProductCardView({ card, locale }: { card: SouqProductCard; l
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-background">
       <div className="relative aspect-square bg-muted/40">
-        {/* eslint-disable-next-line @next/next/no-img-element -- seller photos come from many hosts; the stage keeps them uniform */}
-        <img
-          src={souqImageUrl(card.imageKey)}
+        <SouqImage
+          image={souqImageSrc(card.imageKey)}
           alt=""
-          loading="lazy"
-          className="size-full object-contain p-2 transition group-hover:scale-[1.02]"
+          sizes={sizes}
+          eager={eager}
+          className="object-contain p-2 transition group-hover:scale-[1.02]"
         />
         {card.discountPercent !== null && card.discountPercent > 0 ? (
           <span className="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">

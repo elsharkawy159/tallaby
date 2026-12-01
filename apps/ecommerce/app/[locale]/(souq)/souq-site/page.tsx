@@ -4,8 +4,9 @@ import { ShoppingBagIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { parseSouqQuery, souqCategoryLinkTarget, souqDescendantIds, type SouqCategoryNode } from "@workspace/lib/souq";
 import { getSouqCategoryTree, getSouqListing, getSouqStores, type SouqStore } from "@workspace/lib/souq/server";
-import { getPublicUrl } from "@workspace/ui/lib/utils";
+import { SouqImage } from "@/components/souq/souq-image.client";
 import { SouqRail } from "@/components/souq/souq-rail";
+import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import { souqCategoryHref, souqHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 
@@ -54,6 +55,7 @@ export default async function SouqHomePage() {
             href={souqHref(locale, "/deals")}
             cards={deals.items.slice(0, RAIL_SIZE)}
             locale={locale}
+            eager
           />
         </div>
       ) : null}
@@ -78,6 +80,7 @@ export default async function SouqHomePage() {
         href={null}
         cards={newest.items.slice(0, RAIL_SIZE)}
         locale={locale}
+        eager={deals.items.length === 0}
       />
       <SouqRail
         title={t("home.bestSellers")}
@@ -114,16 +117,15 @@ export default async function SouqHomePage() {
 
 function DepartmentTile({ node, locale }: { node: SouqCategoryNode; locale: SouqLocale }) {
   const name = souqCategoryName(node, locale);
-  const image = node.imageUrl ? getPublicUrl(node.imageUrl, "categories") : "";
+  const image = souqImageSrc(node.imageUrl, "categories");
   return (
     <Link
       href={souqCategoryHref(locale, souqCategoryLinkTarget(node).slug)}
       className="group flex h-full flex-col overflow-hidden rounded-xl border bg-background transition hover:border-primary"
     >
-      <div className={`flex items-center justify-center bg-muted/40 p-2 ${image ? "aspect-square" : "h-16"}`}>
+      <div className={`relative flex items-center justify-center bg-muted/40 p-2 ${image ? "aspect-square" : "h-16"}`}>
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- category photos come from storage or other hosts
-          <img src={image} alt="" loading="lazy" className="size-full object-contain" />
+          <SouqImage image={image} alt="" sizes={SOUQ_IMAGE_SIZES.tile} className="object-contain p-2" />
         ) : (
           <ShoppingBagIcon aria-hidden className="size-7 text-primary/60" />
         )}
@@ -136,15 +138,15 @@ function DepartmentTile({ node, locale }: { node: SouqCategoryNode; locale: Souq
 }
 
 function StoreTile({ store, locale, countLabel }: { store: SouqStore; locale: SouqLocale; countLabel: string }) {
+  const logo = souqImageSrc(store.logoUrl, "sellers");
   return (
     <Link
       href={souqStoreHref(locale, store.subdomain)}
       className="flex h-full items-center gap-3 rounded-xl border bg-background p-3 transition hover:border-primary"
     >
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/40">
-        {store.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- store logos come from many hosts
-          <img src={store.logoUrl} alt="" loading="lazy" className="size-full object-contain" />
+      <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/40">
+        {logo ? (
+          <SouqImage image={logo} alt="" sizes={SOUQ_IMAGE_SIZES.logo} className="object-contain" />
         ) : (
           <span className="text-lg font-bold text-primary">{store.name.trim().charAt(0)}</span>
         )}

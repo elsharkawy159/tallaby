@@ -3,12 +3,10 @@ import {
   SELL_ON_TALLABY_URL,
   souqCategoryHref,
   souqHref,
-  souqImageUrl,
   souqProductHref,
   souqStoreHref,
   storeProductUrl,
 } from "./souq-links.lib";
-import { PRODUCT_IMAGE_FALLBACK } from "@/lib/utils";
 
 describe("souqHref", () => {
   it("leaves Arabic unprefixed and prefixes English", () => {
@@ -59,16 +57,6 @@ describe("storeProductUrl", () => {
     expect(storeProductUrl({ subdomain: "ward", customDomain: null, defaultLocale: "ar" }, "a b", "ar")).toBe(
       "https://ward.tallaby.com/products/a%20b",
     );
-  });
-});
-
-describe("souqImageUrl", () => {
-  it("falls back when there is no image", () => {
-    expect(souqImageUrl(null)).toBe(PRODUCT_IMAGE_FALLBACK);
-    expect(souqImageUrl("")).toBe(PRODUCT_IMAGE_FALLBACK);
-  });
-  it("resolves a key to a public URL", () => {
-    expect(souqImageUrl("s1/a.jpg")).toContain("s1/a.jpg");
   });
 });
 

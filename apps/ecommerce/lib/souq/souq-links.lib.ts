@@ -4,9 +4,7 @@
  */
 
 import { storeLocalePath, storeUrl } from "@workspace/lib/storefront";
-import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
-import { PRODUCT_IMAGE_FALLBACK } from "@/lib/utils";
 
 export type SouqLocale = "ar" | "en";
 
@@ -38,12 +36,6 @@ export function storeProductUrl(
 ): string {
   const path = storeLocalePath(locale, `/products/${encodeURIComponent(slug)}`, store.defaultLocale);
   return `${storeUrl(store.subdomain, store.customDomain)}${path}`;
-}
-
-/** The same public URL and fallback the store product cards use. */
-export function souqImageUrl(imageKey: string | null): string {
-  if (!imageKey) return PRODUCT_IMAGE_FALLBACK;
-  return getPublicUrl(imageKey, "products");
 }
 
 /** Seller sign-up, from the marketing site's dashboard URL constant. */

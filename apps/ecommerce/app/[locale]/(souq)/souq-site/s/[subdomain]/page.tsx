@@ -10,7 +10,9 @@ import {
   getSouqStoreBySubdomain,
 } from "@workspace/lib/souq/server";
 import { storeLocalePrefix, storeUrl } from "@workspace/lib/storefront";
+import { SouqImage } from "@/components/souq/souq-image.client";
 import { SouqListing } from "@/components/souq/souq-listing";
+import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqFacetCategoryChips, souqStoreIntro, souqStoreTitle } from "@/lib/souq/souq-page.lib";
 
@@ -51,21 +53,29 @@ export default async function SouqStorePage({ params, searchParams }: Props) {
   const chips = souqFacetCategoryChips(tree, facets.categories, locale);
   const visitHref = `${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`;
   const storeParam = new URLSearchParams({ store: store.subdomain }).toString();
+  const banner = souqImageSrc(store.bannerUrl, "sellers");
+  const logo = souqImageSrc(store.logoUrl, "sellers");
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6">
       <header className="overflow-hidden rounded-2xl border bg-background">
-        {store.bannerUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- store banners come from many hosts
-          <img src={store.bannerUrl} alt="" className="h-28 w-full bg-muted/40 object-cover sm:h-40 lg:h-52" />
+        {banner ? (
+          <div className="relative h-28 w-full bg-muted/40 sm:h-40 lg:h-52">
+            <SouqImage image={banner} alt="" sizes={SOUQ_IMAGE_SIZES.banner} eager className="object-cover" />
+          </div>
         ) : (
           <div className="h-16 bg-primary/10 sm:h-24" aria-hidden />
         )}
         <div className="flex flex-wrap items-center gap-4 p-4">
-          <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-background">
-            {store.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- store logos come from many hosts
-              <img src={store.logoUrl} alt={t("store.logo", { name: store.name })} className="size-full object-contain" />
+          <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-background">
+            {logo ? (
+              <SouqImage
+                image={logo}
+                alt={t("store.logo", { name: store.name })}
+                sizes={SOUQ_IMAGE_SIZES.logoLarge}
+                eager
+                className="object-contain"
+              />
             ) : (
               <span className="text-2xl font-bold text-primary">{store.name.trim().charAt(0)}</span>
             )}

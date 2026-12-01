@@ -2,6 +2,8 @@ import Link from "next/link";
 import { StarIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
+import { SouqImage } from "./souq-image.client";
 
 /** "Sold by <store>": logo, name, the store's rating, and its Souq page. */
 export function SouqSoldBy({
@@ -15,12 +17,12 @@ export function SouqSoldBy({
 }) {
   const t = useTranslations("souq");
   const href = souqStoreHref(locale, store.subdomain);
+  const logo = souqImageSrc(store.logoUrl, "sellers");
   return (
     <div className="flex items-center gap-3 rounded-xl border bg-background p-3">
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background">
-        {store.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- store logos come from many hosts
-          <img src={store.logoUrl} alt={t("store.logo", { name: store.name })} className="size-full object-contain" />
+      <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background">
+        {logo ? (
+          <SouqImage image={logo} alt={t("store.logo", { name: store.name })} sizes={SOUQ_IMAGE_SIZES.logo} className="object-contain" />
         ) : (
           <span className="text-lg font-bold text-primary" aria-hidden>
             {store.name.trim().charAt(0)}
