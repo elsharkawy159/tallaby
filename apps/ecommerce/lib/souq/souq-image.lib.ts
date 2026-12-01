@@ -76,8 +76,18 @@ export const SOUQ_IMAGE_SIZES = {
   logo: "48px",
   logoLarge: "64px",
   banner: "(min-width: 1280px) 1280px, 100vw",
-  /** Home department tiles: 3 / 4 / 6 / 8 columns. */
-  tile: "(min-width: 1024px) 150px, (min-width: 640px) 25vw, 33vw",
+  /** Home hero (components/souq/home): the large photo, the two smaller ones, the phone's single photo. */
+  heroMain: "(min-width: 1024px) 190px, 108px",
+  heroSide: "170px",
+  /** Home department circles: 64 px on phones, 104 px from `md`. */
+  circle: "(min-width: 768px) 104px, 64px",
+  /** Home quad cards: 2 per row, 4 from `lg`, each a 2 × 2 photo grid. */
+  quad: "(min-width: 1024px) 160px, (min-width: 640px) 22vw, 84px",
+  /** Home best sellers: 2 / 3 / 6 columns in the 1440 container. */
+  homeGrid: "(min-width: 1440px) 220px, (min-width: 1024px) 16vw, (min-width: 640px) 31vw, 46vw",
+  /** Home stores row: 3 product thumbs per store, and the cover. */
+  storeThumb: "(min-width: 1024px) 100px, 72px",
+  storeCover: "(min-width: 1024px) 340px, 260px",
 } as const;
 
 /** How many cards of the first rail or grid on a page load eagerly (the LCP row). */

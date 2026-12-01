@@ -3459,12 +3459,24 @@
       "metaTitle": "Tallaby Souq: shop online from Egyptian stores",
       "metaDescription": "Shop online from Egyptian stores in one place, and compare prices and deals in every department. You buy from the store directly, and the seller delivers your order.",
       "heading": "Tallaby Souq",
+      "heroTitle": "Shop Egyptian stores in one place",
+      "heroLine": "Compare prices, then buy from the store itself.",
+      "heroCta": "Browse deals",
       "dealsStrip": "Today's deals",
+      "dealsSeeAll": "See all deals",
+      "dealsTileLine": "Discounts from many stores",
+      "dealsTileCount": "{count} products on sale",
       "departments": "Shop by department",
-      "deals": "More deals",
+      "quadShopAll": "Shop all",
       "newArrivals": "New arrivals",
-      "bestSellers": "Best sellers",
-      "featuredStores": "Featured stores"
+      "bestSellers": "Most ordered this month",
+      "bestAll": "All",
+      "bestMore": "See more",
+      "stores": "Stores on Tallaby Souq",
+      "storesAll": "See all stores",
+      "sellerTitle": "Sell on Tallaby Souq",
+      "sellerBody": "Open your store on Tallaby. After your first top-up, your products show up here at no extra cost.",
+      "sellerCta": "Start selling"
     },
     "category": {
       "home": "Home"

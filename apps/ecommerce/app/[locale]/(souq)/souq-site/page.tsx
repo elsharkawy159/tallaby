@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ShoppingBagIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { parseSouqQuery, souqCategoryLinkTarget, souqDescendantIds, type SouqCategoryNode } from "@workspace/lib/souq";
-import { getSouqCategoryTree, getSouqListing, getSouqStores, type SouqStore } from "@workspace/lib/souq/server";
-import { SouqImage } from "@/components/souq/souq-image.client";
+import { parseSouqQuery, souqCategoryLinkTarget, souqDescendantIds } from "@workspace/lib/souq";
+import { getSouqCategoryTree, getSouqListing, getSouqStores } from "@workspace/lib/souq/server";
 import { SouqRail } from "@/components/souq/souq-rail";
-import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
+import { SouqHomeBestSellers, type SouqBestSellersTab } from "@/components/souq/home/souq-home-best-sellers";
+import { SouqHomeCircles } from "@/components/souq/home/souq-home-circles";
+import { SouqHomeDealsBand } from "@/components/souq/home/souq-home-deals-band";
+import { SouqHomeHero } from "@/components/souq/home/souq-home-hero";
+import { SouqHomeQuads, type SouqHomeQuad } from "@/components/souq/home/souq-home-quads";
+import { SouqHomeSellerBand } from "@/components/souq/home/souq-home-seller-band";
+import { SouqHomeStores, type SouqHomeStore } from "@/components/souq/home/souq-home-stores";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
-import { souqCategoryHref, souqHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqCardPhotos, souqQuadTiles } from "@/lib/souq/souq-home.lib";
+import { souqImageSrc } from "@/lib/souq/souq-image.lib";
+import { souqCategoryHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqRoundedCount } from "@/lib/souq/souq-page.lib";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqPageMetadata } from "@/lib/souq/souq-seo.lib";
 import { souqOrganizationJsonLd, souqWebsiteJsonLd } from "@/lib/souq/souq-jsonld.lib";
@@ -16,8 +22,13 @@ import { souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
 import { JsonLd } from "@/components/seo/json-ld";
 
 const RAIL_SIZE = 12;
-const FEATURED_STORES = 8;
-const DEPARTMENT_RAILS = 4;
+const HERO_PHOTOS = 3;
+/** Departments with a quad card; their first page of products fills a quad short of sub-categories. */
+const QUAD_DEPARTMENTS = 4;
+const DEPARTMENT_RAILS = 3;
+const BEST_SELLER_TABS = 3;
+const STORES_SHOWN = 4;
+const STORE_THUMBS = 3;
 
 async function pageLocale(): Promise<SouqLocale> {
   return (await getLocale()) === "en" ? "en" : "ar";
@@ -37,131 +48,107 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/**
+ * Souq home v2 (design proposal §4, F-118d). Every read is a cached catalog
+ * read and none depends on the request, so the page stays one cached render
+ * (ISR). Reads run in parallel: the department and store reads start as soon
+ * as the tree and the store list arrive. Only the hero's first photo is eager.
+ * Desktop order: hero row, deals, circles, quads, best sellers, stores, new
+ * arrivals, department rails, seller band; phones put the circles first.
+ */
 export default async function SouqHomePage() {
   const locale = await pageLocale();
   const base = parseSouqQuery({});
-  const [t, tree, deals, newest, best, stores] = await Promise.all([
-    getTranslations("souq"),
-    getSouqCategoryTree(),
+  const treeRead = getSouqCategoryTree();
+  const storesRead = getSouqStores();
+  const departmentScope = (root: Awaited<typeof treeRead>[number]) => ({ categoryIds: souqDescendantIds(root) });
+
+  const [t, tree, stores, deals, newest, best, departmentListings, departmentBest, storeListings] = await Promise.all([
+    getTranslations("souq.home"),
+    treeRead,
+    storesRead,
     getSouqListing(base, { dealsOnly: true }, locale),
     getSouqListing({ ...base, sort: "newest" }, {}, locale),
     getSouqListing({ ...base, sort: "best_selling" }, {}, locale),
-    getSouqStores(),
+    treeRead.then((roots) =>
+      Promise.all(roots.slice(0, QUAD_DEPARTMENTS).map((root) => getSouqListing(base, departmentScope(root), locale))),
+    ),
+    treeRead.then((roots) =>
+      Promise.all(
+        roots
+          .slice(0, BEST_SELLER_TABS)
+          .map((root) => getSouqListing({ ...base, sort: "best_selling" }, departmentScope(root), locale)),
+      ),
+    ),
+    storesRead.then((list) =>
+      // The store page's own default listing: the same cached read.
+      Promise.all(list.slice(0, STORES_SHOWN).map((store) => getSouqListing(base, { storeId: store.id }, locale))),
+    ),
   ]);
+
   // Roots arrive biggest first, so these are the top departments.
-  const topDepartments = tree.slice(0, DEPARTMENT_RAILS);
-  const departmentListings = await Promise.all(
-    topDepartments.map((root) => getSouqListing(base, { categoryIds: souqDescendantIds(root) }, locale)),
-  );
+  const departmentHref = (root: (typeof tree)[number]) => souqCategoryHref(locale, souqCategoryLinkTarget(root).slug);
+
+  // The hero shows the biggest discounts on the first page of deals, else the newest products.
+  const heroCards = deals.items.length > 0
+    ? [...deals.items].sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
+    : newest.items;
+  const heroPhotos = souqCardPhotos(heroCards, locale, HERO_PHOTOS);
+
+  const quads: SouqHomeQuad[] = tree.slice(0, QUAD_DEPARTMENTS).flatMap((root, i) => {
+    const tiles = souqQuadTiles(root, departmentListings[i]?.items ?? [], locale);
+    return tiles.length > 0 ? [{ id: root.id, name: souqCategoryName(root, locale), href: departmentHref(root), tiles }] : [];
+  });
+
+  const bestTabs: SouqBestSellersTab[] = [
+    { id: "all", label: t("bestAll"), cards: best.items, moreHref: null },
+    ...tree.slice(0, BEST_SELLER_TABS).map((root, i) => ({
+      id: root.id,
+      label: souqCategoryName(root, locale),
+      cards: departmentBest[i]?.items ?? [],
+      moreHref: `${departmentHref(root)}?sort=best_selling`,
+    })),
+  ];
+
+  const homeStores: SouqHomeStore[] = stores.slice(0, STORES_SHOWN).map((store, i) => ({
+    store,
+    thumbs: (storeListings[i]?.items ?? [])
+      .flatMap((card) => {
+        const image = souqImageSrc(card.imageKey);
+        return image ? [{ key: card.id, image }] : [];
+      })
+      .slice(0, STORE_THUMBS),
+  }));
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-3 px-3 py-3 md:space-y-4 md:px-6 md:py-4">
+    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-3 py-3 md:gap-4 md:px-6 md:py-4">
       <JsonLd data={[souqWebsiteJsonLd(locale), souqOrganizationJsonLd(locale)]} />
-      <h1 className="sr-only">{t("home.heading")}</h1>
+      <h1 className="sr-only">{t("heading")}</h1>
 
-      <SouqRail
-        title={t("home.dealsStrip")}
-        href={souqHref(locale, "/deals")}
-        cards={deals.items.slice(0, RAIL_SIZE)}
+      <SouqHomeHero
         locale={locale}
-        eager
+        departments={tree}
+        photos={heroPhotos}
+        dealsCount={souqRoundedCount(deals.total)}
+        hasDeals={deals.items.length > 0}
       />
-
-      {tree.length > 0 ? (
-        <section className="souq-panel space-y-3 px-3 py-4 md:px-5 md:py-5">
-          <h2 className="text-[17px] font-bold md:text-xl">{t("home.departments")}</h2>
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
-            {tree.map((root) => (
-              <li key={root.id} className="min-w-0">
-                <DepartmentTile node={root} locale={locale} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* The strip shows the first deals; this rail carries the rest of the first page. */}
-      <SouqRail title={t("home.deals")} href={souqHref(locale, "/deals")} cards={deals.items.slice(RAIL_SIZE)} locale={locale} />
-      <SouqRail
-        title={t("home.newArrivals")}
-        href={null}
-        cards={newest.items.slice(0, RAIL_SIZE)}
-        locale={locale}
-        eager={deals.items.length === 0}
-      />
-      <SouqRail
-        title={t("home.bestSellers")}
-        href={null}
-        cards={best.items.slice(0, RAIL_SIZE)}
-        locale={locale}
-      />
-
-      {stores.length > 0 ? (
-        <section className="souq-panel space-y-3 px-3 py-4 md:px-5 md:py-5">
-          <h2 className="text-[17px] font-bold md:text-xl">{t("home.featuredStores")}</h2>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {stores.slice(0, FEATURED_STORES).map((store) => (
-              <li key={store.id} className="min-w-0">
-                <StoreTile store={store} locale={locale} countLabel={t("listing.count", { count: store.productCount })} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {topDepartments.map((root, i) => (
+      <SouqHomeDealsBand cards={deals.items.slice(0, RAIL_SIZE)} locale={locale} />
+      {/* Phones: the circles open the page, above the hero (proposal §4 phone sketch). */}
+      <SouqHomeCircles departments={tree} locale={locale} className="max-lg:order-first" />
+      <SouqHomeQuads quads={quads} />
+      <SouqHomeBestSellers tabs={bestTabs} locale={locale} />
+      <SouqHomeStores stores={homeStores} locale={locale} />
+      <SouqRail title={t("newArrivals")} href={null} cards={newest.items.slice(0, RAIL_SIZE)} locale={locale} />
+      {tree.slice(0, DEPARTMENT_RAILS).map((root, i) => (
         <SouqRail
           key={root.id}
           title={souqCategoryName(root, locale)}
-          href={souqCategoryHref(locale, souqCategoryLinkTarget(root).slug)}
+          href={departmentHref(root)}
           cards={departmentListings[i]?.items.slice(0, RAIL_SIZE) ?? []}
           locale={locale}
         />
       ))}
+      <SouqHomeSellerBand />
     </main>
-  );
-}
-
-function DepartmentTile({ node, locale }: { node: SouqCategoryNode; locale: SouqLocale }) {
-  const name = souqCategoryName(node, locale);
-  const image = souqImageSrc(node.imageUrl, "categories");
-  return (
-    <Link
-      href={souqCategoryHref(locale, souqCategoryLinkTarget(node).slug)}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border bg-background transition hover:border-primary"
-    >
-      <div className={`relative flex items-center justify-center bg-muted/40 p-2 ${image ? "aspect-square" : "h-16"}`}>
-        {image ? (
-          <SouqImage image={image} alt="" sizes={SOUQ_IMAGE_SIZES.tile} className="object-contain p-2" />
-        ) : (
-          <ShoppingBagIcon aria-hidden className="size-7 text-primary/60" />
-        )}
-      </div>
-      <span className="flex flex-1 items-center justify-center px-2 py-2">
-        <span className="line-clamp-2 break-words text-center text-xs font-medium sm:text-sm">{name}</span>
-      </span>
-    </Link>
-  );
-}
-
-function StoreTile({ store, locale, countLabel }: { store: SouqStore; locale: SouqLocale; countLabel: string }) {
-  const logo = souqImageSrc(store.logoUrl, "sellers");
-  return (
-    <Link
-      href={souqStoreHref(locale, store.subdomain)}
-      className="flex h-full items-center gap-3 rounded-xl border bg-background p-3 transition hover:border-primary"
-    >
-      <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/40">
-        {logo ? (
-          <SouqImage image={logo} alt="" sizes={SOUQ_IMAGE_SIZES.logo} className="object-contain" />
-        ) : (
-          <span className="text-lg font-bold text-primary">{store.name.trim().charAt(0)}</span>
-        )}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate font-semibold">{store.name}</span>
-        <span className="block text-xs text-muted-foreground">{countLabel}</span>
-      </span>
-    </Link>
   );
 }
