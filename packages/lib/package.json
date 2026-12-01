@@ -33,6 +33,10 @@
       "types": "./index.ts",
       "default": "./index.ts"
     },
+    "./souq": {
+      "types": "./src/souq/index.ts",
+      "default": "./src/souq/index.ts"
+    },
     "./stripe": {
       "types": "./src/stripe.ts",
       "default": "./src/stripe.ts"

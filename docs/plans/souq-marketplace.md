@@ -175,3 +175,4 @@ Migrations go to staging first, then production with owner approval, before the 
 ## 14. Progress log
 
 - 2026-12-01: F-118c host routing: souq.tallaby.com routed by the storefront proxy to the `(souq)/souq-site` placeholder (noindex), souk.tallaby.com redirects (308); `/souq-site` is 404 on every other host.
+- 2026-12-01: F-118b part 1: pure libs in `packages/lib/src/souq/` (query parsing, Arabic search terms, category tree) with tests, exported as `@workspace/lib/souq`; no DB or server imports.
