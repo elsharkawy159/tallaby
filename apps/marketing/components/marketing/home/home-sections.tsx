@@ -22,10 +22,11 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
+import { FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
 import { Link } from "@/i18n/navigation";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
-import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
+import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { SignupTrigger, SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
@@ -71,11 +72,12 @@ export async function HomeHero() {
   // Prices in the home copy (and the hero demo's wallet) are `{orderFee}`-style tokens or `Money`, shown in the visitor's currency.
   const [t, locale, recent] = await Promise.all([getTranslations("home.hero"), getLocale(), getRecentStores()]);
   const features = t.raw("marquee") as string[];
-  // The third check is the Free plan's per-order fee as fixed copy (owner, 2026-11-15), a link to the pricing section below.
+  // The second check is the Free plan's per-order fee in US cents, from the billing constant (owner, 2026-12-01),
+  // and links to the pricing section below.
   const checks: { key: string; label: React.ReactNode; href?: string }[] = [
     { key: "check1", label: t("check1") },
-    { key: "check2", label: t("check2") },
-    { key: "check3", label: t("check3"), href: "#pricing" },
+    { key: "check2", label: t.rich("check2", { cents: FREE_ORDER_FEE_USD_CENTS, num: (chunks) => <Num>{chunks}</Num> }), href: "#pricing" },
+    { key: "check3", label: t("check3") },
   ];
   const checkIcon = <Check className="size-4 shrink-0 text-[#16a34a]" aria-hidden />;
   const showLine = selectStoreLine(recent.stores, recent.readAt).kind !== "none";
@@ -162,8 +164,6 @@ export async function HomeHero() {
 
       <Container>
         <HeroDemo />
-        {/* The top margin clears the phone, which hangs below the dashboard (HeroDemo). */}
-        <p className="mt-[200px] text-center text-xs text-ink-400 min-[641px]:mt-[92px] min-[1081px]:mt-[134px]">{t("sample")}</p>
       </Container>
     </section>
   );

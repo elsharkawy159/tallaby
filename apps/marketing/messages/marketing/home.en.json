@@ -8,12 +8,29 @@
   "home": {
     "hero": {
       "title": "Create your online store <em>in minutes.</em> Free.",
-      "lead": "Add your products, take orders and ship them your way, all from one dashboard. No code.",
+      "lead": "Run your store, orders, shipping and payment methods from one dashboard, with no coding skills needed. Our Arabic-speaking support team is with you around the clock, and helps with your marketing campaigns too.",
       "cta": "Create your store free",
-      "check1": "Free plan, no card",
-      "check2": "Signup in under a minute",
-      "check3": "About EGP 1.5 fee per delivered order",
-      "sample": "Sample data from a demo store.",
+      "check1": "Creating your store is free",
+      "check2": "Just <num>{cents}</num> cents per order",
+      "check3": "Unlimited products and orders",
+      "mockup": {
+        "storeName": "Lamar Bags",
+        "storeUrl": "lamar.tallaby.com",
+        "search": "Search orders and products",
+        "nav": {
+          "dashboard": "Dashboard",
+          "sectionSell": "Selling",
+          "products": "Products",
+          "orders": "Orders",
+          "shipping": "Shipping & delivery",
+          "wallet": "Wallet",
+          "sectionStore": "Store",
+          "design": "Store design",
+          "marketing": "Marketing tools",
+          "apps": "App Center",
+          "settings": "Settings"
+        }
+      },
       "composer": {
         "label": "Describe your store",
         "placeholder": "Describe your store: what you sell, who it's for and your brand name",
