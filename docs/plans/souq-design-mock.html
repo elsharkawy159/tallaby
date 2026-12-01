@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Souq home mock</title>
+<style>
+:root{
+  --brand:#145163; --brand-deep:#0d3a47; --brand-soft:#e6eff1;
+  --deal:#fdad28; --ink:#16202a; --sale:#c62a37; --star:#f2a100; --ok:#1d7a4c;
+  --page:#eef1f2; --panel:#fff; --stage:#f5f7f7; --line:#dfe4e6; --muted:#5d6b73;
+  --r-panel:12px; --r-card:8px; --r-stage:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#cfd6d9;font-family:"Noto Kufi Arabic","IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:var(--ink);font-size:14px;line-height:1.55}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--deal);outline-offset:2px}
+.note{max-width:1440px;margin:24px auto 8px;padding:0 4px;color:#33434b;font-size:13px}
+.note b{color:var(--ink)}
+.scroll-x{overflow-x:auto}
+
+/* ---------- Desktop frame ---------- */
+.d{width:1440px;margin:0 auto 40px;background:var(--page);box-shadow:0 2px 30px rgba(13,58,71,.18)}
+.wrap{width:1392px;margin:0 auto}
+.top{background:var(--brand);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{font-weight:800;font-size:24px;letter-spacing:0;white-space:nowrap;display:flex;align-items:baseline;gap:6px}
+.logo small{font-weight:600;font-size:11px;color:var(--deal);border:1px solid rgba(253,173,40,.6);border-radius:999px;padding:0 7px;line-height:18px}
+.search{flex:1;display:flex;height:44px;background:#fff;border-radius:10px;overflow:hidden;color:var(--ink)}
+.search .scope{display:flex;align-items:center;gap:6px;padding:0 14px;background:#eef1f2;border-inline-end:1px solid var(--line);font-size:13px;color:#33434b;white-space:nowrap}
+.search input{flex:1;border:0;padding:0 14px;font:inherit;font-size:14px;color:var(--ink);background:transparent}
+.search input::placeholder{color:#7c8a91}
+.search .go{width:56px;background:var(--deal);display:grid;place-items:center}
+.top .links{display:flex;align-items:center;gap:18px;font-size:13px;white-space:nowrap}
+.top .links a{opacity:.92}
+.top .sell{border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:7px 14px;font-weight:600;opacity:1}
+.nav{background:var(--brand-deep);color:#dce9ec}
+.nav .wrap{display:flex;align-items:center;height:40px;gap:2px;font-size:13px;white-space:nowrap;overflow:hidden}
+.nav a{padding:0 12px;line-height:40px}
+.nav a:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav .all{font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;padding-inline-start:0}
+.nav .deals{color:var(--deal);font-weight:700}
+.nav .more{margin-inline-start:auto;color:#fff}
+
+main.dm{padding:16px 0 0}
+.panel{background:var(--panel);border-radius:var(--r-panel)}
+.sec{margin-top:16px;padding:18px 20px}
+.sec-h{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.sec-h h2{font-size:20px;line-height:28px;font-weight:700}
+.sec-h .all-link{margin-inline-start:auto;color:var(--brand);font-size:13px;font-weight:600}
+.arrows{display:flex;gap:6px}
+.arrows span{width:32px;height:32px;border:1px solid var(--line);border-radius:999px;display:grid;place-items:center;color:var(--muted);background:#fff}
+
+/* hero */
+.hero-row{display:grid;grid-template-columns:248px 1fr 280px;gap:16px}
+.deptlist{padding:10px 0}
+.deptlist h3{font-size:13px;color:var(--muted);font-weight:600;padding:4px 18px 8px}
+.deptlist a{display:flex;justify-content:space-between;align-items:center;padding:6px 18px;font-size:13.5px}
+.deptlist a:hover{background:var(--brand-soft);color:var(--brand)}
+.deptlist a span{color:#9aa6ac;font-size:11px}
+.deptlist .every{color:var(--brand);font-weight:700;margin-top:4px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(115deg,#145163 0%,#1b6578 55%,#145163 100%);color:#fff;display:grid;grid-template-columns:1fr 430px;align-items:center;padding:36px 44px;min-height:356px}
+.hero h1{font-size:34px;line-height:48px;font-weight:800;max-width:19ch}
+.hero p{margin-top:10px;font-size:16px;color:#cfe3e8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:8px;font-weight:700}
+.btn-deal{background:var(--deal);color:#1b1404}
+.hero .btn{margin-top:26px}
+.hero-shots{position:relative;height:290px}
+.hero-shots .shot{position:absolute;background:#fff;border-radius:10px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+.hero-shots .shot svg{display:block}
+.hero-shots .tag{direction:ltr;position:absolute;top:8px;inset-inline-start:8px;background:var(--sale);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+.s1{width:190px;height:190px;inset-inline-end:0;top:0}
+.s2{width:160px;height:160px;inset-inline-end:200px;top:20px}
+.s3{width:170px;height:170px;inset-inline-end:110px;top:118px}
+.dots{position:absolute;bottom:18px;inset-inline-start:44px;display:flex;gap:6px}
+.dots i{width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
+.dots i:first-child{background:var(--deal)}
+.side{display:grid;grid-template-rows:1fr 1fr;gap:16px}
+.tile{padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+.tile h3{font-size:17px;font-weight:700}
+.tile p{font-size:13px;color:var(--muted);margin-top:4px}
+.tile .btn{height:38px;font-size:13px;padding:0 16px;align-self:flex-start}
+.btn-out{border:1px solid var(--brand);color:var(--brand)}
+.tile.deal{background:#fff7e6}
+.tile.deal .big{font-size:30px;font-weight:800;color:var(--sale);line-height:1.2}
+
+/* deals band */
+.band{margin-top:16px;background:var(--brand-deep);border-radius:var(--r-panel);padding:18px 20px 20px;border-top:4px solid var(--deal);color:#fff}
+.band .sec-h h2{color:#fff}
+.timer{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe3e8}
+.timer b{font-variant-numeric:tabular-nums;background:var(--deal);color:#1b1404;border-radius:6px;padding:2px 8px;font-size:14px;letter-spacing:.5px}
+.band .all-link{color:var(--deal)}
+.band .arrows span{background:transparent;border-color:rgba(255,255,255,.25);color:#fff}
+
+/* rows of cards */
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.card{position:relative;background:#fff;border:1px solid var(--line);border-radius:var(--r-card);display:flex;flex-direction:column;color:var(--ink);overflow:hidden}
+.band .card{border-color:transparent}
+.card:hover{border-color:var(--brand)}
+.stage{position:relative;aspect-ratio:1;background:var(--stage);margin:6px;border-radius:var(--r-stage);display:grid;place-items:center}
+.stage svg{width:62%;height:62%}
+.badge{position:absolute;top:6px;inset-inline-start:6px;background:var(--sale);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;line-height:18px}
+.add{position:absolute;bottom:6px;inset-inline-end:6px;width:36px;height:36px;border-radius:999px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.add:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+.body{padding:4px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.name{font-size:13.5px;line-height:20px;height:40px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stars{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.stars .s{color:var(--star);letter-spacing:-1px}
+.price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price b{font-size:17px;font-weight:800}
+.price b small{font-size:12px;font-weight:600;margin-inline-start:3px}
+.price del{font-size:12px;color:#8a979d}
+.save{font-size:12px;color:var(--sale);font-weight:600}
+.orders{font-size:11.5px;color:#33434b;background:#f1f4f5;border-radius:4px;padding:0 6px;align-self:flex-start}
+.by{font-size:12px;color:var(--muted);margin-top:auto;padding-top:4px}
+.by a{color:var(--brand);font-weight:600}
+
+/* circles */
+.circles{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;text-align:center}
+.circ .ring{width:104px;height:104px;margin:0 auto;border-radius:999px;background:var(--stage);display:grid;place-items:center;border:2px solid transparent}
+.circ:hover .ring{border-color:var(--brand)}
+.circ .ring svg{width:54%;height:54%}
+.circ b{display:block;font-size:13px;font-weight:600;margin-top:8px;line-height:18px}
+.circ span{font-size:11px;color:var(--muted)}
+
+/* quad cards */
+.quads{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.quad{padding:18px 18px 16px}
+.quad h3{font-size:17px;font-weight:700;margin-bottom:12px}
+.quad .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quad .g a{display:block}
+.quad .g .st{aspect-ratio:1;background:var(--stage);border-radius:var(--r-stage);display:grid;place-items:center}
+.quad .g .st svg{width:56%;height:56%}
+.quad .g span{display:block;font-size:12px;margin-top:4px;color:#33434b}
+.quad .more{display:inline-block;margin-top:12px;color:var(--brand);font-size:13px;font-weight:600}
+
+/* tabs */
+.tabs{display:flex;gap:6px}
+.tabs a{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:#33434b}
+.tabs a.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+
+/* stores */
+.stores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.store{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:#fff}
+.store .cover{height:72px;background:linear-gradient(120deg,#0d3a47,#1b6578)}
+.store:nth-child(2) .cover{background:linear-gradient(120deg,#3c2a17,#8a5a00)}
+.store:nth-child(3) .cover{background:linear-gradient(120deg,#2b3340,#5d6b73)}
+.store:nth-child(4) .cover{background:linear-gradient(120deg,#4a1d24,#c62a37)}
+.store .head{display:flex;align-items:flex-end;gap:10px;padding:0 14px;margin-top:-26px}
+.store .lg{width:56px;height:56px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--brand);font-family:"Segoe UI",Montserrat,sans-serif}
+.store .head div{padding-bottom:2px}
+.store .head b{display:block;font-size:15px}
+.store .head span{font-size:12px;color:var(--muted)}
+.store .th{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 14px 14px}
+.store .th i{aspect-ratio:1;background:var(--stage);border-radius:6px;display:grid;place-items:center}
+.store .th i svg{width:58%;height:58%}
+
+/* seller band + footer */
+.seller{margin-top:16px;background:var(--brand);color:#fff;border-radius:var(--r-panel);padding:26px 32px;display:flex;align-items:center;gap:24px}
+.seller h2{font-size:22px;font-weight:800}
+.seller p{color:#cfe3e8;margin-top:2px}
+.seller .btn{margin-inline-start:auto}
+footer.df{margin-top:24px;background:var(--brand-deep);color:#cfe3e8;font-size:13px}
+.trust{display:flex;justify-content:center;gap:56px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.1);color:#fff}
+.trust span{display:flex;align-items:center;gap:8px}
+.trust svg{color:var(--deal)}
+.cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;padding:28px 0}
+.cols h4{color:#fff;font-size:14px;margin-bottom:10px}
+.cols a{display:block;line-height:28px}
+.cols .about{max-width:34ch}
+.lang{display:inline-block;margin-top:14px;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:4px 12px;color:#fff}
+.copy{border-top:1px solid rgba(255,255,255,.1);padding:14px 0;font-size:12px}
+
+/* ---------- Phone frame ---------- */
+.phone-wrap{display:flex;justify-content:center;gap:40px;padding-bottom:60px;align-items:flex-start}
+.phone{width:390px;background:var(--page);border-radius:28px;overflow:hidden;box-shadow:0 2px 30px rgba(13,58,71,.25);border:8px solid #1d282d;position:relative}
+.m-top{background:var(--brand);color:#fff;padding:10px 12px 12px;position:sticky;top:0}
+.m-bar{display:flex;align-items:center;gap:12px;height:36px}
+.m-bar .logo{font-size:20px}
+.m-bar .lng{margin-inline-start:auto;font-size:13px;opacity:.9}
+.m-search{margin-top:8px;display:flex;height:42px;background:#fff;border-radius:10px;overflow:hidden}
+.m-search input{flex:1;border:0;padding:0 12px;font:inherit;font-size:14px;background:transparent}
+.m-search .go{width:48px;background:var(--deal);display:grid;place-items:center;color:#1b1404}
+.m-body{padding:12px 12px 80px}
+.m-circles{display:flex;gap:12px;overflow:hidden;padding-bottom:4px}
+.m-circles .circ{flex:0 0 68px;text-align:center}
+.m-circles .ring{width:64px;height:64px}
+.m-circles b{font-size:11px;margin-top:4px;line-height:15px}
+.m-hero{margin-top:12px;border-radius:var(--r-panel);background:linear-gradient(115deg,#145163,#1b6578);color:#fff;padding:18px;display:grid;grid-template-columns:1fr 108px;gap:10px;align-items:center}
+.m-hero h1{font-size:19px;line-height:28px;font-weight:800}
+.m-hero p{font-size:12.5px;color:#cfe3e8;margin-top:4px}
+.m-hero .btn{height:36px;font-size:13px;padding:0 14px;margin-top:12px}
+.m-hero .shot{background:#fff;border-radius:10px;aspect-ratio:1;display:grid;place-items:center}
+.m-hero .shot svg{width:70%;height:70%}
+.m-band{margin-top:12px;background:var(--brand-deep);border-top:4px solid var(--deal);border-radius:var(--r-panel);padding:12px 0 14px}
+.m-band .sec-h{padding:0 12px;margin-bottom:10px;gap:10px}
+.m-band h2{font-size:17px;color:#fff}
+.m-band .timer b{font-size:12px}
+.m-band .all-link{color:var(--deal);font-size:12px}
+.m-swipe{display:flex;gap:8px;overflow:hidden;padding:0 12px}
+.m-swipe .card{flex:0 0 150px}
+.m-sec{margin-top:12px;padding:14px 12px}
+.m-sec .sec-h{margin-bottom:10px}
+.m-sec h2{font-size:17px}
+.m-quads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.m-quads .quad{padding:12px}
+.m-quads h3{font-size:14px;margin-bottom:8px}
+.m-quads .g{gap:6px}
+.m-quads .g span{font-size:10.5px}
+.m-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-chips{display:flex;gap:6px;overflow:hidden;margin-bottom:10px}
+.m-chips a{flex:0 0 auto}
+.phone .card .name{font-size:12.5px;line-height:18px;height:36px}
+.phone .card .price b{font-size:15px}
+.phone .body{padding:2px 8px 10px}
+.phone .store .head{padding:0 8px;gap:6px;margin-top:-20px;align-items:flex-end}.phone .store .head div{padding-top:22px}.phone .store .lg{width:40px;height:40px;font-size:12px}.phone .store .head b{display:block;font-size:12.5px;line-height:16px;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phone .store .th{padding:8px;gap:4px}.phone .store .cover{height:52px}
+.m-nav{position:absolute;bottom:0;left:0;right:0;height:60px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:11px;color:var(--muted)}
+.m-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.m-nav a.on{color:var(--brand);font-weight:700}
+.m-legend{width:360px;font-size:13px;color:#33434b;padding-top:20px}
+.m-legend h3{font-size:15px;color:var(--ink);margin:14px 0 4px}
+.m-legend li{margin-left:18px;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<p class="note" dir="ltr"><b>Tallaby Souq · home page mock (proposal, 2026-12-01).</b> Desktop at 1440 px, then the phone at 390 px. Photos are neutral line drawings standing in for seller photos. Product names, prices and store names are examples. The countdown depends on owner decision O1.</p>
+
+<div class="scroll-x">
+<div class="d" id="desktop">
+  <header>
+    <div class="top">
+      <div class="wrap">
+        <a class="logo" href="#">سوق طلبي</a>
+        <form class="search" role="search" onsubmit="return false">
+          <label class="scope">كل الأقسام <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></label>
+          <input aria-label="ابحث في سوق طلبي" placeholder="ابحث عن منتج أو متجر">
+          <button class="go" aria-label="بحث"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b1404" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+        </form>
+        <nav class="links">
+          <a href="#" lang="en">English</a>
+          <a href="#">كيف يعمل السوق؟</a>
+          <a href="#" class="sell">بيع على طلبي</a>
+        </nav>
+      </div>
+    </div>
+    <nav class="nav" aria-label="الأقسام">
+      <div class="wrap">
+        <a href="#" class="all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>كل الأقسام</a>
+        <a href="#" class="deals">العروض</a>
+        <a href="#">الإلكترونيات</a><a href="#">الملابس والأحذية والمجوهرات</a><a href="#">الأدوات وتحسين المنزل</a><a href="#">المنزل والمطبخ</a><a href="#">الجمال والعناية الشخصية</a><a href="#">مستلزمات الحيوانات الأليفة</a><a href="#">الهدايا والمناسبات</a><a href="#">السيارات</a>
+        <a href="#" class="more">المزيد (11) ▾</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="dm wrap">
+    <div class="hero-row">
+      <nav class="panel deptlist" aria-label="كل الأقسام">
+        <h3>تسوّق حسب القسم</h3>
+        <a href="#">الإلكترونيات <span>573</span></a>
+        <a href="#">الملابس والأحذية <span>412</span></a>
+        <a href="#">الأدوات وتحسين المنزل <span>164</span></a>
+        <a href="#">المنزل والمطبخ <span>151</span></a>
+        <a href="#">الجمال والعناية <span>98</span></a>
+        <a href="#">الحيوانات الأليفة <span>61</span></a>
+        <a href="#">الهدايا والمناسبات <span>55</span></a>
+        <a href="#">السيارات <span>47</span></a>
+        <a href="#">الألعاب <span>32</span></a>
+        <a href="#" class="every">كل الأقسام (19)</a>
+      </nav>
+
+      <section class="panel hero" aria-label="عرض">
+        <div>
+          <h1>تسوّق من متاجر مصرية في مكان واحد</h1>
+          <p>قارن الأسعار، ثم اشترِ من المتجر نفسه.</p>
+          <a class="btn btn-deal" href="#">تصفّح العروض</a>
+        </div>
+        <div class="hero-shots" aria-hidden="true">
+          <div class="shot s1"><span class="tag">−21٪</span><svg viewBox="0 0 100 100" width="170" height="170" data-i="buds"></svg></div>
+          <div class="shot s2"><span class="tag">−25٪</span><svg viewBox="0 0 100 100" width="140" height="140" data-i="bag"></svg></div>
+          <div class="shot s3"><span class="tag">−29٪</span><svg viewBox="0 0 100 100" width="150" height="150" data-i="shoe"></svg></div>
+        </div>
+        <div class="dots"><i></i><i></i><i></i></div>
+      </section>
+
+      <div class="side">
+        <a class="panel tile deal" href="#">
+          <div><h3>عروض اليوم</h3><p>خصومات من متاجر كثيرة</p></div>
+          <div class="big">حتى 45٪</div>
+        </a>
+        <div class="panel tile">
+          <div><h3>بيع على طلبي</h3><p>تظهر منتجات متجرك هنا دون رسوم إضافية.</p></div>
+          <a class="btn btn-out" href="#">ابدأ البيع</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="band" aria-labelledby="deals-h">
+      <div class="sec-h">
+        <h2 id="deals-h">عروض اليوم</h2>
+        <span class="timer">تتجدد بعد <b class="clock">05:12:44</b></span>
+        <a class="all-link" href="#">عرض كل العروض</a>
+        <div class="arrows"><span>›</span><span>‹</span></div>
+      </div>
+      <div class="row" data-cards="deals"></div>
+    </section>
+
+    <section class="panel sec" aria-labelledby="dept-h">
+      <div class="sec-h"><h2 id="dept-h">تسوّق حسب القسم</h2><a class="all-link" href="#">كل الأقسام</a><div class="arrows"><span>›</span><span>‹</span></div></div>
+      <div class="circles" data-circles="10"></div>
+    </section>
+
+    <div class="quads" data-quads></div>
+
+    <section class="panel sec" aria-labelledby="best-h">
+      <div class="sec-h">
+        <h2 id="best-h">الأكثر طلبًا هذا الشهر</h2>
+        <div class="tabs"><a class="on" href="#">الكل</a><a href="#">الإلكترونيات</a><a href="#">الملابس</a><a href="#">المنزل والمطبخ</a></div>
+        <a class="all-link" href="#">عرض الكل</a>
+      </div>
+      <div class="row" data-cards="best"></div>
+    </section>
+
+    <section class="panel sec" aria-labelledby="stores-h">
+      <div class="sec-h"><h2 id="stores-h">متاجر على سوق طلبي</h2><a class="all-link" href="#">عرض كل المتاجر</a></div>
+      <div class="stores" data-stores></div>
+    </section>
+
+    <section class="panel sec" aria-labelledby="new-h">
+      <div class="sec-h"><h2 id="new-h">وصل حديثًا</h2><a class="all-link" href="#">عرض الكل</a><div class="arrows"><span>›</span><span>‹</span></div></div>
+      <div class="row" data-cards="new"></div>
+    </section>
+
+    <section class="panel sec" aria-labelledby="el-h">
+      <div class="sec-h"><h2 id="el-h">الإلكترونيات</h2><a class="all-link" href="#">كل الإلكترونيات</a><div class="arrows"><span>›</span><span>‹</span></div></div>
+      <div class="row" data-cards="elec"></div>
+    </section>
+
+    <section class="seller">
+      <div><h2>عندك متجر على طلبي؟</h2><p>تظهر منتجات متجرك هنا دون رسوم إضافية.</p></div>
+      <a class="btn btn-deal" href="#">ابدأ البيع</a>
+    </section>
+  </main>
+
+  <footer class="df">
+    <div class="trust">
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5L20 6"/></svg>تطلب من متجر التاجر مباشرة</span>
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5L20 6"/></svg>التاجر يوصل طلبك</span>
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5L20 6"/></svg>الاسترجاع حسب سياسة المتجر</span>
+    </div>
+    <div class="wrap cols">
+      <div><div class="logo" style="color:#fff">سوق طلبي</div><p class="about" style="margin-top:8px">سوق طلبي يجمع منتجات متاجر طلبي في مكان واحد. اشترِ من المتجر مباشرة، ويصلك الطلب من التاجر.</p><a class="lang" href="#" lang="en">English</a></div>
+      <div><h4>الأقسام</h4><a href="#">الإلكترونيات</a><a href="#">الملابس والأحذية</a><a href="#">المنزل والمطبخ</a><a href="#">الجمال والعناية</a><a href="#">كل الأقسام</a></div>
+      <div><h4>تسوّق</h4><a href="#">العروض</a><a href="#">المتاجر</a><a href="#">وصل حديثًا</a><a href="#">كيف يعمل السوق؟</a></div>
+      <div><h4>طلبي</h4><a href="#">بيع على طلبي</a><a href="#">المساعدة</a><a href="#">الشروط والأحكام</a><a href="#">سياسة الخصوصية</a><a href="#">سياسة الاسترداد</a></div>
+    </div>
+    <div class="wrap copy">© 2026 طلبي</div>
+  </footer>
+</div>
+</div>
+
+<p class="note" dir="ltr"><b>Phone, 390 px.</b> Same page, mobile-first order: circles, one hero card, the deals band, quad cards, best sellers as a 2-column grid, stores, bottom nav.</p>
+
+<div class="phone-wrap">
+  <div class="phone" id="phone">
+    <div class="m-top">
+      <div class="m-bar">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-label="كل الأقسام"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        <span class="logo">سوق طلبي</span>
+        <a class="lng" href="#" lang="en">English</a>
+      </div>
+      <div class="m-search">
+        <input aria-label="ابحث في سوق طلبي" placeholder="ابحث عن منتج أو متجر">
+        <span class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
+      </div>
+    </div>
+    <div class="m-body">
+      <div class="m-circles" data-circles="6"></div>
+      <div class="m-hero">
+        <div><h1>تسوّق من متاجر مصرية في مكان واحد</h1><p>قارن الأسعار، ثم اشترِ من المتجر نفسه.</p><a class="btn btn-deal" href="#">تصفّح العروض</a></div>
+        <div class="shot"><svg viewBox="0 0 100 100" data-i="buds"></svg></div>
+      </div>
+      <section class="m-band">
+        <div class="sec-h"><h2>عروض اليوم</h2><span class="timer"><b class="clock">05:12:44</b></span><a class="all-link" href="#">الكل</a></div>
+        <div class="m-swipe" data-cards="deals" data-limit="3"></div>
+      </section>
+      <div class="m-quads" style="margin-top:12px" data-quads="m"></div>
+      <section class="panel m-sec">
+        <div class="sec-h"><h2>الأكثر طلبًا هذا الشهر</h2></div>
+        <div class="m-chips tabs"><a class="on" href="#">الكل</a><a href="#">الإلكترونيات</a><a href="#">الملابس</a><a href="#">المنزل</a></div>
+        <div class="m-grid" data-cards="best" data-limit="4"></div>
+      </section>
+      <section class="panel m-sec">
+        <div class="sec-h"><h2>متاجر على سوق طلبي</h2><a class="all-link" href="#">الكل</a></div>
+        <div class="m-grid" data-stores="2"></div>
+      </section>
+    </div>
+    <nav class="m-nav" aria-label="التنقل">
+      <a class="on" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>الرئيسية</a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>الأقسام</a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>العروض</a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>المتاجر</a>
+    </nav>
+  </div>
+  <div class="m-legend" dir="ltr">
+    <h3>What changed from today</h3>
+    <ul>
+      <li>Department row no longer wraps: one row plus "المزيد", and a full "كل الأقسام" menu.</li>
+      <li>Teal header with a scoped search, language switch, "كيف يعمل السوق؟" and "بيع على طلبي" in place of account and cart.</li>
+      <li>One dark deals band is the loud block; the rest is white panels on grey.</li>
+      <li>Cards: black price in جنيه, red discount and "وفّر", order count, "يباع من" store link, small add button instead of a full-width one.</li>
+      <li>Circles and quad cards use product photos when a category has no image.</li>
+      <li>Stores get a real row with cover, logo and three products.</li>
+      <li>Phone: bottom nav, swipe rails with 2.3 cards visible.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// Placeholder line drawings for seller photos (no external assets).
+const ICONS = {
+  buds:'<g fill="none" stroke="#145163" stroke-width="3" stroke-linecap="round"><rect x="22" y="44" width="56" height="34" rx="14" fill="#fff"/><path d="M22 58h56"/><path d="M38 20c-8 0-10 10-10 16s3 8 6 8 4-4 4-8V20zM62 20c8 0 10 10 10 16s-3 8-6 8-4-4-4-8V20z" fill="#e6eff1"/></g>',
+  bag:'<g fill="none" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"><path d="M22 38h56l-6 44H28z" fill="#fff4dc"/><path d="M36 38c0-14 6-20 14-20s14 6 14 20"/></g>',
+  shoe:'<g fill="none" stroke="#16202a" stroke-width="3" stroke-linejoin="round"><path d="M14 64c0-10 4-24 8-30 8 6 18 8 24 4l10 12c10 2 22 4 28 8 4 3 4 10 0 12H18c-3 0-4-3-4-6z" fill="#e8ecee"/><path d="M14 70h70"/><path d="M44 46l6 6M50 42l6 6"/></g>',
+  phone:'<g fill="none" stroke="#145163" stroke-width="3"><rect x="32" y="12" width="36" height="76" rx="8" fill="#e6eff1"/><path d="M44 18h12"/><circle cx="50" cy="80" r="3"/></g>',
+  watch:'<g fill="none" stroke="#16202a" stroke-width="3"><path d="M38 12h24l2 18H36zM36 70h28l-2 18H38z" fill="#e8ecee"/><rect x="30" y="30" width="40" height="40" rx="10" fill="#fff"/><path d="M50 40v10l7 5"/></g>',
+  shirt:'<g fill="none" stroke="#c62a37" stroke-width="3" stroke-linejoin="round"><path d="M36 16l-20 12 8 14 8-4v46h36V38l8 4 8-14-20-12c-2 6-8 9-14 9s-12-3-14-9z" fill="#fbe9eb"/></g>',
+  lamp:'<g fill="none" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"><path d="M32 18h36l10 30H22z" fill="#fff4dc"/><path d="M50 48v32M34 84h32"/></g>',
+  pot:'<g fill="none" stroke="#16202a" stroke-width="3" stroke-linejoin="round"><path d="M20 42h60v30c0 8-6 12-14 12H34c-8 0-14-4-14-12z" fill="#e8ecee"/><path d="M12 46h8M80 46h8M30 42c0-8 8-12 20-12s20 4 20 12"/></g>',
+  perfume:'<g fill="none" stroke="#145163" stroke-width="3" stroke-linejoin="round"><rect x="26" y="40" width="48" height="46" rx="10" fill="#e6eff1"/><rect x="40" y="24" width="20" height="16" fill="#fff"/><path d="M44 16h12v8H44z"/></g>',
+  drill:'<g fill="none" stroke="#16202a" stroke-width="3" stroke-linejoin="round"><path d="M18 30h46c6 0 10 4 10 10s-4 10-10 10H40l-6 34H22l4-34h-8z" fill="#fff4dc"/><path d="M74 40h12"/></g>',
+  car:'<g fill="none" stroke="#145163" stroke-width="3" stroke-linejoin="round"><path d="M14 62v-10l10-16h40l14 16 8 2v8z" fill="#e6eff1"/><circle cx="30" cy="64" r="8" fill="#fff"/><circle cx="70" cy="64" r="8" fill="#fff"/></g>',
+  paw:'<g fill="#8a5a00"><ellipse cx="50" cy="64" rx="16" ry="13"/><circle cx="30" cy="44" r="7"/><circle cx="43" cy="32" r="7"/><circle cx="57" cy="32" r="7"/><circle cx="70" cy="44" r="7"/></g>',
+  gift:'<g fill="none" stroke="#c62a37" stroke-width="3" stroke-linejoin="round"><rect x="20" y="40" width="60" height="44" fill="#fbe9eb"/><rect x="16" y="30" width="68" height="12"/><path d="M50 30v54M50 30c-6-12-20-12-18-2 2 6 18 2 18 2zm0 0c6-12 20-12 18-2-2 6-18 2-18 2z"/></g>',
+  toy:'<g fill="none" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"><rect x="22" y="40" width="56" height="40" rx="6" fill="#fff4dc"/><circle cx="38" cy="30" r="10" fill="#fff"/><circle cx="62" cy="30" r="10" fill="#fff"/></g>',
+  book:'<g fill="none" stroke="#145163" stroke-width="3" stroke-linejoin="round"><path d="M50 24c-10-6-24-6-32-2v58c8-4 22-4 32 2 10-6 24-6 32-2V22c-8-4-22-4-32 2z" fill="#e6eff1"/><path d="M50 24v58"/></g>'
+};
+const svg = k => `<svg viewBox="0 0 100 100" aria-hidden="true">${ICONS[k]}</svg>`;
+document.querySelectorAll('svg[data-i]').forEach(s => s.innerHTML = ICONS[s.dataset.i]);
+
+const P = {
+  deals:[
+    ['buds','سماعة أذن لاسلكية بلوتوث 5.3 مع عزل الضوضاء',950,1200,'4.7',3,'Faster',0],
+    ['bag','حقيبة يد كروشيه Puffy Bag من AOUS',450,600,'5.0',1,'Auos Crochet Bags',0],
+    ['shirt','ترنج بناتي قطن إسفنجي',999,1399,null,0,'Yjo',0],
+    ['shoe','حذاء رياضي خفيف للجري',890,1150,'4.5',12,'Sherbo',0],
+    ['watch','ساعة ذكية بشاشة 1.9 بوصة',1130,1450,'4.6',8,'Hossam.voltix',0],
+    ['lamp','أباجورة خشب بإضاءة دافئة',530,620,null,0,'Decoration Amazing',0]],
+  best:[
+    ['phone','اسكرينة خصوصية 360 ماجنتيك لآيفون 18 Pro',290,null,'4.7',3,'Faster',180],
+    ['buds','سماعة أذن LELISU LS-TW11 بلوتوث',950,1200,'4.7',3,'Faster',120],
+    ['pot','طقم حلل جرانيت 5 قطع',2450,2900,'4.8',21,'Emy Tools',60],
+    ['perfume','عطر شرقي 100 مل',780,null,'4.4',9,'SOVIA',50],
+    ['drill','شنيور كهربائي 13 مم مع شنطة',1650,1890,'4.3',6,'Emy Tools',40],
+    ['paw','لعبة حبل للكلاب متوسطة الحجم',120,null,null,0,'Pawsandclaws',20]],
+  new:[
+    ['car','شاحن سيارة سريع 38 واط',310,null,null,0,'Faster',0],
+    ['gift','صندوق هدايا خشب بالاسم',420,null,'5.0',2,'Tallaby',0],
+    ['book','كراسة رسم A4 مئة ورقة',95,null,null,0,'Bexoshop',0],
+    ['toy','مكعبات تركيب 120 قطعة',380,450,null,0,'IZOOZ',0],
+    ['shirt','تيشيرت قطن رجالي بياقة',260,null,'4.2',5,'Aveline',0],
+    ['perfume','بخاخ معطر للمنزل',150,null,null,0,'SOVIA',0]],
+  elec:[
+    ['watch','ساعة ذكية رياضية مقاومة للماء',1450,null,'4.5',4,'Hossam.voltix',30],
+    ['buds','سماعة أوراييمو SpaceBuds Z',1130,null,'4.6',7,'Faster',20],
+    ['phone','جراب سيليكون شفاف لسامسونج S24',150,190,null,0,'Faster',0],
+    ['car','حامل موبايل للسيارة مغناطيسي',260,null,'4.1',3,'Mobrzk',0],
+    ['lamp','كشاف LED قابل للشحن',340,420,null,0,'Bexoshop',0],
+    ['buds','سماعة رأس ألعاب بمايك',890,null,'4.0',2,'SOVIA',0]]
+};
+const fmt = n => n.toLocaleString('en-US');
+const cart = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h10.2L20 8H7"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>';
+function card([ic,name,price,old,rating,count,store,orders]){
+  const pct = old ? Math.round((1-price/old)*100) : 0;
+  return `<article class="card">
+    <div class="stage">${svg(ic)}${pct?`<span class="badge" dir="ltr">−${pct}٪</span>`:''}
+      <button class="add" aria-label="أضف إلى سلة ${store} (يفتح المتجر)">${cart}</button></div>
+    <div class="body">
+      <a class="name" href="#">${name}</a>
+      ${rating?`<div class="stars"><span class="s">★★★★★</span>${rating} <span>(${count})</span></div>`:''}
+      <div class="price"><b>${fmt(price)}<small>جنيه</small></b>${old?`<del>${fmt(old)}</del>`:''}</div>
+      ${old?`<div class="save">وفّر ${fmt(old-price)} جنيه</div>`:''}
+      ${orders?`<span class="orders">+${orders} طلب هذا الشهر</span>`:''}
+      <div class="by">يباع من <a href="#"><bdi>${store}</bdi></a></div>
+    </div></article>`;
+}
+document.querySelectorAll('[data-cards]').forEach(el=>{
+  const list = P[el.dataset.cards].slice(0, +(el.dataset.limit||6));
+  el.innerHTML = list.map(card).join('');
+});
+
+const DEPTS = [['buds','الإلكترونيات',573],['shirt','الملابس والأحذية',412],['drill','الأدوات وتحسين المنزل',164],['pot','المنزل والمطبخ',151],['perfume','الجمال والعناية',98],['paw','الحيوانات الأليفة',61],['gift','الهدايا والمناسبات',55],['car','السيارات',47],['toy','الألعاب',32],['book','الكتب',18]];
+document.querySelectorAll('[data-circles]').forEach(el=>{
+  el.innerHTML = DEPTS.slice(0,+el.dataset.circles).map(([i,n,c])=>`<a class="circ" href="#"><span class="ring">${svg(i)}</span><b>${n}</b><span>${c} منتج</span></a>`).join('');
+});
+
+const QUADS = [
+  ['الإلكترونيات',[['buds','أجهزة صوت'],['phone','الهواتف'],['watch','ساعات ذكية'],['car','إكسسوارات السيارة']]],
+  ['الملابس والأحذية',[['shirt','ملابس بنات'],['shoe','أحذية رياضية'],['bag','حقائب يد'],['watch','ساعات']]],
+  ['المنزل والمطبخ',[['pot','أدوات الطبخ'],['lamp','الإضاءة'],['perfume','معطرات'],['gift','ديكور']]],
+  ['الجمال والعناية',[['perfume','العطور'],['bag','حقائب مكياج'],['gift','أطقم هدايا'],['shirt','عناية بالبشرة']]]
+];
+document.querySelectorAll('[data-quads]').forEach(el=>{
+  const q = el.dataset.quads==='m' ? QUADS.slice(0,2) : QUADS;
+  el.innerHTML = q.map(([t,items])=>`<section class="panel quad"><h3>${t}</h3><div class="g">${items.map(([i,n])=>`<a href="#"><span class="st">${svg(i)}</span><span>${n}</span></a>`).join('')}</div><a class="more" href="#">تسوّق الكل</a></section>`).join('');
+});
+
+const STORES = [['FA','Faster',245,['buds','phone','watch']],['AC','Auos Crochet Bags',38,['bag','bag','gift']],['ET','Emy Tools',174,['drill','pot','lamp']],['SH','Sherbo',54,['shoe','shirt','bag']]];
+document.querySelectorAll('[data-stores]').forEach(el=>{
+  el.innerHTML = STORES.slice(0,+(el.dataset.stores||4)).map(([l,n,c,th])=>`<a class="store" href="#"><div class="cover"></div><div class="head"><span class="lg">${l}</span><div><b><bdi>${n}</bdi></b><span>${c} منتجًا</span></div></div><div class="th">${th.map(i=>`<i>${svg(i)}</i>`).join('')}</div></a>`).join('');
+});
+
+// Countdown to midnight (only if owner decision O1 is approved).
+const clocks = document.querySelectorAll('.clock');
+function tick(){
+  const now = new Date(), end = new Date(now); end.setHours(24,0,0,0);
+  let s = Math.floor((end-now)/1000);
+  const t = [Math.floor(s/3600), Math.floor(s%3600/60), s%60].map(v=>String(v).padStart(2,'0')).join(':');
+  clocks.forEach(c=>c.textContent=t);
+}
+tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
