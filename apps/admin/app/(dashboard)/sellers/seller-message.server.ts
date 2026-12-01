@@ -8,7 +8,8 @@ import {
   dialectFor,
   resolveMessageCountry,
   sellerMessageActivation,
-  sellerMessageStep,
+  sellerMessageOffline,
+  sellerMessageSteps,
 } from "./seller-message.lib";
 import { sellerHadPositiveBalanceSql, sellerHasTopUpSql, sellerPendingManualTopUpSql } from "./seller-trial.query";
 
@@ -26,6 +27,7 @@ const CHUNK = 500;
 type FactsRow = {
   id: string;
   business_name: string;
+  created_at: string | null;
   owner_name: string | null;
   owner_phone: string | null;
   support_phone: string | null;
@@ -39,6 +41,7 @@ type FactsRow = {
   store_custom_domain: string | null;
   template_chosen: boolean;
   has_active_product: boolean;
+  identity_set: boolean;
   has_top_up: boolean;
   had_positive_balance: boolean;
   has_pending_top_up: boolean;
@@ -47,6 +50,8 @@ type FactsRow = {
 /**
  * One row per seller. "Template chosen" is storeTemplateChosen
  * (packages/lib/src/store-sites/template-choice.server.ts) over any live store;
+ * "Identity set" is the dashboard checklist's identity step (setup_brand in
+ * packages/lib/src/sellers/store-setup.server.ts) on the primary store;
  * the activation columns are getOrderLock's (billing/order-lock.server.ts).
  */
 async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
@@ -55,6 +60,7 @@ async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
     SELECT
       s.id,
       s.business_name,
+      s.created_at::text AS created_at,
       u.full_name AS owner_name,
       u.phone AS owner_phone,
       s.support_phone,
@@ -78,13 +84,17 @@ async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
         SELECT 1 FROM products p
         WHERE p.seller_id = s.id AND p.status = 'active' AND p.deleted_at IS NULL
       ) AS has_active_product,
+      coalesce(nullif(ps.logo_url, '') IS NOT NULL
+        OR EXISTS (SELECT 1 FROM store_design_systems ds WHERE ds.store_id = ps.id
+          AND ds.updated_at > (SELECT max(ti.installed_at) FROM template_installs ti
+            WHERE ti.store_id = ps.id AND ti.undone_at IS NULL)), false) AS identity_set,
       ${sellerHasTopUpSql(sql`s.id`)} AS has_top_up,
       ${sellerHadPositiveBalanceSql(sql`s.id`)} AS had_positive_balance,
       ${sellerPendingManualTopUpSql(sql`s.id`)} AS has_pending_top_up
     FROM sellers s
     LEFT JOIN users u ON u.id = s.id
     LEFT JOIN LATERAL (
-      SELECT st.id, st.name, st.settings, st.subdomain, st.site_status FROM stores st
+      SELECT st.id, st.name, st.settings, st.subdomain, st.site_status, st.logo_url FROM stores st
       WHERE st.seller_id = s.id AND st.deleted_at IS NULL
       ORDER BY st.is_primary DESC, st.created_at ASC
       LIMIT 1
@@ -96,7 +106,8 @@ async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
 
 /**
  * The WhatsApp message for each seller, keyed by seller id. Reads the billing
- * state once (only to tell a pending top-up apart; the message never asks for money).
+ * state once: the activation rule needs the USD switch, and the message asks for
+ * a top-up only when the seller's stores are offline for billing (owner, 2026-12-01).
  */
 export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Map<string, string>> {
   const messages = new Map<string, string>();
@@ -104,6 +115,9 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
   if (!unique.length) return messages;
   try {
     const billing = await getBillingState().catch(() => null);
+    const now = new Date();
+    const dashboardUrl = process.env.DASHBOARD_URL?.replace(/\/$/, "");
+    const walletUrl = dashboardUrl ? `${dashboardUrl}/wallet` : null;
     const rows: FactsRow[] = [];
     // Sequential: the serverless DB pool is small.
     for (let i = 0; i < unique.length; i += CHUNK) rows.push(...(await loadFacts(unique.slice(i, i + CHUNK))));
@@ -118,6 +132,14 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
         planExpiresAt: row.plan_expires_at,
         planGraceUntil: row.plan_grace_until,
       });
+      const activation = sellerMessageActivation({
+        // No billing state: treat as before the switch, so no top-up is mentioned by mistake.
+        usdLive: billing?.usdLive === true,
+        isPro,
+        hasTopUp: row.has_top_up,
+        hasHadPositiveBalance: row.had_positive_balance,
+        hasPendingTopUp: row.has_pending_top_up,
+      });
       messages.set(
         row.id,
         buildSellerWhatsAppMessage({
@@ -129,15 +151,15 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
             row.store_site_status === "published" && row.store_subdomain
               ? storeUrl(row.store_subdomain, row.store_custom_domain)
               : null,
-          step: sellerMessageStep({ templateChosen: row.template_chosen, hasActiveProduct: row.has_active_product }),
-          activation: sellerMessageActivation({
-            // No billing state: treat as before the switch, so no top-up is mentioned by mistake.
-            usdLive: billing?.usdLive === true,
-            isPro,
-            hasTopUp: row.has_top_up,
-            hasHadPositiveBalance: row.had_positive_balance,
-            hasPendingTopUp: row.has_pending_top_up,
+          steps: sellerMessageSteps({
+            hasActiveProduct: row.has_active_product,
+            templateChosen: row.template_chosen,
+            identitySet: row.identity_set,
           }),
+          activation,
+          offline: sellerMessageOffline({ activation, sellerCreatedAt: row.created_at, at: now }),
+          walletUrl,
+          now,
         }),
       );
     }
