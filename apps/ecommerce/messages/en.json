@@ -3344,6 +3344,24 @@
   },
   "souq": {
     "brand": "Tallaby Souq",
-    "comingSoon": "Coming soon: every Tallaby store in one place"
+    "comingSoon": "Coming soon: every Tallaby store in one place",
+    "header": {
+      "home": "Tallaby Souq, home",
+      "departments": "Departments",
+      "viewAll": "All {name}"
+    },
+    "search": {
+      "label": "Search Tallaby Souq",
+      "placeholder": "Search for a product or store",
+      "submit": "Search"
+    },
+    "footer": {
+      "about": "Tallaby Souq gathers products from Tallaby stores in one place. You buy from the store directly, and the seller ships your order.",
+      "sell": "Sell on Tallaby",
+      "help": "Help",
+      "terms": "Terms",
+      "privacy": "Privacy policy",
+      "refunds": "Refund policy"
+    }
   }
 }
