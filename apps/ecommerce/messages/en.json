@@ -3362,6 +3362,48 @@
       "terms": "Terms",
       "privacy": "Privacy policy",
       "refunds": "Refund policy"
+    },
+    "card": {
+      "discount": "−{percent}%",
+      "outOfStock": "Out of stock",
+      "rating": "Rated {rating} out of 5, {count} reviews",
+      "addToCart": "Add to cart ↗"
+    },
+    "listing": {
+      "seeAll": "See all",
+      "emptyTitle": "No products here",
+      "emptyHint": "Try changing the filters or search for another word.",
+      "clearFilters": "Clear filters",
+      "count": "{count, plural, =0 {No products} one {1 product} other {# products}}",
+      "subcategories": "Sub-categories",
+      "pages": "Pages",
+      "prev": "Previous",
+      "next": "Next",
+      "page": "Page {n}"
+    },
+    "filters": {
+      "title": "Filters",
+      "open": "Filter",
+      "apply": "Apply",
+      "clear": "Clear all",
+      "store": "Store",
+      "price": "Price",
+      "min": "From",
+      "max": "To",
+      "rating": "Rating",
+      "rating4": "4 stars and up",
+      "rating3": "3 stars and up",
+      "onSale": "On sale only",
+      "inStock": "In stock only"
+    },
+    "sort": {
+      "label": "Sort",
+      "relevance": "Best match",
+      "newest": "Newest",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "best_selling": "Best selling",
+      "top_rated": "Top rated"
     }
   }
 }

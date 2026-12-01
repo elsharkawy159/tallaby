@@ -3336,6 +3336,48 @@
       "terms": "الشروط والأحكام",
       "privacy": "سياسة الخصوصية",
       "refunds": "سياسة الاسترداد"
+    },
+    "card": {
+      "discount": "−{percent}%",
+      "outOfStock": "غير متوفر",
+      "rating": "التقييم {rating} من 5، {count} تقييم",
+      "addToCart": "أضف للسلة ↗"
+    },
+    "listing": {
+      "seeAll": "عرض الكل",
+      "emptyTitle": "لا توجد منتجات هنا",
+      "emptyHint": "جرّب تغيير الفلاتر أو ابحث بكلمة أخرى.",
+      "clearFilters": "مسح الفلاتر",
+      "count": "{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+      "subcategories": "الأقسام الفرعية",
+      "pages": "الصفحات",
+      "prev": "السابق",
+      "next": "التالي",
+      "page": "صفحة {n}"
+    },
+    "filters": {
+      "title": "الفلاتر",
+      "open": "فلترة",
+      "apply": "تطبيق",
+      "clear": "مسح الكل",
+      "store": "المتجر",
+      "price": "السعر",
+      "min": "من",
+      "max": "إلى",
+      "rating": "التقييم",
+      "rating4": "4 نجوم فأكثر",
+      "rating3": "3 نجوم فأكثر",
+      "onSale": "عروض فقط",
+      "inStock": "المتوفر فقط"
+    },
+    "sort": {
+      "label": "الترتيب",
+      "relevance": "الأنسب",
+      "newest": "الأحدث",
+      "price_asc": "السعر: الأقل أولًا",
+      "price_desc": "السعر: الأعلى أولًا",
+      "best_selling": "الأكثر مبيعًا",
+      "top_rated": "الأعلى تقييمًا"
     }
   }
 }
