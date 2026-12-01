@@ -4,13 +4,16 @@
  * shows the same limits).
  *
  * Money: the seller price is integer US cents and must stay 0 until the owner
- * approves charging (D3); Meta's cost is integer micro-USD. Profit is computed
- * in micro-USD integers and only turned into dollars for display.
+ * approves charging (D3); Meta's cost and the provider's fee (Twilio, F-109f)
+ * are integer micro-USD. Profit is computed in micro-USD integers and only
+ * turned into dollars for display.
  */
 import { z } from "zod";
-import { WHATSAPP_EVENTS, type WhatsAppEvent } from "./events.lib";
+import { WHATSAPP_EVENTS, WHATSAPP_PROVIDERS, type WhatsAppEvent, type WhatsAppProvider } from "./events.lib";
+import { DEFAULT_TWILIO_FEE_MICROS } from "./order-message.lib";
 
-export { WHATSAPP_EVENTS };
+export { DEFAULT_TWILIO_FEE_MICROS, WHATSAPP_EVENTS, WHATSAPP_PROVIDERS };
+export type { WhatsAppProvider };
 
 /** Meta's pricing categories, the keys of `whatsapp_settings.meta_rate_micros`. */
 export const WHATSAPP_RATE_CATEGORIES = ["utility", "authentication", "marketing", "service"] as const;
@@ -36,6 +39,10 @@ export type WhatsAppAdminSettings = {
   sellerPriceUsdCents: number;
   metaRateMicros: Record<WhatsAppRateCategory, number>;
   eventsEnabled: WhatsAppEvent[];
+  /** The sender used for new messages (F-109f). */
+  provider: WhatsAppProvider;
+  /** Twilio's fee per message on top of Meta's rate, micro-USD. */
+  twilioFeeMicros: number;
 };
 
 export const DEFAULT_META_RATE_MICROS: Readonly<Record<WhatsAppRateCategory, number>> = {
@@ -54,18 +61,22 @@ export const whatsAppAdminSettingsSchema = z
     sellerPriceUsdCents: z.number().int().min(0).max(SELLER_PRICE_MAX_CENTS),
     metaRateMicros: z.object({ utility: rate, authentication: rate, marketing: rate, service: rate }).strict(),
     eventsEnabled: z.array(z.enum(WHATSAPP_EVENTS)).max(WHATSAPP_EVENTS.length),
+    provider: z.enum(WHATSAPP_PROVIDERS),
+    twilioFeeMicros: z.number().int().min(0).max(META_RATE_MAX_MICROS),
   })
   .strict();
 
 export type WhatsAppSettingsError = "invalid_input" | "price_needs_approval";
 
 export const WHATSAPP_SETTINGS_ERROR_MESSAGES: Readonly<
-  Record<WhatsAppSettingsError | "backend_not_configured" | "not_admin" | "no_change", string>
+  Record<WhatsAppSettingsError | "backend_not_configured" | "provider_not_configured" | "not_admin" | "no_change", string>
 > = {
-  invalid_input: "Check the settings: Meta rates are whole micro-USD from 0 to 1,000,000.",
+  invalid_input: "Check the settings: Meta rates and the Twilio fee are whole micro-USD from 0 to 1,000,000.",
   price_needs_approval: "Charging sellers needs owner approval. The seller price must stay 0 (free).",
   backend_not_configured:
     "WhatsApp can't be turned on: the backend doesn't report every WhatsApp env value as set. Check the Connection tab.",
+  provider_not_configured:
+    "This provider can't be used yet: the backend doesn't report its env as complete. Check the Connection tab.",
   not_admin: "You don't have permission to change WhatsApp settings.",
   no_change: "Nothing to save: these are the current settings.",
 };
@@ -114,7 +125,7 @@ export function parseUsageDays(value: unknown): WhatsAppUsageDays {
 
 // ── Usage money ──────────────────────────────────────────────────────────
 
-/** Revenue (seller charges, cents) minus Meta's cost (micro-USD), in micro-USD. Integers only. */
+/** Revenue (seller charges, cents) minus the total cost (micro-USD), in micro-USD. Integers only. */
 export function profitMicros(revenueCents: number, costMicros: number): number {
   return Math.trunc(revenueCents) * MICROS_PER_CENT - Math.trunc(costMicros);
 }
@@ -154,7 +165,12 @@ export type WhatsAppUsageCounts = {
   delivered: number;
   read: number;
   failed: number;
+  /** Meta's cost (an estimate on Twilio rows: Twilio's callback has no pricing category). */
   costMicros: number;
+  /** The provider's own fee (Twilio's; 0 for Meta rows). */
+  providerFeeMicros: number;
+  /** Twilio rows with a Meta cost, i.e. messages whose Meta cost is an estimate. */
+  estimatedCostMessages: number;
   revenueCents: number;
   confirms: number;
   cancels: number;
@@ -167,10 +183,17 @@ export const EMPTY_USAGE_COUNTS: Readonly<WhatsAppUsageCounts> = {
   read: 0,
   failed: 0,
   costMicros: 0,
+  providerFeeMicros: 0,
+  estimatedCostMessages: 0,
   revenueCents: 0,
   confirms: 0,
   cancels: 0,
 };
+
+/** Meta's cost plus the provider's fee, micro-USD (profit = revenue − this). */
+export function totalCostMicros(c: Pick<WhatsAppUsageCounts, "costMicros" | "providerFeeMicros">): number {
+  return Math.trunc(c.costMicros) + Math.trunc(c.providerFeeMicros);
+}
 
 /** Adds usage rows up (the totals cards). */
 export function sumUsage(rows: readonly WhatsAppUsageCounts[]): WhatsAppUsageCounts {
@@ -184,27 +207,32 @@ export function sumUsage(rows: readonly WhatsAppUsageCounts[]): WhatsAppUsageCou
 // ── Retry ────────────────────────────────────────────────────────────────
 
 export const WHATSAPP_RETRYABLE_STATUSES = ["failed", "unknown"] as const;
+/** The one skip Admin may retry: the row's provider had no env at dispatch (F-109f). */
+export const WHATSAPP_RETRYABLE_SKIP = "provider_not_configured";
 
 export type WhatsAppRetryError = "invalid_input" | "not_found" | "not_retryable" | "unknown_needs_confirm";
 
 export const WHATSAPP_RETRY_ERROR_MESSAGES: Readonly<Record<WhatsAppRetryError | "not_admin", string>> = {
   invalid_input: "Pick between 1 and 100 messages.",
   not_found: "Some of these messages no longer exist. Reload the page.",
-  not_retryable: "Only failed or unknown messages can be retried. Reload the page.",
+  not_retryable: "Only failed, unknown or provider-not-configured messages can be retried. Reload the page.",
   unknown_needs_confirm: "Some messages have an unknown result and may have been delivered. Confirm to retry them.",
   not_admin: "You don't have permission to retry WhatsApp messages.",
 };
 
 /**
- * Whether these rows may be re-queued: every row must be failed or unknown,
- * and an unknown row (the request may have reached Meta) needs an explicit
- * confirmation, since retrying it can send a duplicate.
+ * Whether these rows may be re-queued: every row must be failed, unknown, or
+ * skipped because its provider wasn't configured; an unknown row (the request
+ * may have reached the provider) needs an explicit confirmation, since
+ * retrying it can send a duplicate.
  */
 export function checkRetryable(
-  statuses: readonly string[],
+  rows: readonly { status: string; errorTitle: string | null }[],
   confirmUnknown: boolean,
 ): { ok: true } | { ok: false; error: "not_retryable" | "unknown_needs_confirm" } {
-  if (statuses.some((s) => s !== "failed" && s !== "unknown")) return { ok: false, error: "not_retryable" };
-  if (!confirmUnknown && statuses.includes("unknown")) return { ok: false, error: "unknown_needs_confirm" };
+  const retryable = (r: { status: string; errorTitle: string | null }) =>
+    r.status === "failed" || r.status === "unknown" || (r.status === "skipped" && r.errorTitle === WHATSAPP_RETRYABLE_SKIP);
+  if (!rows.every(retryable)) return { ok: false, error: "not_retryable" };
+  if (!confirmUnknown && rows.some((r) => r.status === "unknown")) return { ok: false, error: "unknown_needs_confirm" };
   return { ok: true };
 }

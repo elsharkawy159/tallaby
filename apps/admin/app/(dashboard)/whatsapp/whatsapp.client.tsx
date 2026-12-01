@@ -81,6 +81,9 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         sellerPriceUsdCents: 0,
         metaRateMicros: Object.fromEntries(WHATSAPP_RATE_CATEGORIES.map((k) => [k, rateValue(rates[k])])),
         eventsEnabled: events,
+        // Kept as saved until the form gets its own fields (Task 11).
+        provider: initial.provider,
+        twilioFeeMicros: initial.twilioFeeMicros,
       });
       if (!result.success) {
         toast.error(result.error);

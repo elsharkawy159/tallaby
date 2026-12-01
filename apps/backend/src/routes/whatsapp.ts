@@ -6,12 +6,15 @@ import { WHATSAPP_EVENTS, verifyMetaSignature } from "@workspace/lib/whatsapp";
 import {
   anyWhatsAppProviderConfigured,
   dispatchWhatsAppMessages,
+  getTwilioConfig,
+  getTwilioSenderStatus,
   getWhatsAppConfig,
   getWhatsAppPhoneInfo,
   handleWhatsAppWebhook,
   submitWhatsAppTemplates,
   syncWhatsAppTemplates,
   whatsAppEnvPresence,
+  type TwilioConfig,
 } from "@workspace/lib/whatsapp/server";
 import { sendOrderCancelled } from "../lib/emails/customer-emails";
 import { sendSellerOrderCancelled } from "../lib/emails/seller-emails";
@@ -70,7 +73,26 @@ internal.post("/templates/sync", async (c) => {
   return c.json({ provider: result.provider, updated: result.updated, skipped: result.skipped, total: result.total });
 });
 
-/** Which env values are set (booleans, never values) and the number's state at Meta. */
+/** Under Admin's 8 s timeout for the whole /connection call. */
+const SENDER_STATUS_TIMEOUT_MS = 5_000;
+
+/** Twilio's sender status, or null on any problem or after 5 s. */
+async function twilioSenderStatus(config: TwilioConfig): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SENDER_STATUS_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([getTwilioSenderStatus(config), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Which env values are set (booleans, never values), whether each provider's
+ * env is complete, Twilio's sender status and the number's state at Meta.
+ */
 internal.get("/connection", async (c) => {
   const env = whatsAppEnvPresence();
   const configured = {
@@ -82,11 +104,31 @@ internal.get("/connection", async (c) => {
     payloadSecret: env.WHATSAPP_PAYLOAD_SECRET,
   };
   const config = getWhatsAppConfig();
-  if (!config) return c.json({ configured, phone: null, error: "not_configured" });
-  const info = await getWhatsAppPhoneInfo(config);
-  if (!info.ok) return c.json({ configured, phone: null, error: info.error.title?.slice(0, 200) ?? "graph_error" });
+  const twilioConfig = getTwilioConfig();
+  const [info, senderStatus] = await Promise.all([
+    config ? getWhatsAppPhoneInfo(config) : Promise.resolve(null),
+    twilioConfig ? twilioSenderStatus(twilioConfig) : Promise.resolve(null),
+  ]);
+  const providers = {
+    meta: { ready: config !== null },
+    twilio: {
+      ready: twilioConfig !== null,
+      env: {
+        accountSid: env.TWILIO_ACCOUNT_SID,
+        authToken: env.TWILIO_AUTH_TOKEN,
+        apiKey: env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET,
+        from: env.TWILIO_WHATSAPP_FROM,
+        messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID,
+        webhookBaseUrl: env.TWILIO_WEBHOOK_BASE_URL,
+        payloadSecret: env.WHATSAPP_PAYLOAD_SECRET,
+      },
+      sender: twilioConfig ? { status: senderStatus } : null,
+    },
+  };
+  if (!info) return c.json({ configured, phone: null, error: "not_configured", providers });
+  if (!info.ok) return c.json({ configured, phone: null, error: info.error.title?.slice(0, 200) ?? "graph_error", providers });
   const { displayName, qualityRating, messagingLimit, nameStatus } = info.data;
-  return c.json({ configured, phone: { displayName, qualityRating, messagingLimit, nameStatus }, error: null });
+  return c.json({ configured, phone: { displayName, qualityRating, messagingLimit, nameStatus }, error: null, providers });
 });
 
 // ── Meta webhook ─────────────────────────────────────────────────────────

@@ -245,7 +245,7 @@ async function TemplatesTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {result.data.map((t) => (
+            {result.data.rows.map((t) => (
               <TableRow key={`${t.name}:${t.language}`}>
                 <TableCell className="font-mono text-xs">{t.name}</TableCell>
                 <TableCell>{t.language}</TableCell>

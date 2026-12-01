@@ -15,6 +15,7 @@ import {
   desc,
   eq,
   inArray,
+  or,
   sql,
   whatsappMessages,
   whatsappSettings,
@@ -22,16 +23,25 @@ import {
 } from "@workspace/db";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "../admin/guard.server";
 import type { AdminResult } from "../admin/admin.lib";
-import { WHATSAPP_EVENTS, WHATSAPP_LOCALES, WHATSAPP_MESSAGE_STATUSES, type WhatsAppLocale } from "./events.lib";
+import {
+  WHATSAPP_EVENTS,
+  WHATSAPP_LOCALES,
+  WHATSAPP_MESSAGE_STATUSES,
+  isWhatsAppProvider,
+  type WhatsAppLocale,
+  type WhatsAppProvider,
+} from "./events.lib";
 import { maskPhone } from "./phone.lib";
 import { TEMPLATE_EXAMPLES, WHATSAPP_TEMPLATE_LIST, renderTemplatePreview } from "./templates.lib";
 import {
+  DEFAULT_TWILIO_FEE_MICROS,
   EMPTY_USAGE_COUNTS,
+  META_RATE_MAX_MICROS,
   WHATSAPP_FAILED_PAGE_SIZE,
   WHATSAPP_RETRY_MAX,
+  WHATSAPP_RETRYABLE_SKIP,
   WHATSAPP_RETRYABLE_STATUSES,
   checkRetryable,
-  isBackendFullyConfigured,
   normalizeMetaRates,
   parseUsageDays,
   parseWhatsAppAdminSettings,
@@ -61,9 +71,29 @@ function toSettings(row: typeof whatsappSettings.$inferSelect | undefined): What
     sellerPriceUsdCents: row?.sellerPriceUsdCents ?? 0,
     metaRateMicros: normalizeMetaRates(row?.metaRateMicros),
     eventsEnabled: WHATSAPP_EVENTS.filter((event) => events.has(event)),
+    provider: storedProvider(row),
+    twilioFeeMicros:
+      row && Number.isInteger(row.twilioFeeMicros) && row.twilioFeeMicros >= 0 && row.twilioFeeMicros <= META_RATE_MAX_MICROS
+        ? row.twilioFeeMicros
+        : DEFAULT_TWILIO_FEE_MICROS,
     updatedAt: row?.updatedAt ?? null,
     updatedBy: row?.updatedBy ?? null,
   };
+}
+
+/** The active provider of a settings row; the column's default ('twilio') when there is no row. */
+function storedProvider(row: { provider: string } | undefined): WhatsAppProvider {
+  return row && isWhatsAppProvider(row.provider) ? row.provider : "twilio";
+}
+
+/** The active provider (whatsapp_settings.provider, default 'twilio'). */
+async function activeProvider(q: Queryable): Promise<WhatsAppProvider> {
+  const [row] = await q
+    .select({ provider: whatsappSettings.provider })
+    .from(whatsappSettings)
+    .where(eq(whatsappSettings.id, 1))
+    .limit(1);
+  return storedProvider(row);
 }
 
 /** The single settings row (id = 1), or the defaults when it was never saved. */
@@ -73,30 +103,46 @@ export async function getWhatsAppAdminSettings(actorId: string, q: Queryable = d
   return toSettings(row);
 }
 
-/** One audited write of the whole settings form. A price above 0 is refused (D3). */
+/**
+ * One audited write of the whole settings form. A price above 0 is refused
+ * (D3). Choosing another provider, or saving with the switch on, needs that
+ * provider's backend env to be complete (spec §5.1).
+ */
 export async function updateWhatsAppAdminSettings(
   actorId: string,
   input: unknown,
   q: Queryable = db,
-): Promise<AdminResult<{ auditId: string }, WhatsAppSettingsError | "backend_not_configured" | "not_admin" | "no_change">> {
+): Promise<
+  AdminResult<
+    { auditId: string },
+    WhatsAppSettingsError | "backend_not_configured" | "provider_not_configured" | "not_admin" | "no_change"
+  >
+> {
   const parsed = parseWhatsAppAdminSettings(input);
   if (!parsed.success) return parsed;
   const next = parsed.data;
   try {
-    // Owner, 2026-11-26: WhatsApp stays off until the Meta account and number
-    // are ready. Saving with the switch on needs every backend env value set
-    // (asked before the row lock, so no lock is held during the HTTP call).
-    if (next.enabled) {
-      await assertAdminActor(q, actorId);
+    await assertAdminActor(q, actorId);
+    // Owner, 2026-11-26: WhatsApp stays off until the account and number are
+    // ready. Saving with the switch on, or moving to another provider, needs
+    // that provider's backend env complete (asked before the row lock, so no
+    // lock is held during the HTTP call).
+    const providerChanges = next.provider !== (await activeProvider(q));
+    let readyChecked = false;
+    if (providerChanges || next.enabled) {
       const connection = await fetchWhatsAppConnection();
-      if (!connection.ok || !isBackendFullyConfigured(connection.data.configured)) {
-        return { success: false, error: "backend_not_configured" };
+      if (!connection.ok || !connection.data.providers[next.provider].ready) {
+        return { success: false, error: providerChanges ? "provider_not_configured" : "backend_not_configured" };
       }
+      readyChecked = true;
     }
     const auditId = await q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
       const [row] = await tx.select().from(whatsappSettings).where(eq(whatsappSettings.id, 1)).for("update");
       const { updatedAt: _a, updatedBy: _b, ...before } = toSettings(row);
+      // Another admin changed the provider since the check above: refuse
+      // rather than save a provider nobody checked (saving again re-checks).
+      if (!readyChecked && before.provider !== next.provider) return "provider_not_configured" as const;
       if (JSON.stringify(before) === JSON.stringify(next)) return null;
       await tx
         .insert(whatsappSettings)
@@ -117,6 +163,7 @@ export async function updateWhatsAppAdminSettings(
       });
     });
     if (!auditId) return { success: false, error: "no_change" };
+    if (auditId === "provider_not_configured") return { success: false, error: auditId };
     return { success: true, data: { auditId } };
   } catch (error) {
     if (error instanceof AdminActorError) return { success: false, error: "not_admin" };
@@ -128,7 +175,13 @@ export async function updateWhatsAppAdminSettings(
 
 export type WhatsAppUsageDay = WhatsAppUsageCounts & { day: string };
 export type WhatsAppUsageStore = WhatsAppUsageCounts & { storeId: string; storeName: string | null };
-export type WhatsAppUsage = { days: WhatsAppUsageDays; perDay: WhatsAppUsageDay[]; topStores: WhatsAppUsageStore[] };
+export type WhatsAppUsage = {
+  days: WhatsAppUsageDays;
+  /** The provider the numbers are limited to; null = every provider. */
+  provider: WhatsAppProvider | null;
+  perDay: WhatsAppUsageDay[];
+  topStores: WhatsAppUsageStore[];
+};
 
 const TOP_STORES = 20;
 const CAIRO_DAY = sql`(date_trunc('day', created_at AT TIME ZONE 'Africa/Cairo'))::date::text`;
@@ -148,6 +201,8 @@ function countsOf(row: CountRow | undefined): WhatsAppUsageCounts {
     read: int(row.read),
     failed: int(row.failed),
     costMicros: int(row.cost_micros),
+    providerFeeMicros: int(row.provider_fee_micros),
+    estimatedCostMessages: int(row.estimated_cost_messages),
     revenueCents: int(row.revenue_cents),
     confirms: int(row.confirms),
     cancels: int(row.cancels),
@@ -170,27 +225,33 @@ const MESSAGE_AGGREGATES = sql`
   count(*) FILTER (WHERE status = 'read')::int AS read,
   count(*) FILTER (WHERE status = 'failed')::int AS failed,
   coalesce(sum(meta_cost_micros), 0)::bigint AS cost_micros,
+  coalesce(sum(provider_fee_micros), 0)::bigint AS provider_fee_micros,
+  count(*) FILTER (WHERE provider = 'twilio' AND meta_cost_micros IS NOT NULL)::int AS estimated_cost_messages,
   coalesce(sum(price_usd_cents), 0)::bigint AS revenue_cents`;
 
 /**
- * Messages, delivery, Meta cost, revenue and button confirms/cancels for the
- * last 7, 30 or 90 days: per Cairo day, and for the 20 busiest stores. Three
- * grouped queries, run one after another (the serverless pool is small).
+ * Messages, delivery, Meta cost, the provider's fee, revenue and button
+ * confirms/cancels for the last 7, 30 or 90 days: per Cairo day, and for the
+ * 20 busiest stores, optionally of one provider. Three grouped queries, run
+ * one after another (the serverless pool is small).
  */
 export async function getWhatsAppUsage(
   actorId: string,
-  options: { days: unknown },
+  options: { days: unknown; provider?: unknown },
   q: Queryable = db,
 ): Promise<WhatsAppUsage> {
   await requireAdmin(actorId, q);
   const days = parseUsageDays(options.days);
+  const provider = isWhatsAppProvider(options.provider) ? options.provider : null;
+  const onProvider = provider === null ? sql`` : sql`AND provider = ${provider}`;
+  const onInboundProvider = provider === null ? sql`` : sql`AND i.provider = ${provider}`;
   const since = sql`(date_trunc('day', now() AT TIME ZONE 'Africa/Cairo') - make_interval(days => ${days - 1}::int)) AT TIME ZONE 'Africa/Cairo'`;
 
   const perDayMessages = rowsOf(
     await q.execute(sql`
       SELECT ${CAIRO_DAY} AS day, ${MESSAGE_AGGREGATES}
       FROM whatsapp_messages
-      WHERE status IN (${ALL_STATUSES}) AND created_at >= ${since}
+      WHERE status IN (${ALL_STATUSES}) AND created_at >= ${since} ${onProvider}
       GROUP BY 1`),
   );
   const perDayButtons = rowsOf(
@@ -199,7 +260,7 @@ export async function getWhatsAppUsage(
         count(*) FILTER (WHERE result = 'confirmed')::int AS confirms,
         count(*) FILTER (WHERE result = 'cancelled')::int AS cancels
       FROM whatsapp_inbound
-      WHERE created_at >= ${since} AND result IN ('confirmed', 'cancelled')
+      WHERE created_at >= ${since} AND result IN ('confirmed', 'cancelled') ${onProvider}
       GROUP BY 1`),
   );
   const stores = rowsOf(
@@ -207,7 +268,7 @@ export async function getWhatsAppUsage(
       WITH m AS (
         SELECT store_id, ${MESSAGE_AGGREGATES}
         FROM whatsapp_messages
-        WHERE status IN (${ALL_STATUSES}) AND created_at >= ${since} AND store_id IS NOT NULL
+        WHERE status IN (${ALL_STATUSES}) AND created_at >= ${since} AND store_id IS NOT NULL ${onProvider}
         GROUP BY store_id
         ORDER BY messages DESC
         LIMIT ${TOP_STORES}
@@ -217,7 +278,7 @@ export async function getWhatsAppUsage(
           count(*) FILTER (WHERE i.result = 'cancelled')::int AS cancels
         FROM whatsapp_inbound i
         JOIN orders o ON o.id = i.order_id
-        WHERE i.created_at >= ${since} AND i.result IN ('confirmed', 'cancelled')
+        WHERE i.created_at >= ${since} AND i.result IN ('confirmed', 'cancelled') ${onInboundProvider}
           AND o.store_id IN (SELECT store_id FROM m)
         GROUP BY o.store_id
       )
@@ -239,6 +300,7 @@ export async function getWhatsAppUsage(
   }
   return {
     days,
+    provider,
     perDay: [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : -1)),
     topStores: stores.map((row) => ({
       storeId: String(row.store_id),
@@ -252,7 +314,8 @@ export async function getWhatsAppUsage(
 
 export type WhatsAppFailedMessage = {
   id: string;
-  status: "failed" | "unknown";
+  status: "failed" | "unknown" | "skipped";
+  provider: WhatsAppProvider;
   event: string;
   storeId: string | null;
   storeName: string | null;
@@ -270,11 +333,21 @@ export type WhatsAppFailedList = {
   total: number;
   page: number;
   pageSize: number;
-  /** Error codes among failed and unknown messages, most common first (the filter). */
+  /** Error codes among the retryable messages, most common first (the filter). */
   codes: { code: number | null; count: number }[];
 };
 
-/** Failed and unknown messages, newest first, 50 a page, optionally of one Graph error code. */
+/**
+ * Rows Admin may retry: failed or unknown, or skipped because the row's
+ * provider had no env at dispatch (F-109f). Unqualified column names: used
+ * on `whatsapp_messages` without an alias.
+ */
+const RETRYABLE_ROW = sql`(status IN ('failed', 'unknown') OR (status = 'skipped' AND error_title = ${WHATSAPP_RETRYABLE_SKIP}))`;
+
+/**
+ * Failed, unknown and provider-not-configured messages, newest first, 50 a
+ * page, optionally of one provider error code.
+ */
 export async function listFailedWhatsAppMessages(
   actorId: string,
   options: { page?: unknown; code?: unknown } = {},
@@ -285,17 +358,19 @@ export async function listFailedWhatsAppMessages(
   const codeRaw = options.code == null || options.code === "" ? null : Number(options.code);
   const code = codeRaw !== null && Number.isInteger(codeRaw) && codeRaw >= 0 && codeRaw <= 2_147_483_647 ? codeRaw : null;
 
-  const where = and(
+  const retryable = or(
     inArray(whatsappMessages.status, [...WHATSAPP_RETRYABLE_STATUSES]),
-    code === null ? undefined : eq(whatsappMessages.errorCode, code),
+    and(eq(whatsappMessages.status, "skipped"), eq(whatsappMessages.errorTitle, WHATSAPP_RETRYABLE_SKIP)),
   );
+  const where = and(retryable, code === null ? undefined : eq(whatsappMessages.errorCode, code));
   const rows = rowsOf(
     await q.execute(sql`
-      SELECT m.id, m.status, m.event, m.store_id, s.name AS store_name, m.order_id, m.to_phone,
+      SELECT m.id, m.status, m.provider, m.event, m.store_id, s.name AS store_name, m.order_id, m.to_phone,
         m.error_code, m.error_title, m.attempts, m.created_at, m.failed_at
       FROM whatsapp_messages m
       LEFT JOIN stores s ON s.id = m.store_id
-      WHERE m.status IN ('failed', 'unknown') ${code === null ? sql`` : sql`AND m.error_code = ${code}`}
+      WHERE (m.status IN ('failed', 'unknown') OR (m.status = 'skipped' AND m.error_title = ${WHATSAPP_RETRYABLE_SKIP}))
+        ${code === null ? sql`` : sql`AND m.error_code = ${code}`}
       ORDER BY m.created_at DESC
       LIMIT ${WHATSAPP_FAILED_PAGE_SIZE} OFFSET ${(pageNumber - 1) * WHATSAPP_FAILED_PAGE_SIZE}`),
   );
@@ -303,7 +378,7 @@ export async function listFailedWhatsAppMessages(
   const codes = await q
     .select({ code: whatsappMessages.errorCode, count: sql<number>`count(*)::int` })
     .from(whatsappMessages)
-    .where(inArray(whatsappMessages.status, [...WHATSAPP_RETRYABLE_STATUSES]))
+    .where(retryable)
     .groupBy(whatsappMessages.errorCode)
     .orderBy(desc(sql`count(*)`))
     .limit(30);
@@ -312,7 +387,8 @@ export async function listFailedWhatsAppMessages(
   return {
     rows: rows.map((r) => ({
       id: String(r.id),
-      status: r.status === "unknown" ? "unknown" : "failed",
+      status: r.status === "unknown" ? "unknown" : r.status === "skipped" ? "skipped" : "failed",
+      provider: isWhatsAppProvider(r.provider) ? r.provider : "meta",
       event: String(r.event),
       storeId: r.store_id == null ? null : String(r.store_id),
       storeName: r.store_name == null ? null : String(r.store_name),
@@ -337,10 +413,12 @@ const retryInputSchema = z.object({
 });
 
 /**
- * Re-queues failed or unknown messages (attempts 0, due now, error cleared);
- * the dispatcher re-checks every gate before sending. An unknown row needs
- * `confirmUnknown` (it may already have been delivered). All or nothing,
- * audited, then a best-effort nudge to the backend dispatcher.
+ * Re-queues failed, unknown or provider-not-configured messages (attempts 0,
+ * due now, error cleared) on the ACTIVE provider (spec §5.1: the only time a
+ * row changes provider; the old provider and its message id are kept in
+ * `error_detail`). The dispatcher re-checks every gate before sending. An
+ * unknown row needs `confirmUnknown` (it may already have been delivered).
+ * All or nothing, audited, then a best-effort nudge to the backend dispatcher.
  */
 export async function retryWhatsAppMessages(
   actorId: string,
@@ -356,16 +434,21 @@ export async function retryWhatsAppMessages(
     result = await q.transaction(async (tx) => {
       await assertAdminActor(tx, actorId);
       const rows = await tx
-        .select({ id: whatsappMessages.id, status: whatsappMessages.status, errorCode: whatsappMessages.errorCode })
+        .select({
+          id: whatsappMessages.id,
+          status: whatsappMessages.status,
+          errorCode: whatsappMessages.errorCode,
+          errorTitle: whatsappMessages.errorTitle,
+          provider: whatsappMessages.provider,
+          wamid: whatsappMessages.wamid,
+        })
         .from(whatsappMessages)
         .where(inArray(whatsappMessages.id, unique))
         .for("update");
       if (rows.length !== unique.length) return { error: "not_found" as const };
-      const check = checkRetryable(
-        rows.map((r) => r.status),
-        parsed.data.confirmUnknown,
-      );
+      const check = checkRetryable(rows, parsed.data.confirmUnknown);
       if (!check.ok) return { error: check.error };
+      const provider = await activeProvider(tx);
       await tx
         .update(whatsappMessages)
         .set({
@@ -373,22 +456,26 @@ export async function retryWhatsAppMessages(
           attempts: 0,
           nextAttemptAt: sql`now()`,
           claimedAt: null,
+          provider,
           wamid: null,
           errorCode: null,
           errorTitle: null,
-          errorDetail: null,
+          // SET expressions read the row's old values: the old provider and message id.
+          errorDetail: sql`left('retried from ' || ${whatsappMessages.provider} || coalesce(' ' || ${whatsappMessages.wamid}, ''), 2000)`,
           sentAt: null,
           failedAt: null,
         })
-        .where(and(inArray(whatsappMessages.id, unique), inArray(whatsappMessages.status, [...WHATSAPP_RETRYABLE_STATUSES])));
+        .where(and(inArray(whatsappMessages.id, unique), RETRYABLE_ROW));
       const auditId = await writeAdminAudit(tx, {
         actorId,
         sellerId: null,
         targetType: "whatsapp_messages",
         targetId: unique.length === 1 ? unique[0]! : `bulk:${unique.length}`,
         action: "retry_whatsapp_messages",
-        before: { messages: rows.map((r) => ({ id: r.id, status: r.status, errorCode: r.errorCode })) },
-        after: { status: "queued", attempts: 0, confirmUnknown: parsed.data.confirmUnknown },
+        before: {
+          messages: rows.map((r) => ({ id: r.id, status: r.status, errorCode: r.errorCode, provider: r.provider, wamid: r.wamid })),
+        },
+        after: { status: "queued", attempts: 0, provider, confirmUnknown: parsed.data.confirmUnknown },
         reason: "Admin retry",
       });
       return { auditId };
@@ -414,16 +501,25 @@ export type WhatsAppTemplateRow = {
   rejectedReason: string | null;
   quality: string | null;
   metaTemplateId: string | null;
+  /** Twilio's Content SID (HX…) on Twilio rows. */
+  contentSid: string | null;
   syncedAt: string | null;
   preview: string;
 };
 
-/** Every code template × language with Meta's last known state and a preview with sample values. */
-export async function listWhatsAppTemplates(actorId: string, q: Queryable = db): Promise<WhatsAppTemplateRow[]> {
+export type WhatsAppTemplateList = { provider: WhatsAppProvider; rows: WhatsAppTemplateRow[] };
+
+/**
+ * Every code template × language with the ACTIVE provider's last known state
+ * (rows are keyed by provider, name and language) and a preview with sample
+ * values.
+ */
+export async function listWhatsAppTemplates(actorId: string, q: Queryable = db): Promise<WhatsAppTemplateList> {
   await requireAdmin(actorId, q);
-  const stored = await q.select().from(whatsappTemplates);
+  const provider = await activeProvider(q);
+  const stored = await q.select().from(whatsappTemplates).where(eq(whatsappTemplates.provider, provider));
   const byKey = new Map(stored.map((row) => [`${row.name}:${row.language}`, row]));
-  return WHATSAPP_TEMPLATE_LIST.flatMap((template) =>
+  const rows = WHATSAPP_TEMPLATE_LIST.flatMap((template) =>
     WHATSAPP_LOCALES.map((language) => {
       const row = byKey.get(`${template.name}:${language}`);
       return {
@@ -435,11 +531,13 @@ export async function listWhatsAppTemplates(actorId: string, q: Queryable = db):
         rejectedReason: row?.rejectedReason ?? null,
         quality: row?.quality ?? null,
         metaTemplateId: row?.metaTemplateId ?? null,
+        contentSid: row?.contentSid ?? null,
         syncedAt: row?.syncedAt ?? null,
         preview: renderTemplatePreview(template, language, TEMPLATE_EXAMPLES[language]),
       };
     }),
   );
+  return { provider, rows };
 }
 
 // ── Backend (internal API; it alone holds the Meta token) ────────────────
@@ -512,12 +610,52 @@ const connectionSchema = z.object({
     .object({ displayName: shortText, qualityRating: shortText, messagingLimit: shortText, nameStatus: shortText })
     .nullish(),
   error: shortText,
+  // Older backends (before F-109f) don't send it: both providers read as not ready.
+  providers: z
+    .object({
+      meta: z.object({ ready: z.boolean() }).partial().nullish(),
+      twilio: z
+        .object({
+          ready: z.boolean(),
+          env: z
+            .object({
+              accountSid: z.boolean(),
+              authToken: z.boolean(),
+              apiKey: z.boolean(),
+              from: z.boolean(),
+              messagingServiceSid: z.boolean(),
+              webhookBaseUrl: z.boolean(),
+              payloadSecret: z.boolean(),
+            })
+            .partial()
+            .nullish(),
+          sender: z.object({ status: z.string().max(50).nullish() }).nullish(),
+        })
+        .partial()
+        .nullish(),
+    })
+    .nullish(),
 });
+
+export type WhatsAppTwilioEnv = {
+  accountSid: boolean;
+  authToken: boolean;
+  apiKey: boolean;
+  from: boolean;
+  messagingServiceSid: boolean;
+  webhookBaseUrl: boolean;
+  payloadSecret: boolean;
+};
 
 export type WhatsAppConnection = {
   configured: { token: boolean; phoneNumberId: boolean; wabaId: boolean; appSecret: boolean; verifyToken: boolean; payloadSecret: boolean };
   phone: { displayName: string | null; qualityRating: string | null; messagingLimit: string | null; nameStatus: string | null } | null;
   error: string | null;
+  /** Whether each provider's env is complete (booleans only), and Twilio's sender status when it is. */
+  providers: {
+    meta: { ready: boolean };
+    twilio: { ready: boolean; env: WhatsAppTwilioEnv; sender: { status: string | null } | null };
+  };
 };
 
 /**
@@ -542,6 +680,9 @@ async function fetchWhatsAppConnection(): Promise<
   if (!parsed.success) return { ok: false, error: "not_ready" };
   const c = parsed.data.configured;
   const p = parsed.data.phone;
+  const meta = parsed.data.providers?.meta;
+  const twilio = parsed.data.providers?.twilio;
+  const env = twilio?.env;
   return {
     ok: true,
     data: {
@@ -562,6 +703,22 @@ async function fetchWhatsAppConnection(): Promise<
           }
         : null,
       error: parsed.data.error ?? null,
+      providers: {
+        meta: { ready: meta?.ready === true },
+        twilio: {
+          ready: twilio?.ready === true,
+          env: {
+            accountSid: env?.accountSid === true,
+            authToken: env?.authToken === true,
+            apiKey: env?.apiKey === true,
+            from: env?.from === true,
+            messagingServiceSid: env?.messagingServiceSid === true,
+            webhookBaseUrl: env?.webhookBaseUrl === true,
+            payloadSecret: env?.payloadSecret === true,
+          },
+          sender: twilio?.sender ? { status: twilio.sender.status ?? null } : null,
+        },
+      },
     },
   };
 }

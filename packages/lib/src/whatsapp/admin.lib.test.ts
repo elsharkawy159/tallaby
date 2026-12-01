@@ -12,7 +12,9 @@ import {
   parseWhatsAppAdminSettings,
   profitMicros,
   sumUsage,
+  totalCostMicros,
   EMPTY_USAGE_COUNTS,
+  WHATSAPP_RETRYABLE_SKIP,
 } from "./admin.lib";
 
 const valid = {
@@ -21,6 +23,8 @@ const valid = {
   sellerPriceUsdCents: 0,
   metaRateMicros: { utility: 3600, authentication: 3600, marketing: 64400, service: 0 },
   eventsEnabled: ["order_shipped", "order_placed", "order_placed"],
+  provider: "twilio",
+  twilioFeeMicros: 5000,
 };
 
 describe("parseWhatsAppAdminSettings", () => {
@@ -47,6 +51,11 @@ describe("parseWhatsAppAdminSettings", () => {
       { ...valid, eventsEnabled: ["order_paid"] },
       { ...valid, enabled: "yes" },
       { ...valid, extra: true },
+      { ...valid, provider: "sms" },
+      { ...valid, provider: undefined },
+      { ...valid, twilioFeeMicros: -1 },
+      { ...valid, twilioFeeMicros: 1.5 },
+      { ...valid, twilioFeeMicros: 1_000_001 },
       null,
     ];
     for (const input of bad) expect(parseWhatsAppAdminSettings(input)).toEqual({ success: false, error: "invalid_input" });
@@ -56,6 +65,12 @@ describe("parseWhatsAppAdminSettings", () => {
     const rates = { utility: 0, authentication: 1_000_000, marketing: 0, service: 1_000_000 };
     expect(parseWhatsAppAdminSettings({ ...valid, metaRateMicros: rates, eventsEnabled: [] }).success).toBe(true);
     expect(parseWhatsAppAdminSettings({ ...valid, eventsEnabled: [...WHATSAPP_EVENTS] }).success).toBe(true);
+  });
+
+  it("accepts either provider and the Twilio fee bounds", () => {
+    expect(parseWhatsAppAdminSettings({ ...valid, provider: "meta" })).toMatchObject({ success: true, data: { provider: "meta" } });
+    expect(parseWhatsAppAdminSettings({ ...valid, twilioFeeMicros: 0 }).success).toBe(true);
+    expect(parseWhatsAppAdminSettings({ ...valid, twilioFeeMicros: 1_000_000 }).success).toBe(true);
   });
 });
 
@@ -71,6 +86,12 @@ describe("usage money", () => {
     expect(profitMicros(0, 3600)).toBe(-3600);
     expect(profitMicros(1, 3600)).toBe(6400);
     expect(profitMicros(250, 0)).toBe(2_500_000);
+  });
+
+  it("adds Meta's cost and the provider fee", () => {
+    expect(totalCostMicros({ costMicros: 3600, providerFeeMicros: 5000 })).toBe(8600);
+    expect(totalCostMicros({ costMicros: 0, providerFeeMicros: 0 })).toBe(0);
+    expect(profitMicros(1, totalCostMicros({ costMicros: 3600, providerFeeMicros: 5000 }))).toBe(1400);
   });
 
   it("formats micro-USD and cents as dollars", () => {
@@ -91,8 +112,15 @@ describe("usage money", () => {
   });
 
   it("sums usage rows", () => {
-    const row = { ...EMPTY_USAGE_COUNTS, messages: 2, costMicros: 3600, confirms: 1 };
-    expect(sumUsage([row, row])).toEqual({ ...EMPTY_USAGE_COUNTS, messages: 4, costMicros: 7200, confirms: 2 });
+    const row = { ...EMPTY_USAGE_COUNTS, messages: 2, costMicros: 3600, providerFeeMicros: 5000, estimatedCostMessages: 1, confirms: 1 };
+    expect(sumUsage([row, row])).toEqual({
+      ...EMPTY_USAGE_COUNTS,
+      messages: 4,
+      costMicros: 7200,
+      providerFeeMicros: 10_000,
+      estimatedCostMessages: 2,
+      confirms: 2,
+    });
   });
 
   it("parses the usage range", () => {
@@ -114,15 +142,30 @@ describe("isBackendFullyConfigured", () => {
 });
 
 describe("checkRetryable", () => {
+  const row = (status: string, errorTitle: string | null = null) => ({ status, errorTitle });
+
   it("allows failed rows and unknown rows only when confirmed", () => {
-    expect(checkRetryable(["failed"], false)).toEqual({ ok: true });
-    expect(checkRetryable(["failed", "unknown"], false)).toEqual({ ok: false, error: "unknown_needs_confirm" });
-    expect(checkRetryable(["unknown"], true)).toEqual({ ok: true });
+    expect(checkRetryable([row("failed")], false)).toEqual({ ok: true });
+    expect(checkRetryable([row("failed"), row("unknown")], false)).toEqual({ ok: false, error: "unknown_needs_confirm" });
+    expect(checkRetryable([row("unknown")], false)).toEqual({ ok: false, error: "unknown_needs_confirm" });
+    expect(checkRetryable([row("unknown")], true)).toEqual({ ok: true });
+  });
+
+  it("allows a row skipped because its provider wasn't configured", () => {
+    expect(WHATSAPP_RETRYABLE_SKIP).toBe("provider_not_configured");
+    expect(checkRetryable([row("skipped", "provider_not_configured")], false)).toEqual({ ok: true });
+    expect(checkRetryable([row("failed"), row("skipped", "provider_not_configured")], false)).toEqual({ ok: true });
+  });
+
+  it("refuses any other skip", () => {
+    for (const title of ["opted_out", "order_moved_on", null]) {
+      expect(checkRetryable([row("skipped", title)], true)).toEqual({ ok: false, error: "not_retryable" });
+    }
   });
 
   it("refuses any other status", () => {
-    for (const status of ["queued", "sending", "sent", "delivered", "read", "skipped"]) {
-      expect(checkRetryable(["failed", status], true)).toEqual({ ok: false, error: "not_retryable" });
+    for (const status of ["queued", "sending", "sent", "delivered", "read"]) {
+      expect(checkRetryable([row("failed"), row(status, "provider_not_configured")], true)).toEqual({ ok: false, error: "not_retryable" });
     }
   });
 });

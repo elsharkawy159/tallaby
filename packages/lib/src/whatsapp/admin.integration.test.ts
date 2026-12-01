@@ -33,10 +33,11 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
         if (!(error instanceof Rollback)) throw error;
       });
 
-  const insertMessage = async (tx: Tx, status: string) => {
+  const insertMessage = async (tx: Tx, status: string, extra: Partial<typeof s.whatsappMessages.$inferInsert> = {}) => {
     const [row] = await tx
       .insert(s.whatsappMessages)
       .values({
+        provider: "meta",
         event: "reply",
         dedupeKey: `reply:qa-${randomUUID()}`,
         toPhone: "201012345678",
@@ -46,6 +47,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
         errorCode: status === "failed" ? 131026 : null,
         errorTitle: status === "failed" ? "Message undeliverable" : null,
         failedAt: status === "failed" ? sql`now()` : null,
+        ...extra,
       })
       .returning({ id: s.whatsappMessages.id });
     return row!.id;
@@ -77,6 +79,44 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
       if (!result.success) return;
       const [audit] = await tx.select().from(s.adminAuditLog).where(eq(s.adminAuditLog.id, result.data.auditId));
       expect(audit).toMatchObject({ action: "retry_whatsapp_messages", actorId: adminId, targetType: "whatsapp_messages", targetId: id });
+    });
+  });
+
+  it("moves a retried row to the active provider and keeps the old one in error_detail", async () => {
+    await rolledBack(async (tx) => {
+      await tx
+        .insert(s.whatsappSettings)
+        .values({ id: 1, provider: "twilio" })
+        .onConflictDoUpdate({ target: s.whatsappSettings.id, set: { provider: "twilio" } });
+      const id = await insertMessage(tx, "failed", { wamid: "wamid.QA-OLD" });
+      const skipped = await insertMessage(tx, "skipped", { errorTitle: "provider_not_configured" });
+      const result = await retryWhatsAppMessages(adminId, [id, skipped], {}, tx);
+      expect(result).toMatchObject({ success: true, data: { count: 2 } });
+      const rows = await tx
+        .select({
+          id: s.whatsappMessages.id,
+          status: s.whatsappMessages.status,
+          provider: s.whatsappMessages.provider,
+          wamid: s.whatsappMessages.wamid,
+          errorDetail: s.whatsappMessages.errorDetail,
+        })
+        .from(s.whatsappMessages)
+        .where(inArray(s.whatsappMessages.id, [id, skipped]));
+      const moved = rows.find((r) => r.id === id)!;
+      expect(moved).toMatchObject({ status: "queued", provider: "twilio", wamid: null });
+      expect(moved.errorDetail?.startsWith("retried from meta")).toBe(true);
+      expect(moved.errorDetail).toBe("retried from meta wamid.QA-OLD");
+      expect(rows.find((r) => r.id === skipped)).toMatchObject({ status: "queued", provider: "twilio", errorDetail: "retried from meta" });
+      if (!result.success) return;
+      const [audit] = await tx.select().from(s.adminAuditLog).where(eq(s.adminAuditLog.id, result.data.auditId));
+      expect(JSON.stringify(audit?.before)).toContain("wamid.QA-OLD");
+    });
+  });
+
+  it("refuses a skip other than provider_not_configured", async () => {
+    await rolledBack(async (tx) => {
+      const skipped = await insertMessage(tx, "skipped", { errorTitle: "opted_out" });
+      expect(await retryWhatsAppMessages(adminId, [skipped], { confirmUnknown: true }, tx)).toEqual({ success: false, error: "not_retryable" });
     });
   });
 
@@ -116,7 +156,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
       const id = await insertMessage(tx, "failed");
       const list = await listFailedWhatsAppMessages(adminId, { code: 131026 }, tx);
       const row = list.rows.find((r) => r.id === id);
-      expect(row).toMatchObject({ status: "failed", errorCode: 131026, maskedPhone: "+20 10•••••678" });
+      expect(row).toMatchObject({ status: "failed", provider: "meta", errorCode: 131026, maskedPhone: "+20 10•••••678" });
       expect(JSON.stringify(list)).not.toContain("201012345678");
     });
   });
@@ -129,12 +169,24 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
         sellerPriceUsdCents: 1,
         metaRateMicros: { utility: 3700, authentication: 3600, marketing: 64400, service: 3600 },
         eventsEnabled: ["order_placed"],
+        provider: "twilio",
+        twilioFeeMicros: 5000,
       };
+      // The stored provider stays 'twilio', so saving with the switch off asks the backend nothing.
+      await tx
+        .insert(s.whatsappSettings)
+        .values({ id: 1, provider: "twilio" })
+        .onConflictDoUpdate({ target: s.whatsappSettings.id, set: { provider: "twilio" } });
       expect(await updateWhatsAppAdminSettings(adminId, form, tx)).toEqual({ success: false, error: "price_needs_approval" });
       const saved = await updateWhatsAppAdminSettings(adminId, { ...form, sellerPriceUsdCents: 0 }, tx);
       expect(saved.success).toBe(true);
       const [row] = await tx.select().from(s.whatsappSettings).where(eq(s.whatsappSettings.id, 1));
-      expect(row).toMatchObject({ sellerPriceUsdCents: 0, eventsEnabled: ["order_placed"], updatedBy: adminId });
+      expect(row).toMatchObject({ sellerPriceUsdCents: 0, eventsEnabled: ["order_placed"], provider: "twilio", twilioFeeMicros: 5000, updatedBy: adminId });
+      // Moving to Meta needs the backend to report Meta's env complete; with no backend it is refused.
+      expect(await updateWhatsAppAdminSettings(adminId, { ...form, sellerPriceUsdCents: 0, provider: "meta" }, tx)).toEqual({
+        success: false,
+        error: "provider_not_configured",
+      });
     });
   });
 });
