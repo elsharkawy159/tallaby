@@ -123,13 +123,13 @@
     },
     "stats": {
       "label": "Tallaby in numbers",
-      "stores": "stores created on Tallaby",
-      "products": "products on sale",
+      "stores": "{months, plural, =1 {stores created on Tallaby in the past month} other {stores created on Tallaby in the past # months}}",
+      "products": "products added on Tallaby",
       "orders": "orders placed with sellers",
       "templates": "ready store templates",
       "minutes": "minutes to create your store",
       "ai": "writes your products in Arabic and English",
-      "apps": "apps to add to your store",
+      "apps": "apps available for your store",
       "noCode": "lines of code needed"
     },
     "bento": {

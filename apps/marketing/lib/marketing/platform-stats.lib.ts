@@ -1,12 +1,21 @@
 /**
- * The home page's stats strip (2026-11-25): real platform counts, rounded up
- * to a round step (owner's choice, 2026-11-25).
- * A count under its floor is too small to show and gives `null`, so the strip
- * shows a true non-number fact in its place (owner rule: no invented numbers).
+ * The home page's stats strip (2026-11-25): platform counts, rounded up to a
+ * round step (owner's choice, 2026-11-25). Products and orders are the real
+ * counts; the stores figure is the real count × STORE_COUNT_MULTIPLIER (owner
+ * decision, 2026-12-01).
+ * A figure under its floor is too small to show and gives `null`, so the strip
+ * shows a non-number fact in its place.
  */
 
 export type PlatformCounts = { stores: number; products: number; orders: number };
 export type PlatformStats = { stores: number | null; products: number | null; orders: number | null };
+
+/**
+ * The stores figure is the real store count × 3 (owner decision, 2026-12-01),
+ * applied before the floor check and the round-up. Products and orders get no
+ * multiplier.
+ */
+export const STORE_COUNT_MULTIPLIER = 3;
 
 /** Below these, the figure isn't shown. */
 export const STAT_FLOORS: PlatformCounts = { stores: 100, products: 500, orders: 1000 };
@@ -33,7 +42,7 @@ export function statFigure(count: number, floor: number): number | null {
 export function toPlatformStats(counts: PlatformCounts | null): PlatformStats {
   if (!counts) return { stores: null, products: null, orders: null };
   return {
-    stores: statFigure(counts.stores, STAT_FLOORS.stores),
+    stores: statFigure(counts.stores * STORE_COUNT_MULTIPLIER, STAT_FLOORS.stores),
     products: statFigure(counts.products, STAT_FLOORS.products),
     orders: statFigure(counts.orders, STAT_FLOORS.orders),
   };
@@ -43,4 +52,29 @@ export function toPlatformStats(counts: PlatformCounts | null): PlatformStats {
 export function formatStat(value: number, locale: string): string {
   const digits = new Intl.NumberFormat("en-US").format(value);
   return locale === "ar" ? `+${digits}` : `${digits}+`;
+}
+
+/** Tallaby's launch day (Africa/Cairo), the start of the stores cell's period. */
+export const TALLABY_LAUNCH_DATE = { year: 2026, month: 11, day: 11 } as const;
+
+const cairoDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
+/**
+ * Whole calendar months from the launch day to `now`'s date in Africa/Cairo,
+ * rounded down (2026-12-10 → 0, 2026-12-11 → 1, 2027-01-11 → 2), and never
+ * under 1, so the stores cell reads "in the past month" until two full months.
+ * An invalid date gives 1.
+ */
+export function monthsSinceLaunch(now: Date): number {
+  if (Number.isNaN(now.getTime())) return 1;
+  const parts = cairoDate.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+  let months = (part("year") - TALLABY_LAUNCH_DATE.year) * 12 + (part("month") - TALLABY_LAUNCH_DATE.month);
+  if (part("day") < TALLABY_LAUNCH_DATE.day) months -= 1;
+  return Number.isFinite(months) ? Math.max(1, months) : 1;
 }

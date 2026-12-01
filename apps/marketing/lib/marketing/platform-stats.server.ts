@@ -8,14 +8,15 @@ const READ_TIMEOUT_MS = 3000;
 
 /**
  * Three platform-wide counts, nothing per store or per seller: stores created
- * (not deleted), products on sale (active, not in Trash) and real orders (not
- * test orders, F-76).
+ * (not deleted), every product ever added (drafts and Trash included) and real
+ * orders (not test orders, F-76). The stores multiplier is applied later, in
+ * toPlatformStats.
  */
 export async function readPlatformCounts(): Promise<PlatformCounts> {
   const result = await db.execute(sql`
     SELECT
       (SELECT count(*)::int FROM stores WHERE deleted_at IS NULL) AS stores,
-      (SELECT count(*)::int FROM products WHERE status = 'active' AND deleted_at IS NULL) AS products,
+      (SELECT count(*)::int FROM products) AS products,
       (SELECT count(*)::int FROM orders WHERE is_test IS NOT TRUE) AS orders
   `);
   const row = ([...result] as Record<string, unknown>[])[0] ?? {};
@@ -27,7 +28,7 @@ export async function readPlatformCounts(): Promise<PlatformCounts> {
  * day-old count is close enough). It also clears with the store directory's tag.
  */
 const getCachedPlatformCounts = createCachedQuery({
-  name: "marketing:platform-stats:v1",
+  name: "marketing:platform-stats:v2",
   ttl: 86_400,
   tags: () => [marketingStoreTags.directory()],
   query: () => readPlatformCounts(),
