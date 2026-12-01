@@ -3341,5 +3341,9 @@
       "invalid": "Check the required details and try again",
       "changedAtCheckout": "The seller changed the details needed for: {items}. Remove it from your cart and add it again from its page"
     }
+  },
+  "souq": {
+    "brand": "Tallaby Souq",
+    "comingSoon": "Coming soon: every Tallaby store in one place"
   }
 }

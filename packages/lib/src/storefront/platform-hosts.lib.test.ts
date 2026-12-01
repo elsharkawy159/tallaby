@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   accountOrigin,
   isAccountHost,
+  isSouqAliasHost,
+  isSouqHost,
   isTemplatePreviewHost,
+  souqOrigin,
   templatePreviewOrigin,
 } from "./platform-hosts.lib";
 import { isMarketplaceHost, isPlatformHost, storeSubdomainFromHost } from "./index";
@@ -63,5 +66,27 @@ describe("platform host checks", () => {
       expect(isPlatformHost(host)).toBe(true);
       expect(isMarketplaceHost(host)).toBe(true);
     }
+  });
+});
+
+describe("Souq hosts (F-118c)", () => {
+  it("matches souq.<root> and the souk alias only", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+    expect(isSouqHost("souq.tallaby.com")).toBe(true);
+    expect(isSouqHost("SOUQ.tallaby.com:443")).toBe(true);
+    expect(isSouqHost("souq.evil.com")).toBe(false);
+    expect(isSouqHost("tallaby.com")).toBe(false);
+    expect(isSouqHost("souk.tallaby.com")).toBe(false);
+    expect(isSouqHost(null)).toBe(false);
+    expect(isSouqAliasHost("souk.tallaby.com")).toBe(true);
+    expect(isSouqAliasHost("souq.tallaby.com")).toBe(false);
+    expect(isSouqAliasHost(undefined)).toBe(false);
+  });
+
+  it("builds the origin from the root", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+    expect(souqOrigin()).toBe("https://souq.tallaby.com");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect(souqOrigin()).toBe("http://souq.localhost:3000");
   });
 });

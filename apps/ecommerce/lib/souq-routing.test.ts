@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest, NextResponse } from "next/server";
+import { isInternalSouqPath, SOUQ_ROBOTS } from "./souq-routing";
+
+const storeHostForSubdomain = vi.fn(async (..._args: [string]) => null);
+vi.mock("@/lib/custom-domain-lookup", () => ({
+  storeHostForSubdomain: (subdomain: string) => storeHostForSubdomain(subdomain),
+  storeHostForCustomDomain: vi.fn(async () => null),
+}));
+vi.mock("@/supabase/middleware", () => ({
+  updateSession: vi.fn(async (_request: NextRequest, response: NextResponse) => response),
+}));
+
+const { proxy } = await import("@/proxy");
+
+function get(host: string, path: string) {
+  return proxy(new NextRequest(new URL(`http://${host}${path}`), { headers: { host, "accept-language": "ar" } }));
+}
+
+async function shape(host: string, path: string) {
+  const response = await get(host, path);
+  return {
+    status: response.status,
+    location: response.headers.get("location"),
+    rewrite: response.headers.get("x-middleware-rewrite")?.replace(/^https?:\/\/[^/]+/, "") ?? null,
+    robots: response.headers.get("x-robots-tag"),
+    csp: response.headers.get("content-security-policy") ?? response.headers.get("content-security-policy-report-only"),
+  };
+}
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+  storeHostForSubdomain.mockClear();
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("isInternalSouqPath", () => {
+  it("matches the segment with or without a locale", () => {
+    for (const p of ["/souq-site", "/en/souq-site", "/ar/souq-site/c/x", "/souq-site/"]) expect(isInternalSouqPath(p)).toBe(true);
+    for (const p of ["/souq-sites", "/c/souq-site", "/fr/souq-site", "/"]) expect(isInternalSouqPath(p)).toBe(false);
+  });
+});
+
+describe("proxy on souq.<root>", () => {
+  it("rewrites Arabic (unprefixed) and English (/en) to the souq-site group", async () => {
+    expect(await shape("souq.tallaby.com", "/")).toMatchObject({ status: 200, rewrite: "/ar/souq-site" });
+    expect((await shape("souq.tallaby.com", "/c/fashion?sort=newest")).rewrite).toBe("/ar/souq-site/c/fashion?sort=newest");
+    expect((await shape("souq.tallaby.com", "/en/c/fashion")).rewrite).toBe("/en/souq-site/c/fashion");
+    expect((await shape("souq.tallaby.com", "/en")).rewrite).toBe("/en/souq-site");
+  });
+
+  it("redirects the /ar prefix to the unprefixed address (308), keeping the query", async () => {
+    expect(await shape("souq.tallaby.com", "/ar/c/fashion?x=1")).toMatchObject({ status: 308 });
+    expect((await shape("souq.tallaby.com", "/ar/c/fashion?x=1")).location).toMatch(/\/c\/fashion\?x=1$/);
+    expect((await shape("souq.tallaby.com", "/ar")).location).toMatch(/\/$/);
+  });
+
+  it("marks every response noindex and sends no storefront CSP", async () => {
+    for (const path of ["/", "/en/c/x", "/ar/c/x", "/robots.txt"]) {
+      const result = await shape("souq.tallaby.com", path);
+      expect(result.robots).toBe(SOUQ_ROBOTS);
+      expect(result.csp).toBeNull();
+    }
+  });
+
+  it("never looks up a store", async () => {
+    await get("souq.tallaby.com", "/c/fashion");
+    await get("souq.tallaby.com", "/ar/c/fashion");
+    expect(storeHostForSubdomain).not.toHaveBeenCalled();
+  });
+});
+
+describe("souk alias", () => {
+  it("redirects to souq.<root> (308) with path and query", async () => {
+    expect(await shape("souk.tallaby.com", "/x?y=1")).toMatchObject({ status: 308, location: "https://souq.tallaby.com/x?y=1" });
+  });
+});
+
+describe("the internal route stays unreachable elsewhere", () => {
+  it("404s on tallaby.com", async () => {
+    expect((await shape("tallaby.com", "/souq-site")).status).toBe(404);
+    expect((await shape("tallaby.com", "/en/souq-site/c/x")).status).toBe(404);
+  });
+
+  it("does not expose it on a store host", async () => {
+    const result = await shape("ward.tallaby.com", "/souq-site");
+    expect(result.rewrite ?? "").not.toMatch(/^\/(?:ar|en)\/souq-site/);
+  });
+});

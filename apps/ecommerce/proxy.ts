@@ -7,6 +7,7 @@ import {
   isPlatformHost,
   storeSubdomainFromHost,
 } from "@workspace/lib/storefront";
+import { isSouqAliasHost, isSouqHost, souqOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { LOCALE_COOKIE, routing } from "@/i18n/routing";
@@ -22,6 +23,7 @@ import {
   routeStorefrontRequest,
   storeLocalesOf,
 } from "@/lib/storefront-routing";
+import { isInternalSouqPath, routeSouqRequest } from "@/lib/souq-routing";
 import {
   storeHostForCustomDomain,
   storeHostForSubdomain,
@@ -90,6 +92,13 @@ function withStorefrontCsp(request: NextRequest, response: NextResponse): NextRe
 }
 
 export async function proxy(request: NextRequest) {
+  // Tallaby Souq (F-118c): souk.<root> only redirects; souq.<root> has its own routing.
+  const requestHost = request.headers.get("host");
+  if (isSouqAliasHost(requestHost)) {
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(`${souqOrigin()}${pathname}${search}`, 308);
+  }
+  if (isSouqHost(requestHost)) return routeSouqRequest(request);
   const site = platformSiteOf(request.headers.get("host"));
   if (!site) return withStorefrontCsp(request, await routeRequest(request));
   const own = accountOwnRoute(site, request.nextUrl.pathname);
@@ -136,7 +145,7 @@ async function routeRequest(request: NextRequest) {
     if (crawlFile) return crawlFile;
     const storefront = routeStorefrontRequest(request, subdomain, storeLocalesOf(storeHost));
     if (storefront) return markStorePreview(request, await updateSession(request, storefront));
-  } else if (isInternalStorefrontPath(request.nextUrl.pathname)) {
+  } else if (isInternalStorefrontPath(request.nextUrl.pathname) || isInternalSouqPath(request.nextUrl.pathname)) {
     // Storefront pages only exist on their own subdomain, where the cart is
     // scoped to the store; on tallaby.com they would show the wrong cart.
     return new NextResponse(null, { status: 404 });

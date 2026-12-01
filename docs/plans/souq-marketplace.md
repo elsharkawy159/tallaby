@@ -1,0 +1,177 @@
+# Tallaby Souq (`souq.tallaby.com`) — F-118
+
+Status: **implementation started** (2026-11-30). The first task reserves the Souq hostnames.
+Rules that apply: 3 (keep existing behaviour), 4 (business model, production migrations), 5 (tenant isolation), 6 (migrations), 8 (caching), 13 (i18n), 14 (file split), 15 (checks), 19 and 21.
+
+## 1. Goal
+
+A full marketplace, like Amazon or noon, of every eligible Tallaby store (about 2,949 product rows today): a home page, category pages, filters, sorting, search, product pages and store pages, all on Souq. Tallaby Souq has **no cart and no checkout of its own**. Only when the shopper presses **Buy now** or **Add to cart** does Souq open **the store's cart in a new tab** with the product already in it, and the order is placed through the store's own cart and checkout, as today. Sellers get free traffic and backlinks; Tallaby gets a buyer-facing brand and a stronger reason to sign up.
+
+## 2. Owner decisions (2026-11-29)
+
+| # | Decision |
+|---|---|
+| D1 | The old marketplace cart and checkout may go. Souq orders go through the store's cart and checkout. |
+| D2 | The fee stays the Free plan's $0.03 per order (no commission, no change to money logic). |
+| D3 | Souq product pages set their canonical to the store's product page. |
+| D4 | Every published store of a seller whose wallet was ever topped up (any approved top-up, a manual $1 one included) is listed, always. There is no store opt-out. |
+| D5 | Host: `souq.tallaby.com`, brand «سوق طلبي» / Tallaby Souq. |
+| D6 | Egypt only for now: stores in Egypt that price in EGP. |
+| D7 | Souq is a full marketplace (categories, filters, listings, product pages). The shopper leaves Souq only on Buy now or Add to cart, which open the store's cart in a new tab. |
+| D8 | The seller chooses, per product, whether it is listed on Souq, from the store's settings. Products are listed by default. |
+| D9 (2026-12-01) | "Topped up" in D4 means **activated** as the code already defines it (`order-lock.lib.ts`). A store is listed only while it is active (published, not offline); its active products are listed. This closes §13. |
+| D10 (2026-12-01) | Souq shows only categories that have listed products. Navigation follows the platform category tree by rule (§6.1), with no hand-kept Souq menu. |
+| D11 (2026-12-01) | Confirmed: product search traffic goes to the seller's own store. Souq product pages are noindex with the canonical on the store's product page (D3). |
+
+## 3. What the code has today (checked 2026-11-29)
+
+- The old marketplace browse pages are gone from `apps/ecommerce`: `(shop)/(main)` keeps only `cookies`, `orders`, `payment`, `profile`, `returns`, `shipping`, and the marketplace host serves the marketing pages (`(marketing)/(site)`). Souq is a new build, with no old product URLs to redirect.
+- `isMarketplaceHost` (`packages/lib/src/storefront/`) treats `tallaby.com`, `www.tallaby.com` and localhost as the marketplace. Any other `*.tallaby.com` host is resolved as a storefront, so `souq.tallaby.com` shows "store not found" today.
+- `souq` is **not reserved**: not in `RESERVED_SUBDOMAINS` (`packages/lib/src/storefront/index.ts`) and not in `is_reserved_subdomain()` (last set by `0154`). Production check, read-only, 2026-11-29: no seller, store or `seller_subdomain_redirects` row uses it. F-118a reserves it first.
+- "Activated" (`packages/lib/src/billing/order-lock.lib.ts`) means one approved top-up, or a store wallet balance that was ever above zero (a gift or an admin credit), or active Pro. D4 asks for "ever topped up"; F-118b checks whether an admin manual credit is stored as a top-up row and, if "activated" matches D4, reuses it, otherwise adds a narrow "has an approved top-up" check.
+- Products carry a Tallaby platform `categoryId`, so Souq browses by the platform taxonomy. Seller brands are per store (`seller_product_brands`), so v1 filters by store, not by brand.
+- After the catalog split (0163) a product shown in N stores is N rows; `product_store_split` maps the copies.
+- Store product pages already render a canonical (`(shop)/storefront/[subdomain]/products/[slug]/page.tsx`).
+- The store cart: `addToCart` in `apps/ecommerce/actions/cart.ts` (`ensureCart` makes a cart for the signed-in or guest user of that host). It already checks stock, variants, minimum quantity and customer requirements (F-91). Its session cookies belong to the store host, so Souq can never write the store cart itself.
+- UTM parameters are kept in `orders.metadata` (F-26a).
+
+## 4. Who and what is listed
+
+A product appears on Souq only when **all** of these hold:
+
+1. Store: `site_status = 'published'`, not offline (same rule as `isStorefrontOffline`), in Egypt, priced in EGP.
+2. Seller: activated (D4, D9), the same check the order lock uses.
+3. Product: `status = 'active'`, `deleted_at IS NULL`, of that store, at least one image, a platform category.
+4. The seller has not turned "List on Tallaby Souq" off for the product (D8), and Admin has not hidden it (F-118h).
+
+Copies of one product across a seller's stores are shown once: the copy from the seller's oldest eligible store. Out-of-stock products stay listed with an "Out of stock" label, rank last, and cannot be added to cart.
+
+## 5. Where it runs
+
+In `apps/ecommerce`, as a new host branch in `proxy.ts`: `souq.tallaby.com` is checked **before** storefront resolution and rewrites to internal `/[locale]/souq/*` routes, which return 404 on every other host (the same pattern as `/storefront/*`). Same database, cache, images and deploy; no new app. The `*.tallaby.com` wildcard DNS and certificate already cover the host; check the Coolify storefront catch-all before launch.
+
+## 6. Pages
+
+Arabic is the default with no prefix, English under `/en` (rule 13), with hreflang. Mobile first.
+
+| URL | Page | Indexed | Canonical |
+|---|---|---|---|
+| `/` | Home: category tiles, deals, new arrivals, best sellers, featured stores | yes | self |
+| `/c/<category-slug>` | Category: sub-categories, filters, sort, product grid with paging | yes | the clean URL (filters, sort and page > 1 are noindex) |
+| `/deals` | Products on sale, biggest discount first | yes | self |
+| `/s/<store-subdomain>` | Store on Souq: logo, rating, products with the same filters, "Visit store" | yes | self |
+| `/p/<store-subdomain>/<product-slug>` | Product: gallery, price and sale price, variant picker, quantity, stock, the store's reviews, delivery and returns info, "Sold by <store>", Buy now and Add to cart, related products and more from the store | **no** | the store's product URL on its primary host (custom domain when active) |
+| `/search?q=` | Search results with the same filters | noindex | — |
+
+**Filters (v1):** category and sub-category, price range, store, rating (4+ / 3+), on sale, in stock. **Sort:** best match, newest, price low to high, price high to low, best selling (order count in the last 30 days), top rated.
+
+**Product cards:** photo, name, price and old price, discount badge, rating, store name, an "Add to cart" button.
+
+Filters on variant options (colour, size) are left for later: option names differ from store to store.
+
+### 6.1 Categories (D10)
+
+Production, 2026-12-01 (read-only): the physical tree has 5 levels (19 departments, 140, 253, 119, 10), about 230 categories hold products directly, and products sit at every level, 50 directly on departments. The digital branch has 1 product. So Souq never copies the tree as is:
+
+- **Departments:** the level-0 categories with listed products are the main menu and the home tiles.
+- **Roll-up:** a category page lists its own products and every descendant's (one recursive query, cached with the listing). A category is shown when it or any descendant has a listed product.
+- **Collapse:** a category with no direct products and exactly one shown child links straight to that child; the breadcrumb still shows the full path.
+- **Thin pages:** a category page with fewer than 6 listed products is `noindex` and left out of the sitemap until it grows.
+- **Counts** are of Souq-listed products, computed by Souq's own query, never `categories.product_count` (that counts every active product, listed or not).
+- Digital products follow the same rules (my call: the store checkout already handles them, and the branch hides itself while empty).
+
+### 6.2 Design
+
+Mobile first, Arabic RTL first, in the Tallaby brand with the «سوق طلبي» wordmark. Dense and calm like a big marketplace: white surfaces, one accent colour for prices and buttons, photos on a light square stage so mixed seller photos look uniform.
+
+```
+┌──────────────────────────────────────────┐
+│ سوق طلبي   [ ابحث عن منتج أو متجر…  🔍 ]  │  header, sticky; search on its own row on phones
+│ موضة · إلكترونيات · البيت · جمال · …  ›   │  department bar, scrolls sideways; desktop: mega menu, 2 levels
+├──────────────────────────────────────────┤
+│ Home: deals strip → department tiles →    │
+│ rails: عروض · وصل حديثًا · الأكثر مبيعًا ·  │
+│ متاجر مميزة → one rail per top department │
+├──────────────────────────────────────────┤
+│ Category: breadcrumb · title + count      │
+│ sub-category chips (rolled-up, non-empty) │
+│ [فلترة] [ترتيب: الأنسب ▾]  (phone: sheet)   │
+│ ┌────┐┌────┐  grid: 2 cols phone,         │
+│ │ 📷 ││ 📷 │  4–5 desktop with a filter    │
+│ └────┘└────┘  sidebar; numbered pages      │
+└──────────────────────────────────────────┘
+Card: photo · name (2 lines) · price, old price, −% badge · ★ rating · store name · أضف للسلة ↗
+Product: gallery · price · variants · quantity · stock · "يباع من <store>" card with rating and "زيارة المتجر" · Buy now / Add to cart · reviews · more from this store · similar products
+Store: banner, logo, rating, product count, its category chips, grid, "زيارة المتجر"
+Footer: about Souq, "بيع على طلبي" (seller sign-up link), help, policies
+```
+
+- Paging is numbered links (crawlable), not infinite scroll.
+- Add to cart and Buy now show a small "opens the store" hint (↗) so the new tab is not a surprise.
+- Category and store pages get a short templated intro (name, product count, top stores) in ar and en, no AI, so they are not bare grids.
+- Titles: `<Category> — <N> منتج من متاجر مصرية | سوق طلبي`; store pages: `<Store> على سوق طلبي`.
+
+## 7. Buy now and Add to cart: the handoff to the store
+
+1. On Souq the shopper picks the variant and quantity. The card's "Add to cart" uses the default variant; a product with required choices (variants with no default, customer requirements, bundles that need a choice) opens its Souq product page instead.
+2. Souq builds a link to a new route on the store host, `/souq/add?t=<token>` (works on the subdomain and on a custom domain), and opens it in a **new tab**. The token is signed on the server (HMAC with a server secret) and holds store id, product id, variant id, quantity, `buyNow` and an expiry of a few minutes, so a crawler, a prefetch or a forged link cannot fill someone's cart. It is a GET because the store's session cookies are only sent on a top-level navigation (a cross-site POST would drop them and lose the shopper's existing cart).
+3. The route checks the token, checks that the store is the one of the request host and that the product belongs to it (rule 5, never trusting the ids), then calls the same `addToCart` logic the store page uses. It marks the visit `ref=souq` with the UTM capture.
+4. It then redirects (303) to the store's `/cart`, or to checkout for Buy now. If the item can't be added (out of stock, needs customer input, minimum quantity, store offline) it redirects to the store's product page with a short message instead.
+5. `noindex`, no caching, and a per-IP rate limit on the route.
+
+Souq keeps no cart. The shopper's Souq tab stays open for more browsing; a product from another store opens that store's cart in its own tab.
+
+Attribution: `ref=souq` and `utm_source=tallaby_souq` reach `orders.metadata`, so the order shows it came from Souq. Order source, fee ($0.03), stock and payment flows do not change.
+
+## 8. Seller control: "List on Tallaby Souq" (D8)
+
+- A new **Store settings › Tallaby Souq** page in the dashboard: a short explanation ("Your store is listed on Tallaby Souq for free; buyers order from your own store"), the eligibility state (for example "Top up your wallet once to be listed"), and the store's products with a switch each, search, select-all and bulk on/off. New products are listed by default.
+- Data: a new server-only table `souq_product_exclusions` (seller id, store id, product id, created at; one row per hidden product; RLS on, no policies), migration `0195` (`0194` went to WhatsApp). A separate table rather than a `products` column, so the deploy does not depend on the migration (Drizzle selects every `products` column) and the code can treat a missing table as "nothing hidden".
+- The server action takes an explicit `storeId`, checks that the store belongs to the session's seller, and only touches that store's products (rule 5).
+- Saving revalidates the Souq tags.
+
+## 9. SEO
+
+- Canonical as in §6 (D3). Souq ranks with home, category, deals and store pages; the store gets the product rankings and the backlinks.
+- Links from Souq to store pages are normal followed links. The add-to-cart links are `rel="nofollow"`.
+- `souq.tallaby.com/sitemap.xml`: home, categories, deals, store pages. Product pages are left out (they canonicalize away).
+- `robots.txt`: allow all, disallow `/search` and filter parameters.
+- Structured data: `BreadcrumbList` everywhere, `ItemList` on category and store pages. No `Product` offers on Souq product pages (the store page carries them).
+- A platform switch `souq_indexable` (off at launch) sends `noindex` on every page until QA passes; then the owner turns it on and adds the Search Console property.
+
+## 10. Data, search and caching
+
+- One server-side listing query over §4, with filter and sort pushed into SQL and offset paging (fine at this size). Indexes only if `EXPLAIN` on production data needs them.
+- Search: Postgres full text on the Arabic and English names and descriptions, plus `pg_trgm` for typos. 2,949 rows need no outside search service.
+- Filter counts (how many products per category, store, price band) come from one grouped query per listing.
+- Best selling: order count per product over 30 days, from a cached query (refreshed every hour), never in the request path.
+- Cache with `@workspace/cache`: listings span sellers, so they get a short TTL plus a `souq` tag; product, store, top-up and exclusion changes revalidate it next to their existing seller-scoped tags. Only public fields are cached; carts are never cached (rule 8).
+- Public read only: no cost price, no exact stock counts beyond "in stock / only N left" as the store shows it, no seller contact data beyond what the store website already shows.
+
+## 11. Out of scope for v1
+
+A Souq cart, checkout, wishlist or compare across stores; a store-level opt-out (D4); filters on variant options; cross-store brand pages; stores outside Egypt or not in EGP; delivery estimates per governorate on listings; sponsored listings (later, through the existing ad packages); a Souq app or PWA.
+
+## 12. Tasks
+
+| Task | What | Migration | Deps |
+|---|---|---|---|
+| F-118a | Reserve `souq` (and `souk`): `RESERVED_SUBDOMAINS` plus migration `0193` (guarded like `0154`: aborts if any seller, store or redirect uses it). Ship first. | `0193`, owner approval for production | — |
+| F-118b | Eligibility (D4 check), listing, filters, sort, filter counts, search, best selling and dedupe queries in `packages/lib/src/souq/`, with tests (unit, plus DB tests when `TEST_DATABASE_URL` is set). Reads `souq_product_exclusions` and treats a missing table as empty. | — | F-118a |
+| F-118c | `proxy.ts` host branch and internal `/souq` routes; 404 on other hosts; tests in `platform-site-routing.test.ts`. | — | F-118a |
+| F-118d | Souq pages: header with search, home, category, deals, store, product, search; filters and sort; ar and en; `souq_indexable` off. | `platform_switches` row | F-118b, F-118c |
+| F-118e | Handoff: signed token, `/souq/add` route on store hosts, `addToCart` reuse, redirect to cart or checkout, fallback to the product page, `ref=souq` attribution, rate limit; tests for forged, expired, wrong-store and out-of-stock tokens. | — | F-118d |
+| F-118f | Store settings › Tallaby Souq page and `souq_product_exclusions`. | `0195`, owner approval for production | F-118b |
+| F-118g | SEO: canonicals, hreflang, sitemap, robots, structured data. | — | F-118d |
+| F-118h | Admin: hide a product or store from Souq; "From Tallaby Souq" as an order source on dashboard orders and reports. | maybe additive | F-118e |
+| F-118i | QA on phones and desktop in ar and en, owner check, turn `souq_indexable` on, Search Console. | — | all |
+
+Migrations go to staging first, then production with owner approval, before the code that needs them.
+
+## 13. Still to confirm
+
+- Nothing open. (Resolved 2026-12-01: D4 uses the existing "activated" rule, D9.)
+
+## 14. Progress log
+
+- 2026-12-01: F-118c host routing: souq.tallaby.com routed by the storefront proxy to the `(souq)/souq-site` placeholder (noindex), souk.tallaby.com redirects (308); `/souq-site` is 404 on every other host.
