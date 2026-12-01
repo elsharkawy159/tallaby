@@ -416,3 +416,102 @@ export function toMetaTemplateDefinition(template: WhatsAppTemplate, language: W
   }
   return { name: template.name, language, category: template.category, parameter_format: "NAMED", components };
 }
+
+// ── Twilio (Content API, docs/superpowers/specs/2026-12-01-whatsapp-twilio-design.md §5.3) ──
+
+/** Twilio's limits for WhatsApp Content templates. */
+export const TWILIO_LIMITS = { body: 1024, quickReplyTitle: 20, actionId: 200, urlTitle: 25 } as const;
+
+/**
+ * Twilio variables are numbered: body params `"1"…"k"` in `template.params`
+ * order, then the button variable (`confirm`/`cancel`, or the tracking `token`).
+ */
+export type TwilioVariableKeys = {
+  params: Partial<Record<TemplateParam, string>>;
+  confirm?: string;
+  cancel?: string;
+  token?: string;
+};
+
+export function twilioVariableKeys(template: WhatsAppTemplate): TwilioVariableKeys {
+  const params: Partial<Record<TemplateParam, string>> = {};
+  template.params.forEach((name, i) => {
+    params[name] = String(i + 1);
+  });
+  const k = template.params.length;
+  if (template.buttons === "confirm_cancel") return { params, confirm: String(k + 1), cancel: String(k + 2) };
+  if (template.buttons === "track") return { params, token: String(k + 1) };
+  return { params };
+}
+
+/** The body with `{{name}}` replaced by its numbered `{{n}}`. */
+export function toTwilioBody(template: WhatsAppTemplate, locale: WhatsAppLocale): string {
+  const keys = twilioVariableKeys(template).params;
+  return template.copy[locale].body.replace(/\{\{([a-z_]+)\}\}/g, (match, key: string) => {
+    const n = keys[key as TemplateParam];
+    return n ? `{{${n}}}` : match;
+  });
+}
+
+/** The `ContentVariables` of a send: body values (one line, capped), then the button values. */
+export function buildTwilioContentVariables(input: SendComponentsInput): Record<string, string> {
+  const { template, params } = input;
+  const keys = twilioVariableKeys(template);
+  const vars: Record<string, string> = {};
+  for (const name of template.params) vars[keys.params[name] as string] = sanitizeTemplateParam(name, params[name]);
+  if (template.buttons === "confirm_cancel") {
+    const payloads = input.quickReplyPayloads;
+    if (!payloads?.confirm || !payloads.cancel) throw new Error(`whatsapp: ${template.name} needs quick-reply payloads`);
+    vars[keys.confirm as string] = payloads.confirm;
+    vars[keys.cancel as string] = payloads.cancel;
+  } else if (template.buttons === "track") {
+    const token = input.trackingToken;
+    if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe tracking token`);
+    vars[keys.token as string] = token;
+  }
+  return vars;
+}
+
+export type TwilioContentType = "twilio/quick-reply" | "twilio/call-to-action" | "twilio/text";
+
+export interface TwilioContentDefinition {
+  friendly_name: string;
+  language: WhatsAppLocale;
+  /** Sample values Twilio and WhatsApp review the template with. */
+  variables: Record<string, string>;
+  types: Partial<Record<TwilioContentType, unknown>>;
+}
+
+const SAMPLE_CONFIRM = "TB1.c.00000000-0000-0000-0000-000000000000.0000000000000000";
+const SAMPLE_CANCEL = "TB1.x.00000000-0000-0000-0000-000000000000.0000000000000000";
+
+/** The body of a Content API `POST /v1/Content` call (no footer: Twilio has none). */
+export function toTwilioContentDefinition(template: WhatsAppTemplate, language: WhatsAppLocale): TwilioContentDefinition {
+  const copy = template.copy[language];
+  const examples = TEMPLATE_EXAMPLES[language];
+  const keys = twilioVariableKeys(template);
+  const body = toTwilioBody(template, language);
+  const variables: Record<string, string> = {};
+  for (const name of template.params) variables[keys.params[name] as string] = examples[name];
+  const types: TwilioContentDefinition["types"] = {};
+  if (template.buttons === "confirm_cancel" && copy.quickReplies && keys.confirm && keys.cancel) {
+    variables[keys.confirm] = SAMPLE_CONFIRM;
+    variables[keys.cancel] = SAMPLE_CANCEL;
+    types["twilio/quick-reply"] = {
+      body,
+      actions: [
+        { title: copy.quickReplies[0], id: `{{${keys.confirm}}}` },
+        { title: copy.quickReplies[1], id: `{{${keys.cancel}}}` },
+      ],
+    };
+  } else if (template.buttons === "track" && copy.urlButton && keys.token) {
+    variables[keys.token] = "sample-token";
+    types["twilio/call-to-action"] = {
+      body,
+      actions: [{ type: "URL", title: copy.urlButton, url: `${TRACKING_URL_BASE}{{${keys.token}}}` }],
+    };
+  } else {
+    types["twilio/text"] = { body };
+  }
+  return { friendly_name: template.name, language, variables, types };
+}

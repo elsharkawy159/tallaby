@@ -2,18 +2,23 @@ import { describe, expect, it } from "vitest";
 import { WHATSAPP_EVENTS, WHATSAPP_LOCALES } from "./events.lib";
 import {
   META_LIMITS,
+  TWILIO_LIMITS,
   PARAM_MAX_LENGTH,
   TEMPLATE_PARAMS,
   WHATSAPP_FOOTER,
   WHATSAPP_TEMPLATES,
   WHATSAPP_TEMPLATE_LIST,
   buildTemplateSendComponents,
+  buildTwilioContentVariables,
   getWhatsAppTemplate,
   renderTemplatePreview,
   sanitizeTemplateParam,
   templateButtonLabels,
   templateForEvent,
   toMetaTemplateDefinition,
+  toTwilioBody,
+  toTwilioContentDefinition,
+  twilioVariableKeys,
   type TemplateParams,
 } from "./templates.lib";
 
@@ -195,5 +200,49 @@ describe("toMetaTemplateDefinition", () => {
 
   it("has no buttons component for a plain template", () => {
     expect(toMetaTemplateDefinition(WHATSAPP_TEMPLATES.tallaby_order_cancelled, "ar").components).toHaveLength(2);
+  });
+});
+
+describe("Twilio content", () => {
+  it("numbers variables in body order", () => {
+    const t = WHATSAPP_TEMPLATES.tallaby_order_placed;
+    expect(twilioVariableKeys(t)).toEqual({ params: { customer_name: "1", order_number: "2", store_name: "3", total: "4" }, confirm: "5", cancel: "6" });
+    expect(toTwilioBody(t, "en")).toContain("Hi {{1}},\nYour order {{2}} from {{3}} on Tallaby");
+    expect(twilioVariableKeys(WHATSAPP_TEMPLATES.tallaby_order_shipped).token).toBe("7");
+  });
+
+  it("builds ContentVariables, collapsing newlines (Review Focus 5)", () => {
+    const vars = buildTwilioContentVariables({
+      template: WHATSAPP_TEMPLATES.tallaby_order_placed,
+      params: { customer_name: "Mona\nAli", order_number: "TB-1", store_name: "Rose", total: "EGP 450" },
+      quickReplyPayloads: { confirm: "TB1.c.x", cancel: "TB1.x.x" },
+    });
+    expect(vars).toEqual({ "1": "Mona Ali", "2": "TB-1", "3": "Rose", "4": "EGP 450", "5": "TB1.c.x", "6": "TB1.x.x" });
+    expect(() => buildTwilioContentVariables({ template: WHATSAPP_TEMPLATES.tallaby_order_placed, params: {} })).toThrow();
+  });
+
+  it("every template x language passes WhatsApp's variable rules (Review Focus 5)", () => {
+    for (const template of WHATSAPP_TEMPLATE_LIST) {
+      for (const lang of WHATSAPP_LOCALES) {
+        const def = toTwilioContentDefinition(template, lang);
+        const [type, content] = Object.entries(def.types)[0] as [string, { body: string; actions?: { title: string; id?: string; url?: string }[] }];
+        const body = content.body;
+        expect(body.length).toBeLessThanOrEqual(TWILIO_LIMITS.body);
+        expect(body.trim()).not.toMatch(/^\{\{\d+\}\}/);
+        expect(body.trim()).not.toMatch(/\{\{\d+\}\}[\s\p{P}]*$/u);
+        expect(body).not.toMatch(/\}\}\s*\{\{/);
+        const nums = [...body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
+        const unique = [...new Set(nums)].sort((a, b) => a - b);
+        expect(unique).toEqual(unique.map((_, i) => i + 1));
+        const words = body.replace(/\{\{\d+\}\}/g, " ").split(/\s+/).filter(Boolean).length;
+        expect(words).toBeGreaterThanOrEqual(2 * new Set(nums).size + 1);
+        for (const key of Object.keys(def.variables)) expect(def.variables[key]).toBeTruthy();
+        for (const a of content.actions ?? []) {
+          expect(a.title.length).toBeLessThanOrEqual(type === "twilio/quick-reply" ? TWILIO_LIMITS.quickReplyTitle : TWILIO_LIMITS.urlTitle);
+        }
+        expect(def).toMatchObject({ friendly_name: template.name, language: lang });
+        expect(type).toBe({ confirm_cancel: "twilio/quick-reply", track: "twilio/call-to-action", none: "twilio/text" }[template.buttons]);
+      }
+    }
   });
 });
