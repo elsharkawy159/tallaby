@@ -1,8 +1,13 @@
+import { Suspense } from "react";
 import { SearchIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { souqHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { SouqSearchInput, SouqSearchInputField } from "./souq-search-input.client";
 
-/** A plain GET form to /search: no client code, so it works before hydration. */
+/**
+ * A plain GET form to /search, so it works before hydration. Only the field is
+ * a client component, to show the current `q`.
+ */
 export async function SouqSearchForm({ locale }: { locale: SouqLocale }) {
   const t = await getTranslations("souq");
   return (
@@ -10,16 +15,9 @@ export async function SouqSearchForm({ locale }: { locale: SouqLocale }) {
       <label htmlFor="souq-search" className="sr-only">
         {t("search.label")}
       </label>
-      <input
-        id="souq-search"
-        name="q"
-        type="search"
-        maxLength={64}
-        autoComplete="off"
-        enterKeyHint="search"
-        placeholder={t("search.placeholder")}
-        className="h-10 w-full rounded-full border bg-muted/40 ps-4 pe-12 text-sm outline-none transition focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20"
-      />
+      <Suspense fallback={<SouqSearchInputField placeholder={t("search.placeholder")} />}>
+        <SouqSearchInput placeholder={t("search.placeholder")} />
+      </Suspense>
       <button
         type="submit"
         aria-label={t("search.submit")}

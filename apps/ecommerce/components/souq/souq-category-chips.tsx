@@ -8,7 +8,7 @@ import { souqCategoryHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 export function SouqCategoryChips({ nodes, locale }: { nodes: SouqCategoryNode[]; locale: SouqLocale }) {
   if (nodes.length === 0) return null;
   return (
-    <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+    <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {nodes.map((node) => (
         <li key={node.id} className="shrink-0">
           <Link
