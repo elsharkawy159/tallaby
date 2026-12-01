@@ -25,8 +25,9 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
   const t = await getTranslations("pricing.plans");
   const { free, pro } = PLAN_PRICES;
 
-  // The order fee is taken only for delivered orders (fee_on_delivery, owner 2026-11-26).
-  // PRICE_TOKENS stays in case the line names a price again.
+  // F-84i: stores take orders from day one (orders are never hidden, 525c12b4); a first
+  // top-up keeps the store online, and every store goes offline when the trial days end without one.
+  // EGP at the live rate. `{days}` (ORDER_GRACE_DAYS_SHORT) comes with PRICE_TOKENS.
   const activation = withPrices(t("freeActivation", PRICE_TOKENS));
 
   const cards = [

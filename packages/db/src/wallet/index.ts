@@ -6,3 +6,5 @@ export * from "./test-order.lib";
 export * from "./aged-fee.lib";
 export * from "./aged-order-fees";
 export * from "./fee-switch";
+export * from "./fee-backlog.lib";
+export * from "./fee-backlog";

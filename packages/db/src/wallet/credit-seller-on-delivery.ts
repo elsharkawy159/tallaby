@@ -7,6 +7,7 @@ import { postStoreWalletEntryOnce, STORE_WALLET_REFERENCE_TYPES } from "./store-
 import { orderPaysPlatformFee } from "./test-order.lib";
 import { AGED_FEE_CLOSED_LINE_STATUSES, orderOpenForAgedFee } from "./aged-fee.lib";
 import { readFeeOnDeliverySwitch } from "./fee-switch";
+import { orderChargeableForBacklog, type FeeBacklogWindow } from "./fee-backlog.lib";
 
 type Tx = Parameters<Parameters<typeof dbType.transaction>[0]>[0];
 
@@ -47,9 +48,11 @@ function heldSellers(metadata: unknown): Set<string> {
 /**
  * When the fee is posted: `placed` (created, or a card order paid), `delivered`
  * (that seller's part delivered) or `aged` (the daily job, 14 days after an
- * order that was never closed; only while `fee_on_delivery` is on).
+ * order that was never closed; only while `fee_on_delivery` is on) or
+ * `backlog` (once, after the switch is off: an order created while it was on,
+ * as placement would have charged it, whatever its status; owner 2026-12-01).
  */
-type FeeMoment = "placed" | "delivered" | "aged";
+type FeeMoment = "placed" | "delivered" | "aged" | "backlog";
 
 function linesWhere(orderId: string, moment: FeeMoment) {
   if (moment === "delivered") {
@@ -62,6 +65,8 @@ function linesWhere(orderId: string, moment: FeeMoment) {
       sql`coalesce(${orderItems.isRefunded}, false) = false`
     );
   }
+  // Every line, whatever its status: the order was created, so it pays (owner, 2026-12-01).
+  if (moment === "backlog") return eq(orderItems.orderId, orderId);
   return and(eq(orderItems.orderId, orderId), ne(orderItems.status, "cancelled"));
 }
 
@@ -96,6 +101,8 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
       isTest: orders.isTest,
       status: orders.status,
       paymentStatus: orders.paymentStatus,
+      paymentMethod: orders.paymentMethod,
+      paidAt: orders.paidAt,
     })
     .from(orders)
     .where(eq(orders.id, orderId));
@@ -103,6 +110,7 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
   // A test order (0155, F-76) pays no fee at any moment: placed, paid or delivered.
   if (!orderPaysPlatformFee(order)) return 0;
   if (moment === "aged" && !orderOpenForAgedFee(order)) return 0;
+  if (moment === "backlog" && !orderChargeableForBacklog(order)) return 0;
 
   // Storefront orders carry their store; entries keep it for per-store reports.
   const [store] = order.storeId
@@ -140,6 +148,8 @@ async function postOrderFees(tx: Tx, orderId: string, moment: FeeMoment): Promis
     // USD wallet: the snapshot's cents. A fee from before the switch that wasn't
     // charged yet is cancelled (owner, 2026-11-03), so it posts nothing.
     const usd = (await walletCurrency(tx, sellerId)) === "USD";
+    // The backlog charges only the USD fee (every order in its window has a USD snapshot).
+    if (moment === "backlog" && !usd) continue;
     const fee = usd
       ? (feeUsdCentsOf(sellerLines[0]!) ?? 0)
       : sellerLines.every((line) => feeUsdCentsOf(line) === undefined)
@@ -218,4 +228,25 @@ export async function creditSellerOnDelivery(tx: Tx, orderId: string): Promise<v
  */
 export async function chargeAgedOrderFee(tx: Tx, orderId: string): Promise<number> {
   return postOrderFees(tx, orderId, "aged");
+}
+
+/**
+ * The one-off backlog charge for one order (fee-backlog.ts; owner,
+ * 2026-12-01): an order created while `fee_on_delivery` was on pays what
+ * placement would have charged had the switch been off, whatever its status
+ * now (cancelled and returned included). Test orders, card orders that never
+ * reached paid, unconfirmed manual links, held parts, zero-fee parts (Pro,
+ * trial, exempt) and non-USD wallets pay nothing. Locks the order and checks
+ * it was created inside `window` ([from, to)). Same `order:<id>` claim as
+ * every other moment, so it never charges a seller twice. Returns how many fee
+ * entries it posted; errors are thrown (the runner logs them and goes on).
+ */
+export async function chargeBacklogOrderFee(tx: Tx, orderId: string, window: FeeBacklogWindow): Promise<number> {
+  const [locked] = await tx
+    .select({ inWindow: sql<boolean>`${orders.createdAt} >= ${window.from}::timestamptz AND ${orders.createdAt} < ${window.to}::timestamptz` })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .for("update");
+  if (!locked?.inWindow) return 0;
+  return postOrderFees(tx, orderId, "backlog");
 }

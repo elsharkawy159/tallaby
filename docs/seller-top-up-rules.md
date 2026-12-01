@@ -78,5 +78,8 @@ shorten it.
 - When the order fee is taken is a wallet rule, not a top-up rule: while the
   `fee_on_delivery` switch is on (owner, 2026-11-26), it is taken when the order
   is delivered, or 14 days after it was created if still open, instead of when
-  it is created (`PLAN.md` §13.1, §13.3; `docs/wallet.md` §15). The trial,
-  activation and offline rules above are the same either way.
+  it is created (`PLAN.md` §13.1, §13.3; `docs/wallet.md` §15). Since the
+  owner's 2026-12-01 decision the switch is off again: the fee is taken on every
+  order when it is created (card orders: when paid), whatever its later status,
+  and orders created while it was on are charged once by a backlog script. The
+  trial, activation and offline rules above are the same either way.

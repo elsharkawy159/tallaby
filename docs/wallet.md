@@ -242,3 +242,11 @@ the `fee_on_delivery` row on in `platform_switches` (a missing row is off; no mi
 - Every moment posts through `postStoreWalletEntryOnce` with the same `order:<orderId>` claim per seller and type, so a
   seller pays at most once per order whichever moment comes first, and an order charged before the switch is never
   charged again. The wallet may go negative, as for every fee.
+- **Off again (owner, 2026-12-01):** the fee is back on every created order (card orders: when paid), whatever its
+  later status; held parts still pay only on delivery. The switch and its code stay; the 14-day job does nothing while
+  it is off (its Coolify task isn't needed). Orders created while it was on and never charged pay once through
+  `chargeFeeOnDeliveryBacklog` (`packages/db/src/wallet/fee-backlog.ts`, script
+  `packages/db/scripts/charge-fee-backlog.ts`: turn the switch off, dry run with `--to <switch-off changed_at>`, then
+  `--apply`), whatever their status, exactly as placement would have charged them: no test orders, unpaid card orders,
+  unconfirmed manual links, held, zero-fee or non-USD parts. Same claim, one locked transaction per order, idempotent;
+  entries carry `metadata.chargedAt = "backlog"`. Rules: `PLAN.md` §13.3.
