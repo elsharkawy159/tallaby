@@ -1,0 +1,277 @@
+/**
+ * SQL for Tallaby Souq's public catalog (docs/plans/souq-marketplace.md §4, §10).
+ * Builders only, no database calls, so the unit tests render them with Drizzle's
+ * dialect. Table and alias names are fixed in code; every value from a request
+ * (search terms, ids, subdomains, prices) is a bound parameter.
+ */
+import { sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { customDomainPublicHostRawSql } from "../storefront/custom-domains.server";
+import { escapeLikePattern, souqSearchTerms } from "./souq-search.lib";
+import type { SouqQuery, SouqSort } from "./souq.types";
+
+export type SouqScope = { categoryIds?: string[]; storeId?: string; dealsOnly?: boolean };
+
+/**
+ * The seller is activated, in SQL, for every row at once. Mirrors
+ * `loadActivationFacts` + `isActivatedByMoney` (billing/order-lock.server.ts) and
+ * `isProActive` (billing/billing.lib.ts) exactly; a change to either side must
+ * change the other. `usd_live` is not read: it is on in production since
+ * 2026-11-06, and before the switch nobody would be "activated" here.
+ */
+export function souqActivatedSellerSql(sellerId: AnyColumn | SQL): SQL {
+  return sql`(
+    EXISTS (SELECT 1 FROM seller_wallet_top_ups act_t WHERE act_t.seller_id = ${sellerId} AND act_t.status = 'succeeded')
+    OR EXISTS (SELECT 1 FROM wallet_transactions act_w WHERE act_w.seller_id = ${sellerId} AND act_w.type = 'top_up')
+    OR EXISTS (SELECT 1 FROM seller_wallet act_b WHERE act_b.seller_id = ${sellerId} AND act_b.balance > 0)
+    OR EXISTS (SELECT 1 FROM wallet_transactions act_u WHERE act_u.seller_id = ${sellerId} AND act_u.currency = 'USD' AND act_u.balance_after > 0)
+    OR EXISTS (
+      SELECT 1 FROM sellers act_p
+      WHERE act_p.id = ${sellerId} AND act_p.plan = 'pro'
+        AND ((act_p.plan_expires_at IS NULL AND act_p.plan_grace_until IS NULL)
+          OR GREATEST(act_p.plan_expires_at, act_p.plan_grace_until) > now())
+    )
+  )`;
+}
+
+// Kept in step with normalizeArabicSearch (souq-search.lib.ts): lowercase,
+// alef forms to bare alef, teh marbuta to heh, alef maksura to yeh, and
+// tashkeel (U+064B–U+065F), superscript alef (U+0670) and tatweel (U+0640) removed.
+const NORM_FROM = "أإآٱةى";
+const NORM_TO = "ااااهي";
+const NORM_STRIP = "[ً-ٰٟـ]";
+
+/** `normalizeArabicSearch` in SQL (constants only, no input). */
+export function souqNormalizedSql(expr: SQL): SQL {
+  return sql`regexp_replace(translate(lower(${expr}), ${sql.raw(`'${NORM_FROM}'`)}, ${sql.raw(`'${NORM_TO}'`)}), ${sql.raw(`'${NORM_STRIP}'`)}, '', 'g')`;
+}
+
+const numericOrNull = (text: SQL) => sql`CASE WHEN ${text} ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (${text})::numeric END`;
+
+/**
+ * The price a shopper pays (`final`) and the struck-through price (`list`, only
+ * when above `final`). A sale whose `discountEndsAt` has passed is no sale on
+ * Souq: `final` becomes the list price and `list` is null.
+ */
+export function souqPriceSql(price: SQL): { final: SQL; list: SQL } {
+  const rawFinal = sql`COALESCE(${numericOrNull(sql`${price}->>'final'`)}, ${numericOrNull(sql`${price}->>'current'`)}, ${numericOrNull(sql`${price}->>'base'`)}, 0)`;
+  const rawList = numericOrNull(sql`${price}->>'list'`);
+  const list = sql`CASE WHEN ${rawList} > ${rawFinal} THEN ${rawList} END`;
+  const ends = sql`${price}->>'discountEndsAt'`;
+  const expired = sql`(CASE WHEN pg_input_is_valid(${ends}, 'timestamptz') THEN (${ends})::timestamptz <= now() ELSE false END)`;
+  return {
+    final: sql`CASE WHEN ${expired} AND ${list} IS NOT NULL THEN ${list} ELSE ${rawFinal} END`,
+    list: sql`CASE WHEN ${expired} THEN NULL ELSE ${list} END`,
+  };
+}
+
+/** Unlimited stock, or stock on the product (no variants) or on any variant. */
+export function souqInStockSql(product: { id: SQL; trackStock: SQL; quantity: SQL }): SQL {
+  return sql`(
+    ${product.trackStock} = false
+    OR (NOT EXISTS (SELECT 1 FROM product_variants stk_v WHERE stk_v.product_id = ${product.id}) AND ${product.quantity} > 0)
+    OR EXISTS (SELECT 1 FROM product_variants stk_v WHERE stk_v.product_id = ${product.id} AND stk_v.stock > 0)
+  )`;
+}
+
+/**
+ * Two CTEs, `souq_stores` (eligible stores, §4.1–4.2) and `souq_ranked` (listed
+ * products, §4.3–4.4, one per catalog-split group: the copy in the oldest
+ * eligible store). `exclusions` adds the per-product opt-out of migration 0195,
+ * only once that table exists.
+ */
+export function souqListedProductsCte(opts: { exclusions: boolean }): SQL {
+  const excluded = opts.exclusions
+    ? sql`AND NOT EXISTS (SELECT 1 FROM souq_product_exclusions x WHERE x.product_id = p.id)`
+    : sql``;
+  return sql`souq_stores AS (
+    SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description
+    FROM stores
+    JOIN sellers se ON se.id = stores.seller_id
+    WHERE stores.deleted_at IS NULL
+      AND stores.status = 'active'
+      AND stores.site_status = 'published'
+      AND COALESCE(stores.settings->>'currency', 'EGP') = 'EGP'
+      AND se.status = 'approved'
+      AND ${souqActivatedSellerSql(sql.raw("stores.seller_id"))}
+  ),
+  souq_ranked AS (
+    SELECT DISTINCT ON (COALESCE(split.old_id, p.id))
+      p.id, p.store_id, p.category_id, p.created_at, p.average_rating, p.review_count,
+      p.images, p.price, p.track_stock, p.quantity,
+      ss.name AS store_name, ss.subdomain AS store_subdomain
+    FROM products p
+    JOIN souq_stores ss ON ss.id = p.store_id
+    LEFT JOIN product_store_split split ON split.entity = 'product' AND split.new_id = p.id
+    WHERE p.status = 'active'
+      AND p.deleted_at IS NULL
+      AND jsonb_typeof(p.images) = 'array'
+      AND jsonb_array_length(p.images) > 0
+      AND p.category_id IS NOT NULL
+      ${excluded}
+    ORDER BY COALESCE(split.old_id, p.id), ss.created_at ASC, p.id ASC
+  )`;
+}
+
+const inList = (values: readonly (string | number)[]) =>
+  sql`(${sql.join(
+    values.map((v) => sql`${v}`),
+    sql`, `,
+  )})`;
+
+/**
+ * `souq_cards`: the listed products in scope (category, store, deals) matching
+ * every search term, with titles, slugs, price and stock. Scope applies after
+ * dedupe, so a copy hidden by an older store's copy stays hidden.
+ */
+function souqCardsCte(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+  const { scope } = input;
+  const price = souqPriceSql(sql.raw("r.price"));
+  const where: SQL[] = [sql`TRUE`];
+  if (scope.categoryIds) {
+    where.push(scope.categoryIds.length > 0 ? sql`r.category_id IN ${inList(scope.categoryIds)}` : sql`FALSE`);
+  }
+  if (scope.storeId) where.push(sql`r.store_id = ${scope.storeId}`);
+  const haystack = souqNormalizedSql(sql`COALESCE(ar.title, '') || ' ' || COALESCE(en.title, '') || ' ' || r.store_name`);
+  for (const term of souqSearchTerms(input.query.q)) {
+    where.push(sql`${haystack} LIKE ${`%${escapeLikePattern(term)}%`} ESCAPE '\\'`);
+  }
+  const cards = sql`souq_cards_all AS (
+    SELECT r.id, r.store_id, r.category_id, r.created_at, r.average_rating, r.review_count,
+      r.store_name, r.store_subdomain,
+      CASE jsonb_typeof(r.images->0) WHEN 'string' THEN r.images->>0 WHEN 'object' THEN r.images->0->>'url' END AS image_key,
+      ar.title AS title_ar, en.title AS title_en, ar.slug AS slug_ar, en.slug AS slug_en,
+      ${price.final} AS final_price,
+      ${price.list} AS list_price,
+      ${souqInStockSql({ id: sql.raw("r.id"), trackStock: sql.raw("r.track_stock"), quantity: sql.raw("r.quantity") })} AS in_stock
+    FROM souq_ranked r
+    LEFT JOIN product_translations ar ON ar.product_id = r.id AND ar.locale = 'ar'
+    LEFT JOIN product_translations en ON en.product_id = r.id AND en.locale = 'en'
+    WHERE ${sql.join(where, sql` AND `)}
+  ),
+  souq_cards AS (
+    SELECT * FROM souq_cards_all ${scope.dealsOnly ? sql`WHERE list_price IS NOT NULL` : sql``}
+  )`;
+  return sql`${souqListedProductsCte({ exclusions: input.exclusions })}, ${cards}`;
+}
+
+/** The shopper's filters (not scope): store, price, rating, sale, stock. */
+function souqFilterWhere(query: SouqQuery): SQL {
+  const where: SQL[] = [sql`TRUE`];
+  if (query.stores.length > 0) where.push(sql`c.store_subdomain IN ${inList(query.stores)}`);
+  if (query.priceMin != null) where.push(sql`c.final_price >= ${query.priceMin}`);
+  if (query.priceMax != null) where.push(sql`c.final_price <= ${query.priceMax}`);
+  if (query.minRating != null) where.push(sql`c.average_rating >= ${query.minRating}`);
+  if (query.onSale) where.push(sql`c.list_price IS NOT NULL`);
+  if (query.inStock) where.push(sql`c.in_stock`);
+  return sql.join(where, sql` AND `);
+}
+
+const SALES_SORTS: ReadonlySet<SouqSort> = new Set(["relevance", "best_selling"]);
+
+function sortSql(sort: SouqSort): SQL {
+  switch (sort) {
+    case "newest":
+      return sql`c.created_at DESC NULLS LAST`;
+    case "price_asc":
+      return sql`c.final_price ASC`;
+    case "price_desc":
+      return sql`c.final_price DESC`;
+    case "best_selling":
+      return sql`COALESCE(sl.sales, 0) DESC, c.created_at DESC NULLS LAST`;
+    case "top_rated":
+      return sql`c.average_rating DESC NULLS LAST, COALESCE(c.review_count, 0) DESC`;
+    case "relevance":
+    default:
+      return sql`COALESCE(sl.sales, 0) DESC, c.average_rating DESC NULLS LAST, c.created_at DESC NULLS LAST`;
+  }
+}
+
+/** Orders in the last 30 days per listed product: real (not test), not cancelled, paid or COD. */
+const SALES_CTE = sql`souq_sales AS (
+  SELECT oi.product_id, count(DISTINCT oi.order_id) AS sales
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id
+  WHERE oi.product_id IN (SELECT id FROM souq_cards)
+    AND o.created_at > now() - interval '30 days'
+    AND o.is_test = false
+    AND o.status NOT IN ('cancelled', 'payment_processing')
+  GROUP BY oi.product_id
+)`;
+
+export type SouqListingSqlInput = {
+  query: SouqQuery;
+  scope: SouqScope;
+  locale: "ar" | "en";
+  exclusions: boolean;
+  limit: number;
+  offset: number;
+};
+
+/** One page of cards, in-stock first, with the filtered total on every row. */
+export function souqListingSql(input: SouqListingSqlInput): SQL {
+  const withSales = SALES_SORTS.has(input.query.sort);
+  return sql`WITH ${souqCardsCte(input)}${withSales ? sql`, ${SALES_CTE}` : sql``}
+    SELECT c.id, c.store_id, c.store_name, c.store_subdomain, c.image_key,
+      c.title_ar, c.title_en, c.slug_ar, c.slug_en,
+      c.final_price, c.list_price, c.average_rating, c.review_count, c.in_stock, c.created_at,
+      count(*) OVER () AS total
+    FROM souq_cards c
+    ${withSales ? sql`LEFT JOIN souq_sales sl ON sl.product_id = c.id` : sql``}
+    WHERE ${souqFilterWhere(input.query)}
+    ORDER BY c.in_stock DESC, ${sortSql(input.query.sort)}, c.id ASC
+    LIMIT ${input.limit} OFFSET ${input.offset}`;
+}
+
+/** The filtered total alone, for a page past the end (no rows to carry it). */
+export function souqCountSql(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+  return sql`WITH ${souqCardsCte(input)}
+    SELECT count(*) AS total FROM souq_cards c WHERE ${souqFilterWhere(input.query)}`;
+}
+
+/**
+ * Filter counts over scope + search only, ignoring the store, price, rating,
+ * sale and stock filters, so a shopper can always widen a filter. One row.
+ */
+export function souqFacetsSql(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+  return sql`WITH ${souqCardsCte(input)}
+    SELECT
+      (SELECT COALESCE(json_agg(json_build_object('id', x.category_id, 'count', x.n) ORDER BY x.n DESC), '[]'::json)
+         FROM (SELECT category_id, count(*) AS n FROM souq_cards GROUP BY category_id) x) AS categories,
+      (SELECT COALESCE(json_agg(json_build_object('subdomain', x.store_subdomain, 'name', x.store_name, 'count', x.n) ORDER BY x.n DESC, x.store_name), '[]'::json)
+         FROM (SELECT store_subdomain, store_name, count(*) AS n FROM souq_cards GROUP BY store_subdomain, store_name) x) AS stores,
+      min(c.final_price) AS price_min,
+      max(c.final_price) AS price_max,
+      count(*) FILTER (WHERE c.list_price IS NOT NULL) AS on_sale,
+      count(*) FILTER (WHERE c.in_stock) AS in_stock,
+      count(*) FILTER (WHERE c.average_rating >= 4) AS rating4,
+      count(*) FILTER (WHERE c.average_rating >= 3) AS rating3
+    FROM souq_cards c`;
+}
+
+/** Listed products per platform category (the Souq category tree's direct counts). */
+export function souqCategoryCountsSql(opts: { exclusions: boolean }): SQL {
+  return sql`WITH ${souqListedProductsCte(opts)}
+    SELECT category_id, count(*) AS n FROM souq_ranked GROUP BY category_id`;
+}
+
+/**
+ * Eligible stores with their listed product count and the public host of their
+ * active custom domain (the rule of `customDomainPublicHostSql`, in the same
+ * query so there is no query per store). With `subdomain`, that store alone.
+ */
+export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string }): SQL {
+  return sql`WITH ${souqListedProductsCte(opts)}
+    SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description,
+      dom.host AS custom_domain,
+      (SELECT count(*) FROM souq_ranked r WHERE r.store_id = ss.id) AS product_count
+    FROM souq_stores ss
+    LEFT JOIN LATERAL (
+      SELECT ${customDomainPublicHostRawSql("d")} AS host
+      FROM seller_custom_domains d
+      WHERE d.store_id = ss.id AND d.status = 'active'
+      ORDER BY d.created_at ASC
+      LIMIT 1
+    ) dom ON TRUE
+    ${opts.subdomain != null ? sql`WHERE ss.subdomain = ${opts.subdomain}` : sql``}
+    ORDER BY product_count DESC, ss.name ASC`;
+}

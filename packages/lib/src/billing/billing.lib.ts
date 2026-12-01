@@ -197,7 +197,8 @@ export type PlanDates = {
 /**
  * Whether Pro applies right now. The dates decide, not only the column, so a
  * lapsed seller stops counting as Pro even before the renewal job runs. No end
- * date means Pro never lapses (an open-ended Admin grant).
+ * date means Pro never lapses (an open-ended Admin grant). `souqActivatedSellerSql`
+ * (souq/souq-sql.server.ts) repeats this rule in SQL: change both together.
  */
 export function isProActive(seller: PlanDates, at: Date = new Date()): boolean {
   if (seller.plan !== "pro") return false;

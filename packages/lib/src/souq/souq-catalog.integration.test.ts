@@ -1,0 +1,269 @@
+import { randomUUID } from "node:crypto";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { eq, sql } from "drizzle-orm";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createAuthUsers } from "../../../db/src/testing/auth-users";
+import * as DB_SCHEMA from "@workspace/db/schema";
+import { parseSouqQuery } from "./souq-query.lib";
+import type { SouqQuery } from "./souq.types";
+
+/**
+ * Souq eligibility, dedupe, stock, search, sale and category tree against the
+ * staging copy (docs/plans/souq-marketplace.md §4). Everything runs in ONE
+ * transaction on one connection that is rolled back at the end; only the auth
+ * rows (createAuthUsers) are committed, and that fixture deletes them. The
+ * app's `db` is pointed at the transaction and the cache calls through.
+ * Skipped without TEST_DATABASE_URL; never point it at production.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+const holder = vi.hoisted(() => ({ db: null as unknown }));
+
+vi.mock("@workspace/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@workspace/db")>();
+  const db = new Proxy({} as typeof actual.db, {
+    get: (_target, prop) => {
+      const target = (holder.db ?? actual.db) as Record<PropertyKey, unknown>;
+      const value = target[prop];
+      return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+    },
+  });
+  return { ...actual, db };
+});
+
+vi.mock("@workspace/cache", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@workspace/cache")>();
+  return {
+    ...actual,
+    createCachedQuery:
+      <A extends readonly unknown[], R>(cfg: { query: (...args: A) => Promise<R> }) =>
+      (...args: A) =>
+        cfg.query(...args),
+  };
+});
+
+describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_000 }, () => {
+  // max 1: postgres.js allows a manual BEGIN/ROLLBACK only on a single connection.
+  const client = postgres(TEST_DATABASE_URL ?? "postgres://unused", { prepare: false, max: 1 });
+  const db = drizzle(client, { schema: DB_SCHEMA });
+  const s = DB_SCHEMA;
+  const tag = randomUUID().slice(0, 8);
+  const token = `zq${tag}`;
+  const ids = { A: randomUUID(), B: randomUUID(), C: randomUUID(), D: randomUUID(), E: randomUUID() };
+  const store: Record<string, string> = {};
+  const product: Record<string, string> = {};
+  let catalog: typeof import("./souq-catalog.server");
+  let parentCat = "";
+  let childCat = "";
+  let emptyCat = "";
+
+  const q = (overrides: Partial<SouqQuery> = {}): SouqQuery => ({ ...parseSouqQuery({}), q: token, ...overrides });
+
+  async function makeSeller(key: keyof typeof ids, extra: Partial<typeof s.sellers.$inferInsert> = {}) {
+    const id = ids[key];
+    await db.insert(s.users).values({ id, isGuest: false, role: "seller" });
+    await db.insert(s.sellers).values({
+      id,
+      businessName: `Souq ${key}`,
+      displayName: `Souq ${key}`,
+      slug: `sq-${tag}-${key.toLowerCase()}`,
+      subdomain: `sq-${tag}-${key.toLowerCase()}`,
+      supportEmail: "souq@example.com",
+      status: "approved",
+      ...extra,
+    });
+  }
+
+  async function makeStore(name: string, sellerId: string, extra: Partial<typeof s.stores.$inferInsert> = {}) {
+    const [row] = await db
+      .insert(s.stores)
+      .values({
+        sellerId,
+        name: `Store ${name}`,
+        subdomain: `sq-${tag}-${name.toLowerCase()}`,
+        status: "active",
+        siteStatus: "published",
+        settings: { currency: "EGP" },
+        ...extra,
+      })
+      .returning({ id: s.stores.id });
+    store[name] = row!.id;
+    return row!.id;
+  }
+
+  async function makeProduct(
+    name: string,
+    storeId: string,
+    sellerId: string,
+    opts: { title?: string; price?: Record<string, unknown>; quantity?: number; extra?: Partial<typeof s.products.$inferInsert> } = {},
+  ) {
+    const [row] = await db
+      .insert(s.products)
+      .values({
+        sellerId,
+        storeId,
+        categoryId: childCat,
+        status: "active",
+        quantity: String(opts.quantity ?? 5),
+        images: [`https://example.com/${name}.jpg`],
+        price: opts.price ?? { base: 100, list: 100, final: 100 },
+        ...opts.extra,
+      })
+      .returning({ id: s.products.id });
+    const id = row!.id;
+    await db.insert(s.productTranslations).values([
+      { productId: id, locale: "ar", title: opts.title ?? `منتج ${name} ${token}`, slug: `p-${tag}-${name.toLowerCase()}` },
+      { productId: id, locale: "en", title: `Product ${name} ${token}`, slug: `p-${tag}-${name.toLowerCase()}` },
+    ]);
+    product[name] = id;
+    return id;
+  }
+
+  const listedIds = async (query: SouqQuery, scope = {}) =>
+    (await catalog.getSouqListing(query, scope, "en")).items.map((item) => item.id);
+
+  beforeAll(async () => {
+    await createAuthUsers(...Object.values(ids));
+    await client.unsafe("BEGIN");
+    holder.db = db;
+    catalog = await import("./souq-catalog.server");
+
+    const [parent] = await db.insert(s.categories).values({ name: `Parent ${tag}`, nameAr: "أب", slug: `sq-parent-${tag}` }).returning({ id: s.categories.id });
+    parentCat = parent!.id;
+    const [child] = await db
+      .insert(s.categories)
+      .values({ name: `Child ${tag}`, nameAr: "ابن", slug: `sq-child-${tag}`, parentId: parentCat })
+      .returning({ id: s.categories.id });
+    childCat = child!.id;
+    const [empty] = await db.insert(s.categories).values({ name: `Empty ${tag}`, nameAr: "فارغ", slug: `sq-empty-${tag}` }).returning({ id: s.categories.id });
+    emptyCat = empty!.id;
+
+    // A: succeeded top-up.
+    await makeSeller("A");
+    await db.insert(s.sellerWalletTopUps).values({ sellerId: ids.A, amount: "1", status: "succeeded", provider: "manual" });
+    // B: nothing. C: active Pro. D: Pro over, grace over. E: a USD ledger entry once above zero.
+    await makeSeller("B");
+    await makeSeller("C", { plan: "pro", planExpiresAt: new Date(Date.now() + 86_400_000).toISOString() });
+    await makeSeller("D", {
+      plan: "pro",
+      planExpiresAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      planGraceUntil: new Date(Date.now() - 86_400_000).toISOString(),
+    });
+    await makeSeller("E");
+    await db.insert(s.walletTransactions).values({ sellerId: ids.E, type: "adjustment", amount: "1", currency: "USD", balanceAfter: "1" });
+
+    const old = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    await makeStore("SA", ids.A, { createdAt: old });
+    await makeStore("SB", ids.B);
+    await makeStore("SC", ids.C);
+    await makeStore("SD", ids.D);
+    await makeStore("SE", ids.E);
+    await makeStore("SUSD", ids.A, { settings: { currency: "USD" } });
+    await makeStore("SOFF", ids.A, { siteStatus: "unpublished" });
+    await makeStore("S2", ids.A);
+
+    await makeProduct("PA", store.SA!, ids.A, { title: `أحذية رياضية ${token}` });
+    await makeProduct("PB", store.SB!, ids.B);
+    await makeProduct("PC", store.SC!, ids.C);
+    await makeProduct("PD", store.SD!, ids.D);
+    await makeProduct("PE", store.SE!, ids.E);
+    await makeProduct("PUSD", store.SUSD!, ids.A);
+    await makeProduct("POFF", store.SOFF!, ids.A);
+    await makeProduct("PTRASH", store.SA!, ids.A, { extra: { deletedAt: new Date().toISOString(), status: "draft" } });
+    await makeProduct("PDRAFT", store.SA!, ids.A, { extra: { status: "draft" } });
+    await makeProduct("PNOIMG", store.SA!, ids.A, { extra: { images: [] } });
+    await makeProduct("PPCT", store.SA!, ids.A, { title: `عرض ${token}% خصم` });
+    await makeProduct("PCHEAPOUT", store.SA!, ids.A, { quantity: 0, price: { base: 1, list: 1, final: 1 } });
+    await makeProduct("PEXPIRED", store.SA!, ids.A, {
+      price: { base: 200, list: 200, final: 150, discountEndsAt: new Date(Date.now() - 86_400_000).toISOString() },
+    });
+    await makeProduct("PDEAL", store.SA!, ids.A, {
+      price: { base: 200, list: 200, final: 150, discountEndsAt: new Date(Date.now() + 86_400_000).toISOString() },
+    });
+    // Catalog split: P1 kept in SA (older store), P2 its copy in S2.
+    await makeProduct("P1", store.SA!, ids.A);
+    await makeProduct("P2", store.S2!, ids.A);
+    await db.insert(s.productStoreSplit).values({ entity: "product", oldId: product.P1!, storeId: store.S2!, newId: product.P2!, kind: "copy" });
+  });
+
+  afterAll(async () => {
+    holder.db = null;
+    await client.unsafe("ROLLBACK").catch(() => undefined);
+    await client.end();
+  });
+
+  it("lists only eligible sellers' published EGP stores", async () => {
+    const listed = await listedIds(q());
+    expect(listed).toContain(product.PA);
+    expect(listed).not.toContain(product.PB);
+    expect(listed).toContain(product.PC);
+    expect(listed).not.toContain(product.PD);
+    expect(listed).toContain(product.PE);
+    expect(listed).not.toContain(product.PUSD);
+    expect(listed).not.toContain(product.POFF);
+  });
+
+  it("leaves out trashed, draft and photo-less products", async () => {
+    const listed = await listedIds(q());
+    for (const key of ["PTRASH", "PDRAFT", "PNOIMG"]) expect(listed).not.toContain(product[key]);
+  });
+
+  it("shows one copy of a split product, from the oldest eligible store", async () => {
+    let listed = await listedIds(q());
+    expect(listed).toContain(product.P1);
+    expect(listed).not.toContain(product.P2);
+    await db.update(s.stores).set({ siteStatus: "unpublished" }).where(eq(s.stores.id, store.SA!));
+    listed = await listedIds(q());
+    expect(listed).not.toContain(product.P1);
+    expect(listed).toContain(product.P2);
+    await db.update(s.stores).set({ siteStatus: "published" }).where(eq(s.stores.id, store.SA!));
+  });
+
+  it("puts out-of-stock products last even when cheapest", async () => {
+    const listed = await listedIds(q({ sort: "price_asc" }));
+    expect(listed.at(-1)).toBe(product.PCHEAPOUT);
+    const card = (await catalog.getSouqListing(q({ sort: "price_asc" }), {}, "en")).items.at(-1);
+    expect(card?.inStock).toBe(false);
+  });
+
+  it("matches Arabic search without hamza or teh marbuta, and escapes %", async () => {
+    expect(await listedIds(q({ q: `احذيه ${token}` }))).toEqual([product.PA]);
+    expect(await listedIds(q({ q: `${token}%` }))).toEqual([product.PPCT]);
+  });
+
+  it("never shows an expired sale", async () => {
+    const items = (await catalog.getSouqListing(q(), {}, "en")).items;
+    const expired = items.find((item) => item.id === product.PEXPIRED);
+    expect(expired?.listPrice).toBeNull();
+    expect(expired?.price).toBe(200);
+    const deal = items.find((item) => item.id === product.PDEAL);
+    expect(deal?.listPrice).toBe(200);
+    expect(deal?.discountPercent).toBe(25);
+    const deals = await listedIds(q(), { dealsOnly: true });
+    expect(deals).toContain(product.PDEAL);
+    expect(deals).not.toContain(product.PEXPIRED);
+  });
+
+  it("builds the category tree from listed products only", async () => {
+    const tree = await catalog.getSouqCategoryTree();
+    const parent = tree.find((node) => node.id === parentCat);
+    expect(parent?.children.map((c) => c.id)).toContain(childCat);
+    expect(tree.find((node) => node.id === emptyCat)).toBeUndefined();
+  });
+
+  it("agrees with the billing activation check for sellers A to E", async () => {
+    const { isActivatedByMoney } = await import("../billing/order-lock.server");
+    const { isProActive } = await import("../billing/billing.lib");
+    const { souqActivatedSellerSql } = await import("./souq-sql.server");
+    for (const id of Object.values(ids)) {
+      const [seller] = await db
+        .select({ plan: s.sellers.plan, planExpiresAt: s.sellers.planExpiresAt, planGraceUntil: s.sellers.planGraceUntil })
+        .from(s.sellers)
+        .where(eq(s.sellers.id, id));
+      const expected = (await isActivatedByMoney(id)) || isProActive(seller!);
+      const rows = await db.execute<{ ok: boolean }>(sql`SELECT ${souqActivatedSellerSql(sql`${id}::uuid`)} AS ok`);
+      expect(rows[0]?.ok).toBe(expected);
+    }
+  });
+});

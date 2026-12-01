@@ -37,6 +37,10 @@
       "types": "./src/souq/index.ts",
       "default": "./src/souq/index.ts"
     },
+    "./souq/server": {
+      "types": "./src/souq/souq-catalog.server.ts",
+      "default": "./src/souq/souq-catalog.server.ts"
+    },
     "./stripe": {
       "types": "./src/stripe.ts",
       "default": "./src/stripe.ts"

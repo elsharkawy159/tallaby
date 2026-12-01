@@ -14,7 +14,8 @@ export { ORDER_GRACE_DAYS, ORDER_GRACE_DAYS_SHORT, daysUntilOffline, graceDaysLe
  * balance now, or a USD ledger entry with `balance_after` above zero). One
  * statement: the aggregate over the seller's top-ups always returns one row, and
  * the other facts are uncorrelated sub-selects on the same seller. Throws on a
- * database error; the callers decide how to fail.
+ * database error; the callers decide how to fail. `souqActivatedSellerSql`
+ * (souq/souq-sql.server.ts) is the same rule in SQL: change both together.
  */
 async function loadActivationFacts(sellerId: string) {
   const [facts] = await db

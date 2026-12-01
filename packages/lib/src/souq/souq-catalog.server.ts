@@ -1,0 +1,276 @@
+/**
+ * Tallaby Souq's public catalog reads (docs/plans/souq-marketplace.md §4, §10;
+ * ROADMAP.md F-118b). One catalog across sellers: every read is cached under
+ * `souq:catalog` with a short TTL and returns public fields only (what the
+ * store's own website already shows). Never cache carts or anything per buyer.
+ */
+import { categoryTags, createCachedQuery, souqTags } from "@workspace/cache";
+import type { SQL } from "drizzle-orm";
+import { asc, categories, db, sql } from "@workspace/db";
+import { buildSouqCategoryTree } from "./souq-categories.lib";
+import { SOUQ_MAX_PAGE } from "./souq-query.lib";
+import {
+  souqCategoryCountsSql,
+  souqCountSql,
+  souqFacetsSql,
+  souqListingSql,
+  souqStoresSql,
+  type SouqScope,
+} from "./souq-sql.server";
+import type { SouqCategoryNode, SouqQuery, SouqTaxonomyRow } from "./souq.types";
+
+export type { SouqScope };
+
+export const SOUQ_PAGE_SIZE = 24;
+const TTL = 300;
+
+export type SouqProductCard = {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeSubdomain: string;
+  /** The page locale's slug and name, falling back to the other locale. */
+  slug: string;
+  name: string;
+  /** First entry of products.images (a string, or an object's url). */
+  imageKey: string | null;
+  price: number;
+  listPrice: number | null;
+  discountPercent: number | null;
+  rating: number | null;
+  reviewCount: number;
+  inStock: boolean;
+  createdAt: string;
+};
+
+export type SouqListing = { items: SouqProductCard[]; total: number; page: number; pageCount: number };
+
+export type SouqFacets = {
+  categories: { id: string; count: number }[];
+  stores: { subdomain: string; name: string; count: number }[];
+  priceRange: { min: number; max: number } | null;
+  onSaleCount: number;
+  inStockCount: number;
+  rating4Count: number;
+  rating3Count: number;
+};
+
+export type SouqStore = {
+  id: string;
+  name: string;
+  subdomain: string;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  description: string | null;
+  customDomain: string | null;
+  productCount: number;
+};
+
+type Row = Record<string, unknown>;
+
+async function rows(query: SQL): Promise<Row[]> {
+  return Array.from((await db.execute(query)) as Iterable<Row>);
+}
+
+const num = (value: unknown): number => {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
+const numOrNull = (value: unknown): number | null => (value == null ? null : num(value));
+const str = (value: unknown): string | null => (typeof value === "string" && value.trim() !== "" ? value : null);
+const iso = (value: unknown): string =>
+  value instanceof Date ? value.toISOString() : typeof value === "string" ? value : "";
+
+/**
+ * Whether migration 0195's `souq_product_exclusions` exists yet. Until it does,
+ * no product is hidden. Cached 10 minutes.
+ */
+const souqExclusionsReady = createCachedQuery({
+  name: "souq:exclusions-ready:v1",
+  ttl: 600,
+  tags: () => [souqTags.catalog()],
+  query: async (): Promise<boolean> => {
+    const [row] = await rows(sql`SELECT to_regclass('public.souq_product_exclusions') IS NOT NULL AS ready`);
+    return row?.ready === true;
+  },
+});
+
+/** Drops absent scope keys so equal scopes share one cache key. */
+function cleanScope(scope: SouqScope): SouqScope {
+  const out: SouqScope = {};
+  if (scope.categoryIds) out.categoryIds = [...new Set(scope.categoryIds)].sort();
+  if (scope.storeId) out.storeId = scope.storeId;
+  if (scope.dealsOnly) out.dealsOnly = true;
+  return out;
+}
+
+function toCard(row: Row, locale: "ar" | "en"): SouqProductCard {
+  const [first, second] = locale === "ar" ? ["ar", "en"] : ["en", "ar"];
+  const price = num(row.final_price);
+  const listPrice = numOrNull(row.list_price);
+  return {
+    id: String(row.id),
+    storeId: String(row.store_id),
+    storeName: String(row.store_name ?? ""),
+    storeSubdomain: String(row.store_subdomain ?? ""),
+    slug: str(row[`slug_${first}`]) ?? str(row[`slug_${second}`]) ?? String(row.id),
+    name: str(row[`title_${first}`]) ?? str(row[`title_${second}`]) ?? "",
+    imageKey: str(row.image_key),
+    price,
+    listPrice,
+    discountPercent: listPrice != null && listPrice > 0 ? Math.round(((listPrice - price) / listPrice) * 100) : null,
+    rating: numOrNull(row.average_rating),
+    reviewCount: num(row.review_count),
+    inStock: row.in_stock === true,
+    createdAt: iso(row.created_at),
+  };
+}
+
+const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", boolean], SouqListing>({
+  name: "souq:listing:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (query: SouqQuery, scope: SouqScope, locale: "ar" | "en", exclusions: boolean): Promise<SouqListing> => {
+    const page = Math.min(Math.max(1, Math.trunc(query.page) || 1), SOUQ_MAX_PAGE);
+    const offset = (page - 1) * SOUQ_PAGE_SIZE;
+    const found = await rows(souqListingSql({ query, scope, locale, exclusions, limit: SOUQ_PAGE_SIZE, offset }));
+    let total = found.length > 0 ? num(found[0]!.total) : 0;
+    if (found.length === 0 && offset > 0) {
+      const [row] = await rows(souqCountSql({ query, scope, exclusions }));
+      total = num(row?.total);
+    }
+    return {
+      items: found.map((row) => toCard(row, locale)),
+      total,
+      page,
+      pageCount: Math.min(Math.max(1, Math.ceil(total / SOUQ_PAGE_SIZE)), SOUQ_MAX_PAGE),
+    };
+  },
+});
+
+/** One page of product cards for a query in a scope (home, category, deals, store, search). */
+export async function getSouqListing(query: SouqQuery, scope: SouqScope, locale: "ar" | "en"): Promise<SouqListing> {
+  return cachedListing(query, cleanScope(scope), locale, await souqExclusionsReady());
+}
+
+/** Facets depend on scope + `q` only, so the other filters stay out of the key too. */
+const FACETS_BASE_QUERY: SouqQuery = {
+  q: null,
+  stores: [],
+  priceMin: null,
+  priceMax: null,
+  minRating: null,
+  onSale: false,
+  inStock: false,
+  sort: "relevance",
+  page: 1,
+};
+
+const cachedFacets = createCachedQuery<[string | null, SouqScope, boolean], SouqFacets>({
+  name: "souq:facets:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (q: string | null, scope: SouqScope, exclusions: boolean): Promise<SouqFacets> => {
+    const [row] = await rows(
+      souqFacetsSql({ query: { ...FACETS_BASE_QUERY, q }, scope, exclusions }),
+    );
+    const parse = <T,>(value: unknown): T[] =>
+      Array.isArray(value) ? (value as T[]) : typeof value === "string" ? (JSON.parse(value) as T[]) : [];
+    const cats = parse<{ id: string; count: unknown }>(row?.categories);
+    const stores = parse<{ subdomain: string; name: string; count: unknown }>(row?.stores);
+    const min = numOrNull(row?.price_min);
+    const max = numOrNull(row?.price_max);
+    return {
+      categories: cats.map((c) => ({ id: String(c.id), count: num(c.count) })),
+      stores: stores.map((s) => ({ subdomain: String(s.subdomain), name: String(s.name), count: num(s.count) })),
+      priceRange: min != null && max != null ? { min, max } : null,
+      onSaleCount: num(row?.on_sale),
+      inStockCount: num(row?.in_stock),
+      rating4Count: num(row?.rating4),
+      rating3Count: num(row?.rating3),
+    };
+  },
+});
+
+/** Filter counts for a scope and search, ignoring the shopper's other filters. */
+export async function getSouqFacets(query: SouqQuery, scope: SouqScope): Promise<SouqFacets> {
+  return cachedFacets(query.q, cleanScope(scope), await souqExclusionsReady());
+}
+
+/** The platform category rows (names, slugs, tree); purged by Admin category edits. */
+const cachedTaxonomy = createCachedQuery({
+  name: "souq:taxonomy:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog(), categoryTags.taxonomy()],
+  query: async (): Promise<SouqTaxonomyRow[]> => {
+    const found = await db
+      .select({
+        id: categories.id,
+        parentId: categories.parentId,
+        slug: categories.slug,
+        name: categories.name,
+        nameAr: categories.nameAr,
+        imageUrl: categories.imageUrl,
+      })
+      .from(categories)
+      .orderBy(asc(categories.id));
+    return found.flatMap((row) => (row.slug ? [{ ...row, slug: row.slug }] : []));
+  },
+});
+
+const cachedCategoryCounts = createCachedQuery<[boolean], [string, number][]>({
+  name: "souq:category-counts:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (exclusions: boolean): Promise<[string, number][]> =>
+    (await rows(souqCategoryCountsSql({ exclusions }))).map((row) => [String(row.category_id), num(row.n)]),
+});
+
+/** The platform category tree, only categories with listed products (D10). */
+export async function getSouqCategoryTree(): Promise<SouqCategoryNode[]> {
+  const [taxonomy, counts] = await Promise.all([cachedTaxonomy(), cachedCategoryCounts(await souqExclusionsReady())]);
+  return buildSouqCategoryTree(taxonomy, new Map(counts));
+}
+
+function toStore(row: Row): SouqStore {
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    subdomain: String(row.subdomain ?? ""),
+    logoUrl: str(row.logo_url),
+    bannerUrl: str(row.banner_url),
+    description: str(row.description),
+    customDomain: str(row.custom_domain),
+    productCount: num(row.product_count),
+  };
+}
+
+const cachedStores = createCachedQuery<[boolean], SouqStore[]>({
+  name: "souq:stores:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (exclusions: boolean): Promise<SouqStore[]> =>
+    (await rows(souqStoresSql({ exclusions }))).map(toStore).filter((store) => store.productCount > 0),
+});
+
+/** Eligible stores that have at least one listed product, most products first. */
+export async function getSouqStores(): Promise<SouqStore[]> {
+  return cachedStores(await souqExclusionsReady());
+}
+
+const cachedStoreBySubdomain = createCachedQuery<[string, boolean], SouqStore | null>({
+  name: "souq:store:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (subdomain: string, exclusions: boolean): Promise<SouqStore | null> => {
+    const [row] = await rows(souqStoresSql({ exclusions, subdomain }));
+    return row ? toStore(row) : null;
+  },
+});
+
+/** One eligible store by its subdomain (lowercased), or null when it isn't on Souq. */
+export async function getSouqStoreBySubdomain(subdomain: string): Promise<SouqStore | null> {
+  const clean = subdomain.trim().toLowerCase();
+  if (!/^[a-z0-9-]{1,63}$/.test(clean)) return null;
+  return cachedStoreBySubdomain(clean, await souqExclusionsReady());
+}

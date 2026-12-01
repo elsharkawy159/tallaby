@@ -1,0 +1,100 @@
+import { PgDialect } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { parseSouqQuery } from "./souq-query.lib";
+import { souqActivatedSellerSql, souqFacetsSql, souqListingSql, souqNormalizedSql } from "./souq-sql.server";
+import type { SouqQuery } from "./souq.types";
+
+const dialect = new PgDialect();
+const render = (q: ReturnType<typeof sql>) => dialect.sqlToQuery(q);
+
+function query(overrides: Partial<SouqQuery> = {}): SouqQuery {
+  return { ...parseSouqQuery({}), ...overrides };
+}
+
+describe("souqActivatedSellerSql", () => {
+  it("mirrors loadActivationFacts and isProActive", () => {
+    const { sql: text } = render(souqActivatedSellerSql(sql.raw("s.id")));
+    expect(text).toContain("seller_wallet_top_ups");
+    expect(text).toContain("'succeeded'");
+    expect(text).toContain("'top_up'");
+    expect(text).toContain("balance_after");
+    expect(text).toContain("'USD'");
+    expect(text).toContain("seller_wallet");
+    expect(text).toContain("plan_grace_until");
+    expect(text).toContain("plan_expires_at");
+    expect(text).toContain("'pro'");
+  });
+});
+
+describe("souqNormalizedSql", () => {
+  it("lowercases, unifies alef, teh marbuta and alef maksura, strips marks", () => {
+    const { sql: text } = render(souqNormalizedSql(sql.raw("x")));
+    expect(text).toContain("lower(x)");
+    expect(text).toContain("translate(");
+    expect(text).toContain("'أإآٱةى'");
+    expect(text).toContain("'ااااهي'");
+    expect(text).toContain("regexp_replace(");
+  });
+});
+
+describe("souqListingSql", () => {
+  const base = { scope: {}, locale: "ar" as const, exclusions: false, limit: 24, offset: 0 };
+
+  it("binds an escaped LIKE pattern, never inlined", () => {
+    const { sql: text, params } = render(souqListingSql({ ...base, query: query({ q: "50%" }) }));
+    expect(params).toContain("%50\\%%");
+    expect(text).not.toContain("50\\%");
+    expect(text).toContain("ESCAPE");
+  });
+
+  it("does not mention souq_product_exclusions until the table exists", () => {
+    const { sql: text } = render(souqListingSql({ ...base, query: query() }));
+    expect(text).not.toContain("souq_product_exclusions");
+    const { sql: withTable } = render(souqListingSql({ ...base, exclusions: true, query: query() }));
+    expect(withTable).toContain("souq_product_exclusions");
+  });
+
+  it("binds every filter value", () => {
+    const { sql: text, params } = render(
+      souqListingSql({
+        ...base,
+        scope: { categoryIds: ["c1", "c2"], storeId: "s1", dealsOnly: true },
+        query: query({ stores: ["shop-a"], priceMin: 10, priceMax: 90, minRating: 4, onSale: true, inStock: true }),
+      }),
+    );
+    for (const value of ["c1", "c2", "s1", "shop-a", 10, 90, 4]) expect(params).toContain(value);
+    expect(text).not.toContain("shop-a");
+    expect(params).toContain(24);
+    expect(params).toContain(0);
+  });
+
+  it("puts in-stock rows first and ends every sort with the product id", () => {
+    for (const sort of ["relevance", "newest", "price_asc", "price_desc", "best_selling", "top_rated"] as const) {
+      const { sql: text } = render(souqListingSql({ ...base, query: query({ sort }) }));
+      const orderBy = text.slice(text.lastIndexOf("ORDER BY"));
+      expect(orderBy).toMatch(/^ORDER BY c\.in_stock DESC/);
+      expect(orderBy).toMatch(/c\.id ASC\s+LIMIT/);
+    }
+  });
+
+  it("only joins 30-day sales when the sort needs them", () => {
+    expect(render(souqListingSql({ ...base, query: query({ sort: "relevance" }) })).sql).toContain("interval '30 days'");
+    expect(render(souqListingSql({ ...base, query: query({ sort: "newest" }) })).sql).not.toContain("interval '30 days'");
+  });
+});
+
+describe("souqFacetsSql", () => {
+  it("ignores the store, price, rating, sale and stock filters", () => {
+    const { params } = render(
+      souqFacetsSql({
+        scope: { categoryIds: ["c1"] },
+        query: query({ q: "shoes", stores: ["shop-a"], priceMin: 10, priceMax: 90, minRating: 4, onSale: true, inStock: true }),
+        exclusions: false,
+      }),
+    );
+    expect(params).toContain("c1");
+    expect(params).toContain("%shoes%");
+    for (const value of ["shop-a", 10, 90]) expect(params).not.toContain(value);
+  });
+});
