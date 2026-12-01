@@ -20,6 +20,14 @@ export type WhatsAppEvent = (typeof WHATSAPP_EVENTS)[number];
 export type WhatsAppMessageEvent = WhatsAppEvent | "reply";
 
 export const WHATSAPP_LOCALES = ["ar", "en"] as const;
+/** The WhatsApp senders (F-109f): Meta's Cloud API directly, or Twilio's WhatsApp channel. */
+export const WHATSAPP_PROVIDERS = ["meta", "twilio"] as const;
+export type WhatsAppProvider = (typeof WHATSAPP_PROVIDERS)[number];
+
+export function isWhatsAppProvider(value: unknown): value is WhatsAppProvider {
+  return typeof value === "string" && (WHATSAPP_PROVIDERS as readonly string[]).includes(value);
+}
+
 export type WhatsAppLocale = (typeof WHATSAPP_LOCALES)[number];
 
 export const WHATSAPP_MESSAGE_STATUSES = [

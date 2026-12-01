@@ -4,7 +4,8 @@
  * migration 0180 is applied) is treated as "WhatsApp off", so nothing sends.
  */
 import { db, eq, storeWhatsappSettings, whatsappSettings } from "@workspace/db";
-import { effectiveStoreWhatsApp, type StoreWhatsAppRow, type WhatsAppGlobalSettings } from "./order-message.lib";
+import { isWhatsAppProvider } from "./events.lib";
+import { DEFAULT_TWILIO_FEE_MICROS, effectiveStoreWhatsApp, type StoreWhatsAppRow, type WhatsAppGlobalSettings } from "./order-message.lib";
 
 type Queryable = Pick<typeof db, "select">;
 
@@ -35,6 +36,9 @@ export async function getWhatsAppSettings(q: Queryable = db): Promise<WhatsAppGl
       eventsEnabled: row.eventsEnabled ?? [],
       metaRateMicros: rates(row.metaRateMicros),
       sellerPriceUsdCents: row.sellerPriceUsdCents,
+      provider: isWhatsAppProvider(row.provider) ? row.provider : "twilio",
+      twilioFeeMicros:
+        Number.isInteger(row.twilioFeeMicros) && row.twilioFeeMicros >= 0 ? row.twilioFeeMicros : DEFAULT_TWILIO_FEE_MICROS,
     };
   } catch (error) {
     warnOnce(error);

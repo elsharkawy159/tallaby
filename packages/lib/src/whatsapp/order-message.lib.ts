@@ -8,7 +8,7 @@
  * - the opt-out rule (global per phone; a later checkout tick opts back in)
  * - the short free-form replies sent after a button tap or STOP
  */
-import { WHATSAPP_EVENTS, isWhatsAppLocale, type WhatsAppEvent, type WhatsAppLocale } from "./events.lib";
+import { WHATSAPP_EVENTS, isWhatsAppLocale, type WhatsAppEvent, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
 
 // ── Consent and locale ───────────────────────────────────────────────────
 
@@ -77,6 +77,17 @@ export interface WhatsAppGlobalSettings {
   eventsEnabled: readonly string[];
   metaRateMicros: Readonly<Record<string, number>>;
   sellerPriceUsdCents: number;
+  /** The sender used for new messages (F-109f). */
+  provider: WhatsAppProvider;
+  /** What Twilio charges per message on top of Meta's rate, in millionths of a USD. */
+  twilioFeeMicros: number;
+}
+
+export const DEFAULT_TWILIO_FEE_MICROS = 5000;
+
+/** The order confirmation template says "your order was received": stale once the order moved past `pending`. */
+export function isStaleConfirmation(templateName: string | null, orderStatus: string | null | undefined): boolean {
+  return templateName === "tallaby_order_placed" && orderStatus !== "pending";
 }
 
 export interface StoreWhatsAppRow {
@@ -123,7 +134,9 @@ export type WhatsAppSkipReason =
   | "no_consent"
   | "invalid_phone"
   | "opted_out"
-  | "by_customer";
+  | "by_customer"
+  | "provider_not_configured"
+  | "order_moved_on";
 
 export interface WhatsAppGateInput {
   configured: boolean;

@@ -39,6 +39,13 @@ export function whatsAppEnvPresence(env: NodeJS.ProcessEnv = process.env): Recor
     WHATSAPP_PAYLOAD_SECRET: Boolean(env.WHATSAPP_PAYLOAD_SECRET),
     WHATSAPP_GRAPH_VERSION: Boolean(env.WHATSAPP_GRAPH_VERSION),
     WHATSAPP_WORKER: env.WHATSAPP_WORKER === "1",
+    TWILIO_ACCOUNT_SID: Boolean(env.TWILIO_ACCOUNT_SID),
+    TWILIO_AUTH_TOKEN: Boolean(env.TWILIO_AUTH_TOKEN),
+    TWILIO_API_KEY_SID: Boolean(env.TWILIO_API_KEY_SID),
+    TWILIO_API_KEY_SECRET: Boolean(env.TWILIO_API_KEY_SECRET),
+    TWILIO_WHATSAPP_FROM: Boolean(env.TWILIO_WHATSAPP_FROM),
+    TWILIO_MESSAGING_SERVICE_SID: Boolean(env.TWILIO_MESSAGING_SERVICE_SID),
+    TWILIO_WEBHOOK_BASE_URL: Boolean(env.TWILIO_WEBHOOK_BASE_URL),
   };
 }
 
@@ -79,7 +86,7 @@ const BEFORE_SEND_CODES = new Set([
   "DEPTH_ZERO_SELF_SIGNED_CERT",
 ]);
 
-function networkStage(error: unknown): "before_send" | "after_send" {
+export function networkStage(error: unknown): "before_send" | "after_send" {
   const err = error as { name?: string; code?: string; cause?: { code?: string; name?: string } } | null;
   // A timeout: the request may already be at Meta.
   if (err?.name === "AbortError" || err?.name === "TimeoutError") return "after_send";
