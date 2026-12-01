@@ -17,6 +17,7 @@ vi.mock("../log", () => ({ logServerError: vi.fn() }));
 
 import { logServerError } from "../log";
 import { chargeFeeOnDeliveryBacklog } from "./fee-backlog";
+import { readFeeOnDeliverySwitch } from "./fee-switch";
 
 const WINDOW = { from: "2026-11-26T20:28:50.000Z", to: "2026-12-01T10:00:00.000Z" };
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   mocks.charge.mockReset();
   mocks.charge.mockResolvedValue(1);
   vi.mocked(logServerError).mockClear();
+  vi.mocked(readFeeOnDeliverySwitch).mockClear();
 });
 
 describe("chargeFeeOnDeliveryBacklog", () => {
@@ -89,6 +91,45 @@ describe("chargeFeeOnDeliveryBacklog", () => {
     const result = await chargeFeeOnDeliveryBacklog(q, { window: WINDOW, dryRun: false });
     expect(result).toMatchObject({ charged: 1, failed: 1 });
     expect(logServerError).toHaveBeenCalledWith("fee", "backlog fee failed", { orderId: "order-1" }, expect.any(Error));
+  });
+
+  it("stops mid-run when an order's transaction finds the switch back on, posting nothing for it (final review)", async () => {
+    const off = { on: false, changedAt: WINDOW.to };
+    vi.mocked(readFeeOnDeliverySwitch)
+      .mockResolvedValueOnce(off) // the start
+      .mockResolvedValueOnce(off) // order-1's transaction
+      .mockResolvedValueOnce({ on: true, changedAt: "2026-12-01T11:00:00.000Z" }); // order-2's transaction
+    const q = fakeDb([[row(1), row(2), row(3)], [row(4)]]);
+    const result = await chargeFeeOnDeliveryBacklog(q, { window: WINDOW, dryRun: false });
+    expect(result).toMatchObject({ refusedSwitchOn: true, charged: 1, entries: 1, unchanged: 0, failed: 0 });
+    expect(mocks.charge.mock.calls.map((c) => c[1])).toEqual(["order-1"]);
+    expect(q.transaction).toHaveBeenCalledTimes(2);
+    expect(q.execute).toHaveBeenCalledTimes(1); // no next page
+    // Each order's re-read runs on its own transaction, not the outer handle.
+    expect(vi.mocked(readFeeOnDeliverySwitch).mock.calls.map((c) => c[0] === q)).toEqual([true, false, false]);
+  });
+
+  it("refuses, reading and writing nothing, when --to is later than the switch-off time (final review)", async () => {
+    mocks.switchState = { on: false, changedAt: "2026-12-01T09:59:59.000Z" };
+    const q = fakeDb([[row(1)]]);
+    const result = await chargeFeeOnDeliveryBacklog(q, { window: WINDOW, dryRun: false });
+    expect(result).toMatchObject({ refusedWindowAfterSwitchOff: true, refusedSwitchOn: false, switchChangedAt: "2026-12-01T09:59:59.000Z", charged: 0 });
+    expect(q.execute).not.toHaveBeenCalled();
+    expect(q.transaction).not.toHaveBeenCalled();
+    expect(mocks.charge).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the switch-off time is unknown, and runs when --to equals it", async () => {
+    mocks.switchState = { on: false, changedAt: null };
+    const unknown = fakeDb([[row(1)]]);
+    expect(await chargeFeeOnDeliveryBacklog(unknown, { window: WINDOW })).toMatchObject({ refusedWindowAfterSwitchOff: true });
+    expect(unknown.execute).not.toHaveBeenCalled();
+
+    // Postgres' text form of changed_at, equal to --to.
+    mocks.switchState = { on: false, changedAt: "2026-12-01 10:00:00+00" };
+    const equal = fakeDb([[row(1)]]);
+    const result = await chargeFeeOnDeliveryBacklog(equal, { window: WINDOW, dryRun: false });
+    expect(result).toMatchObject({ refusedWindowAfterSwitchOff: false, refusedSwitchOn: false, charged: 1 });
   });
 
   it("pages through full batches until a short page", async () => {

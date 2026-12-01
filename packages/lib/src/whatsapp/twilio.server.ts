@@ -8,6 +8,7 @@
  */
 import type { TwilioConfig } from "./config.server";
 import { GRAPH_TIMEOUT_MS, networkStage, type GraphError, type GraphResult } from "./graph.server";
+import { maskPhone } from "./phone.lib";
 import type { TwilioContentDefinition } from "./templates.lib";
 
 export const TWILIO_API_BASE = "https://api.twilio.com/2010-04-01";
@@ -21,6 +22,27 @@ function cap(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const clean = value.trim();
   return clean ? clean.slice(0, max) : null;
+}
+
+const PHONE_RUN_RE = /(?:whatsapp:)?\+?\d{8,}/g;
+
+/**
+ * Masks every phone-like run (8+ digits, with an optional `+` or
+ * `whatsapp:+`) in Twilio's error text before it is stored or shown: Twilio
+ * errors such as 21211 quote the full `To` number. A valid E.164 number keeps
+ * maskPhone's shape, anything else keeps only its last 3 digits.
+ */
+export function maskPhonesInText(value: string): string {
+  return value.replace(PHONE_RUN_RE, (run) => {
+    const prefix = run.startsWith("whatsapp:") ? "whatsapp:" : "";
+    const digits = run.replace(/\D/g, "");
+    return `${prefix}${maskPhone(digits) || `${"•".repeat(5)}${digits.slice(-3)}`}`;
+  });
+}
+
+function capMasked(value: unknown, max: number): string | null {
+  const clean = cap(value, max);
+  return clean === null ? null : maskPhonesInText(clean);
 }
 
 function authHeader(config: TwilioConfig): string {
@@ -75,8 +97,8 @@ async function twilioRequest<T>(
       code,
       httpStatus: res.status,
       network: null,
-      title: cap(err.message, 500) ?? `http_${res.status}`,
-      detail: cap(err.more_info, 2000),
+      title: capMasked(err.message, 500) ?? `http_${res.status}`,
+      detail: capMasked(err.more_info, 2000),
     },
   };
 }

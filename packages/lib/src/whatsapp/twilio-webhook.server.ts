@@ -94,12 +94,15 @@ export async function handleTwilioStatusCallback(
   const settings = await getWhatsAppSettings();
   return db.transaction(async (tx) => {
     // The SID match wins over the hint (an SID belongs to exactly one row).
+    // The hint never matches a queued row: it has no live attempt, and a late
+    // callback from the attempt a re-queue ended (its `attempts` is unchanged
+    // until the next claim) must not mark it sent or failed.
     const [row] = rowsOf<{ id: string; status: WhatsAppMessageStatus; attempts: number; meta_cost_micros: number | null; kind: string }>(
       await tx.execute(sql`
         SELECT id, status, attempts, meta_cost_micros, kind
           FROM whatsapp_messages
          WHERE provider = 'twilio'
-           AND (wamid = ${update.messageSid} ${hint ? sql`OR (wamid IS NULL AND id = ${hint.id}::uuid AND attempts = ${hint.attempt}::int)` : sql``})
+           AND (wamid = ${update.messageSid} ${hint ? sql`OR (wamid IS NULL AND id = ${hint.id}::uuid AND attempts = ${hint.attempt}::int AND status <> 'queued')` : sql``})
          ORDER BY (wamid IS NOT DISTINCT FROM ${update.messageSid}) DESC
          LIMIT 1
          FOR UPDATE

@@ -1,9 +1,29 @@
-import { describe, expect, it } from "vitest";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The database is a fake that records each statement of the status callback
+// transaction and never connects; the SQL itself runs in outbox-twilio.integration.test.ts.
+const fake = vi.hoisted(() => {
+  const state = { queries: [] as unknown[] };
+  const tx = { execute: async (query: unknown) => (state.queries.push(query), []) };
+  return { state, db: { transaction: async <T,>(fn: (t: typeof tx) => Promise<T>) => fn(tx) } };
+});
+vi.mock("@workspace/db", async (importOriginal) => ({ ...(await importOriginal<typeof import("@workspace/db")>()), db: fake.db }));
+vi.mock("./settings.server", () => ({ getWhatsAppSettings: async () => null }));
+
 import { getTwilioConfig } from "./config.server";
 import { checkTwilioWebhook, parseTwilioForm } from "./twilio-inbound.lib";
 import { twilioSignature } from "./signature.lib";
 import { twilioStatusCallbackUrl } from "./config.server";
-import { TWILIO_EMPTY_TWIML, twilioAttemptHint, twilioMessageIdHint, twilioStatusCost, twilioWebhookUrl } from "./twilio-webhook.server";
+import {
+  handleTwilioStatusCallback,
+  TWILIO_EMPTY_TWIML,
+  twilioAttemptHint,
+  twilioMessageIdHint,
+  twilioStatusCost,
+  twilioWebhookUrl,
+} from "./twilio-webhook.server";
 
 const config = getTwilioConfig({
   TWILIO_ACCOUNT_SID: `AC${"a".repeat(32)}`,
@@ -91,5 +111,26 @@ describe("twilioStatusCost", () => {
 describe("TWILIO_EMPTY_TWIML", () => {
   it("is the empty TwiML response", () => {
     expect(TWILIO_EMPTY_TWIML).toBe('<?xml version="1.0" encoding="UTF-8"?><Response/>');
+  });
+});
+
+describe("handleTwilioStatusCallback row match (final review)", () => {
+  const dialect = new PgDialect();
+  const selectText = () => dialect.sqlToQuery(fake.state.queries[0] as SQL).sql.replace(/\s+/g, " ");
+  const SID = `SM${"b".repeat(32)}`;
+  beforeEach(() => {
+    fake.state.queries = [];
+  });
+
+  it("never matches a queued row through the ?m=&a= hint", async () => {
+    expect(await handleTwilioStatusCallback({ messageSid: SID, status: "sent", errorCode: null }, ID, "1")).toBe("unmatched");
+    expect(selectText()).toMatch(/OR \(wamid IS NULL AND id = \$\d+::uuid AND attempts = \$\d+::int AND status <> 'queued'\)/);
+  });
+
+  it("leaves the SID match unchanged (a queued row is never filtered there)", async () => {
+    expect(await handleTwilioStatusCallback({ messageSid: SID, status: "failed", errorCode: 63016 }, null, null)).toBe("unmatched");
+    const text = selectText();
+    expect(text).toMatch(/AND \(wamid = \$\d+ \)/);
+    expect(text).not.toContain("<> 'queued'");
   });
 });

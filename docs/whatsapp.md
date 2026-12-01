@@ -52,6 +52,8 @@ Language: the shopper's checkout locale (saved with the consent), else the store
 
 Migration `0194_whatsapp_twilio.sql` (after `0180`) adds: `whatsapp_settings.provider` (default `twilio`) and `twilio_fee_micros` (default 5000), `provider` (`meta | twilio`) on `whatsapp_messages`, `whatsapp_inbound` and `whatsapp_templates`, `whatsapp_messages.provider_fee_micros`, `whatsapp_templates.content_sid` (`HX…`), and the templates key `(provider, name, language)`.
 
+Apply `0194` only together with deploying the F-109f code, right before the deploy: older code upserts templates on `(name, language)`, and that upsert fails after the key swap. Applying it also switches an existing `whatsapp_settings` row to `twilio` (the column default), so if Meta was sending, it stops queueing new messages until Admin > WhatsApp switches the provider back to Meta.
+
 All tables are server-only (RLS on, no policies). Money columns: seller price in integer US cents. Meta cost in integer **micro-USD**, because Meta's rates (about $0.0036) are below one cent.
 
 - **`whatsapp_settings`**: a single row (`id = 1`). It holds:

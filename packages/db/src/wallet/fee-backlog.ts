@@ -19,8 +19,19 @@ type Queryable = typeof dbType | Tx;
 export const FEE_BACKLOG_BATCH_SIZE = 500;
 
 export type FeeBacklogResult = {
-  /** True when the switch was still on: nothing was read or charged. */
+  /**
+   * True when the switch was on: at the start (nothing was read or charged),
+   * or turned back on mid-run (the run stopped at that order; what was
+   * charged before stays charged, nothing after it is).
+   */
   refusedSwitchOn: boolean;
+  /**
+   * True when `window.to` is later than the switch's `changed_at` (the
+   * switch-off time), or that time is unknown: nothing was read or charged.
+   */
+  refusedWindowAfterSwitchOff: boolean;
+  /** The switch row's `changed_at` as read at the start (null when there is no row). */
+  switchChangedAt: string | null;
   dryRun: boolean;
   window: FeeBacklogWindow;
   /** What the selection found to charge (before any write), per order status. */
@@ -33,6 +44,9 @@ export type FeeBacklogResult = {
 };
 
 type Candidate = FeeBacklogPlanRow & { id: string; created_at: string };
+
+/** Returned by an order's transaction when the switch is back on: nothing was posted. */
+const SWITCH_ON = Symbol("fee_on_delivery_on");
 
 const list = (values: readonly string[]) => sql.join(values.map((value) => sql`${value}`), sql`, `);
 
@@ -118,7 +132,10 @@ async function nextCandidates(
  * Charges the `fee_on_delivery` backlog once (owner, 2026-12-01; PLAN.md
  * §13.3): every order created in `window` (switch on → switch off) that never
  * paid its fee pays it now, whatever its status, as placement would have
- * charged it. Refuses to do anything while the switch is still on.
+ * charged it. Refuses to do anything while the switch is still on, or when
+ * `window.to` is later than the switch-off time (`changed_at`). Each order's
+ * transaction reads the switch again and posts nothing if it is back on; the
+ * run then stops with `refusedSwitchOn`.
  *
  * `dryRun` (the default) only reads: counts and USD cents per order status.
  * With `dryRun: false` each order runs in its own transaction (a savepoint
@@ -132,6 +149,8 @@ export async function chargeFeeOnDeliveryBacklog(
 ): Promise<FeeBacklogResult> {
   const result: FeeBacklogResult = {
     refusedSwitchOn: false,
+    refusedWindowAfterSwitchOff: false,
+    switchChangedAt: null,
     dryRun,
     window,
     plan: summarizeFeeBacklog([]),
@@ -140,21 +159,37 @@ export async function chargeFeeOnDeliveryBacklog(
     unchanged: 0,
     failed: 0,
   };
-  if ((await readFeeOnDeliverySwitch(q)).on) {
+  const feeSwitch = await readFeeOnDeliverySwitch(q);
+  result.switchChangedAt = feeSwitch.changedAt;
+  if (feeSwitch.on) {
     result.refusedSwitchOn = true;
+    return result;
+  }
+  // The window ends at the switch-off time, never later: an order created
+  // after it was charged at placement (or its placement fee failed and was
+  // logged), and is not this run's to charge.
+  const switchOffAt = feeSwitch.changedAt === null ? Number.NaN : new Date(feeSwitch.changedAt).getTime();
+  if (Number.isNaN(switchOffAt) || new Date(window.to).getTime() > switchOffAt) {
+    result.refusedWindowAfterSwitchOff = true;
     return result;
   }
 
   const planned: FeeBacklogPlanRow[] = [];
   let after: Candidate | null = null;
-  for (;;) {
+  outer: for (;;) {
     const page = await nextCandidates(q, window, after, batchSize);
     if (page.length === 0) break;
     planned.push(...page);
     if (!dryRun) {
       for (const order of page) {
         try {
-          const posted = await q.transaction((tx) => chargeBacklogOrderFee(tx as Tx, order.id, window));
+          const posted = await q.transaction(async (tx) =>
+            (await readFeeOnDeliverySwitch(tx as Tx)).on ? SWITCH_ON : chargeBacklogOrderFee(tx as Tx, order.id, window)
+          );
+          if (posted === SWITCH_ON) {
+            result.refusedSwitchOn = true;
+            break outer;
+          }
           if (posted > 0) {
             result.charged += 1;
             result.entries += posted;

@@ -77,7 +77,7 @@
             },
             {
               "title": "Order fees",
-              "body": "On the Free plan, the fee is taken from your wallet when a new order is placed, or when payment is confirmed for a card order. An order that looks like a test or a duplicate is charged only if it is delivered. The fee doesn't depend on the order's value, and we take no percentage of your sales."
+              "body": "On the Free plan, the fee is taken from your wallet when a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee doesn't depend on the order's value, and we take no percentage of your sales."
             },
             {
               "title": "Payment and shipping costs",

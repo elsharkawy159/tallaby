@@ -48,7 +48,7 @@
           },
           {
             "q": "When is the order fee charged?",
-            "a": "When a new order is placed, or when payment is confirmed for a card order. An order that looks like a test or a duplicate is charged only if it is delivered. The fee can take your balance below zero, and you settle it by topping up."
+            "a": "When a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee can take your balance below zero, and you settle it by topping up."
           },
           {
             "q": "Do customers get order emails on the Free plan?",

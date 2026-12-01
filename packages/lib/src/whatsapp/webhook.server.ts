@@ -83,11 +83,13 @@ export function filterWebhookForNumber(
 async function applyStatus(update: StatusUpdate, rates: Readonly<Record<string, number>>): Promise<boolean> {
   const byId = update.callbackData && UUID_RE.test(update.callbackData) ? update.callbackData : null;
   return db.transaction(async (tx) => {
+    // Meta rows only: a late Meta callback must not move a row Admin moved to Twilio.
     const [row] = rowsOf<{ id: string; status: WhatsAppMessageStatus }>(
       await tx.execute(sql`
         SELECT id, status FROM whatsapp_messages
-         WHERE wamid = ${update.wamid}
-            ${byId ? sql`OR (wamid IS NULL AND id = ${byId}::uuid)` : sql``}
+         WHERE provider = 'meta'
+           AND (wamid = ${update.wamid}
+            ${byId ? sql`OR (wamid IS NULL AND id = ${byId}::uuid)` : sql``})
          LIMIT 1
          FOR UPDATE
       `)

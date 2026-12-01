@@ -21,8 +21,11 @@
  *
  * Options: --from <ISO> (default 2026-11-26T20:28:50Z, the switch-on time),
  * --to <ISO> (required), --apply (write; without it nothing is written).
- * Refuses to run while the switch is still on. Prints counts only, never a
- * seller's or customer's data.
+ * Refuses to run while the switch is still on, and when --to is later than
+ * the switch row's changed_at (the switch-off time): nothing is read or
+ * written. If the switch is turned back on mid-run, each order's transaction
+ * sees it and the run stops there (what was charged before stays charged).
+ * Prints counts only, never a seller's or customer's data.
  */
 import { FEE_BACKLOG_DEFAULT_FROM, parseFeeBacklogWindow, type FeeBacklogCounts } from "../src/wallet/fee-backlog.lib";
 
@@ -54,13 +57,28 @@ async function main() {
 
   console.log(`fee_on_delivery backlog: ${args.apply ? "APPLY" : "dry run"} | window [${window.from}, ${window.to})`);
   const result = await chargeFeeOnDeliveryBacklog(db, { window, dryRun: !args.apply });
-  if (result.refusedSwitchOn) {
+  if (result.refusedWindowAfterSwitchOff) {
+    throw new Error(
+      `refusing: --to ${window.to} is later than the fee_on_delivery switch-off time (changed_at ${result.switchChangedAt ?? "unknown"}). ` +
+        "Pass that changed_at as --to (step 1 in this file's header). Nothing was read or written."
+    );
+  }
+  // Refused at the start: nothing was read. Mid-run: the plan holds what was read before the stop.
+  const stoppedMidRun = result.refusedSwitchOn && result.plan.total.orders > 0;
+  if (result.refusedSwitchOn && !stoppedMidRun) {
     throw new Error("refusing: fee_on_delivery is still on. Turn it off first (step 1 in this file's header).");
   }
 
   console.log(args.apply ? "Found before charging, per order status:" : "Would charge, per order status:");
   for (const [status, counts] of Object.entries(result.plan.byStatus)) console.log(line(status, counts));
   console.log(line("TOTAL", result.plan.total));
+  if (stoppedMidRun) {
+    console.log(
+      `STOPPED: fee_on_delivery was turned back on mid-run. Charged before the stop: orders ${result.charged}, fee entries ${result.entries} ` +
+        `(unchanged: ${result.unchanged}, failed: ${result.failed}). Nothing after it was charged. Re-run only once the owner turns the switch off again.`
+    );
+    process.exit(3);
+  }
   if (args.apply) {
     console.log(`charged orders: ${result.charged} | fee entries posted: ${result.entries} | unchanged: ${result.unchanged} | failed: ${result.failed}`);
     if (result.failed > 0) console.log("Failed orders are logged as [fee]; re-run with --apply to retry them (nothing is charged twice).");

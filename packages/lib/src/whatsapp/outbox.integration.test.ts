@@ -160,6 +160,31 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox (integration)', { timeout: 
     expect(row!.metaCostMicros).toBeGreaterThanOrEqual(0)
   })
 
+  it('never moves a Twilio row, by wamid or by biz_opaque_callback_data (final review)', async () => {
+    const config = wa.getWhatsAppConfig()!
+    const wamid = `wamid.moved-${randomUUID()}`
+    const [byWamid] = await db
+      .insert(s.whatsappMessages)
+      .values({ event: 'reply', dedupeKey: `test:${randomUUID()}`, toPhone: phone, locale: 'en', kind: 'text', payload: { text: 'Hi' }, provider: 'twilio', status: 'sent', attempts: 1, wamid })
+      .returning()
+    const [byId] = await db
+      .insert(s.whatsappMessages)
+      .values({ event: 'reply', dedupeKey: `test:${randomUUID()}`, toPhone: phone, locale: 'en', kind: 'text', payload: { text: 'Hi' }, provider: 'twilio', status: 'sending', attempts: 1 })
+      .returning()
+    const now = Math.floor(Date.now() / 1000)
+    const body = envelope({
+      statuses: [
+        { id: wamid, status: 'read', timestamp: String(now), recipient_id: phone },
+        { id: `wamid.late-${randomUUID()}`, status: 'failed', timestamp: String(now), recipient_id: phone, biz_opaque_callback_data: byId!.id },
+      ],
+    })
+    expect(await wa.handleWhatsAppWebhook(body, config)).toMatchObject({ statuses: 0 })
+    const [afterWamid] = await db.select().from(s.whatsappMessages).where(eq(s.whatsappMessages.id, byWamid!.id))
+    const [afterId] = await db.select().from(s.whatsappMessages).where(eq(s.whatsappMessages.id, byId!.id))
+    expect(afterWamid).toEqual(byWamid)
+    expect(afterId).toEqual(byId)
+  })
+
   it('ignores changes for another phone number', async () => {
     const config = wa.getWhatsAppConfig()!
     const body = statusBody('read', 1)

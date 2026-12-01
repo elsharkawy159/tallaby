@@ -5,6 +5,7 @@ import {
   createTwilioContent,
   getTwilioApproval,
   getTwilioSenderStatus,
+  maskPhonesInText,
   requestTwilioApproval,
   sendTwilioMessage,
 } from "./twilio.server";
@@ -70,6 +71,30 @@ describe("sendTwilioMessage", () => {
     });
   });
 
+  it("masks the phone number Twilio quotes in a 21211 error (final review)", async () => {
+    mockFetch(() =>
+      json(
+        {
+          code: 21211,
+          message: "The 'To' number whatsapp:+201012345678 is not a valid phone number.",
+          more_info: "https://www.twilio.com/docs/errors/21211",
+          status: 400,
+        },
+        400
+      )
+    );
+    const result = await sendTwilioMessage(config, form);
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 21211,
+        title: "The 'To' number whatsapp:+20 10•••••678 is not a valid phone number.",
+        detail: "https://www.twilio.com/docs/errors/21211",
+      },
+    });
+    if (!result.ok) expect(`${result.error.title} ${result.error.detail}`).not.toMatch(/\d{8,}/);
+  });
+
   it("falls back to http_<n> without a body", async () => {
     mockFetch(() => new Response("oops", { status: 502 }));
     const result = await sendTwilioMessage(config, form);
@@ -93,6 +118,20 @@ describe("sendTwilioMessage", () => {
       throw Object.assign(new Error("timeout"), { name: "AbortError" });
     });
     expect(await sendTwilioMessage(config, form)).toMatchObject({ ok: false, error: { network: "after_send" } });
+  });
+});
+
+describe("maskPhonesInText", () => {
+  it("masks every 8+ digit run, with or without + and whatsapp:", () => {
+    expect(maskPhonesInText("To whatsapp:+201012345678 from +447700900123")).toBe(
+      "To whatsapp:+20 10•••••678 from +447 ••••••123"
+    );
+    expect(maskPhonesInText("bad number 01012345678")).toBe("bad number •••••678");
+  });
+  it("leaves short numbers (error codes, URLs) alone", () => {
+    expect(maskPhonesInText("Error 63016, see https://www.twilio.com/docs/errors/21211")).toBe(
+      "Error 63016, see https://www.twilio.com/docs/errors/21211"
+    );
   });
 });
 

@@ -49,6 +49,10 @@ A malformed value counts as not configured, and the webhooks answer `503`.
 
 Apply `0180_whatsapp.sql` (if it is not there yet) and then `0194_whatsapp_twilio.sql`, on staging first and then on production with the owner's approval. Do both **before** deploying the code, because Drizzle selects every `whatsapp_*` column. `0194` stops with an error if `0180` is missing.
 
+Apply `0194` only together with deploying this code, right before the deploy, never days ahead. It swaps the templates key to `(provider, name, language)`. Older code still upserts templates on `(name, language)`, and that upsert fails after the swap ("no unique constraint matching ON CONFLICT").
+
+Applying `0194` also switches an existing `whatsapp_settings` row to `twilio` (the new column's default). If Meta was sending before, it stops: new messages are not queued for Meta until Admin > WhatsApp switches the provider back to Meta.
+
 ## 7. Turn it on in Admin
 
 Admin > WhatsApp:

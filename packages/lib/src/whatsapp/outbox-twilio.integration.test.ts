@@ -427,6 +427,21 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     expect(await messageById(id)).toMatchObject({ status: 'sent', wamid: newSid })
   })
 
+  it('a late sent or permanent failure for the attempt a re-queue ended leaves the queued row alone (final review)', async () => {
+    const sid = sidOf()
+    const id = await insertTwilioRow({ status: 'sent', attempts: 1, wamid: sid, sentAt: new Date().toISOString() })
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('requeued')
+    const requeued = await messageById(id)
+    expect(requeued).toMatchObject({ status: 'queued', attempts: 1, wamid: null })
+
+    // Twilio's callbacks are not ordered: the old SID's `sent` and a non-retryable
+    // `failed` arrive during the backoff, still carrying ?m=<id>&a=1.
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'sent', errorCode: null }, id, '1')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'delivered', errorCode: null }, id, '1')).toBe('unmatched')
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'failed', errorCode: 63016 }, id, '1')).toBe('unmatched')
+    expect(await messageById(id)).toEqual(requeued)
+  })
+
   it('prices a Twilio template once, on its first sent status', async () => {
     await setPricing(3600, 5000)
     const id = await insertTwilioRow({ kind: 'template', templateName: TEMPLATE, templateLanguage: 'en', status: 'sending', attempts: 1 })
@@ -466,8 +481,8 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     expect(due).toBeGreaterThanOrEqual(before + 50_000)
     expect(due).toBeLessThanOrEqual(Date.now() + 70_000)
 
-    // The same callback again (matched by its hint while queued): nothing moves.
-    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('none')
+    // The same callback again: the hint never matches a queued row, so nothing moves.
+    expect(await wa.handleTwilioStatusCallback({ messageSid: sid, status: 'undelivered', errorCode: 63018 }, id, '1')).toBe('unmatched')
     expect(await messageById(id)).toEqual(requeued)
 
     // Failed after read never moves back.
