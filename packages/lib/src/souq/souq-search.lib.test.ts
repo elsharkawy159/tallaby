@@ -15,6 +15,9 @@ describe("normalizeArabicSearch", () => {
     expect(normalizeArabicSearch("مَكْتَبَة")).toBe("مكتبه");
     expect(normalizeArabicSearch("هـــدية")).toBe("هديه");
   });
+  it("keeps Arabic-Indic digits", () => {
+    expect(normalizeArabicSearch("آيفون ١٥")).toBe("ايفون ١٥");
+  });
   it("maps alef maksura and lowercases and collapses spaces", () => {
     expect(normalizeArabicSearch("مستشفى")).toBe("مستشفي");
     expect(normalizeArabicSearch(" Nike  AIR ")).toBe("nike air");

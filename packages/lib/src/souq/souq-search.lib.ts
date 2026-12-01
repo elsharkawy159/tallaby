@@ -4,7 +4,7 @@ const MAX_TERMS = 6;
 export function normalizeArabicSearch(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, "")
+    .replace(new RegExp("[\u064B-\u065F\u0670\u0640]", "g"), "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
