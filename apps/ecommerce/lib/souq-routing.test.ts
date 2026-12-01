@@ -85,10 +85,21 @@ describe("proxy on souq.<root>", () => {
   });
 
   it("sends no X-Robots-Tag (the page meta decides, F-118g) and no storefront CSP", async () => {
-    for (const path of ["/", "/en/c/x", "/ar/c/x", "/c/x?sort=newest"]) {
+    for (const path of ["/", "/en/c/x", "/ar/c/x", "/c/x?sort=newest", "/robots.txt", "/sitemap.xml"]) {
       const result = await shape("souq.tallaby.com", path);
       expect(result.robots).toBeNull();
       expect(result.csp).toBeNull();
+    }
+  });
+
+  it("serves its own robots.txt and sitemap.xml", async () => {
+    expect(await shape("souq.tallaby.com", "/robots.txt")).toMatchObject({ status: 200, rewrite: "/ar/souq-site/robots.txt" });
+    expect(await shape("souq.tallaby.com", "/sitemap.xml")).toMatchObject({ status: 200, rewrite: "/ar/souq-site/sitemap-index" });
+  });
+
+  it("404s the crawl routes under another path", async () => {
+    for (const path of ["/sitemap-index", "/en/robots.txt", "/en/sitemap.xml", "/en/sitemap-index"]) {
+      expect((await shape("souq.tallaby.com", path)).status).toBe(404);
     }
   });
 
@@ -102,6 +113,21 @@ describe("proxy on souq.<root>", () => {
 describe("souk alias", () => {
   it("redirects to souq.<root> (308) with path and query", async () => {
     expect(await shape("souk.tallaby.com", "/x?y=1")).toMatchObject({ status: 308, location: "https://souq.tallaby.com/x?y=1" });
+  });
+});
+
+describe("crawl files on other hosts", () => {
+  it("keeps tallaby.com's own robots.txt and sitemap.xml", async () => {
+    for (const path of ["/robots.txt", "/sitemap.xml"]) {
+      const result = await shape("tallaby.com", path);
+      expect(result.status).toBe(200);
+      expect(result.rewrite ?? "").not.toMatch(/souq-site/);
+    }
+  });
+
+  it("keeps a store host's own crawl files", async () => {
+    expect((await shape("ward.tallaby.com", "/robots.txt")).rewrite).toBe("/ar/storefront/ward/robots.txt");
+    expect((await shape("ward.tallaby.com", "/sitemap.xml")).rewrite).toBe("/ar/storefront/ward/sitemap-index");
   });
 });
 

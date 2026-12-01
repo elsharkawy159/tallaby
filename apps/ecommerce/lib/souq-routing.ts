@@ -18,6 +18,10 @@
  *
  * A public request for a `cached/` path is a 404.
  *
+ * `/robots.txt` and `/sitemap.xml` go to Souq's own crawl files
+ * (`souq-site/robots.txt`, `souq-site/sitemap-index`, F-118g); `/en/robots.txt`,
+ * `/en/sitemap.xml` and the internal `/sitemap-index` are 404s.
+ *
  * No session refresh: Souq has no sign-in, so its pages stay cacheable.
  * No X-Robots-Tag: each page's robots meta decides, from the `souq_indexable`
  * switch (lib/souq/souq-seo.lib.ts; noindex, follow while it is off).
@@ -57,8 +61,20 @@ function prefixed(pathname: string, locale: string): string | null {
   return null;
 }
 
+/** Public crawl files → their route under souq-site (a folder named `sitemap.xml` is a metadata route; see STORE_CRAWL_ROUTES). */
+const SOUQ_CRAWL_ROUTES: Record<string, string> = {
+  "/robots.txt": "/robots.txt",
+  "/sitemap.xml": "/sitemap-index",
+};
+
+/** Paths under souq-site that only the crawl-file rewrite may reach. */
+const CRAWL_ROUTE_PATHS = new Set(["/robots.txt", "/sitemap.xml", "/sitemap-index"]);
+
 export function routeSouqRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
+  const crawlRoute = SOUQ_CRAWL_ROUTES[pathname];
+  if (crawlRoute) return NextResponse.rewrite(new URL(`/ar/${SOUQ_SEGMENT}${crawlRoute}`, request.url));
+
   // Arabic is the unprefixed default: /ar/... goes to the plain address.
   const arabic = prefixed(pathname, "ar");
   if (arabic !== null) return NextResponse.redirect(new URL(`${arabic || "/"}${search}`, request.url), 308);
@@ -66,8 +82,8 @@ export function routeSouqRequest(request: NextRequest): NextResponse {
   const english = prefixed(pathname, "en");
   const locale = english !== null ? "en" : "ar";
   const rest = english !== null ? english : pathname === "/" ? "" : pathname;
-  // The ISR twins are reached only through their clean URL.
-  if (isCachedTwinPath(rest)) return new NextResponse(null, { status: 404 });
+  // The ISR twins are reached only through their clean URL, the crawl routes only as /robots.txt and /sitemap.xml.
+  if (isCachedTwinPath(rest) || CRAWL_ROUTE_PATHS.has(rest)) return new NextResponse(null, { status: 404 });
   const internal = souqInternalPath(rest, request.nextUrl.searchParams);
   // A fresh URL, not nextUrl.clone() (see routeStorefrontRequest).
   const url = new URL(`/${locale}/${SOUQ_SEGMENT}${internal}${search}`, request.url);
