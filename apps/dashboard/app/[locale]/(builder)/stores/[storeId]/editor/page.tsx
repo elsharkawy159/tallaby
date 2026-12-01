@@ -8,7 +8,7 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { SellerEditor } from "./seller-editor.client";
 import { SmallScreenNoticeFrame } from "./small-screen-notice.client";
 import { EditorEntryChooser } from "./editor-entry-chooser";
-import { aiEditorHref, resolveEditorEntry } from "./editor-entry.lib";
+import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, resolveEditorEntry } from "./editor-entry.lib";
 import { EditorEntrySkeleton } from "./editor-entry-skeleton";
 import { editorAiEnabled } from "./server/editor-entry.data";
 import { loadEditorInitial } from "./server/editor-initial.data";
@@ -57,8 +57,13 @@ export default async function StoreEditorPage({
 
   return (
     <SmallScreenNoticeFrame>
-      {/* The "AI | Manual" switch shows only while AI is on (the switch and an AI provider). */}
-      <SellerEditor initial={loaded.initial} codeSections={loaded.codeSections} editorAgent={loaded.editorAgent} aiEditor={aiEnabled} />
+      {/* The "AI | Manual" switch shows only while AI is on (the switch and an AI provider) and Edit with AI is available in code. */}
+      <SellerEditor
+        initial={loaded.initial}
+        codeSections={loaded.codeSections}
+        editorAgent={loaded.editorAgent}
+        aiEditor={aiEnabled && EDIT_WITH_AI_AVAILABLE}
+      />
     </SmallScreenNoticeFrame>
   );
 }

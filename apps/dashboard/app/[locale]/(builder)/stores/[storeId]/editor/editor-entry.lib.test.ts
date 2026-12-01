@@ -1,8 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { aiEditorHref, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
+import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
 
-const on = { aiEnabled: true };
-const off = { aiEnabled: false };
+const on = { aiEnabled: true, aiAvailable: true };
+const off = { aiEnabled: false, aiAvailable: true };
+/** AI on, Edit with AI off in code (owner, 2026-12-01). */
+const soon = { aiEnabled: true, aiAvailable: false };
+
+describe("resolveEditorEntry while Edit with AI is off in code", () => {
+  it("still shows the choice with no param", () => {
+    expect(resolveEditorEntry({}, soon)).toBe("choose");
+  });
+  it("opens the editor for ?mode=ai, never the AI editor", () => {
+    expect(resolveEditorEntry({ mode: "ai" }, soon)).toBe("editor");
+    expect(resolveEditorEntry({ mode: ["ai"] }, soon)).toBe("editor");
+    expect(resolveEditorEntry({ mode: "ai", page: "about" }, soon)).toBe("editor");
+  });
+  it("keeps the other entries", () => {
+    expect(resolveEditorEntry({ mode: "manual" }, soon)).toBe("editor");
+    expect(resolveEditorEntry({ page: "about" }, soon)).toBe("editor");
+    expect(resolveEditorEntry({}, { aiEnabled: false, aiAvailable: false })).toBe("editor");
+  });
+  it("follows EDIT_WITH_AI_AVAILABLE by default", () => {
+    expect(resolveEditorEntry({ mode: "ai" }, { aiEnabled: true })).toBe(EDIT_WITH_AI_AVAILABLE ? "ai" : "editor");
+  });
+});
 
 describe("resolveEditorEntry", () => {
   it("shows the choice with no param while AI is on", () => {

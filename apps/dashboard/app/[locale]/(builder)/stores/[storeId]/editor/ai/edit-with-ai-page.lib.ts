@@ -1,13 +1,26 @@
+import { EDIT_WITH_AI_AVAILABLE } from "../editor-entry.lib";
 import type { TurnContext } from "./edit-with-ai-chat.lib";
 
 /**
  * Pure rules of the "Edit with AI" page (owner request 2026-11-26).
  */
 
-/** What /stores/[storeId]/editor/ai does: 404 without the website builder, the manual editor with AI off, else the AI layout. */
-export function editWithAiGate({ builderEnabled, aiEnabled }: { builderEnabled: boolean; aiEnabled: boolean }): "notFound" | "editor" | "show" {
+/**
+ * What /stores/[storeId]/editor/ai does: 404 without the website builder, the
+ * manual editor with AI off or while Edit with AI is off in code (`available`,
+ * default `EDIT_WITH_AI_AVAILABLE`), else the AI layout.
+ */
+export function editWithAiGate({
+  builderEnabled,
+  aiEnabled,
+  available = EDIT_WITH_AI_AVAILABLE,
+}: {
+  builderEnabled: boolean;
+  aiEnabled: boolean;
+  available?: boolean;
+}): "notFound" | "editor" | "show" {
   if (!builderEnabled) return "notFound";
-  return aiEnabled ? "show" : "editor";
+  return aiEnabled && available ? "show" : "editor";
 }
 
 /** At or under this many AI credits the chip warns. */

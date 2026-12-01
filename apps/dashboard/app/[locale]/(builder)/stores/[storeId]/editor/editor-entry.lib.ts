@@ -1,3 +1,12 @@
+/**
+ * Edit with AI (`/editor/ai`) is off in code by owner decision (2026-12-01):
+ * the chooser shows its card as "Soon", /editor/ai and `?mode=ai` open the
+ * manual editor, and every Edit-with-AI server action refuses before any AI
+ * call, upload or credit. Flip to `true` to bring it back (the `editor_agent`
+ * switch and an AI provider still apply on top).
+ */
+export const EDIT_WITH_AI_AVAILABLE: boolean = false;
+
 /** What /stores/[storeId]/editor shows: the editor, a redirect to the AI editor, or the choice between them. */
 export type EditorEntry = "editor" | "ai" | "choose";
 
@@ -11,13 +20,19 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
  * opens as before. `?mode=manual` opens the editor and `?mode=ai` the AI
  * editor. Any other param is a deep link into the editor (none exists today,
  * but a page, section or part link must never stop at the choice), so it opens
- * the editor too. No param, or only an unknown `mode`, is the choice. Pure.
+ * the editor too. No param, or only an unknown `mode`, is the choice. While
+ * Edit with AI is off in code (`aiAvailable`, default `EDIT_WITH_AI_AVAILABLE`)
+ * the choice still shows, with its AI card as "Soon", and `?mode=ai` opens the
+ * editor. Pure.
  */
-export function resolveEditorEntry(searchParams: SearchParams, { aiEnabled }: { aiEnabled: boolean }): EditorEntry {
+export function resolveEditorEntry(
+  searchParams: SearchParams,
+  { aiEnabled, aiAvailable = EDIT_WITH_AI_AVAILABLE }: { aiEnabled: boolean; aiAvailable?: boolean },
+): EditorEntry {
   if (!aiEnabled) return "editor";
   const mode = first(searchParams.mode);
   if (mode === "manual") return "editor";
-  if (mode === "ai") return "ai";
+  if (mode === "ai") return aiAvailable ? "ai" : "editor";
   const deepLink = Object.entries(searchParams).some(([key, value]) => key !== "mode" && value !== undefined);
   return deepLink ? "editor" : "choose";
 }

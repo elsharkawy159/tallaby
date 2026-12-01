@@ -9745,7 +9745,8 @@
     "aiMeta": "Write what you want in your own words",
     "manualTitle": "Manual edit",
     "manualBody": "Drag & Drop sections and edit every element yourself.",
-    "manualMeta": "Full control over every element"
+    "manualMeta": "Full control over every element",
+    "soon": "Soon"
   },
   "editWithAi": {
     "title": "Edit with AI",

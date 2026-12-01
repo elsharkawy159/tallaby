@@ -24,6 +24,7 @@ import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
 import { renderAgentCodePreviews } from "../../server/agent-previews.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
@@ -129,8 +130,12 @@ async function access(storeId: unknown): Promise<Access | EditWithAiError> {
   }
 }
 
-/** The platform kill switch (F-83c): a missing row means off. */
-const switchOn = () => isSwitchOn("editor_agent").catch(() => false);
+/**
+ * The platform kill switch (F-83c): a missing row means off. Edit with AI off
+ * in code (`EDIT_WITH_AI_AVAILABLE`, owner 2026-12-01) is off too, so every
+ * action below refuses before any AI call, upload or credit.
+ */
+const switchOn = async () => EDIT_WITH_AI_AVAILABLE && (await isSwitchOn("editor_agent").catch(() => false));
 
 function emptyView(route: EditWithAiRoute, reply: string): EditWithAiTurnView {
   return { reply, route, siteChanges: null, proposals: [], cards: [], suggestions: [], links: [], rejected: [], creditsUsed: 0, creditsRemaining: null };

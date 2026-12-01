@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   cancelAction: vi.fn(),
   pendingPublishes: vi.fn(),
   revalidate: vi.fn(),
+  /** `EDIT_WITH_AI_AVAILABLE`: on for these tests, so the action paths run; the "off in code" test turns it off. */
+  available: true,
 }));
 
 class FakeAccessError extends Error {
@@ -74,6 +76,11 @@ vi.mock("./edit-with-ai-agent.server", () => ({
   runStoreAgentTurn: mocks.runStoreAgentTurn,
   storeTurnSummary: (input: { images: { src: string }[] }) => `photos: ${input.images.map((i) => i.src).join(" ")}`,
   toProposalView: (p: unknown) => p,
+}));
+vi.mock("../../editor-entry.lib", () => ({
+  get EDIT_WITH_AI_AVAILABLE() {
+    return mocks.available;
+  },
 }));
 
 const { editWithAiTurn, confirmEditWithAiAction, cancelEditWithAiAction, createEditWithAiUploads, editWithAiImportFile } = await import("./edit-with-ai.server");
@@ -503,6 +510,29 @@ describe("editWithAiTurn", () => {
     expect(mocks.cancelAction).not.toHaveBeenCalled();
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("refuses every action while Edit with AI is off in code, even with the switch on", async () => {
+    mocks.available = false;
+    try {
+      expect(await editWithAiTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+      expect(await createEditWithAiUploads(STORE_ID, { files: [{ kind: "image", type: "image/jpeg", size: 10, name: "a.jpg" }] })).toEqual({ success: false, error: "notFound" });
+      expect(await editWithAiImportFile(STORE_ID, "s/t/products.csv")).toEqual({ success: false, error: "notFound" });
+      expect(await confirmEditWithAiAction(STORE_ID, "act_abcdefghijklmnopqrstuvwx")).toEqual({ success: false, error: "notFound" });
+      expect(await cancelEditWithAiAction(STORE_ID, "act_abcdefghijklmnopqrstuvwx")).toEqual({ success: false, error: "notFound" });
+    } finally {
+      mocks.available = true;
+    }
+    expect(mocks.signUploads).not.toHaveBeenCalled();
+    expect(mocks.fileLink).not.toHaveBeenCalled();
+    expect(mocks.verify).not.toHaveBeenCalled();
+    expect(mocks.checkDailyCap).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+    expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
+    expect(mocks.pendingPublishes).not.toHaveBeenCalled();
+    expect(mocks.confirmAction).not.toHaveBeenCalled();
+    expect(mocks.cancelAction).not.toHaveBeenCalled();
   });
 
   it("stops at the daily cap", async () => {

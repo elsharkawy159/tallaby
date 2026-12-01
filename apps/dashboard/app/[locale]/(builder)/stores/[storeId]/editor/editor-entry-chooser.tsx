@@ -4,29 +4,67 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
+import { Tag } from "@/components/seller-ui";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
-import { aiEditorHref, manualEditorHref } from "./editor-entry.lib";
+import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref } from "./editor-entry.lib";
 
 /* The add-product chooser's cards (products/add/add-method-chooser.client.tsx), as links. */
-const CARD =
-  "group relative flex h-full w-full cursor-pointer flex-col items-start gap-2.5 rounded-[20px] border-[1.5px] border-(--s-line) bg-(--s-surface) p-6 text-start shadow-(--s-shadow-card) transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-(--s-primary) hover:shadow-[0_12px_32px_rgba(20,81,99,.10)] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-backwards max-[900px]:p-5";
+const CARD_BASE =
+  "group relative flex h-full w-full flex-col items-start gap-2.5 rounded-[20px] border-[1.5px] border-(--s-line) bg-(--s-surface) p-6 text-start shadow-(--s-shadow-card) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-backwards max-[900px]:p-5";
+const CARD = `${CARD_BASE} cursor-pointer transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-(--s-primary) hover:shadow-[0_12px_32px_rgba(20,81,99,.10)] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus)`;
+/* A card that isn't available yet: not a link, no hover lift, dimmed. */
+const CARD_DISABLED = `${CARD_BASE} cursor-not-allowed opacity-60`;
 const BACK =
   "inline-flex h-[34px] items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) ps-3 pe-3.5 text-[13px] text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:ltr:rotate-180";
 
-function Card({ href, image, title, body, meta, className }: { href: string; image: string; title: string; body: string; meta: string; className?: string }) {
-  return (
-    <Link href={href} className={className ? `${CARD} ${className}` : CARD}>
+/** A choice card: a link, or with `href` null a disabled card with a `badge` ("Soon") next to its title. */
+function Card({
+  href,
+  image,
+  title,
+  body,
+  meta,
+  badge,
+  className,
+}: {
+  href: string | null;
+  image: string;
+  title: string;
+  body: string;
+  meta: string;
+  badge?: string;
+  className?: string;
+}) {
+  const content = (
+    <>
       {/* Decorative (docs/dashboard-photos.md §4): the title carries the meaning. */}
       <Image src={image} alt="" aria-hidden width={72} height={72} className="mb-1.5 size-[72px] select-none" />
-      <b className="text-base font-bold text-(--s-ink)">{title}</b>
+      <span className="flex flex-wrap items-center gap-2">
+        <b className="text-base font-bold text-(--s-ink)">{title}</b>
+        {badge && <Tag tone="warning">{badge}</Tag>}
+      </span>
       <small className="flex-1 text-[13px] leading-[1.75] text-pretty text-(--s-muted)">{body}</small>
       <span className="mt-1 flex w-full items-center justify-between gap-2 border-t border-(--s-line) pt-3.5 text-xs text-(--s-faint)">
         <span>{meta}</span>
-        <ArrowLeft
-          className="size-4 shrink-0 text-primary-ink transition-transform duration-200 group-hover:-translate-x-[3px] ltr:rotate-180 ltr:group-hover:translate-x-[3px]"
-          aria-hidden
-        />
+        {href && (
+          <ArrowLeft
+            className="size-4 shrink-0 text-primary-ink transition-transform duration-200 group-hover:-translate-x-[3px] ltr:rotate-180 ltr:group-hover:translate-x-[3px]"
+            aria-hidden
+          />
+        )}
       </span>
+    </>
+  );
+  if (!href) {
+    return (
+      <div aria-disabled="true" className={className ? `${CARD_DISABLED} ${className}` : CARD_DISABLED}>
+        {content}
+      </div>
+    );
+  }
+  return (
+    <Link href={href} className={className ? `${CARD} ${className}` : CARD}>
+      {content}
     </Link>
   );
 }
@@ -57,12 +95,13 @@ export async function EditorEntryChooser({ storeId }: { storeId: string }) {
           <ul aria-label={t("label")} className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
             <li>
               <Card
-                href={aiEditorHref(store.id)}
+                href={EDIT_WITH_AI_AVAILABLE ? aiEditorHref(store.id) : null}
                 image="/illustrations/features/add-ai.png"
                 title={t("aiTitle")}
                 body={t("aiBody")}
                 meta={t("aiMeta")}
-                className="border-(--s-primary)/40"
+                badge={EDIT_WITH_AI_AVAILABLE ? undefined : t("soon")}
+                className={EDIT_WITH_AI_AVAILABLE ? "border-(--s-primary)/40" : undefined}
               />
             </li>
             <li>

@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest";
+import { EDIT_WITH_AI_AVAILABLE } from "../editor-entry.lib";
 import { creditsTone, editWithAiGate, turnContextOf } from "./edit-with-ai-page.lib";
 
 describe("editWithAiGate", () => {
   it("sends the seller to the editor while AI is off", () => {
     expect(editWithAiGate({ builderEnabled: true, aiEnabled: false })).toBe("editor");
   });
-  it("shows the chat while AI is on", () => {
-    expect(editWithAiGate({ builderEnabled: true, aiEnabled: true })).toBe("show");
+  it("shows the chat while AI is on and Edit with AI is available", () => {
+    expect(editWithAiGate({ builderEnabled: true, aiEnabled: true, available: true })).toBe("show");
+  });
+  it("sends the seller to the editor while Edit with AI is off in code, AI on or not", () => {
+    expect(editWithAiGate({ builderEnabled: true, aiEnabled: true, available: false })).toBe("editor");
+    expect(editWithAiGate({ builderEnabled: true, aiEnabled: false, available: false })).toBe("editor");
+  });
+  it("follows EDIT_WITH_AI_AVAILABLE by default", () => {
+    expect(editWithAiGate({ builderEnabled: true, aiEnabled: true })).toBe(EDIT_WITH_AI_AVAILABLE ? "show" : "editor");
   });
   it("is a 404 without the website builder, AI or not", () => {
-    expect(editWithAiGate({ builderEnabled: false, aiEnabled: true })).toBe("notFound");
+    expect(editWithAiGate({ builderEnabled: false, aiEnabled: true, available: true })).toBe("notFound");
     expect(editWithAiGate({ builderEnabled: false, aiEnabled: false })).toBe("notFound");
+    expect(editWithAiGate({ builderEnabled: false, aiEnabled: true, available: false })).toBe("notFound");
   });
 });
 
