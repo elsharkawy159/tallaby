@@ -5019,10 +5019,16 @@ export const whatsappSettings = pgTable("whatsapp_settings", {
 	metaRateMicros: jsonb("meta_rate_micros").$type<Record<string, number>>().default({ utility: 3600, authentication: 3600, marketing: 64400, service: 3600 }).notNull(),
 	/** Global per-event switch (WHATSAPP_EVENTS). */
 	eventsEnabled: text("events_enabled").array().default(["order_placed", "order_confirmed", "order_shipped", "order_out_for_delivery", "order_delivered", "order_cancelled"]).notNull(),
+	/** The active sending provider: 'meta' | 'twilio' (0194). */
+	provider: text().default('twilio').notNull(),
+	/** Twilio's per-message fee in micro-USD (0194, default $0.005). */
+	twilioFeeMicros: integer("twilio_fee_micros").default(5000).notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedBy: uuid("updated_by"),
 }, (table) => [
 	foreignKey({ columns: [table.updatedBy], foreignColumns: [users.id], name: "whatsapp_settings_updated_by_fkey" }).onDelete("set null"),
+	check("whatsapp_settings_provider_check", sql`provider IN ('meta', 'twilio')`),
+	check("whatsapp_settings_twilio_fee_check", sql`twilio_fee_micros >= 0`),
 	check("whatsapp_settings_singleton_check", sql`id = 1`),
 	check("whatsapp_settings_price_check", sql`seller_price_usd_cents >= 0`),
 	check("whatsapp_settings_rates_check", sql`jsonb_typeof(meta_rate_micros) = 'object'`),
@@ -5106,6 +5112,10 @@ export const whatsappMessages = pgTable("whatsapp_messages", {
 	metaCostMicros: integer("meta_cost_micros"),
 	/** What the seller was charged, in US cents (0 for now). */
 	priceUsdCents: integer("price_usd_cents").default(0).notNull(),
+	/** The provider that sent this row: 'meta' | 'twilio' (0194). */
+	provider: text().default('meta').notNull(),
+	/** That provider's own fee in micro-USD (0194; Twilio's fee, 0 for Meta). */
+	providerFeeMicros: integer("provider_fee_micros").default(0).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
 	deliveredAt: timestamp("delivered_at", { withTimezone: true, mode: 'string' }),
@@ -5135,6 +5145,8 @@ export const whatsappMessages = pgTable("whatsapp_messages", {
 	check("whatsapp_messages_error_detail_check", sql`error_detail IS NULL OR char_length(error_detail) <= 2000`),
 	check("whatsapp_messages_meta_cost_check", sql`meta_cost_micros IS NULL OR meta_cost_micros >= 0`),
 	check("whatsapp_messages_price_check", sql`price_usd_cents >= 0`),
+	check("whatsapp_messages_provider_check", sql`provider IN ('meta', 'twilio')`),
+	check("whatsapp_messages_provider_fee_check", sql`provider_fee_micros >= 0`),
 ]);
 
 /** Inbound WhatsApp messages, deduped by Meta's wamid; kept 90 days. Server-only: RLS on, no policies. */
@@ -5151,6 +5163,8 @@ export const whatsappInbound = pgTable("whatsapp_inbound", {
 	orderId: uuid("order_id"),
 	/** confirmed | cancelled | already | refused | not_found | opted_out | ignored */
 	result: text(),
+	/** 'meta' | 'twilio' (0194) */
+	provider: text().default('meta').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("whatsapp_inbound_created_idx").using("btree", table.createdAt),
@@ -5162,10 +5176,13 @@ export const whatsappInbound = pgTable("whatsapp_inbound", {
 	check("whatsapp_inbound_body_check", sql`body IS NULL OR char_length(body) <= 1000`),
 	check("whatsapp_inbound_action_check", sql`action IN ('confirm', 'cancel', 'stop', 'other')`),
 	check("whatsapp_inbound_result_check", sql`result IS NULL OR result IN ('confirmed', 'cancelled', 'already', 'refused', 'not_found', 'opted_out', 'ignored')`),
+	check("whatsapp_inbound_provider_check", sql`provider IN ('meta', 'twilio')`),
 ]);
 
 /** Meta's state of each code template × language, for Admin. Server-only: RLS on, no policies. */
 export const whatsappTemplates = pgTable("whatsapp_templates", {
+	/** 'meta' | 'twilio' (0194) */
+	provider: text().default('meta').notNull(),
 	name: text().notNull(),
 	/** 'ar' | 'en' */
 	language: text().notNull(),
@@ -5176,8 +5193,12 @@ export const whatsappTemplates = pgTable("whatsapp_templates", {
 	rejectedReason: text("rejected_reason"),
 	quality: text(),
 	syncedAt: timestamp("synced_at", { withTimezone: true, mode: 'string' }),
+	/** Twilio's Content SID (HX + 32 hex); null for Meta rows (0194). */
+	contentSid: text("content_sid"),
 }, (table) => [
-	primaryKey({ columns: [table.name, table.language], name: "whatsapp_templates_pkey" }),
+	primaryKey({ columns: [table.provider, table.name, table.language], name: "whatsapp_templates_pkey" }),
+	check("whatsapp_templates_provider_check", sql`provider IN ('meta', 'twilio')`),
+	check("whatsapp_templates_content_sid_check", sql`content_sid IS NULL OR content_sid ~ '^HX[0-9a-fA-F]{32}$'`),
 	check("whatsapp_templates_name_check", sql`name ~ '^[a-z0-9_]{1,512}$'`),
 	check("whatsapp_templates_language_check", sql`language IN ('ar', 'en')`),
 	check("whatsapp_templates_status_check", sql`status IN ('not_submitted', 'pending', 'approved', 'rejected', 'paused', 'disabled')`),
