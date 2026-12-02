@@ -56,6 +56,7 @@ export function HeaderNextStep({
   const last = useRef<{ next: SetupNextStep | null; at: number } | null>(null);
 
   useEffect(() => {
+    latestRequest.current++;
     last.current = { next: initial, at: Date.now() };
   }, [initial]);
 
