@@ -8,6 +8,7 @@ import type { SectionInstance } from "@workspace/store-sections";
 import { findNode, getElementDefinition, type ElementType } from "@workspace/store-sections/render";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
+import { SectionMoreMenu } from "../blocks/code-blocks-entries.client";
 import { ancestorsOf } from "../lib/editor-agent.lib";
 import type { EditorCommands } from "../lib/editor-commands.lib";
 import { styleTargetOf } from "../lib/editor-commands.lib";
@@ -68,6 +69,14 @@ export function SidebarHeader({
       select: () => store.getState().select({ ...ref, nodeId: n.id }),
     })),
   ];
+  const hasPath = Boolean(node || selection.part);
+  // Replace with code and Save to My Blocks, for the page section the selection is in (F-119e).
+  const more = (size: string) => (
+    <SectionMoreMenu
+      section={!readOnly && ref.target === "page" ? instance : null}
+      className={cn("grid place-items-center rounded-[9px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-9", size)}
+    />
+  );
   const shownCrumbs = crumbs.length > 4 ? [crumbs[0]!, null, ...crumbs.slice(-2)] : crumbs;
 
   return (
@@ -111,9 +120,10 @@ export function SidebarHeader({
               <Trash2 className="size-3.5" />
             </HeaderAction>
           )}
+          {!hasPath && more("size-8")}
         </div>
       </div>
-      {(node || selection.part) && (
+      {hasPath && (
         <nav aria-label={t("path")} className="mt-2 flex min-w-0 items-center gap-0.5 text-[11.5px] text-(--s-subtle)">
           {shownCrumbs.map((crumb, index) => (
             <Fragment key={crumb?.key ?? "gap"}>
@@ -127,6 +137,8 @@ export function SidebarHeader({
               )}
             </Fragment>
           ))}
+          {/* Beside the path, so the name above keeps its room. */}
+          <span className="ms-auto shrink-0">{more("size-6")}</span>
         </nav>
       )}
     </div>

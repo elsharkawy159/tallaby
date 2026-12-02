@@ -64,6 +64,7 @@ The top bar shows an "AI | Manual" switch when the host gives the other editor's
 | `dnd/` | The one `@dnd-kit` context, drag payload types, canvas/part probes and the pure drop planners | changing drag and drop |
 | `media/` | The media library and picker, the upload hook, media view helpers | changing the media library |
 | `preview/` | `SitePreview`, the read-only store page preview (also used by Website › Design and Templates) | changing previews |
+| `ide/` | The Code Editor (`StoreIde`, F-119f): the draft as files on an `IdeAdapter`. `ide.store.ts` saves, retries and reconciles; `*.lib.ts` are pure (tree, tabs, versions and conflicts, search, suggestions, what the preview draws, the starter header, footer and card); CodeMirror loads only with `ide-editor` and `ide-compare` | changing the Code Editor |
 
 Conventions: `*.client.tsx` components, `*.lib.ts` pure helpers, `*.dto.ts` shared types. Strings
 live in `src/messages/{ar,en}.json` (`storeEditor`, `mediaLibrary`, `websiteDesign`,

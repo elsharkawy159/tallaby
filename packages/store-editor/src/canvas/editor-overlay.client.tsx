@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
+import { SectionMenuItems } from "../blocks/code-blocks-entries.client";
 import type { DragPayload } from "../dnd/dnd.types";
 import { useDragData } from "../dnd/editor-dnd.client";
 import type { EditorCommands } from "../lib/editor-commands.lib";
@@ -222,6 +223,7 @@ export function EditorOverlay({
         hasSelection={!!selection}
         aboveHeader={topBar.menu}
         toPage={topBar.toPage}
+        section={selection?.target === "page" ? selectedInstance : null}
         onMoveAboveHeader={topBar.moveAbove}
         onMoveToPage={topBar.moveToPage}
       />
@@ -441,6 +443,7 @@ function ContextMenu({
   hasSelection,
   aboveHeader,
   toPage,
+  section,
   onMoveAboveHeader,
   onMoveToPage,
 }: {
@@ -454,6 +457,8 @@ function ContextMenu({
   aboveHeader: string | null | undefined;
   /** "Move to page": the header top row it moves, or null. */
   toPage: string | null;
+  /** The page section the selection is in: Replace with code and Save to My Blocks (F-119e). */
+  section: SectionInstance | null;
   onMoveAboveHeader: (sectionId: string) => void;
   onMoveToPage: (rowId: string) => void;
 }) {
@@ -506,6 +511,7 @@ function ContextMenu({
           {t("toggleHidden")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <SectionMenuItems section={section} />
         <DropdownMenuItem disabled={!canStructure} onSelect={() => commands.move(-1)}>
           <ArrowUp aria-hidden />
           {t("moveUp")}

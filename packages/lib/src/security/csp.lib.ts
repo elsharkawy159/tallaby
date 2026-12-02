@@ -107,7 +107,7 @@ export function storefrontCsp(extraFrameSrc: readonly string[] = []): CspHeaders
 }
 
 /**
- * The dashboard builder (`/stores/<id>/editor`). Its canvas and preview
+ * The dashboard builder (`isStoreEditorPath`). Its canvas and preview
  * frames have no `src` (same origin) and inherit this policy, so the players
  * a public-mode preview may frame are listed too.
  */
@@ -118,9 +118,13 @@ export function builderCsp(extraFrameSrc: readonly string[] = []): CspHeaders {
   };
 }
 
-/** The builder page, both locales: `/stores/<id>/editor` and `/en/stores/<id>/editor` (`/ar/…` after the locale rewrite). */
+/**
+ * The pages that draw the store's own HTML, both locales: Drag & Drop
+ * (`/stores/<id>/editor`, `/en/stores/<id>/editor`; `/ar/…` after the locale
+ * rewrite), UI Blocks (`…/editor/blocks`) and the Code Editor (`…/editor/code`).
+ */
 export function isStoreEditorPath(pathname: string): boolean {
-  return /^(?:\/(?:ar|en))?\/stores\/[^/]+\/editor\/?$/.test(pathname);
+  return /^(?:\/(?:ar|en))?\/stores\/[^/]+\/editor(?:\/(?:blocks|code))?\/?$/.test(pathname);
 }
 
 /**

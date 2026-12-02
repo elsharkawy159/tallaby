@@ -1,6 +1,7 @@
 import type {
   AiTranslateSummary,
   EditorCatalogSnapshot,
+  EditorErrorKey,
   EditorForm,
   EditorFormSummary,
   EditorResult,
@@ -16,6 +17,8 @@ import type {
 } from "./editor.dto";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { SectionOp } from "@workspace/store-sections/agent";
+import type { ImportErrorCode, ImportNote, ImportedSection } from "@workspace/store-sections/code-import-types";
+import type { SavedBlock } from "@workspace/lib/store-sites/blocks";
 import type { ProductDetail } from "@workspace/store-sections/render";
 import type { TemplateActionResult, TemplatePreviewView } from "./templates.dto";
 import type { EditorLinkOverrides } from "./lib/editor-links.lib";
@@ -89,6 +92,49 @@ export type CodePreviewView = {
   /** The node's CSS, already scoped to `[data-node-id="<nodeId>"]` and checked. */
   css: string;
 };
+
+/** A pasted page to convert (F-119e). `locale`: the language the previews are drawn in. */
+export type CodeImportInput = {
+  html: string;
+  /** Product cards become the store's products; unset = yes while the store has any. */
+  useStoreProducts?: boolean;
+  /** The products of those grids, in order; unset = the newest. The host drops any the store doesn't show. */
+  productIds?: string[];
+  /** The product of the page's buy buttons. */
+  buyProductId?: string;
+  locale: SiteLocale;
+};
+
+/** One part of a converted page, with what the canvas needs to show it at once. */
+export type CodeImportSection = Pick<ImportedSection, "key" | "name" | "kind" | "notes" | "uses"> & {
+  /** The id its `code` element must get: `preview` is made for it (its ids and CSS carry it). */
+  nodeId: string;
+  /** The `code` element's props, normalised by the host. */
+  props: Record<string, unknown>;
+  /** Not empty = this part can't be added. */
+  issues: CodeIssueView[];
+  /** Cleaned HTML and scoped CSS from the host, as `CodePreviewView`. */
+  preview: { html: string; css: string };
+};
+
+export type CodeImportView =
+  | {
+      ok: true;
+      title: string;
+      /** The language the page is written in. */
+      locale: SiteLocale;
+      sections: CodeImportSection[];
+      notes: ImportNote[];
+      /** The products offered to the page's product grids. */
+      productIds: string[];
+    }
+  | { ok: false; code: ImportErrorCode; params?: Record<string, string | number> };
+
+export type { ImportErrorCode, ImportNote, SavedBlock };
+
+/** My Blocks' own errors (`storeEditor.blocks.errors`) and the editor's. */
+export type BlockErrorKey = EditorErrorKey | "tooManyBlocks" | "blockTooLarge" | "invalidName";
+export type BlockResult<T> = { success: true; data: T } | { success: false; error: BlockErrorKey };
 
 export type { AgentDevice, AgentTarget, AppliedOp, RejectedOp, SectionOp, SectionOpName, SectionOpRejectCode } from "@workspace/store-sections/agent";
 
@@ -175,6 +221,19 @@ export type EditorAdapter = {
    */
   code?: {
     preview(input: CodePreviewInput): Promise<EditorResult<CodePreviewView>>;
+    /** Paste code (F-119e): a whole HTML page to sections. Absent (the `code_blocks` switch off) = not offered anywhere. */
+    importHtml?(input: CodeImportInput): Promise<EditorResult<CodeImportView>>;
+  };
+
+  /**
+   * My Blocks (F-119e): sections the seller saved to use again in this store.
+   * Absent = not offered. The editor inserts copies with new ids itself.
+   */
+  blocks?: {
+    list(): Promise<BlockResult<SavedBlock[]>>;
+    save(input: { name: string; instance: unknown }): Promise<BlockResult<SavedBlock>>;
+    rename(blockId: string, name: string): Promise<BlockResult<{ name: string }>>;
+    remove(blockId: string): Promise<BlockResult<null>>;
   };
 
   /**

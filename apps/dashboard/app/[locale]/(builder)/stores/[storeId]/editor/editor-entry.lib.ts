@@ -7,7 +7,7 @@
  */
 export const EDIT_WITH_AI_AVAILABLE: boolean = false;
 
-/** What /stores/[storeId]/editor shows: the editor, a redirect to the AI editor, or the choice between them. */
+/** What /stores/[storeId]/editor shows: the (Drag & Drop) editor, a redirect to the AI editor, or the choice of ways to edit. */
 export type EditorEntry = "editor" | "ai" | "choose";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -16,8 +16,8 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
 
 /**
  * Which entry `?mode=` asks for (owner, 2026-11-26). With AI off (the
- * `editor_agent` switch, or no AI provider) there is no choice: the editor
- * opens as before. `?mode=manual` opens the editor and `?mode=ai` the AI
+ * `editor_agent` switch, or no AI provider) and UI Blocks and the Code Editor
+ * off (`codeBlocks`, F-119f) there is no choice: the editor opens as before. `?mode=manual` opens the editor and `?mode=ai` the AI
  * editor. Any other param is a deep link into the editor (none exists today,
  * but a page, section or part link must never stop at the choice), so it opens
  * the editor too. No param, or only an unknown `mode`, is the choice. While
@@ -27,18 +27,28 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
  */
 export function resolveEditorEntry(
   searchParams: SearchParams,
-  { aiEnabled, aiAvailable = EDIT_WITH_AI_AVAILABLE }: { aiEnabled: boolean; aiAvailable?: boolean },
+  { aiEnabled, aiAvailable = EDIT_WITH_AI_AVAILABLE, codeBlocks = false }: { aiEnabled: boolean; aiAvailable?: boolean; codeBlocks?: boolean },
 ): EditorEntry {
-  if (!aiEnabled) return "editor";
+  if (!aiEnabled && !codeBlocks) return "editor";
   const mode = first(searchParams.mode);
   if (mode === "manual") return "editor";
-  if (mode === "ai") return aiAvailable ? "ai" : "editor";
+  if (mode === "ai") return aiEnabled && aiAvailable ? "ai" : "editor";
   const deepLink = Object.entries(searchParams).some(([key, value]) => key !== "mode" && value !== undefined);
   return deepLink ? "editor" : "choose";
 }
 
-/** The manual editor, past the choice. */
+/** The manual (Drag & Drop) editor, past the choice. */
 export const manualEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor?mode=manual`;
 
 /** The AI editor. */
 export const aiEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/ai`;
+
+/** UI Blocks and the Code Editor (F-119), on the same draft. */
+export const blocksEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/blocks`;
+export const codeEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/code`;
+
+/** What those two pages do: 404 without the website builder, the editor with their switches off, else the page. */
+export function codeModeGate({ builderEnabled, codeBlocks }: { builderEnabled: boolean; codeBlocks: boolean }): "notFound" | "editor" | "show" {
+  if (!builderEnabled) return "notFound";
+  return codeBlocks ? "show" : "editor";
+}

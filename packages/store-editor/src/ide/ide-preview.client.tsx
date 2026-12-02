@@ -1,0 +1,323 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { CircleAlert, LoaderCircle, Monitor, Smartphone } from "lucide-react";
+import type { SiteLocale } from "@workspace/store-sections";
+import { startCodeActions } from "@workspace/store-sections/client";
+import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
+import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { cn } from "@workspace/ui/lib/utils";
+import type { CodeIssueView, CodePreviewInput } from "../adapter.types";
+import { CodePreviewProvider, renderCanvasCodeNode } from "../code/code-preview.client";
+import { codeFileOf, readBlocks, readSettings } from "../code/code-file.lib";
+import type { EditorErrorKey, EditorProduct } from "../editor.dto";
+import { resolveCanvasCatalog } from "../lib/editor.lib";
+import { SitePreview, type PreviewCatalog, type PreviewDevice } from "../preview/site-preview.client";
+import type { CardPreviewInput, IdeAdapter, IdeSite } from "./ide-adapter.types";
+import type { IdeBuffer } from "./ide-sync.lib";
+import { previewTarget, type LiveCode, type PreviewFile } from "./preview-target.lib";
+
+/** What the preview draws the store's sections with; it never changes while the editor is open. */
+export type IdePreviewStore = {
+  store: StoreProfile;
+  catalog: PreviewCatalog;
+  /** The pages the menus link to, by language. */
+  pages: Record<SiteLocale, NavPage[]>;
+  /** The product of the product page. */
+  product: ProductDetail | null;
+  locales: SiteLocale[];
+  /** Class names defining the store font variables. */
+  fontClassName: string;
+  /** The Store banner of Website › Design, which wins in the home page's hero. */
+  heroBanners: string[] | null;
+};
+
+/** Typing pauses this long before the text is drawn. */
+const DELAY = 500;
+const MAX_CARDS = 24;
+/** The store's cart badge shows something, so a header can be styled with it. */
+const SAMPLE_CART_COUNT = 2;
+
+/** A store with no products still sees its card. */
+const DEMO_LIST: EditorProduct[] = [
+  {
+    id: DEMO_PRODUCT.id,
+    title: { ar: DEMO_PRODUCT.title, en: DEMO_PRODUCT.title },
+    slug: DEMO_PRODUCT.slug,
+    image: DEMO_PRODUCT.image,
+    price: DEMO_PRODUCT.price,
+    compareAtPrice: DEMO_PRODUCT.compareAtPrice ?? null,
+    isFeatured: false,
+    categoryId: "",
+    inStock: true,
+    createdAt: "",
+    rating: null,
+    sold90: 0,
+    sold14: 0,
+  },
+];
+
+/** The open file as it was when the typing last paused; another file at once. */
+function useSettled(buffer: IdeBuffer | null): PreviewFile | null {
+  // Only what is drawn: a new list of problems must not draw the file again (which would look for them again).
+  const { id, kind, text } = buffer ?? {};
+  const file = useMemo<PreviewFile | null>(() => (id !== undefined ? { id, kind: kind!, text: text! } : null), [id, kind, text]);
+  const [settled, setSettled] = useState(file);
+  const typing = settled !== null && file !== null && settled.id === file.id && settled.kind === file.kind && settled.text !== file.text;
+  // Adjusted during render: only a change of text waits.
+  if (!typing && settled !== file) setSettled(file);
+  useEffect(() => {
+    if (!typing) return;
+    const timer = setTimeout(() => setSettled(file), DELAY);
+    return () => clearTimeout(timer);
+  }, [typing, file]);
+  return typing ? settled : file;
+}
+
+type Drawn = { nodeId: string; css: string; html: string | Record<string, string> };
+type Request = LiveCode & { locale: SiteLocale; pageId?: string; productIds: string[] };
+type Live = { drawn: Drawn | null; loading: boolean; error: EditorErrorKey | null };
+
+const EMPTY: Live = { drawn: null, loading: false, error: null };
+
+/**
+ * The host's cleaned drawing of one code element, for its newest text. Keeps
+ * the last good one while a newer text is checked or has problems; an answer
+ * that is no longer the newest is dropped.
+ */
+function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, request: Request | null, onChecked?: (text: string, issues: CodeIssueView[]) => void): Live {
+  const [live, setLive] = useState<Live>(EMPTY);
+  const key = request ? JSON.stringify(request) : "";
+  const latest = useRef({ request, onChecked });
+  useEffect(() => {
+    latest.current = { request, onChecked };
+  });
+  const drawnFor = useRef("");
+
+  useEffect(() => {
+    const current = latest.current.request;
+    if (!current) {
+      setLive(EMPTY);
+      drawnFor.current = "";
+      return;
+    }
+    const sameNode = drawnFor.current === current.nodeId;
+    drawnFor.current = current.nodeId;
+    setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: true, error: null }));
+    let active = true;
+    void (async () => {
+      const { kind, pageId, productIds, ...base } = current;
+      const input = base satisfies Omit<CodePreviewInput, "pageId" | "productId">;
+      const result = await (kind === "card" ? adapter.previewCard({ ...input, productIds } satisfies CardPreviewInput) : adapter.previewCode({ ...input, ...(pageId && { pageId }) })).catch(
+        () => ({ success: false as const, error: "generic" as const }),
+      );
+      if (!active) return;
+      if (!result.success) return setLive((prev) => ({ ...prev, loading: false, error: result.error }));
+      const { issues, css } = result.data;
+      latest.current.onChecked?.(current.file, issues);
+      const html = "cards" in result.data ? result.data.cards : result.data.html;
+      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, html }, loading: false, error: null }));
+    })();
+    return () => {
+      active = false;
+    };
+  }, [adapter, key]);
+  return live;
+}
+
+type Drawings = { node: Live; card: Live };
+const DrawingsContext = createContext<Drawings>({ node: EMPTY, card: EMPTY });
+
+/** A code element in the preview: only the host's cleaned HTML and scoped CSS ever go into the frame. */
+function DrawnCode({ live, productId }: { live: Live; productId?: string }) {
+  const t = useTranslations("storeEditor.code.canvas");
+  const { drawn, loading } = live;
+  const html = drawn && (typeof drawn.html === "string" ? drawn.html : (drawn.html[productId ?? ""] ?? ""));
+  if (!drawn || !html) {
+    return (
+      <div aria-busy={loading} className="flex min-h-24 items-center justify-center rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center text-xs text-(--sf-muted)">
+        {t(loading ? "loading" : drawn ? "empty" : "errorGeneric")}
+      </div>
+    );
+  }
+  return (
+    <>
+      {drawn.css && <style data-code-node-css={drawn.nodeId}>{drawn.css}</style>}
+      <div data-node-id={drawn.nodeId} data-node-type="code" className="code-node" dangerouslySetInnerHTML={{ __html: html }} />
+    </>
+  );
+}
+
+function LiveNode({ nodeId, productId, fallback }: { nodeId: string; productId?: string; fallback: React.ReactNode }) {
+  const { node, card } = useContext(DrawingsContext);
+  if (productId !== undefined) return <DrawnCode live={card} productId={productId} />;
+  return node.drawn?.nodeId === nodeId || node.loading ? <DrawnCode live={node} /> : fallback;
+}
+
+// The same function on every render, so a new drawing doesn't draw the whole page again.
+const renderCodeNode: NonNullable<RenderContext["renderCodeNode"]> = (node, ctx, scope) =>
+  scope?.kind === "productList" ? (
+    <LiveNode key={node.id} nodeId={node.id} productId={scope.record.id} fallback={null} />
+  ) : (
+    <LiveNode key={node.id} nodeId={node.id} fallback={renderCanvasCodeNode(node, ctx, scope)} />
+  );
+
+/** Phone menus, panels and links to an id work as on the store; buying does nothing here. */
+const runCodeActions = (doc: Document) => startCodeActions(doc, { onProduct: async () => {}, cartCount: () => SAMPLE_CART_COUNT }).stop;
+
+/** How wide a computer's page is drawn: the pane shows it smaller, never in the phone layout. */
+const DESKTOP_WIDTH = 1280;
+
+/** The desktop page at its real width, scaled down to fit its pane. A phone is drawn at its own size. */
+function Scaled({ device, children }: { device: PreviewDevice; children: React.ReactNode }) {
+  const pane = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  useEffect(() => {
+    const element = pane.current;
+    if (!element) return;
+    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+  const scale = size && device === "desktop" ? Math.min(1, size.width / DESKTOP_WIDTH) : 1;
+  return (
+    <div ref={pane} dir="ltr" className="h-full overflow-hidden">
+      <div style={scale < 1 ? { width: DESKTOP_WIDTH, height: size!.height / scale, transform: `scale(${scale})`, transformOrigin: "0 0" } : { height: "100%" }}>{children}</div>
+    </div>
+  );
+}
+
+export function IdePreview({
+  site,
+  buffer: current,
+  view,
+  adapter,
+  onChecked,
+}: {
+  site: IdeSite;
+  buffer: IdeBuffer | null;
+  view: IdePreviewStore;
+  adapter: IdeAdapter;
+  /** Problems the host found in this text of the open file. */
+  onChecked: (id: string, text: string, issues: CodeIssueView[]) => void;
+}) {
+  const t = useTranslations("storeEditor.ide.preview");
+  const tEditor = useTranslations("storeEditor");
+  const [device, setDevice] = useState<PreviewDevice>(() => (window.matchMedia("(max-width: 767.98px)").matches ? "mobile" : "desktop"));
+  const [locale, setLocale] = useState<SiteLocale>(site.draft.defaultLocale);
+  const { draft } = site;
+  const buffer = useSettled(current);
+
+  const target = useMemo(() => previewTarget(draft, buffer, view.heroBanners), [draft, buffer, view.heroBanners]);
+  const catalog = useMemo(() => (view.catalog.products.length || target.live?.kind !== "card" ? view.catalog : { ...view.catalog, products: DEMO_LIST }), [view.catalog, target.live?.kind]);
+  const pageId = target.page?.id;
+  const productPage = target.page?.slug === "product";
+  const product = productPage ? (view.product ?? DEMO_PRODUCT) : undefined;
+
+  // The code card in this page's product lists (or the card file itself), with the very products they show.
+  const card = useMemo<LiveCode | null>(() => {
+    if (target.live?.kind === "card") return target.live;
+    const node = productLists({ sections: target.sections }).length ? findCodeCard(draft.pages).node : null;
+    return node && { kind: "card", nodeId: node.id, file: codeFileOf(node.props), settings: readSettings(node.props.settings), blocks: readBlocks(node.props.blocks) };
+  }, [target.live, target.sections, draft.pages]);
+  const productIds = useMemo(() => {
+    if (!card) return [];
+    const resolved = resolveCanvasCatalog(collectCatalogQueries(target.sections, storeSectionRegistry, { product }), catalog, locale);
+    // The host draws the demo product itself when it gets no other.
+    return [...new Set(Object.values(resolved.products).flatMap((list) => list.map((p) => p.id)))].filter((id) => id !== DEMO_PRODUCT.id).slice(0, MAX_CARDS);
+  }, [card, target.sections, catalog, locale, product]);
+
+  const id = buffer?.id;
+  const checked = useCallback((text: string, issues: CodeIssueView[]) => id && onChecked(id, text, issues), [id, onChecked]);
+  const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId, productIds: [] } : null, checked);
+  const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, target.live?.kind === "card" ? checked : undefined);
+  const drawings = useMemo(() => ({ node, card: cards }), [node, cards]);
+
+  // Problems of a JSON file are found here, in the browser.
+  const jsonText = buffer?.kind === "json" ? buffer.text : null;
+  useEffect(() => {
+    if (id && jsonText !== null) onChecked(id, jsonText, target.issues);
+  }, [id, jsonText, target.issues, onChecked]);
+
+  const live = target.live?.kind === "card" ? cards : node;
+  const problems = (current?.issues.length ?? 0) > 0;
+  const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : null;
+  const code = useMemo(() => ({ preview: adapter.previewCode }), [adapter]);
+
+  return (
+    <section aria-label={t("label")} className="flex h-full min-h-0 min-w-0 flex-col">
+      <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-(--s-field) bg-(--s-surface) px-2.5">
+        <div role="group" aria-label={tEditor("device")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
+          {([["desktop", Monitor], ["mobile", Smartphone]] as const).map(([value, Icon]) => (
+            <Tooltip key={value}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-pressed={device === value}
+                  aria-label={tEditor(`devices.${value}`)}
+                  onClick={() => setDevice(value)}
+                  className={cn("grid h-7 w-8 place-items-center rounded-lg text-(--s-subtle) transition-colors hover:text-(--s-ink)", device === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
+                >
+                  <Icon className="size-[15px]" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>{tEditor(`devices.${value}`)}</TooltipContent>
+            </Tooltip>
+          ))}
+        </div>
+        {view.locales.length > 1 && (
+          <div role="group" aria-label={tEditor("editingLanguage")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
+            {view.locales.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={locale === value}
+                onClick={() => setLocale(value)}
+                className={cn("h-7 rounded-lg px-2 font-montserrat text-[11px] font-bold uppercase text-(--s-subtle) transition-colors hover:text-(--s-ink)", locale === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        )}
+        <p role="status" className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-(--s-subtle)">
+          {status === "loading" && <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
+          {(status === "stale" || status === "error") && <CircleAlert className="size-3.5 shrink-0 text-accent-ink" aria-hidden />}
+          {status && <span className="truncate">{status === "error" && live.error ? tEditor(`errors.${live.error}`) : t(status)}</span>}
+        </p>
+      </div>
+      <div className="ed-canvas min-h-0 flex-1 p-3">
+        <CodePreviewProvider code={code} locale={locale} pageId={pageId}>
+          <DrawingsContext.Provider value={drawings}>
+            <Scaled device={device}>
+              <SitePreview
+                className="h-full"
+                store={view.store}
+                catalog={catalog}
+                sections={target.sections}
+                header={target.header}
+                footer={target.footer}
+                designSystem={target.designSystem}
+                locale={locale}
+                defaultLocale={draft.defaultLocale}
+                device={device}
+                fontClassName={view.fontClassName}
+                translated={view.locales.length > 1}
+                product={product}
+                pages={view.pages[locale]}
+                renderCodeNode={renderCodeNode}
+                focusSectionId={target.focusSectionId}
+                onDocument={runCodeActions}
+                bottomNav={!target.alone}
+              />
+            </Scaled>
+          </DrawingsContext.Provider>
+        </CodePreviewProvider>
+      </div>
+    </section>
+  );
+}

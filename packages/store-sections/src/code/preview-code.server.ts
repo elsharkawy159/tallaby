@@ -12,7 +12,7 @@
  * - Every issue position is in the joined file the Code tab shows.
  * - Logs nothing: the template and values are the seller's.
  */
-import type { CatalogQuery, ProductDetail } from "../core/types";
+import type { CatalogQuery, ProductDetail, ProductSummary } from "../core/types";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import { SITE_ROOT_CLASS } from "../core/theme";
 import { nodeCodeCatalogQueries, type DataRecord } from "../elements/data";
@@ -135,8 +135,12 @@ function renderParams(error: LiquidRenderError): CodeIssueParams {
   return { detail: String(detail) };
 }
 
-/** Renders a prepared draft for the canvas. Never caches, never throws. */
-export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: string, env: CodePreviewEnv): CodePreviewResult {
+/**
+ * Renders a prepared draft for the canvas. `card`: the product of the list
+ * item the node repeats in (a product card), instead of the page's. Never
+ * caches, never throws.
+ */
+export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: string, env: CodePreviewEnv, card?: ProductSummary): CodePreviewResult {
   const { nodeId, props } = prepared;
   const issues = [...prepared.issues];
   const empty = { props, issues, html: "", css: "" };
@@ -146,7 +150,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
     let html = "";
     if (code) {
       const product = env.pageType === "product" ? (env.product ?? DEMO_PRODUCT) : null;
-      const scope: DataRecord | undefined = product ? { kind: "product", record: product } : undefined;
+      const scope: DataRecord | undefined = card ? { kind: "productList", record: card } : product ? { kind: "product", record: product } : undefined;
       const ctx: CodeScopeContext = {
         locale: env.locale,
         dir: env.locale === "ar" ? "rtl" : "ltr",
@@ -182,6 +186,31 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
   } catch {
     return { ...empty, issues: [...issues, { code: "render_failed", message: "The section couldn't be drawn." }] };
   }
+}
+
+/**
+ * The product card drawn for each of `products` (ROADMAP F-119f): the HTML by
+ * product id, and one stylesheet and one list of issues for all of them (the
+ * first product the code can't draw is reported once). With no products, the
+ * demo product shows what the card looks like.
+ */
+export function renderPreparedCardPreview(
+  prepared: PreparedCodePreview,
+  file: string,
+  env: CodePreviewEnv,
+  products: readonly ProductSummary[],
+): Omit<CodePreviewResult, "html"> & { cards: Record<string, string> } {
+  const cards: Record<string, string> = {};
+  let shown: CodePreviewResult | null = null;
+  for (const product of products.length ? products : [DEMO_PRODUCT]) {
+    const result = renderPreparedCodePreview(prepared, file, env, product);
+    cards[product.id] = result.html;
+    if (!shown || result.issues.length > shown.issues.length) shown = result;
+    // Every card would fail the same way.
+    if (result.issues.length) break;
+  }
+  const { html: _html, ...rest } = shown!;
+  return { ...rest, cards };
 }
 
 /** `prepareCodePreview` then `renderPreparedCodePreview`: the whole preview of one draft. Never caches, never throws. */

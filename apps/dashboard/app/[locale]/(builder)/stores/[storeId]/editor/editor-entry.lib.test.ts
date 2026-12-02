@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
+import { aiEditorHref, blocksEditorHref, codeEditorHref, codeModeGate, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
 
 const on = { aiEnabled: true, aiAvailable: true };
 const off = { aiEnabled: false, aiAvailable: true };
@@ -67,7 +67,40 @@ describe("resolveEditorEntry", () => {
   });
 });
 
+describe("resolveEditorEntry with UI Blocks and the Code Editor on (F-119f)", () => {
+  it("shows the choice with no param, whether AI is on or not", () => {
+    for (const ai of [on, off, soon]) expect(resolveEditorEntry({}, { ...ai, codeBlocks: true })).toBe("choose");
+    expect(resolveEditorEntry({ mode: "<x>" }, { ...off, codeBlocks: true })).toBe("choose");
+  });
+  it("keeps ?mode=manual and every deep link in the editor", () => {
+    for (const ai of [on, off, soon]) {
+      expect(resolveEditorEntry({ mode: "manual" }, { ...ai, codeBlocks: true })).toBe("editor");
+      expect(resolveEditorEntry({ page: "about" }, { ...ai, codeBlocks: true })).toBe("editor");
+    }
+  });
+  it("opens the AI editor only while AI is on and available", () => {
+    expect(resolveEditorEntry({ mode: "ai" }, { ...on, codeBlocks: true })).toBe("ai");
+    expect(resolveEditorEntry({ mode: "ai" }, { ...off, codeBlocks: true })).toBe("editor");
+    expect(resolveEditorEntry({ mode: "ai" }, { ...soon, codeBlocks: true })).toBe("editor");
+  });
+  it("never offers a choice with both off", () => {
+    for (const params of [{}, { mode: "ai" }, { mode: "manual" }, { mode: "<x>" }]) expect(resolveEditorEntry(params, { ...off, codeBlocks: false })).toBe("editor");
+  });
+});
+
+describe("codeModeGate", () => {
+  it("hides the pages without the builder and sends to the editor with the switch off", () => {
+    expect(codeModeGate({ builderEnabled: false, codeBlocks: true })).toBe("notFound");
+    expect(codeModeGate({ builderEnabled: true, codeBlocks: false })).toBe("editor");
+    expect(codeModeGate({ builderEnabled: true, codeBlocks: true })).toBe("show");
+  });
+});
+
 describe("editor hrefs", () => {
+  it("builds the UI Blocks and Code Editor paths", () => {
+    expect(blocksEditorHref("a/b")).toBe("/stores/a%2Fb/editor/blocks");
+    expect(codeEditorHref("s1")).toBe("/stores/s1/editor/code");
+  });
   it("builds the manual and AI paths from the store id", () => {
     expect(manualEditorHref("s1")).toBe("/stores/s1/editor?mode=manual");
     expect(aiEditorHref("s1")).toBe("/stores/s1/editor/ai");

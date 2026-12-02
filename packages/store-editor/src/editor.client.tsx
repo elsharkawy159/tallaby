@@ -2,7 +2,6 @@
 
 import "./editor-chrome.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useStore } from "zustand";
@@ -66,6 +65,7 @@ import { useEditorShortcuts } from "./state/use-editor-shortcuts.client";
 import { useStorePreview } from "./state/use-store-preview.client";
 import { useIsBelowLg, useIsBelowXl } from "./state/use-media-query.client";
 import { CodePreviewProvider, renderCanvasCodeNode } from "./code/code-preview.client";
+import { CodeBlocksHost, CodeBlocksProvider } from "./blocks/code-blocks.client";
 
 type Catalog = EditorCatalogSnapshot;
 
@@ -252,6 +252,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       addLibraryPreset: closeAfter(commands.addLibraryPreset),
       addFormSection: closeAfter(commands.addFormSection),
       addCodeSection: closeAfter(commands.addCodeSection),
+      insertBlock: closeAfter(commands.insertBlock),
       applyImage: closeAfter(commands.applyImage),
       applyTemplatePage: closeAfter(commands.applyTemplatePage),
     };
@@ -475,8 +476,8 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }
   };
 
-  // The top bar's "AI | Manual" switch: everything is saved before the other editor opens.
-  const router = useRouter();
+  // The top bar's mode switch: everything is saved before the other editor opens. A full load, because the
+  // router keeps the editor we leave as it was: coming back would show the draft from before the other's changes.
   const [switchingMode, setSwitchingMode] = useState(false);
   const onSwitchMode = async (href: string) => {
     if (switchingMode) return;
@@ -486,7 +487,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         toast.error(t(store.getState().saveStatus === "conflict" ? "errors.versionConflict" : "errors.saveFirst"));
         return;
       }
-      router.push(href);
+      window.location.assign(href);
     } finally {
       setSwitchingMode(false);
     }
@@ -581,6 +582,8 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     />
   );
   const hasSelection = selection !== null;
+  // Paste code (F-119e): the preview draws with the store's own look.
+  const pasteSite = { store: profile, designSystem, defaultLocale, fontClassName: initial.fontClassName };
 
   const canvasMain = (
     <main className={cn("flex min-w-0 flex-1 flex-col", !assistant && "max-md:pb-[calc(62px+env(safe-area-inset-bottom))]")}>
@@ -618,6 +621,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   );
 
   return (
+    <CodeBlocksProvider store={store} readOnly={initial.readOnly} onOpen={() => compact && setPanelOpen(false)}>
     <div className={`store-editor-chrome flex h-dvh flex-col overflow-x-clip bg-background ${initial.fontClassName}`} style={themeVars as React.CSSProperties}>
       <EditorTopbar
         store={store}
@@ -756,6 +760,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         )}
       </div>
       </EditorDndProvider>
+      <CodeBlocksHost store={store} commands={commands} catalog={catalog} site={pasteSite} />
       </CodePreviewProvider>
 
       <QuickInsertDialog
@@ -775,6 +780,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         onPick={(asset) => commands.applyImage(asset.url)}
       />
     </div>
+    </CodeBlocksProvider>
   );
 }
 

@@ -11,6 +11,7 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter } from "../adapter.client";
+import { PasteNewPage } from "../blocks/code-blocks-entries.client";
 import { BUILT_IN_PAGE_NAMES, missingBuiltInPages, pagesPanelOrder } from "../lib/editor-pages.lib";
 import { hasPendingChanges, type EditorPage, type EditorStore } from "../state/editor.store";
 
@@ -146,6 +147,7 @@ export function PagesPanel({ store, uiLocale }: { store: EditorStore; uiLocale: 
           {busy === "new" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
           {t("create")}
         </Button>
+        <PasteNewPage disabled={busy !== null} />
       </form>
     </div>
   );

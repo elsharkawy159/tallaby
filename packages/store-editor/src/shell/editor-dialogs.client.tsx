@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { LAYOUT_PRESETS, getElementDefinition } from "@workspace/store-sections/render";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@workspace/ui/components/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
+import { QuickPasteItem } from "../blocks/code-blocks-entries.client";
 import type { EditorCommands } from "../lib/editor-commands.lib";
 import { ELEMENT_ICONS, PRESET_ICONS, SECTION_GROUP_ICONS } from "../lib/editor-icons.lib";
 import { recordUse, sectionGroups } from "../lib/editor-palette.lib";
@@ -40,6 +41,7 @@ export function QuickInsertDialog({
       <CommandInput placeholder={t("placeholder")} />
       <CommandList>
         <CommandEmpty>{tAdd("noResults")}</CommandEmpty>
+        <QuickPasteItem index={index} onDone={done} />
         <CommandGroup heading={tAdd("tabs.sections")}>
           {sectionGroups()
             .filter(({ definition }) => !definition.chrome)

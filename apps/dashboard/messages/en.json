@@ -9833,7 +9833,24 @@
     "manualTitle": "Manual edit",
     "manualBody": "Drag & Drop sections and edit every element yourself.",
     "manualMeta": "Full control over every element",
-    "soon": "Soon"
+    "soon": "Soon",
+    "ways": {
+      "dragDrop": {
+        "title": "Drag & Drop",
+        "body": "Move sections and change every element yourself, with no code.",
+        "meta": "For everyone"
+      },
+      "blocks": {
+        "title": "UI Blocks",
+        "body": "Paste code from ChatGPT and it becomes part of your store.",
+        "meta": "If you have ready code"
+      },
+      "code": {
+        "title": "Code Editor",
+        "body": "Open your store as files and edit the code with a live preview.",
+        "meta": "For developers"
+      }
+    }
   },
   "editWithAi": {
     "title": "Edit with AI",

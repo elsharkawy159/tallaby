@@ -43,6 +43,19 @@ describe("CodeMirror is lazy-loaded", () => {
     expect([...packages].filter((p) => CODEMIRROR.test(p))).toEqual([]);
   });
 
+  it("leaves the Paste code dialog out too (F-119e)", () => {
+    const { files } = staticImports(resolve(SRC, "editor.client.tsx"));
+    expect(files.has(resolve(SRC, "blocks/code-blocks.client.tsx"))).toBe(true);
+    expect(files.has(resolve(SRC, "blocks/paste-code-dialog.client.tsx"))).toBe(false);
+    expect(files.has(resolve(SRC, "blocks/import-preview.client.tsx"))).toBe(false);
+  });
+
+  it("is not in the Code Editor's first bundle either (F-119f)", () => {
+    const { packages, files } = staticImports(resolve(SRC, "ide/ide.client.tsx"));
+    expect(files.has(resolve(SRC, "ide/ide-preview.client.tsx"))).toBe(true);
+    expect([...packages].filter((p) => CODEMIRROR.test(p))).toEqual([]);
+  });
+
   it("is imported only by the lazy Code tab editor", () => {
     const inspector = readFileSync(resolve(SRC, "code/code-inspector.client.tsx"), "utf8");
     expect(inspector).toMatch(/lazy\(\(\) => import\("\.\/code-editor\.client"\)\)/);

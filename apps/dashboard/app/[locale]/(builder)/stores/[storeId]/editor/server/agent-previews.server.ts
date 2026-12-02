@@ -19,7 +19,7 @@ type StoreRow = NonNullable<Awaited<ReturnType<typeof loadCodePreviewStore>>>;
 type CodeNodes = Awaited<ReturnType<typeof runEditorAgentTurn>>["codeNodes"];
 
 /** Stored image path or URL to a URL, as the editor canvas resolves it (same as the code preview). */
-function imageUrl(path: string): string | null {
+export function imageUrl(path: string): string | null {
   if (!path) return null;
   if (/^(https?:)?\/\//.test(path)) return path;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sellers/${path}`;

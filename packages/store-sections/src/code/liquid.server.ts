@@ -42,6 +42,7 @@ import {
 import { positionAt, type CodeIssue, type CodeIssueParams, type CodeIssueReason } from "./code-issues";
 import { FILTER_CONTEXT_REGISTER, registerCodeFilters, type FilterContext } from "./liquid-filters";
 import { LiquidHtml, type LiquidScope } from "./liquid-objects";
+import { ALLOWED_TAGS } from "./liquid-vocabulary";
 import { checkCodeOutput } from "./sanitize-code";
 
 export const LIQUID_PARSE_LIMIT = 64 * 1024;
@@ -64,11 +65,7 @@ export const LIQUID_MAX_LIST_ITEMS = 1000;
  */
 export const REMOVED_FILTER_NAMES = ["where_exp", "reject_exp", "group_by_exp", "has_exp", "find_index_exp", "find_exp"] as const;
 
-/** Tags a code section may use (liquidjs names; `#` is the inline comment). */
-export const ALLOWED_TAGS = [
-  "if", "unless", "case", "for", "break", "continue", "assign", "capture", "comment", "#",
-  "raw", "cycle", "increment", "decrement", "liquid", "echo",
-] as const;
+export { ALLOWED_TAGS };
 
 /** Tags that are a parse error, with the end tag of the block ones. */
 const DROPPED_TAGS: Record<string, { block: boolean; key: CodeIssueReason; reason: string }> = {

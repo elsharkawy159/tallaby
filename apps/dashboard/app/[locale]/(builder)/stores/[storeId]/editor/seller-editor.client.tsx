@@ -5,23 +5,26 @@ import { useSellerEditorAdapter } from "./seller-adapter.client";
 
 /**
  * The website editor for one of the seller's stores, on the seller's server
- * actions. `aiEditor`: editing with AI is on, so the top bar offers the other
- * editor. `assistant`: the AI layout's chat (`ai/`); without it this is the
+ * actions. `codeBlocks`: Paste code and My Blocks (F-119) are offered.
+ * `aiEditor`: editing with AI is on, so the top bar offers the other editor.
+ * `assistant`: the AI layout's chat (`ai/`); without it this is the
  * manual editor.
  */
 export function SellerEditor({
   initial,
   codeSections = false,
+  codeBlocks = false,
   editorAgent = false,
   aiEditor = false,
   assistant,
 }: {
   initial: EditorInitial;
   codeSections?: boolean;
+  codeBlocks?: boolean;
   editorAgent?: boolean;
   aiEditor?: boolean;
   assistant?: EditorAssistant;
 }) {
-  const adapter = useSellerEditorAdapter(initial.storeId, undefined, codeSections, editorAgent, aiEditor);
+  const adapter = useSellerEditorAdapter(initial.storeId, undefined, codeSections, editorAgent, aiEditor, codeBlocks);
   return <StoreEditor initial={initial} adapter={adapter} assistant={assistant} />;
 }

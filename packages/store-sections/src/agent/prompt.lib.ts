@@ -15,6 +15,7 @@
  */
 import { ALLOWED_TAGS, DROPPED_TAG_NAMES, LIQUID_MAX_LIST_ITEMS } from "../code/liquid.server";
 import { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "../code/liquid-filters";
+import { LIQUID_OBJECT_FIELDS } from "../code/liquid-vocabulary";
 import { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, type CodeAction } from "../code/code-actions";
 import { MAX_CODE_CSS_BYTES, MAX_CODE_SOURCE_BYTES } from "../code/code-node";
 import { CODE_OUTPUT_MAX_CHARS, CODE_OUTPUT_MAX_DEPTH, CODE_OUTPUT_MAX_TAGS } from "../code/sanitize-code";
@@ -46,29 +47,7 @@ export const MAX_AGENT_HISTORY_BYTES = 3 * 1024;
 // Generated reference lists
 // ---------------------------------------------------------------------------
 
-/**
- * The objects and fields a code section's Liquid reads (`liquid-objects.ts`,
- * built by `buildCodeScope`). The test compares these with a real scope.
- */
-export const LIQUID_OBJECT_FIELDS = {
-  section: ["id", "settings", "blocks"],
-  block: ["id", "type", "settings", "attributes"],
-  product: [
-    "id", "title", "handle", "url", "price", "compare_at_price", "price_min", "price_max", "available",
-    "featured_image", "images", "variants", "vendor", "type", "on_sale", "rating", "review_count",
-  ],
-  "product.variants[]": ["id", "title", "price", "available"],
-  image: ["src", "alt", "width", "height"],
-  collection: ["id", "title", "handle", "url", "image", "products", "products_count"],
-  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "social"],
-  "shop.social[]": ["platform", "url"],
-  menu: ["links"],
-  "menu.links[]": ["title", "url", "active"],
-  request: ["locale", "page_type", "design_mode"],
-  routes: ["root_url", "collections_url", "cart_url", "search_url"],
-  settings: ["colors", "font_heading", "font_body", "font_arabic", "border_radius", "container_max_width", "section_padding_y"],
-  localization: ["language", "direction"],
-} as const;
+export { LIQUID_OBJECT_FIELDS };
 
 /** Standard Liquid filters the prompt teaches (the test parses each one with the restricted engine). */
 export const STANDARD_FILTERS_FOR_PROMPT = [

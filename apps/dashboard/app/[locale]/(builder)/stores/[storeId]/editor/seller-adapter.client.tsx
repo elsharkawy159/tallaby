@@ -32,11 +32,12 @@ import {
 } from "./server/editor.server";
 import { importStockPhoto, searchStockPhotos } from "./server/explore.server";
 import { previewCodeNode } from "./server/code-preview.server";
+import { importHtml, listBlocks, removeBlock, renameBlock, saveBlock } from "./server/code-blocks.server";
 import { editorAgentTurn } from "./server/editor-agent.server";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
-import { aiEditorHref, manualEditorHref } from "./editor-entry.lib";
+import { aiEditorHref, blocksEditorHref, codeEditorHref, manualEditorHref } from "./editor-entry.lib";
 
 /** The seller's editor has everything. */
 const SELLER_CAPABILITIES: EditorCapabilities = {
@@ -62,6 +63,9 @@ const SELLER_CAPABILITIES: EditorCapabilities = {
  * only then the adapter has `code` (Add › Code section and the Code tab).
  * `aiEditor`: editing with AI is on (`editorAiEnabled`), so the top bar gets
  * the "AI | Manual" switch; its links carry the seller's language.
+ * `codeBlocks`: the `code_blocks` switch (F-119), which needs `codeSections`
+ * too; only then the adapter has `code.importHtml` and `blocks`, and the top
+ * bar's switch offers UI Blocks and the Code Editor.
  */
 export function useSellerEditorAdapter(
   storeId: string,
@@ -69,6 +73,7 @@ export function useSellerEditorAdapter(
   codeSections = false,
   editorAgent = false,
   aiEditor = false,
+  codeBlocks = false,
 ): EditorAdapter {
   // Callers may pass a fresh object each render; the adapter changes only when a value does.
   const overridesKey = JSON.stringify(capabilities ?? {});
@@ -82,7 +87,9 @@ export function useSellerEditorAdapter(
       capabilities: merged,
       links: {
         aiEditor: aiEditor ? getPathname({ href: aiEditorHref(storeId), locale }) : null,
-        manualEditor: aiEditor ? getPathname({ href: manualEditorHref(storeId), locale }) : null,
+        manualEditor: aiEditor || codeBlocks ? getPathname({ href: manualEditorHref(storeId), locale }) : null,
+        blocksEditor: codeBlocks ? getPathname({ href: blocksEditorHref(storeId), locale }) : null,
+        codeEditor: codeBlocks ? getPathname({ href: codeEditorHref(storeId), locale }) : null,
       },
       saveDraft: (pageId, content, clientVersion) => saveDraft(storeId, pageId, content, clientVersion),
       saveDesignSystem: (designSystem, clientVersion) => saveDesignSystem(storeId, designSystem, clientVersion),
@@ -154,8 +161,22 @@ export function useSellerEditorAdapter(
           },
         },
       }),
-      ...(codeSections && { code: { preview: (input) => previewCodeNode(storeId, input) } }),
+      ...(codeSections && {
+        code: {
+          preview: (input: Parameters<typeof previewCodeNode>[1]) => previewCodeNode(storeId, input),
+          ...(codeBlocks && { importHtml: (input: Parameters<typeof importHtml>[1]) => importHtml(storeId, input) }),
+        },
+      }),
+      ...(codeSections &&
+        codeBlocks && {
+          blocks: {
+            list: () => listBlocks(storeId),
+            save: (input: { name: string; instance: unknown }) => saveBlock(storeId, input),
+            rename: (blockId: string, name: string) => renameBlock(storeId, blockId, name),
+            remove: (blockId: string) => removeBlock(storeId, blockId),
+          },
+        }),
     }),
-    [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor],
+    [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor, codeBlocks],
   );
 }

@@ -550,10 +550,14 @@ async function loadDraft(q: Queryable, sellerId: string, storeId: string): Promi
   return { draft, versions: siteVersions(draft, { pages, chromeVersion: editor.store.chromeVersion, designVersion }) };
 }
 
-/** Every file of the store's draft, with the versions its saves are checked against. */
-export async function loadSiteFiles(sellerId: string, storeId: string, q: Queryable = db): Promise<SiteResult<{ files: SiteFile[]; versions: SiteVersions }, "not_found">> {
+/**
+ * Every file of the store's draft, with the versions its saves are checked
+ * against. `draft`: what the files are a view of (the same read), for the
+ * Code Editor's preview and for undoing a delete.
+ */
+export async function loadSiteFiles(sellerId: string, storeId: string, q: Queryable = db): Promise<SiteResult<{ files: SiteFile[]; versions: SiteVersions; draft: SiteDraft }, "not_found">> {
   const loaded = await loadDraft(q, sellerId, storeId);
-  return loaded ? { success: true, data: { files: siteFiles(loaded.draft), versions: loaded.versions } } : { success: false, error: "not_found" };
+  return loaded ? { success: true, data: { files: siteFiles(loaded.draft), versions: loaded.versions, draft: loaded.draft } } : { success: false, error: "not_found" };
 }
 
 export type SaveFileError = WriteError | "code_too_large" | "block_too_large";

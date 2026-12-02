@@ -33,6 +33,8 @@ import { offeredPresets, offersProductParts } from "../../lib/editor-pages.lib";
 import { getInstance, refOf } from "../../lib/editor-selection.lib";
 import { resolveCanvasCatalog, resolveCanvasContent } from "../../lib/editor.lib";
 import type { EditorStore } from "../../state/editor.store";
+import { useCodeBlocks } from "../../blocks/code-blocks.client";
+import { MyBlocks, matchingBlocks } from "../../blocks/my-blocks.client";
 import type { SectionPreviewHost } from "./add-panel.client";
 import { SectionThumbnail } from "./section-thumbnail.client";
 
@@ -145,6 +147,7 @@ export function SectionLibrary({
 
   const matches = useMemo(() => filterPresets({ query }, presets), [query, presets]);
   const searching = query.trim() !== "";
+  const ownBlocks = matchingBlocks(useCodeBlocks().blocks?.state.items ?? [], query);
   const groups = LIBRARY_CATEGORIES.map((c) => ({ category: c, presets: matches.filter((p) => p.category === c.id) })).filter((g) => g.presets.length > 0);
   const isOpen = (id: LibraryCategoryId) => searching || open === id;
   // Opening a category closes the one that was open.
@@ -173,14 +176,15 @@ export function SectionLibrary({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3">
-        {groups.length === 0 ? (
+        <MyBlocks query={query} onInsert={commands.insertBlock} />
+        {groups.length === 0 ? (ownBlocks.length > 0 ? null : (
           <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
             <p className="text-sm text-muted-foreground">{t("noResults")}</p>
             <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>
               {t("clearFilters")}
             </Button>
           </div>
-        ) : (
+        )) : (
           groups.map(({ category, presets }) => (
             <CategoryGroup key={category.id} category={category} uiLocale={uiLocale} open={isOpen(category.id)} onToggle={() => toggle(category.id)}>
               <ul className="space-y-4">

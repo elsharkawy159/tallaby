@@ -1,9 +1,6 @@
 "use server";
 
-import { currencyLabelText, parseStoreCurrency } from "@workspace/lib";
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
-import { storeBaseLocale, storeUrl } from "@workspace/lib/storefront";
-import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import type { CodePreviewView, EditorAdapter } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
 import { codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
@@ -11,7 +8,7 @@ import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { codePreviewInputSchema } from "./code-preview.dto";
-import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, loadCodePreviewStore } from "./code-preview.data";
+import { loadCodePreviewEnv, loadCodePreviewStore } from "./code-preview.data";
 
 type CodePreviewInput = Parameters<NonNullable<EditorAdapter["code"]>["preview"]>[0];
 
@@ -19,13 +16,6 @@ type CodePreviewInput = Parameters<NonNullable<EditorAdapter["code"]>["preview"]
 const codePreviewLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
 const fail = (error: EditorErrorKey): EditorResult<CodePreviewView> => ({ success: false, error: EDITOR_ERRORS[error] ?? error });
-
-/** Stored image path or URL to a URL, as the editor canvas resolves it. */
-function imageUrl(path: string): string | null {
-  if (!path) return null;
-  if (/^(https?:)?\/\//.test(path)) return path;
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sellers/${path}`;
-}
 
 /**
  * Code sections (ROADMAP F-101e, code-sections design §5.2): checks, normalises
@@ -49,29 +39,12 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     const pageType = row.pageKind === "product" ? "product" : "page";
 
     const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
-    const [catalog, product, customDomain, pages] = await Promise.all([
-      loadCodePreviewCatalog(seller.sellerId, store.id, codePreviewQueries(prepared), locale),
+    const [env, product] = await Promise.all([
+      loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared), locale),
       // The product page canvas's product, through the same store-checked path as `previewProduct`.
       pageType === "product" ? getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null,
-      findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
-      loadCodePreviewPages(seller.sellerId, store.id, locale),
     ]);
-    const { currency, label } = parseStoreCurrency(row.settings);
-    const result = renderPreparedCodePreview(prepared, file, {
-      locale,
-      pageType,
-      storeId: store.id,
-      store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row) },
-      pages,
-      currency,
-      currencyLabel: currencyLabelText(label, locale),
-      // Liquid's URLs follow the storefront's language rule for this store.
-      defaultLocale: storeBaseLocale(row.defaultLocale),
-      designSystem: { colors: row.colors, typography: row.typography, spacing: row.spacing },
-      catalog,
-      product,
-      imageUrl,
-    });
+    const result = renderPreparedCodePreview(prepared, file, { ...env, pageType, product });
     return { success: true, data: { props: result.props, issues: result.issues, html: result.html, css: result.css } };
   } catch (error) {
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");

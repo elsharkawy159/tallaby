@@ -37,6 +37,8 @@ import {
   type CodeSettingDef,
 } from "./code-file.lib";
 import type { CodeIssueView } from "../adapter.types";
+import { useCodeBlocks } from "../blocks/code-blocks.client";
+import { looksLikeWebPage } from "../blocks/paste-code.lib";
 import { codeIssueLine, codeIssueText, type CodeIssueText, type CodeIssueTranslator } from "./code-issues.lib";
 import { codePreviewInput } from "./code-preview.lib";
 import { IDLE_PREVIEW_STORE, useCodePreview } from "./code-preview.client";
@@ -506,6 +508,7 @@ function CodeTab({ node, onEdit, readOnly }: { node: ComponentNode; onEdit: Code
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">{t("help")}</p>
+      {!readOnly && draft !== stored && looksLikeWebPage(draft) && <ConvertPageOffer nodeId={node.id} html={draft} />}
       <div dir="ltr" className="h-[420px] min-h-48 resize-y overflow-hidden rounded-lg border bg-background">
         <Suspense
           fallback={
@@ -519,6 +522,22 @@ function CodeTab({ node, onEdit, readOnly }: { node: ComponentNode; onEdit: Code
         </Suspense>
       </div>
       <CodeStatus status={check?.status} issues={issues} error={check?.error ? tErrors(check.error) : undefined} />
+    </div>
+  );
+}
+
+/** A normal web page in the Code tab (F-119e): offers to convert it, in place of this section, instead of only listing problems. */
+export function ConvertPageOffer({ nodeId, html }: { nodeId: string; html: string }) {
+  const t = useTranslations("storeEditor.paste.convert");
+  const { paste, sectionOf } = useCodeBlocks();
+  const sectionId = paste ? sectionOf(nodeId) : null;
+  if (!paste || !sectionId) return null;
+  return (
+    <div className="space-y-2 rounded-lg border border-(--s-primary)/40 bg-(--s-tint) p-2.5" role="status">
+      <p className="text-xs leading-relaxed">{t("body")}</p>
+      <Button type="button" size="sm" onClick={() => paste({ mode: "replace", sectionId, html })}>
+        {t("action")}
+      </Button>
     </div>
   );
 }

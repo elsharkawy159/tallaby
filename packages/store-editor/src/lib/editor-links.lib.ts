@@ -23,8 +23,11 @@ export type EditorLinks = {
   aiCredits: string | null;
   /** Top bar mode switch: this store's AI editor (shown in the manual editor). Null (the default) hides the switch. */
   aiEditor: string | null;
-  /** Top bar mode switch: this store's manual editor (shown in the AI editor). Null (the default) hides the switch. */
+  /** Top bar mode switch: this store's manual (Drag & Drop) editor, shown in the others. Null (the default) hides it. */
   manualEditor: string | null;
+  /** Top bar mode switch: UI Blocks and the Code Editor (F-119f). Null (the default) hides them. */
+  blocksEditor: string | null;
+  codeEditor: string | null;
 };
 
 export type EditorLinkOverrides = { [K in keyof EditorLinks]?: EditorLinks[K] };
@@ -43,6 +46,8 @@ export function defaultEditorLinks(storeId: string): EditorLinks {
     aiCredits: "/settings/plan",
     aiEditor: null,
     manualEditor: null,
+    blocksEditor: null,
+    codeEditor: null,
   };
 }
 

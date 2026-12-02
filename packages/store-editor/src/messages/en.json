@@ -1113,11 +1113,407 @@
         "depth": "Its HTML nests tags more than {depth} levels deep."
       }
     },
+    "paste": {
+      "entry": {
+        "label": "Paste code",
+        "hint": "From ChatGPT or an HTML file",
+        "replace": "Replace section with code",
+        "page": "Create from code"
+      },
+      "title": {
+        "insert": "Paste code",
+        "replace": "Replace section with code",
+        "page": "New page from code"
+      },
+      "intro": "Paste a page ChatGPT wrote, or any HTML. We turn it into sections you can edit.",
+      "close": "Close",
+      "added": "{count, plural, one {Section added.} other {# sections added.}} You can undo this.",
+      "input": {
+        "label": "Page code",
+        "placeholder": "<!doctype html>\n<html>\n  …",
+        "file": "Choose a file",
+        "check": "Convert code",
+        "checking": "Turning the page into sections…",
+        "slow": "It's a big page. A few more moments…"
+      },
+      "prompt": {
+        "title": "No code yet?",
+        "body": "Copy this prompt, send it to ChatGPT, then paste the code it writes here.",
+        "label": "What page do you want?",
+        "page": "A sales page for my product: benefits, how to use it and common questions",
+        "copy": "Copy prompt for ChatGPT",
+        "copied": "Copied",
+        "byHand": "The browser didn't allow copying. Copy the prompt from here:",
+        "language": {
+          "ar": "Write all text in Arabic and use <html lang=\"ar\" dir=\"rtl\">.",
+          "en": "Write all text in English and use <html lang=\"en\" dir=\"ltr\">."
+        },
+        "buy": {
+          "ar": "اشتر الآن",
+          "en": "Buy now"
+        },
+        "text": "Design a web page for my online store \"[store]\".\n\nThe page I want: [page]\n\nFollow these rules:\n1. Write one complete HTML file in one code block, with no explanation.\n2. Don't use React or JavaScript.\n3. For styling use Tailwind or one <style> tag in the file, with no external files.\n4. Design for phones first, then larger screens.\n5. [language]\n6. Put each part of the page in its own <section> with a heading.\n7. Use real, working image links that start with https://.\n8. Add a clear buy button that says \"[buy]\".\n9. Don't make up customer reviews or numbers."
+      },
+      "result": {
+        "intro": "Choose the sections you want and check how they look before you add them.",
+        "sides": "Sections or preview",
+        "parts": "Sections",
+        "preview": "Preview",
+        "pageName": "Page name",
+        "choose": "Sections to add",
+        "writtenIn": {
+          "ar": "The page is written in Arabic. To edit its text after adding, choose AR at the top of the editor.",
+          "en": "The page is written in English. To edit its text after adding, choose EN at the top of the editor."
+        },
+        "header": "Your store has a header on every page, so this one isn't selected.",
+        "footer": "Your store has a footer on every page, so this one isn't selected.",
+        "cantAdd": "This section can't be added.",
+        "previewHint": "In your store's colors and fonts",
+        "updating": "Updating the preview…",
+        "width": "Screen width",
+        "phone": "Phone",
+        "desktop": "Computer",
+        "noneChosen": "Select at least one section to see it.",
+        "back": "Edit code",
+        "add": {
+          "insert": "{count, plural, =0 {Add sections} one {Add section} other {Add # sections}}",
+          "replace": "{count, plural, =0 {Replace section} one {Replace with 1 section} other {Replace with # sections}}",
+          "page": "{count, plural, =0 {Create page} one {Create page with 1 section} other {Create page with # sections}}"
+        },
+        "tooManySections": "{count, plural, =0 {This page has the most sections it can hold. Delete one first.} one {This page has room for 1 more section. Unselect the rest.} other {This page has room for # more sections. Unselect the rest.}}",
+        "tooMuchCode": "This is more code than the page can hold. Unselect some sections.",
+        "notAdded": "We couldn't add the sections to this page. It may be full, or the section was deleted."
+      },
+      "products": {
+        "title": "Products",
+        "buy": "Product for the buy buttons",
+        "buyNone": "No product: the buttons open the products page",
+        "grid": "Show my store's products",
+        "gridHint": "Instead of the products written in the code.",
+        "choose": "Products shown: {count}",
+        "search": "Search your products…",
+        "none": "No products match."
+      },
+      "notes": {
+        "fix": "Finish these after adding",
+        "look": "Might look a little different",
+        "done": "What we changed for you"
+      },
+      "note": {
+        "buttons_need_link": "{count, plural, one {# button or link goes} other {# buttons and links go}} nowhere yet. Add the links in Content.",
+        "buy_buttons_need_product": "The buy buttons open the products page. Add a product to your store, then pick it in Content.",
+        "images_missing": "{count, plural, one {# image has} other {# images have}} no working link. Upload your images in Content.",
+        "form_removed": "We kept the form's text and removed its fields. Add a form from Forms in its place.",
+        "script_content_missing": "JavaScript filled part of this page, and that part is empty now.",
+        "embeds_removed": "Maps and embedded pages removed: {count}.",
+        "videos_removed": "Videos removed: {count}. Add them with the Video element in Add.",
+        "popups_removed": "Pop-ups removed: {count}.",
+        "fields_removed": "Input fields removed: {count}.",
+        "product_cards_found": "The product cards stay as written. Add products to your store, then convert the code again to show them instead.",
+        "stylesheets_not_loaded": "The page needs an external style file, which we don't load. Ask ChatGPT to write all the styling inside the file.",
+        "css_invalid": "The styling has a mistake, so we left out what comes after it.",
+        "css_removed": "Style rules that don't work in a store, left out: {count}.",
+        "fonts_removed": "Text shows in your store's font instead of {names}.",
+        "icons_removed": "Icons from outside libraries removed: {count}.",
+        "svg_simplified": "We simplified some drawings.",
+        "tailwind_config_ignored": "We couldn't read some Tailwind settings, so some colors or sizes may differ.",
+        "tailwind_plugins_ignored": "Tailwind plugins don't work in a store.",
+        "store_products_used": "The product cards show your store's products.",
+        "menu_converted": "The menu button opens the menu in your store.",
+        "faq_converted": "Questions open and close when clicked.",
+        "slider_converted": "The slider is now a row to swipe.",
+        "animations_shown": "Content that appeared on scroll shows right away.",
+        "hidden_content_shown": "Tabs and hidden parts all show.",
+        "scripts_removed": "We removed JavaScript, which isn't allowed in stores.",
+        "fields_limited": "Texts, images or links you edit only in Code: {count}."
+      },
+      "errors": {
+        "empty": "Paste the code first.",
+        "too_large": "The code is over {kb} KB. Remove images written inside the code, or paste the page in parts.",
+        "too_many_elements": "The page is too big to convert at once. Paste it in parts.",
+        "too_deep": "The page's elements are nested too deeply. Ask ChatGPT for a simpler version.",
+        "too_many_sections": "The page has more than {max} sections. Paste it in parts.",
+        "too_complex": "The page has too much styling. Ask ChatGPT for a simpler version.",
+        "react_code": "This is React code, which doesn't work here. Ask ChatGPT for the same page in one HTML file without React.",
+        "not_html": "We found no HTML in this text. Copy the whole code block from ChatGPT.",
+        "no_content": "This page shows nothing without JavaScript. Ask ChatGPT to write it in HTML only.",
+        "file_type": "Choose a file that ends in .html or .txt.",
+        "file_unreadable": "We couldn't read the file. Copy the code and paste it here."
+      },
+      "convert": {
+        "body": "This is a full page, not a section's code. We can turn it into sections in place of this one.",
+        "action": "Convert it"
+      }
+    },
+    "blocks": {
+      "title": "My Blocks",
+      "save": "Save section to My Blocks",
+      "saveHint": "Use it again on any page of this store.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Shipping questions",
+      "saveAction": "Save",
+      "cancel": "Cancel",
+      "saved": "Section saved. Find it in Add › Sections.",
+      "insert": "Add a copy to the page",
+      "inserted": "Section added to the page.",
+      "pageFull": "This page has the most sections it can hold.",
+      "options": "Options for {name}",
+      "rename": "Rename",
+      "delete": "Delete",
+      "deleteTitle": "Delete \"{name}\"?",
+      "deleteBody": "Pages that use it keep their own copy.",
+      "removed": "Saved section deleted.",
+      "loading": "Loading your blocks…",
+      "loadFailed": "We couldn't load your blocks.",
+      "retry": "Try again",
+      "empty": "No saved blocks yet. Select a section on the page, then choose Save section to My Blocks from its menu.",
+      "errors": {
+        "tooManyBlocks": "You have the most saved blocks a store can keep. Delete one first.",
+        "blockTooLarge": "This section is too big to save.",
+        "invalidName": "Write a name of up to 80 characters."
+      }
+    },
     "modeSwitch": {
       "label": "Way to edit",
       "ai": "AI",
       "manual": "Manual",
-      "to": { "ai": "Edit with AI", "manual": "Edit manually" }
+      "dragDrop": "Drag & Drop",
+      "blocks": "UI Blocks",
+      "code": "Code Editor",
+      "to": { "ai": "Edit with AI", "manual": "Edit manually", "dragDrop": "Edit with Drag & Drop", "blocks": "Edit with UI Blocks", "code": "Open the Code Editor" }
+    },
+    "ide": {
+      "title": "Code Editor",
+      "loading": "Loading the editor…",
+      "readOnly": "This store is archived, so its files can only be read.",
+      "files": "Files",
+      "find": "Find in files",
+      "help": "Help",
+      "save": "Save",
+      "saveAll": "Save all",
+      "preview": {
+        "label": "Preview",
+        "show": "Show preview",
+        "hide": "Hide preview",
+        "loading": "Updating…",
+        "stale": "Last version that works",
+        "error": "Can't draw the preview"
+      },
+      "problemsTitle": "Problems",
+      "noProblems": "No problems in the open files.",
+      "problemAt": "Ln {line}, Col {column}",
+      "status": {
+        "saved": "Saved",
+        "saving": "Saving…",
+        "unsaved": "{count, plural, one {# unsaved file} other {# unsaved files}}",
+        "problems": "{count, plural, =0 {No problems} one {# problem} other {# problems}}",
+        "position": "Ln {line}, Col {column}"
+      },
+      "tabs": {
+        "label": "Open files",
+        "close": "Close {name}",
+        "unsaved": "Unsaved changes",
+        "changed": "Changed elsewhere",
+        "resize": "Change the preview's width"
+      },
+      "empty": {
+        "title": "Open a file",
+        "body": "Choose a file from the list, or go to one by name.",
+        "browse": "Browse files"
+      },
+      "tree": {
+        "label": "Store files",
+        "theme": "Colors, fonts and spacing",
+        "original": "Original",
+        "code": "My code",
+        "hidden": "Hidden",
+        "newSection": "New section in {name}",
+        "blankCode": "Blank code section",
+        "emptyPage": "No sections on this page yet.",
+        "options": "Options for {name}",
+        "unsaved": "Unsaved changes"
+      },
+      "parts": {
+        "header": "Header",
+        "footer": "Footer",
+        "card": "Product card"
+      },
+      "actions": {
+        "replaceWithCode": "Replace with code",
+        "backToOriginal": "Back to original",
+        "newBelow": "New section below",
+        "duplicate": "Duplicate",
+        "rename": "Rename",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "hide": "Hide",
+        "show": "Show",
+        "delete": "Delete"
+      },
+      "done": {
+        "delete": "\"{name}\" deleted.",
+        "replaceWithCode": "Replaced with code.",
+        "backToOriginal": "The original is back.",
+        "undone": "Undone.",
+        "undo": "Undo"
+      },
+      "dialogs": {
+        "cancel": "Cancel",
+        "delete": {
+          "title": "Delete \"{name}\"?",
+          "body": "It leaves your draft. Your live store changes only when you publish.",
+          "blockBody": "Pages that use it keep their own copy.",
+          "confirm": "Delete"
+        },
+        "replace": {
+          "title": "Replace \"{name}\" with code?",
+          "body": "You start from a ready example and change what you like. Drag & Drop can't edit the elements inside code.",
+          "header": "Every page shows your code instead. You can go back to the original at any time.",
+          "footer": "Every page shows your code instead. You can go back to the original at any time.",
+          "card": "Every product list shows your code instead. You can go back to the original at any time.",
+          "confirm": "Replace with code"
+        },
+        "original": {
+          "title": "Bring the original back?",
+          "body": "It replaces your code. Copy the code first if you want to keep it.",
+          "confirm": "Back to original"
+        },
+        "rename": {
+          "title": "Rename",
+          "label": "Name",
+          "confirm": "Save name"
+        },
+        "close": {
+          "title": "Save \"{name}\" before closing?",
+          "body": "If you don't save, you lose your changes in this file.",
+          "save": "Save",
+          "discard": "Don't save"
+        },
+        "leave": {
+          "title": "Save before you leave?",
+          "body": "{count, plural, one {# file has} other {# files have}} unsaved changes.",
+          "save": "Save and leave",
+          "discard": "Leave without saving",
+          "stay": "Stay here"
+        }
+      },
+      "conflict": {
+        "banner": "This file was changed elsewhere while you were editing it.",
+        "gone": "This file was deleted elsewhere. Copy your text if you need it.",
+        "compare": "Compare",
+        "title": "Two versions of {name}",
+        "body": "Someone else, or you in another tab, saved a newer version. Choose which one stays.",
+        "otherKind": "The newer version is another kind of section, so your text can't go over it. Copy what you need.",
+        "newer": "The newer version",
+        "mine": "Your version",
+        "keepMine": "Keep mine",
+        "takeNewer": "Use the newer one",
+        "close": "Close the file",
+        "later": "Decide later"
+      },
+      "toasts": {
+        "fixFirst": "Fix the problems in {name}, then save again."
+      },
+      "quickOpen": {
+        "title": "Go to file",
+        "placeholder": "Type a file or section name…",
+        "none": "No file matches."
+      },
+      "search": {
+        "placeholder": "Find in all files",
+        "replacePlaceholder": "Replace with",
+        "matchCase": "Match case",
+        "replace": "Replace all in the open file",
+        "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+        "capped": "Showing the first {count} results.",
+        "hint": "Search looks in every file, with your unsaved changes.",
+        "replaced": "{count, plural, =0 {Nothing to replace in this file.} one {# place replaced. Not saved yet.} other {# places replaced. Not saved yet.}}"
+      },
+      "helpPanel": {
+        "title": "Code Editor help",
+        "intro": "Every file is a part of your draft. Saving updates the draft, and your store changes when you publish.",
+        "shortcuts": "Shortcuts",
+        "keys": {
+          "save": "Save the file",
+          "saveAll": "Save all",
+          "quickOpen": "Go to a file by name",
+          "search": "Find in all files",
+          "find": "Find and replace in this file",
+          "suggest": "Show suggestions",
+          "comment": "Comment a line"
+        },
+        "objects": "Your store's data",
+        "object": {
+          "section": "This section: its settings and blocks",
+          "block": "One block, inside a loop over section.blocks",
+          "product": "The product of the card or the product page",
+          "collection": "A category picked in a setting",
+          "shop": "Your store: name, logo, contact and social accounts",
+          "menu": "Your pages, in menu.links",
+          "request": "The page's language and kind",
+          "routes": "Links to the home page, products and cart",
+          "settings": "Your theme's colors and fonts",
+          "localization": "The visitor's language and direction"
+        },
+        "filters": "Filters made for stores",
+        "filter": {
+          "money": "Shows a price in your store's currency",
+          "money_with_currency": "The price with the currency code",
+          "money_without_trailing_zeros": "The price without extra zeros",
+          "image_url": "The link of an image",
+          "image_tag": "An image, ready to show",
+          "link_to": "Text as a link",
+          "placeholder_svg_tag": "A gray picture where there is no image",
+          "t": "Store words in the visitor's language, like Add to cart",
+          "handleize": "Text in the form links use"
+        },
+        "attributes": "Buttons without JavaScript",
+        "attribute": {
+          "data-tl-action": "What a click does: add-to-cart, buy-now or toggle",
+          "data-tl-product": "The product to add, usually its id",
+          "data-tl-target": "The id of the part that toggle opens and closes",
+          "data-tl-cart-count": "Shows how many items are in the cart"
+        }
+      },
+      "errors": {
+        "codeTooLarge": "This is more code than one page can hold. Make it shorter or split it over pages.",
+        "blockTooLarge": "This block is too big to save.",
+        "tooManySections": "This page has the most sections it can hold. Delete one first.",
+        "tooManyBlocks": "You have the most saved blocks a store can keep. Delete one first.",
+        "noOriginal": "We have no original to bring back. Add one from Drag & Drop.",
+        "notCode": "This part is already the original.",
+        "noProductLists": "Your website has no product list yet. Add one, then change the card.",
+        "invalidName": "Write a name of up to 80 characters.",
+        "saveFileFirst": "This file has changes that can't be saved yet. Fix its problems first."
+      },
+      "issues": {
+        "json_invalid": "This JSON isn't valid:",
+        "json_not_object": "This file must hold one object between two curly brackets.",
+        "invalid_schema": "This value isn't accepted here:",
+        "invalid_config": "This file isn't a valid section.",
+        "unsupported_version": "This section was made for another version.",
+        "too_large": "This file is too big.",
+        "too_deep": "The values are nested too deeply.",
+        "tree_too_deep": "The elements are nested too deeply.",
+        "tree_too_large": "This section has too many elements.",
+        "duplicate_section_id": "Two sections on this page have the same id.",
+        "unknown_section": "There is no section called:",
+        "unsupported_section_version": "This section version isn't supported:",
+        "code_too_large": "This page has more code than it can hold."
+      },
+      "phrases": {
+        "find": "Find",
+        "replace": "Replace",
+        "next": "Next",
+        "previous": "Previous",
+        "all": "All",
+        "matchCase": "Match case",
+        "byWord": "Whole word",
+        "regexp": "Pattern",
+        "replaceAll": "Replace all",
+        "close": "Close",
+        "unchanged": "$ unchanged lines"
+      }
     },
     "assistant": {
       "panel": "Chat with the AI",

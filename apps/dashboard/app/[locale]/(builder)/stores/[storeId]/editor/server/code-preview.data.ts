@@ -1,7 +1,11 @@
 import { and, asc, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
+import { currencyLabelText, parseStoreCurrency } from "@workspace/lib";
+import { storeBaseLocale, storeUrl } from "@workspace/lib/storefront";
+import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import type { StoreCatalogScope } from "@workspace/lib/stores/scope/server";
 import { resolveCanvasCatalog } from "@workspace/store-editor/lib/editor.lib";
+import type { CodePreviewEnv } from "@workspace/store-sections/code-preview";
 import { siteNavPages } from "@workspace/store-sections/config";
 import type { CatalogQuery, RenderContext } from "@workspace/store-sections/render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -87,4 +91,40 @@ export async function loadCodePreviewCatalog(
   const loaded = await loadEditorCatalog(sellerId, scope, needsCategories ? {} : { productIds });
   const resolved = resolveCanvasCatalog(queries, loaded, locale);
   return { products: resolved.products, categories: resolved.categories };
+}
+
+/** Stored image path or URL to a URL, as the editor canvas resolves it. */
+function imageUrl(path: string): string | null {
+  if (!path) return null;
+  if (/^(https?:)?\/\//.test(path)) return path;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sellers/${path}`;
+}
+
+/** Everything of the store a preview draws with, besides the page's kind and product. `row`: `loadCodePreviewStore`'s. */
+export async function loadCodePreviewEnv(
+  sellerId: string,
+  storeId: string,
+  row: NonNullable<Awaited<ReturnType<typeof loadCodePreviewStore>>>,
+  queries: Record<string, CatalogQuery>,
+  locale: "ar" | "en",
+): Promise<Omit<CodePreviewEnv, "pageType" | "product">> {
+  const [catalog, customDomain, pages] = await Promise.all([
+    loadCodePreviewCatalog(sellerId, storeId, queries, locale),
+    findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
+    loadCodePreviewPages(sellerId, storeId, locale),
+  ]);
+  const { currency, label } = parseStoreCurrency(row.settings);
+  return {
+    locale,
+    storeId,
+    store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row) },
+    pages,
+    currency,
+    currencyLabel: currencyLabelText(label, locale),
+    // Liquid's URLs follow the storefront's language rule for this store.
+    defaultLocale: storeBaseLocale(row.defaultLocale),
+    designSystem: { colors: row.colors, typography: row.typography, spacing: row.spacing },
+    catalog,
+    imageUrl,
+  };
 }

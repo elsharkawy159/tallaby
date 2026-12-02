@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { EDITOR_ERRORS } from "@workspace/store-editor/editor.dto";
+import type { IdeErrorKey } from "@workspace/store-editor/ide/ide-adapter.types";
+import { codePreviewInputSchema } from "../../server/code-preview.dto";
+
+/** One file's text; the draft validator has its own, lower caps per kind. */
+export const MAX_FILE_LENGTH = 2_000_000;
+/** Cards one preview draws. */
+export const MAX_PREVIEW_CARDS = 24;
+
+const pageId = z.string().uuid();
+/** A section id as a stored draft holds it. */
+const sectionId = z.string().min(1).max(200);
+const version = z.number().int().nonnegative();
+/** Code, sections and pages stay `unknown` inside: the services check, clean and cap them like every draft save. */
+const json = z.record(z.string(), z.unknown());
+export const partSchema = z.enum(["header", "footer", "card"]);
+
+export const saveFileSchema = z.object({
+  fileId: z.string().min(1).max(300),
+  text: z.string().max(MAX_FILE_LENGTH),
+  baseVersion: z.union([version, z.string().min(1).max(100)]),
+});
+export const addSectionSchema = z.object({ pageId, afterSectionId: sectionId.nullable(), code: json, version });
+export const removeSectionSchema = z.object({ pageId, sectionId, version });
+export const moveSectionSchema = z.object({ pageId, sectionId, toIndex: z.number().int().nonnegative(), version });
+export const hideSectionSchema = z.object({ pageId, sectionId, hidden: z.boolean(), version });
+export const savePageSchema = z.object({ pageId, content: z.looseObject({ sections: z.array(json) }), version });
+export const replacePartSchema = z.object({ part: partSchema, code: json, version });
+export const restorePartSchema = z.object({ part: partSchema, version });
+/** The Code tab's caps, with the products of the list instead of a page. */
+export const previewCardSchema = z.object({ productIds: z.array(z.string().uuid()).max(MAX_PREVIEW_CARDS) }).and(codePreviewInputSchema);
+
+/** The file services' error codes; the rest are the editor's (`EDITOR_ERRORS`). */
+const IDE_ERRORS: Record<string, IdeErrorKey> = {
+  code_too_large: "codeTooLarge",
+  block_too_large: "blockTooLarge",
+  too_many_sections: "tooManySections",
+  no_original: "noOriginal",
+  not_code: "notCode",
+  no_product_lists: "noProductLists",
+};
+
+export const ideErrorOf = (code: string): IdeErrorKey => IDE_ERRORS[code] ?? EDITOR_ERRORS[code] ?? "generic";

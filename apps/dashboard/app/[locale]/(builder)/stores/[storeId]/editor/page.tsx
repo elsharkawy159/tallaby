@@ -10,7 +10,7 @@ import { SmallScreenNoticeFrame } from "./small-screen-notice.client";
 import { EditorEntryChooser } from "./editor-entry-chooser";
 import { aiEditorHref, EDIT_WITH_AI_AVAILABLE, resolveEditorEntry } from "./editor-entry.lib";
 import { EditorEntrySkeleton } from "./editor-entry-skeleton";
-import { editorAiEnabled } from "./server/editor-entry.data";
+import { codeBlocksEnabled, editorAiEnabled } from "./server/editor-entry.data";
 import { loadEditorInitial } from "./server/editor-initial.data";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -25,8 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Website editor for one store (PLAN.md P4-06). The store id comes from the
  * URL and is checked by loadStorePage (404 for a foreign or missing store);
- * every save goes through the editor actions, which check it again. While AI
- * is on, a bare /editor first asks: edit with AI or by hand (`resolveEditorEntry`).
+ * every save goes through the editor actions, which check it again. While AI,
+ * or UI Blocks and the Code Editor, are on, a bare /editor first asks how to
+ * edit (`resolveEditorEntry`).
  */
 export default async function StoreEditorPage({
   params,
@@ -35,14 +36,14 @@ export default async function StoreEditorPage({
   params: Promise<{ storeId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ storeId }, query, aiEnabled] = await Promise.all([params, searchParams, editorAiEnabled()]);
-  // Edit with AI or by hand (owner, 2026-11-26). Decided before any editor data loads,
+  const [{ storeId }, query, aiEnabled, codeBlocks] = await Promise.all([params, searchParams, editorAiEnabled(), codeBlocksEnabled()]);
+  // Which way to edit (owner, 2026-11-26 and 2026-12-02). Decided before any editor data loads,
   // so the choice streams its skeleton at once and reads only the checked store.
-  const entry = resolveEditorEntry(query, { aiEnabled });
+  const entry = resolveEditorEntry(query, { aiEnabled, codeBlocks });
   if (entry === "choose") {
     return (
       <Suspense fallback={<EditorEntrySkeleton />}>
-        <EditorEntryChooser storeId={storeId} />
+        <EditorEntryChooser storeId={storeId} aiEnabled={aiEnabled} codeBlocks={codeBlocks} />
       </Suspense>
     );
   }
@@ -61,6 +62,7 @@ export default async function StoreEditorPage({
       <SellerEditor
         initial={loaded.initial}
         codeSections={loaded.codeSections}
+        codeBlocks={loaded.codeBlocks}
         editorAgent={loaded.editorAgent}
         aiEditor={aiEnabled && EDIT_WITH_AI_AVAILABLE}
       />

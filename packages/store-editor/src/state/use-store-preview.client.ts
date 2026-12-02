@@ -11,11 +11,13 @@ import type { EditorResult } from "../editor.dto";
  * it) and pointed at the signed link once the server issues it.
  * `getLink` asks the host for the signed link (the adapter's previewLink).
  * `beforeOpen` lets the editor save pending changes first: the link is bound
- * to the drafts as they are when it is issued.
+ * to the drafts as they are when it is issued. `saveErrors` false: `beforeOpen`
+ * says itself why a save failed.
  */
 export function useStorePreview(
   getLink: () => Promise<EditorResult<{ url: string; expiresAt: number }>>,
   beforeOpen?: () => Promise<boolean>,
+  { saveErrors = true }: { saveErrors?: boolean } = {},
 ) {
   const t = useTranslations("storeEditor");
   const [opening, setOpening] = useState(false);
@@ -28,7 +30,7 @@ export function useStorePreview(
     try {
       if (beforeOpen && !(await beforeOpen())) {
         tab?.close();
-        toast.error(t("errors.saveFirst"));
+        if (saveErrors) toast.error(t("errors.saveFirst"));
         return;
       }
       const result = await getLink();

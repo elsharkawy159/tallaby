@@ -1,0 +1,285 @@
+import { describe, expect, it } from "vitest";
+import { pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
+import { ABOUT, BLOCK, HOME, fakeHost } from "./fake-host.test-utils";
+import { createIdeStore, type IdeStore } from "./ide.store";
+import { canKeepMine } from "./ide-sync.lib";
+import { starterPart } from "./starters.lib";
+import { findRow, siteTree } from "./site-tree.lib";
+
+const PROMO = pageFileId(HOME, "s-promo");
+
+function setup() {
+  const { host, adapter } = fakeHost();
+  return { host, adapter, ide: createIdeStore({ site: host.site(), adapter }) };
+}
+const textOf = (ide: IdeStore, id: string) => ide.getState().buffers[id]!.text;
+const edit = (ide: IdeStore, id: string, from: string, to: string) => {
+  ide.open(id);
+  expect(textOf(ide, id)).toContain(from);
+  ide.setText(id, textOf(ide, id).replace(from, to));
+};
+const rowOf = (ide: IdeStore, id: string) => findRow(siteTree(ide.getState().site.draft, ide.getState().files), id)!;
+/** A Drag & Drop section of the home page. */
+const firstSection = (ide: IdeStore) => ide.getState().site.draft.pages[0]!.content.sections[0]!.id;
+
+describe("saving", () => {
+  it("writes the file, keeps the seller's text and follows with the draft", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "padding: 40px", "padding:   8px");
+    expect(ide.hasUnsaved()).toBe(true);
+    expect(await ide.save(PROMO)).toEqual({ ok: true });
+    expect(ide.hasUnsaved()).toBe(false);
+    expect(textOf(ide, PROMO)).toContain("padding:   8px");
+    expect(host.fileText(PROMO)).toContain("padding:   8px");
+    expect(ide.getState().hasChanges).toBe(true);
+    // The whole editor is at the store's versions again, without another read.
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+    expect(siteFiles(ide.getState().site.draft)).toEqual(siteFiles(host.draft));
+    expect(host.calls).toEqual([`save ${PROMO}`]);
+  });
+
+  it("saves two files of one page one after the other, each over the other's version", async () => {
+    const { host, ide } = setup();
+    const other = pageFileId(HOME, firstSection(ide));
+    edit(ide, PROMO, "40px", "41px");
+    ide.open(other);
+    ide.setText(other, `${textOf(ide, other)}\n`);
+    const outcomes = await Promise.all([ide.save(PROMO), ide.save(other)]);
+    expect(outcomes).toEqual([{ ok: true }, { ok: true }]);
+    expect(host.calls).toEqual([`save ${PROMO}`, `save ${other}`]);
+  });
+
+  it("shows the file's problems and writes nothing", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "{{ section.settings.title }}", "{{ section.settings.title | nope }}");
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "issues" });
+    expect(ide.getState().buffers[PROMO]!.issues[0]).toMatchObject({ code: "unknown_filter", line: 1 });
+    expect(host.fileText(PROMO)).not.toContain("nope");
+    // saveAll stops there and goes to it.
+    ide.open("theme");
+    expect((await ide.saveAll()).ok).toBe(false);
+    expect(ide.getState().tabs.active).toBe(PROMO);
+  });
+
+  it("merges every page's version after a card save, so the next save is no conflict", async () => {
+    const { host, ide } = setup();
+    expect(await ide.actions.replacePart("card", starterPart("card"))).toMatchObject({ ok: true });
+    expect(ide.getState().tabs.active).toBe("card");
+    edit(ide, "card", "card__title", "card__name");
+    expect(await ide.save("card")).toEqual({ ok: true });
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+    edit(ide, PROMO, "40px", "42px");
+    const loads = host.calls.filter((c) => c === "load").length;
+    expect(await ide.save(PROMO)).toEqual({ ok: true });
+    expect(host.calls.filter((c) => c === "load")).toHaveLength(loads);
+  });
+
+  it("reports a failed call as an error and keeps the text", async () => {
+    const { adapter, ide } = setup();
+    adapter.saveFile = () => Promise.reject(new Error("offline"));
+    edit(ide, PROMO, "40px", "43px");
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "error", error: "generic" });
+    expect(ide.hasUnsaved()).toBe(true);
+    expect(ide.getState().saving).toEqual([]);
+  });
+});
+
+describe("changes made elsewhere", () => {
+  it("retries by itself when only another section of the page changed", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "40px", "44px");
+    host.editPage(HOME, (c) => ({ ...c, sections: c.sections.slice(1) }));
+    expect(await ide.save(PROMO)).toEqual({ ok: true });
+    expect(host.fileText(PROMO)).toContain("44px");
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+  });
+
+  const elsewhere = (host: ReturnType<typeof fakeHost>["host"]) =>
+    host.editPage(HOME, (c) => JSON.parse(JSON.stringify(c).replace(".promo { padding: 40px", ".promo { padding: 99px")));
+
+  it("never overwrites the same file: it asks, and 'mine' goes over the newer version", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "40px", "45px");
+    elsewhere(host);
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "conflict" });
+    expect(host.fileText(PROMO)).toContain("99px");
+    const buffer = ide.getState().buffers[PROMO]!;
+    expect(canKeepMine(buffer)).toBe(true);
+    expect(buffer.theirs).toMatchObject({ state: "changed" });
+    // Saving again asks again.
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "conflict" });
+    expect(await ide.resolve(PROMO, "mine")).toEqual({ ok: true });
+    expect(host.fileText(PROMO)).toContain("45px");
+  });
+
+  it("takes the newer version", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "40px", "45px");
+    elsewhere(host);
+    await ide.save(PROMO);
+    await ide.resolve(PROMO, "theirs");
+    expect(textOf(ide, PROMO)).toContain("99px");
+    expect(ide.hasUnsaved()).toBe(false);
+  });
+
+  it("reloads clean files silently on a check and only notices dirty ones", async () => {
+    const { host, ide } = setup();
+    ide.open(PROMO);
+    expect(await ide.check()).toEqual({ changed: false, conflicts: [] });
+    expect(host.calls).toEqual([]);
+    elsewhere(host);
+    expect(await ide.check()).toEqual({ changed: true, conflicts: [] });
+    expect(textOf(ide, PROMO)).toContain("99px");
+
+    edit(ide, PROMO, "99px", "12px");
+    host.editPage(HOME, (c) => JSON.parse(JSON.stringify(c).replace("99px", "98px")));
+    expect(await ide.check()).toEqual({ changed: true, conflicts: [PROMO] });
+    expect(textOf(ide, PROMO)).toContain("12px");
+    // Noticed once.
+    host.editPage(HOME, (c) => ({ ...c }));
+    expect((await ide.check()).conflicts).toEqual([]);
+  });
+
+  it("drops the tab of a clean file that is gone and keeps a dirty one's text", async () => {
+    const { host, ide } = setup();
+    const gone = firstSection(ide);
+    ide.open(pageFileId(HOME, gone));
+    edit(ide, PROMO, "40px", "46px");
+    host.editPage(HOME, () => ({ sections: [] }));
+    await ide.check();
+    expect(ide.getState().tabs.open).toEqual([PROMO]);
+    const buffer = ide.getState().buffers[PROMO]!;
+    expect(buffer.theirs).toEqual({ state: "gone" });
+    expect(canKeepMine(buffer)).toBe(false);
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "conflict" });
+    await ide.resolve(PROMO, "theirs");
+    expect(ide.getState().tabs.open).toEqual([]);
+  });
+
+  it("can't keep JSON over a section that is code now", async () => {
+    const { host, ide } = setup();
+    const id = pageFileId(HOME, firstSection(ide));
+    ide.open(id);
+    ide.setText(id, textOf(ide, id).replace('"version": 1', '"version":  1'));
+    const promo = host.draft.pages[0]!.content.sections.at(-1)!;
+    host.editPage(HOME, (c) => ({ ...c, sections: c.sections.map((s, i) => (i === 0 ? { ...promo, id: s.id } : s)) }));
+    expect(await ide.save(id)).toEqual({ ok: false, reason: "conflict" });
+    expect(canKeepMine(ide.getState().buffers[id]!)).toBe(false);
+  });
+
+  it("ignores a check that a save overtook", async () => {
+    const { host, adapter, ide } = setup();
+    edit(ide, PROMO, "40px", "47px");
+    const versions = adapter.versions;
+    adapter.versions = async () => {
+      const old = await versions();
+      await ide.save(PROMO);
+      return old;
+    };
+    expect(await ide.check()).toEqual({ changed: false, conflicts: [] });
+    expect(host.calls).toEqual([`save ${PROMO}`]);
+  });
+});
+
+describe("the file list", () => {
+  it("adds a section to a page, also an empty one, and opens it", async () => {
+    const { host, ide } = setup();
+    expect(await ide.actions.addSection(ABOUT)).toMatchObject({ ok: true });
+    const [section] = host.draft.pages[1]!.content.sections;
+    expect(ide.getState().tabs.active).toBe(pageFileId(ABOUT, section!.id));
+    expect(textOf(ide, pageFileId(ABOUT, section!.id))).toContain("{% schema %}");
+    await ide.actions.addSection(HOME, host.draft.pages[0]!.content.sections[0]!.id);
+    expect(ide.getState().tabs.active).toBe(pageFileId(HOME, host.draft.pages[0]!.content.sections[1]!.id));
+  });
+
+  it("deletes a section and brings it back to its place", async () => {
+    const { host, ide } = setup();
+    const id = pageFileId(HOME, firstSection(ide));
+    const before = structuredClone(host.draft.pages[0]!.content);
+    ide.open(id);
+    const outcome = await ide.actions.remove(rowOf(ide, id));
+    expect(host.draft.pages[0]!.content.sections).toHaveLength(before.sections.length - 1);
+    expect(ide.getState().tabs.open).not.toContain(id);
+    if (!outcome.ok || !outcome.undo) throw new Error("no undo");
+    expect(await outcome.undo()).toMatchObject({ ok: true });
+    expect(host.draft.pages[0]!.content).toEqual(before);
+  });
+
+  it("deletes a saved block and brings it back", async () => {
+    const { host, ide } = setup();
+    const outcome = await ide.actions.remove(rowOf(ide, `block:${BLOCK}`));
+    expect(host.draft.blocks).toEqual([]);
+    if (!outcome.ok || !outcome.undo) throw new Error("no undo");
+    await outcome.undo();
+    expect(host.draft.blocks[0]).toMatchObject({ name: "Size guide" });
+  });
+
+  it("moves, hides, renames and duplicates", async () => {
+    const { host, ide } = setup();
+    const sections = () => host.draft.pages[0]!.content.sections;
+    const [a, b] = sections();
+    await ide.actions.move(rowOf(ide, pageFileId(HOME, a!.id)).place!, 1);
+    expect(sections().slice(0, 2).map((s) => s.id)).toEqual([b!.id, a!.id]);
+    await ide.actions.move(rowOf(ide, pageFileId(HOME, a!.id)).place!, -1);
+    expect(sections()[0]!.id).toBe(a!.id);
+
+    await ide.actions.setHidden(rowOf(ide, PROMO).place!, true);
+    expect(rowOf(ide, PROMO).hidden).toBe(true);
+    await ide.actions.rename(rowOf(ide, PROMO), "Winter offer");
+    expect(rowOf(ide, PROMO).name).toBe("winter-offer.liquid");
+    await ide.actions.rename(rowOf(ide, pageFileId(HOME, a!.id)), "Big hero");
+    expect(rowOf(ide, pageFileId(HOME, a!.id)).file!.title!.ar).toBe("Big hero");
+
+    const count = sections().length;
+    await ide.actions.duplicate(rowOf(ide, PROMO).place!);
+    expect(sections()).toHaveLength(count + 1);
+    expect(new Set(sections().map((s) => s.id)).size).toBe(count + 1);
+    expect(ide.getState().tabs.active).toBe(pageFileId(HOME, sections().at(-1)!.id));
+  });
+
+  it("saves an open file before an action that writes into it, and stops when it can't", async () => {
+    const { host, ide } = setup();
+    edit(ide, PROMO, "40px", "48px");
+    await ide.actions.setHidden(rowOf(ide, PROMO).place!, true);
+    expect(host.fileText(PROMO)).toContain("48px");
+    edit(ide, PROMO, "{{ section.settings.title }}", "{% if %}");
+    expect(await ide.actions.setHidden(rowOf(ide, PROMO).place!, false)).toEqual({ ok: false, error: "saveFileFirst" });
+    expect(textOf(ide, PROMO)).toContain("{% if %}");
+  });
+
+  it("replaces a Drag & Drop section with code in place, and undoes it", async () => {
+    const { host, ide } = setup();
+    const before = structuredClone(host.draft.pages[0]!.content);
+    const id = pageFileId(HOME, before.sections[0]!.id);
+    ide.open(id);
+    const outcome = await ide.actions.replaceSection(rowOf(ide, id).place!);
+    expect(ide.getState().buffers[id]!.kind).toBe("liquid");
+    expect(host.draft.pages[0]!.content.sections.map((s) => s.id)).toEqual(before.sections.map((s) => s.id));
+    if (!outcome.ok || !outcome.undo) throw new Error("no undo");
+    await outcome.undo();
+    expect(host.draft.pages[0]!.content).toEqual(before);
+    expect(ide.getState().buffers[id]!.kind).toBe("json");
+  });
+
+  it("replaces the header with code and goes back to the original", async () => {
+    const { host, ide } = setup();
+    const before = structuredClone(host.draft.header);
+    ide.open("header");
+    await ide.actions.replacePart("header", starterPart("header"));
+    expect(rowOf(ide, "header")).toMatchObject({ name: "header.liquid", part: { state: "code" } });
+    expect(ide.getState().buffers.header!.kind).toBe("liquid");
+    await ide.actions.restorePart("header");
+    expect(host.draft.header).toEqual(before);
+    expect(rowOf(ide, "header").part!.state).toBe("original");
+  });
+
+  it("reads the store again after a refused change and keeps the tab", async () => {
+    const { host, ide } = setup();
+    ide.open(PROMO);
+    host.editPage(HOME, (c) => ({ ...c, sections: c.sections.slice(1) }));
+    expect(await ide.actions.remove(rowOf(ide, PROMO))).toEqual({ ok: false, error: "versionConflict" });
+    expect(ide.getState().tabs.open).toEqual([PROMO]);
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+    expect(await ide.actions.remove(rowOf(ide, PROMO))).toMatchObject({ ok: true });
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProductSummary } from "../core/types";
 import { codeProductsKey } from "../elements/data";
-import { codePreviewQueries, prepareCodePreview, renderCodePreview, type CodePreviewEnv } from "./preview-code.server";
+import { codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, type CodePreviewEnv } from "./preview-code.server";
 import { joinSectionFile } from "./section-file";
 
 const SCHEMA = {
@@ -112,6 +112,26 @@ describe("renderCodePreview", () => {
     const html = preview(`{{ product.title }}`, {}, { pageType: "product" }).html;
     expect(html.length).toBeGreaterThan(0);
     expect(preview(`[{{ product.title }}]`).html).toBe("[]");
+  });
+
+  it("draws a product card once per product, with one stylesheet", () => {
+    const card = (source: string, products: ProductSummary[]) => {
+      const text = file(source, ".a { color: red; }");
+      return renderPreparedCardPreview(prepareCodePreview({ nodeId: "code1", file: text, settings: {}, blocks: [] }), text, env(), products);
+    };
+    const source = `<b>{{ product.title }}</b><button data-tl-action="add-to-cart" data-tl-product="{{ product.id }}">{{ product.price | money }}</button><script>x</script>`;
+    const result = card(source.replace("<script>x</script>", ""), [product("p1", 10), product("p2", 20)]);
+    expect(result.issues).toEqual([]);
+    expect(Object.keys(result.cards)).toEqual(["p1", "p2"]);
+    expect(result.cards.p2).toContain("<b>Product p2</b>");
+    expect(result.cards.p2).toContain('data-tl-product="p2"');
+    expect(result.css).toContain('[data-node-id="code1"] .a');
+    expect(result).not.toHaveProperty("html");
+    // Cleaned like every other render.
+    expect(card(source, [product("p1", 10)]).cards.p1).not.toMatch(/<script/i);
+    // A store with no products still sees its card, and a problem is reported once.
+    expect(Object.values(card(source, []).cards)).toHaveLength(1);
+    expect(card("{% if %}", [product("p1", 1), product("p2", 2)]).issues).toHaveLength(1);
   });
 
   it("never throws on a bad node id or garbage input", () => {

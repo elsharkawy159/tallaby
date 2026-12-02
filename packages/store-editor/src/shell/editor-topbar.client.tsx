@@ -16,7 +16,6 @@ import {
   Languages,
   LoaderCircle,
   Monitor,
-  PenLine,
   Redo2,
   RotateCw,
   Smartphone,
@@ -43,10 +42,12 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import { DEVICE_TONE } from "../lib/editor-devices.lib";
+import { editorModes } from "../lib/editor-modes.lib";
 import { STORE_INDUSTRIES } from "../lib/industries.lib";
 import { nameOf } from "../panels/pages-panel.client";
 import type { EditorStore, SaveStatus } from "../state/editor.store";
 import { useEditorAdapter, useEditorLinks } from "../adapter.client";
+import { MODE_ICONS, ModeSwitch } from "./mode-switch.client";
 
 const DEVICES = [
   ["desktop", Monitor],
@@ -59,8 +60,8 @@ const DEVICES = [
  * store address; device sizes in the middle; history, language, preview, More,
  * save state and publish on the end side. Grid, motion, store link and help
  * live in the More menu; below sm, language and preview join them. With the
- * host's link to the other editor (`aiEditor` / `manualEditor`) it also shows
- * the "AI | Manual" switch (in the More menu below md).
+ * host's links to the other editors (`aiEditor`, `blocksEditor`, …) it also
+ * shows the mode switch (in the More menu below md).
  */
 export function EditorTopbar({
   store,
@@ -123,9 +124,8 @@ export function EditorTopbar({
   const host = storeUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
   // Template and section editing have no store to open.
   const hasStore = capabilities.publishLabel === "site";
-  // The other editor's link; null (hosts without one, or AI off) shows no switch.
-  const otherMode = mode === "ai" ? "manual" : "ai";
-  const otherHref = onSwitchMode ? (mode === "ai" ? links.manualEditor : links.aiEditor) : null;
+  // Empty (hosts with one editor) shows no switch.
+  const modes = onSwitchMode ? editorModes(links, mode) : [];
 
   return (
     <header className="relative z-30 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b border-(--s-field) bg-(--s-surface) px-2.5 max-md:h-[52px] max-md:gap-1 max-md:px-1.5">
@@ -166,38 +166,7 @@ export function EditorTopbar({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {otherHref && (
-          <div role="group" aria-label={t("modeSwitch.label")} className="hidden shrink-0 items-center gap-0.5 rounded-xl bg-(--s-fill) p-[3px] md:flex">
-            {(["ai", "manual"] as const).map((value) => {
-              const Icon = value === "ai" ? Sparkles : PenLine;
-              const tone = "flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-bold whitespace-nowrap";
-              return value === mode ? (
-                <span key={value} aria-current="true" className={cn(tone, "bg-(--s-surface) text-(--s-ink) shadow-sm")}>
-                  <Icon className="size-3.5" aria-hidden />
-                  {t(`modeSwitch.${value}`)}
-                </span>
-              ) : (
-                <a
-                  key={value}
-                  href={otherHref}
-                  aria-label={t(`modeSwitch.to.${value}`)}
-                  title={t(`modeSwitch.to.${value}`)}
-                  aria-busy={switchingMode || undefined}
-                  onClick={(event) => {
-                    // A plain click saves first; a new tab or window opens the link as it is.
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-                    event.preventDefault();
-                    if (!switchingMode) onSwitchMode?.(otherHref);
-                  }}
-                  className={cn(tone, "text-(--s-subtle) transition-colors hover:text-(--s-ink)", switchingMode && "opacity-60")}
-                >
-                  {switchingMode ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className="size-3.5" aria-hidden />}
-                  {t(`modeSwitch.${value}`)}
-                </a>
-              );
-            })}
-          </div>
-        )}
+        {onSwitchMode && <ModeSwitch modes={modes} onSwitch={onSwitchMode} switching={switchingMode} className="hidden md:flex" />}
         {hasStore && (
           <a
             href={storeUrl}
@@ -269,12 +238,19 @@ export function EditorTopbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            {otherHref && (
+            {modes.length > 0 && (
               <div className="md:hidden">
-                <DropdownMenuItem onSelect={() => onSwitchMode?.(otherHref)} disabled={switchingMode}>
-                  {otherMode === "ai" ? <Sparkles aria-hidden /> : <PenLine aria-hidden />}
-                  {t(`modeSwitch.to.${otherMode}`)}
-                </DropdownMenuItem>
+                {modes.map(({ label, href }) => {
+                  const Icon = MODE_ICONS[label];
+                  return (
+                    href && (
+                      <DropdownMenuItem key={label} onSelect={() => onSwitchMode?.(href)} disabled={switchingMode}>
+                        <Icon aria-hidden />
+                        {t(`modeSwitch.to.${label}`)}
+                      </DropdownMenuItem>
+                    )
+                  );
+                })}
                 <DropdownMenuSeparator />
               </div>
             )}

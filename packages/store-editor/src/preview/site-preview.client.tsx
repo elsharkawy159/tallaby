@@ -29,7 +29,7 @@ export type PreviewCatalog = { products: EditorProduct[]; categories: EditorCate
 export type PreviewDevice = "desktop" | "mobile";
 
 /** Copies the dashboard's stylesheets (Tailwind, fonts) into the frame. */
-function syncStyles(target: Document) {
+export function syncStyles(target: Document) {
   target.head.querySelectorAll("[data-copied-style]").forEach((node) => node.remove());
   document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
     const copy = node.cloneNode(true) as HTMLElement;
@@ -49,6 +49,8 @@ export function previewRenderContext({
   store,
   addToCartLabel,
   product,
+  pages = [],
+  renderCodeNode,
 }: {
   /** Every section drawn (page sections, header, footer), for the catalog queries. */
   sections: SectionInstance[];
@@ -58,6 +60,10 @@ export function previewRenderContext({
   addToCartLabel: string;
   /** The product a product page shows (its template preview). */
   product?: ProductDetail;
+  /** The pages the menus link to. */
+  pages?: RenderContext["pages"];
+  /** Draws `code` elements from the host's cleaned previews; without it they show a still box. */
+  renderCodeNode?: RenderContext["renderCodeNode"];
 }): RenderContext {
   const resolved = resolveCanvasCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product }), catalog, locale);
   return {
@@ -68,8 +74,9 @@ export function previewRenderContext({
     locale,
     dir: locale === "ar" ? "rtl" : "ltr",
     store,
-    pages: [],
+    pages,
     catalog: resolved,
+    ...(renderCodeNode && { renderCodeNode }),
     Link: ({ href, className: linkClass, children }) => (
       <a href={href} className={linkClass}>
         {children}
@@ -109,6 +116,11 @@ export function SitePreview({
   className,
   product,
   translated = false,
+  pages,
+  renderCodeNode,
+  focusSectionId,
+  onDocument,
+  bottomNav = true,
 }: {
   /** The store has more than one language: the header shows its language switcher (unless hidden). */
   translated?: boolean;
@@ -126,6 +138,16 @@ export function SitePreview({
   className?: string;
   /** Draws a product page: the product its elements show. */
   product?: ProductDetail;
+  /** The pages the menus link to. */
+  pages?: RenderContext["pages"];
+  /** Draws `code` elements from the host's cleaned previews (stable between renders). */
+  renderCodeNode?: RenderContext["renderCodeNode"];
+  /** A section to scroll to when it changes. */
+  focusSectionId?: string;
+  /** The frame's document once it is ready; return a cleanup. */
+  onDocument?: (doc: Document) => (() => void) | void;
+  /** False: no phone bottom navigation (one section on its own). */
+  bottomNav?: boolean;
 }) {
   const t = useTranslations("storeEditor.canvas");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -161,6 +183,12 @@ export function SitePreview({
     doc.documentElement.dir = dir;
   }, [locale, dir]);
 
+  useEffect(() => (body && onDocument ? onDocument(body.ownerDocument) : undefined), [body, onDocument]);
+  useEffect(() => {
+    if (!body || !focusSectionId) return;
+    body.querySelector(`[data-section-id="${CSS.escape(focusSectionId)}"]`)?.scrollIntoView({ block: "start" });
+  }, [body, focusSectionId]);
+
   const revealDefault = designSystem.motion?.default;
   const ctx = useMemo(
     () => ({
@@ -171,10 +199,12 @@ export function SitePreview({
         store,
         addToCartLabel: t("addToCart"),
         product,
+        pages,
+        renderCodeNode,
       }),
       revealDefault,
     }),
-    [sections, header, footer, catalog, locale, store, t, product, revealDefault],
+    [sections, header, footer, catalog, locale, store, t, product, pages, renderCodeNode, revealDefault],
   );
   // The header and footer never reveal on scroll.
   const chromeCtx = useMemo(() => ({ ...ctx, reveal: false }), [ctx]);
@@ -219,7 +249,7 @@ export function SitePreview({
               ))}
             </main>
             {drawnFooter && <SectionRenderer instance={drawnFooter} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />}
-            <SiteBottomNav header={header} ctx={chromeCtx} />
+            {bottomNav && <SiteBottomNav header={header} ctx={chromeCtx} />}
           </div>,
           body,
         )}

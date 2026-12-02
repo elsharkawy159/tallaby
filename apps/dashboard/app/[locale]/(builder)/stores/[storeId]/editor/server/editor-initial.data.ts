@@ -41,6 +41,8 @@ export type EditorInitialLoad = {
   initial: EditorInitial;
   /** Code sections (F-101e): the editor offers them only while the platform switch is on. */
   codeSections: boolean;
+  /** Paste code and My Blocks (F-119): needs the `code_blocks` switch and `code_sections`. */
+  codeBlocks: boolean;
   /** The editor AI agent (F-83c): shown only while its platform switch is on. */
   editorAgent: boolean;
 };
@@ -53,7 +55,7 @@ export type EditorInitialLoad = {
  * store has no site to edit. Never cached (drafts).
  */
 export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialLoad | null> {
-  const [editor, status, catalog, gallery, presets, customDomain, previewProduct, codeSections, editorAgent] = await Promise.all([
+  const [editor, status, catalog, gallery, presets, customDomain, previewProduct, codeSections, editorAgent, codeBlocks] = await Promise.all([
     getStoreForEditor(store.sellerId, store.id),
     getStoreSiteStatus(store.sellerId, store.id),
     loadEditorSnapshot(store.sellerId, store.id),
@@ -66,6 +68,8 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     isSwitchOn("code_sections").catch(() => false),
     // The editor AI agent (F-83c): the sidebar chat shows only while its platform switch is on.
     isSwitchOn("editor_agent").catch(() => false),
+    // Paste code and My Blocks (F-119).
+    isSwitchOn("code_blocks").catch(() => false),
   ]);
   // The store's live address: its active custom domain, else its subdomain.
   const liveUrl = storeUrl(store.subdomain, customDomain);
@@ -137,5 +141,5 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     previewProduct,
   };
 
-  return { initial, codeSections, editorAgent };
+  return { initial, codeSections, codeBlocks: codeSections && codeBlocks, editorAgent };
 }

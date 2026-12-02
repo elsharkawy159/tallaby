@@ -14,6 +14,8 @@ describe("resolveEditorLinks", () => {
       aiCredits: "/settings/plan",
       aiEditor: null,
       manualEditor: null,
+      blocksEditor: null,
+      codeEditor: null,
     });
   });
 

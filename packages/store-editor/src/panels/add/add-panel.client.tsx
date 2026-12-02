@@ -32,6 +32,7 @@ import type { TemplatePreviewHost } from "./template-preview-dialog.client";
 import { useEditorAdapter } from "../../adapter.client";
 import { addTabs } from "../../shell/capabilities.lib";
 import { CodeSectionEntry, codeSectionMatches } from "./code-section-entry.client";
+import { PasteCodeEntry } from "../../blocks/code-blocks-entries.client";
 import { offeredElementGroups, offeredPaletteTypes, offersProductParts } from "../../lib/editor-pages.lib";
 
 const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
@@ -87,6 +88,7 @@ export function AddPanel({
           </button>
         ))}
       </div>
+      {tab !== "templates" && <PasteCodeEntry />}
       {tab === "elements" && <ElementsTab commands={commands} uiLocale={uiLocale} productParts={productParts} />}
       {tab === "sections" && (sectionsTab ?? <SectionLibrary store={store} commands={commands} uiLocale={uiLocale} preview={preview} />)}
       {tab === "templates" && capabilities.templates && (

@@ -84,7 +84,10 @@ describe("origins", () => {
 });
 
 describe("isStoreEditorPath", () => {
-  it("matches the builder page in both locales only", () => {
+  it("matches the builder pages in both locales only", () => {
+    expect(isStoreEditorPath("/stores/abc/editor/code")).toBe(true);
+    expect(isStoreEditorPath("/en/stores/abc/editor/blocks/")).toBe(true);
+    expect(isStoreEditorPath("/stores/abc/editor/codes")).toBe(false);
     expect(isStoreEditorPath("/stores/abc/editor")).toBe(true);
     expect(isStoreEditorPath("/en/stores/abc/editor")).toBe(true);
     expect(isStoreEditorPath("/ar/stores/abc/editor/")).toBe(true);
