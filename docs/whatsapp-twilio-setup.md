@@ -2,11 +2,11 @@
 
 How to take Tallaby's WhatsApp order messages live through Twilio (ROADMAP.md F-109f, design in [`whatsapp.md`](whatsapp.md) §1a). Do the Sandbox test first: [`whatsapp-twilio-local-test.md`](whatsapp-twilio-local-test.md). No secret values go in this file or in the repo (CLAUDE.md rule 10).
 
-## Current state (2026-12-02): steps 1–3 done, ready for the go-live run
+## Current state (2026-12-02): deployed; waiting for the backend env and template approval
 
 - **Twilio account:** the Account SID (Console home; kept out of the repo), account type Direct Customer, primary compliance (Trust Hub) profile created.
 - **Sender:** `+15513488332` (a Twilio US number, $1.15/month; the owner kept `01003272830` for the seller service), display name **Tallaby**, status `ONLINE`, 80 MPS. Meta business portfolio `901199702546937`, WhatsApp account "Tallaby - Twilio, Inc" `1844902353223128`. The empty WhatsApp account `1356333304220886` left by the first attempt is unused.
-- **Inbound URL:** still the local test tunnel. Change it at go-live (step 4).
+- **Go-live run 2026-12-02:** step 1 done (`0180` + `0194` applied on production after a rolled-back dry run; WhatsApp off, stores default on, `order_placed` only, provider Twilio), step 3 done (`6cb7a097` pushed and deployed on Coolify), step 4 done (inbound URL `https://api.tallaby.com/api/webhooks/twilio/whatsapp`, POST). **Open:** step 2 (the six backend env vars on Coolify `tallaby-backend`; production runs on Coolify, not Vercel; until then the webhook answers 503) and step 5 (Admin).
 - **Tested 2026-12-02** from the local smoke script to a real phone: the seller-style `tallaby_order_placed` (commit `e34fc987`) was sent, delivered and read; Confirm tap received with a valid signature; unsigned requests refused (403). Bold renders correctly. No database was involved.
 - **To do by the owner, any time:** WhatsApp profile (photo, description, website…: Twilio › Numbers & Senders › WhatsApp › the sender › Business profile information), and Meta business verification (lifts the daily new-customer limit).
 

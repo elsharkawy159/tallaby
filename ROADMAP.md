@@ -2219,7 +2219,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-109d Admin WhatsApp page — 2026-11-26; not tried in a browser
 - [ ] F-109e WhatsApp go-live (owner: Meta account, env, 0180 approval)
 - [x] F-109f Twilio as a second WhatsApp provider — 2026-12-01; 0194 not applied; DB integration tests and Admin page not run (no test database)
-- [ ] F-109f go-live (0180 + 0194 on production, backend env, deploy, sender inbound URL, Admin template approval) — sender ready and tested 2026-12-02
+- [ ] F-109f go-live (backend env on Coolify, Admin template approval) — 0180 + 0194 applied, deployed and sender inbound URL set 2026-12-02
 - [x] F-110a Remove Tallaby badge app ($1/month, free with Pro) and the wallet top-up prompt for paid apps — 2026-11-26; unit tests pass, DB integration tests not run (no TEST_DATABASE_URL); not tried in a browser
 - [x] F-111a Different product cards per template, `addToCart` look, contained photos on white, white gallery — 2026-11-26; store-sections tests and typecheck pass; checked in the template preview
 - [x] F-112a Round prices: rule, setting, settings card (Store settings › General) — 2026-11-26; lib and dashboard tests and typecheck pass; not tried in a browser
@@ -2245,6 +2245,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-116c Apply 0185 (staging, then production with owner approval) and try the exit offer in a browser
 
 ## 7. Log
+
+### 2026-12-02 — F-109f deployed; 0180 + 0194 applied on production (owner: go live)
+
+- **Done:** pushed `main` (`6cb7a097`, 73 commits; the Twilio Account SID was scrubbed from the unpushed docs first, GitHub push protection) and deployed on Coolify; `0180` + `0194` applied on production after a rolled-back dry run (WhatsApp off, stores default on, `order_placed` only, provider Twilio); Twilio sender inbound URL set to `https://api.tallaby.com/api/webhooks/twilio/whatsapp` (POST). Webhook answers 503 until the env is set (expected).
+- **Hosting note:** production apps run on Coolify (Hetzner); the Vercel projects are rollback only, so the WhatsApp env goes on Coolify `tallaby-backend`, which the Coolify token can't write.
+- **Open (owner):** the six backend env vars, then Admin › WhatsApp (submit and sync `tallaby_order_placed`, test one store, global switch on). `0193` and `0195` (Souq) are not applied.
 
 ### 2026-12-02 — F-109 WhatsApp order confirmation app, on for every store by default (owner; edits unapplied 0180)
 
