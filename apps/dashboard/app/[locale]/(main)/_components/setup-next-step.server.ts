@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { getSetupPromptRow } from "./home.queries";
 import { pickSetupNextStep, type SetupNextStep } from "./setup-next-step.lib";
 

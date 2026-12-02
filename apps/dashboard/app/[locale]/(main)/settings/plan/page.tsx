@@ -5,7 +5,7 @@ import { Check, Gem, Minus, Receipt, Store } from "lucide-react";
 import { and, db, eq, gte, orderItems, sellers, sql } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { FEE_TRIAL_DAYS, STANDARD_FEE_MIN_PIASTRES } from "@workspace/lib/orders";
 import { getPlanLimits, resolvePlanId, type PlanFeatures } from "@workspace/lib/plans";
 import { getFeeTrialStatus, type FeeTrialStatus } from "@workspace/lib/sellers";
@@ -33,7 +33,7 @@ export default async function PlanPage({
   searchParams: Promise<{ welcome?: string | string[]; signup?: string | string[] }>;
 }) {
   const { welcome, signup } = await searchParams;
-  if ((await getBillingState()).usdLive) {
+  if ((await loadBillingState()).usdLive) {
     return (
       <>
         <LivePlanPage />

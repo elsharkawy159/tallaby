@@ -24,7 +24,7 @@ import {
 } from "@workspace/db"
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data"
 import { productShownInStore } from "@workspace/lib/stores/scope/server"
-import { isSwitchOn } from "@/lib/platform-switches.server"
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server"
 import { mergeProductWithTranslation, pickTranslationFromArray, type ProductLocale } from "@/lib/product-translations"
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache"
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server"

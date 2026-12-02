@@ -2,6 +2,7 @@ import { getOrderLock, type OrderLock } from "@workspace/lib/billing/order-lock"
 import { cache } from "react";
 import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { getSessionUser, getVerifiedSessionUser } from "./session.server";
+import { getBillingState } from "@workspace/lib/billing/server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import {
   type AccessCode,
@@ -135,9 +136,14 @@ export async function requireStore(
  * F-84). `ordersLocked` hides orders; `activated` gates AI and campaign emails.
  * Never cached across requests.
  */
-// Billing and the seller row come from this request's memos (sellers.id = users.id), not a second read.
+// Display settings are shared across renders. Seller activation is read per request.
 export const loadOrderLock = cache((sellerId: string) =>
   getOrderLock(sellerId, { billing: loadBillingState, seller: () => loadSeller(sellerId) }),
+);
+
+/** Authorization uses the current billing switch. */
+export const loadOrderAccessLock = cache((sellerId: string) =>
+  getOrderLock(sellerId, { billing: getBillingState, seller: () => loadSeller(sellerId) }),
 );
 
 /** The session seller's lock, for a page deciding what to show. */
@@ -149,7 +155,7 @@ export async function currentOrderLock(): Promise<OrderLock> {
 /** `requireSeller` for anything that reads or changes orders: hiding a page isn't authorization. */
 export async function requireOrdersSeller(options: AccessOptions = {}): Promise<SellerContext> {
   const seller = await requireSeller(options);
-  if ((await loadOrderLock(seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
+  if ((await loadOrderAccessLock(seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
   return seller;
 }
 
@@ -178,7 +184,7 @@ export async function requireOrdersStore(
   options: AccessOptions = {},
 ): Promise<{ seller: SellerContext; store: StoreContext }> {
   const result = await requireStore(storeId, options);
-  if ((await loadOrderLock(result.seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
+  if ((await loadOrderAccessLock(result.seller.sellerId)).ordersLocked) throw new AccessError("orders_locked");
   return result;
 }
 

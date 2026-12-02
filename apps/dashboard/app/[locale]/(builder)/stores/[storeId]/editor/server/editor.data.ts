@@ -1,6 +1,6 @@
 import { and, db, desc, eq, inArray, isNull, productTranslations, products, sql, stores } from "@workspace/db";
 import { productShownInStore, type StoreCatalogScope } from "@workspace/lib/stores/scope/server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { parsePriceJson } from "@workspace/lib";
 import { BLOG_FIELDS, cmsItemPath, cmsItemSummaryFields } from "@workspace/lib/cms";
 import { listCmsCollections, listCmsItems } from "@workspace/lib/cms/server";

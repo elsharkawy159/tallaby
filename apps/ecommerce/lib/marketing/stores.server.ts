@@ -6,7 +6,7 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { customDomainPublicHostRawSql } from "@workspace/lib/storefront/server";
 import { productInStoreOf } from "@workspace/lib/stores/scope/server";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
-import { isSwitchOn } from "@/lib/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { type DirectoryStore, type DirectoryStoreRow, shapeDirectoryStore } from "./store-directory.lib";
 import { RECENT_STORES_LIMIT, stableReadAt, storeIndustryId, type RecentStore } from "./recent-stores.lib";
 

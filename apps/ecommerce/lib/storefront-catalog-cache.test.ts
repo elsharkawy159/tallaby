@@ -36,7 +36,7 @@ vi.mock("next/cache", () => ({
   revalidatePath: () => {},
 }));
 vi.mock("@/lib/platform-switches.server", () => ({
-  isSwitchOn: async (key: string) => {
+  readRenderSwitch: async (key: string) => {
     recorded.switchReads += 1;
     return key === "stores_catalog_split" && recorded.switchOn;
   },
@@ -92,7 +92,7 @@ describe("getProductBySlug", () => {
     recorded.switchOn = true;
     await getProductBySlug(SELLER, STORE_A, "lamp", "ar");
     const query = recorded.queries[0]!;
-    expect(query.name).toBe("ecommerce:products:by-slug:v2");
+    expect(query.name).toBe("ecommerce:products:by-slug:v3");
     expect(query.args).toEqual([SELLER, STORE_A, "lamp", "ar", true]);
     expect(query.tags).toEqual([productTags.seller(SELLER), productTags.store(SELLER, STORE_A), storeTags.catalog(SELLER, STORE_A)]);
   });

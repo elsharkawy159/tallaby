@@ -8,7 +8,7 @@ import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePage } from "@/lib/stores/store-page.server";
-import { getBillingState } from "@workspace/lib/billing/server"
+import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { StoreGeneralForm } from "./store-general.client";
 import { loadCatalogProducts } from "./catalog.data";
 import type { StoreGeneralFormValues } from "./store-settings.dto";
@@ -24,7 +24,7 @@ export default async function StoreGeneralSettingsPage({ params }: { params: Pro
   const [catalog, catalogProducts, billing, locale] = await Promise.all([
     getStoreCatalog(store.sellerId, store.id),
     loadCatalogProducts(store.sellerId, store.id),
-    getBillingState(),
+    loadBillingState(),
     getLocale(),
   ]);
   if (!catalog) notFound();

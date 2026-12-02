@@ -13,7 +13,7 @@ import { getDesign } from "@workspace/store-sections/render";
 import { PageContainer } from "@/components/seller-ui";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { loadEditorCatalog } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { storeFontVariables } from "../_components/store-fonts";
 import { DesignSystemEditor } from "./design.client";

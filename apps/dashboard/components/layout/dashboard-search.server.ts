@@ -13,7 +13,7 @@ import { getLocale } from "next-intl/server";
 import { getUser } from "@/actions/auth";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 export interface DashboardSearchResults {
   /** The store the products were searched in (the sidebar's selected one, F-87c); their links go there. Null: no store. */

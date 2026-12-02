@@ -13,8 +13,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { getFeeTrialStatus } from "@workspace/lib/sellers";
 import { cn } from "@workspace/ui/lib/utils";
-import { getBillingState } from "@workspace/lib/billing/server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { loadBillingState } from "@/lib/billing/billing-state.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { IconTile, Note, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
 import { formatDate } from "@/lib/i18n/format";
 import { getStoreWalletOverview } from "./store-wallet.server";
@@ -46,7 +46,7 @@ export async function StoreWalletSection({
     getWelcomeGiftStatus(sellerId).catch(() => null),
     getTranslations("storeWallet"),
     getLocale(),
-    getBillingState(),
+    loadBillingState(),
     // The fee is taken on delivery (or after 14 days) while this is on (owner, 2026-11-26).
     isSwitchOn("fee_on_delivery"),
   ]);

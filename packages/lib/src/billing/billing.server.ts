@@ -1,10 +1,12 @@
 import { billingSettings, db, desc, eq, exchangeRates } from "@workspace/db";
+import { createTtlMemo, SETTINGS_MEMO_TTL_MS } from "../utils/ttl-memo.server";
 import { egpRateFromResponse, exchangeRateSource, type BillingState } from "./billing.lib";
 
 /**
  * Billing settings and the current exchange rate (ROADMAP.md F-56b). Read
  * fresh, not cached: a top-up quote and an order fee must see the switch and
- * the Admin's rate as soon as they change. Server-only.
+ * the Admin's rate as soon as they change. Server-only. Page renders and
+ * read-only displays use `getBillingStateForDisplay` instead.
  */
 export async function getBillingState(): Promise<BillingState> {
   const [[settings], [latest]] = await Promise.all([
@@ -20,6 +22,19 @@ export async function getBillingState(): Promise<BillingState> {
     taxRateBps: settings?.taxRateBps ?? 1400,
     rateFetchedAt: latest?.fetchedAt ?? null,
   };
+}
+
+const displayMemo = createTtlMemo<"billing", BillingState>(SETTINGS_MEMO_TTL_MS);
+
+/**
+ * `getBillingState` kept in this server process's memory for 60 s, for page
+ * renders and read-only displays only (owner, 2026-11-30): what a seller sees
+ * may be up to 60 s behind the switch or the Admin's rate. A failed read is not
+ * kept. Never use it for a fee, a top-up, an order, a plan or app charge, a
+ * ledger write or a cron: those call `getBillingState`.
+ */
+export function getBillingStateForDisplay(): Promise<BillingState> {
+  return displayMemo.get("billing", getBillingState);
 }
 
 /**

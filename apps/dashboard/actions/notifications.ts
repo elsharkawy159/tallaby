@@ -10,7 +10,7 @@ import {
   maskLockedOrderNotification,
   parseNotificationIds,
 } from "@workspace/lib/notifications";
-import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
+import { loadOrderAccessLock, requireSeller } from "@/lib/auth/require-seller.server";
 
 /**
  * The header bell's feed for the signed-in seller (seller id from the session only).
@@ -20,7 +20,7 @@ import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
  */
 export async function getSellerNotificationFeed() {
   const { sellerId } = await requireSeller();
-  const { ordersLocked: locked } = await loadOrderLock(sellerId);
+  const { ordersLocked: locked } = await loadOrderAccessLock(sellerId);
   const feed = await listSellerNotifications(sellerId, undefined, locked ? [...RETIRED_SELLER_TYPES, ...ORDER_DETAIL_TYPES] : RETIRED_SELLER_TYPES);
   return locked ? { ...feed, items: feed.items.map(maskLockedOrderNotification) } : feed;
 }

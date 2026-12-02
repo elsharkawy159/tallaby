@@ -3,7 +3,7 @@ import { db, orderItems, products } from "@workspace/db";
 import { desc, eq, sql, type SQL } from "drizzle-orm";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeSetupFlagColumns, toStoreSetupFlags } from "@workspace/lib/sellers/store-setup/server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { getSessionUser } from "@/lib/auth/session.server";
 import type { HomeChannel, HomeRange } from "./home.shared";
 import type { SetupFlags } from "./setup-checklist.lib";

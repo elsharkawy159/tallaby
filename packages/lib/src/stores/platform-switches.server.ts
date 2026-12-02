@@ -1,13 +1,14 @@
 /**
  * Reads a platform switch (ROADMAP.md F-87a; `platform_switches`, 0160).
  *
- * Read fresh on every call and never stored in `@workspace/cache` (CLAUDE.md
- * rule 8): when a migration flips a switch, the next request must see it. In a
- * React server render, call the app's `cache()` wrapper instead
- * (apps/dashboard/lib/stores/platform-switches.server.ts,
- * apps/ecommerce/lib/platform-switches.server.ts), so one request reads each
- * switch once. Inside a transaction, pass the transaction handle so the read
- * sees the same snapshot as the writes.
+ * `isSwitchOn` reads fresh on every call and is never stored in
+ * `@workspace/cache` (CLAUDE.md rule 8): a transaction or a write must see a
+ * flip at once. Inside a transaction, pass the transaction handle so the read
+ * sees the same snapshot as the writes. Page renders and read-only displays
+ * call the app's wrapper instead (apps/dashboard/lib/stores/platform-switches.server.ts,
+ * apps/ecommerce/lib/platform-switches.server.ts), which reads through
+ * `isSwitchOnForRender`: up to 60 s behind a flip, per server process (owner,
+ * 2026-11-30).
  *
  * A missing table (0160 not applied yet), a missing row or a non-true value
  * means off, which is today's behaviour. Any other database error is thrown:
@@ -16,6 +17,7 @@
  * transaction, as any failed statement does; 0160 ships before any caller.)
  */
 import { db, eq, platformSwitches } from "@workspace/db";
+import { createTtlMemo, SETTINGS_MEMO_TTL_MS } from "../utils/ttl-memo.server";
 import { isPlatformSwitchKey, switchEnabled, type PlatformSwitchKey } from "./platform-switches.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -42,4 +44,17 @@ export async function isSwitchOn(key: PlatformSwitchKey, q: Queryable = db): Pro
     if (pgErrorCode(error) === UNDEFINED_TABLE) return false;
     throw error;
   }
+}
+
+const renderMemo = createTtlMemo<PlatformSwitchKey, boolean>(SETTINGS_MEMO_TTL_MS);
+
+/**
+ * `isSwitchOn` kept in this server process's memory for 60 s, for page renders
+ * and read-only displays only (owner, 2026-11-30): a render may be up to 60 s
+ * behind a flip. A failed read is not kept. Never use it in a transaction or to
+ * decide a money or ledger write; call `isSwitchOn` (with the transaction
+ * handle) there.
+ */
+export function isSwitchOnForRender(key: PlatformSwitchKey): Promise<boolean> {
+  return renderMemo.get(key, () => isSwitchOn(key));
 }

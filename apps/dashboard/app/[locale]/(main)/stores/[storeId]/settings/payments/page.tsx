@@ -1,5 +1,5 @@
 import { parseStoreCurrency } from "@workspace/lib";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { parseStorePayments } from "@workspace/lib/payments/store-methods";
 import { parseCodDeposit } from "@workspace/lib/orders/cod-deposit";
 import { placeLabel } from "@workspace/lib/places";
@@ -9,7 +9,7 @@ import { getStoreGatewayOverview } from "@workspace/lib/payments/store-gateways/
 import { TALLABY_PAY_DEFAULT_SETTINGS } from "@workspace/lib/tallaby-pay";
 import { requireStore } from "@/lib/auth/require-seller.server";
 import { loadStorePage } from "@/lib/stores/store-page.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { StorePaymentsSettings } from "./payments.client";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -22,7 +22,7 @@ export default async function StorePaymentsPage({ params }: { params: Promise<{ 
   const payments = parseStorePayments((store.settings as Record<string, unknown> | null)?.payments);
   // loadStorePage already handled access; this only reads the session seller.
   const { seller } = await requireStore(store.id);
-  const [{ usdLive }, feeOnDelivery] = await Promise.all([getBillingState(), isSwitchOn("fee_on_delivery")]);
+  const [{ usdLive }, feeOnDelivery] = await Promise.all([loadBillingState(), isSwitchOn("fee_on_delivery")]);
   const gateways = (await getStoreGatewayOverview(seller.sellerId, store.id)) ?? {
     connected: null,
     webhooksReady: false,

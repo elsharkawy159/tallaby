@@ -2,7 +2,7 @@ import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.clien
 import type { ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL } from "@workspace/lib";
 import { codePageCss, codeSectionsAllowed, renderCodeNode } from "@workspace/store-sections/code-render";
-import { isSwitchOn } from "@/lib/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { PriceText } from "@/components/storefront/price-text";
 import { storeUrl } from "@workspace/lib/storefront";

@@ -11,7 +11,7 @@ import { getProductBySlug } from "@/actions/products";
 import { Link } from "@/i18n/navigation";
 import { getProductIdBySlug, getProductSlugForLocaleStrict, type ProductLocale } from "@/lib/product-translations";
 import { resolveStorefront } from "@/lib/storefront.server";
-import { isSwitchOn } from "@/lib/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";

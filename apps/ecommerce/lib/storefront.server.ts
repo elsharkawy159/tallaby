@@ -40,7 +40,7 @@ import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { parseStoreSeo } from "@workspace/lib/stores";
 import { storeHasVisibleProducts } from "@workspace/lib/stores/server";
 import type { StoreCatalogScope } from "@workspace/lib/stores/scope/server";
-import { isSwitchOn } from "@/lib/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontGateway, isTallabyPayConfigured } from "@workspace/lib/payments/store-gateways/server";
 import { getTallabyPaySettings } from "@workspace/lib/tallaby-pay/server";
 import { storeCategoryGroups, type StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";

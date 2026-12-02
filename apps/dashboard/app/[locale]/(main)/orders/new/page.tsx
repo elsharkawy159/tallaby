@@ -4,7 +4,7 @@ import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { currentOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { ManualOrderForm } from "./manual-order.client";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 

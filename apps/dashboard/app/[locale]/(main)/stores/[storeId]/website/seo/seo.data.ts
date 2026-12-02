@@ -1,7 +1,7 @@
 import { storeSeoDefaults, suggestStoreKeywords } from "@workspace/lib/stores";
 import { storeHasVisibleProducts, type StoreRow } from "@workspace/lib/stores/server";
 import { storeCategoryGroups } from "@workspace/lib/store-sites/catalog-data";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadWebsitePages } from "../website.data";
 import type { WebsitePageRow } from "../website.types";
 

@@ -1,5 +1,5 @@
 import { aiConfigured } from "@workspace/ai";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 
 /**
  * Whether the website editor offers editing with AI: the `editor_agent`

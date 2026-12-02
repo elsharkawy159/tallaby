@@ -23,7 +23,7 @@ import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.se
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { getUser } from "./auth";
-import { isAccessError, loadOrderLock } from "@/lib/auth/require-seller.server";
+import { isAccessError, loadOrderAccessLock } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
 import { couponInStore } from "@workspace/lib/stores/scope/server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -188,7 +188,7 @@ export async function getSellerCouponsPage(): Promise<SellerCouponsPage> {
 
   // A coupon's uses and discount follow from orders: hidden until activation (ROADMAP.md F-68).
   const [{ ordersLocked: locked }, sellerStores] = await Promise.all([
-    loadOrderLock(sellerId),
+    loadOrderAccessLock(sellerId),
     getSellerStores().catch(() => null),
   ]);
   const productStoreId = sellerStores?.selected?.id ?? null;

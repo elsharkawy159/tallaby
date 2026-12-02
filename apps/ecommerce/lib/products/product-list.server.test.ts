@@ -25,7 +25,7 @@ vi.mock("@workspace/db", () => {
   };
 });
 vi.mock("@workspace/lib/stores/scope/server", () => ({ productShownInStore: () => ({}) }));
-vi.mock("@/lib/platform-switches.server", () => ({ isSwitchOn: async () => true }));
+vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async () => true }));
 vi.mock("@/lib/product-translations", () => ({ mergeProductWithTranslation: (p: unknown) => p, pickTranslationFromArray: () => null }));
 vi.mock("@workspace/cache", () => ({
   cacheProfiles: { listing: 60 },

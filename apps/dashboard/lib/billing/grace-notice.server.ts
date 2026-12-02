@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { productInStoreOf } from "@workspace/lib/stores/scope/server";
 import type { OrderLock } from "@workspace/lib/billing/order-grace";
 import { requireSeller } from "@/lib/auth/require-seller.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { graceNoticeNeedsStoreCheck } from "./grace-notice.lib";
 
 const rowsOf = <T,>(result: unknown): T[] =>

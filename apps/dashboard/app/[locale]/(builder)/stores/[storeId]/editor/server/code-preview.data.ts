@@ -2,7 +2,7 @@ import { and, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from
 import type { StoreCatalogScope } from "@workspace/lib/stores/scope/server";
 import { resolveCanvasCatalog } from "@workspace/store-editor/lib/editor.lib";
 import type { CatalogQuery, RenderContext } from "@workspace/store-sections/render";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadEditorCatalog } from "./editor.data";
 
 /**

@@ -3,13 +3,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { formatUsdPrice } from "@/lib/i18n/format";
 import { ChevronRight, Compass, PlayCircle } from "lucide-react";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { PageContainer, PageHeader, Row, Rows, SectionCard, Tag } from "@/components/seller-ui";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { HELP_SHORTCUTS, HELP_TOPICS, HELP_VIDEOS, ON_DELIVERY_ANSWER_FAQS, USD_ANSWER_FAQS, resolveHelpLink } from "./help.lib";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { ContactDesk, FaqBrowser, type FaqTopicView } from "./help.client";
 
 /**
@@ -23,7 +23,7 @@ export async function HelpData() {
     getSellerStores(),
     getTranslations("help"),
     getTranslations("nav"),
-    getBillingState(),
+    loadBillingState(),
     getLocale(),
     isSwitchOn("fee_on_delivery"),
   ]);

@@ -34,7 +34,7 @@ vi.mock("next/cache", () => ({
   revalidatePath: () => {},
 }));
 vi.mock("@/lib/platform-switches.server", () => ({
-  isSwitchOn: async (key: string) => {
+  readRenderSwitch: async (key: string) => {
     recorded.switchReads += 1;
     return key === "stores_catalog_split" && recorded.switchOn;
   },

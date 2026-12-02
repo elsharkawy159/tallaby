@@ -21,7 +21,7 @@ import {
 import { productShownInStore } from "@workspace/lib/stores/scope/server"
 import { getProducts } from "@/lib/products/product-list.server"
 import { withProductPageBundles } from "@/lib/products/bundle-storefront.server"
-import { isSwitchOn } from "@/lib/platform-switches.server"
+import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server"
 import {
   getProductIdBySlug,
   getProductTranslationWithFallback,

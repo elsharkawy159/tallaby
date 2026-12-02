@@ -2,7 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { isProActive } from "@workspace/lib/billing";
 import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { WHATSAPP_APP, getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
@@ -23,7 +23,7 @@ export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStor
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
-    getBillingState(),
+    loadBillingState(),
     // WhatsApp (F-109) has no install row: store_whatsapp_settings.enabled is its installed state.
     // A read failure (0180 not applied yet) shows it as not installed instead of breaking the App Center.
     isStoreWhatsAppOn(store.sellerId, store.id).catch(() => false),
