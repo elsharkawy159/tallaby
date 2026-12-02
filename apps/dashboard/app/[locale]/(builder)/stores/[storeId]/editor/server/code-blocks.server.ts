@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { listSavedBlocks, removeSavedBlock, renameSavedBlock, saveBlock as saveStoreBlock } from "@workspace/lib/store-sites/blocks/server";
 import type { BlockErrorKey, BlockResult, CodeImportInput, CodeImportView, SavedBlock } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
-import { convertHtmlPage } from "@workspace/store-sections/code-import";
 import { IMPORT_MAX_BYTES } from "@workspace/store-sections/code-import-types";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { importProductIds, renderImportPreviews } from "./code-blocks.data";
+import { convertForSeller } from "./code-import.lib";
 import { blockIdSchema, blockNameSchema, importHtmlInputSchema, isImportTooLarge, saveBlockInputSchema } from "./code-blocks.dto";
 import { loadCodePreviewStore } from "./code-preview.data";
 
@@ -21,7 +21,7 @@ import { loadCodePreviewStore } from "./code-preview.data";
  * code, the sections and error messages are never logged, only ids.
  */
 
-/** Converting parses and compiles a whole page, so it has its own low limit (per server instance). */
+/** Converting parses and compiles a whole page, so it has its own low limit (per server instance), and few run at once (`code-import.lib.ts`). */
 const importLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 const blocksLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
@@ -76,11 +76,12 @@ export async function importHtml(storeId: string, input: CodeImportInput): Promi
     ]);
     if (!row) return fail("notFound");
 
-    const result = await convertHtmlPage(html, {
+    const result = await convertForSeller(seller.sellerId, html, {
       productIds: gridIds,
       ...(useStoreProducts !== undefined && { useStoreProducts: useStoreProducts && gridIds.length > 0 }),
       ...(buyIds[0] && { buyProductId: buyIds[0] }),
     });
+    if (!result) return fail("rateLimited");
     if (!result.ok) return { success: true, data: { ok: false, code: result.code, ...(result.params && { params: result.params }) } };
 
     const sections = result.sections.map((section) => ({ nodeId: newNodeId(), section }));

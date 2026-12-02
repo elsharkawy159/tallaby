@@ -22,7 +22,7 @@ import { cleanAttributes, cleanContent, collect, type Collected } from "./conten
 import {
   applyRem, idClass, isStoreFont, joinSheets, newStats, PAGE_CLASS, parseInlineStyle, printDecl, readStylesheet, scaleRems, sectionCss, usableImageUrl, type CssStats, type Rewrites, type Sheet, type Used,
 } from "./css";
-import { addClass, classList, elements, ImportLimitError, parsePage, serialize, setClasses, textOf, type El } from "./dom";
+import { addClass, classList, elements, parsePage, serialize, setClasses, textOf, type El } from "./dom";
 import { extractFields } from "./fields";
 import { readHtmlInput } from "./input";
 import { mergeNotes, note, type Page } from "./page";
@@ -32,6 +32,7 @@ import { buildPiece, halve, splitPage, WRAPPER_CSS, type Piece } from "./split";
 import { StyleReader } from "./styles";
 import { compileTailwind, emptyConfig, isCandidate, looksLikeTailwind, MAX_CANDIDATES, mergeOpacityClasses, readTailwindConfig, type TailwindConfig, type TailwindVersion } from "./tailwind.server";
 import { IMPORT_MAX_BYTES, IMPORT_MAX_SECTIONS, type ConvertHtmlOptions, type ConvertHtmlResult, type ImportedSection, type ImportNote, type ImportNoteCode } from "./types";
+import { endWork, ImportLimitError, keepWork, spend, startWork } from "./work";
 
 export * from "./types";
 
@@ -115,7 +116,7 @@ function detectTailwind(page: { root: El; htmlClasses: string[] }, collected: Co
   const sources = [...collected.scriptSources, ...collected.links.map((l) => l.href)].join(" ");
   const css = collected.styles.map((s) => s.css).join("\n");
   const v4 = /@tailwindcss\/browser|tailwindcss@4/i.test(sources) || /@import\s+["']tailwindcss["']/.test(css);
-  const v3 = /cdn\.tailwindcss\.com|tailwindcss(?:@[0-3])?[^\s"']*\.(?:js|css)/i.test(sources) || collected.styles.some((s) => s.tailwind);
+  const v3 = /cdn\.tailwindcss\.com|tailwindcss(?:@[0-3])?[^\s"']{0,200}\.(?:js|css)/i.test(sources) || collected.styles.some((s) => s.tailwind);
   const config = collected.scripts.map((script) => readTailwindConfig(script)).find((c) => c !== null) ?? emptyConfig();
   if (v4) return { version: 4, config };
   if (v3) return { version: 3, config };
@@ -141,6 +142,7 @@ function cleanStyles(page: Page, factor: number): void {
     const inline: string[] = [];
     const moved: string[] = [];
     let urls = 0;
+    let length = 0;
     for (const decl of parseInlineStyle(style, page.stats)) {
       // Delays of reveals that no longer happen.
       if (decl.prop === "transition-delay") continue;
@@ -149,8 +151,12 @@ function cleanStyles(page: Page, factor: number): void {
       if (/url\(/i.test(text)) urls++;
       // Keyframes are renamed only in the stylesheet, and the cleaner lower-cases inline variable names.
       if (/^animation/.test(decl.prop) || (decl.prop.startsWith("--") && !/^--[a-z0-9-]+$/.test(decl.prop))) moved.push(text);
-      else if (STYLE_REFUSED.test(decl.value) || urls > 4 || inline.join("; ").length + text.length > 3500) page.stats.removed++;
-      else inline.push(text);
+      else if (STYLE_REFUSED.test(decl.value) || urls > 4 || length + text.length > 3500) page.stats.removed++;
+      else {
+        // As `inline.join("; ")` counts it.
+        length += text.length + (inline.length ? 2 : 0);
+        inline.push(text);
+      }
     }
     if (inline.length) el.attrs.set("style", inline.join("; "));
     else el.attrs.delete("style");
@@ -322,14 +328,17 @@ function writeSection(page: Page, piece: Piece, number: number, options: WriteOp
   if (utf8Length(css) > MAX_CODE_CSS_BYTES && mayCut) return null;
 
   // Ids are prefixed when the section is drawn, so its CSS knows them as classes; our own classes stay only where a rule uses them.
+  const named = new Set(css.match(/(?<=\.)tl-[A-Za-z0-9_-]+/g));
   for (const el of [root, ...elements(root)]) {
     const id = el.attrs.get("id");
-    if (id && css.includes(idClass(id))) addClass(el, idClass(id));
+    if (id && named.has(idClass(id))) addClass(el, idClass(id));
     const classes = classList(el);
-    if (classes.some((c) => c.startsWith("tl-"))) setClasses(el, classes.filter((c) => !c.startsWith("tl-") || css.includes(`.${c}`)));
+    if (classes.some((c) => c.startsWith("tl-"))) setClasses(el, classes.filter((c) => !c.startsWith("tl-") || named.has(c)));
   }
 
   const source = tidy(serialize([root]));
+  // The checks below parse the file and its CSS twice, and draw it.
+  spend((source.length + css.length) * 20);
   if (utf8Length(source) > MAX_CODE_SOURCE_BYTES && mayCut) return null;
   const schema = { name, settings: fields.settings, ...(fields.blocks.length && { blocks: fields.blocks, max_blocks: 50 }) };
   const file = joinSectionFile({ source, css, schema });
@@ -388,19 +397,21 @@ async function convert(html: string, options: ConvertHtmlOptions): Promise<Conve
   }
 
   // Tailwind, compiled once for the page; each section takes its own rules later.
-  const tailwind = detectTailwind({ root, htmlClasses: classList(root) }, collected, plain);
+  const tailwind = detectTailwind({ root, htmlClasses: [...classList(root)] }, collected, plain);
   let compiled = readStylesheet("", stats);
   if (tailwind) {
     const candidates = new Set<string>();
     for (const el of [root, ...elements(root)]) {
-      if (tailwind.version === 3) setClasses(el, mergeOpacityClasses(classList(el)));
+      if (tailwind.version === 3 && el.attrs.has("class")) setClasses(el, mergeOpacityClasses(classList(el)));
       for (const name of classList(el)) candidates.add(name);
       if (candidates.size > MAX_CANDIDATES) throw new ImportLimitError("too_complex");
     }
     // Classes a script would have added, to see what they change.
     for (const name of [...scripts.added].filter(isCandidate).slice(0, 300)) candidates.add(name);
     const own = collected.styles.filter((s) => s.tailwind || isV4).map((s) => s.css).join("\n");
+    const resume = keepWork();
     const css = await compileTailwind({ candidates, version: tailwind.version, config: tailwind.config, css: own, stats });
+    resume();
     compiled = readStylesheet(css, stats);
     if (tailwind.config.skipped) note(page, "tailwind_config_ignored", null, tailwind.config.skipped);
     if (/[?&]plugins=/.test(collected.scriptSources.join(" "))) note(page, "tailwind_plugins_ignored", null, 1);
@@ -475,6 +486,7 @@ async function convert(html: string, options: ConvertHtmlOptions): Promise<Conve
 export async function convertHtmlPage(html: string, options: ConvertHtmlOptions = {}): Promise<ConvertHtmlResult> {
   if (typeof html !== "string" || !html.trim()) return { ok: false, code: "empty" };
   if (html.length > IMPORT_MAX_BYTES || utf8Length(html) > IMPORT_MAX_BYTES) return { ok: false, code: "too_large", params: { kb: IMPORT_MAX_BYTES / 1024 } };
+  const work = startWork();
   try {
     return await convert(html, options);
   } catch (error) {
@@ -482,5 +494,7 @@ export async function convertHtmlPage(html: string, options: ConvertHtmlOptions 
     // Never the page itself in a log; a page that breaks the importer is told apart from a limit by this line.
     console.warn(`[code-import] failed: ${error instanceof Error ? error.name : "unknown"}`);
     return { ok: false, code: "too_complex" };
+  } finally {
+    endWork(work);
   }
 }

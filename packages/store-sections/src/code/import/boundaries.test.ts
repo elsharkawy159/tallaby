@@ -26,11 +26,18 @@ const isImporter = (path: string) => /code[\\/]import[\\/](?!types\.ts$)/.test(p
 describe("the page importer stays on the server", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { exports: Record<string, { default: string }> };
 
-  it("is reached from its own package entry only", () => {
-    const entries = Object.entries(pkg.exports).filter(([name]) => name !== "./code-import");
+  it("is reached from its own package entries only", () => {
+    const entries = Object.entries(pkg.exports).filter(([name]) => name !== "./code-import" && name !== "./code-import-worker");
     expect(entries.length).toBeGreaterThan(20);
     const offenders = entries.filter(([, e]) => [...reach(join(ROOT, e.default))].some(isImporter)).map(([name]) => name);
     expect(offenders).toEqual([]);
+  });
+
+  it("is not in the bundle of what starts its thread: there is nothing to fall back to", () => {
+    const client = join(ROOT, pkg.exports["./code-import-worker"]!.default);
+    expect([...reach(client)]).toEqual([client]);
+    // The form the bundlers know: written otherwise, the build passes and the thread never starts.
+    expect(readFileSync(client, "utf8")).toContain('new Worker(new URL("./worker.ts", import.meta.url), { workerData,');
   });
 
   it("has types the browser can load: nothing but constants", () => {

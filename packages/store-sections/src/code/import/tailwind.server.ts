@@ -10,15 +10,40 @@
  * colour are given to Tailwind 4 as theme values, so class names stay as the
  * page wrote them; only `bg-opacity-50` and its family are rewritten.
  */
-import postcss, { type ChildNode, type Root } from "postcss";
+import postcss, { type AtRule, type ChildNode, type Root } from "postcss";
 import { splitTop, type CssStats, parseStylesheet } from "./css";
 import { isLiteralObject, readObjectLiteral, type Literal } from "./literal";
 import { TAILWIND_THEME_TEXT, TAILWIND_V3_COLORS } from "./tailwind-theme.generated";
+import { ImportLimitError, keepWork, spend } from "./work";
 
 export type TailwindVersion = 3 | 4;
 
 /** Tailwind 4's default theme (`tailwindcss/theme.css`). */
 export const tailwindThemeCss = (): string => TAILWIND_THEME_TEXT.replace(/§/g, "--");
+
+// ---------------------------------------------------------------------------
+// What the compiler may be asked to multiply
+// ---------------------------------------------------------------------------
+
+/**
+ * `theme(x)` and `--theme(x)` put a theme value in place, and a value that
+ * itself calls them, a call inside a call and a fallback (put inside every
+ * `var()` of the value) multiply. So theme values hold no calls and are short,
+ * and everything else may only use the plain one-argument call, a number of times.
+ */
+const THEME_CALL = /theme\(/gi;
+const PLAIN_THEME_CALL = /theme\([^(),]{0,200}\)/gi;
+const MAX_THEME_VALUE = 600;
+const MAX_THEME_CALLS = 1000;
+const MAX_THEME_VALUES = 2000;
+/** `container` writes one rule per breakpoint, for every variant it is used with. */
+const MAX_BREAKPOINTS = 20;
+const MAX_CONTAINERS = 20;
+
+const themeCalls = (text: string): number => text.match(THEME_CALL)?.length ?? 0;
+const hasOnlyPlainCalls = (text: string): boolean => themeCalls(text) === (text.match(PLAIN_THEME_CALL)?.length ?? 0);
+const isThemeValue = (value: string): boolean => value.length <= MAX_THEME_VALUE && themeCalls(value) === 0;
+const isContainer = (name: string): boolean => /(?:^|:)!?container!?$/.test(name);
 
 // ---------------------------------------------------------------------------
 // tailwind.config
@@ -59,8 +84,8 @@ const COLOR_KEYS: Record<string, string> = {
 function scalar(value: Literal | undefined): string | null {
   if (typeof value === "number") return String(value);
   if (typeof value !== "string") return null;
-  const text = value.replace(/\s+/g, " ").replace(/\s*\/\s*<alpha-value>/g, "").trim();
-  return SAFE_VALUE.test(text) ? text : null;
+  const text = value.replace(/\s+/g, " ").replace(/ ?\/ ?<alpha-value>/g, "").trim();
+  return SAFE_VALUE.test(text) && isThemeValue(text) ? text : null;
 }
 
 const list = (value: Literal | undefined): string | null => {
@@ -84,10 +109,11 @@ export function readTailwindConfig(script: string): TailwindConfig | null {
   const theme = isLiteralObject(config.theme) ? config.theme : {};
   const extend = isLiteralObject(theme.extend) ? theme.extend : {};
 
+  let breakpoints = 0;
   const add = (namespace: string, key: string, value: string | null) => {
     const name = key === "DEFAULT" ? "" : `-${key.replace(/\./g, "_")}`;
-    if (value === null || (name && !NAME.test(key))) out.skipped++;
-    else if (out.theme.length < 2000) out.theme.push(`--${namespace}${name}: ${value};`);
+    if (value === null || !isThemeValue(value) || (name && !NAME.test(key)) || (namespace === "breakpoint" && ++breakpoints > MAX_BREAKPOINTS)) out.skipped++;
+    else if (out.theme.length < MAX_THEME_VALUES) out.theme.push(`--${namespace}${name}: ${value};`);
   };
   const colors = (namespace: string, prefix: string, value: Literal, depth: number) => {
     if (!isLiteralObject(value)) return add(namespace, prefix || "DEFAULT", scalar(value));
@@ -180,6 +206,7 @@ export function mergeOpacityClasses(classes: readonly string[]): string[] {
   for (const name of classes) {
     const match = OPACITY_CLASS.exec(name);
     if (!match) continue;
+    spend(out.length * 10);
     const [, variant = "", kind, amount] = match;
     const isColor = (c: string) => c.startsWith(`${kind}-`) && COLOR_CLASS.test(c) && !/-(?:xs|sm|base|lg|xl|center|left|right|start|end|justify|cover|contain|fixed|none|wrap|nowrap|balance|clip|ellipsis|solid|dashed|dotted|inset|reverse|repeat|bottom|top|t|b|l|r|x|y|s|e|\d)$/.test(c);
     const own = out.findIndex((c) => variant !== "" && c.startsWith(variant) && isColor(c.slice(variant.length)));
@@ -207,15 +234,43 @@ export function looksLikeTailwind(classes: ReadonlySet<string>, own: ReadonlySet
 
 const MAX_APPLIED = 3000;
 
+/** Takes out the `theme()` calls and theme values that could multiply. Comments go too: the compiler reads `th/**\/eme(` as one word. */
+function limitTheme(root: Root, stats: CssStats): void {
+  let calls = 0;
+  let values = 0;
+  let breakpoints = 0;
+  const drop = (node: ChildNode) => {
+    stats.removed++;
+    node.remove();
+  };
+  root.walk((node) => {
+    if (node.type === "comment") node.remove();
+    else if (node.type === "atrule") {
+      delete node.raws.params;
+      if (!hasOnlyPlainCalls(node.params) || (calls += themeCalls(node.params)) > MAX_THEME_CALLS) drop(node);
+    } else if (node.type === "rule") delete node.raws.selector;
+    else {
+      delete node.raws.value;
+      const parent = node.parent;
+      if (parent?.type === "atrule" && (parent as AtRule).name.toLowerCase() === "theme") {
+        if (!isThemeValue(node.value) || ++values > MAX_THEME_VALUES || (/^--breakpoint-/i.test(node.prop) && ++breakpoints > MAX_BREAKPOINTS)) drop(node);
+      } else if (!hasOnlyPlainCalls(node.value) || (calls += themeCalls(node.value)) > MAX_THEME_CALLS) drop(node);
+    }
+  });
+}
+
 /**
  * The page's source CSS in the form the compiler may have: nothing that loads
  * a file or runs code, and nothing whose expansion can multiply (`@utility`
- * becomes a plain class, `@custom-variant` only in its one-selector form).
+ * becomes a plain class, `@custom-variant` only in its one-selector form,
+ * `theme()` only as a plain call).
  */
 function ownCss(css: string, stats: CssStats): { before: string; after: string } {
   const root: Root = parseStylesheet(css, stats);
   let variants = 0;
   let applied = 0;
+  let containers = 0;
+  limitTheme(root, stats);
   root.walkAtRules((at) => {
     const name = at.name.toLowerCase();
     if (name === "tailwind" || name === "import" || name === "charset" || name === "reference") {
@@ -233,7 +288,7 @@ function ownCss(css: string, stats: CssStats): { before: string; after: string }
       stats.removed++;
       at.remove();
     } else if (name === "apply") {
-      const classes = at.params.split(/\s+/).filter((c) => c && c.length <= 200 && variantCount(c) <= 4);
+      const classes = at.params.split(/\s+/).filter((c) => c && isCandidate(c) && variantCount(c) <= 4 && !(isContainer(c) && ++containers > MAX_CONTAINERS));
       applied += classes.length;
       if (!classes.length || applied > MAX_APPLIED) at.remove();
       else at.params = classes.join(" ");
@@ -263,10 +318,14 @@ function variantCount(name: string): number {
 // Compile
 // ---------------------------------------------------------------------------
 
-export const MAX_CANDIDATES = 15_000;
+/** Different class names of a page. A real one has some hundreds. */
+export const MAX_CANDIDATES = 6000;
+/** Characters of compiled CSS the importer goes on to read. */
+const MAX_COMPILED = 1_500_000;
 
-/** Class names Tailwind may be asked about: not absurdly long, and no tower of variants. */
-export const isCandidate = (name: string): boolean => name.length <= 200 && !/["'<>{}]{4,}/.test(name) && variantCount(name) <= 6;
+/** Class names Tailwind may be asked about: not absurdly long, no tower of variants, and no `theme()` that multiplies. */
+export const isCandidate = (name: string): boolean =>
+  name.length <= 200 && !/["'<>{}]{4,}/.test(name) && variantCount(name) <= 6 && themeCalls(name) <= 2 && hasOnlyPlainCalls(name);
 
 async function refuse(): Promise<never> {
   throw new Error("not available");
@@ -280,7 +339,9 @@ export async function compileTailwind(input: {
   stats: CssStats;
 }): Promise<string> {
   const { config, stats } = input;
+  const resume = keepWork();
   const { compile } = await import("tailwindcss");
+  resume();
   let own = ownCss(input.css, stats);
   let theme = config.theme;
   let keyframes = config.keyframes;
@@ -297,14 +358,21 @@ export async function compileTailwind(input: {
       own.after,
     ].join("\n");
 
-  const candidates = [...input.candidates].filter(isCandidate);
+  let containers = 0;
+  const candidates = [...input.candidates].filter((name) => isCandidate(name) && !(isContainer(name) && ++containers > MAX_CONTAINERS));
   for (let tries = 0; tries < 40; tries++) {
+    const text = source();
+    spend(text.length * 8 + candidates.length * 2000);
     try {
-      const compiler = await compile(source(), { base: "/", loadModule: refuse, loadStylesheet: refuse });
+      const compiler = await compile(text, { base: "/", loadModule: refuse, loadStylesheet: refuse });
+      resume();
       const css = compiler.build(candidates);
+      if (css.length > MAX_COMPILED) throw new ImportLimitError("too_complex");
       // Tailwind 3 mixed gradients in sRGB.
       return input.version === 3 ? css.replace(/(--tw-gradient-position: [a-z ]{1,30}) in oklab;/g, "$1;") : css;
     } catch (error) {
+      resume();
+      if (error instanceof ImportLimitError) throw error;
       const message = error instanceof Error ? error.message : "";
       // `@apply btn` of the page's own class, or of a utility that doesn't exist: that name goes.
       const unknown = /`([^`]{1,200})`/.exec(message)?.[1];

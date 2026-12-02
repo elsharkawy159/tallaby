@@ -4,20 +4,25 @@
  * `@layer`, nesting, `@container`, `@property`, escapes in values or ids in
  * selectors (the cleaner prefixes ids, so `#x` becomes a class here).
  *
- * The input is untrusted: every scan is linear, and length, nesting and the
- * number of rules are bounded.
+ * The input is untrusted: every scan is linear, length, nesting and the number
+ * of rules are bounded, and what can still multiply (nested selectors, values
+ * put in place of variables) counts towards the page's work (`work.ts`).
  */
 import postcss, { CssSyntaxError, type AtRule, type ChildNode, type Container, type Root } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { isSafeStyleString } from "../../config/sanitize";
 import { STORE_FONTS } from "../../core/fonts";
-import { ImportLimitError } from "./dom";
+import { ImportLimitError, spend } from "./work";
 
 /** The class of the wrapper that stands for `<html>` and `<body>` in every section. */
 export const PAGE_CLASS = "tl-page";
 
 const MAX_NESTING = 40;
 const MAX_RULES = 12_000;
+/** Blocks of any kind, counted before the sheet is parsed at all. */
+const MAX_BLOCKS = 20_000;
+/** Characters of the rules one section keeps. Far over what a section may hold (32 KB), so it only stops values that multiply. */
+const MAX_KEPT = 1_000_000;
 const MAX_SELECTOR = 1000;
 const MAX_VALUE = 8192;
 
@@ -153,8 +158,8 @@ const IMAGE_PROPERTY = /^(?:background|background-image|--.*|(?:-webkit-)?mask(?
 
 /** One declaration as a section may hold it, or null. */
 export function cleanDecl(prop: string, raw: string, important: boolean, stats: CssStats): Decl | null {
-  // Old browser hacks (`*zoom`, `_height`, `filter: progid…`) never mattered; the store scrolls smoothly itself.
-  if (!PROPERTY.test(prop) || /progid:/i.test(raw.slice(0, 200)) || /behavior$/i.test(prop)) return null;
+  // Old browser hacks (`*zoom`, `_height`, `filter: progid…`) never mattered; the store scrolls smoothly itself. `javascript: red` reads as an address to the cleaner.
+  if (!PROPERTY.test(prop) || /progid:/i.test(raw.slice(0, 200)) || /(?:behavior|javascript|vbscript)$/i.test(prop)) return null;
   const name = prop.startsWith("--") ? prop : prop.toLowerCase();
   if (raw.length > MAX_VALUE) {
     if (/url\(/i.test(raw.slice(0, 200))) stats.images++;
@@ -217,7 +222,14 @@ export type Compound = {
   unknown: boolean;
   pseudoElement: boolean;
 };
-export type Sel = { ast: selectorParser.Selector; compounds: Compound[]; combinators: string[]; specificity: number };
+export type Sel = {
+  ast: selectorParser.Selector;
+  compounds: Compound[];
+  combinators: string[];
+  specificity: number;
+  /** A plain `:root`, where the variables are. */
+  root: boolean;
+};
 
 const DYNAMIC = new Set([":hover", ":focus", ":focus-within", ":focus-visible", ":active", ":target", ":popover-open", ":visited"]);
 const PSEUDO_ELEMENTS = new Set([":before", ":after", ":first-letter", ":first-line"]);
@@ -272,7 +284,7 @@ function readSelector(ast: selectorParser.Selector): Sel {
       default:
     }
   }
-  return { ast, compounds, combinators, specificity };
+  return { ast, compounds, combinators, specificity, root: ast.nodes.length === 1 && ast.nodes[0]!.type === "pseudo" && ast.nodes[0]!.value === ":root" };
 }
 
 const isCombinator = (node: selectorParser.Node) => node.type === "combinator";
@@ -318,6 +330,7 @@ export function parseSelectors(text: string): Sel[] | null {
     else if (ch === ")") depth--;
   }
   if (text.length > MAX_SELECTOR || deepest > 8 || /<\/|<!--|[{}]/.test(text)) return null;
+  spend(text.length * 100);
   try {
     return selectorParser().astSync(text).nodes.map((ast) => {
       rewritePageRoot(ast);
@@ -332,15 +345,18 @@ export function parseSelectors(text: string): Sel[] | null {
 // Reading a stylesheet
 // ---------------------------------------------------------------------------
 
-function braceDepth(css: string): number {
+function countBlocks(css: string): { blocks: number; depth: number } {
+  let blocks = 0;
   let depth = 0;
   let max = 0;
   for (let i = 0; i < css.length; i++) {
     const c = css.charCodeAt(i);
-    if (c === 123) max = Math.max(max, ++depth);
-    else if (c === 125) depth = Math.max(0, depth - 1);
+    if (c === 123) {
+      blocks++;
+      max = Math.max(max, ++depth);
+    } else if (c === 125) depth = Math.max(0, depth - 1);
   }
-  return max;
+  return { blocks, depth: max };
 }
 
 function offsetOf(css: string, error: CssSyntaxError): number {
@@ -356,11 +372,14 @@ function offsetOf(css: string, error: CssSyntaxError): number {
 /** Parses as a browser would: what is left open is closed, and an error ends the sheet, not the page. */
 export function parseStylesheet(input: string, stats: CssStats): Root {
   let css = input.replace(/<!--|-->/g, "");
-  if (braceDepth(css) > MAX_NESTING) {
+  const { blocks, depth } = countBlocks(css);
+  if (depth > MAX_NESTING) {
     stats.broken = true;
     return postcss.root();
   }
+  if (blocks > MAX_BLOCKS) throw new ImportLimitError("too_complex");
   for (let tries = 0; tries < 8; tries++) {
+    spend(css.length * 20);
     try {
       return postcss.parse(css);
     } catch (error) {
@@ -379,10 +398,16 @@ export function parseStylesheet(input: string, stats: CssStats): Root {
   return postcss.root();
 }
 
-/** Puts a nested rule's selector together with its parent's, as a browser does for `&`. */
-function joinNested(parents: readonly string[], child: string): string | null {
+/** What `&` stands for in the rules inside `parents`, or null when it can't be written. */
+function nestingParent(parents: readonly string[]): string | null {
   const parent = parents.length === 1 ? parents[0]! : parents.some((p) => p.includes("::")) ? null : `:is(${parents.join(", ")})`;
+  return parent !== null && parent.length <= MAX_SELECTOR ? parent : null;
+}
+
+/** Puts a nested rule's selector together with its parent's, as a browser does for `&`. */
+function joinNested(parent: string | null, child: string): string | null {
   if (parent === null) return null;
+  spend(child.length + parent.length);
   let out = "";
   let found = false;
   let brackets = 0;
@@ -403,7 +428,15 @@ function joinNested(parents: readonly string[], child: string): string | null {
   return found ? out.trim() : `${parent} ${child.trim()}`;
 }
 
-type Walk = { sheet: Sheet; stats: CssStats; layered: { rule: CssRule; layer: number }[]; layers: string[]; rules: number };
+type Walk = {
+  sheet: Sheet;
+  stats: CssStats;
+  layered: { rule: CssRule; layer: number }[];
+  layers: string[];
+  rules: number;
+  /** Selector lists already read: many rules repeat theirs. */
+  selectors: Map<string, Sel[] | null>;
+};
 
 const CONTAINER_SIZE = /^\s*(?:[\w-]{1,60}\s+)?(\(\s*(?:(?:min|max)-width\s*:|width\s*[<>]=?)[^()]{1,40}\))\s*$/;
 
@@ -483,10 +516,13 @@ function readAtRule(node: AtRule, at: string[], parents: string[] | null, layer:
 
 function readNodes(container: Container<ChildNode>, at: string[], parents: string[] | null, layer: number, walk: Walk): void {
   let decls: Decl[] = [];
+  let parent: string | null | undefined;
   const flush = () => {
     if (!decls.length || !parents) return;
     if (++walk.rules > MAX_RULES) throw new ImportLimitError("too_complex");
-    const selectors = parseSelectors(parents.join(", "));
+    const list = parents.join(", ");
+    let selectors = walk.selectors.get(list);
+    if (selectors === undefined) walk.selectors.set(list, (selectors = parseSelectors(list)));
     const size = !at.length && parents.some((p) => p === "html" || p === ":root") && decls.find((d) => d.prop === "font-size");
     const rem = size && /^([\d.]{1,6})(%|px)$/.exec(size.value);
     if (rem) walk.sheet.rem = rem[2] === "%" ? (16 * Number(rem[1])) / 100 : Number(rem[1]);
@@ -502,7 +538,8 @@ function readNodes(container: Container<ChildNode>, at: string[], parents: strin
     } else if (node.type === "rule") {
       flush();
       const own = splitTop(node.selector.replace(/\s+/g, " "), ",").map((s) => s.trim()).filter(Boolean);
-      const joined = parents ? own.map((child) => joinNested(parents, child)) : own;
+      if (parents && parent === undefined) parent = nestingParent(parents);
+      const joined = parents ? own.map((child) => joinNested(parent!, child)) : own;
       const kept = joined.filter((s): s is string => s !== null);
       if (kept.length < joined.length) walk.stats.removed++;
       // One selector a browser doesn't know drops its whole rule; a page's own rules are checked one by one.
@@ -520,7 +557,7 @@ const UNLAYERED = 1000;
 export function readStylesheet(css: string, stats: CssStats): Sheet {
   const sheet = newSheet();
   if (!css.trim()) return sheet;
-  const walk: Walk = { sheet, stats, layered: [], layers: [], rules: 0 };
+  const walk: Walk = { sheet, stats, layered: [], layers: [], rules: 0, selectors: new Map() };
   readNodes(parseStylesheet(css, stats), [], null, UNLAYERED, walk);
   // Layers come before rules outside them, in the order they were first named.
   sheet.rules = walk.layered.sort((a, b) => a.layer - b.layer).map((entry) => entry.rule);
@@ -561,6 +598,7 @@ export function scaleRems(value: string, factor: number): string {
 export type Used = { tags: Set<string>; classes: Set<string>; ids: Set<string> };
 
 function couldMatch(sel: Sel, used: Used): boolean {
+  spend(sel.compounds.length * 2);
   return sel.compounds.every(
     (c) =>
       (c.tag === null || used.tags.has(c.tag)) &&
@@ -588,19 +626,37 @@ const fragment = (text: string) => selectorParser().astSync(text).nodes[0]!.node
   return node;
 });
 
-const written = new WeakMap<Rewrites, WeakMap<selectorParser.Selector, string[]>>();
+/** Most old tags a rule for the new one is kept away from: a page of hundreds of made-up tags would fill every selector. */
+const MAX_FORMER = 20;
+
+type Written = {
+  selectors: WeakMap<selectorParser.Selector, string[]>;
+  /** Tag → `:not(…)` of the elements that only got that tag here, or "". */
+  former: Map<string, string>;
+};
+const written = new WeakMap<Rewrites, Written>();
 
 /** The selector as the sections' markup needs it, read once per page. */
 function writeSelector(source: selectorParser.Selector, rewrites: Rewrites): string[] {
   let known = written.get(rewrites);
-  if (!known) written.set(rewrites, (known = new WeakMap()));
-  let out = known.get(source);
-  if (!out) known.set(source, (out = rewriteSelector(source, rewrites)));
+  if (!known) written.set(rewrites, (known = { selectors: new WeakMap(), former: new Map() }));
+  let out = known.selectors.get(source);
+  if (!out) known.selectors.set(source, (out = rewriteSelector(source, rewrites, known.former)));
+  return out;
+}
+
+function notFormer(tag: string, rewrites: Rewrites, known: Map<string, string>): string {
+  let out = known.get(tag);
+  if (out === undefined) {
+    const former = [...rewrites.renamed].filter(([, next]) => next.has(tag)).map(([old]) => `.${wasClass(old)}`);
+    known.set(tag, (out = former.length && former.length <= MAX_FORMER ? `:not(:where(${former.join(", ")}))` : ""));
+  }
   return out;
 }
 
 /** One selector per tag its elements have now. */
-function rewriteSelector(source: selectorParser.Selector, rewrites: Rewrites): string[] {
+function rewriteSelector(source: selectorParser.Selector, rewrites: Rewrites, knownFormer: Map<string, string>): string[] {
+  spend(source.nodes.length * 500);
   const ast = source.clone({}) as selectorParser.Selector;
   ast.walk((node) => {
     if (node.type === "id") node.replaceWith(...fragment(`.${idClass(node.value)}`.repeat(3)));
@@ -623,8 +679,8 @@ function rewriteSelector(source: selectorParser.Selector, rewrites: Rewrites): s
   for (const node of [...ast.nodes]) {
     if (node.type !== "tag") continue;
     const tag = node.value.toLowerCase();
-    const former = [...rewrites.renamed].filter(([, next]) => next.has(tag)).map(([old]) => `.${wasClass(old)}`);
-    if (former.length) ast.insertAfter(node, fragment(`:not(:where(${former.join(", ")}))`)[0]!);
+    const former = notFormer(tag, rewrites, knownFormer);
+    if (former) ast.insertAfter(node, fragment(former)[0]!);
   }
   const variants: selectorParser.Selector[] = [ast];
   const tags: { path: number; tag: string }[] = [];
@@ -648,14 +704,58 @@ function rewriteSelector(source: selectorParser.Selector, rewrites: Rewrites): s
 const VAR_NAME = /var\(\s*(--[A-Za-z0-9_-]{1,120})/g;
 const varsIn = (value: string): string[] => (value.includes("var(") ? [...value.matchAll(VAR_NAME)].map((m) => m[1]!) : []);
 
+/** `value` with each `var(--x)` replaced once, or null when it grows past what a value may be. */
+function fillVariables(value: string, variables: ReadonlyMap<string, string>): string | null {
+  let out = "";
+  let at = 0;
+  for (const match of value.matchAll(/var\(\s*(--[A-Za-z0-9_-]{1,120})\s*\)/g)) {
+    out += value.slice(at, match.index) + (variables.get(match[1]!) ?? match[0]);
+    at = match.index + match[0].length;
+    if (out.length > MAX_VALUE) return null;
+  }
+  out += value.slice(at);
+  return out.length > MAX_VALUE ? null : out;
+}
+
 /** `animation: var(--animate-x)` with the value in place: the scoper renames keyframes only where it sees their name. */
 function inlineAnimation(value: string, variables: ReadonlyMap<string, string>): string {
   let out = value;
   for (let i = 0; i < 3 && out.includes("var("); i++) {
-    out = out.replace(/var\(\s*(--[A-Za-z0-9_-]{1,120})\s*\)/g, (whole, name: string) => variables.get(name) ?? whole);
-    if (out.length > MAX_VALUE) return value;
+    const next = fillVariables(out, variables);
+    if (next === null) return value;
+    spend(next.length);
+    out = next;
   }
   return out;
+}
+
+/** What every section reads of the page's whole sheet, found once: its `:root` variables and its animations. */
+type SheetFacts = { variables: ReadonlyMap<string, string>; animations: Map<string, string> };
+const facts = new WeakMap<Sheet, SheetFacts>();
+
+function factsOf(sheet: Sheet): SheetFacts {
+  let known = facts.get(sheet);
+  if (!known) {
+    const variables = new Map<string, string>();
+    for (const rule of sheet.rules) {
+      if (rule.at.length || !rule.selectors.some((s) => s.root)) continue;
+      for (const decl of rule.decls) if (decl.prop.startsWith("--")) variables.set(decl.prop, decl.value);
+    }
+    facts.set(sheet, (known = { variables, animations: new Map() }));
+  }
+  return known;
+}
+
+/** Adds the variables that the values of `read` read, and what those read, each declaration once. */
+function followVariables(read: Set<string>, customs: readonly Decl[]): void {
+  const values = new Map<string, string[]>();
+  for (const decl of customs) {
+    const list = values.get(decl.prop);
+    if (list) list.push(decl.value);
+    else values.set(decl.prop, [decl.value]);
+  }
+  // A Set goes on to what is added while it is read.
+  for (const name of read) for (const value of values.get(name) ?? []) for (const next of varsIn(value)) read.add(next);
 }
 
 export type SectionCssOptions = {
@@ -669,35 +769,42 @@ export type SectionCssOptions = {
 
 const isWideGamutFallback = (rule: CssRule) => rule.at.some((at) => at.startsWith("@supports") && at.includes("color-mix"));
 
-/** The rules, variables and keyframes one section needs, as its stylesheet. */
+/**
+ * The rules, variables and keyframes one section needs, as its stylesheet.
+ * `sheet` is the page's final one: what it says once is remembered for the next section.
+ */
 export function sectionCss(sheet: Sheet, options: SectionCssOptions): string {
   const { used, rewrites } = options;
   let kept: { at: string[]; selector: string; decls: Decl[] }[] = [];
-  const variables = new Map<string, string>();
-  for (const rule of sheet.rules) {
-    if (!rule.at.length && rule.selectors.some((s) => String(s.ast).trim() === ":root")) {
-      for (const decl of rule.decls) if (decl.prop.startsWith("--")) variables.set(decl.prop, decl.value);
-    }
-  }
+  const { variables, animations } = factsOf(sheet);
+  const animation = (value: string) => {
+    let out = animations.get(value);
+    if (out === undefined) animations.set(value, (out = inlineAnimation(value, variables)));
+    return out;
+  };
+  let size = 0;
   for (const rule of sheet.rules) {
     if (options.compact && isWideGamutFallback(rule)) continue;
     const matching = rule.selectors.filter((sel) => couldMatch(sel, used));
     if (!matching.length) continue;
     const selectors = [...new Set(matching.flatMap((sel) => writeSelector(sel.ast, rewrites)))].map((s) => s.replace(/^:host$/, ":root"));
     const decls = rule.decls.map((decl) =>
-      /^(?:-webkit-)?animation(?:-name)?$/.test(decl.prop) ? { ...decl, value: inlineAnimation(decl.value, variables) } : decl,
+      /^(?:-webkit-)?animation(?:-name)?$/.test(decl.prop) ? { ...decl, value: animation(decl.value) } : decl,
     );
-    kept.push({ at: rule.at, selector: [...new Set(selectors)].join(", "), decls });
+    const selector = [...new Set(selectors)].join(", ");
+    kept.push({ at: rule.at, selector, decls });
+    // Variables aren't counted: most of a page's are left out below.
+    const before = size;
+    size += selector.length;
+    for (const decl of decls) if (!decl.prop.startsWith("--")) size += decl.prop.length + decl.value.length;
+    spend(size - before);
+    if (size > MAX_KEPT) throw new ImportLimitError("too_complex");
   }
 
   // Variables nothing reads are left out.
   const read = new Set<string>(options.inlineVars);
   for (const rule of kept) for (const decl of rule.decls) if (!decl.prop.startsWith("--")) varsIn(decl.value).forEach((v) => read.add(v));
-  const customs = kept.flatMap((rule) => rule.decls.filter((d) => d.prop.startsWith("--")));
-  for (let size = -1; size !== read.size; ) {
-    size = read.size;
-    for (const decl of customs) if (read.has(decl.prop)) varsIn(decl.value).forEach((v) => read.add(v));
-  }
+  followVariables(read, kept.flatMap((rule) => rule.decls.filter((d) => d.prop.startsWith("--"))));
   kept = kept.flatMap((rule) => {
     const decls = rule.decls.filter((d) => !d.prop.startsWith("--") || read.has(d.prop));
     return decls.length ? [{ ...rule, decls }] : [];

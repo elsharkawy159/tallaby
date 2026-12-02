@@ -9,7 +9,7 @@
  */
 import { sanitizeRichText } from "../../config/sanitize";
 import {
-  childEls, classList, collapse, createLiquid, createText, elements, escapeText, hints, hasAncestor, isBlank, setChildren, textOf, type El, type LiquidNode, type Node, type TextNode,
+  childEls, classList, collapse, createEl, createLiquid, createText, elements, escapeAttr, hints, hasAncestor, isBlank, setChildren, textOf, type El, type LiquidNode, type Node, type TextNode,
 } from "./dom";
 import { BUY_ATTR, PRODUCT_SETTING, writeBuyButton } from "./buttons";
 import { usableImageUrl, wasClass } from "./css";
@@ -48,6 +48,7 @@ const LABELS: Record<string, Label> = {
   link: { ar: "الرابط", en: "Link" },
   anchor: { ar: "أو جزء في نفس الصفحة", en: "Or a part of this page" },
   image: { ar: "الصورة", en: "Image" },
+  image_alt: { ar: "وصف الصورة", en: "Image description" },
   background: { ar: "صورة الخلفية", en: "Background image" },
   logo: { ar: "اللوجو", en: "Logo" },
   products: { ar: "المنتجات", en: "Products" },
@@ -66,6 +67,7 @@ const BLOCK_NAMES: Record<string, Label> = {
   review: { ar: "رأي عميل", en: "Review" },
   link: { ar: "رابط", en: "Link" },
   card: { ar: "كارت", en: "Card" },
+  image: { ar: "صورة", en: "Image" },
   item: { ar: "عنصر", en: "Item" },
 };
 
@@ -215,7 +217,7 @@ function writeLeaf(leaf: Leaf, ref: string, alt: string | null): void {
       return;
     case "background": {
       const rest = (el.attrs.get("style") ?? "").replace(BACKGROUND, "").replace(/^[\s;]+|[\s;]+$/g, "");
-      const safe = escapeText(rest).replace(/"/g, "&quot;");
+      const safe = escapeAttr(rest);
       el.attrs.delete("style");
       el.liquidAttrs.set("style", `${safe ? `${safe}; ` : ""}{% if ${ref} %}background-image: url('{{ ${ref}.src }}'){% endif %}`);
       return;
@@ -306,6 +308,7 @@ function findRuns(roots: readonly Node[]): Run[] {
 
 function blockKind(item: El): string {
   if (item.tag === "details") return "question";
+  if (item.tag === "img") return "image";
   const names = [item, ...elements(item)].map(hints).join(" ").slice(0, 3000);
   if (/testimonial|review|opinion/.test(`${names} ${item.parent ? hints(item.parent) : ""}`) || elements(item).some((el) => el.tag === "blockquote") || /[★⭐]{3}/.test(textOf(item, 500))) return "review";
   if (item.tag === "a" || (childEls(item).length === 1 && childEls(item)[0]!.tag === "a" && !childEls(childEls(item)[0]!).length)) return "link";
@@ -365,7 +368,7 @@ export function extractFields(roots: readonly Node[], options: FieldOptions): Se
     if (leaves.some((l) => l.length !== shape.length || l.some((leaf, i) => leaf.kind !== shape[i]!.kind && !(words(leaf) && words(shape[i]!))))) continue;
     // The same stars or sign in every row isn't worth a field.
     const wanted = shape.map((leaf, i) => leaf.kind !== "text" || leaf.name !== "stars" || leaves.some((l) => l[i]!.value !== leaf.value));
-    if (wanted.filter(Boolean).length + shape.filter((l) => l.kind === "url").length > MAX_BLOCK_SETTINGS || !wanted.some(Boolean)) continue;
+    if (wanted.filter(Boolean).length + shape.filter((l) => l.kind === "url" || l.kind === "image").length > MAX_BLOCK_SETTINGS || !wanted.some(Boolean)) continue;
 
     const kind = blockKind(first);
     const same = out.blocks.filter((b) => b.type === kind || b.type.startsWith(`${kind}_`)).length;
@@ -398,15 +401,31 @@ export function extractFields(roots: readonly Node[], options: FieldOptions): Se
       return `block.settings.${id}`;
     });
     const title = shape.findIndex((leaf, i) => refs[i] && /^(?:heading|subheading|link_label|label|text)$/.test(leaf.name));
+    // A picture is named by the row's title; in a row without one (a strip of logos), by a field of its own.
+    const altRef = (leaf: Leaf, i: number): string | null => {
+      if (leaf.kind !== "image") return null;
+      if (title >= 0) return refs[title]!;
+      const alts = leaves.map((l) => (l[i]!.el.attrs.get("alt") ?? "").replace(/\s+/g, " ").trim().slice(0, 300));
+      if (alts.every((alt) => alt === alts[0])) return null;
+      const id = refs[i]!.slice("block.settings.".length).replace(/^(?:image|logo)/, "image_alt");
+      if (defs.some((d) => d.id === id)) return null;
+      defs.push({ type: "text", id, label: LABELS.image_alt! });
+      alts.forEach((alt, row) => void (values[row]![id] = localized(alt)));
+      return `block.settings.${id}`;
+    };
+
+    const parent = run.from as El;
+    const gap = run.nodes.find((n): n is TextNode => n.kind === "text")?.text ?? "";
+    // The row gets a box of its own first: a row that is a picture itself becomes an `{% if %}` with it inside.
+    const at = parent.children.indexOf(run.nodes[0]!);
+    const row = createEl("div", {}, [first]);
+
     // A link only some rows can store keeps the first row's own target for the others.
-    shape.forEach((leaf, i) => refs[i] && writeLeaf(leaf, refs[i]!, title >= 0 ? refs[title]! : null));
+    shape.forEach((leaf, i) => refs[i] && writeLeaf(leaf, refs[i]!, altRef(leaf, i)));
     const opened = first.attrs.has("open");
     first.attrs.delete("open");
     first.rawAttrs = `${first.rawAttrs ? `${first.rawAttrs} ` : ""}{{ block.attributes }}${opened ? "{% if forloop.first %} open{% endif %}" : ""}`;
-    const parent = run.from as El;
-    const gap = run.nodes.find((n): n is TextNode => n.kind === "text")?.text ?? "";
-    const at = parent.children.indexOf(run.nodes[0]!);
-    const loop: (LiquidNode | Node)[] = [createLiquid(`{% for block in section.blocks %}{% if block.type == '${type}' %}`), createText(gap), first, createLiquid("{% endif %}{% endfor %}")];
+    const loop: (LiquidNode | Node)[] = [createLiquid(`{% for block in section.blocks %}{% if block.type == '${type}' %}`), createText(gap), ...row.children, createLiquid("{% endif %}{% endfor %}")];
     parent.children.splice(at, run.nodes.length, ...loop);
     for (const n of loop) n.parent = parent;
     skip.add(first);

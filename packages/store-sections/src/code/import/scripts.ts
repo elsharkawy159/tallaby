@@ -5,10 +5,14 @@
  * patterns whose repeats are bounded.
  */
 
+import { spend } from "./work";
+
 export type ClickHandler = { selector: string; body: string };
 
 export type ScriptInfo = {
   text: string;
+  /** Where the body of each function the page declares begins (`functionBody`). */
+  functions: ReadonlyMap<string, number>;
   /** Classes scripts add or toggle. */
   added: Set<string>;
   /** Classes scripts remove. */
@@ -35,8 +39,8 @@ const selectorOf = (method: string, value: string): string =>
 
 /** The `{ … }` that opens at or after `from`, at most `max` characters of it. */
 export function bodyAfter(text: string, from: number, max = 4000): string {
-  const open = text.indexOf("{", from);
-  if (open < 0 || open - from > 200) return text.slice(from, from + 300);
+  const open = from + text.slice(from, from + 201).indexOf("{");
+  if (open < from) return text.slice(from, from + 300);
   let depth = 0;
   const end = Math.min(text.length, open + max);
   for (let i = open; i < end; i++) {
@@ -46,14 +50,19 @@ export function bodyAfter(text: string, from: number, max = 4000): string {
   return text.slice(open, end);
 }
 
-/** The body of a function the page declares, or "". */
-export function functionBody(text: string, name: string): string {
-  if (!/^[\w$]{1,60}$/.test(name)) return "";
-  for (const start of [`function ${name}(`, `function ${name} (`, `${name} = (`, `${name} = function`, `${name} = async`, `${name} = e`]) {
-    const at = text.indexOf(start);
-    if (at >= 0) return bodyAfter(text, at + start.length);
+/** `function name(`, `name = (`, `name = function`, `name = async`, `name = e`: the first of each name, declarations before variables. */
+function readFunctions(text: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const pattern of [/function ([\w$]{1,60}) ?\(/g, /(?<![\w$])([\w$]{1,60}) = (?:\(|function|async|e)/g]) {
+    for (const match of text.matchAll(pattern)) if (!out.has(match[1]!)) out.set(match[1]!, match.index + match[0].length);
   }
-  return "";
+  return out;
+}
+
+/** The body of a function the page declares, or "". */
+export function functionBody(info: Pick<ScriptInfo, "text" | "functions">, name: string): string {
+  const at = info.functions.get(name);
+  return at === undefined ? "" : bodyAfter(info.text, at);
 }
 
 const classNames = (args: string): string[] => [...args.matchAll(/["'`]([A-Za-z0-9_:[\]/.-]{1,60})["'`]/g)].map((m) => m[1]!);
@@ -63,6 +72,7 @@ export type ClassChange = { target: string | null; method: "add" | "toggle" | "r
 /** The class and display changes in a handler, with the element as a selector when the script names one. */
 export function classChanges(body: string, info: Pick<ScriptInfo, "variables">): ClassChange[] {
   const out: ClassChange[] = [];
+  spend(body.length);
   const target = (before: string): string | null => {
     const lookup = /(getElementById|querySelector)\(\s{0,5}["'`]([^"'`\n]{1,120})["'`]\s{0,5}\)\??$/.exec(before);
     if (lookup) return selectorOf(lookup[1]!, lookup[2]!);
@@ -80,7 +90,7 @@ export function classChanges(body: string, info: Pick<ScriptInfo, "variables">):
 
 export function readScripts(scripts: readonly string[]): ScriptInfo {
   const text = scripts.join("\n;\n").slice(0, MAX_SCRIPT);
-  const info: ScriptInfo = { text, added: new Set(), removed: new Set(), clicks: [], variables: new Map(), lookups: new Set(), moved: new Set() };
+  const info: ScriptInfo = { text, functions: readFunctions(text), added: new Set(), removed: new Set(), clicks: [], variables: new Map(), lookups: new Set(), moved: new Set() };
   if (!text.trim()) return info;
 
   for (const match of text.matchAll(LOOKUP)) if (info.lookups.size < 2000) info.lookups.add(match[0].startsWith("getElementById") ? `#${match[2]}` : match[2]!);
@@ -107,7 +117,7 @@ export function readScripts(scripts: readonly string[]): ScriptInfo {
     }
     if (!selector) continue;
     const called = /^[^{]{0,60},\s{0,5}([A-Za-z_$][\w$]{0,60})\s{0,5}[,)]/.exec(text.slice(index, index + 150))?.[1];
-    info.clicks.push({ selector, body: (called && functionBody(text, called)) || bodyAfter(text, index) });
+    info.clicks.push({ selector, body: (called && functionBody(info, called)) || bodyAfter(text, index) });
   }
 
   for (const match of text.matchAll(/(?<![\w$])([A-Za-z_$][\w$]{0,40})\.style\.transform\s{0,5}=\s{0,5}[^;\n]{0,80}translate/g)) {

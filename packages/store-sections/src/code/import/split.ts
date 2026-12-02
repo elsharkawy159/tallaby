@@ -4,10 +4,11 @@
  * `<div id="root">` or `<main>`, are copied around it without the parts that
  * only lay out the whole page.
  */
-import { addClass, append, childEls, classList, clone, createEl, elements, hints, ImportLimitError, isBlank, textOf, type El, type Node } from "./dom";
+import { addClass, append, childEls, classList, clone, createEl, elements, hints, isBlank, textOf, type El, type Node } from "./dom";
 import { PAGE_CLASS } from "./css";
 import type { Page } from "./page";
 import { IMPORT_MAX_SECTIONS, type ImportedSectionKind } from "./types";
+import { ImportLimitError } from "./work";
 
 export type Piece = {
   kind: ImportedSectionKind;
@@ -84,8 +85,9 @@ export function splitPage(page: Page): Piece[] {
   const pieces: Piece[] = [];
   const visit = (parent: El, chain: El[], gap: number) => {
     const children = childEls(parent).filter(isSignificantOrDrawn);
+    const alone = children.filter(isSignificant).length === 1;
     children.forEach((el) => {
-      if (isWrapper(page, el, children.filter(isSignificant).length === 1) && chain.length < 5) {
+      if (isWrapper(page, el, alone) && chain.length < 5) {
         visit(el, [...chain, el], gapOf(el));
         return;
       }
@@ -93,7 +95,9 @@ export function splitPage(page: Page): Piece[] {
       const kind = kindOf(page, el, pieces.length);
       if (previous && kind === "section" && isTiny(page, el)) {
         // Not to the header or footer, which start unticked.
-        const target = [...pieces].reverse().find((p) => p.kind === "section") ?? previous;
+        let last = pieces.length - 1;
+        while (last > 0 && pieces[last]!.kind !== "section") last--;
+        const target = pieces[last]!.kind === "section" ? pieces[last]! : previous;
         if (target.chain.length === chain.length && target.chain.every((c, i) => c === chain[i])) {
           target.nodes.push(el);
           return;

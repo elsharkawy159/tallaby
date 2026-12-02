@@ -7,6 +7,7 @@
  */
 import { Parser } from "htmlparser2";
 import { IMPORT_MAX_DEPTH, IMPORT_MAX_ELEMENTS } from "./types";
+import { ImportLimitError, spend } from "./work";
 
 export type TextNode = { kind: "text"; text: string; parent: El | null };
 /** Liquid the importer wrote, printed as it is. */
@@ -24,14 +25,6 @@ export type El = {
 };
 export type Node = El | TextNode | LiquidNode;
 
-export class ImportLimitError extends Error {
-  constructor(
-    readonly code: "too_many_elements" | "too_deep" | "too_complex" | "too_many_sections",
-    readonly params?: Record<string, number>,
-  ) {
-    super(code);
-  }
-}
 
 export function createEl(tag: string, attrs: Record<string, string> = {}, children: readonly Node[] = []): El {
   const el: El = { kind: "el", tag, attrs: new Map(Object.entries(attrs)), liquidAttrs: new Map(), rawAttrs: "", children: [], parent: null };
@@ -42,17 +35,41 @@ export const createText = (text: string): TextNode => ({ kind: "text", text, par
 export const createLiquid = (code: string): LiquidNode => ({ kind: "liquid", code, parent: null });
 
 export const isEl = (node: Node | null | undefined): node is El => node?.kind === "el";
-export const childEls = (el: El): El[] => el.children.filter(isEl);
+export function childEls(el: El): El[] {
+  spend(el.children.length >> 1);
+  return el.children.filter(isEl);
+}
 
 export function append(parent: El, child: Node): void {
   child.parent = parent;
   parent.children.push(child);
 }
 
+const places = new WeakMap<Node, number>();
+
+/** Where a node is among its parent's children, remembered: rows of thousands of siblings are asked one by one. */
+export function indexInParent(node: Node): number {
+  const siblings = node.parent?.children;
+  if (!siblings) return -1;
+  const known = places.get(node);
+  if (known !== undefined && siblings[known] === node) return known;
+  spend(siblings.length >> 2);
+  const at = siblings.indexOf(node);
+  places.set(node, at);
+  return at;
+}
+
+/** The element right before it, past any text. */
+export function elementBefore(el: El): El | null {
+  const siblings = el.parent?.children ?? [];
+  for (let i = indexInParent(el) - 1; i >= 0; i--) if (isEl(siblings[i])) return siblings[i] as El;
+  return null;
+}
+
 export function remove(node: Node): void {
   const parent = node.parent;
   if (!parent) return;
-  const at = parent.children.indexOf(node);
+  const at = indexInParent(node);
   if (at >= 0) parent.children.splice(at, 1);
   node.parent = null;
 }
@@ -99,6 +116,7 @@ export function elements(root: El): El[] {
     }
   };
   visit(root);
+  spend(out.length);
   return out;
 }
 
@@ -128,6 +146,7 @@ export function textOf(node: Node, max = 5000): string {
   const add = (text: string) => void (out += out === "" || out.endsWith(" ") ? text.replace(/^ /, "") : text);
   const visit = (n: Node) => {
     if (out.length > max || n.kind === "liquid") return;
+    spend(1);
     if (n.kind === "text") {
       add(collapse(n.text.length > max + 4000 ? n.text.slice(0, max + 4000) : n.text));
       return;
@@ -141,13 +160,38 @@ export function textOf(node: Node, max = 5000): string {
 }
 
 export function hasAncestor(node: Node, test: (el: El) => boolean): boolean {
-  for (let at = node.parent; at; at = at.parent) if (test(at)) return true;
+  for (let at = node.parent; at; at = at.parent) {
+    spend(1);
+    if (test(at)) return true;
+  }
   return false;
 }
 
 // --- Classes --------------------------------------------------------------------
 
-export const classList = (el: El): string[] => (el.attrs.get("class") ?? "").split(/\s+/).filter(Boolean);
+/** Most classes of one element; a page with hundreds of utilities on one box is still under it. */
+const MAX_CLASSES = 1000;
+
+type Classes = { text: string; list: readonly string[]; set: ReadonlySet<string> };
+const NO_CLASSES: Classes = { text: "", list: [], set: new Set() };
+const split = new WeakMap<El, Classes>();
+
+/** An element's classes, split once for as long as its attribute stays the same. */
+function classesOf(el: El): Classes {
+  const text = el.attrs.get("class");
+  if (!text) return NO_CLASSES;
+  const known = split.get(el);
+  if (known?.text === text) return known;
+  const list = text.split(/\s+/).filter(Boolean);
+  spend(list.length * 4);
+  if (list.length > MAX_CLASSES) throw new ImportLimitError("too_complex");
+  const next = { text, list, set: new Set(list) };
+  split.set(el, next);
+  return next;
+}
+
+export const classList = (el: El): readonly string[] => classesOf(el).list;
+export const hasClass = (el: El, name: string): boolean => classesOf(el).set.has(name);
 export function setClasses(el: El, classes: readonly string[]): void {
   if (classes.length) el.attrs.set("class", [...new Set(classes)].join(" "));
   else el.attrs.delete("class");

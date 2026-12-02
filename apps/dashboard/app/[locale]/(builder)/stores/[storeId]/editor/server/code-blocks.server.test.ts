@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { convertHtmlPage } from "@workspace/store-sections/code-import";
 import { IMPORT_MAX_BYTES } from "@workspace/store-sections/code-import-types";
 
 const calls: string[] = [];
@@ -48,12 +49,8 @@ vi.mock("./code-preview.data", () => ({
   loadCodePreviewStore: mocks.loadCodePreviewStore,
   loadCodePreviewCatalog: mocks.loadCodePreviewCatalog,
 }));
-// The real converter runs; the spy only records the call.
-vi.mock("@workspace/store-sections/code-import", async (original) => {
-  const real = await original<typeof import("@workspace/store-sections/code-import")>();
-  mocks.convertHtmlPage.mockImplementation(real.convertHtmlPage);
-  return { ...real, convertHtmlPage: mocks.convertHtmlPage };
-});
+// The real converter runs, without its thread (which needs a bundle: `worker.test.ts` of store-sections runs one); the spy only records the call.
+vi.mock("@workspace/store-sections/code-import-worker", () => ({ convertHtmlInWorker: mocks.convertHtmlPage }));
 
 const { importHtml, listBlocks, removeBlock, renameBlock, saveBlock } = await import("./code-blocks.server");
 
@@ -74,6 +71,7 @@ const on = (keys: string[]) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.convertHtmlPage.mockImplementation((html, options) => convertHtmlPage(html, options));
   calls.length = 0;
   // A new seller each test, so the in-memory limiters never interfere.
   const sellerId = crypto.randomUUID();
@@ -153,6 +151,40 @@ describe("importHtml", () => {
   it("answers with the converter's reason when a page can't be converted", async () => {
     const result = await importHtml(STORE, input({ html: "export default function App() { return <div className=\"p-4\">Hi</div>; }" }));
     expect(result).toMatchObject({ success: true, data: { ok: false, code: "react_code" } });
+  });
+
+  it("converts one page at a time for a seller, and few for everybody", async () => {
+    const waiting: (() => void)[] = [];
+    mocks.convertHtmlPage.mockImplementation(() => new Promise((resolve) => waiting.push(() => resolve({ ok: false, code: "no_content" }))));
+    const as = (sellerId: string) => mocks.requireStore.mockResolvedValueOnce({ seller: { sellerId }, store: { id: STORE } });
+    const busy = { success: false, error: "rateLimited" };
+    const done = { success: true, data: { ok: false, code: "no_content" } };
+    const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+
+    as(a);
+    const first = importHtml(STORE, input());
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    as(a);
+    expect(await importHtml(STORE, input())).toEqual(busy);
+    as(b);
+    const second = importHtml(STORE, input());
+    await vi.waitFor(() => expect(waiting).toHaveLength(2));
+    as(crypto.randomUUID());
+    expect(await importHtml(STORE, input())).toEqual(busy);
+
+    waiting.splice(0).forEach((end) => end());
+    expect(await Promise.all([first, second])).toEqual([done, done]);
+    // A thread that breaks frees its place too.
+    mocks.convertHtmlPage.mockRejectedValueOnce(new Error("worker"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    as(a);
+    expect(await importHtml(STORE, input())).toEqual({ success: false, error: "generic" });
+    log.mockRestore();
+    as(a);
+    const again = importHtml(STORE, input());
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0]!();
+    expect(await again).toEqual(done);
   });
 
   it("never logs the pasted code", async () => {

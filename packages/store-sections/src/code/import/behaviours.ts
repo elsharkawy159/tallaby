@@ -4,12 +4,13 @@
  * becomes a row to swipe, and whatever else waited for a script to show it is
  * shown. A pop-up that only a script opened goes, with a note.
  */
-import { addClass, childEls, classList, createEl, elements, hasAncestor, hints, isBlank, remove, removeClass, setClasses, textOf, wrap, type El, type Node } from "./dom";
+import { addClass, childEls, classList, createEl, elementBefore, elements, hasAncestor, hasClass, hints, isBlank, remove, removeClass, setClasses, textOf, wrap, type El, type Node } from "./dom";
 import { addStyle, CHECKBOX_TOGGLE } from "./content";
 import { CART_PLACE, note, renameTag, type Page } from "./page";
 import { classChanges, functionBody } from "./scripts";
 import { splitTop } from "./css";
 import type { Hidden, StyleReader } from "./styles";
+import { spend } from "./work";
 
 /** Rules for the classes this file gives elements. Unused ones never reach a section. */
 export const BEHAVIOUR_CSS = `
@@ -49,12 +50,11 @@ function findState(page: Page, el: El, states: readonly string[]): StateMatch | 
   const { styles } = page;
   const targets: El[] = [el];
   for (let at = el.parent, i = 0; at && i < 4; at = at.parent, i++) targets.push(at);
-  const siblings = el.parent ? childEls(el.parent) : [];
-  const before = siblings[siblings.indexOf(el) - 1];
+  const before = elementBefore(el);
   if (before) targets.push(before);
   for (const name of states) {
     for (const target of targets) {
-      if (!classList(target).includes(name) && !styles.hidden(el, { el: target, name })) return { target, name };
+      if (!hasClass(target, name) && !styles.hidden(el, { el: target, name })) return { target, name };
     }
   }
   return null;
@@ -124,6 +124,7 @@ function makeDetails(page: Page, item: El | null, question: El, answer: El, open
     if (state && state.target === item) for (const name of classList(details)) if (name !== state.name) page.openStates.set(name, state.name);
     renameTag(page, details, "details");
   }
+  spend(page.openStates.size);
   for (const name of states) if (page.openStates.size) removeClass(details, (c) => c === name && [...page.openStates.values()].includes(c));
   if (open) details.attrs.set("open", "");
 
@@ -157,10 +158,9 @@ function convertQuestions(page: Page, states: readonly string[]): void {
   const pairOf = (answer: El): Pair | null => {
     const parent = answer.parent;
     if (!parent || hasAncestor(answer, (a) => a.tag === "details")) return null;
-    const siblings = childEls(parent);
-    const question = siblings[siblings.indexOf(answer) - 1];
+    const question = elementBefore(answer);
     if (!question || !isQuestion(question) || isMenu(answer) || /^(?:a|li|tr|td|img|svg)$/.test(question.tag)) return null;
-    return { item: siblings.length === 2 && parent !== page.root && !/^(?:section|main|li|td|article)$/.test(parent.tag) ? parent : null, question, answer };
+    return { item: childEls(parent).length === 2 && parent !== page.root && !/^(?:section|main|li|td|article)$/.test(parent.tag) ? parent : null, question, answer };
   };
   const done = new Set<El>();
   for (const answer of elements(page.root)) {
@@ -202,7 +202,7 @@ function find(page: Page, selector: string): El[] {
   const classes = [...last.matchAll(/\.([\w-]+)/g)].map((m) => m[1]!);
   const tag = /^[a-z][a-z0-9]*/i.exec(last)?.[0]?.toLowerCase();
   if (!id && !classes.length) return [];
-  return elements(page.root).filter((el) => (id ? el.attrs.get("id") === id : classes.every((c) => classList(el).includes(c)) && (!tag || el.tag === tag)));
+  return elements(page.root).filter((el) => (id ? el.attrs.get("id") === id : classes.every((c) => hasClass(el, c)) && (!tag || el.tag === tag)));
 }
 
 type Trigger = { el: El; changes: ReturnType<typeof classChanges> };
@@ -210,14 +210,19 @@ type Trigger = { el: El; changes: ReturnType<typeof classChanges> };
 function triggersOf(page: Page): Trigger[] {
   const out: Trigger[] = [];
   const { scripts } = page;
+  const read = new Map<string, Trigger["changes"]>();
   for (const click of scripts.clicks) {
-    for (const el of find(page, click.selector).slice(0, 20)) out.push({ el, changes: classChanges(click.body, scripts) });
+    const changes = classChanges(click.body, scripts);
+    for (const el of find(page, click.selector).slice(0, 20)) out.push({ el, changes });
   }
   for (const el of elements(page.root)) {
     const handler = el.attrs.get("onclick")?.slice(0, 1000);
     if (!handler) continue;
     const called = /([A-Za-z_$][\w$]{0,60})\s*\(/.exec(handler)?.[1];
-    out.push({ el, changes: classChanges(`${handler};${called ? functionBody(scripts.text, called) : ""}`, scripts) });
+    const body = `${handler};${called ? functionBody(scripts, called) : ""}`;
+    let changes = read.get(body);
+    if (!changes) read.set(body, (changes = classChanges(body, scripts)));
+    out.push({ el, changes });
   }
   return out;
 }
@@ -323,7 +328,7 @@ function convertSliders(page: Page): void {
     for (const el of find(page, selector).slice(0, 3)) if (childEls(el).length > 1 && styles.read(el).get("display")?.value === "flex") tracks.set(el, "own");
   }
   for (const el of elements(page.root)) {
-    if (tracks.has(el) || [...tracks.keys()].some((t) => hasAncestor(el, (a) => a === t))) continue;
+    if (tracks.has(el) || hasAncestor(el, (a) => tracks.has(a))) continue;
     const slides = childEls(el);
     if (slides.length < 2) continue;
     // `.slide { position: absolute; opacity: 0 }` `.slide.active { opacity: 1 }`
@@ -396,6 +401,7 @@ function showHidden(page: Page, states: readonly string[], panels: ReadonlySet<E
     if (/(?:^|\s)(?:sr-only|visually-hidden|screen-reader-text)(?:\s|$)/.test(hints(el))) continue;
     const ancestors = [el, ...[el.parent, el.parent.parent, el.parent.parent?.parent].filter((a): a is El => Boolean(a))];
     const key = ancestors.map((a) => `${a.tag}.${a.attrs.get("class") ?? ""}`).join("|");
+    spend(key.length >> 2);
     let found = known.get(key);
     if (found === undefined) {
       const state = findState(page, el, states);
@@ -413,12 +419,20 @@ function showHidden(page: Page, states: readonly string[], panels: ReadonlySet<E
 function noteScriptContent(page: Page): void {
   const { scripts } = page;
   if (!/innerHTML|appendChild|insertAdjacentHTML|textContent|innerText|\.append\(|\.html\(/.test(scripts.text)) return;
+  // Read once: the first variable of each selector, the variables that are filled, and where each name is first quoted.
+  const variables = new Map<string, string>();
+  for (const [name, selector] of scripts.variables) if (!variables.has(selector)) variables.set(selector, name);
+  const filled = new Set([...scripts.text.matchAll(/(?<![\w$])([A-Za-z_$][\w$]{0,40})\.(?:innerHTML|appendChild|insertAdjacentHTML|append)/g)].map((m) => m[1]!));
+  const quoted = new Map<string, number>();
+  for (const pattern of [/"(?=([\w-]{1,120})")/g, /'(?=([\w-]{1,120})')/g]) {
+    for (const match of scripts.text.matchAll(pattern)) if (!quoted.has(match[1]!)) quoted.set(match[1]!, match.index);
+  }
   for (const selector of scripts.lookups) {
     if (!/^[#.][\w-]+$/.test(selector)) continue;
-    const variable = [...scripts.variables].find(([, s]) => s === selector)?.[0];
-    const at = scripts.text.indexOf(`"${selector.slice(1)}"`) >= 0 ? scripts.text.indexOf(`"${selector.slice(1)}"`) : scripts.text.indexOf(`'${selector.slice(1)}'`);
-    const near = at < 0 ? "" : scripts.text.slice(at, at + 200);
-    const fills = (variable && new RegExp(`(?<![\\w$])${variable.replace(/\$/g, "\\$")}\\.(?:innerHTML|appendChild|insertAdjacentHTML|append)`).test(scripts.text)) || /^[\s\S]{1,80}\)\s{0,5}\.(?:innerHTML|appendChild|insertAdjacentHTML|append)/.test(near);
+    const variable = variables.get(selector);
+    const at = quoted.get(selector.slice(1));
+    const near = at === undefined ? "" : scripts.text.slice(at, at + 200);
+    const fills = (variable !== undefined && filled.has(variable)) || /^[\s\S]{1,80}\)\s{0,5}\.(?:innerHTML|appendChild|insertAdjacentHTML|append)/.test(near);
     if (!fills) continue;
     for (const el of find(page, selector)) {
       if (!childEls(el).length && !el.children.some((c) => c.kind !== "text" || !isBlank(c.text))) note(page, "script_content_missing", el);
@@ -453,7 +467,8 @@ export function clickTarget(page: Page, el: El, clicks: ReadonlyMap<El, string[]
   const handlers = [el.attrs.get("onclick") ?? "", ...(clicks.get(el) ?? [])];
   for (const handler of handlers) {
     const called = /^\s*([A-Za-z_$][\w$]{0,60})\s*\(/.exec(handler)?.[1];
-    const body = `${handler.slice(0, 2000)} ${called ? functionBody(page.scripts.text, called) : ""}`;
+    const body = `${handler.slice(0, 2000)} ${called ? functionBody(page.scripts, called) : ""}`;
+    spend(body.length);
     const url = /(?:location(?:\.href)?\s{0,5}=|location\.assign\(|window\.open\()\s{0,5}["'`]([^"'`\n$]{1,500})["'`]/.exec(body)?.[1];
     if (url) return url;
     const id = /(?:getElementById\(\s{0,5}["'`]|querySelector\(\s{0,5}["'`]#)([\w-]{1,80})["'`]\s{0,5}\)\??\.scrollIntoView/.exec(body)?.[1];

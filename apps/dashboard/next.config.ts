@@ -1,4 +1,5 @@
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { OPTIMIZED_IMAGE_HOSTS } from "./lib/image-hosts";
@@ -29,6 +30,13 @@ const nextConfig: NextConfig = {
       protocol: "https" as const,
       hostname,
     })),
+  },
+  // Only `next dev --webpack` (builds use Turbopack, which needs nothing): a server
+  // thread (`@workspace/store-sections/code-import-worker`) is a file on disk, not
+  // under the browser's `/_next/`.
+  webpack(config, { isServer }) {
+    if (isServer) config.output.workerPublicPath = `${pathToFileURL(config.output.path).href}/`;
+    return config;
   },
   // Push alerts service worker (F-06): never cached, so a fixed sw.js reaches
   // every device on its next visit (Next docs, Progressive Web Apps guide).

@@ -5,7 +5,7 @@
  * product (its words, stars, "best seller") is never repeated on another one.
  */
 import {
-  childEls, classList, createEl, createLiquid, createText, elements, hasAncestor, hints, isBlank, remove, replaceWith, setChildren, textNodes, textOf, type El, type TextNode,
+  childEls, classList, collapse, createEl, createLiquid, createText, elements, escapeAttr, hasAncestor, hints, isBlank, remove, replaceWith, setChildren, textNodes, textOf, type El, type TextNode,
 } from "./dom";
 import { buyKind } from "./buttons";
 import { note, PRICE, priceNumber, renameTag, type Page } from "./page";
@@ -14,7 +14,7 @@ export type ProductGrid = { list: El; cards: El[] };
 
 const EMOJI = /^(?:\p{Extended_Pictographic}|\u200d|\ufe0f|\s){1,12}$/u;
 const isEmoji = (node: TextNode) => !isBlank(node.text) && EMOJI.test(node.text.trim());
-const hasBackground = (el: El) => /background(?:-image)?\s*:[^;]{0,500}url\(/i.test(el.attrs.get("style") ?? "");
+const hasBackground = (el: El) => /background(?:-image)?\s*:[^;]{0,500}url\(/i.test((el.attrs.get("style") ?? "").slice(0, 8000));
 
 /** The card's picture: an `<img>`, a box with a background photo, or the emoji an AI page puts in its place. */
 function pictureOf(card: El): El | TextNode | null {
@@ -36,25 +36,33 @@ function isCard(el: El): boolean {
 /** Lists of product cards, outermost first. */
 export function findProductGrids(page: Page): ProductGrid[] {
   const grids: ProductGrid[] = [];
+  const found = new Set<El>();
   for (const list of [page.root, ...elements(page.root)]) {
-    if (grids.some((g) => hasAncestor(list, (a) => a === g.list) || list === g.list)) continue;
+    if (hasAncestor(list, (a) => found.has(a))) continue;
     const children = childEls(list);
     if (children.length < 2) continue;
     const kinds = new Map<string, El[]>();
     for (const child of children) {
       const key = `${child.tag}.${classList(child).find((c) => !/active|featured|sale|new|delay/.test(c)) ?? ""}`;
-      kinds.set(key, [...(kinds.get(key) ?? []), child]);
+      const same = kinds.get(key);
+      if (same) same.push(child);
+      else kinds.set(key, [child]);
     }
     const largest = [...kinds.values()].sort((a, b) => b.length - a.length)[0]!;
     if (largest.length < 2) continue;
     const cards = largest.filter(isCard);
     // A card inside a card's row ("image" + "details") is one card, not a grid of two.
-    if (cards.length >= 2 && cards.length >= largest.length - 1) grids.push({ list, cards });
+    if (cards.length >= 2 && cards.length >= largest.length - 1) {
+      grids.push({ list, cards });
+      found.add(list);
+    }
   }
   return grids;
 }
 
 const SALE_BADGE = /^\s*-?\s*[\d٠-٩]{1,2}\s*%\s*(?:off|خصم|-)?\s*$|^\s*(?:خصم|وفر|save|off)\s*-?[\d٠-٩]{1,2}\s*%\s*$|^\s*(?:sale|تخفيض|خصم|عرض خاص|special offer)!?\s*$/i;
+/** Single-spaced first: the pattern's two runs of white space would try every split of a long one. */
+const isSaleBadge = (text: string) => SALE_BADGE.test(collapse(text).slice(0, 80));
 const STARS = /[★☆⭐]|\b[0-5]\.\d\b\s*(?:\(|\/\s*5)|^\(?[\d,.]{1,8}\)?\s*(?:reviews?|تقييم|ratings?)\)?$|^\([\d,.kK+]{1,8}\)$/;
 
 const wrapIf = (el: El, condition: string) => {
@@ -155,7 +163,7 @@ function makeTemplate(page: Page, card: El): void {
     // A second picture shown on hover.
     for (const other of elements(card)) if (other.tag === "img" && other !== img) drop(other, card);
   } else if (picture?.kind === "el") {
-    const rest = (picture.attrs.get("style") ?? "").replace(/background(?:-image)?\s*:[^;]{0,2000}(?:;|$)/i, "").replace(/["<>{}]/g, "").trim();
+    const rest = escapeAttr((picture.attrs.get("style") ?? "").replace(/background(?:-image)?\s*:[^;]{0,2000}(?:;|$)/i, "").replace(/["<>{}]/g, "").trim());
     picture.attrs.delete("style");
     picture.liquidAttrs.set("style", `${rest ? `${rest.replace(/;?$/, ";")} ` : ""}{% if product.featured_image %}background-image: url('{{ product.featured_image.src }}'); background-size: cover; background-position: center{% endif %}`);
   } else if (picture) {
@@ -203,7 +211,7 @@ function makeTemplate(page: Page, card: El): void {
   const texts = () => textNodes(card).filter((t) => !isBlank(t.text) && !kept(t));
   const heading = elements(card).find((el) => /^h[1-6]$/.test(el.tag) && textOf(el, 5));
   const named = heading ?? elements(card).find((el) => /(?:^|[\s_-])(?:title|name)(?:$|[\s_-])|product-?(?:title|name)/.test(hints(el)) && textOf(el, 5) && !childEls(el).some((c) => childEls(c).length));
-  const first = named ? null : texts().find((t) => t.text.trim().length > 3 && !SALE_BADGE.test(t.text) && !STARS.test(t.text));
+  const first = named ? null : texts().find((t) => t.text.trim().length > 3 && !isSaleBadge(t.text) && !STARS.test(t.text));
   const titleEl = named ?? first?.parent ?? null;
   if (titleEl) {
     const link = titleEl.tag === "a" ? titleEl : elements(titleEl).find((el) => el.tag === "a");
@@ -225,7 +233,7 @@ function makeTemplate(page: Page, card: El): void {
       if (holder) remove(text);
       continue;
     }
-    if (SALE_BADGE.test(text.text)) {
+    if (isSaleBadge(text.text)) {
       const percent = /%/.test(text.text);
       replaceWith(text, createLiquid(percent ? "-{{ product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price | round }}%" : "{{ 'sale' | t }}"));
       if (holder !== card) wrapIf(holder, "product.on_sale");

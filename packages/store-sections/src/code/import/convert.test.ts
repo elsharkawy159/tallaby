@@ -275,6 +275,53 @@ describe("fields", () => {
     for (const target of ["#benefits", "#reviews", "#faq"]) expect(header).toContain(`href="${target}"`);
   });
 
+  it("makes blocks of rows that are one picture or one link", async () => {
+    const strip = (items: string[]) => page(`<section><h2>Trusted by them all</h2><div class="logos">${items.join(" ")}</div></section>`);
+    const one = async (items: string[]) => {
+      const { sections } = await convert(strip(items));
+      expect(sections.map((s) => s.issues)).toEqual([[]]);
+      return { section: sections[0]!, ...drawSection(sections[0]!) };
+    };
+    const img = (i: number) => `<img class="logo" src="https://a.co/${i}.png" alt="Brand ${i}">`;
+
+    // A strip of logos: every picture is a block with its own description, and any of them can be taken away.
+    const logos = await one([1, 2, 3, 4].map(img));
+    expect(logos.section.props.blocks).toHaveLength(4);
+    expect(logos.section.props.blocks[1]).toEqual({ id: "image-2", type: "image", settings: { logo: "https://a.co/2.png", image_alt: { ar: "", en: "Brand 2" } } });
+    expect(logos.html.match(/<img [^>]*>/g)).toEqual([1, 2, 3, 4].map((i) => `<img class="logo" src="https://a.co/${i}.png" alt="Brand ${i}" data-block-id="image-${i}" />`));
+    // Without a usable link the row is there too, as a drawing to fill.
+    const empty = await one([1, 2, 3].map((i) => `<img src="logo-${i}.png" alt="Brand ${i}">`));
+    expect(empty.section.props.blocks).toHaveLength(3);
+    expect(empty.html.match(/<svg/g)).toHaveLength(3);
+
+    const linked = await one([1, 2, 3].map((i) => `<a href="https://b.co/${i}">${img(i)}</a>`));
+    expect(linked.section.props.blocks).toHaveLength(3);
+    for (const i of [1, 2, 3]) expect(linked.html).toContain(`<a href="https://b.co/${i}" data-block-id="link-${i}"><img class="logo" src="https://a.co/${i}.png" alt="Brand ${i}" /></a>`);
+
+    const links = await one([1, 2, 3].map((i) => `<a href="https://b.co/${i}">Place ${i}</a>`));
+    expect(links.section.props.blocks).toHaveLength(3);
+    for (const i of [1, 2, 3]) expect(links.html).toContain(`<a href="https://b.co/${i}" data-block-id="link-${i}">Place ${i}</a>`);
+
+    // Drawings hold nothing a field could: they stay as they are, the same ones too.
+    for (const path of [(i: number) => `M${i} 0h9`, () => "M0 0h9"]) {
+      const drawings = await one([1, 2, 3].map((i) => `<svg viewBox="0 0 9 9"><path d="${path(i)}"></path></svg>`));
+      expect(drawings.section.props.blocks).toEqual([]);
+      expect(drawings.html.match(/<path/g)).toHaveLength(3);
+    }
+  });
+
+  it("keeps the rest of a style next to a background picture, whatever it says", async () => {
+    const box = (style: string) => `<div class="hero" style='background-image:url(https://a.co/1.jpg);${style}'>Words in the box</div>`;
+    for (const [style, kept] of [["javascript:red;color:blue", "color: blue"], ['font-family:"Odd Font", serif;color:blue', "Odd Font"], ["--x:{{ 1 }};--y:%};color:blue", "color: blue"], ["grid-area:online=yes;color:blue", "color: blue"]]) {
+      const { sections } = await convert(page(`<section><h2>All about the box</h2>${box(style!)}</section>`));
+      expect(sections[0]!.issues, style).toEqual([]);
+      const { html } = drawSection(sections[0]!);
+      expect(html, style).toContain("https://a.co/1.jpg");
+      expect(html, style).toContain(kept);
+      expect(html, style).not.toMatch(/javascript:|\{\{/);
+    }
+  });
+
   it("keeps to the most fields a section can hold, and says so", async () => {
     const rows = Array.from({ length: 60 }, (_, i) => `<p class="c${i}">Line number ${i}</p>`).join("");
     const { sections } = await convert(page(`<section><h2>One long list of things</h2>${rows}</section>`));

@@ -43,6 +43,10 @@
       "types": "./src/code/import/convert.server.ts",
       "default": "./src/code/import/convert.server.ts"
     },
+    "./code-import-worker": {
+      "types": "./src/code/import/worker-client.server.ts",
+      "default": "./src/code/import/worker-client.server.ts"
+    },
     "./code-import-types": {
       "types": "./src/code/import/types.ts",
       "default": "./src/code/import/types.ts"

@@ -3,8 +3,9 @@
  * is this element hidden until a script changes its classes, and which class
  * shows it? Only the properties that hide things are read.
  */
-import { classList, type El } from "./dom";
+import { classList, hasClass, indexInParent, type El } from "./dom";
 import type { Compound, CssRule, Sel, Sheet } from "./css";
+import { spend } from "./work";
 
 const WATCHED = new Set([
   "display", "visibility", "opacity", "max-height", "height", "grid-template-rows", "position", "transform", "translate", "scale", "left", "right", "top",
@@ -12,6 +13,8 @@ const WATCHED = new Set([
   "background", "min-height",
 ]);
 const MAX_WATCHED_RULES = 1500;
+/** How many siblings back `.a ~ .b` looks. What it finds only tells whether `.b` waits for a script. */
+const MAX_SIBLINGS = 200;
 
 type Entry = { rule: CssRule; sel: Sel; order: number; dynamic: boolean };
 export type Applied = { value: string; rule: CssRule | null; sel: Sel | null };
@@ -44,9 +47,9 @@ export class StyleReader {
   }
 
   private compoundMatches(el: El, c: Compound, virtual: Virtual | null): boolean {
+    spend(3 + c.nested.length);
     if (c.unknown || (c.tag !== null && c.tag !== el.tag)) return false;
-    const has = (name: string) => classList(el).includes(name) || (virtual !== null && virtual.el === el && virtual.name === name);
-    if (c.classes.length && !c.classes.every(has)) return false;
+    for (const name of c.classes) if (!hasClass(el, name) && !(virtual !== null && virtual.el === el && virtual.name === name)) return false;
     if (c.ids.length && !c.ids.every((id) => el.attrs.get("id") === id)) return false;
     for (const attr of c.attrs) {
       const value = el.attrs.get(attr.name);
@@ -70,13 +73,23 @@ export class StyleReader {
         at = at!.parent;
         if (at && !this.compoundMatches(at, want, virtual)) return false;
       } else {
-        const siblings: El[] = (at!.parent?.children ?? []).filter((n): n is El => n.kind === "el");
-        const before = siblings.slice(0, siblings.indexOf(at!));
-        at = (combinator === "+" ? before.slice(-1) : before).reverse().find((s) => this.compoundMatches(s, want, virtual)) ?? null;
+        at = this.siblingBefore(at!, want, virtual, combinator === "+" ? 1 : MAX_SIBLINGS);
       }
       if (!at) return false;
     }
     return true;
+  }
+
+  /** The nearest of the `most` elements before it that fits. */
+  private siblingBefore(el: El, want: Compound, virtual: Virtual | null, most: number): El | null {
+    const siblings = el.parent?.children ?? [];
+    for (let i = indexInParent(el) - 1, left = most; i >= 0 && left > 0; i--) {
+      const sibling = siblings[i]!;
+      if (sibling.kind !== "el") continue;
+      if (this.compoundMatches(sibling, want, virtual)) return sibling;
+      left--;
+    }
+    return null;
   }
 
   private entries(el: El, virtual: Virtual | null): Entry[] {
@@ -90,6 +103,7 @@ export class StyleReader {
     const out = new Map<string, Applied>();
     const rank = new Map<string, number>();
     for (const { rule, sel, order, dynamic } of this.entries(el, virtual)) {
+      spend(3 + rule.decls.length);
       if (dynamic || rule.at.some((at) => at.startsWith("@media")) || !this.matches(el, sel, virtual)) continue;
       for (const decl of rule.decls) {
         if (!WATCHED.has(decl.prop)) continue;
@@ -128,7 +142,9 @@ export class StyleReader {
   /** True when a screen size, or the visitor's pointer, shows it: that is CSS at work, not a missing script. */
   shownByCss(el: El, hidden: Hidden): boolean {
     const props = hidden.by === "size" ? ["max-height", "height", "grid-template-rows"] : hidden.by === "attribute" ? ["display"] : [hidden.by];
-    return this.entries(el, null).some(
+    const entries = this.entries(el, null);
+    spend(entries.length);
+    return entries.some(
       ({ rule, sel, dynamic }) =>
         (dynamic || rule.at.some((at) => at.startsWith("@media") && !/prefers-/.test(at))) &&
         rule.decls.some((d) => props.includes(d.prop) && !/^(?:none|hidden|0|0px|0%)$/.test(d.value.toLowerCase())) &&
@@ -138,7 +154,9 @@ export class StyleReader {
 
   /** True when some screen size hides it. */
   hiddenOnSomeScreens(el: El): boolean {
-    return this.entries(el, null).some(
+    const entries = this.entries(el, null);
+    spend(entries.length);
+    return entries.some(
       ({ rule, sel, dynamic }) =>
         !dynamic && rule.at.some((at) => at.startsWith("@media")) && rule.decls.some((d) => d.prop === "display" && d.value === "none") && this.matches(el, sel),
     );
