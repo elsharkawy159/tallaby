@@ -18,7 +18,7 @@ export const trackAsk = defineDesign({
   subcategory: "help",
   name: L("فين طلبي؟", "Where is my order?"),
   description: L(
-    "لوحة في النص: صفحة طلباتي للي عامل حساب، وواتساب للي طلب من غير حساب.",
+    "لوحة في النص: صفحة طلباتي للي عامل حساب، و واتساب للي طلب من غير حساب.",
     "A centred panel: the orders page for signed-in shoppers, WhatsApp for guest orders.",
   ),
   keywords: [

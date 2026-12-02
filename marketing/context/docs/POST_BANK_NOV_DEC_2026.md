@@ -989,7 +989,7 @@ Pinned dates: brand film on launch day (26 Oct), AI hero (2 Nov), 11.11 (11 Nov)
 - **Visual:** dashboard screenshots: orders, account statements, wallet
 - **Slides / Script:**
   1. الأوردرات والفلوس تايهة؟
-  2. كشكول ورسايل وواتساب… والحساب مش راكب
+  2. كشكول ورسايل و واتساب… والحساب مش راكب
   3. لوحة تحكم طلبي: كل أوردر وحالته في مكان واحد
   4. كشف حساب بكل حركة فلوس
   5. المحفظة: رصيدك من الأوردرات اللي اتسلمت
