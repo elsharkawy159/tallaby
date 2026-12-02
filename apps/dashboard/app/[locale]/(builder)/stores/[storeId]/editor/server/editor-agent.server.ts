@@ -13,6 +13,7 @@ import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { loadCodePreviewStore } from "./code-preview.data";
 import { renderAgentCodePreviews } from "./agent-previews.server";
 import { editorAgentInputSchema } from "./editor-agent.dto";
@@ -89,7 +90,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
 
   try {
     // The platform kill switch (F-83c): a missing row means off.
-    if (!(await isSwitchOn("editor_agent").catch(() => false))) return fail("notFound");
+    if (!DRAG_DROP_AI_AVAILABLE || !(await isSwitchOn("editor_agent").catch(() => false))) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
     if (!burstLimiter.check(`agent:${sellerId}`)) return fail("rateLimited");
     const parsed = editorAgentInputSchema.safeParse(input);

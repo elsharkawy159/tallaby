@@ -17,6 +17,7 @@ import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
 import { toTemplateCardViews } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.lib";
 import { loadCachedTemplateCards, loadCachedTemplateConfig } from "@/lib/store-templates.data";
+import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { loadEditorSnapshot } from "./editor.data";
 import { loadLibraryPresets } from "./library.data";
@@ -67,7 +68,7 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     // Code sections (F-101e): the editor offers them only while the platform switch is on.
     isSwitchOn("code_sections").catch(() => false),
     // The editor AI agent (F-83c): the sidebar chat shows only while its platform switch is on.
-    isSwitchOn("editor_agent").catch(() => false),
+    DRAG_DROP_AI_AVAILABLE && isSwitchOn("editor_agent").catch(() => false),
     // Paste code and My Blocks (F-119).
     isSwitchOn("code_blocks").catch(() => false),
   ]);

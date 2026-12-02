@@ -7,6 +7,15 @@
  */
 export const EDIT_WITH_AI_AVAILABLE: boolean = false;
 
+/**
+ * AI inside the Drag & Drop editor (the assistant and "translate with AI") is
+ * off in code by owner decision (2026-12-02): nothing shows, and both server
+ * actions refuse before any AI call or credit. Filling translations from the
+ * code's own texts still works. Flip to `true` to bring both back (the
+ * `editor_agent` switch and an AI provider still apply on top).
+ */
+export const DRAG_DROP_AI_AVAILABLE: boolean = false;
+
 /** What /stores/[storeId]/editor shows: the (Drag & Drop) editor, a redirect to the AI editor, or the choice of ways to edit. */
 export type EditorEntry = "editor" | "ai" | "choose";
 

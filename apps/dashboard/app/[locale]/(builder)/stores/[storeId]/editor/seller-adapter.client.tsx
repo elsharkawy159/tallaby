@@ -37,7 +37,7 @@ import { editorAgentTurn } from "./server/editor-agent.server";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, manualEditorHref } from "./editor-entry.lib";
+import { aiEditorHref, blocksEditorHref, codeEditorHref, DRAG_DROP_AI_AVAILABLE, manualEditorHref } from "./editor-entry.lib";
 
 /** The seller's editor has everything. */
 const SELLER_CAPABILITIES: EditorCapabilities = {
@@ -104,11 +104,13 @@ export function useSellerEditorAdapter(
         if (ai && ai.credits !== null && ai.credits < ai.cost) void askToActivateForAi();
         return result;
       },
-      translateWithAi: async () => {
-        const result = await translateSiteWithAi(storeId);
-        if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
-        return result;
-      },
+      ...(DRAG_DROP_AI_AVAILABLE && {
+        translateWithAi: async () => {
+          const result = await translateSiteWithAi(storeId);
+          if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
+          return result;
+        },
+      }),
       publish: async () => {
         const result = await publish(storeId);
         // A new seller may have just earned the welcome gift (0119).

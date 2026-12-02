@@ -2324,6 +2324,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-02 — AI off in the Drag & Drop editor (owner request; no migration)
+
+- **Owner:** "disable AI on drag & drop please".
+- **Changed:** `DRAG_DROP_AI_AVAILABLE = false` (`editor-entry.lib.ts`) hides the editor assistant (F-83c) and the "translate with AI" offer, and both server actions refuse before any AI call or credit, whatever the `editor_agent` switch says. Filling translations from the code's own texts still works. Set it to `true` to bring both back.
+- **Checks:** dashboard typecheck and builder tests pass. Not tried signed in; not deployed.
+
 ### 2026-12-02 — Add by link is back on; UI Blocks wording (owner request; no migration)
 
 - **Owner:** "enable again the add product with URL card"; "Copy prompt" and "Paste code" without naming ChatGPT; no store name above the editor's choices.

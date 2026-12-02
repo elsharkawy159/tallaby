@@ -59,6 +59,14 @@ vi.mock("./code-preview.data", () => ({
 
 vi.mock("./agent-images.server", async (original) => ({ ...(await original<typeof import("./agent-images.server")>()), ownMediaImages: mocks.ownMediaImages }));
 
+// Off in code (owner, 2026-12-02): on for these tests, so the action paths run.
+const inCode = vi.hoisted(() => ({ available: true }));
+vi.mock("../editor-entry.lib", () => ({
+  get DRAG_DROP_AI_AVAILABLE() {
+    return inCode.available;
+  },
+}));
+
 const { editorAgentTurn } = await import("./editor-agent.server");
 
 const STORE_ID = "11111111-1111-4111-8111-111111111111";
@@ -203,5 +211,16 @@ describe("editorAgentTurn", () => {
     expect(await editorAgentTurn(STORE_ID, input())).toEqual({ success: false, error: "readOnly" });
     mocks.requireStore.mockRejectedValueOnce(new FakeAccessError("not_found"));
     expect(await editorAgentTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+  });
+
+  it("refuses before any AI call or credit while it is off in code", async () => {
+    inCode.available = false;
+    try {
+      expect(await editorAgentTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+    } finally {
+      inCode.available = true;
+    }
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
   });
 });

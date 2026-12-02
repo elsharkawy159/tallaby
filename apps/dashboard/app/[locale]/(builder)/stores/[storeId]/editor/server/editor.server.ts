@@ -36,6 +36,7 @@ import { grantWelcomeGiftSafely } from "@workspace/lib/store-wallet/server";
 import { loadEditorForms, loadEditorLogo, loadEditorSnapshot, type EditorCatalogSnapshot, type EditorForm } from "./editor.data";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorFormSummary, type EditorResult, type FillTranslationsSummary } from "@workspace/store-editor/editor.dto";
 import { aiConfigured } from "@workspace/ai";
+import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { SITE_TRANSLATE_CREDITS_PER_RUN } from "@workspace/lib/store-sites/ai-translate";
@@ -112,7 +113,7 @@ export async function fillTranslations(storeId: string) {
 
 /** The AI step's price and the seller's credits (null when credits don't apply); null when AI is off. Not exported: never a client-callable action. */
 async function aiTranslateOffer(sellerId: string): Promise<{ credits: number | null; cost: number } | null> {
-  if (!aiConfigured()) return null;
+  if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured()) return null;
   const billing = await getBillingState().catch(() => null);
   if (!billing) return null;
   if (!billing.usdLive) return { credits: null, cost: SITE_TRANSLATE_CREDITS_PER_RUN };
