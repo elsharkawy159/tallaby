@@ -21,6 +21,12 @@ export const saveFileSchema = z.object({
   text: z.string().max(MAX_FILE_LENGTH),
   baseVersion: z.union([version, z.string().min(1).max(100)]),
 });
+/** The seller's field values; the save cleans and caps them against the code's schema. */
+export const saveValuesSchema = z.object({
+  fileId: saveFileSchema.shape.fileId,
+  values: z.object({ settings: json, blocks: z.array(json).max(200) }),
+  baseVersion: saveFileSchema.shape.baseVersion,
+});
 export const addSectionSchema = z.object({ pageId, afterSectionId: sectionId.nullable(), code: json, version });
 export const removeSectionSchema = z.object({ pageId, sectionId, version });
 export const moveSectionSchema = z.object({ pageId, sectionId, toIndex: z.number().int().nonnegative(), version });

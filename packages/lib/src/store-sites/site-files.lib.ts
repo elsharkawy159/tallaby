@@ -21,7 +21,7 @@ import { codeSectionNode } from "@workspace/store-sections/agent";
 import { chromeCodeNode, designSystemSchema, sectionInstanceSchema } from "@workspace/store-sections/config";
 import { describeJsonError, joinSectionFile, sectionFilePositions, splitSectionFile } from "@workspace/store-sections/code-file";
 import { positionAt, type CodeIssue } from "@workspace/store-sections/code-issues";
-import { cardVersion, findCodeCard, withCodeProps, type ChromePartKey, type CodeProps, type SavedBlock } from "./blocks.lib";
+import { cardVersion, findCodeCard, replaceCards, withCodeProps, type ChromePartKey, type CodeProps, type MakeId, type SavedBlock } from "./blocks.lib";
 
 export type SiteDraftPage = { id: string; slug: string; isHome: boolean; content: PageContent };
 
@@ -415,6 +415,75 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
     }
   }
   return { success: false, error: "not_found" };
+}
+
+// ---------------------------------------------------------------------------
+// The values of a code file's fields
+// ---------------------------------------------------------------------------
+
+/** What the seller fills in: a code element's settings and blocks, without its code. */
+export type CodeValues = { settings: unknown; blocks: unknown };
+
+/** The code element a `.liquid` file is made from; null for any other file. */
+export function codeNodeOfFile(draft: SiteDraft, fileId: string): ComponentNode | null {
+  const ref = parseFileId(fileId);
+  switch (ref?.type) {
+    case "header":
+    case "footer":
+      return chromeCodeNode(draft[ref.type]);
+    case "card":
+      return findCodeCard(draft.pages).node;
+    case "page":
+      return codeSectionNode(draft.pages.find((p) => p.id === ref.pageId)?.content.sections.find((s) => s.id === ref.sectionId)?.componentTree);
+    case "block":
+      return codeSectionNode(draft.blocks.find((b) => b.id === ref.blockId)?.instance.componentTree);
+    default:
+      return null;
+  }
+}
+
+export const codeValuesOf = (node: ComponentNode): CodeValues => ({ settings: node.props.settings ?? {}, blocks: node.props.blocks ?? [] });
+
+/** New values in a code file's element, its code untouched; null when the file isn't code (any more). */
+export function applyCodeValues(draft: SiteDraft, fileId: string, values: CodeValues): SiteFileChange | null {
+  const ref = parseFileId(fileId);
+  const node = codeNodeOfFile(draft, fileId);
+  if (!ref || !node) return null;
+  const code: CodeProps = { ...node.props, settings: values.settings, blocks: values.blocks };
+  switch (ref.type) {
+    case "header":
+    case "footer":
+      return { type: "chrome", part: ref.type, instance: withCodeProps(draft[ref.type]!, code)! };
+    case "card":
+      return { type: "card", code };
+    case "page": {
+      const { content } = draft.pages.find((p) => p.id === ref.pageId)!;
+      const sectionIndex = content.sections.findIndex((s) => s.id === ref.sectionId);
+      const sections = content.sections.map((s, i) => (i === sectionIndex ? withCodeProps(s, code)! : s));
+      return { type: "page", pageId: ref.pageId, sectionIndex, content: { ...content, sections } };
+    }
+    case "block":
+      return { type: "block", blockId: ref.blockId, instance: withCodeProps(draft.blocks.find((b) => b.id === ref.blockId)!.instance, code)! };
+    case "theme":
+      return null;
+  }
+}
+
+/** The draft with one change in it, as its service will store it. `makeId`: ids of product cards the change adds. */
+export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId: MakeId): SiteDraft {
+  switch (change.type) {
+    case "theme":
+      return { ...draft, designSystem: change.designSystem };
+    case "chrome":
+      return { ...draft, [change.part]: change.instance };
+    case "page":
+      return { ...draft, pages: draft.pages.map((p) => (p.id === change.pageId ? { ...p, content: change.content } : p)) };
+    case "card":
+      // The card has a copy in every product list of every page.
+      return { ...draft, pages: draft.pages.map((p) => ({ ...p, content: replaceCards(p.content, change.code, makeId).content })) };
+    case "block":
+      return { ...draft, blocks: draft.blocks.map((b) => (b.id === change.blockId ? { ...b, instance: change.instance } : b)) };
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -9,22 +9,25 @@
  * file didn't change, and asks the seller when it did.
  */
 import { createStore } from "zustand/vanilla";
-import type { PageContent, SectionInstance } from "@workspace/store-sections";
+import { MAX_SECTIONS_PER_PAGE, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { blockFileId, fileVersion, pageFileId, siteFiles, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, blockFileId, fileVersion, pageFileId, siteFiles, type CodeValues, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { starterCodeProps } from "../code/code-file.lib";
 import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
 import type { IdeAdapter, IdeErrorKey, IdePart, IdeResult, IdeSite } from "./ide-adapter.types";
-import { bufferSaved, dirtyIds, isDirty, keepMine, openBuffer, reconcile, siteAfterSave, takeTheirs, versionsChanged, type Buffers, type IdeBuffer } from "./ide-sync.lib";
-import { duplicateSection, insertSection, renameSection, replaceWithCode, restoreSection } from "./section-edits.lib";
+import { bufferSaved, dirtyIds, isDirty, keepMine, openBuffer, reconcile, siteAfterChange, siteAfterSave, takeTheirs, versionsChanged, type Buffers, type IdeBuffer } from "./ide-sync.lib";
+import { duplicateSection, insertSection, putSections, renameSection, replaceWithCode, restoreSection, takeOutSections } from "./section-edits.lib";
 import type { TreeRow } from "./site-tree.lib";
 import { NO_TABS, closeTab, openTab, type Tabs } from "./tabs.lib";
+import { readValues, reconcileValues, sameValues, type ValuesEdits } from "./values.lib";
 
 export type IdeState = {
   site: IdeSite;
   files: SiteFile[];
   buffers: Buffers;
+  /** UI Blocks: fields changed and not saved yet, by file. */
+  values: ValuesEdits;
   tabs: Tabs;
   /** Files being saved now. */
   saving: string[];
@@ -55,6 +58,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     files,
     tabs,
     buffers: Object.fromEntries(tabs.open.flatMap((id) => (byId.has(id) ? [[id, openBuffer(byId.get(id)!)]] : []))),
+    values: {},
     saving: [],
     busy: false,
     hasChanges,
@@ -84,7 +88,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
   const setSite = (next: IdeSite): Checked => {
     const nextFiles = siteFiles(next.draft);
     const result = reconcile(get().buffers, nextFiles);
-    set((s) => ({ site: next, files: nextFiles, buffers: result.buffers, tabs: result.closed.reduce(closeTab, s.tabs) }));
+    set((s) => ({ site: next, files: nextFiles, buffers: result.buffers, tabs: result.closed.reduce(closeTab, s.tabs), values: reconcileValues(s.values, next.draft) }));
     return { changed: true, conflicts: result.conflicts };
   };
 
@@ -157,6 +161,56 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
         open(id);
         return outcome;
       }
+    }
+    return { ok: true };
+  };
+
+  // ---- The fields of code files (UI Blocks) ----------------------------------
+
+  const saveValuesNow = async (id: string): Promise<SaveOutcome> => {
+    for (let retried = false; ; ) {
+      const edit = get().values[id];
+      if (!edit) return { ok: true };
+      if (edit.conflict) return { ok: false, reason: "conflict" };
+      const { site: current } = get();
+      const sent = edit.values;
+      const baseVersion = fileVersion(id, current.versions);
+      const result: Awaited<ReturnType<IdeAdapter["saveValues"]>> =
+        baseVersion === null ? { success: false, error: "versionConflict" } : await safely(adapter.saveValues({ fileId: id, values: sent, baseVersion }));
+      if (result.success) {
+        const { versions, values } = result.data;
+        const next = siteAfterChange(current, applyCodeValues(current.draft, id, values ?? sent), versions, makeNodeId);
+        set((s) => {
+          const { [id]: now, ...others } = s.values;
+          // Changed again meanwhile: saved next, over what is stored now.
+          const left = now && now.values !== sent ? { ...others, [id]: { ...now, base: values ?? sent } } : others;
+          return { site: next, files: siteFiles(next.draft), values: left, hasChanges: true };
+        });
+        retried = false;
+        continue;
+      }
+      const moved = result.error === "versionConflict" || result.error === "notFound" || result.error === "notCode";
+      if (!moved) return { ok: false, reason: "error", error: result.error };
+      const loaded = await load();
+      if (!loaded.ok) return { ok: false, reason: "error", error: loaded.error };
+      if (get().values[id]?.conflict) return { ok: false, reason: "conflict" };
+      if (retried) return { ok: false, reason: "error", error: result.error };
+      retried = true;
+    }
+  };
+  const saveValues = (id: string): Promise<SaveOutcome> =>
+    enqueue(async () => {
+      set((s) => ({ saving: [...s.saving, id] }));
+      try {
+        return await saveValuesNow(id);
+      } finally {
+        set((s) => ({ saving: s.saving.filter((other) => other !== id) }));
+      }
+    });
+  const saveAllValues = async (): Promise<SaveOutcome> => {
+    for (const id of Object.keys(get().values)) {
+      const outcome = await saveValues(id);
+      if (!outcome.ok) return outcome;
     }
     return { ok: true };
   };
@@ -247,10 +301,42 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       ),
 
     /** `step`: one place up (-1) or down (1). */
-    move: ({ pageId, sectionId, index }: Place, step: 1 | -1) =>
+    move: (place: Place, step: 1 | -1): Promise<ActionOutcome> => actions.moveTo(place, place.index + step),
+
+    /** To `toIndex`, as the list shows it afterwards. */
+    moveTo: ({ pageId, sectionId }: Pick<Place, "pageId" | "sectionId">, toIndex: number): Promise<ActionOutcome> =>
       act((from) => {
         const page = pageOf(from, pageId);
-        return page ? adapter.sections.move({ pageId, sectionId, toIndex: Math.max(0, index + step), version: page.version }) : Promise.resolve(NOT_FOUND);
+        return page ? adapter.sections.move({ pageId, sectionId, toIndex: Math.max(0, toIndex), version: page.version }) : Promise.resolve(NOT_FOUND);
+      }),
+
+    /**
+     * Puts `sections` on the page at `index` (null = last), or in the place of
+     * section `replaces`: one save, and one undo that takes them all out again.
+     */
+    putSections: (pageId: string, sections: readonly SectionInstance[], at: { index: number | null } | { replaces: string }): Promise<ActionOutcome> =>
+      act(
+        (from): Promise<IdeResult<{ draftVersion: number }>> => {
+          const page = pageOf(from, pageId);
+          const content = page && putSections(page.content, sections, at);
+          if (!content) return Promise.resolve(NOT_FOUND);
+          if (content.sections.length > MAX_SECTIONS_PER_PAGE) return Promise.resolve({ success: false, error: "tooManySections" });
+          return adapter.sections.savePage({ pageId, content, version: page.version });
+        },
+        (_data, before) => {
+          const old = pageOf(before, pageId)?.content.sections ?? [];
+          const index = "replaces" in at ? old.findIndex((s) => s.id === at.replaces) : -1;
+          const section = old[index];
+          const ids = sections.map((s) => s.id);
+          return { undo: () => act(savePage(pageId, (content) => takeOutSections(content, ids, section ? { section, index } : null))) };
+        },
+      ),
+
+    /** Keeps a copy of a page's section in My Blocks. */
+    saveBlock: (place: Place, name: string): Promise<ActionOutcome> =>
+      act((from): Promise<IdeResult<unknown>> => {
+        const section = pageOf(from, place.pageId)?.content.sections.find((s) => s.id === place.sectionId);
+        return section ? adapter.blocks.save({ name, instance: section }) : Promise.resolve(NOT_FOUND);
       }),
 
     /** Deletes a section or a saved block; `undo` puts back what was saved. */
@@ -344,7 +430,37 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       return { changed: true, conflicts: loaded.conflicts };
     },
     published: () => set({ hasChanges: false }),
-    hasUnsaved: () => dirtyIds(get().buffers).length > 0,
+    hasUnsaved: () => dirtyIds(get().buffers).length > 0 || Object.keys(get().values).length > 0,
+
+    /** The seller changed a field of a code file; `saveValues` saves it. */
+    editValues: (id: string, change: (values: CodeValues) => CodeValues) =>
+      set((s) => {
+        const edit = s.values[id];
+        const now = edit?.values ?? readValues(s.site.draft, id);
+        if (!now) return s;
+        const next = change(now);
+        if (sameValues(next, now)) return s;
+        return { values: { ...s.values, [id]: { values: next, base: edit?.base ?? now, conflict: edit?.conflict ?? null } } };
+      }),
+    saveValues,
+    saveAllValues,
+    /** Once everything asked for so far is written (or refused). */
+    settled: () => queue,
+    /** The seller's answer when fields they changed were changed elsewhere too. "mine" saves over the newer ones. */
+    resolveValues: (id: string, answer: "mine" | "theirs"): Promise<SaveOutcome> => {
+      const edit = get().values[id];
+      if (!edit?.conflict) return Promise.resolve({ ok: true });
+      const theirs = readValues(get().site.draft, id);
+      if (answer === "mine" && theirs) {
+        set((s) => ({ values: { ...s.values, [id]: { ...edit, base: theirs, conflict: null } } }));
+        return saveValues(id);
+      }
+      set((s) => {
+        const { [id]: _dropped, ...values } = s.values;
+        return { values };
+      });
+      return Promise.resolve({ ok: true });
+    },
   };
 }
 

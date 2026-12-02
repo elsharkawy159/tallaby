@@ -64,6 +64,7 @@ The top bar shows an "AI | Manual" switch when the host gives the other editor's
 | `dnd/` | The one `@dnd-kit` context, drag payload types, canvas/part probes and the pure drop planners | changing drag and drop |
 | `media/` | The media library and picker, the upload hook, media view helpers | changing the media library |
 | `preview/` | `SitePreview`, the read-only store page preview (also used by Website › Design and Templates) | changing previews |
+| `ui-blocks/` | UI Blocks (`StoreUiBlocks`, F-119g): store parts, a page's sections and My Blocks as plain lists, with a live preview. It runs on the Code Editor's store and `IdeAdapter` (`ide/ide.store.ts`; unsaved fields are `ide/values.lib.ts`), and on the `EditorAdapter` for the converter and the media library. The paste dialog and the fields load when they open | changing UI Blocks |
 | `ide/` | The Code Editor (`StoreIde`, F-119f): the draft as files on an `IdeAdapter`. `ide.store.ts` saves, retries and reconciles; `*.lib.ts` are pure (tree, tabs, versions and conflicts, search, suggestions, what the preview draws, the starter header, footer and card); CodeMirror loads only with `ide-editor` and `ide-compare` | changing the Code Editor |
 
 Conventions: `*.client.tsx` components, `*.lib.ts` pure helpers, `*.dto.ts` shared types. Strings

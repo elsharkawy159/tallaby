@@ -11,8 +11,7 @@
  * Versions belong to a page, not to a file, so a newer version alone is no
  * conflict: another section of the page may have changed. Only `base` says so.
  */
-import { applyFile, mergeVersions, type SiteFile, type SiteVersions, type SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
-import { replaceCards } from "@workspace/lib/store-sites/blocks";
+import { applyFile, draftWithChange, mergeVersions, type SiteFile, type SiteFileChange, type SiteVersions, type SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView, DraftVersions } from "../adapter.types";
 import type { IdeSite } from "./ide-adapter.types";
 
@@ -106,25 +105,14 @@ export function versionsChanged(local: SiteVersions, remote: DraftVersions): boo
 
 /** The draft with a saved file in it, so the preview and the file list follow without reading everything again. */
 export function siteAfterSave(site: IdeSite, file: SiteFile, patch: SiteVersionsPatch, makeId: () => string): IdeSite {
-  const versions = mergeVersions(site.versions, patch);
   const applied = applyFile(site.draft, file.id, file.text);
-  if (!applied.success) return { ...site, versions };
-  const { draft } = site;
-  const { change } = applied;
-  switch (change.type) {
-    case "theme":
-      return { versions, draft: { ...draft, designSystem: change.designSystem } };
-    case "chrome":
-      return { versions, draft: { ...draft, [change.part]: change.instance } };
-    case "page":
-      return { versions, draft: { ...draft, pages: draft.pages.map((p) => (p.id === change.pageId ? { ...p, content: change.content } : p)) } };
-    case "card":
-      // The card has a copy in every product list of every page.
-      return { versions, draft: { ...draft, pages: draft.pages.map((p) => ({ ...p, content: replaceCards(p.content, change.code, makeId).content })) } };
-    case "block":
-      return {
-        versions,
-        draft: { ...draft, blocks: draft.blocks.map((b) => (b.id === change.blockId ? { ...b, instance: change.instance, updatedAt: versions.blocks[b.id] ?? b.updatedAt } : b)) },
-      };
-  }
+  return siteAfterChange(site, applied.success ? applied.change : null, patch, makeId);
+}
+
+/** The draft and versions after a save wrote `change` (null: only the versions are known). */
+export function siteAfterChange(site: IdeSite, change: SiteFileChange | null, patch: SiteVersionsPatch, makeId: () => string): IdeSite {
+  const versions = mergeVersions(site.versions, patch);
+  if (!change) return { ...site, versions };
+  const draft = draftWithChange(site.draft, change, makeId);
+  return { versions, draft: { ...draft, blocks: draft.blocks.map((b) => ({ ...b, updatedAt: versions.blocks[b.id] ?? b.updatedAt })) } };
 }

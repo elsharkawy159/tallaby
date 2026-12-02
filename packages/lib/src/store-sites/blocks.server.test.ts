@@ -16,6 +16,7 @@ import {
   restoreChrome,
   restoreProductCard,
   saveBlock,
+  saveCodeValues,
   saveSiteFile,
   setSectionHidden,
   updateProductCard,
@@ -86,6 +87,7 @@ const WRITERS: Record<string, (q: Db, sellerId?: string, storeId?: string) => Pr
   updateProductCard: (q, seller = SELLER, id = STORE) => updateProductCard(seller, id, CODE, "v", {}, q),
   restoreProductCard: (q, seller = SELLER, id = STORE) => restoreProductCard(seller, id, {}, q),
   saveSiteFile: (q, seller = SELLER, id = STORE) => saveSiteFile(seller, id, "theme", "{}", 1, {}, q),
+  saveCodeValues: (q, seller = SELLER, id = STORE) => saveCodeValues(seller, id, `page:${PAGE}:${section.id}`, { settings: {}, blocks: [] }, 7, {}, q),
   addSiteSection: (q, seller = SELLER, id = STORE) => addSiteSection(seller, id, PAGE, null, CODE, 7, {}, q),
   deleteSiteSection: (q, seller = SELLER, id = STORE) => deleteSiteSection(seller, id, PAGE, section.id, 7, {}, q),
   moveSiteSection: (q, seller = SELLER, id = STORE) => moveSiteSection(seller, id, PAGE, section.id, 0, 7, {}, q),
@@ -208,6 +210,9 @@ describe("what a service refuses", () => {
 
   it("a file id that means nothing, without a query", async () => {
     const { q } = fakeDb([store()]);
-    for (const id of ["", "header.liquid", "../theme", "block:"]) expect(await saveSiteFile(SELLER, STORE, id, "{}", 1, {}, q)).toEqual({ success: false, error: "not_found" });
+    for (const id of ["", "header.liquid", "../theme", "block:"]) {
+      expect(await saveSiteFile(SELLER, STORE, id, "{}", 1, {}, q)).toEqual({ success: false, error: "not_found" });
+      expect(await saveCodeValues(SELLER, STORE, id, { settings: {}, blocks: [] }, 1, {}, q)).toEqual({ success: false, error: "not_found" });
+    }
   });
 });

@@ -66,19 +66,22 @@ function checkedSection(buffer: PreviewFile, instance: SectionInstance): { secti
   return { section: null, issues: validatorIssues(buffer, result.issues, ["sections", 0]) };
 }
 
+/** A page as the draft has it, with the header and footer. */
+export const pageTarget = (draft: SiteDraft, page: SiteDraftPage | null, banners: readonly string[] | null = null): PreviewTarget => ({
+  page,
+  sections: page ? homeSections(page, banners) : [],
+  header: draft.header,
+  footer: draft.footer,
+  designSystem: draft.designSystem,
+  live: null,
+  alone: false,
+  issues: [],
+  stale: false,
+});
+
 export function previewTarget(draft: SiteDraft, buffer: PreviewFile | null, banners: readonly string[] | null = null): PreviewTarget {
   const home = draft.pages.find((page) => page.isHome) ?? draft.pages[0] ?? null;
-  const wholePage = (page: SiteDraftPage | null): PreviewTarget => ({
-    page,
-    sections: page ? homeSections(page, banners) : [],
-    header: draft.header,
-    footer: draft.footer,
-    designSystem: draft.designSystem,
-    live: null,
-    alone: false,
-    issues: [],
-    stale: false,
-  });
+  const wholePage = (page: SiteDraftPage | null): PreviewTarget => pageTarget(draft, page, banners);
   // On its own a hidden section still shows: this is where the seller works on it.
   const alone = (sections: SectionInstance[], live: LiveCode | null, page: SiteDraftPage | null): PreviewTarget => ({
     ...wholePage(page),

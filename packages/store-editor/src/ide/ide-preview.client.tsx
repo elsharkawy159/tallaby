@@ -7,6 +7,7 @@ import type { SiteLocale } from "@workspace/store-sections";
 import { startCodeActions } from "@workspace/store-sections/client";
 import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
 import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
+import type { SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView, CodePreviewInput } from "../adapter.types";
@@ -17,7 +18,7 @@ import { resolveCanvasCatalog } from "../lib/editor.lib";
 import { SitePreview, type PreviewCatalog, type PreviewDevice } from "../preview/site-preview.client";
 import type { CardPreviewInput, IdeAdapter, IdeSite } from "./ide-adapter.types";
 import type { IdeBuffer } from "./ide-sync.lib";
-import { previewTarget, type LiveCode, type PreviewFile } from "./preview-target.lib";
+import { previewTarget, type LiveCode, type PreviewFile, type PreviewTarget } from "./preview-target.lib";
 
 /** What the preview draws the store's sections with; it never changes while the editor is open. */
 export type IdePreviewStore = {
@@ -165,7 +166,7 @@ const renderCodeNode: NonNullable<RenderContext["renderCodeNode"]> = (node, ctx,
   );
 
 /** Phone menus, panels and links to an id work as on the store; buying does nothing here. */
-const runCodeActions = (doc: Document) => startCodeActions(doc, { onProduct: async () => {}, cartCount: () => SAMPLE_CART_COUNT }).stop;
+export const runCodeActions = (doc: Document) => startCodeActions(doc, { onProduct: async () => {}, cartCount: () => SAMPLE_CART_COUNT }).stop;
 
 /** How wide a computer's page is drawn: the pane shows it smaller, never in the phone layout. */
 const DESKTOP_WIDTH = 1280;
@@ -191,6 +192,147 @@ function Scaled({ device, children }: { device: PreviewDevice; children: React.R
   );
 }
 
+type CanvasSource = { draft: SiteDraft; target: PreviewTarget; view: IdePreviewStore; adapter: Pick<IdeAdapter, "previewCode" | "previewCard">; locale: SiteLocale };
+
+/** What a page is drawn with besides its sections: the products, and the host's drawings of the open code and the product card. */
+export function useSiteDrawings({ draft, target, view, adapter, locale, onChecked }: CanvasSource & { onChecked?: (text: string, issues: CodeIssueView[]) => void }) {
+  const catalog = useMemo(() => (view.catalog.products.length || target.live?.kind !== "card" ? view.catalog : { ...view.catalog, products: DEMO_LIST }), [view.catalog, target.live?.kind]);
+  const product = target.page?.slug === "product" ? (view.product ?? DEMO_PRODUCT) : undefined;
+
+  // The code card in this page's product lists (or the card file itself), with the very products they show.
+  const card = useMemo<LiveCode | null>(() => {
+    if (target.live?.kind === "card") return target.live;
+    const node = productLists({ sections: target.sections }).length ? findCodeCard(draft.pages).node : null;
+    return node && { kind: "card", nodeId: node.id, file: codeFileOf(node.props), settings: readSettings(node.props.settings), blocks: readBlocks(node.props.blocks) };
+  }, [target.live, target.sections, draft.pages]);
+  const productIds = useMemo(() => {
+    if (!card) return [];
+    const resolved = resolveCanvasCatalog(collectCatalogQueries(target.sections, storeSectionRegistry, { product }), catalog, locale);
+    // The host draws the demo product itself when it gets no other.
+    return [...new Set(Object.values(resolved.products).flatMap((list) => list.map((p) => p.id)))].filter((id) => id !== DEMO_PRODUCT.id).slice(0, MAX_CARDS);
+  }, [card, target.sections, catalog, locale, product]);
+
+  const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId: target.page?.id, productIds: [] } : null, onChecked);
+  const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, target.live?.kind === "card" ? onChecked : undefined);
+  const drawings = useMemo(() => ({ node, card: cards }), [node, cards]);
+  return { catalog, product, drawings, live: target.live?.kind === "card" ? cards : node };
+}
+
+/** The page itself, in its frame: the real section renderer, with code drawn only from the host's cleaned HTML. */
+export function SiteCanvas({
+  draft,
+  target,
+  view,
+  adapter,
+  locale,
+  device,
+  site,
+  onDocument = runCodeActions,
+}: CanvasSource & {
+  device: PreviewDevice;
+  site: Pick<ReturnType<typeof useSiteDrawings>, "catalog" | "product" | "drawings">;
+  /** The frame's document once it is ready (the same function on every render); by default phone menus work in it. */
+  onDocument?: (doc: Document) => () => void;
+}) {
+  const code = useMemo(() => ({ preview: adapter.previewCode }), [adapter]);
+  return (
+    <div className="ed-canvas min-h-0 flex-1 p-3">
+      <CodePreviewProvider code={code} locale={locale} pageId={target.page?.id}>
+        <DrawingsContext.Provider value={site.drawings}>
+          <Scaled device={device}>
+            <SitePreview
+              className="h-full"
+              store={view.store}
+              catalog={site.catalog}
+              sections={target.sections}
+              header={target.header}
+              footer={target.footer}
+              designSystem={target.designSystem}
+              locale={locale}
+              defaultLocale={draft.defaultLocale}
+              device={device}
+              fontClassName={view.fontClassName}
+              translated={view.locales.length > 1}
+              product={site.product}
+              pages={view.pages[locale]}
+              renderCodeNode={renderCodeNode}
+              focusSectionId={target.focusSectionId}
+              onDocument={onDocument}
+              bottomNav={!target.alone}
+            />
+          </Scaled>
+        </DrawingsContext.Provider>
+      </CodePreviewProvider>
+    </div>
+  );
+}
+
+export const firstDevice = (): PreviewDevice => (window.matchMedia("(max-width: 767.98px)").matches ? "mobile" : "desktop");
+
+/** Over the page: computer or phone, the language, and what the preview is doing. */
+export function PreviewBar({
+  device,
+  onDevice,
+  locales,
+  locale,
+  onLocale,
+  children,
+}: {
+  device: PreviewDevice;
+  onDevice: (device: PreviewDevice) => void;
+  locales: readonly SiteLocale[];
+  locale: SiteLocale;
+  onLocale: (locale: SiteLocale) => void;
+  children?: React.ReactNode;
+}) {
+  const t = useTranslations("storeEditor");
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-(--s-field) bg-(--s-surface) px-2.5">
+      <div role="group" aria-label={t("device")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
+        {([["desktop", Monitor], ["mobile", Smartphone]] as const).map(([value, Icon]) => (
+          <Tooltip key={value}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-pressed={device === value}
+                aria-label={t(`devices.${value}`)}
+                onClick={() => onDevice(value)}
+                className={cn("grid h-7 w-8 place-items-center rounded-lg text-(--s-subtle) transition-colors hover:text-(--s-ink)", device === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
+              >
+                <Icon className="size-[15px]" aria-hidden />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{t(`devices.${value}`)}</TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
+      <LanguageSwitch locales={locales} locale={locale} onLocale={onLocale} />
+      {children}
+    </div>
+  );
+}
+
+/** Which language of the store is drawn or edited; nothing with one language. */
+export function LanguageSwitch({ locales, locale, onLocale }: { locales: readonly SiteLocale[]; locale: SiteLocale; onLocale: (locale: SiteLocale) => void }) {
+  const t = useTranslations("storeEditor");
+  if (locales.length < 2) return null;
+  return (
+    <div role="group" aria-label={t("editingLanguage")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
+      {locales.map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={locale === value}
+          onClick={() => onLocale(value)}
+          className={cn("h-7 rounded-lg px-2 font-montserrat text-[11px] font-bold uppercase text-(--s-subtle) transition-colors hover:text-(--s-ink)", locale === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
+        >
+          {value}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function IdePreview({
   site,
   buffer: current,
@@ -207,35 +349,16 @@ export function IdePreview({
 }) {
   const t = useTranslations("storeEditor.ide.preview");
   const tEditor = useTranslations("storeEditor");
-  const [device, setDevice] = useState<PreviewDevice>(() => (window.matchMedia("(max-width: 767.98px)").matches ? "mobile" : "desktop"));
+  const [device, setDevice] = useState<PreviewDevice>(firstDevice);
   const [locale, setLocale] = useState<SiteLocale>(site.draft.defaultLocale);
   const { draft } = site;
   const buffer = useSettled(current);
-
   const target = useMemo(() => previewTarget(draft, buffer, view.heroBanners), [draft, buffer, view.heroBanners]);
-  const catalog = useMemo(() => (view.catalog.products.length || target.live?.kind !== "card" ? view.catalog : { ...view.catalog, products: DEMO_LIST }), [view.catalog, target.live?.kind]);
-  const pageId = target.page?.id;
-  const productPage = target.page?.slug === "product";
-  const product = productPage ? (view.product ?? DEMO_PRODUCT) : undefined;
-
-  // The code card in this page's product lists (or the card file itself), with the very products they show.
-  const card = useMemo<LiveCode | null>(() => {
-    if (target.live?.kind === "card") return target.live;
-    const node = productLists({ sections: target.sections }).length ? findCodeCard(draft.pages).node : null;
-    return node && { kind: "card", nodeId: node.id, file: codeFileOf(node.props), settings: readSettings(node.props.settings), blocks: readBlocks(node.props.blocks) };
-  }, [target.live, target.sections, draft.pages]);
-  const productIds = useMemo(() => {
-    if (!card) return [];
-    const resolved = resolveCanvasCatalog(collectCatalogQueries(target.sections, storeSectionRegistry, { product }), catalog, locale);
-    // The host draws the demo product itself when it gets no other.
-    return [...new Set(Object.values(resolved.products).flatMap((list) => list.map((p) => p.id)))].filter((id) => id !== DEMO_PRODUCT.id).slice(0, MAX_CARDS);
-  }, [card, target.sections, catalog, locale, product]);
 
   const id = buffer?.id;
   const checked = useCallback((text: string, issues: CodeIssueView[]) => id && onChecked(id, text, issues), [id, onChecked]);
-  const node = useLiveCode(adapter, target.live?.kind === "node" ? { ...target.live, locale, pageId, productIds: [] } : null, checked);
-  const cards = useLiveCode(adapter, card && { ...card, locale, productIds }, target.live?.kind === "card" ? checked : undefined);
-  const drawings = useMemo(() => ({ node, card: cards }), [node, cards]);
+  const source = { draft, target, view, adapter, locale };
+  const drawn = useSiteDrawings({ ...source, onChecked: checked });
 
   // Problems of a JSON file are found here, in the browser.
   const jsonText = buffer?.kind === "json" ? buffer.text : null;
@@ -243,81 +366,20 @@ export function IdePreview({
     if (id && jsonText !== null) onChecked(id, jsonText, target.issues);
   }, [id, jsonText, target.issues, onChecked]);
 
-  const live = target.live?.kind === "card" ? cards : node;
+  const { live } = drawn;
   const problems = (current?.issues.length ?? 0) > 0;
   const status = live.loading ? "loading" : live.error ? "error" : target.stale || (target.live && problems) ? "stale" : null;
-  const code = useMemo(() => ({ preview: adapter.previewCode }), [adapter]);
 
   return (
     <section aria-label={t("label")} className="flex h-full min-h-0 min-w-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-(--s-field) bg-(--s-surface) px-2.5">
-        <div role="group" aria-label={tEditor("device")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
-          {([["desktop", Monitor], ["mobile", Smartphone]] as const).map(([value, Icon]) => (
-            <Tooltip key={value}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-pressed={device === value}
-                  aria-label={tEditor(`devices.${value}`)}
-                  onClick={() => setDevice(value)}
-                  className={cn("grid h-7 w-8 place-items-center rounded-lg text-(--s-subtle) transition-colors hover:text-(--s-ink)", device === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
-                >
-                  <Icon className="size-[15px]" aria-hidden />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{tEditor(`devices.${value}`)}</TooltipContent>
-            </Tooltip>
-          ))}
-        </div>
-        {view.locales.length > 1 && (
-          <div role="group" aria-label={tEditor("editingLanguage")} className="flex items-center gap-0.5 rounded-[10px] bg-(--s-fill) p-0.5">
-            {view.locales.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={locale === value}
-                onClick={() => setLocale(value)}
-                className={cn("h-7 rounded-lg px-2 font-montserrat text-[11px] font-bold uppercase text-(--s-subtle) transition-colors hover:text-(--s-ink)", locale === value && "bg-(--s-surface) text-(--s-ink) shadow-sm")}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        )}
+      <PreviewBar device={device} onDevice={setDevice} locales={view.locales} locale={locale} onLocale={setLocale}>
         <p role="status" className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-(--s-subtle)">
           {status === "loading" && <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
           {(status === "stale" || status === "error") && <CircleAlert className="size-3.5 shrink-0 text-accent-ink" aria-hidden />}
           {status && <span className="truncate">{status === "error" && live.error ? tEditor(`errors.${live.error}`) : t(status)}</span>}
         </p>
-      </div>
-      <div className="ed-canvas min-h-0 flex-1 p-3">
-        <CodePreviewProvider code={code} locale={locale} pageId={pageId}>
-          <DrawingsContext.Provider value={drawings}>
-            <Scaled device={device}>
-              <SitePreview
-                className="h-full"
-                store={view.store}
-                catalog={catalog}
-                sections={target.sections}
-                header={target.header}
-                footer={target.footer}
-                designSystem={target.designSystem}
-                locale={locale}
-                defaultLocale={draft.defaultLocale}
-                device={device}
-                fontClassName={view.fontClassName}
-                translated={view.locales.length > 1}
-                product={product}
-                pages={view.pages[locale]}
-                renderCodeNode={renderCodeNode}
-                focusSectionId={target.focusSectionId}
-                onDocument={runCodeActions}
-                bottomNav={!target.alone}
-              />
-            </Scaled>
-          </DrawingsContext.Provider>
-        </CodePreviewProvider>
-      </div>
+      </PreviewBar>
+      <SiteCanvas {...source} device={device} site={drawn} />
     </section>
   );
 }

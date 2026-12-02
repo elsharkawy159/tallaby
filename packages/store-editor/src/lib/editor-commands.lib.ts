@@ -46,8 +46,8 @@ import type { CanvasPayload, DropPlan, ImageCandidate } from "../dnd/dnd.types";
 import { applyChromeMove, applyDropPlan, isImageTarget } from "../dnd/drop-plan.lib";
 import { starterCodeProps } from "../code/code-file.lib";
 import { codeSectionInstance, codeSectionNode } from "@workspace/store-sections/agent";
-import { codeSection, instanceFromBlock, type SavedBlock } from "@workspace/lib/store-sites/blocks";
-import type { CodeImportSection } from "../adapter.types";
+import { instanceFromBlock, type SavedBlock } from "@workspace/lib/store-sites/blocks";
+import { importedSections, type ImportedPart } from "../blocks/imported-sections.lib";
 import { canMoveAboveHeader, sectionToTopBar, topBarRowOf, topBarToSection } from "./top-bar.lib";
 
 type Clip = { kind: "section"; instance: SectionInstance } | { kind: "nodes"; nodes: ComponentNode[] };
@@ -56,9 +56,6 @@ let clipboard: Clip | null = null;
 let styleClipboard: StyleClip | null = null;
 
 const makeNodeId = () => newId("n");
-
-/** What the commands need of a converted part (`CodeImportSection`). */
-export type ImportedPart = Pick<CodeImportSection, "nodeId" | "props">;
 
 /** A section copy with new ids for the section and every element. */
 function reId(instance: SectionInstance): SectionInstance {
@@ -104,28 +101,11 @@ export function createEditorCommands(store: EditorStore) {
     return true;
   }
 
-  /**
-   * Parts of a pasted page as page sections (no section padding: their CSS
-   * brings it). The `code` element keeps the id its preview was made for,
-   * unless the site already has it.
-   */
-  function importedSections(parts: readonly ImportedPart[]): SectionInstance[] {
+  /** Parts of a pasted page as page sections (no section padding: their CSS brings it). */
+  const pasted = (parts: readonly ImportedPart[]): SectionInstance[] => {
     const s = state();
-    const taken = new Set<string>();
-    const visit = (nodes: readonly ComponentNode[] | undefined) => {
-      for (const node of nodes ?? []) {
-        taken.add(node.id);
-        visit(node.children);
-      }
-    };
-    for (const instance of [...s.pages.flatMap((p) => p.content.sections), s.header, s.footer]) visit(instance?.componentTree);
-    return parts.map((part) => {
-      const instance = codeSection(part.props, makeNodeId);
-      const id = taken.has(part.nodeId) ? makeNodeId() : part.nodeId;
-      taken.add(id);
-      return { ...instance, id: newId(), componentTree: instance.componentTree!.map((root) => ({ ...root, children: root.children.map((code) => ({ ...code, id })) })) };
-    });
-  }
+    return importedSections(parts, [...s.pages.flatMap((p) => p.content.sections), s.header, s.footer], makeNodeId, newId);
+  };
 
   /** Puts `sections` on the active page in one undo step, instead of `removed` sections from `index`; the first one's code is selected. */
   function spliceSections(index: number, removed: number, sections: SectionInstance[]): boolean {
@@ -342,13 +322,13 @@ export function createEditorCommands(store: EditorStore) {
 
     /** Paste code (F-119e): the chosen parts of a pasted page, at `at` (null = after the selection). One undo step; false when they don't fit the page. */
     insertImported(parts: readonly ImportedPart[], at: number | null = null): boolean {
-      return spliceSections(at ?? insertIndex(), 0, importedSections(parts));
+      return spliceSections(at ?? insertIndex(), 0, pasted(parts));
     },
 
     /** A page section's menu › Replace with code: the parts take its place. One undo step; false when the section is gone or they don't fit. */
     replaceWithImported(sectionId: string, parts: readonly ImportedPart[]): boolean {
       const index = activePage().content.sections.findIndex((s) => s.id === sectionId);
-      return index >= 0 && spliceSections(index, 1, importedSections(parts));
+      return index >= 0 && spliceSections(index, 1, pasted(parts));
     },
 
     /** Add › My Blocks: a copy of a saved section with new ids, after the selection. False when the page is full. */

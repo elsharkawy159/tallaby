@@ -1123,7 +1123,43 @@
       "title": {
         "insert": "Paste code",
         "replace": "Replace section with code",
-        "page": "New page from code"
+        "page": "New page from code",
+        "header": "Paste a header",
+        "footer": "Paste a footer",
+        "card": "Paste a product card"
+      },
+      "part": {
+        "intro": {
+          "header": "Paste a page that has a header, or just the header's code. We take only the header.",
+          "footer": "Paste a page that has a footer, or just the footer's code. We take only the footer.",
+          "card": "Paste a list with two product cards or more. We take the card's design and fill it with your products."
+        },
+        "check": {
+          "header": "Check how it looks before you use it. It shows on every page.",
+          "footer": "Check how it looks before you use it. It shows on every page.",
+          "card": "Check how the cards look before you use them. They show in every product list."
+        },
+        "found": {
+          "header": "The header we found",
+          "footer": "The footer we found",
+          "card": "The cards we found"
+        },
+        "use": {
+          "header": "Use this header",
+          "footer": "Use this footer",
+          "card": "Use this card"
+        },
+        "none": {
+          "header": "We found no header in this code. Ask ChatGPT to put it in a <header> tag, then paste it again.",
+          "footer": "We found no footer in this code. Ask ChatGPT to put it in a <footer> tag, then paste it again.",
+          "card": "We found no product cards in this code. It needs two cards or more, each with a photo and a price."
+        },
+        "promptLabel": "What do you want?",
+        "prompt": {
+          "header": "Only a website header, in a <header> tag: the store's name, a link to the products (/products) and a link to the cart (/cart)",
+          "footer": "Only a website footer, in a <footer> tag: the store's name, a link to the products (/products) and a Contact us link (/contact)",
+          "card": "A list of 4 product cards: photo, name, price and an Add to cart button"
+        }
       },
       "intro": "Paste a page ChatGPT wrote, or any HTML. We turn it into sections you can edit.",
       "close": "Close",
@@ -1513,6 +1549,155 @@
         "replaceAll": "Replace all",
         "close": "Close",
         "unchanged": "$ unchanged lines"
+      }
+    },
+    "uiBlocks": {
+      "title": "UI Blocks",
+      "loading": "Opening your website…",
+      "readOnly": "This store is archived, so it can't be edited.",
+      "start": {
+        "title": "Put a ChatGPT design in your store",
+        "copy": "Copy the prompt and send it to ChatGPT",
+        "paste": "Paste the code it writes here",
+        "pasteAction": "Paste code",
+        "publish": "Check how it looks, then publish from the top of the page",
+        "again": "Ask ChatGPT for another design"
+      },
+      "parts": {
+        "title": "On every page",
+        "hint": "Change them once and every page follows.",
+        "state": {
+          "original": "Original design",
+          "code": "My code"
+        },
+        "change": "Change",
+        "changeNamed": "Change {name}",
+        "edit": "Text & images",
+        "editNamed": "Edit text and images of {name}",
+        "options": "Options for {name}",
+        "replace": "Replace with other code",
+        "editCode": "Edit code",
+        "restore": "Back to original",
+        "restoreTitle": "Bring the original back? ({name})",
+        "restoreBody": "The original design takes the place of your code."
+      },
+      "change": {
+        "title": "Change: {name}",
+        "body": "Your store changes only when you publish, and you can go back to the original at any time.",
+        "paste": {
+          "title": "Paste code from ChatGPT",
+          "header": "We take the header from the code you paste.",
+          "footer": "We take the footer from the code you paste.",
+          "card": "Paste a list with two cards or more. We take the card's design and fill it with your products.",
+          "needsProducts": "Add a product to your store first, so we can fill the card with your products."
+        },
+        "ready": {
+          "title": "Start from a ready design",
+          "header": "With your logo, pages and cart, in your store's colors.",
+          "footer": "With your pages and contact details, in your store's colors.",
+          "card": "With the photo, name, price and cart button, in your store's colors."
+        },
+        "warning": {
+          "header": "If you paste code, make sure it links to your pages and the cart. Its links stay as written, so a new page isn't added by itself.",
+          "footer": "If you paste code, make sure it links to your pages. Its links stay as written, so a new page isn't added by itself."
+        }
+      },
+      "page": {
+        "title": "Page sections",
+        "label": "Page",
+        "home": "Home",
+        "product": "Product page",
+        "productNote": "This page shows each of your products. The product's photos, options, price and buy buttons stay as they are. You can add sections around them."
+      },
+      "sections": {
+        "empty": "This page has no sections yet. Paste code to start.",
+        "paste": "Paste code",
+        "fromBlocks": "From My Blocks",
+        "insert": "Add a section here",
+        "insertBefore": "Add a section before {name}",
+        "kind": {
+          "code": "My code",
+          "tree": "Drag & Drop",
+          "fixed": "Product details, fixed"
+        },
+        "hidden": "Hidden",
+        "hide": "Hide {name}",
+        "show": "Show {name}",
+        "hideTitle": "Hide",
+        "showTitle": "Show",
+        "options": "Options for {name}",
+        "actions": {
+          "edit": "Edit text & images",
+          "dragDrop": "Open in Drag & Drop",
+          "replace": "Replace with code",
+          "duplicate": "Duplicate",
+          "rename": "Rename",
+          "saveBlock": "Save to My Blocks",
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "editCode": "Edit code",
+          "delete": "Delete"
+        },
+        "drag": {
+          "title": "Drag to reorder",
+          "handle": "Reorder {name}",
+          "help": "Press Space to pick up the section, use the arrow keys to move it, then press Space again to drop it or Escape to cancel.",
+          "start": "Moving {name} from place {place}.",
+          "over": "{name} is now at place {place}.",
+          "end": "{name} was dropped at place {place}.",
+          "cancel": "{name} stayed where it was."
+        }
+      },
+      "blocks": {
+        "title": "My Blocks",
+        "hint": "Press a block to add a copy to the page.",
+        "empty": "Save any section from its ⋯ menu to use it again on any page.",
+        "add": "Add {name} to the page",
+        "addTitle": "Add to the page",
+        "options": "Options for {name}",
+        "rename": "Rename",
+        "delete": "Delete",
+        "pickTitle": "Add from My Blocks",
+        "pickBody": "A copy goes on the page. The saved block stays as it is.",
+        "saveTitle": "Save to My Blocks",
+        "saveHint": "Use it again on any page of this store.",
+        "saveConfirm": "Save"
+      },
+      "edit": {
+        "back": "Back to sections"
+      },
+      "preview": {
+        "label": "Preview",
+        "hint": "Press any section to select it",
+        "open": "Preview page"
+      },
+      "save": {
+        "saving": "Saving…",
+        "saved": "Saved",
+        "failedShort": "Not saved.",
+        "retry": "Try again",
+        "failed": "We couldn't save your last change. Try again."
+      },
+      "done": {
+        "added": "{count, plural, one {Section added.} other {# sections added.}}",
+        "replaced": "{count, plural, one {Section replaced.} other {Section replaced with # sections.}}",
+        "part": "{name} changed.",
+        "restored": "{name} is back to the original.",
+        "duplicated": "\"{name}\" duplicated.",
+        "deleted": "\"{name}\" deleted.",
+        "saved": "\"{name}\" saved to My Blocks.",
+        "undo": "Undo",
+        "undone": "Undone."
+      },
+      "errors": {
+        "changedElsewhere": "The site was changed in another tab. You're seeing the newest version now, so try again."
+      },
+      "conflict": {
+        "title": "The site was changed in another tab. Show the newest?",
+        "body": "Text you changed here was changed there too. Show the newest, or keep what you wrote here.",
+        "gone": "The section you're editing here was deleted or replaced there.",
+        "newest": "Show the newest",
+        "mine": "Keep what I wrote"
       }
     },
     "assistant": {

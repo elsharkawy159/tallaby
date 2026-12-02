@@ -4,6 +4,7 @@
  * host converts and cleans.
  */
 import type { SectionInstance } from "@workspace/store-sections";
+import type { CodeProps } from "@workspace/lib/store-sites/blocks";
 import { IMPORT_MAX_BYTES, type ImportNote, type ImportNoteCode } from "@workspace/store-sections/code-import-types";
 import type { CodeImportSection, CodeImportView } from "../adapter.types";
 
@@ -56,6 +57,38 @@ export function keepTicks(ticks: ReadonlySet<string>, before: readonly CodeImpor
 export function partsBytes(parts: readonly Pick<CodeImportSection, "props">[]): number {
   return parts.reduce((sum, { props }) => sum + bytes(props.source) + bytes(props.css), 0);
 }
+
+// ---------------------------------------------------------------------------
+// Store parts (UI Blocks)
+// ---------------------------------------------------------------------------
+
+export type PastePart = "header" | "footer" | "card";
+
+/**
+ * The product card of a converted product grid: the one card the converter
+ * loops over, with its fields already the product's own. Null when the section
+ * has no grid, or its card reads something only the section has.
+ */
+export function cardFromGrid(props: Record<string, unknown>): CodeProps | null {
+  const source = typeof props.source === "string" ? props.source : "";
+  const card = /\{% for product in section\.settings\.[a-z0-9_]+ %\}\n([\s\S]*?)\n\{% endfor %\}/.exec(source)?.[1]?.trim();
+  if (!card || /\b(?:section|block)\./.test(card)) return null;
+  return { apiVersion: 1, source: card, css: props.css ?? "", schema: { name: { ar: "بطاقة المنتج", en: "Product card" }, settings: [] }, settings: {}, blocks: [] };
+}
+
+/** The parts of a pasted page that can become the store's `part`. A page that is one piece is that piece, whatever its tag. */
+export function partCandidates(sections: readonly CodeImportSection[], part: PastePart): CodeImportSection[] {
+  if (part === "card") return sections.filter((s) => canAddPart(s) && cardFromGrid(s.props));
+  const own = sections.filter((s) => s.kind === part);
+  return own.length ? own : sections.length === 1 ? [...sections] : [];
+}
+
+/** A converted page with only what can become `part`; what the page lost elsewhere isn't about it. */
+export const partPage = (page: ConvertedPage, part: PastePart): ConvertedPage => ({
+  ...page,
+  sections: partCandidates(page.sections, part),
+  notes: page.notes.filter((note) => NOTE_GROUP[note.code] === "look"),
+});
 
 // ---------------------------------------------------------------------------
 // Products

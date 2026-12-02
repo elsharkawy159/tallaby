@@ -2,11 +2,14 @@ import { loadSiteFiles } from "@workspace/lib/store-sites/blocks/server";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { IdeInitial } from "@workspace/store-editor/ide/ide.client";
+import type { UiBlocksInitial } from "@workspace/store-editor/ui-blocks/ui-blocks.client";
 import { loadCodePreviewPages } from "../../server/code-preview.data";
 import { loadEditorInitial } from "../../server/editor-initial.data";
 
 /** What the page gives the Code Editor; the links are added in the browser, in the seller's language. */
 export type CodeEditorInitial = Omit<IdeInitial, "links">;
+/** What the page gives UI Blocks: the same, and what each page is called. */
+export type UiBlocksPageInitial = Omit<UiBlocksInitial, "links">;
 
 /**
  * Everything the Code Editor opens with. `store` is the row the page already
@@ -15,6 +18,14 @@ export type CodeEditorInitial = Omit<IdeInitial, "links">;
  * Null when the store has no site to edit. Never cached (drafts).
  */
 export async function loadCodeEditorInitial(store: StoreRow): Promise<CodeEditorInitial | null> {
+  const loaded = await loadUiBlocksInitial(store);
+  if (!loaded) return null;
+  const { pageNames: _pageNames, ...initial } = loaded;
+  return initial;
+}
+
+/** The same for UI Blocks, which names the pages as the Pages panel does. */
+export async function loadUiBlocksInitial(store: StoreRow): Promise<UiBlocksPageInitial | null> {
   const [loaded, site, ar, en] = await Promise.all([
     loadEditorInitial(store),
     loadSiteFiles(store.sellerId, store.id),
@@ -30,6 +41,7 @@ export async function loadCodeEditorInitial(store: StoreRow): Promise<CodeEditor
     isLive: initial.isLive,
     hasUnpublishedChanges: initial.hasUnpublishedChanges,
     previewEnabled: initial.previewEnabled,
+    pageNames: Object.fromEntries(initial.pages.map((page) => [page.id, page.name])),
     site: { draft: site.data.draft, versions: site.data.versions },
     view: {
       store: initial.store,

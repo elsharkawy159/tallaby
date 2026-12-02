@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronDown, CircleAlert, Copy, FileUp, Loader2, Monitor, Plus, Smartphone, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleAlert, FileUp, Loader2, Monitor, Plus, Smartphone, TriangleAlert } from "lucide-react";
 import { IMPORT_MAX_BYTES } from "@workspace/store-sections/code-import-types";
 import type { SiteLocale } from "@workspace/store-sections";
 import { Button } from "@workspace/ui/components/button";
@@ -21,23 +21,30 @@ import {
   PASTE_FILE_TYPES,
   canAddPart,
   defaultTicks,
-  fillPrompt,
   groupNotes,
   isPasteFile,
   isPasteTooLarge,
   keepTicks,
+  partPage,
   partsBytes,
   productChoices,
   type ConvertedPage,
   type NoteLine,
   type PasteLimits,
+  type PastePart,
 } from "./paste-code.lib";
 
-export type { PasteLimits } from "./paste-code.lib";
+import { PromptBox } from "./prompt-box.client";
+
+export type { PasteLimits, PastePart } from "./paste-code.lib";
 export type { PasteSite } from "./import-preview.client";
 
-/** `insert`: added to a page. `replace`: takes the place of one section. `page`: a new page, with a name. */
-export type PasteMode = "insert" | "replace" | "page";
+/**
+ * `insert`: added to a page. `replace`: takes the place of one section.
+ * `page`: a new page, with a name. `part`: the store's header, footer or
+ * product card (`part`): only what fits it is offered, and one is picked.
+ */
+export type PasteMode = "insert" | "replace" | "page" | "part";
 /** `message`: why it wasn't added, in the seller's language; the dialog stays open and shows it. */
 export type PasteAddResult = { ok: true } | { ok: false; message: string };
 
@@ -45,6 +52,8 @@ export type PasteCodeDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: PasteMode;
+  /** In `part` mode: which one. */
+  part?: PastePart;
   /** The host's converter (`adapter.code.importHtml`). */
   importHtml: NonNullable<NonNullable<EditorAdapter["code"]>["importHtml"]>;
   /** The site language being edited: the previews are drawn in it. */
@@ -90,7 +99,7 @@ export default function PasteCodeDialog(props: PasteCodeDialogProps) {
   );
 }
 
-function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAdd, limits, initialHtml = "" }: PasteCodeDialogProps) {
+function PasteFlow({ onOpenChange, mode, part, importHtml, locale, catalog, site, onAdd, limits, initialHtml = "" }: PasteCodeDialogProps) {
   const t = useTranslations("storeEditor.paste") as unknown as Translator;
   const tErrors = useTranslations("storeEditor.errors");
   const [html, setHtml] = useState(initialHtml);
@@ -121,7 +130,8 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
     setBusy(true);
     let result: Awaited<ReturnType<typeof importHtml>>;
     try {
-      result = await importHtml({ html, locale, ...next });
+      // A product card is read from a list of them, so the list must be converted.
+      result = await importHtml({ html, locale, ...next, ...(part === "card" && { useStoreProducts: true }) });
     } catch {
       result = { success: false, error: "generic" };
     }
@@ -132,11 +142,13 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
       setError(importErrorText(t, (key) => tErrors(key), result));
       return;
     }
-    const page = result.data;
+    const page = part ? partPage(result.data, part) : result.data;
+    if (part && !page.sections.length) return setError(t.raw(`part.none.${part}`) as string);
     applied.current = next;
     setOptions(next);
     setView(page);
-    setTicks((ticks) => (before ? keepTicks(ticks, before.sections, page.sections) : defaultTicks(page.sections)));
+    const first = part && page.sections.find(canAddPart);
+    setTicks((ticks) => (part ? new Set(first ? [first.key] : []) : before ? keepTicks(ticks, before.sections, page.sections) : defaultTicks(page.sections)));
     if (!before) setName((current) => current || page.title.slice(0, 80));
   };
 
@@ -205,8 +217,8 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
       )}
     >
       <DialogHeader className="shrink-0 gap-1 border-b px-5 py-4 pe-12 text-start">
-        <DialogTitle className="text-base">{t(`title.${mode}`)}</DialogTitle>
-        <DialogDescription className="text-xs">{t(view ? "result.intro" : "intro")}</DialogDescription>
+        <DialogTitle className="text-base">{t(`title.${part ?? mode}`)}</DialogTitle>
+        <DialogDescription className="text-xs">{t(part ? `part.${view ? "check" : "intro"}.${part}` : view ? "result.intro" : "intro")}</DialogDescription>
       </DialogHeader>
       {view ? (
         <PasteResult
@@ -215,6 +227,7 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
           ticks={ticks}
           onTick={(key, on) =>
             setTicks((prev) => {
+              if (part) return new Set([key]);
               const next = new Set(prev);
               if (on) next.add(key);
               else next.delete(key);
@@ -222,6 +235,7 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
             })
           }
           mode={mode}
+          part={part}
           name={name}
           onName={setName}
           products={catalog.products}
@@ -237,7 +251,7 @@ function PasteFlow({ onOpenChange, mode, importHtml, locale, catalog, site, onAd
           renderPreview={(width) => <ImportPreview sections={chosen} site={site} locale={locale} width={width} title={t("result.preview")} />}
         />
       ) : (
-        <PasteInput html={html} onHtml={setHtml} busy={busy} error={error} onError={setError} onCheck={check} storeName={site.store.name} siteLocale={site.defaultLocale} />
+        <PasteInput html={html} onHtml={setHtml} busy={busy} error={error} onError={setError} onCheck={check} storeName={site.store.name} siteLocale={site.defaultLocale} part={part} />
       )}
     </DialogContent>
   );
@@ -267,6 +281,7 @@ export function PasteInput({
   onCheck,
   storeName,
   siteLocale,
+  part,
 }: {
   html: string;
   onHtml: (html: string) => void;
@@ -277,6 +292,7 @@ export function PasteInput({
   storeName: string;
   /** The store's main language: the prompt asks for a page in it. */
   siteLocale: SiteLocale;
+  part?: PastePart;
 }) {
   const t = useTranslations("storeEditor.paste") as unknown as Translator;
   const file = useRef<HTMLInputElement>(null);
@@ -363,7 +379,7 @@ export function PasteInput({
           />
           {error && <ErrorLine id="paste-code-error">{error}</ErrorLine>}
         </div>
-        <PromptBox storeName={storeName} siteLocale={siteLocale} />
+        <PromptBox storeName={storeName} siteLocale={siteLocale} wanted={part && (t.raw(`part.prompt.${part}`) as string)} />
       </div>
       <Footer>
         <p className="min-w-0 flex-1 text-xs text-muted-foreground max-sm:w-full max-sm:flex-none max-sm:empty:hidden" aria-live="polite">
@@ -378,62 +394,6 @@ export function PasteInput({
   );
 }
 
-/** "Copy prompt for ChatGPT": our rules for the page, with one line the seller writes. */
-function PromptBox({ storeName, siteLocale }: { storeName: string; siteLocale: SiteLocale }) {
-  const t = useTranslations("storeEditor.paste") as unknown as Translator;
-  const [page, setPage] = useState(() => t("prompt.page"));
-  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
-  useEffect(() => {
-    if (copied !== "yes") return;
-    const timer = setTimeout(() => setCopied(null), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  const text = fillPrompt(t.raw("prompt.text") as string, {
-    store: storeName,
-    page: page.trim() || t("prompt.page"),
-    language: t.raw(`prompt.language.${siteLocale}`) as string,
-    buy: t.raw(`prompt.buy.${siteLocale}`) as string,
-  });
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied("yes");
-    } catch {
-      setCopied("no");
-    }
-  };
-  return (
-    <section className="space-y-3 rounded-xl border bg-muted/30 p-4" aria-labelledby="paste-prompt-title">
-      <div className="space-y-0.5">
-        <h3 id="paste-prompt-title" className="text-sm font-semibold">
-          {t("prompt.title")}
-        </h3>
-        <p className="text-xs text-muted-foreground">{t("prompt.body")}</p>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="paste-prompt-page" className="text-xs">
-          {t("prompt.label")}
-        </Label>
-        <div className="flex gap-2 max-sm:flex-col">
-          <Input id="paste-prompt-page" value={page} maxLength={300} onChange={(event) => setPage(event.target.value)} className="bg-background" />
-          <Button type="button" variant="outline" onClick={() => void copy()} className="shrink-0">
-            {copied === "yes" ? <Check aria-hidden /> : <Copy aria-hidden />}
-            <span aria-live="polite">{t(copied === "yes" ? "prompt.copied" : "prompt.copy")}</span>
-          </Button>
-        </div>
-      </div>
-      {/* The browser refused: the seller copies it by hand. */}
-      {copied === "no" && (
-        <div className="space-y-1.5">
-          <p className="text-xs">{t("prompt.byHand")}</p>
-          <textarea readOnly value={text} rows={5} dir="auto" onFocus={(event) => event.target.select()} aria-label={t("prompt.copy")} className="w-full rounded-lg border bg-background p-2 text-xs" />
-        </div>
-      )}
-    </section>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Step 2: what it becomes
 // ---------------------------------------------------------------------------
@@ -444,6 +404,7 @@ export function PasteResult({
   ticks,
   onTick,
   mode,
+  part,
   name,
   onName,
   products,
@@ -464,6 +425,7 @@ export function PasteResult({
   ticks: ReadonlySet<string>;
   onTick: (key: string, on: boolean) => void;
   mode: PasteMode;
+  part?: PastePart;
   name: string;
   onName: (name: string) => void;
   products: readonly EditorProduct[];
@@ -485,7 +447,8 @@ export function PasteResult({
   // Phones show one side at a time.
   const [side, setSide] = useState<"parts" | "preview">("parts");
   const found = productChoices(view.sections);
-  const choices = { grid: found.grid && products.length > 0, buy: found.buy && products.length > 0 };
+  const offered = !part && products.length > 0;
+  const choices = { grid: found.grid && offered, buy: found.buy && offered };
   const notes = groupNotes(view, ticks, choices);
 
   return (
@@ -507,14 +470,14 @@ export function PasteResult({
 
           <section className="space-y-2" aria-labelledby="paste-parts-title">
             <h3 id="paste-parts-title" className="text-sm font-semibold">
-              {t("result.choose")}
+              {t(part ? `part.found.${part}` : "result.choose")}
             </h3>
             <ul className="space-y-1.5">
               {view.sections.map((section) => {
                 const offered = canAddPart(section);
                 const id = `paste-part-${section.key}`;
                 const issue = section.issues[0];
-                const why = !offered && issue ? `${t("result.cantAdd")} ${codeIssueLine(tCode, issue)}` : section.kind === "section" ? null : t(`result.${section.kind}`);
+                const why = !offered && issue ? `${t("result.cantAdd")} ${codeIssueLine(tCode, issue)}` : section.kind === "section" || part ? null : t(`result.${section.kind}`);
                 return (
                   <li key={section.key} className={cn("flex items-start gap-2.5 rounded-xl border p-3", offered && ticks.has(section.key) && "border-primary/50 bg-primary/5", !offered && "bg-muted/40")}>
                     <Checkbox
@@ -543,7 +506,7 @@ export function PasteResult({
 
           {(choices.grid || choices.buy) && <ProductChoices choices={choices} view={view} products={products} options={options} onOptions={onOptions} />}
 
-          {view.locale !== locale && <p className="rounded-xl bg-muted/60 p-3 text-xs leading-relaxed">{t(`result.writtenIn.${view.locale}`)}</p>}
+          {view.locale !== locale && !part && <p className="rounded-xl bg-muted/60 p-3 text-xs leading-relaxed">{t(`result.writtenIn.${view.locale}`)}</p>}
 
           <Notes notes={notes} />
         </div>
@@ -586,7 +549,7 @@ export function PasteResult({
           </Button>
           <Button type="button" onClick={onAdd} disabled={!canAdd || busy || adding} className="max-sm:flex-1">
             {adding ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
-            {t(`result.add.${mode}`, { count: chosen })}
+            {part ? t(`part.use.${part}`) : t(`result.add.${mode}`, { count: chosen })}
           </Button>
         </div>
       </Footer>

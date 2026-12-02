@@ -197,8 +197,8 @@ const CARD = `<article class="card">
 
 export const PART_STARTERS: Record<IdePart, string> = { header: HEADER, footer: FOOTER, card: CARD };
 
-/** An example's code element props; the settings keep their defaults. */
-export function starterPart(part: IdePart): CodeProps {
+/** An example's code element props; the settings keep their defaults, but a store in two languages gets the header's link to the other one. */
+export function starterPart(part: IdePart, { translated = false }: { translated?: boolean } = {}): CodeProps {
   const { source, css, schema } = splitSectionFile(PART_STARTERS[part]);
-  return { apiVersion: 1, source, css, schema, settings: {}, blocks: [] };
+  return { apiVersion: 1, source, css, schema, settings: part === "header" && translated ? { language_link: true } : {}, blocks: [] };
 }

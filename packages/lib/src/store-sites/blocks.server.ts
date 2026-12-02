@@ -69,6 +69,7 @@ import {
   type StoreParts,
 } from "./blocks.lib";
 import {
+  applyCodeValues,
   applyFile,
   fileVersion,
   parseFileId,
@@ -76,6 +77,7 @@ import {
   siteVersions,
   validatorIssues,
   withSectionHidden,
+  type CodeValues,
   type SiteDraft,
   type SiteFile,
   type SiteFileChange,
@@ -599,6 +601,31 @@ export async function saveSiteFile(
   const kind = siteFiles(draft).find((file) => file.id === fileId)?.kind ?? "json";
   const within = applied.change.type === "page" ? ["sections", applied.change.sectionIndex] : ["sections", 0];
   return { success: false, error: saved.error, ...(saved.issues && { issues: validatorIssues({ kind, text }, saved.issues, within) }) };
+}
+
+/**
+ * Saves what the seller filled in (settings and blocks) of one code file, over
+ * the version it was read at. The code itself is the draft's own, so this can
+ * never change it. The save cleans the values against the code's schema.
+ */
+export async function saveCodeValues(
+  sellerId: string,
+  storeId: string,
+  fileId: string,
+  values: CodeValues,
+  baseVersion: number | string,
+  options: BuilderOptions = {},
+  q: Queryable = db,
+): Promise<SiteResult<{ versions: SiteVersionsPatch }, SaveFileError | "not_code">> {
+  if (typeof fileId !== "string" || !parseFileId(fileId)) return { success: false, error: "not_found" };
+  const found = await writableStore(q, sellerId, storeId);
+  if ("error" in found) return { success: false, error: found.error };
+  const loaded = await loadDraft(q, sellerId, storeId);
+  if (!loaded) return { success: false, error: "not_found" };
+  const version = fileVersion(fileId, loaded.versions);
+  if (version !== baseVersion) return { success: false, error: version === null && fileId !== "card" ? "not_found" : "version_conflict" };
+  const change = applyCodeValues(loaded.draft, fileId, values);
+  return change ? saveChange(sellerId, storeId, change, baseVersion, options, q) : { success: false, error: "not_code" };
 }
 
 /** The change through its own service, which checks the version again as it writes. */

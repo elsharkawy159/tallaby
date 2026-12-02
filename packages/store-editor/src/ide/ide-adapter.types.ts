@@ -7,7 +7,7 @@
  */
 import type { PageContent } from "@workspace/store-sections";
 import type { CodeProps, SavedBlock, StorePart } from "@workspace/lib/store-sites/blocks";
-import type { SiteDraft, SiteFile, SiteVersions, SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
+import type { CodeValues, SiteDraft, SiteFile, SiteVersions, SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView, CodePreviewInput, CodePreviewView, DraftVersions } from "../adapter.types";
 import type { EditorErrorKey, EditorResult } from "../editor.dto";
 
@@ -54,6 +54,12 @@ export type IdeAdapter = {
    * the same moment.
    */
   saveFile(input: { fileId: string; text: string; baseVersion: number | string }): Promise<IdeResult<{ versions: SiteVersionsPatch; file: SiteFile | null }>>;
+  /**
+   * Saves what the seller filled in (settings and blocks) of one code file,
+   * never its code. `values`: as they are now stored (a save cleans them);
+   * null when something else changed the file at the same moment.
+   */
+  saveValues(input: { fileId: string; values: CodeValues; baseVersion: number | string }): Promise<IdeResult<{ versions: SiteVersionsPatch; values: CodeValues | null }>>;
   sections: {
     /** A new code section after `afterSectionId` (null = first). */
     add(input: { pageId: string; afterSectionId: string | null; code: CodeProps; version: number }): Promise<IdeResult<{ draftVersion: number; sectionId: string }>>;

@@ -4,8 +4,12 @@ import { codeNodeFromFile, CODE_SERVER_CHECKS } from "@workspace/store-sections/
 import { CODE_TEMPLATES } from "@workspace/store-sections/templates";
 import { chromeWithCode, codeSection, replaceCards, type SavedBlock } from "./blocks.lib";
 import {
+  applyCodeValues,
   applyFile,
   blockFileId,
+  codeNodeOfFile,
+  codeValuesOf,
+  draftWithChange,
   fileSlug,
   fileVersion,
   isSectionHidden,
@@ -213,6 +217,35 @@ describe("problems in a file", () => {
   it("finds nothing for a file that isn't there", () => {
     for (const id of ["card", "nope", "page:page-0:nope", "page:nope:x", "block:nope", "page:"]) expect(applyFile(draft, id, "{}")).toEqual({ success: false, error: "not_found" });
     expect(applyFile({ ...draft, header: null }, "header", "{}")).toEqual({ success: false, error: "not_found" });
+  });
+});
+
+describe("the values of a code file's fields", () => {
+  const code = codeInstance();
+  const config = template("tallaby-classic");
+  const draft: SiteDraft = {
+    ...draftOf(config, [{ id: "b1", name: "B", kind: "code", updatedAt: "t", instance: code }]),
+    header: chromeWithCode("header", config.header, rawCode, ids()),
+  };
+  draft.pages = draft.pages.map((page, i) => ({ ...page, content: replaceCards(i === 0 ? { ...page.content, sections: [...page.content.sections, code] } : page.content, rawCode, ids()).content }));
+  const values = { settings: { title: { ar: "جديد", en: "New" } }, blocks: [] };
+
+  it("change nothing but themselves, wherever the code is", () => {
+    for (const id of ["header", "card", pageFileId("page-0", code.id), blockFileId("b1")]) {
+      const next = draftWithChange(draft, applyCodeValues(draft, id, values)!, ids());
+      expect(codeValuesOf(codeNodeOfFile(next, id)!), id).toEqual(values);
+      const code = (d: SiteDraft) => siteFiles(d).filter((f) => f.kind === "liquid").map((f) => [f.id, f.text]);
+      expect(code(next), id).toEqual(code(draft));
+    }
+  });
+  it("are only a code file's", () => {
+    for (const id of ["theme", "footer", pageFileId("page-0", draft.pages[0]!.content.sections[0]!.id), pageFileId("page-0", "gone"), blockFileId("gone"), "x"]) {
+      expect(applyCodeValues(draft, id, values), id).toBeNull();
+    }
+  });
+  it("can't bring other code along", () => {
+    const change = applyCodeValues(draft, "header", { ...values, source: "<b>x</b>" } as never)!;
+    expect(codeNodeOfFile(draftWithChange(draft, change, ids()), "header")!.props.source).toBe(rawCode.source);
   });
 });
 

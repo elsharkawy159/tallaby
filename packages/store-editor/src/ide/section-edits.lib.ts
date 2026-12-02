@@ -20,6 +20,22 @@ export function insertSection(content: PageContent, section: SectionInstance, in
   return { ...content, sections: [...content.sections.slice(0, index), section, ...content.sections.slice(index)] };
 }
 
+/** The sections in one go: at `index` (null = last), or in the place of section `replaces`. */
+export function putSections(content: PageContent, sections: readonly SectionInstance[], at: { index: number | null } | { replaces: string }): PageContent | null {
+  const old = content.sections;
+  const replaces = "replaces" in at;
+  const index = replaces ? indexOf(content, at.replaces) : Math.min(at.index ?? old.length, old.length);
+  if (index < 0 || !sections.length) return null;
+  return { ...content, sections: [...old.slice(0, index), ...sections, ...old.slice(replaces ? index + 1 : index)] };
+}
+
+/** Undo of `putSections`: what is still there of it goes, and the section it replaced comes back in that place. */
+export function takeOutSections(content: PageContent, ids: readonly string[], replaced: { section: SectionInstance; index: number } | null): PageContent | null {
+  const first = content.sections.findIndex((s) => ids.includes(s.id));
+  const left = { ...content, sections: content.sections.filter((s) => !ids.includes(s.id)) };
+  return replaced ? insertSection(left, replaced.section, first < 0 ? replaced.index : first) : left;
+}
+
 /** A copy right after the section, with new ids everywhere. */
 export function duplicateSection(content: PageContent, sectionId: string, makeId: MakeId): { content: PageContent; sectionId: string } | null {
   const index = indexOf(content, sectionId);

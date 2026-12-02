@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     replaceProductCard: vi.fn(),
     restoreChrome: vi.fn(),
     restoreProductCard: vi.fn(),
+    saveCodeValues: vi.fn(),
     saveSiteFile: vi.fn(),
     setSectionHidden: vi.fn(),
   },
@@ -42,12 +43,14 @@ const P1 = "33333333-3333-4333-8333-333333333333";
 const FILE = `page:${PAGE}:s1`;
 const code = { source: "<p>x</p>" };
 const save = { fileId: FILE, text: "<p>new</p>", baseVersion: 3 };
+const values = { fileId: "header", values: { settings: { title: "x" }, blocks: [] }, baseVersion: 3 };
 const card = { nodeId: "n1", file: "<b>{{ product.title }}</b>", settings: {}, blocks: [], locale: "en" as const, productIds: [P1] };
 
 /** Every action with a valid input. */
 const CALLS: [string, () => Promise<unknown>][] = [
   ["loadFiles", () => actions.loadFiles(STORE)],
   ["saveFile", () => actions.saveFile(STORE, save)],
+  ["saveValues", () => actions.saveValues(STORE, values)],
   ["addSection", () => actions.addSection(STORE, { pageId: PAGE, afterSectionId: null, code, version: 1 })],
   ["removeSection", () => actions.removeSection(STORE, { pageId: PAGE, sectionId: "s1", version: 1 })],
   ["moveSection", () => actions.moveSection(STORE, { pageId: PAGE, sectionId: "s1", toIndex: 0, version: 1 })],
@@ -94,6 +97,8 @@ describe("every Code Editor action", () => {
     const bad = { success: false, error: "invalidInput" };
     expect(await actions.saveFile(STORE, { ...save, baseVersion: -1 })).toEqual(bad);
     expect(await actions.saveFile(STORE, { ...save, text: 5 } as never)).toEqual(bad);
+    expect(await actions.saveValues(STORE, { ...values, values: { settings: [], blocks: [] } } as never)).toEqual(bad);
+    expect(await actions.saveValues(STORE, { ...values, values: { settings: {}, blocks: "x" } } as never)).toEqual(bad);
     expect(await actions.addSection(STORE, { pageId: "home", afterSectionId: null, code, version: 1 })).toEqual(bad);
     expect(await actions.moveSection(STORE, { pageId: PAGE, sectionId: "s1", toIndex: 1.5, version: 1 })).toEqual(bad);
     expect(await actions.savePage(STORE, { pageId: PAGE, content: { sections: "x" }, version: 1 } as never)).toEqual(bad);
@@ -138,6 +143,30 @@ describe("saving a file", () => {
     for (const [from, to] of [["version_conflict", "versionConflict"], ["code_too_large", "codeTooLarge"], ["block_too_large", "blockTooLarge"], ["not_found", "notFound"], ["brand_new", "generic"]]) {
       mocks.blocks.saveSiteFile.mockResolvedValueOnce({ success: false, error: from });
       expect(await actions.saveFile(STORE, save)).toEqual({ success: false, error: to });
+    }
+  });
+});
+
+describe("saving fields", () => {
+  const header = { id: "h", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "r", type: "section", props: {}, children: [{ id: "c", type: "code", props: { source: "<b></b>", settings: { title: "clean" }, blocks: [] }, children: [] }] }] };
+  const site = (chromeVersion: number) => ({ success: true, data: { files: [], draft: { header, footer: null, pages: [], blocks: [] }, versions: { pages: {}, chromeVersion, designVersion: 1, blocks: {}, card: null } } });
+
+  it("passes only the values and returns them as stored", async () => {
+    mocks.blocks.saveCodeValues.mockResolvedValue({ success: true, data: { versions: { chromeVersion: 4 } } });
+    mocks.blocks.loadSiteFiles.mockResolvedValue(site(4));
+    expect(await actions.saveValues(STORE, { ...values, values: { ...values.values, source: "<script>" } } as never)).toEqual({
+      success: true,
+      data: { versions: { chromeVersion: 4 }, values: { settings: { title: "clean" }, blocks: [] } },
+    });
+    expect(mocks.blocks.saveCodeValues).toHaveBeenCalledWith("seller-1", STORE, "header", values.values, 3, { allowedSections: expect.anything() });
+  });
+  it("returns no values when something else was saved at once, and the failure in the editor's words", async () => {
+    mocks.blocks.saveCodeValues.mockResolvedValueOnce({ success: true, data: { versions: { chromeVersion: 4 } } });
+    mocks.blocks.loadSiteFiles.mockResolvedValue(site(5));
+    expect(await actions.saveValues(STORE, values)).toMatchObject({ success: true, data: { values: null } });
+    for (const [from, to] of [["version_conflict", "versionConflict"], ["not_code", "notCode"], ["invalid_content", "invalidContent"]]) {
+      mocks.blocks.saveCodeValues.mockResolvedValueOnce({ success: false, error: from });
+      expect(await actions.saveValues(STORE, values)).toEqual({ success: false, error: to });
     }
   });
 });

@@ -2,7 +2,7 @@
 
 import "../editor-chrome.css";
 import "./ide.css";
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CircleAlert, CircleHelp, Eye, EyeOff, Files, LoaderCircle, Save, SaveAll, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -13,9 +13,11 @@ import { SheetTitle } from "@workspace/ui/components/sheet";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
 import type { EditorLinks } from "../lib/editor-links.lib";
+import { SAFE_STORAGE } from "../lib/safe-storage.client";
 import { EditorSheet } from "../shell/editor-sheet.client";
 import { ModeTopbar, TopbarAction } from "../shell/mode-topbar.client";
-import { DRAFT_WATCH_INTERVAL_MS } from "../state/use-draft-watch.client";
+import { useDraftCheck } from "../state/use-draft-check.client";
+import { useHydrated } from "../state/use-hydrated.client";
 import { useIsBelowLg } from "../state/use-media-query.client";
 import { useModePage } from "../state/use-mode-page.client";
 import { replaceInText } from "./find.lib";
@@ -57,33 +59,6 @@ type DialogState =
   | { type: "compare"; id: string }
   | null;
 
-const subscribeNever = () => () => {};
-/** False on the server and while hydrating: the tabs come from localStorage and the split reads the viewport. */
-const useHydrated = () =>
-  useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
-
-/** localStorage that never throws (private mode, blocked storage): the layout and tabs are then just not kept. */
-const STORAGE = {
-  getItem(key: string): string | null {
-    try {
-      return window.localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem(key: string, value: string) {
-    try {
-      window.localStorage.setItem(key, value);
-    } catch {
-      // Not kept.
-    }
-  },
-};
-
 /**
  * The Code Editor (ROADMAP F-119f, code-blocks design §7.2): the store's draft
  * as files, with tabs, problems, search and a live preview. It edits the same
@@ -117,7 +92,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const [ide] = useState(() => {
     const store = createIdeStore({ site: initial.site, adapter, hasChanges: initial.hasUnpublishedChanges });
     const known = new Set(store.getState().files.map((f) => f.id));
-    const tabs = restoreTabs(STORAGE.getItem(tabsStorageKey(initial.storeId)), known);
+    const tabs = restoreTabs(SAFE_STORAGE.getItem(tabsStorageKey(initial.storeId)), known);
     for (const id of tabs.open) store.open(id);
     if (tabs.active) store.open(tabs.active);
     return store;
@@ -138,7 +113,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const leaving = useRef(false);
 
-  useEffect(() => STORAGE.setItem(tabsStorageKey(initial.storeId), serializeTabs(tabs)), [tabs, initial.storeId]);
+  useEffect(() => SAFE_STORAGE.setItem(tabsStorageKey(initial.storeId), serializeTabs(tabs)), [tabs, initial.storeId]);
 
   const problems = useMemo<Problem[]>(() => open.flatMap((file) => file.issues.map((issue) => ({ file, issue }))), [open]);
   // The marks in the text say it in the seller's language too.
@@ -196,30 +171,8 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
 
   // ---- Changes made elsewhere -----------------------------------------------
 
-  useEffect(() => {
-    let running = false;
-    const check = async () => {
-      if (running || document.visibilityState !== "visible") return;
-      running = true;
-      try {
-        // Files with nothing unsaved just show the newer text; the others get the banner and a mark on their tab.
-        await ide.check();
-      } finally {
-        running = false;
-      }
-    };
-    // At once too: coming back with the browser's buttons shows this page as it was left.
-    void check();
-    const timer = setInterval(() => void check(), DRAFT_WATCH_INTERVAL_MS);
-    const onFocus = () => void check();
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onFocus);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onFocus);
-    };
-  }, [ide]);
+  // Files with nothing unsaved just show the newer text; the others get the banner and a mark on their tab.
+  useDraftCheck(ide.check);
 
   // ---- The file list --------------------------------------------------------
 
@@ -249,7 +202,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
         title: t("dialogs.replace.title", { name }),
         body: `${t("dialogs.replace.body")}${part ? ` ${t(`dialogs.replace.${part}`)}` : ""}`,
         confirm: t("dialogs.replace.confirm"),
-        run: () => void done(part ? ide.actions.replacePart(part, starterPart(part)) : ide.actions.replaceSection(row.place!), t("done.replaceWithCode")),
+        run: () => void done(part ? ide.actions.replacePart(part, starterPart(part, { translated: initial.view.locales.length > 1 })) : ide.actions.replaceSection(row.place!), t("done.replaceWithCode")),
       },
     });
   };
@@ -627,7 +580,7 @@ function PhoneTab({ icon, label, count = 0, strong = false, disabled, onClick }:
  * left), with the order and each side's own direction set by hand.
  */
 function EditorSplit({ dir, label, editor, preview }: { dir: "rtl" | "ltr"; label: string; editor: ReactNode; preview: ReactNode }) {
-  const layout = useResizableLayout({ id: "tallaby-code-editor", storage: STORAGE });
+  const layout = useResizableLayout({ id: "tallaby-code-editor", storage: SAFE_STORAGE });
   if (!preview) return editor;
   const editorPanel = (
     <ResizablePanel key="editor" id="editor" defaultSize="54%" minSize={320}>

@@ -56,6 +56,15 @@ describe("CodeMirror is lazy-loaded", () => {
     expect([...packages].filter((p) => CODEMIRROR.test(p))).toEqual([]);
   });
 
+  it("is not in UI Blocks' first bundle, nor are the paste dialog and the fields (F-119g)", () => {
+    const { packages, files } = staticImports(resolve(SRC, "ui-blocks/ui-blocks.client.tsx"));
+    expect(files.has(resolve(SRC, "ui-blocks/page-preview.client.tsx"))).toBe(true);
+    for (const lazy of ["blocks/paste-code-dialog.client.tsx", "ui-blocks/edit-panel.client.tsx", "inspector/editor-inspector.client.tsx", "editor.client.tsx", "ide/ide.client.tsx"]) {
+      expect(files.has(resolve(SRC, lazy)), lazy).toBe(false);
+    }
+    expect([...packages].filter((p) => CODEMIRROR.test(p))).toEqual([]);
+  });
+
   it("is imported only by the lazy Code tab editor", () => {
     const inspector = readFileSync(resolve(SRC, "code/code-inspector.client.tsx"), "utf8");
     expect(inspector).toMatch(/lazy\(\(\) => import\("\.\/code-editor\.client"\)\)/);

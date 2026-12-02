@@ -119,6 +119,11 @@ describe("Paste code, the code step", () => {
     expect(html).toContain('aria-describedby="paste-code-error"');
     expect(html).toContain("This is React code");
   });
+  it("asks ChatGPT for just the part, when it is for one", () => {
+    // The text holds HTML tags, so it must not go through the message parser.
+    expect(input({ part: "header" })).toContain("in a &lt;header&gt; tag");
+    expect(input({ part: "card" }, "ar")).toContain(ar.storeEditor.paste.part.promptLabel);
+  });
   it("never draws the pasted code as HTML", () => {
     const html = input({ html: "<img src=x onerror=alert(1)>" });
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
@@ -218,6 +223,18 @@ describe("Paste code, the result step", () => {
     expect(result({ busy: true })).toContain(t.result.updating);
     expect(result({ chosen: 0, canAdd: false })).toContain(t.result.noneChosen);
     expect(result({ error: "No room" })).toMatch(/role="alert"[^]*No room/);
+  });
+  it("offers one part for the header, footer or product card, without page choices", () => {
+    const header = { ...view, sections: [view.sections[0]!] };
+    const html = result({ mode: "part", part: "header", view: header, ticks: new Set(["s1"]) });
+    expect(html).toContain(t.part.found.header);
+    expect(html).toContain(t.part.use.header);
+    expect(html).not.toContain(t.result.header);
+    const card = result({ mode: "part", part: "card", view: { ...view, locale: "ar", sections: [view.sections[1]!] } });
+    expect(card).toContain(t.part.use.card);
+    expect(card).not.toContain(t.products.grid);
+    expect(card).not.toContain('id="paste-buy-product"');
+    expect(card).not.toContain(t.result.writtenIn.ar);
   });
   it("says where to edit a page written in the other language", () => {
     expect(result()).not.toContain(t.result.writtenIn.en);

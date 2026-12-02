@@ -10,10 +10,11 @@ import {
   replaceProductCard,
   restoreChrome,
   restoreProductCard,
+  saveCodeValues,
   saveSiteFile,
   setSectionHidden,
 } from "@workspace/lib/store-sites/blocks/server";
-import { fileVersion, mergeVersions } from "@workspace/lib/store-sites/site-files";
+import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions } from "@workspace/lib/store-sites/site-files";
 import { saveStorePageDraft } from "@workspace/lib/store-sites/server";
 import type { EditorResult } from "@workspace/store-editor/editor.dto";
 import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
@@ -34,6 +35,7 @@ import {
   restorePartSchema,
   saveFileSchema,
   savePageSchema,
+  saveValuesSchema,
 } from "./code-editor.dto";
 
 /**
@@ -101,6 +103,19 @@ export async function saveFile(storeId: string, input: Parameters<IdeAdapter["sa
     const now = await loadSiteFiles(seller.sellerId, store.id).catch(() => null);
     const unchanged = now?.success && fileVersion(fileId, now.data.versions) === fileVersion(fileId, mergeVersions(now.data.versions, versions));
     return { success: true, data: { versions, file: (unchanged && now.data.files.find((file) => file.id === fileId)) || null } };
+  });
+}
+
+/** UI Blocks: saves the fields the seller filled in (settings and blocks) of one code file, never its code. */
+export async function saveValues(storeId: string, input: Parameters<IdeAdapter["saveValues"]>[0]): ReturnType<IdeAdapter["saveValues"]> {
+  return withCodeEditor<typeof saveValuesSchema, Awaited<ReturnType<IdeAdapter["saveValues"]>>>(storeId, { action: "values" }, saveValuesSchema, input, async ({ seller, store }, { fileId, values, baseVersion }) => {
+    const saved = await saveCodeValues(seller.sellerId, store.id, fileId, values, baseVersion, ALLOWED);
+    if (!saved.success) return fail(ideErrorOf(saved.error));
+    const { versions } = saved.data;
+    const now = await loadSiteFiles(seller.sellerId, store.id).catch(() => null);
+    const unchanged = now?.success && fileVersion(fileId, now.data.versions) === fileVersion(fileId, mergeVersions(now.data.versions, versions));
+    const node = unchanged ? codeNodeOfFile(now.data.draft, fileId) : null;
+    return { success: true, data: { versions, values: node && codeValuesOf(node) } };
   });
 }
 

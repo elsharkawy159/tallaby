@@ -64,13 +64,14 @@ export function UnsavedDialog({ title, body, save, discard, stay, onSave, onDisc
   );
 }
 
-export function RenameDialog({ name, onRename, onClose }: { name: string; onRename: (name: string) => void; onClose: () => void }) {
+/** Asks for a name: a new one for something that has one, or (`texts`) the name something is saved under. */
+export function RenameDialog({ name, texts, onRename, onClose }: { name: string; texts?: { title: string; hint: string; confirm: string }; onRename: (name: string) => void; onClose: () => void }) {
   const t = useTranslations("storeEditor.ide.dialogs");
   const [value, setValue] = useState(name);
   const clean = value.trim();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
+      <DialogContent {...(!texts && { "aria-describedby": undefined })} className="sm:max-w-sm">
         <form
           className="contents"
           onSubmit={(event) => {
@@ -79,7 +80,8 @@ export function RenameDialog({ name, onRename, onClose }: { name: string; onRena
           }}
         >
           <DialogHeader>
-            <DialogTitle>{t("rename.title")}</DialogTitle>
+            <DialogTitle>{texts?.title ?? t("rename.title")}</DialogTitle>
+            {texts && <DialogDescription>{texts.hint}</DialogDescription>}
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="ide-rename">{t("rename.label")}</Label>
@@ -89,8 +91,8 @@ export function RenameDialog({ name, onRename, onClose }: { name: string; onRena
             <Button type="button" variant="ghost" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={!clean || clean === name}>
-              {t("rename.confirm")}
+            <Button type="submit" disabled={!clean || (!texts && clean === name)}>
+              {texts?.confirm ?? t("rename.confirm")}
             </Button>
           </DialogFooter>
         </form>

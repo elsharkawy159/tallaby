@@ -7,7 +7,7 @@ import { CODE_TEMPLATES, type PageContent, type SectionInstance } from "@workspa
 import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { CLASSIC_TOKENS } from "@workspace/store-sections/render";
 import { chromeWithCode, codeSection, findCodeCard, replaceCards, type CodeProps } from "@workspace/lib/store-sites/blocks";
-import { applyFile, fileVersion, siteFiles, siteVersions, withSectionHidden, type SiteDraft, type SiteVersions } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, applyFile, codeNodeOfFile, codeValuesOf, draftWithChange, fileVersion, siteFiles, siteVersions, withSectionHidden, type SiteDraft, type SiteVersions } from "@workspace/lib/store-sites/site-files";
 import type { IdeAdapter, IdeErrorKey, IdeResult, IdeSite } from "./ide-adapter.types";
 
 export const HOME = "11111111-1111-4111-8111-111111111111";
@@ -101,6 +101,20 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
       else host.edit((d) => ({ ...d, blocks: d.blocks.map((b) => (b.id === change.blockId ? { ...b, instance: change.instance, updatedAt: `${b.updatedAt}x` } : b)) }), {});
       const versions = siteVersions(host.draft, host.read);
       return { success: true, data: { versions: structuredClone(versions), file: siteFiles(host.draft).find((f) => f.id === fileId) ?? null } };
+    },
+    saveValues: async ({ fileId, values, baseVersion }) => {
+      host.calls.push(`values ${fileId}`);
+      const version = fileVersion(fileId, siteVersions(host.draft, host.read));
+      if (version !== baseVersion) return fail(version === null && fileId !== "card" ? "notFound" : "versionConflict");
+      const change = applyCodeValues(host.draft, fileId, structuredClone(values));
+      if (!change) return fail("notCode");
+      host.edit((d) => draftWithChange(d, change, makeId), {
+        ...(change.type === "page" && { page: change.pageId }),
+        ...(change.type === "chrome" && { chrome: true }),
+      });
+      if (change.type === "card") for (const p of host.draft.pages) host.editPage(p.id, (content) => content);
+      const node = codeNodeOfFile(host.draft, fileId);
+      return { success: true, data: structuredClone({ versions: siteVersions(host.draft, host.read), values: node && codeValuesOf(node) }) };
     },
     sections: {
       add: async ({ pageId, afterSectionId, code, version }) => {

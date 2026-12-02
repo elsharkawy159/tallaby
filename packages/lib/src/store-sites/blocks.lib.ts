@@ -267,7 +267,7 @@ export function fallbackCard(pages: readonly CardPage[], originals: CardOriginal
 }
 
 /** JSON with sorted keys: the database returns an object's keys in its own order. */
-function stableJson(value: unknown): string {
+export function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map((item) => stableJson(item ?? null)).join(",")}]`;
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;

@@ -279,7 +279,8 @@ function SettingField({
   );
 }
 
-function CodeContent({
+/** The fields of a code element: its schema's settings, and its blocks. */
+export function CodeContent({
   node,
   onEdit,
   locale,

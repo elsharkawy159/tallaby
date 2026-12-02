@@ -15,6 +15,7 @@
     "./messages/en.json": "./src/messages/en.json",
     "./ide/ide.client": "./src/ide/ide.client.tsx",
     "./ide/ide-adapter.types": "./src/ide/ide-adapter.types.ts",
+    "./ui-blocks/ui-blocks.client": "./src/ui-blocks/ui-blocks.client.tsx",
     "./shell/mode-topbar.client": "./src/shell/mode-topbar.client.tsx",
     "./shell/mode-switch.client": "./src/shell/mode-switch.client.tsx",
     "./lib/*": "./src/lib/*.ts",
