@@ -614,6 +614,18 @@
       "types": "./src/store-sites/server.ts",
       "default": "./src/store-sites/server.ts"
     },
+    "./store-sites/blocks": {
+      "types": "./src/store-sites/blocks.lib.ts",
+      "default": "./src/store-sites/blocks.lib.ts"
+    },
+    "./store-sites/blocks/server": {
+      "types": "./src/store-sites/blocks.server.ts",
+      "default": "./src/store-sites/blocks.server.ts"
+    },
+    "./store-sites/site-files": {
+      "types": "./src/store-sites/site-files.lib.ts",
+      "default": "./src/store-sites/site-files.lib.ts"
+    },
     "./store-sites/auto-publish": {
       "types": "./src/store-sites/auto-publish.server.ts",
       "default": "./src/store-sites/auto-publish.server.ts"

@@ -14,6 +14,7 @@ import {
   TALLABY_MARK_URL,
   TOP_BAR_PROP,
   withLanguageSwitcher,
+  chromeCodeNode,
 } from "./header";
 import { sanitizeSiteConfig } from "./sanitize";
 import type { SectionInstance, SiteConfig } from "./schema";
@@ -518,6 +519,48 @@ describe("header and footer options (drawChrome)", () => {
     expect(typesIn(header)).toEqual(expect.arrayContaining(["storeLogo", "languageSwitcher", "themeToggle", "accountLink"]));
     const footer = drawChrome({ ...config.footer!, props: { themeToggle: true } }, "footer", all);
     expect(typesIn(footer)).toEqual(expect.arrayContaining(["themeToggle"]));
+  });
+});
+
+describe("a header or footer that is all code (chromeCodeNode, F-119)", () => {
+  type Tree = NonNullable<SectionInstance["componentTree"]>;
+  const n = (id: string, type: string, props: Record<string, unknown> = {}, children: Tree = []): Tree[number] => ({ id, type, props, children }) as Tree[number];
+  const chrome = (children: Tree, props: Record<string, unknown> = {}): SectionInstance => ({ id: "c", sectionId: "custom-section", version: 1, props, componentTree: [n("root", "section", {}, children)] });
+  const code = () => n("code", "code", { source: "<nav></nav>" });
+  const topBar = (children: Tree) => n("top", "div", { [TOP_BAR_PROP]: { id: "s-top" } }, children);
+  const allOn = { translated: true, hasLogo: true, logoPlaceholder: true, locale: "en", appInstall: true };
+
+  it("is found alone, as the root, and under rows moved above the header", () => {
+    expect(chromeCodeNode(chrome([code()]))?.id).toBe("code");
+    expect(chromeCodeNode({ ...chrome([]), componentTree: [code()] })?.id).toBe("code");
+    expect(chromeCodeNode(chrome([topBar([n("t", "text")]), code()]))?.id).toBe("code");
+  });
+
+  it("is not a header that only has code in a row above it or beside other elements", () => {
+    const logo = n("logo", "linkBlock", { role: "logo" });
+    for (const header of [chrome([topBar([code()]), logo]), chrome([topBar([code()])]), chrome([code(), logo]), chrome([n("row", "hFlex", {}, [code()])]), chrome([])]) expect(chromeCodeNode(header)).toBeNull();
+    expect(chromeCodeNode(null)).toBeNull();
+    // Such a header still gets its burger, logo and tools.
+    const drawn = drawChrome(chrome([topBar([code()]), logo]), "header", allOn)!;
+    expect(findNode(drawn.componentTree!, "c-mobile-menu")).not.toBeNull();
+    expect(findNode(drawn.componentTree!, "c-logo")).not.toBeNull();
+    expect(drawn.componentTree![0]!.children[0]).toEqual(topBar([code()]));
+  });
+
+  it("gets no logo, burger, language switch or tools in the header, whatever its options say", () => {
+    const header = chrome([topBar([n("t", "text")]), code()], { themeToggle: true, account: true, storeName: true });
+    expect(drawChrome(header, "header", allOn)).toBe(header);
+    expect(mobileMenuRows(header, "en")).toEqual([]);
+    // No toggle is drawn, so the storefront does not load the dark theme for it.
+    expect(chromeHasThemeToggle(header, null)).toBe(false);
+    expect(chromeHasThemeToggle(chrome([n("logo", "linkBlock")], { themeToggle: true }), null)).toBe(true);
+  });
+
+  it("still credits the platform in the footer, after the code, with the tools turned on", () => {
+    const drawn = drawChrome(chrome([code()], { themeToggle: true }), "footer", allOn)!;
+    expect(drawn.componentTree![0]!.children.map((c) => c.id)).toEqual(["code", "c-tools", "c-legal"]);
+    expect(findNode(drawn.componentTree!, "c-powered-by")?.props.href).toBe(TALLABY_HOME);
+    expect(drawChrome(chrome([code()]), "footer", { translated: false, hasLogo: false, hideTallabyCredit: true })!.componentTree![0]!.children).toEqual([code()]);
   });
 });
 

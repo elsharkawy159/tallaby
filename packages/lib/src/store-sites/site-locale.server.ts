@@ -22,7 +22,7 @@
  * Both run in the caller's transaction or their own, with the store row
  * locked; callers check that the store is the session seller's.
  */
-import { and, asc, db, eq, isNull, sql, storePages, stores } from "@workspace/db";
+import { and, asc, db, eq, isNull, savedBlocks, sql, storePages, stores } from "@workspace/db";
 import {
   applyPageAiTranslations,
   applyPageNameAiTranslation,
@@ -34,6 +34,7 @@ import {
   fillPageName,
   fillPageTranslations,
   fillSectionTranslations,
+  rebaseNodeLocale,
   rebasePageContentLocale,
   rebaseSectionLocale,
   sectionInstanceSchema,
@@ -45,6 +46,7 @@ import {
   type UntranslatedCollection,
   type UntranslatedText,
 } from "@workspace/store-sections";
+import type { CardOriginals } from "./blocks.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -75,7 +77,8 @@ function storedContent(value: unknown): PageContent | null {
 /**
  * Moves every draft of the store (pages, shared header and footer) from
  * `from` to `to` as its base language, bumping the versions it changes so an
- * open editor reloads instead of saving over it. Runs inside `tx`.
+ * open editor reloads instead of saving over it. The store's saved blocks move
+ * with them. Runs inside `tx`.
  */
 export async function rebaseStoreDraftsLocale(tx: Tx, storeId: string, from: string, to: string): Promise<{ pages: number; chrome: boolean }> {
   const source = asLocale(from);
@@ -112,7 +115,26 @@ export async function rebaseStoreDraftsLocale(tx: Tx, storeId: string, from: str
       })
       .where(eq(stores.id, storeId));
   }
+
+  // My Blocks and the originals of parts replaced by code (F-119) are put back into these drafts later.
+  const blocks = await tx.select({ id: savedBlocks.id, type: savedBlocks.blockType, content: savedBlocks.content }).from(savedBlocks).where(eq(savedBlocks.storeId, storeId));
+  for (const block of blocks) {
+    const content = rebaseBlock(block, source, target);
+    if (content === block.content) continue;
+    await tx.update(savedBlocks).set({ content, updatedAt: sql`now()` }).where(and(eq(savedBlocks.id, block.id), eq(savedBlocks.storeId, storeId)));
+  }
   return { pages, chrome: chromeChanged };
+}
+
+/** A `saved_blocks` row's content in another base language; the same object when nothing changes. */
+function rebaseBlock(block: { type: string; content: unknown }, from: SiteLocale, to: SiteLocale): unknown {
+  if (block.type !== "original_card") {
+    const section = storedSection(block.content);
+    return section ? rebaseSectionLocale(section, from, to) : block.content;
+  }
+  const cards = block.content as CardOriginals;
+  const next = Object.fromEntries(Object.entries(cards).map(([id, nodes]) => [id, nodes.map((node) => rebaseNodeLocale(node, from, to))]));
+  return Object.entries(next).some(([id, nodes]) => nodes.some((node, i) => node !== cards[id]![i])) ? next : cards;
 }
 
 /** `untranslated`: distinct texts still missing the other language that AI could translate. */

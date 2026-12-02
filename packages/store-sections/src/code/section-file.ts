@@ -114,16 +114,22 @@ function parseSchemaJson(text: string, block: Found): { value?: unknown; issue?:
   try {
     return { value: JSON.parse(block.content) };
   } catch (error) {
-    const raw = error instanceof Error ? error.message : String(error);
-    const offset = jsonErrorOffset(raw, block.content);
+    const { offset, message } = describeJsonError(error, block.content);
     const at = offset == null ? positionAt(text, block.start) : positionAt(text, block.contentStart + offset);
-    // V8 appends its own "(line 2 column 3)" relative to the JSON; ours is relative to the file.
-    const ch = offset == null ? undefined : block.content[offset];
-    const message = /^Unexpected token/.test(raw) && ch
-      ? `unexpected "${ch}"` // V8's own text quotes a slice of the JSON; keep it short
-      : raw.replace(/\s*\(line \d+ column \d+\)/, "").replace(/ in JSON at position \d+/, "");
     return { issue: { code: "schema_json", message: `The {% schema %} JSON is invalid: ${message}.`, params: { detail: message }, ...at } };
   }
+}
+
+/** Where a failed `JSON.parse(json)` stopped (0-based, null when unknown) and a short English reason. */
+export function describeJsonError(error: unknown, json: string): { offset: number | null; message: string } {
+  const raw = error instanceof Error ? error.message : String(error);
+  const offset = jsonErrorOffset(raw, json);
+  // V8 appends its own "(line 2 column 3)" relative to the JSON; ours is relative to the file.
+  const ch = offset == null ? undefined : json[offset];
+  const message = /^Unexpected token/.test(raw) && ch
+    ? `unexpected "${ch}"` // V8's own text quotes a slice of the JSON; keep it short
+    : raw.replace(/\s*\(line \d+ column \d+\)/, "").replace(/ in JSON at position \d+/, "");
+  return { offset, message };
 }
 
 /** Offset into the JSON text from a `JSON.parse` message, else from our own scan (V8 omits it for "Unexpected token"). */

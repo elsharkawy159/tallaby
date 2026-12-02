@@ -31,6 +31,7 @@ import {
   inArray,
   isNull,
   ne,
+  savedBlocks,
   sellers,
   sql,
   storeDesignSystems,
@@ -64,6 +65,7 @@ import { ensureStoreSiteScaffold } from "../stores/server";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId } from "./template-rows.server";
 import { storeTemplateChosen } from "./template-choice.server";
+import { ORIGINAL_BLOCK_TYPES } from "./blocks.lib";
 
 export { getPublicTemplate, getTemplateMeta, loadDefaultTemplate, templateEditionId, type DbTemplate } from "./template-rows.server";
 
@@ -333,6 +335,8 @@ const previousDraftSchema = z.object({
   footer: sectionInstanceSchema.nullable(),
   pages: z.array(z.object({ id: z.string().regex(UUID_RE), content: pageContentSchema })),
   createdPageIds: z.array(z.string().regex(UUID_RE)),
+  /** What "Back to original" held for parts replaced by code (F-119); absent from installs made before it. */
+  originals: z.array(z.object({ type: z.enum(ORIGINAL_BLOCK_TYPES), content: z.unknown() })).optional(),
 });
 type PreviousDraft = z.output<typeof previousDraftSchema>;
 
@@ -463,6 +467,10 @@ export async function applyStoreTemplate(
         }
       }
 
+      // The new template's header, footer and cards are the originals now; an undo brings the old ones back.
+      const isOriginal = and(eq(savedBlocks.storeId, storeId), inArray(savedBlocks.blockType, [...ORIGINAL_BLOCK_TYPES]));
+      const originals = await tx.delete(savedBlocks).where(isOriginal).returning({ type: savedBlocks.blockType, content: savedBlocks.content });
+
       const previous: PreviousDraft = {
         templateKey: store.templateKey,
         previousTemplateKey: store.previousTemplateKey,
@@ -471,6 +479,7 @@ export async function applyStoreTemplate(
         footer: current.footer,
         pages: pages.map((p) => ({ id: p.id, content: asContent(p.draftContent) })),
         createdPageIds,
+        ...(originals.length && { originals: originals as PreviousDraft["originals"] }),
       };
       const [install] = await tx
         .insert(templateInstalls)
@@ -490,9 +499,9 @@ export async function applyStoreTemplate(
 /**
  * This store's form of each needed kind: one with the same name if the store
  * has it (a re-apply reuses it), else a new one. A kind with no input, or a
- * store at its form limit, gets none. Runs inside the apply transaction.
+ * store at its form limit, gets none. Runs inside the caller's transaction.
  */
-async function ensureTemplateForms(
+export async function ensureTemplateForms(
   tx: Tx,
   sellerId: string,
   storeId: string,
@@ -582,6 +591,10 @@ export async function undoStoreTemplate(
               inArray(storePages.id, saved.createdPageIds),
             ),
           );
+      }
+      await tx.delete(savedBlocks).where(and(eq(savedBlocks.storeId, storeId), inArray(savedBlocks.blockType, [...ORIGINAL_BLOCK_TYPES])));
+      if (saved.originals?.length) {
+        await tx.insert(savedBlocks).values(saved.originals.map(({ type, content }) => ({ storeId, name: type, blockType: type, content })));
       }
       await tx.update(templateInstalls).set({ undoneAt: sql`now()` }).where(eq(templateInstalls.id, install.id));
       return { templateKey: saved.templateKey };

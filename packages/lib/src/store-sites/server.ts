@@ -72,7 +72,8 @@ export type BuilderOptions = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-class SiteError extends Error {
+/** Thrown inside a transaction to roll it back with a result code (also used by `blocks.server.ts`). */
+export class SiteError extends Error {
   constructor(readonly code: string, readonly issues?: SiteConfigIssue[]) {
     super(code);
   }
@@ -587,7 +588,8 @@ type WriteError = "not_found" | "store_read_only";
 
 type OwnStore = NonNullable<Awaited<ReturnType<typeof loadOwnStore>>>;
 
-async function writableStore(
+/** The seller's own, active store, or why it can't be written (also used by `blocks.server.ts`). */
+export async function writableStore(
   q: Queryable,
   sellerId: string,
   storeId: string,
