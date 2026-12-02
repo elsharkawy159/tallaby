@@ -68,8 +68,10 @@ export function SouqDepartmentRow({ items, moreLabel }: { items: SouqRowItem[]; 
   return (
     <>
       <ul ref={list} className="flex h-10 min-w-0 flex-1 flex-wrap overflow-hidden">
-        {items.map((item) => (
-          <li key={item.id} className="shrink-0">
+        {items.map((item, index) => (
+          // Items that wrapped out of sight are listed under "More": keep them out of the
+          // tab order and the accessibility tree too (visibility keeps the layout measured).
+          <li key={item.id} className={measured && index >= start ? "invisible shrink-0" : "shrink-0"}>
             <Link
               href={item.href}
               className="block px-3 text-[13px] leading-10 whitespace-nowrap text-[#dce9ec] hover:bg-white/5 hover:text-white"
@@ -115,7 +117,7 @@ export function SouqDepartmentRow({ items, moreLabel }: { items: SouqRowItem[]; 
                 <Link
                   href={item.href}
                   prefetch={false}
-                  className="block px-4 py-2 text-sm hover:bg-(--souq-brand-soft) hover:text-(--souq-brand) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-none"
+                  className="block px-4 py-2 text-sm hover:bg-(--souq-brand-soft) hover:text-(--souq-brand) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--souq-brand)"
                 >
                   {item.label}
                 </Link>

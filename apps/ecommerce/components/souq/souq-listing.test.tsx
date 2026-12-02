@@ -84,6 +84,10 @@ describe("SouqListing", () => {
     expect(render({})).toContain("30 products");
   });
 
+  it("result header is the <h2> above the card <h3>s (heading order)", () => {
+    expect(render({})).toMatch(/<h2[^>]*>30 products<\/h2>/);
+  });
+
   it("phone bar opens the filter and sort sheets; the filter sheet's button shows the count", () => {
     const html = render({ sort: "price_asc" });
     expect(html).toContain('aria-controls="souq-filters"');

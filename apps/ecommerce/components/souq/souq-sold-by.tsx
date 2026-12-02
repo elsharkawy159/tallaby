@@ -50,7 +50,7 @@ export function SouqSoldBy({
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-(--souq-muted)">
             {store.productCount > 0 ? <span>{t("product.storeProducts", { count: store.productCount })}</span> : null}
             {rating ? (
-              <span className="inline-flex items-center gap-1" aria-label={t("product.storeRating", { rating: rating.average.toFixed(1) })}>
+              <span className="inline-flex items-center gap-1" role="img" aria-label={t("product.storeRating", { rating: rating.average.toFixed(1) })}>
                 <StarIcon className="size-3.5 fill-(--souq-star) text-(--souq-star)" aria-hidden />
                 <span aria-hidden>
                   {rating.average.toFixed(1)} ({rating.count})

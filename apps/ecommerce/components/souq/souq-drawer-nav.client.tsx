@@ -88,7 +88,7 @@ export function SouqDrawerNav({
             type="button"
             data-drill-back
             onClick={() => setActive(null)}
-            className="flex min-h-12 w-full items-center gap-2 border-b border-(--souq-line) px-4 text-sm font-semibold text-(--souq-brand) hover:bg-(--souq-brand-soft) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-none"
+            className="flex min-h-12 w-full items-center gap-2 border-b border-(--souq-line) px-4 text-sm font-semibold text-(--souq-brand) hover:bg-(--souq-brand-soft) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--souq-brand)"
           >
             <Back className="size-4" aria-hidden />
             {labels.back}

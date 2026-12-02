@@ -166,8 +166,12 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
               />
             </p>
           </div>
+          {/* New tab like every "↗" store link (the product page's sold-by card). */}
+          {/* eslint-disable-next-line react/jsx-no-target-blank -- followed on purpose; noopener without noreferrer: the store sees Souq as the referrer */}
           <a
             href={visitHref}
+            target="_blank"
+            rel="noopener"
             className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-lg bg-(--souq-brand) px-6 text-sm font-bold text-white transition hover:bg-(--souq-brand-deep) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--souq-brand) md:w-auto"
           >
             {t("store.visit")}

@@ -82,6 +82,8 @@ export function SouqProductCardView({
         {card.rating !== null ? (
           <p
             className="flex items-center gap-1 text-xs text-(--souq-muted)"
+            // A label on a plain <p> is not allowed (axe aria-prohibited-attr); the stars read as one image.
+            role="img"
             aria-label={t("rating", { rating: card.rating.toFixed(1), count: card.reviewCount })}
           >
             <StarIcon className="size-3.5 fill-(--souq-star) text-(--souq-star)" aria-hidden />

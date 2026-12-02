@@ -75,7 +75,8 @@ export function SouqListing({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-(--souq-muted)">
+          {/* The results heading: cards are <h3>, so the grid needs an <h2> above it (audit M5 heading-order). */}
+          <h2 className="text-sm font-normal text-(--souq-muted)">
             {scopeName
               ? t.rich("listing.countIn", {
                   count: listing.total,
@@ -83,7 +84,7 @@ export function SouqListing({
                   scope: (chunks) => <bdi className="font-semibold text-(--souq-ink)">{chunks}</bdi>,
                 })
               : t("listing.count", { count: listing.total })}
-          </p>
+          </h2>
           <SouqSortMenu query={query} basePath={basePath} locale={locale} />
         </div>
 

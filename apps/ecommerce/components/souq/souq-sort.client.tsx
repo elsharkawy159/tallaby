@@ -81,7 +81,7 @@ export function SouqSortMenu(props: Props) {
                   prefetch={false}
                   aria-current={current ? "true" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex h-10 items-center gap-2 px-3 text-sm hover:bg-(--souq-brand-soft) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-none ${
+                  className={`flex h-10 items-center gap-2 px-3 text-sm hover:bg-(--souq-brand-soft) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--souq-brand) ${
                     current ? "font-semibold text-(--souq-brand)" : "text-(--souq-ink)"
                   }`}
                 >

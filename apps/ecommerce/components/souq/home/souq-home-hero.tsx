@@ -52,7 +52,7 @@ export function SouqHomeHero({
               <li key={node.id}>
                 <Link
                   href={souqCategoryHref(locale, souqCategoryLinkTarget(node).slug)}
-                  className="flex items-center gap-2 px-4 py-1.5 text-[13.5px] leading-5 text-(--souq-ink) hover:bg-(--souq-brand-soft) hover:text-(--souq-brand) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-none"
+                  className="flex items-center gap-2 px-4 py-1.5 text-[13.5px] leading-5 text-(--souq-ink) hover:bg-(--souq-brand-soft) hover:text-(--souq-brand) focus-visible:bg-(--souq-brand-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--souq-brand)"
                 >
                   <span className="min-w-0 truncate">{souqCategoryName(node, locale)}</span>
                   <span className="souq-count">{node.totalCount}</span>

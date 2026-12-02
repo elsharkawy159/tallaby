@@ -39,8 +39,9 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SouqLayout({ children }: { children: React.ReactNode }) {
   const locale: SouqLocale = (await getLocale()) === "en" ? "en" : "ar";
-  const [t, tree, messages] = await Promise.all([
+  const [t, tNav, tree, messages] = await Promise.all([
     getTranslations("souq"),
+    getTranslations("nav"),
     getSouqCategoryTree(),
     loadBaseMessages(locale),
   ]);
@@ -48,6 +49,14 @@ export default async function SouqLayout({ children }: { children: React.ReactNo
   return (
     <NextIntlClientProvider messages={pickMessages(messages, SOUQ_CLIENT_NAMESPACES)}>
       <div className="souq">
+        {/* Keyboard users skip the header, the department row and its menus. */}
+        <a
+          href="#souq-main"
+          // not-sr-only resets padding to 0, so the padding is set with focus: after it.
+          className="sr-only rounded-lg bg-(--souq-panel) text-sm font-bold text-(--souq-brand) shadow-lg focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:px-4 focus:py-2.5 focus:outline-2 focus:outline-offset-2 focus:outline-(--souq-deal)"
+        >
+          {tNav("skip")}
+        </a>
         <header className="sticky top-0 z-40">
           <SouqHeader locale={locale} departments={departments} />
           <SouqDepartmentBar
@@ -62,7 +71,9 @@ export default async function SouqLayout({ children }: { children: React.ReactNo
             }}
           />
         </header>
-        {children}
+        <div id="souq-main" tabIndex={-1} className="outline-none">
+          {children}
+        </div>
         <SouqFooter locale={locale} departments={departments} />
         <SouqBottomNav
           labels={{

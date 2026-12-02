@@ -45,6 +45,9 @@ beforeAll(() => vi.stubEnv("NEXT_PUBLIC_SUPABASE_PROJECT_ID", "sakwqwocbccpyrmwj
 afterAll(() => vi.unstubAllEnvs());
 
 describe("SouqProductCardView", () => {
+  it("labels the rating on an element allowed to carry a label (role img)", () => {
+    expect(render({})).toMatch(/<p[^>]*role="img"[^>]*aria-label="[^"]*4\.5[^"]*"/);
+  });
   it("shows the red discount badge, the struck list price and the saving", () => {
     const html = render({});
     expect(html).toContain("−20%");

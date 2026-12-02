@@ -13,7 +13,7 @@ import {
 export function SouqBreadcrumb({ items }: { items: { label: string; href: string | null }[] }) {
   return (
     <Breadcrumb>
-      <BreadcrumbList className="flex-wrap">
+      <BreadcrumbList className="flex-wrap text-(color:--souq-muted)">
         {items.map((item, i) => (
           <Fragment key={`${i}-${item.label}`}>
             {i > 0 ? <BreadcrumbSeparator /> : null}
