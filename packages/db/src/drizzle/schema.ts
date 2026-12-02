@@ -5012,13 +5012,13 @@ export const tallabyPayKyc = pgTable("tallaby_pay_kyc", {
 export const whatsappSettings = pgTable("whatsapp_settings", {
 	id: integer().default(1).primaryKey().notNull(),
 	enabled: boolean().default(false).notNull(),
-	storesDefaultOn: boolean("stores_default_on").default(false).notNull(),
+	storesDefaultOn: boolean("stores_default_on").default(true).notNull(),
 	/** What a seller pays per message, in US cents. 0 = free (D3). */
 	sellerPriceUsdCents: integer("seller_price_usd_cents").default(0).notNull(),
 	/** Micro-USD per message by Meta pricing category: { utility, authentication, marketing, service }. */
 	metaRateMicros: jsonb("meta_rate_micros").$type<Record<string, number>>().default({ utility: 3600, authentication: 3600, marketing: 64400, service: 3600 }).notNull(),
 	/** Global per-event switch (WHATSAPP_EVENTS). */
-	eventsEnabled: text("events_enabled").array().default(["order_placed", "order_confirmed", "order_shipped", "order_out_for_delivery", "order_delivered", "order_cancelled"]).notNull(),
+	eventsEnabled: text("events_enabled").array().default(["order_placed"]).notNull(),
 	/** The active sending provider: 'meta' | 'twilio' (0194). */
 	provider: text().default('twilio').notNull(),
 	/** Twilio's per-message fee in micro-USD (0194, default $0.005). */

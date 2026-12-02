@@ -13,7 +13,7 @@ Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.f
 | D3 | **Free for sellers for now** (owner, 2026-11-26). Admin stores a seller price per message, default `0`. While it is 0, nothing posts to the store wallet. Charging later goes through the apps engine (`chargeAppUsage`, one claim per message id) and **needs owner approval** first (CLAUDE.md rule 4). Tallaby pays Meta. | Owner instruction. |
 | D4 | **Opt-in at checkout**: an unticked checkbox, «ابعتلي تحديثات الطلب على واتساب من طلبي» / "Send me order updates on WhatsApp from Tallaby (طلبي)". It shows only while WhatsApp is live for that store. Consent is saved on the order and on a contact row with the text version, time, store and source. | Meta requires opt-in that names the business. Egypt's data protection law 151/2020 asks for explicit consent. |
 | D5 | **Opt-out is global per phone.** STOP, إيقاف, الغاء الاشتراك or "unsubscribe" in a reply stops every Tallaby message to that phone, for every store. A later ticked checkbox opts the phone back in. | Meta requires honouring every opt-out request. |
-| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env of the row's provider is set, the store has WhatsApp on, and the order has consent. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **off**). | Deploying is safe, and admin controls Tallaby's Meta spend. |
+| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env of the row's provider is set, the store has WhatsApp on, and the order has consent. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **on** since 2026-12-02: the app is installed for every store, and a seller can remove it). | Deploying is safe, and admin controls Tallaby's Meta spend. |
 | D7 | **Secrets live only in the backend** (`apps/backend`, `api.tallaby.com`). The Next apps queue events through the internal API (Bearer `INTERNAL_API_SECRET`), like order emails do. | CLAUDE.md rule 10. One place holds the Meta and Twilio secrets. |
 
 ## 1a. Providers (F-109f, owner 2026-12-01)
@@ -60,10 +60,10 @@ All tables are server-only (RLS on, no policies). Money columns: seller price in
 
 - **`whatsapp_settings`**: a single row (`id = 1`). It holds:
   - `enabled` (bool, default false)
-  - `stores_default_on` (bool, default false)
+  - `stores_default_on` (bool, default **true**, owner 2026-12-02: the order confirmation app is on for every existing and new store as soon as admin turns `enabled` on; a seller's uninstall writes a store row with `enabled = false`, which overrides it)
   - `seller_price_usd_cents` (int ≥ 0, default 0)
   - `meta_rate_micros` jsonb (`{utility, marketing, authentication, service}` in micro-USD, editable by admin; seeded `{utility: 3600, authentication: 3600, marketing: 64400, service: 3600}`, to be checked against Meta's Egypt rate card)
-  - `events_enabled` (text[], global per-event switch)
+  - `events_enabled` (text[], global per-event switch; default `{order_placed}`, the order confirmation only, owner 2026-12-02)
   - `updated_at` and `updated_by`
 - **`store_whatsapp_settings`**: `store_id` PK (FK stores, CASCADE), `seller_id` (FK sellers, CASCADE), `enabled`, `events` (text[], the chosen event keys), `updated_at`. No row means the admin default applies.
 - **`whatsapp_contacts`**: `phone` PK, in E.164 digits without `+` (`201XXXXXXXXX`). It holds:
@@ -139,7 +139,7 @@ Meta webhook → backend GET/POST /api/webhooks/whatsapp
 
 ## 5. Seller dashboard
 
-App manifest `whatsapp` in `packages/apps` (free, toggle, settings route `whatsapp`). Page: `stores/[storeId]/apps/whatsapp/settings`.
+App manifest `whatsapp` in `packages/apps` (free, toggle, settings route `whatsapp`), named **WhatsApp order confirmation** / «تأكيد الطلب على واتساب» (owner, 2026-12-02): the customer gets the `order_placed` message with Confirm and Cancel buttons. Installed for every store by default (`stores_default_on`); removing it writes the store row off. Page: `stores/[storeId]/apps/whatsapp/settings`.
 
 - WhatsApp on/off for the store. A "Free for now" badge. While the admin has not turned WhatsApp on, a "Coming soon" note and nothing editable.
 - Event checkboxes (§2), each with an Arabic and English preview rendered from the code template with the store's name and sample order data.

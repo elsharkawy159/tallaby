@@ -99,10 +99,11 @@ export type StoreWhatsAppMessagesPage = {
 export type StoreWhatsAppError = "disabled" | "invalid";
 export type StoreWhatsAppResult<T> = { success: true; data: T } | { success: false; error: StoreWhatsAppError };
 
+/** The 0180 row defaults, but shipped dark: `enabled` stays false without a row. */
 const DEFAULT_GLOBAL: WhatsAppGlobalSettings = {
   enabled: false,
-  storesDefaultOn: false,
-  eventsEnabled: [...WHATSAPP_EVENTS],
+  storesDefaultOn: true,
+  eventsEnabled: ["order_placed"],
   sellerPriceUsdCents: 0,
 };
 

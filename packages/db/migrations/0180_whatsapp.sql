@@ -6,7 +6,10 @@
 -- sends until admin turns `whatsapp_settings.enabled` on, the backend env is
 -- set, the store has WhatsApp on and the order has the shopper's consent.
 --
---  1. whatsapp_settings: one row (id = 1), seeded off and free.
+--  1. whatsapp_settings: one row (id = 1), seeded off (`enabled` false) and
+--     free, with `stores_default_on` true (the order confirmation app is on
+--     for every store once admin turns WhatsApp on; a seller can remove it)
+--     and only `order_placed` in `events_enabled` (owner, 2026-12-02).
 --  2. store_whatsapp_settings: a store's on/off and chosen events. No row
 --     means the admin default (`stores_default_on`) applies.
 --  3. whatsapp_contacts: consent and opt-out per phone (E.164 digits, no '+').
@@ -37,11 +40,11 @@
 CREATE TABLE IF NOT EXISTS public.whatsapp_settings (
   id integer PRIMARY KEY DEFAULT 1,
   enabled boolean NOT NULL DEFAULT false,
-  stores_default_on boolean NOT NULL DEFAULT false,
+  stores_default_on boolean NOT NULL DEFAULT true,
   seller_price_usd_cents integer NOT NULL DEFAULT 0,
   -- Micro-USD per message by Meta pricing category.
   meta_rate_micros jsonb NOT NULL DEFAULT '{"utility": 3600, "authentication": 3600, "marketing": 64400, "service": 3600}'::jsonb,
-  events_enabled text[] NOT NULL DEFAULT ARRAY['order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled'],
+  events_enabled text[] NOT NULL DEFAULT ARRAY['order_placed'],
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid,
   CONSTRAINT whatsapp_settings_updated_by_fkey FOREIGN KEY (updated_by)

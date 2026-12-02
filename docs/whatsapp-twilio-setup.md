@@ -16,7 +16,7 @@ How to take Tallaby's WhatsApp order messages live through Twilio (ROADMAP.md F-
 2. Set the backend env (section 5): `TWILIO_ACCOUNT_SID` above, `TWILIO_AUTH_TOKEN` (Console home), `TWILIO_WHATSAPP_FROM=+15513488332`, `TWILIO_WEBHOOK_BASE_URL=https://api.tallaby.com`, `WHATSAPP_PAYLOAD_SECRET` (a new 32-byte hex, not the local one), `WHATSAPP_WORKER=1`; plus `ORDER_ACCESS_SECRET` on `tallaby-marketing` if not set.
 3. Push and deploy.
 4. Twilio sender › Configuration details › Messaging configuration: incoming messages URL `https://api.tallaby.com/api/webhooks/twilio/whatsapp`, POST. Leave the status callback empty.
-5. Admin › WhatsApp: section 7 (provider Twilio, Submit and Sync `tallaby_order_placed` until approved, events = order confirmation only, one test store, then all).
+5. Admin › WhatsApp: section 7 (provider Twilio, Submit and Sync `tallaby_order_placed` until approved; events default to order confirmation only already). The stores' default is now on, so the global switch alone would give every store the app at once. To try one store first: stores' default off, global switch on, enable the test store, place a test order, then turn the stores' default back on.
 
 ## 1. Twilio account
 
@@ -77,12 +77,12 @@ Admin > WhatsApp:
 2. Connection: the sender shows its status (for example `ONLINE`).
 3. Templates: **Submit** each template, then **Sync** until it shows `approved`. Approval can take minutes to a day.
 4. Events: turn on **order confirmation only**. Leave the rest off.
-5. Turn the global switch on, with the stores' default **off**.
+5. The stores' default is **on** (owner, 2026-12-02: the order confirmation app is installed for every store), so turning the global switch on gives every store the app at once. To try one store first, turn the stores' default **off** and save, then turn the global switch on.
 6. Turn WhatsApp on for **one test store**.
 7. Place a COD test order on that store with the WhatsApp box ticked, using your own phone.
 8. Check the message arrives with the Confirm and Cancel buttons. Tap **Confirm**: the order must become confirmed and you get a short reply.
 9. Look at Admin > WhatsApp > Usage: the message shows delivered, with the Meta estimate and the Twilio fee.
-10. When it all works, set the stores' default to on.
+10. When it all works, turn the stores' default back **on**. Stores whose seller removed the app stay off.
 
 ## If something fails
 

@@ -67,6 +67,11 @@ describe("effectiveStoreWhatsApp", () => {
     });
     expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true })).toEqual({ enabled: true, events: [...WHATSAPP_EVENTS] });
   });
+
+  it("is on for a store with no row under the default-on admin setting, and an uninstall row turns it off (owner, 2026-12-02)", () => {
+    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true }).enabled).toBe(true);
+    expect(effectiveStoreWhatsApp({ enabled: false, events: [...WHATSAPP_EVENTS] }, { storesDefaultOn: true }).enabled).toBe(false);
+  });
 });
 
 describe("isWhatsAppOptedOut", () => {

@@ -64,10 +64,11 @@ async function requireAdmin(actorId: string, q: Queryable = db): Promise<void> {
 export type WhatsAppAdminSettingsView = WhatsAppAdminSettings & { updatedAt: string | null; updatedBy: string | null };
 
 function toSettings(row: typeof whatsappSettings.$inferSelect | undefined): WhatsAppAdminSettingsView {
-  const events = new Set(row?.eventsEnabled ?? WHATSAPP_EVENTS);
+  // No row: the 0180 column defaults, with WhatsApp still off.
+  const events = new Set<string>(row?.eventsEnabled ?? ["order_placed"]);
   return {
     enabled: row?.enabled ?? false,
-    storesDefaultOn: row?.storesDefaultOn ?? false,
+    storesDefaultOn: row?.storesDefaultOn ?? true,
     sellerPriceUsdCents: row?.sellerPriceUsdCents ?? 0,
     metaRateMicros: normalizeMetaRates(row?.metaRateMicros),
     eventsEnabled: WHATSAPP_EVENTS.filter((event) => events.has(event)),

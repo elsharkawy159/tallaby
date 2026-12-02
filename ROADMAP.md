@@ -2246,6 +2246,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-02 — F-109 WhatsApp order confirmation app, on for every store by default (owner; edits unapplied 0180)
+
+- **Owner:** an auto confirmation WhatsApp message app on the /apps page, installed for all stores and any new store by default; sellers can uninstall it any time.
+- **Built:** the existing `whatsapp` app (installed state = `store_whatsapp_settings.enabled`, no row = admin `stores_default_on`) renamed «تأكيد الطلب على واتساب» / "WhatsApp order confirmation" with copy about the automatic Confirm/Cancel message; `0180` (not applied anywhere) now defaults `stores_default_on` to true and `events_enabled` to `{order_placed}`, mirrored in Drizzle and the code fallbacks (`enabled` stays false without a row). Uninstall writes a store row `enabled = false`, which beats the default. Go-live run updated: to try one store first, turn the stores' default off, then back on.
+- **Checks:** lib whatsapp + order-actions tests 202 passed; apps tests 18 passed; apps and db typecheck clean; lib typecheck has only others' uncommitted `souq/` errors.
+
 ### 2026-12-02 — F-109f Twilio sender ready and tested; seller-style confirmation message (owner; no migration)
 
 - **Owner:** messages from a new Twilio number (keep `01003272830` for the seller service); the confirmation should look like the seller's manual wa.me message and name the store; Cancel only while the order is pending; one template for every store (no per-seller text, no store note); prepare for live but ship with the next push.
