@@ -3403,7 +3403,12 @@
       "pages": "الصفحات",
       "prev": "السابق",
       "next": "التالي",
-      "page": "صفحة {n}"
+      "page": "صفحة {n}",
+      "countIn": "{count, plural, =0 {لا توجد منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}} في <scope>{name}</scope>",
+      "applied": "الفلاتر المطبقة",
+      "emptyFilteredTitle": "لا توجد منتجات بهذه الفلاتر",
+      "emptyFilteredHint": "احذف فلترًا أو أكثر لترى منتجات أكثر.",
+      "popular": "الأكثر طلبًا هذا الشهر"
     },
     "filters": {
       "title": "الفلاتر",
@@ -3418,7 +3423,20 @@
       "rating4": "4 نجوم فأكثر",
       "rating3": "3 نجوم فأكثر",
       "onSale": "عروض فقط",
-      "inStock": "المتوفر فقط"
+      "inStock": "المتوفر فقط",
+      "openCount": "فلترة ({count})",
+      "quick": "نطاقات سريعة",
+      "priceUpTo": "حتى {max} جنيه",
+      "priceFrom": "{min} جنيه فأكثر",
+      "priceBetween": "{min} – {max} جنيه",
+      "remove": "إزالة الفلتر: {label}",
+      "showResults": "{count, plural, =0 {عرض النتائج} one {عرض منتج واحد} two {عرض منتجين} few {عرض # منتجات} many {عرض # منتجًا} other {عرض # منتج}}",
+      "showChanged": "عرض النتائج",
+      "storeSearch": "ابحث في المتاجر",
+      "storeMore": "عرض {count, plural, one {متجر آخر} two {متجرين آخرين} few {# متاجر أخرى} many {# متجرًا آخر} other {# متجر آخر}}",
+      "storeLess": "عرض أقل",
+      "storeNone": "لا يوجد متجر بهذا الاسم",
+      "close": "إغلاق"
     },
     "sort": {
       "label": "الترتيب",

@@ -50,7 +50,7 @@ describe("souqCategoryIntro", () => {
   it("names at most three stores", () => {
     const ar = souqCategoryIntro({ name: "أحذية", count: 7, topStores: four }, "ar");
     const en = souqCategoryIntro({ name: "Shoes", count: 7, topStores: four }, "en");
-    expect(ar).toBe(`تسوّق 7 منتج في ${i("أحذية")} من متاجر مثل ${i("A")}، ${i("B")} و${i("C")}.`);
+    expect(ar).toBe(`تسوّق 7 منتج في ${i("أحذية")} من متاجر مثل ${i("A")}، ${i("B")} و ${i("C")}.`);
     expect(en).toBe(`Shop 7 products in ${i("Shoes")} from stores like ${i("A")}, ${i("B")} and ${i("C")}.`);
     expect(ar).not.toContain("D");
     expect(en).not.toContain("D");

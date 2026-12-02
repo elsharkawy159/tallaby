@@ -72,6 +72,8 @@ export function SouqProductCardView({
         <h3 className="line-clamp-2 h-9 text-[12.5px] leading-[18px] font-normal break-words md:h-10 md:text-[13.5px] md:leading-5">
           <Link
             href={productHref}
+            // An Arabic name on an English page (or the reverse) gets its own direction; the line keeps the page's alignment.
+            dir="auto"
             className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-(--souq-brand)"
           >
             {card.name}

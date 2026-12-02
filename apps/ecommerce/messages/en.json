@@ -3429,7 +3429,12 @@
       "pages": "Pages",
       "prev": "Previous",
       "next": "Next",
-      "page": "Page {n}"
+      "page": "Page {n}",
+      "countIn": "{count, plural, =0 {No products} one {1 product} other {# products}} in <scope>{name}</scope>",
+      "applied": "Applied filters",
+      "emptyFilteredTitle": "No products match these filters",
+      "emptyFilteredHint": "Remove a filter or two to see more products.",
+      "popular": "Most ordered this month"
     },
     "filters": {
       "title": "Filters",
@@ -3444,7 +3449,20 @@
       "rating4": "4 stars and up",
       "rating3": "3 stars and up",
       "onSale": "On sale only",
-      "inStock": "In stock only"
+      "inStock": "In stock only",
+      "openCount": "Filter ({count})",
+      "quick": "Quick ranges",
+      "priceUpTo": "Up to EGP {max}",
+      "priceFrom": "EGP {min} and up",
+      "priceBetween": "EGP {min} – {max}",
+      "remove": "Remove filter: {label}",
+      "showResults": "{count, plural, =0 {Show results} one {Show 1 product} other {Show # products}}",
+      "showChanged": "Show results",
+      "storeSearch": "Search stores",
+      "storeMore": "Show {count, plural, one {1 more store} other {# more stores}}",
+      "storeLess": "Show fewer",
+      "storeNone": "No store with this name",
+      "close": "Close"
     },
     "sort": {
       "label": "Sort",

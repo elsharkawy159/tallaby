@@ -11,6 +11,7 @@ import {
 } from "@workspace/lib/souq/server";
 import { storeLocalePrefix, storeUrl } from "@workspace/lib/storefront";
 import { SouqImage } from "@/components/souq/souq-image.client";
+import { SouqBidiText } from "@/components/souq/souq-bidi-text";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqCategoryHref, souqHref, souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
@@ -124,10 +125,12 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
           <div className="min-w-0 flex-1 space-y-1">
             <h1 className="text-2xl font-bold break-words">{store.name}</h1>
             <p className="text-sm text-muted-foreground">
-              {souqStoreIntro(
-                { storeName: store.name, count: store.productCount, topCategories: chips.map((c) => c.label) },
-                locale,
-              )}
+              <SouqBidiText
+                text={souqStoreIntro(
+                  { storeName: store.name, count: store.productCount, topCategories: chips.map((c) => c.label) },
+                  locale,
+                )}
+              />
             </p>
           </div>
           <a

@@ -67,8 +67,8 @@ export function souqImageSrc(value: string | null | undefined, bucket: SouqImage
 export const SOUQ_IMAGE_SIZES = {
   /** `souq-rail.tsx`: `w-39 sm:w-48 lg:w-49` cards. */
   rail: "(min-width: 1024px) 196px, (min-width: 640px) 192px, 156px",
-  /** `souq-product-grid.tsx`: 2 / 3 / 4 / 5 columns in `max-w-7xl`, beside the `w-64` filters from `lg`. */
-  grid: "(min-width: 1280px) 200px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
+  /** `souq-product-grid.tsx`: 2 / 3 / 4 / 5 / 6 columns in the 1440 container, beside the `w-64` filters from `lg`. */
+  grid: "(min-width: 1440px) 190px, (min-width: 1280px) 200px, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
   /** Product page main photo (`md:grid-cols-2`, `max-w-7xl`). */
   gallery: "(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw",
   galleryThumb: "64px",
@@ -81,6 +81,8 @@ export const SOUQ_IMAGE_SIZES = {
   heroSide: "170px",
   /** Home department circles: 64 px on phones, 104 px from `md`. */
   circle: "(min-width: 768px) 104px, 64px",
+  /** Listing sub-category circles (`souq-category-chips.tsx`): 56 px on phones, 72 px from `md`. */
+  subCircle: "(min-width: 768px) 72px, 56px",
   /** Home quad cards: 2 per row, 4 from `lg`, each a 2 × 2 photo grid. */
   quad: "(min-width: 1024px) 160px, (min-width: 640px) 22vw, 84px",
   /** Home best sellers: 2 / 3 / 6 columns in the 1440 container. */

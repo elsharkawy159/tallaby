@@ -16,13 +16,50 @@ const MAX_NAMED = 3;
  */
 export const souqIsolate = (text: string): string => `⁨${text}⁩`;
 
+/**
+ * Arabic "and" before a name: «و» joins an Arabic word («ونور»), but before a
+ * Latin name it gets a space, or it reads as part of the name («وSOVIA» looks
+ * like «SOVIAg» in Kufi; P9). Looks at the name without its isolate marks.
+ */
+export function souqArabicAnd(name: string): string {
+  const bare = name.replace(/[⁦-⁩]/g, "");
+  return /^\p{Script=Arabic}/u.test(bare) ? `و${name}` : `و ${name}`;
+}
+
+export type SouqBidiSegment = { text: string; isolate: boolean };
+
+/**
+ * A templated sentence split at its isolates, for rendering: each isolated
+ * name becomes its own `<bdi>` (components/souq/souq-bidi-text.tsx), which
+ * every browser honours even where the invisible FSI/PDI marks are ignored or
+ * drawn (P9: «SOVIAg Hossam.voltix»). The marks themselves are dropped; an
+ * unclosed isolate runs to the end. Plain text stays one segment.
+ */
+export function souqBidiSegments(text: string): SouqBidiSegment[] {
+  const out: SouqBidiSegment[] = [];
+  let rest = text;
+  while (rest) {
+    const open = rest.indexOf("⁨");
+    if (open === -1) {
+      out.push({ text: rest, isolate: false });
+      break;
+    }
+    if (open > 0) out.push({ text: rest.slice(0, open), isolate: false });
+    const close = rest.indexOf("⁩", open + 1);
+    const inner = rest.slice(open + 1, close === -1 ? undefined : close);
+    if (inner) out.push({ text: inner, isolate: true });
+    rest = close === -1 ? "" : rest.slice(close + 1);
+  }
+  return out;
+}
+
 /** "A", "A وB", "A، B وC" / "A", "A and B", "A, B and C". */
 function joinNames(names: string[], locale: SouqLocale): string {
   const list = names.map((n) => n.trim()).filter(Boolean).slice(0, MAX_NAMED).map(souqIsolate);
   if (list.length <= 1) return list[0] ?? "";
   const last = list[list.length - 1]!;
   const head = list.slice(0, -1);
-  return locale === "ar" ? `${head.join("، ")} و${last}` : `${head.join(", ")} and ${last}`;
+  return locale === "ar" ? `${head.join("، ")} ${souqArabicAnd(last)}` : `${head.join(", ")} and ${last}`;
 }
 
 const enProducts = (count: number) => `${count} ${count === 1 ? "product" : "products"}`;

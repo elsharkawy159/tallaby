@@ -68,10 +68,11 @@ export async function SouqDealsPageView({ raw }: { raw: SouqRawQuery }) {
   if (query.page > 1 && query.page > listing.pageCount) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
+    <main className="mx-auto w-full max-w-[1440px] space-y-3 px-3 py-4 md:space-y-4 md:px-6 md:py-6">
+      {/* The deals style of the home band: deep teal with an amber top edge. */}
+      <header className="space-y-1 rounded-xl border-t-4 border-(--souq-deal) bg-(--souq-brand-deep) px-4 py-4 text-white md:px-6 md:py-5">
+        <h1 className="text-[22px] leading-[30px] font-bold md:text-[28px] md:leading-9">{t("title")}</h1>
+        <p className="text-sm text-white/80">{t("intro")}</p>
       </header>
       <SouqListing query={query} listing={listing} facets={facets} basePath="/deals" locale={locale} hideOnSaleFilter />
       <JsonLd data={souqItemListJsonLd(listing.items.map((card) => souqProductHref(locale, card.storeSubdomain, card.slug)))} />

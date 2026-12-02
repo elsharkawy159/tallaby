@@ -5,6 +5,7 @@ import { findSouqCategory, isThinSouqCategory, parseSouqQuery, souqCategoryLinkT
 import { getSouqCategoryTree, getSouqFacets, getSouqListing } from "@workspace/lib/souq/server";
 import { SouqBreadcrumb } from "@/components/souq/souq-breadcrumb";
 import { SouqCategoryChips } from "@/components/souq/souq-category-chips";
+import { SouqBidiText } from "@/components/souq/souq-bidi-text";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
@@ -100,23 +101,27 @@ export async function SouqCategoryPageView({ slug, raw }: { slug: string; raw: S
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-3 px-3 py-4 md:space-y-4 md:px-6 md:py-6">
       <SouqBreadcrumb items={crumbs} />
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold break-words">{name}</h1>
-        <p className="text-sm text-muted-foreground">
-          {souqCategoryIntro(
-            { name, count: node.totalCount, topStores: facets.stores.map((s) => s.name) },
-            locale,
-          )}
-        </p>
-      </header>
-      {node.children.length > 0 ? (
-        <nav aria-label={t("listing.subcategories")}>
-          <SouqCategoryChips nodes={node.children} locale={locale} />
-        </nav>
-      ) : null}
-      <SouqListing query={query} listing={listing} facets={facets} basePath={basePath} locale={locale} />
+      <section className="souq-panel space-y-4 px-4 py-4 md:px-6 md:py-5">
+        <header className="space-y-1">
+          <h1 className="text-[22px] leading-[30px] font-bold break-words text-(--souq-ink) md:text-[28px] md:leading-9">{name}</h1>
+          <p className="text-sm text-(--souq-muted)">
+            <SouqBidiText
+              text={souqCategoryIntro(
+                { name, count: node.totalCount, topStores: facets.stores.map((s) => s.name) },
+                locale,
+              )}
+            />
+          </p>
+        </header>
+        {node.children.length > 0 ? (
+          <nav aria-label={t("listing.subcategories")}>
+            <SouqCategoryChips nodes={node.children} locale={locale} />
+          </nav>
+        ) : null}
+      </section>
+      <SouqListing query={query} listing={listing} facets={facets} basePath={basePath} locale={locale} scopeName={name} />
       {query.page === 1 ? (
         <SouqSeoText
           {...souqCategorySeoText(

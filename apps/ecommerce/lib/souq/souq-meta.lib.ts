@@ -17,7 +17,7 @@ import {
 } from "@/lib/share-image/share-image.lib";
 import { souqImageSrc, type SouqImageBucket } from "./souq-image.lib";
 import type { SouqLocale } from "./souq-links.lib";
-import { souqIsolate, souqRoundedCount } from "./souq-page.lib";
+import { souqArabicAnd, souqIsolate, souqRoundedCount } from "./souq-page.lib";
 
 /** Search results show about this much of a description. */
 export const SOUQ_DESCRIPTION_MAX = 160;
@@ -42,7 +42,7 @@ function listNames(names: string[], locale: SouqLocale, max: number, isolate: bo
   if (list.length <= 1) return list[0] ?? "";
   const last = list[list.length - 1]!;
   const head = list.slice(0, -1);
-  return locale === "ar" ? `${head.join("، ")} و${last}` : `${head.join(", ")} and ${last}`;
+  return locale === "ar" ? `${head.join("، ")} ${souqArabicAnd(last)}` : `${head.join(", ")} and ${last}`;
 }
 
 /**

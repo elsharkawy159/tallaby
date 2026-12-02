@@ -108,6 +108,11 @@ describe("SouqProductCardView", () => {
     expect(render({ inStock: false })).toContain("grayscale");
     expect(render({})).not.toContain("Out of stock");
   });
+  it("gives the name its own direction (an Arabic name on an English page and the reverse)", () => {
+    expect(render({ name: "طقم سرير قطن" }, "en")).toMatch(/<a[^>]*dir="auto"[^>]*>طقم سرير قطن<\/a>/);
+    expect(render({ name: "Cotton bed set" }, "ar")).toMatch(/<a[^>]*dir="auto"[^>]*>Cotton bed set<\/a>/);
+  });
+
   it("renders a very long name, clamped by class", () => {
     const html = render({ name: "x".repeat(300) });
     expect(html).toContain("x".repeat(300));
