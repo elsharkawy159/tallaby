@@ -101,8 +101,8 @@ export function BlockCards({
           </button>
           <div className="flex items-center gap-2 p-1.5 ps-2">
             {!onRename && <KindIcon kind={block.kind} />}
-            <p className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-(--s-ink)" title={block.name}>
-              <bdi>{block.name}</bdi>
+            <p dir="auto" className="min-w-0 flex-1 truncate [text-align:match-parent] text-[12.5px] font-semibold text-(--s-ink)" title={block.name}>
+              {block.name}
             </p>
             {onRename && onDelete && (
               <DropdownMenu>

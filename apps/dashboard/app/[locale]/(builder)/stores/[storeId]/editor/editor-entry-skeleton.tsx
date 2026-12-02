@@ -3,7 +3,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 /** The editor's choice (edit with AI or by hand) while the store loads. */
 export function EditorEntrySkeleton() {
   return (
-    <div className="seller-shell flex min-h-dvh flex-col bg-background">
+    <div className="seller-shell flex min-h-dvh flex-col bg-background!">
       <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-8 px-6 pt-7 pb-12 max-[900px]:gap-[22px] max-[900px]:px-4 max-[900px]:pt-4 max-[900px]:pb-7">
         <Skeleton className="h-[34px] w-28 rounded-full max-[600px]:h-10" />
         <div className="m-auto flex w-full flex-col gap-8 max-[900px]:gap-[22px]">

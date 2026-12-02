@@ -112,7 +112,8 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
   const three = codeBlocks && !aiEnabled;
 
   return (
-    <div className="seller-shell flex min-h-dvh flex-col bg-background">
+    // "!": on desktop `.seller-shell` is the dashboard's dark frame (app/globals.css), which this page has no panel on.
+    <div className="seller-shell flex min-h-dvh flex-col bg-background!">
       <div className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-8 px-6 pt-7 pb-12 max-[900px]:gap-[22px] max-[900px]:px-4 max-[900px]:pt-4 max-[900px]:pb-7">
         <div>
           <Link href={`/stores/${encodeURIComponent(store.id)}/website`} className={BACK}>

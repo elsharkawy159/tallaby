@@ -3,7 +3,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton";
 /** The Code Editor while the store's files load: the top bar, the file list, the editor and the preview. */
 export function CodeEditorSkeleton() {
   return (
-    <div className="seller-shell flex h-dvh flex-col overflow-hidden bg-(--s-surface)">
+    <div className="seller-shell flex h-dvh flex-col overflow-hidden bg-(--s-surface)!">
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-(--s-line) px-3">
         <Skeleton className="size-9 rounded-xl" />
         <Skeleton className="h-9 w-72 rounded-xl max-md:w-28" />

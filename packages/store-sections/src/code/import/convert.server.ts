@@ -226,8 +226,8 @@ function dropUnusedHooks(page: Page): void {
 // ---------------------------------------------------------------------------
 
 const KIND_NAMES = {
-  header: { ar: "الهيدر", en: "Header" },
-  footer: { ar: "الفوتر", en: "Footer" },
+  header: { ar: "رأس الموقع", en: "Header" },
+  footer: { ar: "تذييل الموقع", en: "Footer" },
   section: { ar: "قسم", en: "Section" },
 } as const;
 
