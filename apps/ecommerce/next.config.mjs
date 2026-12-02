@@ -12,6 +12,8 @@ const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."
 
 const nextConfig = {
   ...(standalone ? { output: "standalone", outputFileTracingRoot: repoRoot } : {}),
+  // The Souq share card reads its font with fs (app/[locale]/(souq)/souq-site/og-image).
+  outputFileTracingIncludes: { '/[locale]/souq-site/og-image': ['./assets/fonts/Cairo-Bold.ttf'] },
   typescript: { ignoreBuildErrors: true },
   transpilePackages: ["@workspace/ui"],
   // Avoid serving stale homepage RSC payloads on client-side navigation.

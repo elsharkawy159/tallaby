@@ -8,6 +8,7 @@ import {
   souqSocialMetadata,
   souqStoreDescription,
 } from "./souq-meta.lib";
+import { souqDefaultShareImage } from "./souq-share-image.lib";
 import { souqIsolate as i } from "./souq-page.lib";
 
 const ORIGIN = "https://souq.tallaby.com";
@@ -143,9 +144,24 @@ describe("souqSocialMetadata", () => {
     expect(meta.twitter).toEqual({ card: "summary_large_image", title: "T", description: "D", images: [`${ORIGIN}/i.jpg`] });
   });
 
-  it("gives a small card and no image without one", () => {
-    const meta = souqSocialMetadata({ locale: "en", title: "T" });
-    expect(meta.openGraph).toEqual({ type: "website", siteName: "Tallaby Souq", locale: "en_US", title: "T" });
-    expect(meta.twitter).toEqual({ card: "summary", title: "T" });
+  it("falls back to the default Souq share card (absolute, with size and alt) in both languages", () => {
+    const en = souqSocialMetadata({ locale: "en", title: "T" });
+    const card = souqDefaultShareImage("en");
+    expect(card.url.startsWith("http://souq.") || card.url.startsWith("https://souq.")).toBe(true);
+    expect(card.url.endsWith("/en/og-image")).toBe(true);
+    expect(en.openGraph).toEqual({
+      type: "website",
+      siteName: "Tallaby Souq",
+      locale: "en_US",
+      title: "T",
+      images: [{ url: card.url, width: 1200, height: 630, type: "image/png", alt: card.alt }],
+    });
+    expect(en.twitter).toEqual({ card: "summary_large_image", title: "T", images: [card.url] });
+    const ar = souqSocialMetadata({ locale: "ar", title: "T" });
+    const arCard = souqDefaultShareImage("ar");
+    expect(arCard.url.endsWith("/og-image") && !arCard.url.endsWith("/en/og-image")).toBe(true);
+    expect((ar.openGraph as { images: unknown[] }).images).toEqual([
+      { url: arCard.url, width: 1200, height: 630, type: "image/png", alt: arCard.alt },
+    ]);
   });
 });

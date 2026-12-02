@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: title },
     description,
     ...seo,
-    // No Souq share image exists yet: the home card has none (a small card).
+    // No image of its own: the default Souq share card (og-image route).
     ...souqSocialMetadata({ locale, url: seo.alternates.canonical, title, description }),
   };
 }

@@ -17,6 +17,7 @@ import {
 } from "@/lib/share-image/share-image.lib";
 import { souqImageSrc, type SouqImageBucket } from "./souq-image.lib";
 import type { SouqLocale } from "./souq-links.lib";
+import { souqDefaultShareImage } from "./souq-share-image.lib";
 import { souqArabicAnd, souqIsolate, souqRoundedCount } from "./souq-page.lib";
 
 /** Search results show about this much of a description. */
@@ -162,8 +163,8 @@ export const SOUQ_SITE_NAME: Record<SouqLocale, string> = { ar: "سوق طلبي
 
 /**
  * Open Graph and Twitter for a Souq page. Next replaces both whole, so every
- * Souq page names its own (never tallaby.com's from the root layout). No image
- * means a small card and no `og:image` (Souq has no default share image yet).
+ * Souq page names its own (never tallaby.com's from the root layout). A page
+ * with no image of its own gets the default Souq card (`og-image` route, R2).
  */
 export function souqSocialMetadata(input: {
   locale: SouqLocale;
@@ -172,7 +173,7 @@ export function souqSocialMetadata(input: {
   description?: string;
   image?: SouqShareImage | null;
 }): Pick<Metadata, "openGraph" | "twitter"> {
-  const { image } = input;
+  const image = input.image ?? souqDefaultShareImage(input.locale);
   return {
     openGraph: {
       type: "website",
