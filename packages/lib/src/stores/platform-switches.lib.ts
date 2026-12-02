@@ -21,6 +21,9 @@ export const PLATFORM_SWITCHES = [
   // Tallaby Souq indexing (F-118g, docs/plans/souq-marketplace.md §9): every Souq page is noindex until the owner
   // turns it on. A missing row reads as off, so it needs no migration.
   "souq_indexable",
+  // Edit website › UI Blocks and Code Editor, and pasting a page (F-119); needs `code_sections` too.
+  // Off until the owner turns it on. A missing row reads as off, so it needs no migration.
+  "code_blocks",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

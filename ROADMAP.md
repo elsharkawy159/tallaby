@@ -355,6 +355,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 86  | F-115 | App Center expansion: EasyOrders apps mapped; built-in features as app cards, one app state, storefront slots, checkout guards, order-events outbox, then new apps (fake-order v2, WhatsApp OTP, order rules, country gate, TikTok Events API) | P1 | yes (outbox, later) | Owner request 2026-11-27; plan only (`docs/plans/app-center-expansion.md`) |
 | 87  | F-116 | Marketing tools: the group renamed; Downsell (checkout exit offer), Cross-selling and Sales pop-up as App Center apps; Free shipping & minimum order link | P1 | yes (0185, not applied) | Owner request 2026-11-27; built 2026-11-27 (uncommitted); not tried in a browser |
 | 88  | F-118 | Tallaby Souq (`souq.tallaby.com`): full marketplace (categories, filters, search, product pages) of every published Egyptian store whose wallet was topped up; Buy now / Add to cart open the store's cart in a new tab; product canonicals point to the store; sellers choose which products are listed | P1 | yes (0193 reserves `souq` and `souk`, 0195 exclusions; both applied on production 2026-12-02) | Built 2026-12-01–02 (F-118a–h committed; F-118i final QA done, owner check and indexing pending) ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)) |
+| 89  | F-119 | Edit website in three options on one draft: Drag & Drop, UI Blocks (paste a ChatGPT page, My Blocks, replace header/footer/product card) and Code Editor (VS Code style files) | P1 | — | Owner request 2026-12-02 |
 
 ---
 
@@ -1843,6 +1844,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-29 | "Tallaby Theme Development System and Theme Code Editor … sellers can install, customize and modify the complete theme source code; developers can create themes and sections from scratch; import/export; publish without redeploying; later a Theme Marketplace" (planning only until approved) | F-117 | Planning 2026-11-29: plan [`docs/superpowers/specs/2026-11-29-theme-system-design.md`](docs/superpowers/specs/2026-11-29-theme-system-design.md); owner decisions D1–D12 recorded (hybrid theme package, no seller JS in the MVP, code for every seller, existing stores auto-wrapped, Postgres content-addressed storage, CodeMirror IDE, 1 live + 10 drafts, cart themable and checkout fixed, 3-way merge updates, per-theme Tailwind, browser-only MVP, Liquid conversion on demand); **approved 2026-11-29** with the §26 defaults; P0 spikes started (no migration, nothing user-facing) |
 | 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
+| 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Started 2026-12-02 |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
@@ -1850,6 +1852,21 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
+
+### F-119 Edit website: Drag & Drop, UI Blocks, Code Editor — P1 · Owner request 2026-12-02
+
+**What:** three ways to edit the same draft, always in sync. UI Blocks: paste HTML from ChatGPT and get normal builder sections with fields, real products and a working cart; save pieces as My Blocks; replace the header, footer and product card with code, with Back to original. Code Editor: every section, part and the theme as files, with tabs, search, problems and preview. No seller JavaScript (rule 9). Design: [`docs/superpowers/specs/2026-12-02-code-blocks-design.md`](docs/superpowers/specs/2026-12-02-code-blocks-design.md). F-117 (full theme system) stays planned.
+
+**Status:** [In progress] started 2026-12-02. Switch `code_blocks` (off); no migration.
+
+- **F-119a · P1** Design, roadmap, switch.
+- **F-119b · P1 · deps: F-119a** Cleaner (`button`, `data-tl-*`), Liquid `menu` and `shop` contact data, storefront runtime.
+- **F-119c · P1 · deps: F-119a** HTML page converter.
+- **F-119d · P1 · deps: F-119a** Saved blocks and store parts services (header, footer, product card).
+- **F-119e · P1 · deps: F-119c, F-119d** Drag & Drop editor: Paste code, Replace with code, My Blocks.
+- **F-119f · P1 · deps: F-119d** Chooser, top-bar switch and the Code Editor.
+- **F-119g · P1 · deps: F-119d, F-119e** UI Blocks.
+- **F-119h · P1 · deps: all** Review, checks, browser test.
 
 ---
 
@@ -2281,6 +2298,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-118g Souq SEO
 - [x] F-118h Admin hide from Souq; Souq order source
 - [ ] F-118i Souq QA and indexing on (final QA done 2026-12-02, `8b8fc18f`; owner check and indexing on pending)
+- [x] F-119a Design and switch (2026-12-02)
+- [ ] F-119b Cleaner, Liquid data, storefront runtime
+- [ ] F-119c HTML page converter
+- [ ] F-119d Saved blocks and store parts services
+- [ ] F-119e Drag & Drop editor: Paste code, Replace with code, My Blocks
+- [ ] F-119f Chooser, top-bar switch and Code Editor
+- [ ] F-119g UI Blocks
+- [ ] F-119h Review, checks, browser test
 
 ## 7. Log
 
