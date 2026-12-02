@@ -2250,7 +2250,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Done:** pushed `main` (`6cb7a097`, 73 commits; the Twilio Account SID was scrubbed from the unpushed docs first, GitHub push protection) and deployed on Coolify; `0180` + `0194` applied on production after a rolled-back dry run (WhatsApp off, stores default on, `order_placed` only, provider Twilio); Twilio sender inbound URL set to `https://api.tallaby.com/api/webhooks/twilio/whatsapp` (POST). Webhook answers 503 until the env is set (expected).
 - **Hosting note:** production apps run on Coolify (Hetzner); the Vercel projects are rollback only, so the WhatsApp env goes on Coolify `tallaby-backend`, which the Coolify token can't write.
-- **Open (owner):** the six backend env vars, then Admin › WhatsApp (submit and sync `tallaby_order_placed`, test one store, global switch on). `0193` and `0195` (Souq) are not applied.
+- **Later the same day:** the backend env is set on Coolify (four by Claude, the token and payload secret by the owner) and Twilio shows Ready. The first Admin Submit failed: 0180's template name CHECK `{1,512}` is past Postgres's 255 regex repetition limit, so every `whatsapp_templates` insert failed (2201B). Fixed by migration `0196` (applied on production); the two duplicate Twilio contents those clicks made were deleted. All 14 templates submitted, pending Meta approval. `0193` and `0195` (Souq) are not applied.
 
 ### 2026-12-02 — F-109 WhatsApp order confirmation app, on for every store by default (owner; edits unapplied 0180)
 
