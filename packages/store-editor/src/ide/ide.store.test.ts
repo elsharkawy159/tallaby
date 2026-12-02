@@ -314,6 +314,21 @@ describe("the file list", () => {
     expect(ide.getState().buffers[id]!.kind).toBe("json");
   });
 
+  it("converts a section to its own code: same place and section settings, and undoes it (F-121)", async () => {
+    const { host, ide } = setup();
+    const before = structuredClone(host.draft.pages[0]!.content);
+    const id = pageFileId(HOME, before.sections[0]!.id);
+    const code = { apiVersion: 1 as const, source: "<p>Same</p>", schema: { name: "Same", settings: [], blocks: [] }, settings: {}, blocks: [] };
+    const outcome = await ide.actions.replaceSection(rowOf(ide, id).place!, code, { converted: true });
+    const after = host.draft.pages[0]!.content.sections[0]!;
+    expect({ id: after.id, style: after.style, breakpointStyles: after.breakpointStyles }).toEqual({ id: before.sections[0]!.id, style: before.sections[0]!.style, breakpointStyles: before.sections[0]!.breakpointStyles });
+    expect(after.source).toBeUndefined();
+    expect(host.fileText(id)).toContain("<p>Same</p>");
+    if (!outcome.ok || !outcome.undo) throw new Error("no undo");
+    await outcome.undo();
+    expect(host.draft.pages[0]!.content).toEqual(before);
+  });
+
   it("replaces the header with code and goes back to the original", async () => {
     const { host, ide } = setup();
     const before = structuredClone(host.draft.header);

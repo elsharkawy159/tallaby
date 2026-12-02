@@ -56,6 +56,17 @@ export function replaceWithCode(content: PageContent, sectionId: string, code: C
   return index < 0 ? null : replaceAt(content, index, { ...codeSection(code, makeId), id: sectionId });
 }
 
+/**
+ * The section as code that looks the same (`treeToCode`), in its place. It keeps
+ * its id and its own settings: colours, width, padding, animation, hidden.
+ */
+export function convertToCode(content: PageContent, sectionId: string, code: CodeProps, makeId: MakeId): PageContent | null {
+  const index = indexOf(content, sectionId);
+  if (index < 0) return null;
+  const { source: _source, libraryRef: _libraryRef, savedBlockRef: _savedBlockRef, slots: _slots, ...section } = content.sections[index]!;
+  return replaceAt(content, index, { ...section, componentTree: codeSection(code, makeId).componentTree });
+}
+
 /** A new name, where Layers keeps it: the code element's, else the section's first element's. */
 export function renameSection(content: PageContent, sectionId: string, name: string): PageContent | null {
   const index = indexOf(content, sectionId);

@@ -17,7 +17,7 @@ import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
 import type { IdeAdapter, IdeErrorKey, IdePart, IdeResult, IdeSite } from "./ide-adapter.types";
 import { bufferSaved, dirtyIds, isDirty, keepMine, openBuffer, reconcile, siteAfterChange, siteAfterSave, takeTheirs, versionsChanged, type Buffers, type IdeBuffer } from "./ide-sync.lib";
-import { duplicateSection, insertSection, putSections, renameSection, replaceWithCode, restoreSection, takeOutSections } from "./section-edits.lib";
+import { convertToCode, duplicateSection, insertSection, putSections, renameSection, replaceWithCode, restoreSection, takeOutSections } from "./section-edits.lib";
 import type { TreeRow } from "./site-tree.lib";
 import { NO_TABS, closeTab, openTab, type Tabs } from "./tabs.lib";
 import { readValues, reconcileValues, sameValues, type ValuesEdits } from "./values.lib";
@@ -381,11 +381,11 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       );
     },
 
-    /** A Drag & Drop section becomes a code section in the same place. */
-    replaceSection: (place: Place, code: CodeProps = starterCodeProps()) => {
+    /** A Drag & Drop section becomes a code section in the same place. `converted`: the code is this section itself, so it keeps its settings. */
+    replaceSection: (place: Place, code: CodeProps = starterCodeProps(), { converted = false }: { converted?: boolean } = {}) => {
       const id = fileOf(place);
       return act(
-        savePage(place.pageId, (content) => replaceWithCode(content, place.sectionId, code, makeNodeId)),
+        savePage(place.pageId, (content) => (converted ? convertToCode : replaceWithCode)(content, place.sectionId, code, makeNodeId)),
         (_data, before) => {
           open(id);
           const section: SectionInstance | undefined = pageOf(before, place.pageId)?.content.sections.find((s) => s.id === place.sectionId);

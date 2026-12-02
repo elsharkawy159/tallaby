@@ -1374,8 +1374,30 @@
         "footer": "Footer",
         "card": "Product card"
       },
+      "convert": {
+        "title": "Convert \"{name}\" to code?",
+        "body": "The look, texts, images and links stay the same, and you edit the design in the code. In Drag & Drop, only the texts, images and links can still be changed. Motion effects may differ a little.",
+        "confirm": "Convert to code",
+        "done": "The section is now code.",
+        "refused": "\"{name}\" can't be converted with the same look yet.",
+        "why": "Why: {reasons}.",
+        "separator": ", ",
+        "blockers": {
+          "carousel": "it has a slider",
+          "video": "it has a video",
+          "countdown": "it has a countdown",
+          "search": "it has a search box",
+          "products": "it shows the store's products, categories or posts",
+          "storeData": "it shows contact or payment details from the store settings",
+          "motion": "it has a moving element",
+          "form": "it has a form",
+          "element": "it has an element we can't convert yet",
+          "tooBig": "it has too many texts and images"
+        }
+      },
       "actions": {
-        "replaceWithCode": "Replace with code",
+        "convertToCode": "Convert to code",
+        "replaceWithCode": "Replace with new code",
         "backToOriginal": "Back to original",
         "newBelow": "New section below",
         "duplicate": "Duplicate",

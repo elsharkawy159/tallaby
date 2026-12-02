@@ -21,7 +21,8 @@ function reach(entry: string): Set<string> {
   return seen;
 }
 
-const isImporter = (path: string) => /code[\\/]import[\\/](?!types\.ts$)/.test(path);
+// The icon shapes are only data; "Convert to code" (from-tree.ts) draws them in the browser too.
+const isImporter = (path: string) => /code[\\/]import[\\/](?!(?:types|icons\.generated)\.ts$)/.test(path);
 
 describe("the page importer stays on the server", () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { exports: Record<string, { default: string }> };

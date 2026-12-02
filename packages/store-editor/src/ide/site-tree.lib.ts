@@ -93,7 +93,7 @@ export const findRow = (folders: readonly TreeFolder[], id: string | null): Tree
   (id !== null && folders.flatMap((f) => f.rows).find((r) => r.id === id)) || null;
 
 /** Every action of a file's menu, in the order it shows them. */
-export const FILE_ACTIONS = ["replaceWithCode", "backToOriginal", "newBelow", "duplicate", "rename", "moveUp", "moveDown", "hide", "show", "delete"] as const;
+export const FILE_ACTIONS = ["convertToCode", "replaceWithCode", "backToOriginal", "newBelow", "duplicate", "rename", "moveUp", "moveDown", "hide", "show", "delete"] as const;
 export type FileAction = (typeof FILE_ACTIONS)[number];
 /** A separator goes before each of these when something is above it. */
 export const ACTION_GROUP_STARTS: ReadonlySet<FileAction> = new Set<FileAction>(["newBelow", "moveUp", "delete"]);
@@ -103,7 +103,7 @@ export function fileActions(row: TreeRow): FileAction[] {
   const offered = new Set<FileAction>();
   if (row.part) offered.add(row.part.state === "code" ? "backToOriginal" : "replaceWithCode");
   else if (row.place) {
-    if (row.file?.kind === "json") offered.add("replaceWithCode");
+    if (row.file?.kind === "json") offered.add("convertToCode").add("replaceWithCode");
     offered.add("newBelow").add("duplicate").add("rename").add(row.hidden ? "show" : "hide").add("delete");
     if (row.place.index > 0) offered.add("moveUp");
     if (row.place.index < row.place.count - 1) offered.add("moveDown");

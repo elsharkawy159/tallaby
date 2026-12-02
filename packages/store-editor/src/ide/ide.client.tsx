@@ -208,10 +208,35 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       },
     });
   };
+  /** The section's own design as a Liquid file (F-121), or what stops it from looking the same. */
+  const askConvert = async (row: TreeRow) => {
+    const { place } = row;
+    const { draft } = ide.getState().site;
+    const section = draft.pages.find((page) => page.id === place?.pageId)?.content.sections.find((s) => s.id === place?.sectionId);
+    if (!place || !section) return;
+    const name = rowTitle(row);
+    const { treeToCode } = await import("@workspace/store-sections/code-from-tree");
+    const result = treeToCode(section, { defaultLocale: draft.defaultLocale === "en" ? "en" : "ar", name, first: place.index === 0 });
+    if (!result.ok) {
+      const reasons = result.blockers.map((blocker) => t(`convert.blockers.${blocker}`)).join(t("convert.separator"));
+      return void toast.error(t("convert.refused", { name }), { description: t("convert.why", { reasons }), duration: 10_000 });
+    }
+    setDialog({
+      type: "confirm",
+      request: {
+        title: t("convert.title", { name }),
+        body: t("convert.body"),
+        confirm: t("convert.confirm"),
+        run: () => void done(ide.actions.replaceSection(place, result.props, { converted: true }), t("convert.done")),
+      },
+    });
+  };
   const onAction = (action: FileAction, row: TreeRow) => {
     const { place } = row;
     const name = rowTitle(row);
     switch (action) {
+      case "convertToCode":
+        return void askConvert(row);
       case "replaceWithCode":
         return askReplace(row);
       case "backToOriginal":

@@ -19,6 +19,10 @@
       "types": "./src/code/section-file.ts",
       "default": "./src/code/section-file.ts"
     },
+    "./code-from-tree": {
+      "types": "./src/code/from-tree.ts",
+      "default": "./src/code/from-tree.ts"
+    },
     "./code-issues": {
       "types": "./src/code/code-issues.ts",
       "default": "./src/code/code-issues.ts"

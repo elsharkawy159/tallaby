@@ -357,6 +357,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 88  | F-118 | Tallaby Souq (`souq.tallaby.com`): full marketplace (categories, filters, search, product pages) of every published Egyptian store whose wallet was topped up; Buy now / Add to cart open the store's cart in a new tab; product canonicals point to the store; sellers choose which products are listed | P1 | yes (0193 reserves `souq` and `souk`, 0195 exclusions; both applied on production 2026-12-02) | Built 2026-12-01–02 (F-118a–h committed; F-118i final QA done, owner check and indexing pending) ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)) |
 | 89  | F-119 | Edit website in three options on one draft: Drag & Drop, UI Blocks (paste a ChatGPT page, My Blocks, replace header/footer/product card) and Code Editor (VS Code style files) | P1 | — | Owner request 2026-12-02 |
 | 90  | F-120 | Tracking tools in the sidebar: pixel settings (several Facebook, TikTok and Snapchat pixels), Google Analytics, Search Console | P1 | F-103 | Owner request 2026-12-02 |
+| 91  | F-121 | Convert to code: a Drag & Drop section becomes a Liquid file that looks the same | P2 | F-119 | Owner request 2026-12-02 |
 
 ---
 
@@ -1643,6 +1644,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-120b · P1 · deps: F-120a** Sidebar group and pages.
 - **F-120c · P1 · deps: F-120b** Signed-in check on a real store after the deploy (Meta Pixel Helper, TikTok Pixel Helper, Snap Pixel Helper).
 
+### F-121 Convert to code — P2 · Owner request 2026-12-02
+
+- **Status:** [In progress] 2026-12-02: sections made of still elements convert (140 of the 328 library sections, 9 of the 18 heroes). Not deployed; behind `code_blocks` with the Code Editor (F-119).
+- **What:** Code Editor › a `.json` section's menu › **Convert to code**: the section becomes `name.liquid` with the same look and a field for every text, link and photo, in both languages. The section keeps its own settings and can be undone. A section that can't look the same is refused with the reason; it is never converted with losses. The library and templates stay element trees (CLAUDE.md rule 17).
+- **F-121a · P2 · deps: F-119** Converter (`packages/store-sections/src/code/from-tree.ts`) and the menu action.
+- **F-121b · P2 · deps: F-121a** Product, category and post lists as Liquid loops (69 sections).
+- **F-121c · P2 · deps: F-121a** Sliders, video, countdown, search and store contact/payment details. These need new checked attributes (no seller JavaScript, rule 9).
+- **F-121d · P2 · deps: F-121a** Resized photos in code sections: the `image_url` filter returns the original file today, so a converted hero loads a bigger photo than before.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -1872,6 +1882,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
+| 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
@@ -2321,8 +2332,19 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-120a Several pixels per platform (2026-12-02)
 - [x] F-120b Tracking tools sidebar group and pages (2026-12-02)
 - [ ] F-120c Signed-in check with real pixels after the deploy
+- [x] F-121a Converter and the Code Editor action (2026-12-02)
+- [ ] F-121b Product, category and post lists
+- [ ] F-121c Sliders, video, countdown, search, store details
+- [ ] F-121d Resized photos in code sections
 
 ## 7. Log
+
+### 2026-12-02 — F-121a Convert to code (owner request; no migration)
+
+- **Built:** `treeToCode` (pure, in the browser, no AI): named HTML, a stylesheet from `collectPageCss` plus what `elements/render.tsx` gives each element type, and a schema field per text, link and photo. Code Editor action "Convert to code" on `.json` page sections, with undo. "Replace with code" is now "Replace with new code".
+- **Heroes:** classic, ticket, poster, inline, product, collage, halves, full-bleed and split convert. Not yet: the four sliders, bento and big word (store products), search, video, banner (countdown).
+- **Checks:** every library section that converts was drawn by the current renderer and by the storefront's code path and compared in Chromium, in Arabic at 1440 and 390 px and English at 820 px (420 pairs): same size and place of every text, link, icon and photo; at most 50 pixels differ in one of them. The 9 heroes also at all three widths in both languages with real photos. Permanent tests compare texts, links and photos of all of them, and a snapshot fails when the renderer's classes change without the converter. store-sections and store-editor tests and typecheck pass.
+- **Not done:** not tried in a signed-in Code Editor; scroll effects and word-by-word reveals are not kept (the dialog says motion may differ); photos in code are not resized yet (F-121d).
 
 ### 2026-12-02 — AI off in the Drag & Drop editor (owner request; no migration)
 

@@ -468,6 +468,17 @@ function revealOf(node: ComponentNode, props: Record<string, unknown>, ctx: Rend
   return { attrs: {}, children: REVEAL_ITEMS.has(node.type) ? "items" : "auto" };
 }
 
+/**
+ * The reveal a public page gives this node, for the section's Animation
+ * setting: what "Convert to code" writes into its HTML (`code/from-tree.ts`).
+ * Text split word by word needs the renderer's own spans, so it fades up whole.
+ */
+export function revealAttrs(node: ComponentNode, animation: string | undefined, input: RevealIn): { attrs: Record<string, string>; children: RevealOut } {
+  if (animation === "none") return { attrs: {}, children: null };
+  const out = revealOf(node, node.props ?? {}, { reveal: true, revealPreset: animation } as RenderContext, input);
+  return out.attrs["data-reveal"] === "words" ? { ...out, attrs: { ...out.attrs, "data-reveal": "fade-up" } } : out;
+}
+
 /** What a section's Animation preset plays on a node that reveals: `stagger` fades up, `wipe` wipes photos (the rest fades up). */
 function presetVariant(preset: Exclude<NonNullable<RenderContext["revealPreset"]>, "auto">, node: ComponentNode): RevealVariant {
   if (preset === "stagger") return "fade-up";

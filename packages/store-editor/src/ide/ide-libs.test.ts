@@ -61,7 +61,7 @@ describe("the file list", () => {
     expect(actions("theme")).toEqual([]);
     expect(actions("header")).toEqual(["replaceWithCode"]);
     expect(actions("card")).toEqual(["replaceWithCode"]);
-    expect(actions(tree[2]!.rows[0]!.id)).toEqual(["replaceWithCode", "newBelow", "duplicate", "rename", "moveDown", "hide", "delete"]);
+    expect(actions(tree[2]!.rows[0]!.id)).toEqual(["convertToCode", "replaceWithCode", "newBelow", "duplicate", "rename", "moveDown", "hide", "delete"]);
     expect(tree[2]!.rows[last]!.id).toBe(PROMO);
     expect(actions(PROMO)).toEqual(["newBelow", "duplicate", "rename", "moveUp", "hide", "delete"]);
     expect(fileActions({ ...findRow(tree, PROMO)!, hidden: true })).toContain("show");

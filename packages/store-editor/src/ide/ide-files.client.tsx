@@ -2,13 +2,14 @@
 
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ChevronDown, Code, Copy, Ellipsis, Eye, EyeOff, PenLine, Plus, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Code, Copy, Ellipsis, Eye, EyeOff, FileCode2, PenLine, Plus, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
 import type { SiteFile } from "@workspace/lib/store-sites/site-files";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@workspace/ui/components/dropdown-menu";
 import { cn } from "@workspace/ui/lib/utils";
 import { ACTION_GROUP_STARTS, fileActions, nameCut, type FileAction, type TreeFolder, type TreeRow } from "./site-tree.lib";
 
 const ACTION_ICONS: Record<FileAction, LucideIcon> = {
+  convertToCode: FileCode2,
   replaceWithCode: Code,
   backToOriginal: RotateCcw,
   newBelow: Plus,
