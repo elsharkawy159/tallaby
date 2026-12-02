@@ -1126,12 +1126,8 @@
       "listPricePositive": "يجب أن يكون سعر القائمة أكبر من 0",
       "finalPricePositive": "يجب أن يكون السعر النهائي أكبر من 0",
       "variantTitleRequired": "اسم المتغير مطلوب",
-      "variantSkuRequired": "رمز SKU للمتغير مطلوب",
-      "enSlugRequired": "الرابط المختصر للمنتج (بالإنجليزية) مطلوب",
-      "arTitleRequired": "العنوان العربي مطلوب عند إضافة محتوى عربي",
       "salePriceBelowPrice": "يجب أن يكون السعر بعد الخصم أقل من سعر المنتج",
       "titleRequired": "اكتب اسم المنتج (بالعربية أو بالإنجليزية)",
-      "descriptionRequired": "اكتب وصفًا مختصرًا للمنتج (بالعربية أو بالإنجليزية)",
       "reviewerNameRequired": "اكتب اسم العميل",
       "preorderDateRequired": "اختر موعد تسليم من اليوم فصاعدًا",
       "digitalFilesRequired": "أضف ملفًا واحدًا على الأقل ليحمّله العميل"
@@ -2257,7 +2253,6 @@
       "needsLabel": "ينقصه قبل الحفظ",
       "issues": {
         "name": "الاسم",
-        "description": "الوصف المختصر",
         "category": "الفئة",
         "images": "الصورة",
         "price": "السعر",
@@ -2434,7 +2429,7 @@
         "variantsHeading": "الأنواع والخيارات",
         "summaryVariants": "{count, plural, one {نوع واحد} two {نوعان} few {# أنواع} many {# نوعًا} other {# نوع}} · {stock} قطعة",
         "summaryStock": "{stock} قطعة متاحة",
-        "summaryNeedQuantity": "مطلوب: الكمية",
+        "summaryOutOfStock": "نفد المخزون",
         "preorder": "حجز مسبق",
         "preorderHint": "اقبل الطلبات قبل وصول المنتج وحدد موعد التسليم المتوقع. لا يُحسب المخزون أثناء الحجز المسبق.",
         "preorderDate": "موعد التسليم المتوقع",
@@ -2465,7 +2460,6 @@
         "soon": "قريبًا",
         "summaryFree": "توصيل مجاني",
         "summaryHandling": "تجهيز {days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
-        "summaryNeedHandling": "مطلوب: مدة التجهيز",
         "optional": "اختياري"
       },
       "visibility": {

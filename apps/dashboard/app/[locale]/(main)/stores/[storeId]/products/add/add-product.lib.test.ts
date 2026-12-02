@@ -172,14 +172,27 @@ describe("Arabic-only products", () => {
     expect(addProductFormSchema.safeParse(arabicOnly()).success).toBe(true)
   })
 
-  it("needs a name and a short description in one language", () => {
+  it("needs only a name, a photo, the category and the price (owner, 2026-12-02)", () => {
+    const issuesOf = (data: AddProductFormData) =>
+      (addProductFormSchema.safeParse(data).error?.issues.map((i) => i.path.join(".")) ?? []).sort()
+
+    const bare = arabicOnly()
+    bare.localized.ar.description = ""
+    bare.localized.en.slug = ""
+    expect(issuesOf(bare)).toEqual([])
+
+    const empty = structuredClone(defaultValues) as unknown as AddProductFormData
+    // zod checks the name once the other fields are valid, and asks for it on both languages.
+    expect(new Set(issuesOf(empty))).toEqual(new Set(["categoryId", "images", "price.list", "price.final"]))
+    expect(issuesOf({ ...arabicOnly(), localized: structuredClone(defaultValues.localized) })).toEqual(["localized.ar.title", "localized.en.title"])
+  })
+
+  it("accepts Arabic text with only an English name, and an option without a SKU", () => {
     const data = arabicOnly()
+    data.localized.en.title = "Cotton T-shirt"
     data.localized.ar.title = ""
-    data.localized.ar.description = "<p></p>"
-    const issues = addProductFormSchema.safeParse(data).error?.issues.map((i) => i.path.join(".")) ?? []
-    expect(issues).toEqual(
-      expect.arrayContaining(["localized.en.title", "localized.ar.title", "localized.en.description", "localized.ar.description"])
-    )
+    data.variants = [{ title: "Red", sku: "", price: 100, stock: 3 }]
+    expect(addProductFormSchema.safeParse(data).success).toBe(true)
   })
 
   it("fills the English version from the Arabic one on submit", () => {
@@ -189,8 +202,10 @@ describe("Arabic-only products", () => {
     expect(out.localized.en.slug).toBe("tyshyrt-qtn")
   })
 
-  it("counts four basics in either language", () => {
+  it("counts the three basics in either language, and stock and shipping as optional", () => {
     const basics = getSectionProgress(arabicOnly(), {}, false).find((s) => s.id === "sec-basic")!
-    expect(basics).toMatchObject({ total: 4, done: 4, complete: true })
+    expect(basics).toMatchObject({ total: 3, done: 3, complete: true })
+    const required = getSectionProgress(arabicOnly(), {}, false).filter((s) => s.total > 0).map((s) => s.id)
+    expect(required).toEqual(["sec-basic", "sec-price"])
   })
 })

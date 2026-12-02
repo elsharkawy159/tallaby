@@ -124,9 +124,9 @@ export function completeBulkValues (values: AddProductFormData): AddProductFormD
 }
 
 /** What a row still needs, named the way the seller sees the form. */
-export type BulkIssue = "name" | "description" | "category" | "images" | "price" | "variants" | "stock" | "other"
+export type BulkIssue = "name" | "category" | "images" | "price" | "variants" | "stock" | "other"
 
-const ISSUE_ORDER: BulkIssue[] = ["name", "description", "category", "images", "price", "variants", "stock", "other"];
+const ISSUE_ORDER: BulkIssue[] = ["name", "category", "images", "price", "variants", "stock", "other"];
 
 function issueOf (path: PropertyKey[]): BulkIssue {
   const [head, , field] = path;
@@ -137,7 +137,6 @@ function issueOf (path: PropertyKey[]): BulkIssue {
   if (head === "quantity" || head === "minOrderQuantity" || head === "maxOrderQuantity" || head === "lowStockThreshold") return "stock";
   if (head === "localized") {
     if (field === "title" || field === "slug") return "name";
-    if (field === "description") return "description";
   }
   return "other";
 }

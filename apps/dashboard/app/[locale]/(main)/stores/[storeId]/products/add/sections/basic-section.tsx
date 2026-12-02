@@ -33,7 +33,7 @@ interface BasicSectionProps {
   action?: React.ReactNode;
 }
 
-/** Name, short description, photos and category: everything a product needs to go live. */
+/** Name, photos and category, which a product needs to go live, and the optional short description. */
 export function BasicSection({ id = "sec-basic", categories, activeLocale, action }: BasicSectionProps) {
   const t = useTranslations("productForm.sections.basic");
   const tMedia = useTranslations("productForm.sections.media");
@@ -41,21 +41,19 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
   const form = useFormContext<AddProductFormData>();
   const enTitleError = useFieldError("localized.en.title");
   const arTitleError = useFieldError("localized.ar.title");
-  const enDescriptionError = useFieldError("localized.en.description");
-  const arDescriptionError = useFieldError("localized.ar.description");
   const categoryError = useFieldError("categoryId");
   const imagesError = useFieldError("images");
   const uploadContentImage = useContentImageUpload();
 
-  // Name and short description are needed in one language only, so filling one
+  // The name is needed in one language only, so filling one
   // clears the other language's error too (RHF re-checks only the edited field).
   const bothLanguages = useWatch({
     control: form.control,
-    name: ["localized.en.title", "localized.ar.title", "localized.en.description", "localized.ar.description"],
+    name: ["localized.en.title", "localized.ar.title"],
   });
   useEffect(() => {
     if (form.formState.submitCount === 0) return;
-    void form.trigger(["localized.en.title", "localized.ar.title", "localized.en.description", "localized.ar.description"]);
+    void form.trigger(["localized.en.title", "localized.ar.title"]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bothLanguages.join("\u0000")]);
   // The link follows the English name until the seller sets their own. A product that
@@ -71,7 +69,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
       action={action}
       divided={false}
       invalid={Boolean(
-        enTitleError || arTitleError || enDescriptionError || arDescriptionError || categoryError || imagesError
+        enTitleError || arTitleError || categoryError || imagesError
       )}
     >
       {(["en", "ar"] as const).map((loc) => (
@@ -130,7 +128,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <FieldLabel locale={loc} required>
+            <FieldLabel locale={loc} note={tPage("optional")}>
               {t("shortDescription")}
             </FieldLabel>
             <Controller
@@ -140,8 +138,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
                 <RichTextEditor
                   // Older products hold plain text: show it as paragraphs.
                   value={plainTextToRichText(field.value)}
-                  // An emptied editor leaves "<p></p>"; store "" so it doesn't
-                  // count as Arabic content needing an Arabic title.
+                  // An emptied editor leaves "<p></p>"; store "".
                   onChange={(html: string) => field.onChange(isEmptyHtml(html) ? "" : html)}
                   placeholder={t("shortDescriptionPlaceholder")}
                   className={EDITOR_PHONE_TOOLBAR_CLASS}
@@ -151,11 +148,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
                 />
               )}
             />
-            {(loc === "en" ? enDescriptionError : arDescriptionError) ? (
-              <FieldError>{loc === "en" ? enDescriptionError : arDescriptionError}</FieldError>
-            ) : (
-              <FieldHint className="text-faint">{t("shortDescriptionHint")}</FieldHint>
-            )}
+            <FieldHint className="text-faint">{t("shortDescriptionHint")}</FieldHint>
           </div>
         </div>
       ))}

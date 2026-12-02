@@ -18,12 +18,6 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number]
 const roundPositivePriceInput = (val: unknown) =>
   typeof val === "number" && val > 0 ? normalizePrice(val) : val
 
-/** Editor HTML with actual text or media — an emptied editor leaves "<p></p>". */
-const hasRichText = (html: string | undefined) =>
-  !!html &&
-  (/<(img|video|iframe)/i.test(html) ||
-    html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() !== "")
-
 const localizedFieldsSchema = z.object({
   title: z.string().max(255),
   slug: z.string().max(255),
@@ -168,7 +162,7 @@ export const addProductFormSchema = z
           // row instead of re-creating it under a new id.
           id: z.string().uuid().optional(),
           title: z.string().min(1, "product.variantTitleRequired").max(255),
-          sku: z.string().min(1, "product.variantSkuRequired").max(100),
+          sku: z.string().max(100),
           listPrice: z.preprocess(
             roundPositivePriceInput,
             z.number().min(0.01, "product.listPricePositive").optional()
@@ -219,10 +213,10 @@ export const addProductFormSchema = z
     }),
   })
   .superRefine((data, ctx) => {
-    // A name and a short description in at least one language (owner, 2026-10-26:
-    // Arabic alone is enough). prepareProductForSubmit fills a missing English
-    // version from the Arabic one. The error goes on both languages so the
-    // visible field shows it.
+    // Required: a name in at least one language (owner, 2026-10-26: Arabic alone is
+    // enough), a photo, the main category and the price. The rest is optional (owner,
+    // 2026-12-02): prepareProductForSubmit and the server fill a missing language's name
+    // and the link. The error goes on both languages so the visible field shows it.
     const enTitle = (data.localized?.en?.title ?? "").trim()
     const anyTitle = enTitle || (data.localized?.ar?.title ?? "").trim()
     if (!anyTitle) {
@@ -234,45 +228,6 @@ export const addProductFormSchema = z
         })
       }
     }
-    if (!hasRichText(data.localized?.en?.description) && !hasRichText(data.localized?.ar?.description)) {
-      for (const locale of ["en", "ar"] as const) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "product.descriptionRequired",
-          path: ["localized", locale, "description"],
-        })
-      }
-    }
-
-    // One link per product (the English slug), made from the English name, else the Arabic one.
-    const enSlug = (data.localized?.en?.slug ?? "").trim()
-    if (anyTitle && !enSlug) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "product.enSlugRequired",
-        path: ["localized", "en", "slug"],
-      })
-    }
-
-    // If AR has any non-empty localized field, AR title is required
-    const ar = data.localized?.ar ?? {}
-    const arHasContent =
-      (ar.title ?? "").trim() !== "" ||
-      hasRichText(ar.description) ||
-      hasRichText(ar.content) ||
-      (ar.slug ?? "").trim() !== "" ||
-      (ar.bulletPoints ?? []).some((point) => point.trim() !== "") ||
-      (ar.metaTitle ?? "").trim() !== "" ||
-      (ar.metaDescription ?? "").trim() !== ""
-
-    if (arHasContent && !(ar.title ?? "").trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "product.arTitleRequired",
-        path: ["localized", "ar", "title"],
-      })
-    }
-
     // A sale price above the price would show a negative discount.
     const list = data.price?.list
     const final = data.price?.final
@@ -452,27 +407,6 @@ export const dimensionUnits = [
   { value: "cm", label: "Centimeters (cm)" },
   { value: "in", label: "Inches (in)" },
 ]
-
-/** Returns true if the locale has missing required localized fields */
-export function isLocaleMissingRequiredFields(
-  locale: SupportedLocale,
-  data: Partial<LocalizedFields>
-): boolean {
-  const title = (data?.title ?? "").trim()
-  if (locale === "en") return !title
-  if (locale === "ar") {
-    const hasAnyArContent =
-      title !== "" ||
-      hasRichText(data?.description) ||
-      hasRichText(data?.content) ||
-      (data?.slug ?? "").trim() !== "" ||
-      (data?.bulletPoints ?? []).some((point) => point.trim() !== "") ||
-      (data?.metaTitle ?? "").trim() !== "" ||
-      (data?.metaDescription ?? "").trim() !== ""
-    return hasAnyArContent && !title
-  }
-  return false
-}
 
 export const weightUnits = [
   { value: "kg", label: "Kilograms (kg)" },

@@ -289,7 +289,7 @@ function mapVariantFormToDb(v: any, index: number) {
     }),
     discountEndsAt: toIsoStringOrNull(v.discountEndsAt),
     stock: v.stock ?? 0,
-    sku: v.sku,
+    sku: typeof v.sku === "string" ? v.sku.trim() || null : v.sku,
     imageUrl,
     images,
     isDefault: Boolean(v.isDefault),

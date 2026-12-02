@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, useFormContext, useFormState, useWatch } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { Info, Truck } from "lucide-react";
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
@@ -33,7 +33,6 @@ export function ShippingSection({
   const form = useFormContext<AddProductFormData>();
   const weightError = useFieldError("dimensions.weight");
   const handlingError = useFieldError("handlingTime");
-  const { submitCount } = useFormState({ control: form.control });
   const [weight, weightUnit, freeDelivery, handlingTime] = useWatch({
     control: form.control,
     name: ["dimensions.weight", "dimensions.weightUnit", "freeDelivery", "handlingTime"],
@@ -47,7 +46,7 @@ export function ShippingSection({
       freeDelivery || sellerPricing.sellerFreeDelivery ? t("summaryFree") : "",
     ]
       .filter(Boolean)
-      .join(" · ") || t("summaryNeedHandling");
+      .join(" · ") || t("optional");
 
   return (
     <CollapsibleSection
@@ -56,7 +55,7 @@ export function ShippingSection({
       title={t("title")}
       description={t("description")}
       summary={summary}
-      summaryTone={hasHandling ? "ok" : submitCount > 0 ? "bad" : "need"}
+      summaryTone={hasHandling ? "ok" : "need"}
       invalid={Boolean(weightError || handlingError)}
       filled={hasWeight || Boolean(freeDelivery)}
     >
@@ -98,7 +97,7 @@ export function ShippingSection({
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="handling-time" required>
+          <FieldLabel htmlFor="handling-time" note={t("optional")}>
             {t("handling")}
           </FieldLabel>
           <Controller

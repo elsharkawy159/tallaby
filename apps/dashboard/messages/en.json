@@ -1126,12 +1126,8 @@
       "listPricePositive": "List price must be greater than 0",
       "finalPricePositive": "Final price must be greater than 0",
       "variantTitleRequired": "Variant title is required",
-      "variantSkuRequired": "Variant SKU is required",
-      "enSlugRequired": "Product slug (EN) is required",
-      "arTitleRequired": "Arabic title is required when Arabic content is provided",
       "salePriceBelowPrice": "The sale price must be lower than the product price",
       "titleRequired": "Enter the product name (in Arabic or English)",
-      "descriptionRequired": "Enter a short description (in Arabic or English)",
       "reviewerNameRequired": "Enter the customer's name",
       "preorderDateRequired": "Pick a delivery date from today on",
       "digitalFilesRequired": "Add at least one file for the customer to download"
@@ -2257,7 +2253,6 @@
       "needsLabel": "Needs before saving",
       "issues": {
         "name": "Name",
-        "description": "Short description",
         "category": "Category",
         "images": "Photo",
         "price": "Price",
@@ -2434,7 +2429,7 @@
         "variantsHeading": "Variants & options",
         "summaryVariants": "{count, plural, one {# variant} other {# variants}} · {stock} in stock",
         "summaryStock": "{stock} in stock",
-        "summaryNeedQuantity": "Needed: quantity",
+        "summaryOutOfStock": "Out of stock",
         "preorder": "Pre-order",
         "preorderHint": "Take orders before the product arrives and set the expected delivery date. Stock isn't counted while pre-order is on.",
         "preorderDate": "Expected delivery date",
@@ -2465,7 +2460,6 @@
         "soon": "Soon",
         "summaryFree": "Free delivery",
         "summaryHandling": "Ships in {days, plural, one {# day} other {# days}}",
-        "summaryNeedHandling": "Needed: handling time",
         "optional": "Optional"
       },
       "visibility": {

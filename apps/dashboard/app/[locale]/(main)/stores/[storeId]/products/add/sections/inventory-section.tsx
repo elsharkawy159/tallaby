@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Controller, useFormContext, useFormState, useWatch } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate, formatNumber } from "@/lib/i18n/format";
 import { Boxes, Wand2 } from "lucide-react";
@@ -56,7 +56,6 @@ export function InventorySection({
   const trackStock = trackStockValue !== false;
   const variantCount = (variants ?? []).length;
   const hasVariants = variantCount > 0;
-  const { submitCount } = useFormState({ control: form.control });
   const stock = hasVariants
     ? (variants ?? []).reduce((sum, v) => sum + (typeof v?.stock === "number" ? v.stock : 0), 0)
     : typeof quantity === "number"
@@ -72,7 +71,7 @@ export function InventorySection({
     ? t("summaryVariants", { count: variantCount, stock })
     : stock > 0
       ? t("summaryStock", { stock })
-      : t("summaryNeedQuantity");
+      : t("summaryOutOfStock");
 
   return (
     <CollapsibleSection
@@ -82,7 +81,7 @@ export function InventorySection({
       help={<TutorialVideoButton video="T-11" compact />}
       description={t("description")}
       summary={summary}
-      summaryTone={digital ? "ok" : preorder ? (preorderDateError ? "bad" : "ok") : !trackStock || stock > 0 ? "ok" : submitCount > 0 ? "bad" : "need"}
+      summaryTone={digital ? "ok" : preorder ? (preorderDateError ? "bad" : "ok") : !trackStock || stock > 0 ? "ok" : "need"}
       invalid={Boolean(quantityError || variantsError || preorderDateError)}
       filled={hasVariants || !trackStock || preorder || Boolean(sku?.trim()) || quantity !== defaultValues.quantity || (minOrderQuantity ?? 1) > 1}
     >
@@ -200,7 +199,7 @@ export function InventorySection({
         </div>}
 
         {!digital && trackStock && !hasVariants && <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="quantity" required>
+          <FieldLabel htmlFor="quantity">
             {t("quantity")}
           </FieldLabel>
           <Controller

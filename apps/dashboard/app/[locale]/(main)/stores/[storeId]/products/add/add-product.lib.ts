@@ -24,8 +24,6 @@ export const STEP_VALIDATION_FIELDS: Record<
     "localized.en.title",
     "localized.en.slug",
     "localized.ar.title",
-    "localized.en.description",
-    "localized.ar.description",
     "categoryId",
     "images",
   ],
@@ -106,8 +104,6 @@ export const SECTION_ERROR_FIELDS: Record<ProductSectionId, readonly string[]> =
     "localized.en.title",
     "localized.en.slug",
     "localized.ar.title",
-    "localized.en.description",
-    "localized.ar.description",
     "categoryId",
     "images",
   ],
@@ -149,22 +145,22 @@ export function getSectionProgress(
   const positive = (n: unknown) => typeof n === "number" && n > 0;
 
   const checks: Record<ProductSectionId, boolean[]> = {
-    // Name and short description count in either language (the schema needs one of each).
+    // The name counts in either language.
     "sec-basic": [
       filled(en?.title) || filled(ar?.title),
-      htmlHasText(en?.description) || htmlHasText(ar?.description),
       (values.images?.length ?? 0) > 0,
       filled(values.categoryId),
     ],
     "sec-price": [positive(values.price?.list)],
     "sec-content": [],
-    "sec-stock": [typeof values.quantity === "number" && values.quantity >= 0],
-    // The packed weight is optional.
-    "sec-shipping": [positive(values.handlingTime)],
+    "sec-stock": [],
+    "sec-shipping": [],
     "sec-visibility": [],
   };
 
   const optionalFilled: Partial<Record<ProductSectionId, boolean>> = {
+    "sec-stock": positive(values.quantity) || values.trackStock === false || (values.variants?.length ?? 0) > 0,
+    "sec-shipping": positive(values.handlingTime),
     "sec-content":
       [...(en?.bulletPoints ?? []), ...(ar?.bulletPoints ?? [])].some(filled) ||
       htmlHasText(en?.content) ||
