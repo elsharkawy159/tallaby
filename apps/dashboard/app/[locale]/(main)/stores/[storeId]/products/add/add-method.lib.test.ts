@@ -9,7 +9,7 @@ describe("resolveAddView", () => {
   it("follows the param", () => {
     expect(resolveAddView("manual", true)).toBe("manual");
     expect(resolveAddView("ai", true)).toBe("ai");
-    expect(resolveAddView("url", false)).toBe("choose"); // Add by link is off (2026-11-30)
+    expect(resolveAddView("url", false)).toBe("url");
   });
   it("never opens AI when AI is off", () => {
     expect(resolveAddView("ai", false)).toBe("choose");

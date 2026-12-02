@@ -2266,6 +2266,8 @@
         "noTitle": "No product title found on page",
         "fetchFailed": "Failed to fetch product",
         "urlFailed": "Failed to fetch this URL.",
+        "busy": "We are fetching many links right now. Try again in a moment.",
+        "rateLimited": "You fetched many links. Try again in 10 minutes.",
         "createFailed": "This product wasn’t saved. Save all again to retry."
       },
       "fetched": "Product fetched successfully",

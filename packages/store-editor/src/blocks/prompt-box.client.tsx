@@ -13,7 +13,7 @@ import { fillPrompt } from "./paste-code.lib";
 type Translator = { (key: string, values?: Record<string, string | number>): string; raw(key: string): unknown };
 
 /**
- * "Copy prompt for ChatGPT": our rules for the page, with one line the seller
+ * "Copy prompt": our rules for the page, with one line the seller
  * writes. `wanted`: what that line says at first. `bare`: without its box and
  * title, inside a place that already says what it is.
  */

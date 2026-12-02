@@ -34,6 +34,7 @@ export function useProductImport({
   const form = useFormContext<AddProductFormData>();
   const tToast = useTranslations("toast");
   const t = useTranslations("productForm.basic");
+  const tBulk = useTranslations("productForm.bulk");
   const [isImporting, setIsImporting] = useState(false);
 
   const importProduct = async (rawInput: string): Promise<boolean> => {
@@ -87,7 +88,9 @@ export function useProductImport({
         const dataAr = await resAr.json();
 
         if (!resEn.ok) {
-          toast.error(dataEn?.error || tToast("failedToFetchProductData"));
+          // Only our own codes are shown translated; anything else gets the general message.
+          const code = typeof dataEn?.error === "string" && /^\w+$/.test(dataEn.error) ? dataEn.error : "";
+          toast.error(code && tBulk.has(`errors.${code}`) ? tBulk(`errors.${code}`) : tToast("failedToFetchProductData"));
           return false;
         }
 

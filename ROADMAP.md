@@ -2324,6 +2324,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-02 — Add by link is back on; UI Blocks wording (owner request; no migration)
+
+- **Owner:** "enable again the add product with URL card"; "Copy prompt" and "Paste code" without naming ChatGPT; no store name above the editor's choices.
+- **Changed:** the link card, `?method=url` and the import dialog's link tabs are back. The limits added on 2026-11-30 are tighter: a page slot now covers parsing too (4 at once, 40 waiting), stripping is one linear pass (a broken page could hang the old regexes), and each user can fetch 150 pages per 10 minutes. "Busy" and "too many" show in the seller's language.
+- **Checks:** dashboard products/add and api tests 414 pass, store-editor 493 pass, dashboard typecheck clean. The route run locally (sign-in stubbed) on real pages: Allbirds and Amazon Egypt read, an internal address refused, 13 pages at once in about 10 s with the longest server pause about 0.5 s. Not tried signed in; not deployed.
+
 ### 2026-12-02 — F-120 Tracking tools: pixels, Google Analytics, Search Console (owner request; no migration)
 
 - **Built:** sidebar group `trackingTools` above Marketing tools; pages `tracking/{pixels,google-analytics,search-console}` (store-less link `/tracking/…` too). The last two reuse the App Center screens. Pixel ids save as soon as they are added (`saveStorePixels` → `savePixelIds`; max 10 per platform; removing the last one disconnects the app).

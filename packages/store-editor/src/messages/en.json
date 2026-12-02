@@ -1177,7 +1177,7 @@
         "body": "Copy this prompt, send it to ChatGPT, then paste the code it writes here.",
         "label": "What page do you want?",
         "page": "A sales page for my product: benefits, how to use it and common questions",
-        "copy": "Copy prompt for ChatGPT",
+        "copy": "Copy prompt",
         "copied": "Copied",
         "byHand": "The browser didn't allow copying. Copy the prompt from here:",
         "language": {
@@ -1586,7 +1586,7 @@
         "title": "Change: {name}",
         "body": "Your store changes only when you publish, and you can go back to the original at any time.",
         "paste": {
-          "title": "Paste code from ChatGPT",
+          "title": "Paste code",
           "header": "We take the header from the code you paste.",
           "footer": "We take the footer from the code you paste.",
           "card": "Paste a list with two cards or more. We take the card's design and fill it with your products.",

@@ -20,7 +20,6 @@ import type { CategoryOption } from "./add-product.schema";
 
 const TABS = ["url", "data", "bulk"] as const;
 type ImportTab = (typeof TABS)[number];
-const URL_IMPORT_ENABLED = false;
 
 interface ImportDialogProps {
   open: boolean;
@@ -38,15 +37,14 @@ export function ImportDialog({
   onBulkUrls,
 }: ImportDialogProps) {
   const t = useTranslations("productForm.import");
-  // Import by link (url, bulk) is off with Add by link (owner, 2026-11-30): only pasted data is left.
-  const [tab, setTab] = useState<ImportTab>(URL_IMPORT_ENABLED ? "url" : "data");
+  const [tab, setTab] = useState<ImportTab>("url");
   const [value, setValue] = useState("");
   const { importProduct, isImporting } = useProductImport({
     categories,
     sellerPricing,
     onBulkUrls,
   });
-  const tabs = TABS.filter((item) => (URL_IMPORT_ENABLED || item === "data") && (item !== "bulk" || onBulkUrls));
+  const tabs = onBulkUrls ? TABS : TABS.filter((item) => item !== "bulk");
 
   const submit = async (input = value) => {
     // Close first so the seller watches the form fill in behind the toasts.
