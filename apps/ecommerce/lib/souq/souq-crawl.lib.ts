@@ -72,7 +72,7 @@ export function souqSitemapCategories(tree: SouqCategoryNode[]): SouqCategoryNod
 }
 
 /**
- * Home, deals, every non-thin category link target and every store with a
+ * Home, deals, the stores index, every non-thin category link target and every store with a
  * listed product, in Arabic and English with hreflang alternates. Product
  * pages are left out (noindex, canonical on the store).
  */
@@ -80,6 +80,9 @@ export function buildSouqSitemapEntries(input: SouqSitemapInput): SitemapEntry[]
   const entries = entriesFor("/", "page", { lastModified: input.newestProductAt, changeFrequency: "daily", priority: 1 });
   if (input.hasDeals) {
     entries.push(...entriesFor("/deals", "page", { lastModified: input.newestDealAt, changeFrequency: "daily", priority: 0.8 }));
+  }
+  if (input.stores.length > 0) {
+    entries.push(...entriesFor("/stores", "page", { lastModified: null, changeFrequency: "weekly", priority: 0.7 }));
   }
   const seen = new Set<string>();
   for (const node of souqSitemapCategories(input.tree)) {

@@ -70,6 +70,7 @@ const store: SouqStore = {
   customDomain: null,
   defaultLocale: "ar",
   productCount: 24,
+  createdAt: "2026-03-04T10:00:00.000Z",
 };
 
 const eagerCount = (html: string) => (html.match(/loading="eager"/g) ?? []).length;

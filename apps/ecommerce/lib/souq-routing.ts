@@ -35,7 +35,7 @@ export const SOUQ_SEGMENT = "souq-site";
 /** The folder of the clean listing URLs' ISR twins (app/[locale]/(souq)/souq-site/cached). */
 export const SOUQ_CACHED_SEGMENT = "cached";
 
-const CACHED_LISTING = /^\/(?:c\/[^/]+|s\/[^/]+|deals)$/;
+const CACHED_LISTING = /^\/(?:c\/[^/]+|s\/[^/]+|deals|stores)$/;
 
 /** The path under souq-site for a public Souq path: its ISR twin when the query changes nothing. */
 export function souqInternalPath(rest: string, searchParams: URLSearchParams): string {

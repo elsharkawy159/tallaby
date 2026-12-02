@@ -280,6 +280,24 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     await db.update(s.stores).set({ defaultLocale: "ar" }).where(eq(s.stores.id, store.SC!));
   });
 
+  it("gives a store's created_at (on Tallaby since)", async () => {
+    const created = (await catalog.getSouqStoreBySubdomain(`sq-${tag}-sa`))?.createdAt ?? "";
+    expect(Math.abs(Date.parse(created) - (Date.now() - 30 * 86_400_000))).toBeLessThan(86_400_000);
+  });
+
+  it("gives every store's newest photos and categories in one read, listed products only", async () => {
+    const showcase = await catalog.getSouqStoreShowcase();
+    const sa = showcase.find((row) => row.storeId === store.SA);
+    expect(sa?.thumbs.length).toBe(3);
+    const listed = await listedIds(q());
+    for (const thumb of sa?.thumbs ?? []) expect(listed).toContain(thumb.productId);
+    expect(sa?.thumbs.map((t) => t.productId)).not.toContain(product.PTRASH);
+    expect(sa?.categoryIds).toContain(childCat);
+    // Ineligible stores and the store whose only product is a hidden split copy have no row.
+    expect(showcase.find((row) => row.storeId === store.SB)).toBeUndefined();
+    expect(showcase.find((row) => row.storeId === store.S2)).toBeUndefined();
+  });
+
   it("resolves a listed product's Souq page to its store and seller", async () => {
     const ref = await catalog.getSouqProductRef(`sq-${tag}-sa`, `p-${tag}-pa`, "ar");
     expect(ref).toMatchObject({ productId: product.PA, storeId: store.SA, sellerId: ids.A, categoryId: childCat });

@@ -9,6 +9,7 @@ import {
   souqListingSql,
   souqNormalizedSql,
   souqProductRefSql,
+  souqStoreShowcaseSql,
   souqStoresSql,
 } from "./souq-sql.server";
 import type { SouqQuery } from "./souq.types";
@@ -136,6 +137,33 @@ describe("souqStoresSql", () => {
     expect(text).toContain("ss.default_locale");
     expect(text).not.toContain("shop-a");
     expect(params).toContain("shop-a");
+  });
+
+  it("selects the store's created_at (on Tallaby since)", () => {
+    expect(render(souqStoresSql({ exclusions: false })).sql).toContain("ss.created_at");
+  });
+});
+
+describe("souqStoreShowcaseSql", () => {
+  const text = render(souqStoreShowcaseSql({ exclusions: false })).sql;
+
+  it("reads every store's thumbs and categories in one query over the listed, deduped set", () => {
+    expect(text.match(/\bWITH\b/g)).toHaveLength(1);
+    expect(text).toContain("souq_ranked");
+    expect(text).toContain("PARTITION BY x.store_id ORDER BY x.created_at DESC NULLS LAST, x.id ASC");
+    expect(text).toContain("WHERE n <= 3");
+    expect(text).toContain("json_agg(DISTINCT category_id::text)");
+    expect(text).not.toMatch(/WHERE ss\.subdomain/);
+  });
+
+  it("skips photo values that cannot be a photo", () => {
+    expect(text).toContain(String.raw`~* '^(https?:)?//[^/]+\.[^/]+/.'`);
+    expect(text).toContain(String.raw`~* '\.[a-z0-9]{2,5}$'`);
+  });
+
+  it("reads exclusions only once the table exists", () => {
+    expect(text).not.toContain("souq_product_exclusions");
+    expect(render(souqStoreShowcaseSql({ exclusions: true })).sql).toContain("souq_product_exclusions");
   });
 });
 

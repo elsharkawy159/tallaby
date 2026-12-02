@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SearchIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { parseSouqQuery } from "@workspace/lib/souq";
@@ -12,12 +12,14 @@ import {
 import { storeLocalePrefix, storeUrl } from "@workspace/lib/storefront";
 import { SouqImage } from "@/components/souq/souq-image.client";
 import { SouqBidiText } from "@/components/souq/souq-bidi-text";
+import { SouqCircleLinks } from "@/components/souq/souq-category-chips";
 import { SouqListing } from "@/components/souq/souq-listing";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
-import { souqCategoryHref, souqHref, souqProductHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
+import { souqCategoryHref, souqHref, souqProductHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqBreadcrumbJsonLd, souqItemListJsonLd } from "@/lib/souq/souq-jsonld.lib";
 import { souqShareImage, souqSocialMetadata, souqStoreDescription } from "@/lib/souq/souq-meta.lib";
 import { souqStoreLink } from "@/lib/souq/souq-store-link.lib";
+import { souqMonthYear } from "@/lib/souq/souq-stores.lib";
 import { JsonLd } from "@/components/seo/json-ld";
 import { isSouqIndexable } from "@/lib/souq/souq-indexable.server";
 import { souqFacetCategoryChips, souqStoreIntro, souqStoreTitle } from "@/lib/souq/souq-page.lib";
@@ -76,6 +78,14 @@ export async function souqStoreMetadata(subdomain: string, raw: SouqRawQuery): P
   };
 }
 
+/**
+ * Store page v2 (design proposal §8): the banner header (a deep-teal block with
+ * the store's initial when it has no banner), logo over the banner's edge,
+ * name, product count and «على طلبي منذ …» (the store's `created_at`), the
+ * followed «زيارة المتجر» link with the Souq attribution (B4), a search inside
+ * the store (`q` on this page, scoped to the store), its categories as circles,
+ * then the shared listing (C4).
+ */
 export async function SouqStorePageView({ subdomain, raw }: { subdomain: string; raw: SouqRawQuery }) {
   const locale = await pageLocale();
   const store = await getSouqStoreBySubdomain(subdomain);
@@ -95,36 +105,59 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
   // A plain followed link to the store's home, with the Souq attribution (B4).
   const visitHref = souqStoreLink(`${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`);
   const storeParam = new URLSearchParams({ store: store.subdomain }).toString();
+  const basePath = `/s/${encodeURIComponent(store.subdomain)}`;
   const banner = souqImageSrc(store.bannerUrl, "sellers");
   const logo = souqImageSrc(store.logoUrl, "sellers");
+  const initial = store.name.trim().charAt(0);
+  const since = souqMonthYear(store.createdAt, locale);
+  const searchId = "souq-store-search";
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-5 px-3 py-6 md:px-6">
-      <header className="overflow-hidden rounded-2xl border bg-background">
-        {banner ? (
-          <div className="relative h-28 w-full bg-muted/40 sm:h-40 lg:h-52">
-            <SouqImage image={banner} alt="" sizes={SOUQ_IMAGE_SIZES.banner} eager className="object-cover" />
-          </div>
-        ) : (
-          <div className="h-16 bg-primary/10 sm:h-24" aria-hidden />
-        )}
-        <div className="flex flex-wrap items-center gap-4 p-4">
-          <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-background">
+    <main className="mx-auto w-full max-w-[1440px] space-y-3 px-3 py-4 md:space-y-4 md:px-6 md:py-6">
+      <header className="souq-panel overflow-hidden">
+        <div className="relative h-[120px] w-full overflow-hidden bg-(--souq-brand-deep) md:h-[200px]">
+          {banner ? (
+            <>
+              <SouqImage image={banner} alt="" sizes={SOUQ_IMAGE_SIZES.banner} eager className="object-cover" />
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/45 to-transparent" />
+            </>
+          ) : (
+            // No banner: the brand's deep teal with the store's initial, large and quiet.
+            <span
+              aria-hidden
+              className="absolute inset-0 flex items-center justify-end overflow-hidden bg-[linear-gradient(120deg,#0d3a47,#1b6578)] pe-6 md:pe-16"
+            >
+              <span className="text-[150px] leading-none font-extrabold text-white/10 select-none md:text-[260px]">{initial}</span>
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-3 px-4 pb-4 md:flex-row md:items-end md:gap-5 md:px-6 md:pb-5">
+          <span className="relative -mt-10 flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-(--souq-panel) bg-white shadow-sm md:-mt-12 md:size-[88px]">
             {logo ? (
               <SouqImage
                 image={logo}
                 alt={t("store.logo", { name: store.name })}
                 sizes={SOUQ_IMAGE_SIZES.logoLarge}
                 eager
-                className="object-contain"
+                className="object-contain p-1.5"
               />
             ) : (
-              <span className="text-2xl font-bold text-primary">{store.name.trim().charAt(0)}</span>
+              <span aria-hidden className="text-3xl font-extrabold text-(--souq-brand)">
+                {initial}
+              </span>
             )}
           </span>
           <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-2xl font-bold break-words">{store.name}</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-[22px] leading-[30px] font-bold break-words text-(--souq-ink) md:text-[28px] md:leading-9">
+              <bdi>{store.name}</bdi>
+            </h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--souq-muted)">
+              <span className="font-semibold text-(--souq-ink)">{t("listing.count", { count: store.productCount })}</span>
+              {since ? (
+                <span className="border-s border-(--souq-line) ps-3">{t("store.since", { date: since })}</span>
+              ) : null}
+            </p>
+            <p className="line-clamp-2 max-w-3xl text-[13px] leading-5 text-(--souq-muted)">
               <SouqBidiText
                 text={souqStoreIntro(
                   { storeName: store.name, count: store.productCount, topCategories: chips.map((c) => c.label) },
@@ -135,43 +168,56 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
           </div>
           <a
             href={visitHref}
-            className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 sm:w-auto"
+            className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-lg bg-(--souq-brand) px-6 text-sm font-bold text-white transition hover:bg-(--souq-brand-deep) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--souq-brand) md:w-auto"
           >
             {t("store.visit")}
           </a>
         </div>
       </header>
 
-      {chips.length > 0 ? (
-        <nav aria-label={t("store.categories")}>
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-            {chips.map((chip) => (
-              <li key={chip.id} className="shrink-0">
-                <Link
-                  href={`${souqCategoryHref(locale, chip.slug)}?${storeParam}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-background px-4 text-sm transition hover:border-primary hover:text-primary"
-                >
-                  <span className="max-w-48 truncate">{chip.label}</span>
-                  <span className="text-xs text-muted-foreground">{chip.count}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
+      <section className="souq-panel space-y-3 px-3 py-3 md:px-5 md:py-4">
+        <form action={souqStoreHref(locale, store.subdomain)} method="get" role="search" className="flex h-11 w-full max-w-xl overflow-hidden rounded-[10px] border border-(--souq-line) bg-(--souq-panel) focus-within:border-(--souq-brand) focus-within:ring-2 focus-within:ring-(--souq-brand)/20">
+          <label htmlFor={searchId} className="sr-only">
+            {t("store.search", { name: store.name })}
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            name="q"
+            defaultValue={query.q ?? ""}
+            maxLength={64}
+            placeholder={t("store.search", { name: store.name })}
+            className="min-w-0 flex-1 bg-transparent px-3 text-sm text-(--souq-ink) outline-none placeholder:text-(--souq-muted)"
+          />
+          <button
+            type="submit"
+            aria-label={t("store.searchSubmit")}
+            className="flex w-12 shrink-0 items-center justify-center bg-(--souq-brand) text-white transition hover:bg-(--souq-brand-deep)"
+          >
+            <SearchIcon className="size-5" strokeWidth={2.4} aria-hidden />
+          </button>
+        </form>
+        {chips.length > 0 ? (
+          <nav aria-label={t("store.categories")}>
+            <SouqCircleLinks
+              items={chips.map((chip) => ({
+                id: chip.id,
+                href: `${souqCategoryHref(locale, chip.slug)}?${storeParam}`,
+                name: chip.label,
+                count: chip.count,
+                image: chip.image ? souqImageSrc(chip.image.key, chip.image.bucket) : null,
+              }))}
+            />
+          </nav>
+        ) : null}
+      </section>
 
-      <SouqListing
-        query={query}
-        listing={listing}
-        facets={facets}
-        basePath={`/s/${encodeURIComponent(store.subdomain)}`}
-        locale={locale}
-        hideStoreFilter
-      />
+      <SouqListing query={query} listing={listing} facets={facets} basePath={basePath} locale={locale} hideStoreFilter />
       <JsonLd
         data={[
           souqBreadcrumbJsonLd([
             { label: t("category.home"), href: souqHref(locale, "/") },
+            { label: t("stores.title"), href: souqHref(locale, "/stores") },
             { label: store.name, href: null },
           ]),
           souqItemListJsonLd(listing.items.map((card) => souqProductHref(locale, card.storeSubdomain, card.slug))),

@@ -139,7 +139,14 @@ export function souqShouldIndex(input: { query: SouqQuery; thin: boolean }): boo
   return isIndexableSouqQuery(input.query) && !input.thin;
 }
 
-export type SouqFacetCategoryChip = { id: string; slug: string; label: string; count: number };
+export type SouqFacetCategoryChip = {
+  id: string;
+  slug: string;
+  label: string;
+  count: number;
+  /** The category's photo (its own, else its first-added product's), for the store page's circles. */
+  image: SouqCategoryNode["image"];
+};
 
 /**
  * A store's categories from its facet counts (direct category ids), most
@@ -165,7 +172,7 @@ export function souqFacetCategoryChips(
     if (!node || facet.count <= 0) continue;
     const label = souqCategoryName(node, locale);
     if (!label) continue;
-    out.push({ id: node.id, slug: node.slug, label, count: facet.count });
+    out.push({ id: node.id, slug: node.slug, label, count: facet.count, image: node.image });
     if (out.length >= limit) break;
   }
   return out;

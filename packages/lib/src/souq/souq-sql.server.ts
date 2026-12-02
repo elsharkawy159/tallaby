@@ -304,7 +304,7 @@ export function souqCategoryStatsSql(opts: { exclusions: boolean }): SQL {
  */
 export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)}
-    SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description, ss.default_locale,
+    SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description, ss.default_locale, ss.created_at,
       dom.host AS custom_domain,
       (SELECT count(*) FROM souq_ranked r WHERE r.store_id = ss.id) AS product_count
     FROM souq_stores ss
@@ -317,6 +317,42 @@ export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string })
     ) dom ON TRUE
     ${opts.subdomain != null ? sql`WHERE ss.subdomain = ${opts.subdomain}` : sql``}
     ORDER BY product_count DESC, ss.name ASC`;
+}
+
+/** Product photos per store on the stores index (`/stores`). */
+export const SOUQ_STORE_THUMBS = 3;
+
+/**
+ * For every eligible store with a listed product, in one query for all stores
+ * (the stores index, F-118d): its newest listed products with a usable photo
+ * (`thumbs`, at most SOUQ_STORE_THUMBS, newest first) and the platform
+ * categories of its listed products (`category_ids`, for the department
+ * filter). Over the same listed, deduped set as every other Souq read.
+ */
+export function souqStoreShowcaseSql(opts: { exclusions: boolean }): SQL {
+  return sql`WITH ${souqListedProductsCte(opts)},
+  souq_store_photos AS (
+    SELECT x.store_id, x.id, x.image_key,
+      row_number() OVER (PARTITION BY x.store_id ORDER BY x.created_at DESC NULLS LAST, x.id ASC) AS n
+    FROM (
+      SELECT r.store_id, r.id, r.created_at,
+        btrim(CASE jsonb_typeof(r.images->0) WHEN 'string' THEN r.images->>0 WHEN 'object' THEN r.images->0->>'url' END) AS image_key
+      FROM souq_ranked r
+    ) x
+    WHERE ${souqUsablePhotoSql(sql.raw("x.image_key"))}
+  )
+  SELECT c.store_id, c.category_ids, COALESCE(t.thumbs, '[]'::json) AS thumbs
+  FROM (
+    SELECT store_id, json_agg(DISTINCT category_id::text) AS category_ids
+    FROM souq_ranked
+    GROUP BY store_id
+  ) c
+  LEFT JOIN (
+    SELECT store_id, json_agg(json_build_object('id', id, 'key', image_key) ORDER BY n) AS thumbs
+    FROM souq_store_photos
+    WHERE n <= ${sql.raw(String(SOUQ_STORE_THUMBS))}
+    GROUP BY store_id
+  ) t ON t.store_id = c.store_id`;
 }
 
 /**

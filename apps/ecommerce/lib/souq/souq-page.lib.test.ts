@@ -94,8 +94,8 @@ describe("souqFacetCategoryChips", () => {
     const tree = [node("1", [node("2")]), node("3")];
     const chips = souqFacetCategoryChips(tree, [{ id: "3", count: 1 }, { id: "2", count: 5 }, { id: "x", count: 9 }], "en");
     expect(chips).toEqual([
-      { id: "2", slug: "s-2", label: "N2", count: 5 },
-      { id: "3", slug: "s-3", label: "N3", count: 1 },
+      { id: "2", slug: "s-2", label: "N2", count: 5, image: null },
+      { id: "3", slug: "s-3", label: "N3", count: 1, image: null },
     ]);
   });
 });

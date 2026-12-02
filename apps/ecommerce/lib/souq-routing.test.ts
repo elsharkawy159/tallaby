@@ -56,6 +56,8 @@ describe("proxy on souq.<root>", () => {
     expect((await shape("souq.tallaby.com", "/en/c/fashion")).rewrite).toBe("/en/souq-site/cached/c/fashion");
     expect((await shape("souq.tallaby.com", "/s/ward")).rewrite).toBe("/ar/souq-site/cached/s/ward");
     expect((await shape("souq.tallaby.com", "/deals")).rewrite).toBe("/ar/souq-site/cached/deals");
+    expect((await shape("souq.tallaby.com", "/stores")).rewrite).toBe("/ar/souq-site/cached/stores");
+    expect((await shape("souq.tallaby.com", "/en/stores")).rewrite).toBe("/en/souq-site/cached/stores");
     // Parameters Souq ignores (and page=1, the default) still get the cached page.
     expect((await shape("souq.tallaby.com", "/c/fashion?utm_source=fb&fbclid=1&page=1")).rewrite).toBe(
       "/ar/souq-site/cached/c/fashion?utm_source=fb&fbclid=1&page=1",
@@ -68,6 +70,8 @@ describe("proxy on souq.<root>", () => {
     }
     expect((await shape("souq.tallaby.com", "/deals?sort=price_asc")).rewrite).toBe("/ar/souq-site/deals?sort=price_asc");
     expect((await shape("souq.tallaby.com", "/search")).rewrite).toBe("/ar/souq-site/search");
+    expect((await shape("souq.tallaby.com", "/stores?dept=fashion")).rewrite).toBe("/ar/souq-site/stores?dept=fashion");
+    expect((await shape("souq.tallaby.com", "/stores?page=2")).rewrite).toBe("/ar/souq-site/stores?page=2");
     expect((await shape("souq.tallaby.com", "/c/a/b")).rewrite).toBe("/ar/souq-site/c/a/b");
   });
 

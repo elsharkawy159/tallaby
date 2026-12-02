@@ -3526,7 +3526,21 @@
     "store": {
       "visit": "Visit store ↗",
       "categories": "Store categories",
-      "logo": "{name} logo"
+      "logo": "{name} logo",
+      "since": "On Tallaby since {date}",
+      "search": "Search {name}",
+      "searchSubmit": "Search"
+    },
+    "stores": {
+      "title": "Stores",
+      "metaTitle": "All stores on Tallaby Souq: Egyptian stores in one place",
+      "metaTitleDept": "{name} stores on Tallaby Souq",
+      "metaDescription": "Browse {count, plural, one {# store} other {# stores}} on Tallaby Souq. Compare products and prices, then order from the store directly.",
+      "intro": "Egyptian stores selling on Tallaby Souq. Open a store to see all its products.",
+      "count": "{count, plural, =0 {No stores} one {# store} other {# stores}}",
+      "departments": "Stores by department",
+      "all": "All stores",
+      "empty": "No stores here yet."
     },
     "product": {
       "metaTitle": "{name} | Tallaby Souq",

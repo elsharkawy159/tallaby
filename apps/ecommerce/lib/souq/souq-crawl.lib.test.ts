@@ -39,7 +39,7 @@ describe("souq sitemap", () => {
     expect(souqSitemapCategories(tree).map((n) => n.slug)).toEqual(["only-child", "electronics", "phones"]);
   });
 
-  it("lists home, deals, categories and stores in both locales with alternates", () => {
+  it("lists home, deals, the stores index, categories and stores in both locales with alternates", () => {
     const entries = buildSouqSitemapEntries({
       tree,
       stores: [{ subdomain: "ward" }],
@@ -52,6 +52,8 @@ describe("souq sitemap", () => {
       "https://souq.tallaby.com/en",
       "https://souq.tallaby.com/deals",
       "https://souq.tallaby.com/en/deals",
+      "https://souq.tallaby.com/stores",
+      "https://souq.tallaby.com/en/stores",
       "https://souq.tallaby.com/c/only-child",
       "https://souq.tallaby.com/en/c/only-child",
       "https://souq.tallaby.com/c/electronics",
@@ -62,14 +64,19 @@ describe("souq sitemap", () => {
       "https://souq.tallaby.com/en/s/ward",
     ]);
     expect(entries[0]!.lastModified).toBe("2026-12-01T10:00:00.000Z");
-    expect(entries[5]!.alternates).toEqual({
+    expect(entries[4]!.alternates).toEqual({
+      ar: "https://souq.tallaby.com/stores",
+      en: "https://souq.tallaby.com/en/stores",
+      "x-default": "https://souq.tallaby.com/stores",
+    });
+    expect(entries[7]!.alternates).toEqual({
       ar: "https://souq.tallaby.com/c/only-child",
       en: "https://souq.tallaby.com/en/c/only-child",
       "x-default": "https://souq.tallaby.com/c/only-child",
     });
   });
 
-  it("leaves deals out when there are none, and writes no stylesheet line", () => {
+  it("leaves deals and the stores index out when there are none, and writes no stylesheet line", () => {
     const entries = buildSouqSitemapEntries({ tree: [], stores: [], newestProductAt: null, newestDealAt: null, hasDeals: false });
     expect(entries).toHaveLength(2);
     const xml = serializeSouqSitemap(entries);

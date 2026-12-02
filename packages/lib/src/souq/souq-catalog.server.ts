@@ -15,6 +15,7 @@ import {
   souqListingSql,
   souqProductRefSql,
   souqCategoryStatsSql,
+  souqStoreShowcaseSql,
   souqStoresSql,
   type SouqScope,
 } from "./souq-sql.server";
@@ -73,6 +74,17 @@ export type SouqStore = {
   /** The store's own default language, for links to its pages. */
   defaultLocale: "ar" | "en";
   productCount: number;
+  /** ISO time the store was created on Tallaby («على طلبي منذ …»); "" when unknown. */
+  createdAt: string;
+};
+
+/** One store's stores-index extras (`getSouqStoreShowcase`). */
+export type SouqStoreShowcase = {
+  storeId: string;
+  /** Newest listed products with a usable photo, newest first (at most 3). */
+  thumbs: { productId: string; imageKey: string }[];
+  /** Platform categories of its listed products, for the department filter. */
+  categoryIds: string[];
 };
 
 type Row = Record<string, unknown>;
@@ -280,11 +292,13 @@ function toStore(row: Row): SouqStore {
     customDomain: str(row.custom_domain),
     defaultLocale: row.default_locale === "en" ? "en" : "ar",
     productCount: num(row.product_count),
+    createdAt: iso(row.created_at),
   };
 }
 
 const cachedStores = createCachedQuery<[boolean], SouqStore[]>({
-  name: "souq:stores:v2",
+  // v3: stores carry createdAt (C6, 2026-12-02).
+  name: "souq:stores:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (exclusions: boolean): Promise<SouqStore[]> =>
@@ -297,7 +311,8 @@ export async function getSouqStores(): Promise<SouqStore[]> {
 }
 
 const cachedStoreBySubdomain = createCachedQuery<[string, boolean], SouqStore | null>({
-  name: "souq:store:v2",
+  // v3: with createdAt (C6, 2026-12-02).
+  name: "souq:store:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (subdomain: string, exclusions: boolean): Promise<SouqStore | null> => {
@@ -311,6 +326,40 @@ export async function getSouqStoreBySubdomain(subdomain: string): Promise<SouqSt
   const clean = subdomain.trim().toLowerCase();
   if (!/^[a-z0-9-]{1,63}$/.test(clean)) return null;
   return cachedStoreBySubdomain(clean, await souqExclusionsReady());
+}
+
+const parseJsonArray = <T,>(value: unknown): T[] => {
+  if (Array.isArray(value)) return value as T[];
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+const cachedStoreShowcase = createCachedQuery<[boolean], SouqStoreShowcase[]>({
+  name: "souq:store-showcase:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (exclusions: boolean): Promise<SouqStoreShowcase[]> =>
+    (await rows(souqStoreShowcaseSql({ exclusions }))).map((row) => ({
+      storeId: String(row.store_id),
+      thumbs: parseJsonArray<{ id?: unknown; key?: unknown } | null>(row.thumbs).flatMap((thumb) => {
+        const imageKey = str(thumb?.key);
+        return imageKey && thumb?.id != null ? [{ productId: String(thumb.id), imageKey }] : [];
+      }),
+      categoryIds: parseJsonArray<unknown>(row.category_ids).flatMap((id) => (id == null ? [] : [String(id)])),
+    })),
+});
+
+/**
+ * Every Souq store's product photos and categories, in one cached query for
+ * all stores (the stores index, `/stores`): never a query per store.
+ */
+export async function getSouqStoreShowcase(): Promise<SouqStoreShowcase[]> {
+  return cachedStoreShowcase(await souqExclusionsReady());
 }
 
 /**
