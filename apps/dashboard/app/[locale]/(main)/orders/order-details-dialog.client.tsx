@@ -309,6 +309,7 @@ export function OrderDetailsDialog({
                     <div className={cn(BOX, "flex flex-col gap-2")}>
                       {order.isManual && <DetailRow label={t("source")} value={t("sourceManual")} />}
                       {order.isTest && <DetailRow label={t("source")} value={t("sourceTest")} />}
+                      {order.fromSouq && <DetailRow label={t("source")} value={t("sourceSouq")} />}
                       <DetailRow
                         label={t("paymentMethod")}
                         value={

@@ -60,7 +60,10 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
   const rates = outcomeRates(totals);
   // Old orders from before the seller's own store may come from tallaby.com; the row shows only when they exist.
   const sources = sourceRows(report.sources).filter((s) => s.source !== "marketplace" || s.orders > 0);
-  const storeSales = sources.find((s) => s.source === "store") ?? { orders: 0, revenuePiastres: 0 };
+  // This store's website sales, Souq orders included (they are placed on the website; F-118h only splits them in the chart).
+  const storeSales = sources
+    .filter((s) => s.source === "store" || s.source === "souq")
+    .reduce((sum, s) => ({ orders: sum.orders + s.orders, revenuePiastres: sum.revenuePiastres + s.revenuePiastres }), { orders: 0, revenuePiastres: 0 });
   const aov = averageOrderPiastres(storeSales.revenuePiastres, storeSales.orders);
   const steps = funnelSteps({
     views: traffic ? traffic.visits : null,

@@ -28,6 +28,7 @@ import {
 } from "./order-confirm.lib";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { readOrderDeposit } from "@workspace/lib/orders/cod-deposit";
+import { isSouqOrderMetadata } from "@workspace/lib/souq";
 import { parseBundleSnapshot } from "@workspace/lib/products/bundles";
 import {
   pickProductSlug,
@@ -463,6 +464,8 @@ export async function loadSellerOrders(
       flow,
       isManual: o.orderSource === "manual",
       isTest: o.isTest,
+      // F-118h: the shopper came from Tallaby Souq (orders.metadata.utm, F-26a). A label only.
+      fromSouq: isSouqOrderMetadata(o.metadata),
       // F-108d: the "Digital" badge and the order panel's "Digital delivery".
       isDigitalOnly: Boolean(o.isDigitalOnly),
       hasDigital: mine.some((i) => i.product?.productType === "digital"),

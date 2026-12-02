@@ -139,6 +139,7 @@ export function FunnelChart({ steps }: { steps: FunnelStep[] }) {
 
 const SOURCE_COLORS: Record<SourceRow["source"], string> = {
   store: "var(--primary)",
+  souq: "var(--chart-2)",
   otherStores: "var(--chart-3)",
   marketplace: "var(--accent)",
   manual: "var(--chart-1)",

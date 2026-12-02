@@ -120,6 +120,8 @@ export interface SellerOrderRow {
   isManual: boolean;
   /** A test order (0155, F-76): placed by the seller before activation. Badge "Test"; view-only. */
   isTest: boolean;
+  /** F-118h: `orders.metadata.utm.source` is `tallaby_souq`; badge "From Tallaby Souq". Read-only label. */
+  fromSouq?: boolean;
   /** F-108d: every line is a digital product (`orders.is_digital_only`); badge "Digital". */
   isDigitalOnly?: boolean;
   /** F-108d: at least one of this seller's lines is a digital product; the panel loads "Digital delivery". */

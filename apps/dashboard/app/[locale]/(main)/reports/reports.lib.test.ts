@@ -117,6 +117,16 @@ describe("sourceRows", () => {
     expect(rows.at(-1)).toMatchObject({ source: "manual", share: 1 });
   });
 
+  it("shows Tallaby Souq after the store only when it has orders (F-118h)", () => {
+    expect(sourceRows([{ source: "store", orders: 1, revenuePiastres: 100 }]).map((r) => r.source)).not.toContain("souq");
+    const rows = sourceRows([
+      { source: "store", orders: 3, revenuePiastres: 300 },
+      { source: "souq", orders: 1, revenuePiastres: 100 },
+    ]);
+    expect(rows.map((r) => r.source)).toEqual(["store", "souq", "otherStores", "marketplace"]);
+    expect(rows[1]).toMatchObject({ orders: 1, share: 0.25 });
+  });
+
   it("has no shares without revenue", () => {
     expect(sourceRows([]).every((r) => r.share === null)).toBe(true);
   });

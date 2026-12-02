@@ -183,8 +183,8 @@ export function sumOutcomes(rows: OutcomeCounts[]): OutcomeCounts {
 // Sales by source
 // ---------------------------------------------------------------------------
 
-/** This store's website, the seller's other stores, the Tallaby marketplace, orders added by hand. */
-export const REPORT_SOURCES = ["store", "otherStores", "marketplace", "manual"] as const;
+/** This store's website, its orders from Tallaby Souq (F-118h), the seller's other stores, the Tallaby marketplace, orders added by hand. */
+export const REPORT_SOURCES = ["store", "souq", "otherStores", "marketplace", "manual"] as const;
 export type ReportSource = (typeof REPORT_SOURCES)[number];
 
 export type SourceRow = { source: ReportSource; orders: number; revenuePiastres: number; share: number | null };
@@ -204,7 +204,7 @@ export function sourceRows(raw: { source: string; orders: unknown; revenuePiastr
   return REPORT_SOURCES.map((source) => {
     const r = bySource.get(source) ?? { orders: 0, revenuePiastres: 0 };
     return { source, ...r, share: rate(r.revenuePiastres, total) };
-  }).filter((r) => r.source !== "manual" || r.orders > 0);
+  }).filter((r) => (r.source !== "manual" && r.source !== "souq") || r.orders > 0);
 }
 
 // ---------------------------------------------------------------------------

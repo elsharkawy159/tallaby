@@ -103,6 +103,12 @@ export function OrderCard({
                   {t("digitalBadge")}
                 </span>
               )}
+              {/* F-118h: the shopper came from Tallaby Souq. */}
+              {order.fromSouq && (
+                <span className="rounded-full bg-(--s-fill) px-2 py-0.5 font-sans text-[11px] font-semibold text-(--s-ink)">
+                  {t("souqBadge")}
+                </span>
+              )}
             </p>
             <p className="text-xs text-(--s-subtle)">{formatDateTime(order.createdAt, locale)}</p>
             <p className="break-words text-xs text-(--s-subtle)">{order.storeName ?? t("channel.marketplace")}</p>

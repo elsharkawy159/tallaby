@@ -685,6 +685,7 @@
       "description": "Your sales in this period by where the order was placed",
       "store": "This store's website",
       "otherStores": "Your other stores",
+      "souq": "Tallaby Souq",
       "marketplace": "tallaby.com",
       "manual": "Manual orders",
       "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
@@ -2881,6 +2882,7 @@
     "pageTitle": "Orders",
     "testBadge": "Test",
     "digitalBadge": "Digital",
+    "souqBadge": "From Tallaby Souq",
     "digital": {
       "title": "Digital delivery",
       "oneTimeHint": "Each link works once.",
@@ -3147,6 +3149,7 @@
       "source": "Source",
       "sourceManual": "Entered by you",
       "sourceTest": "Test order (placed by you before activation)",
+      "sourceSouq": "Tallaby Souq (the shopper came from souq.tallaby.com)",
       "paymentMethod": "Payment method",
       "paymentMethods": {
         "seller_collected": "Paid to you directly",

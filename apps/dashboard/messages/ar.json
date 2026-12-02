@@ -685,6 +685,7 @@
       "description": "مبيعاتك في هذه الفترة حسب مكان الطلب",
       "store": "موقع هذا المتجر",
       "otherStores": "متاجرك الأخرى",
+      "souq": "سوق طلبي",
       "marketplace": "tallaby.com",
       "manual": "طلبات يدوية",
       "orders": "{count, plural, =0 {لا توجد طلبات} one {طلب واحد} two {طلبان} few {# طلبات} other {# طلب}}",
@@ -2881,6 +2882,7 @@
     "pageTitle": "الطلبات",
     "testBadge": "تجريبي",
     "digitalBadge": "رقمي",
+    "souqBadge": "من سوق طلبي",
     "digital": {
       "title": "التسليم الرقمي",
       "oneTimeHint": "كل رابط يعمل مرة واحدة فقط.",
@@ -3147,6 +3149,7 @@
       "source": "المصدر",
       "sourceManual": "طلب أدخلته بنفسك",
       "sourceTest": "طلب تجريبي (طلبته بنفسك قبل التفعيل)",
+      "sourceSouq": "سوق طلبي (جاء المشتري من souq.tallaby.com)",
       "paymentMethod": "طريقة الدفع",
       "paymentMethods": {
         "seller_collected": "دُفع لك مباشرة",

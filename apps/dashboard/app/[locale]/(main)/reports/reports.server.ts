@@ -2,6 +2,7 @@ import { createCachedQuery, storeTags } from "@workspace/cache";
 import { db, products } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { productInStore } from "@workspace/lib/stores/scope/server";
+import { SOUQ_UTM_SOURCE } from "@workspace/lib/souq";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { productImageUrl } from "../_components/home.queries";
 import {
@@ -88,6 +89,7 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
   const result = await db.execute(sql`
     SELECT CASE
              WHEN o.order_source IN ('external', 'manual') THEN 'manual'
+             WHEN o.store_id = ${storeId}::uuid AND lower(btrim(o.metadata->'utm'->>'source')) = ${SOUQ_UTM_SOURCE} THEN 'souq'
              WHEN o.store_id = ${storeId}::uuid THEN 'store'
              WHEN o.store_id IS NOT NULL THEN 'otherStores'
              ELSE 'marketplace'
