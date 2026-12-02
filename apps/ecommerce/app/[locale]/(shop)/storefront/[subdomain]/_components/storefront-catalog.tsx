@@ -20,6 +20,7 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { storefrontSortBy } from "@/lib/store-site/featured-sort.lib";
+import { CATEGORY_VIEW_ALL, subCategoriesOf } from "@/lib/store-site/category-landing.lib";
 import { storeBrandName } from "@/lib/store-site/store-brands.lib";
 import type { StorefrontBrand } from "@/lib/store-site/store-data.server";
 import s from "../storefront.module.css";
@@ -57,7 +58,7 @@ export async function StorefrontCatalog({
   const Heading = basePath === "/" ? "h2" : "h1";
   // A main category (F-95) lists its sub-categories; a sub-category, its main category and its siblings.
   const main = active?.parentKey ? categories.find((c) => c.key === active.parentKey) : active;
-  const subCategories = main?.childKeys.flatMap((key) => categories.filter((c) => c.key === key)) ?? [];
+  const subCategories = subCategoriesOf(main, categories);
   const name = (c: StorefrontCategory) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
 
   return (
@@ -68,6 +69,7 @@ export async function StorefrontCatalog({
         <div className="flex flex-col gap-2 sm:flex-row">
           <form role="search" className="relative sm:w-72">
             {query.category && <input type="hidden" name="category" value={query.category} />}
+            {query.all && <input type="hidden" name="view" value={CATEGORY_VIEW_ALL} />}
             {brand && <input type="hidden" name="brand" value={brand.id} />}
             {query.sort && <input type="hidden" name="sort" value={query.sort} />}
             <label htmlFor="storefront-search" className="sr-only">
@@ -121,7 +123,7 @@ export async function StorefrontCatalog({
               return (
                 <li key={category.key}>
                   <Link
-                    href={storeQueryHref(basePath, { sort: query.sort, brand: brand?.id, category: category.key })}
+                    href={storeQueryHref(basePath, { sort: query.sort, brand: brand?.id, category: category.key, all: category.key === main.key })}
                     scroll={false}
                     aria-current={current ? "true" : undefined}
                     className={cn(

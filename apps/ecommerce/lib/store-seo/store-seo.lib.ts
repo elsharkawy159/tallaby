@@ -14,6 +14,7 @@ import {
   storeSeoFallback,
   type StoreSeo,
 } from "@workspace/lib/stores";
+import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { buildAlternates, buildLocalizedUrl } from "@/lib/sitemap/sitemap.lib";
 
@@ -236,11 +237,13 @@ function pageKeywords(raw: unknown): string[] | undefined {
  * worth indexing. Later pages name themselves, so their products stay reachable.
  * A brand is a landing page too, like a category (owner, 2026-12-02); a
  * category of one brand names itself but is not indexed, so the pairs never
- * multiply the store's indexed pages.
+ * multiply the store's indexed pages. A main category's product list (`all`,
+ * F-95e) names itself: its plain address shows its sub-categories.
  */
-export function storeCatalogSeo(query: { category?: string; brand?: string; search?: string; page?: number }): { path: string; noindex: boolean } {
+export function storeCatalogSeo(query: { category?: string; all?: boolean; brand?: string; search?: string; page?: number }): { path: string; noindex: boolean } {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
+  if (query.category && query.all) params.set("view", CATEGORY_VIEW_ALL);
   if (query.brand) params.set("brand", query.brand);
   if (query.page && query.page > 1) params.set("page", String(query.page));
   const qs = params.toString();

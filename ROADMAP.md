@@ -1383,6 +1383,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-95b · P1 · deps: F-95a** Storefront (tree-order groups with rollup, main category page with sub-category chips, Main › Sub breadcrumb + BreadcrumbList, cache key v4) and builder category list "Show" option + inspector pickers.
 - **F-95c · P1 · deps: F-95a** Discount rules, size charts, Arrange products, MCP tools, product feed `product_type` "Main > Sub".
 - **F-95d · P3 · deps: F-95b** Later, if wanted: three levels, a category under two main categories, a header menu editor that lists categories, a `/category/<slug>` route.
+- **F-95e · P1 · deps: F-95b** Storefront: a main category opens on its sub-categories (photo tiles); a sub-category opens its products (owner, 2026-12-02).
 
 ### F-96 Admin bell: paid top-ups and referral sign-ups — P2 · Owner request 2026-11-17
 
@@ -1842,6 +1843,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-29 | "Tallaby Theme Development System and Theme Code Editor … sellers can install, customize and modify the complete theme source code; developers can create themes and sections from scratch; import/export; publish without redeploying; later a Theme Marketplace" (planning only until approved) | F-117 | Planning 2026-11-29: plan [`docs/superpowers/specs/2026-11-29-theme-system-design.md`](docs/superpowers/specs/2026-11-29-theme-system-design.md); owner decisions D1–D12 recorded (hybrid theme package, no seller JS in the MVP, code for every seller, existing stores auto-wrapped, Postgres content-addressed storage, CodeMirror IDE, 1 live + 10 drafts, cart themable and checkout fixed, 3-way merge updates, per-theme Tailwind, browser-only MVP, Liquid conversion on demand); **approved 2026-11-29** with the §26 defaults; P0 spikes started (no migration, nothing user-facing) |
 | 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
+| 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
 | 2026-12-02 | "Make AI points of the not topped-up accounts 5 instead of 20; after the user uses the 5, ask them to activate their store (top up at least once) to get 100 AI points per month" | F-68c | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
@@ -1916,6 +1918,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-95a Nested categories: migration `0171`, tree helpers, dashboard Categories page, product form labels — 2026-11-14, live; `0171` applied on staging and production
 - [x] F-95b Storefront main/sub-categories + builder category list "Show" option — 2026-11-14, not deployed; not seen in a browser
 - [x] F-95c Discounts, size charts, Arrange products, MCP, product feed cover sub-categories — 2026-11-14, not deployed
+- [x] F-95e Main category page shows its sub-categories, then products — 2026-12-02, not deployed
 - [ ] F-95d Three levels / two parents / menu editor / category route (only if asked)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
@@ -2279,6 +2282,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-118i Souq QA and indexing on (final QA done 2026-12-02, `8b8fc18f`; owner check and indexing on pending)
 
 ## 7. Log
+
+### 2026-12-02 — F-95e Main category page shows its sub-categories (owner request; no migration)
+
+- **Owner:** clicking a main category on the storefront home opens a page with its sub-categories; clicking one of those opens its products.
+- **Built:** the link stays `/products?category=<main>` (also from menus, breadcrumbs and the sitemap): with no search, brand, sort or later page it now draws `SubCategoryGrid` (photo, name, product count) instead of products. "كل <main>" opens `&view=all`, every product of the main category, which is also the only way to products that sit in it directly; the catalog chip "All <main>" uses it too, and it has its own canonical. A category without sub-categories is unchanged. A store without a builder site does the same on its home page. Rules in `apps/ecommerce/lib/store-site/category-landing.lib.ts`.
+- **Checks:** ecommerce typecheck (only the existing `profile.chunks.tsx` errors), eslint on the changed files, vitest `lib/store-site` and `lib/store-seo`. Seen in a browser on a local server with hossamvoltix (390 and 1440 px, Arabic). The classic (no builder site) home was not tried in a browser.
 
 ### 2026-12-02 — Custom domain: records per DNS host (production incident follow-up; no migration)
 

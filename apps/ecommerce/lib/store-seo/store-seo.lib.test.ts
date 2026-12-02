@@ -314,6 +314,11 @@ describe("storeCatalogSeo", () => {
     expect(storeCatalogSeo({ category: "mugs", page: 3 }).path).toBe("/products?category=mugs&page=3");
   });
 
+  it("gives a main category's product list its own address (F-95e)", () => {
+    expect(storeCatalogSeo({ category: "rough", all: true, page: 2 })).toEqual({ path: "/products?category=rough&view=all&page=2", noindex: false });
+    expect(storeCatalogSeo({ all: true }).path).toBe("/products");
+  });
+
   it("keeps search results out of the index, under the catalog's address", () => {
     expect(storeCatalogSeo({ search: "red mug" })).toEqual({ path: "/products", noindex: true });
   });

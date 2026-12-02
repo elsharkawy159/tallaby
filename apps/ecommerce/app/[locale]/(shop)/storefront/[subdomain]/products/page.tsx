@@ -9,10 +9,12 @@ import { storeQueryHref, type StoreQuery } from "@/components/store-page/store-p
 import { getStorefrontCategories, resolveStorefront } from "@/lib/storefront.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/category-landing.lib";
 import { pickStoreBrand, storeBrandName } from "@/lib/store-site/store-brands.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { CategoryCircles } from "../_components/category-circles";
+import { SubCategoryGrid } from "../_components/sub-category-grid";
 import { StoreSiteProductGrid } from "../_components/store-site";
 import { StorefrontCatalog } from "../_components/storefront-catalog";
 import s from "../storefront.module.css";
@@ -37,12 +39,14 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   const brand = pickStoreBrand(brands, one(sp.brand));
   const categoryName = active ? (locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) : null;
   const brandName = brand ? storeBrandName(brand, locale) : null;
-  const { path, noindex } = storeCatalogSeo({
+  const state = {
     category: active?.key,
     brand: brand?.id,
     search: one(sp.search) ?? one(sp.q),
+    sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
-  });
+  };
+  const { path, noindex } = storeCatalogSeo({ ...state, all: listsAllOfMainCategory(categories, state, one(sp.view)) });
   // A preview keeps the layout's noindex: the key is only set here when true.
   return storePageMetadata(store, locale, {
     paths: path,
@@ -84,12 +88,24 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
     sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
   };
+  query.all = listsAllOfMainCategory(categories, query, one(sp.view));
 
   const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
   if (!site) {
     // The classic storefront's home is its catalog.
     redirect(`${storeQueryHref(storeLocalePath(locale, "/", store.defaultLocale), query)}#products`);
   }
+  // A main category shows its sub-categories; each of those, its products (F-95e).
+  const mainCategory = categories.find((c) => c.key === query.category);
+  const subCategories = landingSubCategories(categories, query);
+  if (mainCategory && subCategories.length > 0) {
+    return (
+      <div className={cn(s.wrap, "py-10 md:py-14")}>
+        <SubCategoryGrid category={mainCategory} subCategories={subCategories} locale={locale} basePath="/products" />
+      </div>
+    );
+  }
+
   // Products in the template's own card: the item template of the site's first product list.
   const grid = productCatalogSection(site.pages);
 

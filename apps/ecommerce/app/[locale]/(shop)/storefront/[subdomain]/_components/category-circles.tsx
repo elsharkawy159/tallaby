@@ -15,8 +15,8 @@ import s from "../storefront.module.css";
  * The seller's categories as round thumbnails, each showing one of the
  * seller's own products from that category (as on the tallaby.com home).
  * Only main categories (F-95): a main category's circle counts its
- * sub-categories' products and stays current while one of them is open; the
- * catalog shows its sub-categories as chips.
+ * sub-categories' products, stays current while one of them is open, and
+ * opens on its sub-categories (`SubCategoryGrid`).
  */
 export async function CategoryCircles({
   categories,
@@ -40,8 +40,13 @@ export async function CategoryCircles({
     (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
   // Main categories already count their sub-categories' products.
   const total = mains.reduce((sum, c) => sum + c.productCount, 0);
-  const href = (category?: string) =>
-    storeQueryHref(basePath, { sort: query.sort, brand: query.brand, category });
+  // A main category opens on its sub-categories (F-95e): a kept sort would list its products instead.
+  const href = (category?: StorefrontCategory) =>
+    storeQueryHref(basePath, {
+      sort: category?.childKeys.length ? undefined : query.sort,
+      brand: query.brand,
+      category: category?.key,
+    });
 
   return (
     <nav aria-label={t("categoriesLabel")}>
@@ -69,7 +74,7 @@ export async function CategoryCircles({
         {mains.map((category) => (
           <Link
             key={category.key}
-            href={href(category.key)}
+            href={href(category)}
             scroll={false}
             className={s.circleLink}
             aria-current={activeKey === category.key ? "true" : undefined}

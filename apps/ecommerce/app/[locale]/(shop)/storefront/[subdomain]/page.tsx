@@ -7,12 +7,14 @@ import type { StoreQuery } from "@/components/store-page/store-products";
 import { getStorefrontCategories, resolveStorefront, storeCategoryLabel } from "@/lib/storefront.server";
 import { StorefrontHero } from "./_components/storefront-hero";
 import { CategoryCircles } from "./_components/category-circles";
+import { SubCategoryGrid } from "./_components/sub-category-grid";
 import { StorefrontCatalog } from "./_components/storefront-catalog";
 import s from "./storefront.module.css";
 import { StoreSitePage } from "./_components/store-site";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { isStoreOfflineForRequest } from "@/lib/store-site/offline.server";
 import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/category-landing.lib";
 import { pickStoreBrand } from "@/lib/store-site/store-brands.lib";
 
 type StorefrontPageProps = {
@@ -54,6 +56,7 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
     sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
   };
+  query.all = listsAllOfMainCategory(categories, query, one(sp.view));
 
   // A published builder site renders its own home page (P5-01); in preview, the draft (P4-08).
   const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
@@ -68,20 +71,28 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
     );
   }
 
+  // A main category shows its sub-categories; each of those, its products (F-95e).
+  const mainCategory = categories.find((c) => c.key === query.category);
+  const subCategories = landingSubCategories(categories, query);
+
   return (
     <>
       {identity}
       <StorefrontHero store={store} />
       <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-14 md:py-14")}>
         <CategoryCircles categories={categories} query={query} />
-        <StorefrontCatalog
-          sellerId={store.id}
-          storeId={store.storeId}
-          locale={locale}
-          categories={categories}
-          query={query}
-          brand={brand}
-        />
+        {mainCategory && subCategories.length > 0 ? (
+          <SubCategoryGrid category={mainCategory} subCategories={subCategories} locale={locale} />
+        ) : (
+          <StorefrontCatalog
+            sellerId={store.id}
+            storeId={store.storeId}
+            locale={locale}
+            categories={categories}
+            query={query}
+            brand={brand}
+          />
+        )}
       </div>
     </>
   );
