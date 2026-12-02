@@ -41,7 +41,7 @@ export const MARKETING_CLIENT_NAMESPACES = [
 ] as const;
 
 // All of `souq` (~3 KB): the test also counts server components that call useTranslations.
-export const SOUQ_CLIENT_NAMESPACES = ["souq"] as const;
+export const SOUQ_CLIENT_NAMESPACES = ["souq", "trackingConsent"] as const;
 
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);

@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/marketing/site.lib";
 import type { SouqNavItem } from "@/lib/souq/souq-departments.lib";
 import { SELL_ON_TALLABY_URL, souqHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { SOUQ_HOW_ID, SouqDialogButton } from "./souq-dialog.client";
+import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
 import { SouqLanguageLink } from "./souq-language-link.client";
 
 /** Departments listed in the footer (the largest first, the tree's order). */
@@ -97,6 +98,7 @@ export async function SouqFooter({ locale, departments }: { locale: SouqLocale; 
           <a href={site("/refund-policy")} className={link}>
             {t("footer.refunds")}
           </a>
+          <CookieSettingsButton className={link} />
         </nav>
       </div>
 

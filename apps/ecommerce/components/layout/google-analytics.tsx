@@ -5,32 +5,41 @@ import Script from 'next/script'
 import { useIsMarketplaceHost, useIsSouqHost } from '@/lib/marketplace/marketplace-host.client'
 import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.client'
 
-const MEASUREMENT_ID = 'G-ET1FTMXB9X'
-const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
+/** tallaby.com's GA4 stream. */
+export const MARKETPLACE_MEASUREMENT_ID = 'G-ET1FTMXB9X'
+/** Tallaby Souq's own GA4 stream (owner, 2026-12-02). */
+export const SOUQ_MEASUREMENT_ID = 'G-YHQTX2QZYF'
+
+/** The GA4 id for this host, or null where Tallaby's GA never loads (seller storefronts, preview frames). */
+export function measurementIdFor (isMarketplace: boolean, isSouq: boolean): string | null {
+  if (isSouq) return SOUQ_MEASUREMENT_ID
+  return isMarketplace ? MARKETPLACE_MEASUREMENT_ID : null
+}
 
 /**
- * Tallaby's GA4 tag. Marketplace only, never on seller storefronts (PLAN.md
- * P5-05), and only after the visitor accepts (F-70a). A loaded script can't be
- * unloaded, so a decline sets Google's own off switch: no more hits from this
+ * Tallaby's GA4 tag. tallaby.com and Tallaby Souq (each with its own stream),
+ * never on seller storefronts (PLAN.md P5-05), and only after the visitor
+ * accepts (F-70a). A loaded script can't be unloaded, so a decline sets Google's own off switch: no more hits from this
  * page, and the tag doesn't load at all on the next one. Accepting again turns
  * it back on; next/script doesn't run the same id twice, so no second page view.
  * `lazyOnload` waits for the page's `load` event and then an idle moment, so
  * gtag.js stays off first paint and hydration (owner, 2026-11-15).
  */
 export function GoogleAnalytics () {
-  // Tallaby Souq is a marketplace host too, but GA4 stays off there (F-118 R1).
+  // Souq is a marketplace host too (F-118): its own measurement id, same consent.
   const isSouq = useIsSouqHost()
-  const isMarketplace = useIsMarketplaceHost() && !isSouq
+  const isMarketplace = useIsMarketplaceHost()
   const consent = useTrackingConsent()
+  const MEASUREMENT_ID = measurementIdFor(isMarketplace, isSouq)
 
   useEffect(() => {
-    if (!isMarketplace || consent === 'pending') return
+    if (!MEASUREMENT_ID || consent === 'pending') return
     const flags = window as unknown as Record<string, unknown>
-    flags[DISABLE_FLAG] = consent !== 'granted'
+    flags[`ga-disable-${MEASUREMENT_ID}`] = consent !== 'granted'
     if (consent === 'denied') clearTagCookies()
-  }, [isMarketplace, consent])
+  }, [MEASUREMENT_ID, consent])
 
-  if (!isMarketplace || consent !== 'granted') return null
+  if (!MEASUREMENT_ID || consent !== 'granted') return null
 
   return (
     <>
