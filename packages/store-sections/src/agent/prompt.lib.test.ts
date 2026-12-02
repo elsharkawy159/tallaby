@@ -57,7 +57,7 @@ describe("editor agent system prompt", () => {
     }
     // Every line is billed on every call (docs/ai.md rule 8): the plain variant was 4,937 characters before the craft rules.
     expect(plain.length).toBeLessThan(7000);
-    expect(withCode.length).toBeLessThan(15_500);
+    expect(withCode.length).toBeLessThan(17_500);
   });
 
   it("is a constant per variant (cache-friendly prefix)", () => {

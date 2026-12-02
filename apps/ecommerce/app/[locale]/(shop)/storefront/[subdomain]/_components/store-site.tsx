@@ -1,6 +1,6 @@
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
 import type { CSSProperties, ReactNode } from "react";
-import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL } from "@workspace/lib";
+import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
 import { codePageCss, codeSectionsAllowed, renderCodeNode } from "@workspace/store-sections/code-render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
@@ -141,6 +141,7 @@ async function buildContext(
     passThrough: code.passThrough,
     currency: store.currency,
     currencyLabel: currencyLabelText(store.currencyLabel, locale),
+    ...(store.currencyLabel === SAUDI_RIYAL_LABEL && { currencyIcon: saudiRiyalSvg(locale) }),
     designSystem: site.designSystem,
     // Liquid's URLs follow the page language as the storefront's links do (`@/i18n/navigation` Link).
     defaultLocale: store.defaultLocale,
@@ -152,7 +153,7 @@ async function buildContext(
   // Paginated product lists show the requested page (`?page=N`).
   for (const query of Object.values(queries)) if (query.kind === "products" && query.paginate) query.page = paging?.page ?? 1;
   const formIds = collectFormIds(sections, storeSectionRegistry);
-  const contentQueries = collectContentQueries(sections, storeSectionRegistry);
+  const contentQueries = collectContentQueries(sections, storeSectionRegistry, { codeSections: codeSectionsAllowed(codeSections) });
   const [catalog, forms, content] = await Promise.all([
     Object.keys(queries).length
       ? resolveStoreCatalog(store.id, store.storeId, queries, locale)
@@ -223,7 +224,8 @@ async function buildContext(
     ...(new Set(store.supportedLocales).size > 1 && { renderLanguageSwitcher: () => <StorefrontLanguageSwitcher variant="site" /> }),
     renderThemeToggle: () => <StorefrontThemeToggle />,
     renderAccountButton: () => <StoreAccountButton />,
-    renderAppInstall: () => <StoreAppInstallButton storeName={store.displayName} />,
+    // Also asked for by a converted footer's code: nothing once the seller turns the button off (Store settings › App).
+    ...(store.app.showDownloadButton && { renderAppInstall: () => <StoreAppInstallButton storeName={store.displayName} /> }),
     renderMobileMenu: ({ links, title }) => <StoreMobileMenu title={title} links={links} fontClassName={storefrontFont.variable} />,
     renderAddToCart: (product, options) => (
       <StoreCardAddToCart productId={product.id} href={product.href} inStock={!!product.inStock} hasVariants={catalog.withVariants.has(product.id)} look={options?.look} />

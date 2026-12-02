@@ -1,8 +1,12 @@
 // "Convert to code" must not change how a section looks (ROADMAP F-121). This draws every library section
 // that converts twice, with the renderer and as converted code, and compares them in Chromium.
 //
-//   node packages/store-sections/scripts/compare-code.mjs [--category hero,faq] [--ids a,b] [--keep]
+//   node packages/store-sections/scripts/compare-code.mjs [--category hero,faq] [--ids a,b] [--templates] [--keep]
 //
+// --templates compares the templates' headers and footers instead. A header or footer is drawn with every
+// option on (logo, languages, theme switch, sign in). A section that looks different in a store with no logo,
+// contact details, social links or payment methods is compared there too (<id>.bare), and what opens (questions,
+// the phone menu) is compared closed and opened.
 // Compared in Arabic at 1440 and 390 px and in English at 820 px: the place, size and font of every text,
 // link, icon and photo, and the pixels. Photos are replaced by one local picture. Prints what differs and
 // exits 1. --keep leaves the pages (<scratch>/<id>.<locale>.before|after.html) and prints their folder.
@@ -29,13 +33,13 @@ const made = spawnSync("npx", ["vitest", "run", "--config", "scripts/compare-cod
   cwd: PKG,
   shell: true,
   encoding: "utf8",
-  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids") },
+  env: { ...process.env, COMPARE_OUT: out, COMPARE_CATEGORIES: arg("category"), COMPARE_IDS: arg("ids"), COMPARE_TEMPLATES: process.argv.includes("--templates") ? "1" : "" },
 });
 if (made.status !== 0) {
   console.error(made.stdout, made.stderr);
   process.exit(1);
 }
-const { names, refused } = JSON.parse(fs.readFileSync(path.join(out, "list.json"), "utf8"));
+const { names, refused, converted } = JSON.parse(fs.readFileSync(path.join(out, "list.json"), "utf8"));
 
 // 2. The comparison.
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_DIR || "playwright-core");
@@ -45,19 +49,43 @@ const found = newest && ["chrome-win64", "chrome-win"].map((d) => path.join(brow
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || found || undefined });
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#88a"/><circle cx="300" cy="300" r="200" fill="#e94"/></svg>';
 
-async function shot(page, name, kind) {
+/** Opens what a visitor can open: the questions, and the phone menu where its button shows. False when there is nothing. */
+const openAll = (page) =>
+  page.evaluate(() => {
+    // The questions, the sliders' controls and the photo dots.
+    const closed = [...document.querySelectorAll("details:not([open]),[data-carousel],[data-sf-hotspot]")];
+    for (const item of closed) item.toggleAttribute(item.matches("details") ? "open" : item.matches("[data-carousel]") ? "data-carousel-ready" : "data-hs-open", true);
+    const shows = (e) => e && e.getClientRects().length > 0;
+    const dialog = document.querySelector("dialog[data-sf-sheet]");
+    const button = document.querySelector('[data-tl-action="toggle"]');
+    if (shows(document.querySelector("[data-sf-menu-open]"))) dialog.showModal();
+    // As `code-actions.client.ts` opens a panel.
+    else if (shows(button)) document.getElementById(button.dataset.tlTarget).style.setProperty("display", "block", "important");
+    else return closed.length > 0;
+    document.activeElement?.blur();
+    return true;
+  });
+
+async function shot(page, name, kind, open) {
   await page.goto(pathToFileURL(path.join(out, `${name}.${kind}.html`)).href, { waitUntil: "load" });
+  await page.addStyleTag({ content: "*{transition:none!important;animation:none!important}iframe,video{opacity:0!important}" });
   await page.evaluate(async () => {
     for (const image of document.images) image.loading = "eager";
     await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
   });
+  if (open && !(await openAll(page))) return null;
   const boxes = await page.evaluate(() =>
-    [...document.querySelectorAll("h1,h2,h3,h4,p,a,button,input,summary,svg,img,video,blockquote,li")]
+    [...document.querySelectorAll("h1,h2,h3,h4,p:not(dialog a p,[id$=phone-menu] a p),a[href],button:not(:empty),input,summary,svg,img,video,iframe,[role=slider],[data-sf-hotspot-pop],blockquote,li")]
       .filter((e) => e.getClientRects().length)
       .map((e) => {
         const b = e.getBoundingClientRect();
-        const style = getComputedStyle(e);
-        return `${e.tagName} ${[b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10).join(",")} ${style.fontSize} ${style.fontWeight} ${e.children.length ? "" : (e.textContent ?? "").trim().slice(0, 40)}`;
+        // The phone menu's lines are plain links in code: the font is that of the text itself.
+        let text = e;
+        while (text.matches("a,a *") && text.tagName !== "svg" && text.children.length === 1 && text.firstElementChild.textContent.trim() === text.textContent.trim()) text = text.firstElementChild;
+        const style = getComputedStyle(text);
+        // A link or picture with no text of its own has no font to compare.
+        const font = text.matches("a,a *,img,video") && !text.matches("svg") && (text.children.length || !text.textContent.trim()) ? "" : `${style.fontSize} ${style.fontWeight}`;
+        return `${e.tagName} ${[b.x, b.y, b.width, b.height].map((v) => Math.round(v * 10) / 10).join(",")} ${font} ${e.matches("iframe,video") ? `${e.src} ${e.srcdoc ?? e.poster}` : text.children.length ? "" : (e.textContent ?? "").trim().slice(0, 40)}`;
       }),
   );
   return { boxes, png: (await page.screenshot({ fullPage: true, animations: "disabled" })).toString("base64") };
@@ -86,26 +114,31 @@ const pixels = (page, a, b) =>
     [a, b],
   );
 
-const jobs = names.flatMap((name) => (name.endsWith(".ar") ? [1440, 390] : [820]).map((width) => ({ name, width })));
+const jobs = names.flatMap((name) => (name.endsWith(".ar") ? [1440, 390] : [820]).flatMap((width) => [false, true].map((open) => ({ name, width, open }))));
 const bad = [];
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     const page = await (await browser.newContext()).newPage();
-    await page.route(/^https?:/, (route) => route.fulfill({ contentType: "image/svg+xml", body: PICTURE }));
+    await page.route(/^https?:|[/]icons[/]payments[/]/, (route) => route.fulfill({ contentType: "image/svg+xml", body: PICTURE }));
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       await page.setViewportSize({ width: job.width, height: 900 });
-      const [before, after] = [await shot(page, job.name, "before"), await shot(page, job.name, "after")];
+      const [before, after] = [await shot(page, job.name, "before", job.open), await shot(page, job.name, "after", job.open)];
+      if (!before && !after) continue;
+      if (!before || !after) {
+        bad.push(`${job.name} @${job.width}: only ${before ? "the section" : "the code"} has something to open`);
+        continue;
+      }
       const at = before.boxes.findIndex((box, i) => box !== after.boxes[i]);
       const diff = before.png === after.png ? 0 : await pixels(page, before.png, after.png);
       // A few pixels of anti-aliasing are not a difference.
       if (typeof diff === "string" || diff > 300 || at >= 0 || before.boxes.length !== after.boxes.length) {
-        bad.push(`${job.name} @${job.width}: ${diff} px; ${before.boxes.length}/${after.boxes.length} boxes${at >= 0 ? `\n    before ${before.boxes[at]}\n    after  ${after.boxes[at]}` : ""}`);
+        bad.push(`${job.name} @${job.width}${job.open ? " opened" : ""}: ${diff} px; ${before.boxes.length}/${after.boxes.length} boxes${at >= 0 ? `\n    before ${before.boxes[at]}\n    after  ${after.boxes[at]}` : ""}`);
       }
     }
   }),
 );
 await browser.close();
-console.log(`${names.length / 2} sections convert, ${refused.length} don't (${refused.join(", ") || "none"}).`);
+console.log(`${converted} sections convert, ${refused.length} don't (${refused.join(", ") || "none"}).`);
 console.log(bad.length ? `${bad.length} comparisons differ:\n${bad.sort().join("\n")}` : "All look the same.");
 if (keep) console.log(`Pages: ${out}`);
 else fs.rmSync(out, { recursive: true, force: true });

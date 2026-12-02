@@ -5,14 +5,15 @@ import { useTranslations } from "next-intl";
 import { CircleAlert, LoaderCircle, Monitor, Smartphone } from "lucide-react";
 import type { SiteLocale } from "@workspace/store-sections";
 import { startCodeActions } from "@workspace/store-sections/client";
-import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
+import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type DataRecord, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
 import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
 import { limitIssues, type SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
-import type { CodeIssueView, CodePreviewInput } from "../adapter.types";
+import type { CodeIssueView, CodePreviewInput, DrawnCodeView } from "../adapter.types";
 import { CodePreviewProvider, renderCanvasCodeNode } from "../code/code-preview.client";
 import { codeFileOf, readBlocks, readSettings } from "../code/code-file.lib";
+import { DrawnCodeNode, isEmptyCode } from "../code/drawn-code.client";
 import type { EditorErrorKey, EditorProduct } from "../editor.dto";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
 import { SitePreview, type PreviewCatalog, type PreviewDevice } from "../preview/site-preview.client";
@@ -33,6 +34,8 @@ export type IdePreviewStore = {
   fontClassName: string;
   /** The Store banner of Website › Design, which wins in the home page's hero. */
   heroBanners: string[] | null;
+  /** Visitors see the store app's download button in the footer (the preview doesn't draw it). */
+  appInstall?: boolean;
 };
 
 /** Typing pauses this long before the text is drawn. */
@@ -77,7 +80,8 @@ function useSettled(buffer: IdeBuffer | null): PreviewFile | null {
   return typing ? settled : file;
 }
 
-type Drawn = { nodeId: string; css: string; html: string | Record<string, string> };
+/** One code element, or the product card of each product. */
+type Drawn = { nodeId: string; css: string; code: DrawnCodeView | Record<string, DrawnCodeView> };
 type Request = LiveCode & { locale: SiteLocale; pageId?: string; productIds: string[] };
 type Live = { drawn: Drawn | null; loading: boolean; error: EditorErrorKey | null };
 
@@ -116,10 +120,11 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
       );
       if (!active) return;
       if (!result.success) return setLive((prev) => ({ ...prev, loading: false, error: result.error }));
-      const { issues, css } = result.data;
+      const { data } = result;
+      const { issues, css } = data;
       latest.current.onChecked?.(current.file, limitIssues(issues));
-      const html = "cards" in result.data ? result.data.cards : result.data.html;
-      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, html }, loading: false, error: null }));
+      const code = "cards" in data ? Object.fromEntries(Object.entries(data.cards).map(([id, html]) => [id, { html, tree: data.trees?.[id] }])) : { html: data.html, tree: data.tree };
+      setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, code }, loading: false, error: null }));
     })();
     return () => {
       active = false;
@@ -132,11 +137,12 @@ type Drawings = { node: Live; card: Live };
 const DrawingsContext = createContext<Drawings>({ node: EMPTY, card: EMPTY });
 
 /** A code element in the preview: only the host's cleaned HTML and scoped CSS ever go into the frame. */
-function DrawnCode({ live, productId }: { live: Live; productId?: string }) {
+function DrawnCode({ live, ctx, scope }: { live: Live; ctx: RenderContext; scope?: DataRecord }) {
   const t = useTranslations("storeEditor.code.canvas");
   const { drawn, loading } = live;
-  const html = drawn && (typeof drawn.html === "string" ? drawn.html : (drawn.html[productId ?? ""] ?? ""));
-  if (!drawn || !html) {
+  const productId = scope?.kind === "productList" ? scope.record.id : "";
+  const code = drawn && (typeof drawn.code.html === "string" ? (drawn.code as DrawnCodeView) : (drawn.code as Record<string, DrawnCodeView>)[productId]);
+  if (!drawn || !code || isEmptyCode(code)) {
     return (
       <div aria-busy={loading} className="flex min-h-24 items-center justify-center rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center text-xs text-(--sf-muted)">
         {t(loading ? "loading" : drawn ? "empty" : "errorGeneric")}
@@ -146,23 +152,23 @@ function DrawnCode({ live, productId }: { live: Live; productId?: string }) {
   return (
     <>
       {drawn.css && <style data-code-node-css={drawn.nodeId}>{drawn.css}</style>}
-      <div data-node-id={drawn.nodeId} data-node-type="code" className="code-node" dangerouslySetInnerHTML={{ __html: html }} />
+      <DrawnCodeNode nodeId={drawn.nodeId} code={code} ctx={ctx} scope={scope} />
     </>
   );
 }
 
-function LiveNode({ nodeId, productId, fallback }: { nodeId: string; productId?: string; fallback: React.ReactNode }) {
+function LiveNode({ nodeId, ctx, scope, fallback }: { nodeId: string; ctx: RenderContext; scope?: DataRecord; fallback: React.ReactNode }) {
   const { node, card } = useContext(DrawingsContext);
-  if (productId !== undefined) return <DrawnCode live={card} productId={productId} />;
-  return node.drawn?.nodeId === nodeId || node.loading ? <DrawnCode live={node} /> : fallback;
+  if (scope?.kind === "productList") return <DrawnCode live={card} ctx={ctx} scope={scope} />;
+  return node.drawn?.nodeId === nodeId || node.loading ? <DrawnCode live={node} ctx={ctx} scope={scope} /> : fallback;
 }
 
 // The same function on every render, so a new drawing doesn't draw the whole page again.
 const renderCodeNode: NonNullable<RenderContext["renderCodeNode"]> = (node, ctx, scope) =>
   scope?.kind === "productList" ? (
-    <LiveNode key={node.id} nodeId={node.id} productId={scope.record.id} fallback={null} />
+    <LiveNode key={node.id} nodeId={node.id} ctx={ctx} scope={scope} fallback={null} />
   ) : (
-    <LiveNode key={node.id} nodeId={node.id} fallback={renderCanvasCodeNode(node, ctx, scope)} />
+    <LiveNode key={node.id} nodeId={node.id} ctx={ctx} scope={scope} fallback={renderCanvasCodeNode(node, ctx, scope)} />
   );
 
 /** Phone menus, panels and links to an id work as on the store; buying does nothing here. */

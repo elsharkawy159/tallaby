@@ -52,8 +52,15 @@ export type LiquidProduct = {
   /** The category name. */
   type: string;
   on_sale: boolean;
+  /** The whole percent off, e.g. 25; null when it isn't on sale. */
+  discount_percent: number | null;
   rating: number | null;
   review_count: number;
+  /** It is bought on its own page: it has options, a minimum above 1 or a required field. */
+  has_options: boolean;
+  /** The seller's Trending and Seasonal marks. */
+  trending: boolean;
+  seasonal: boolean;
 };
 
 /** A Tallaby category. */
@@ -65,6 +72,21 @@ export type LiquidCollection = {
   image: LiquidImage | null;
   products: LiquidProduct[];
   products_count: number;
+};
+
+/** A published blog post, as an `article_list` shows it. */
+export type LiquidArticle = {
+  id: string;
+  title: string;
+  url: string;
+  excerpt: string | null;
+  image: LiquidImage | null;
+  /** ISO date; null when the post has none. */
+  published_at: string | null;
+  /** `published_at` in the page's language, as the store writes dates. */
+  date: string | null;
+  author: string | null;
+  tags: string[];
 };
 
 export type LiquidBlock = {
@@ -89,8 +111,20 @@ export type LiquidShop = {
   phone: string | null;
   email: string | null;
   whatsapp: string | null;
-  /** The enabled social links, in the seller's order. */
-  social: { platform: string; url: string }[];
+  /**
+   * The same contact details as links, as the store's own elements link them
+   * (F-121): `tel:+20…`, `mailto:…` and the WhatsApp chat (the phone's when
+   * the store has no WhatsApp number). Null without one.
+   */
+  phone_url: string | null;
+  email_url: string | null;
+  whatsapp_url: string | null;
+  /** The WhatsApp number as text; null for a WhatsApp username. */
+  whatsapp_number: string | null;
+  /** The enabled social links, in the seller's order. `name`: in the page's language; `icon`: null for a platform without one. */
+  social: { platform: string; url: string; name: string; icon: LiquidHtml | null }[];
+  /** What the store's checkout offers, as in a footer's payment row: a logo (`is_card`: the whole card's picture), else an icon for beside the name. */
+  payment_methods: { type: string; name: string; image: string | null; is_card: boolean; icon: LiquidHtml | null }[];
 };
 
 /**
@@ -169,6 +203,9 @@ export interface LiquidProductInput {
   rating?: number | null;
   reviewCount?: number | null;
   variants?: readonly { id: string; title: string; price: number; available: boolean }[];
+  hasOptions?: boolean;
+  trending?: boolean;
+  seasonal?: boolean;
 }
 
 /**
@@ -206,6 +243,7 @@ export function toLiquidProduct(row: LiquidProductInput): LiquidProduct {
   const priceMax = Math.max(...prices);
   const price = variants.length ? priceMin : base;
   const compare = row.compareAtPrice != null && row.compareAtPrice > 0 ? toMinorUnits(row.compareAtPrice) : null;
+  const onSale = compare != null && compare > price;
   const images = (row.images ?? []).slice(0, MAX_LIQUID_IMAGES).map((img) => toImage(img, row.title));
   return {
     id: row.id,
@@ -222,8 +260,12 @@ export function toLiquidProduct(row: LiquidProductInput): LiquidProduct {
     variants,
     vendor: row.brandName ?? "",
     type: row.categoryName ?? "",
-    on_sale: compare != null && compare > price,
+    on_sale: onSale,
+    discount_percent: (onSale && Math.round((1 - price / compare) * 100)) || null,
     rating: row.rating ?? null,
     review_count: row.reviewCount ?? 0,
+    has_options: row.hasOptions ?? variants.length > 0,
+    trending: row.trending === true,
+    seasonal: row.seasonal === true,
   };
 }

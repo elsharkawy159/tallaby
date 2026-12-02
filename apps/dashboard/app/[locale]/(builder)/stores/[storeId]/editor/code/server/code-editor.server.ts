@@ -19,7 +19,7 @@ import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions } from "@works
 import { saveStorePageDraft } from "@workspace/lib/store-sites/server";
 import type { EditorResult } from "@workspace/store-editor/editor.dto";
 import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdePart, IdePartVersion, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
-import { codePreviewQueries, prepareCodePreview, renderPreparedCardPreview } from "@workspace/store-sections/code-preview";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCardPreview } from "@workspace/store-sections/code-preview";
 import { storeSectionRegistry, type CatalogQuery } from "@workspace/store-sections/render";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter, type RateLimiter } from "@/lib/rate-limit.lib";
@@ -155,12 +155,12 @@ export async function savePage(storeId: string, input: Parameters<SectionsApi["s
 }
 
 /** The seller's code in place of the header, the footer or every product card; what it replaces is kept. */
-export async function replacePart(storeId: string, input: { part: IdePart; code: CodeProps; version: IdePartVersion }): Promise<IdeResult<null>> {
-  return withCodeEditor<typeof replacePartSchema, IdeResult<null>>(storeId, { action: "replace" }, replacePartSchema, input, async ({ seller, store }, { code, ...at }) => {
+export async function replacePart(storeId: string, input: { part: IdePart; code: CodeProps; version: IdePartVersion; converted?: boolean }): Promise<IdeResult<null>> {
+  return withCodeEditor<typeof replacePartSchema, IdeResult<null>>(storeId, { action: "replace" }, replacePartSchema, input, async ({ seller, store }, { code, converted, ...at }) => {
     const result: ServiceResult<unknown> =
       at.part === "card"
         ? await replaceProductCard(seller.sellerId, store.id, code, at.version, ALLOWED)
-        : await replaceChromeWithCode(seller.sellerId, store.id, at.part, code, at.version, ALLOWED);
+        : await replaceChromeWithCode(seller.sellerId, store.id, at.part, code, at.version, { ...ALLOWED, converted });
     return result.success ? { success: true, data: null } : answer(result) as IdeResult<null>;
   });
 }
@@ -192,9 +192,9 @@ export async function previewCard(storeId: string, input: CardPreviewInput): Pro
       if (!row) return { success: false, error: "notFound" };
       const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
       const cards: CatalogQuery = { kind: "products", source: "selected", productIds, sort: "default", limit: Math.max(productIds.length, 1) };
-      const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, { ...codePreviewQueries(prepared), [CARDS]: cards }, locale);
+      const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, { ...codePreviewQueries(prepared), [CARDS]: cards }, locale, codePreviewContentQueries(prepared));
       const result = renderPreparedCardPreview(prepared, file, { ...env, pageType: "page" }, env.catalog.products[CARDS] ?? []);
-      return { success: true, data: { props: { ...result.props }, issues: result.issues, css: result.css, cards: result.cards } };
+      return { success: true, data: { props: { ...result.props }, issues: result.issues, css: result.css, cards: result.cards, ...(result.trees && { trees: result.trees }) } };
     },
   );
 }

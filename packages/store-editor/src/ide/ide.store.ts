@@ -395,8 +395,9 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       );
     },
 
-    replacePart: (part: IdePart, code: CodeProps) =>
-      pagesSavedFirst(part, () => act((from) => adapter.parts.replace(part, code, fileVersion(part, from.versions)), () => void open(part), part)),
+    /** `converted`: the code is the header's or footer's own design. */
+    replacePart: (part: IdePart, code: CodeProps, { converted = false }: { converted?: boolean } = {}) =>
+      pagesSavedFirst(part, () => act((from) => adapter.parts.replace(part, code, fileVersion(part, from.versions), converted), () => void open(part), part)),
 
     restorePart: (part: IdePart) => pagesSavedFirst(part, () => act((from) => adapter.parts.restore(part, fileVersion(part, from.versions)), undefined, part)),
   };

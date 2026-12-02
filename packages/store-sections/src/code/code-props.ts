@@ -7,6 +7,7 @@
  * can use it too.
  */
 import { LIQUID_API_VERSION } from "./liquid-objects";
+import { isListSource, isListSettingType, type ListSettingType, type ListSource } from "./list-source";
 import {
   BLOCK_ID,
   MAX_BLOCKS,
@@ -16,6 +17,7 @@ import {
   type SectionSchema,
   type SettingDef,
   type StoredBlock,
+  type ValueSettingDef,
 } from "./section-schema";
 
 /** Same caps as the save path (`code-node.ts`): longer values are never rendered. */
@@ -70,6 +72,33 @@ export function blockSettingDefs(schema: SectionSchema, type: string): readonly 
   return schema.blocks.find((b) => b.type === type)?.settings ?? [];
 }
 
+/** Calls `visit` with every setting of a code node that holds a value: the section's, then each block's. */
+function eachValue(code: RenderableCodeProps, visit: (def: ValueSettingDef, value: unknown) => void): void {
+  const walk = (defs: readonly SettingDef[], values: Record<string, unknown>) => {
+    for (const def of defs) if (hasValue(def)) visit(def, own(values, def.id));
+  };
+  walk(code.schema.settings, code.settings);
+  for (const block of code.blocks) walk(blockSettingDefs(code.schema, block.type), block.settings);
+}
+
+/** The sources the list settings of a code node show ("the newest 8 products"), in order. */
+export function codeNodeSources(code: RenderableCodeProps): { type: ListSettingType; value: ListSource }[] {
+  const out: { type: ListSettingType; value: ListSource }[] = [];
+  eachValue(code, (def, value) => {
+    if (isListSettingType(def.type) && isListSource(value)) out.push({ type: def.type, value });
+  });
+  return out;
+}
+
+/** The forms the `form` settings of a code node hold, in order. */
+export function codeNodeForms(code: RenderableCodeProps): string[] {
+  const out: string[] = [];
+  eachValue(code, (def, value) => {
+    if (def.type === "form" && typeof value === "string") out.push(value);
+  });
+  return out;
+}
+
 /** Product and category ids the settings of a code node pick, in order, deduplicated. */
 export function codeNodeRefs(code: RenderableCodeProps): { productIds: string[]; collectionIds: string[] } {
   const productIds: string[] = [];
@@ -77,15 +106,9 @@ export function codeNodeRefs(code: RenderableCodeProps): { productIds: string[];
   const add = (list: string[], value: unknown) => {
     for (const id of Array.isArray(value) ? value : [value]) if (typeof id === "string" && !list.includes(id)) list.push(id);
   };
-  const visit = (defs: readonly SettingDef[], values: Record<string, unknown>) => {
-    for (const def of defs) {
-      if (!hasValue(def)) continue;
-      const value = own(values, def.id);
-      if (def.type === "product" || def.type === "product_list") add(productIds, value);
-      if (def.type === "collection" || def.type === "collection_list") add(collectionIds, value);
-    }
-  };
-  visit(code.schema.settings, code.settings);
-  for (const block of code.blocks) visit(blockSettingDefs(code.schema, block.type), block.settings);
+  eachValue(code, (def, value) => {
+    if (def.type === "product" || def.type === "product_list") add(productIds, value);
+    if (def.type === "collection" || def.type === "collection_list") add(collectionIds, value);
+  });
   return { productIds, collectionIds };
 }

@@ -122,6 +122,17 @@ const VECTORS: [string, string][] = [
   ["tl product markup", '<button data-tl-action="buy-now" data-tl-product="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">x</button>'],
   ["tl target selector injection", '<button data-tl-action="toggle" data-tl-target="x],[data-node-id">x</button>'],
   ["tl target breakout", '<button data-tl-target="x" onclick="alert(1)" data-tl-target="y"><i data-tl-target=\'"><script>alert(1)</script>\'>x</i></button>'],
+  ["tl wishlist markup", '<button data-tl-action="wishlist" data-tl-product="&quot; onclick=&quot;alert(1)">x</button><b data-tl-action="wishlist()" data-tl-product="p1">x</b>'],
+  ["rail mark with a value", '<div data-sf-rail="javascript:alert(1)"><b DATA-SF-RAIL="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">x</b><i data-sf-rails="1" data-sf-rail-x data-sf-motion="off" data-sf-sheet>x</i></div>'],
+  ["tl slide markup", '<div data-carousel><div data-carousel-track><img data-tl-slide="image\" onerror=\"alert(1)" src="x"><p data-tl-slide="script">x</p></div></div>'],
+  ["runtime marks with values", '<div data-sf-ba="javascript:alert(1)" data-sf-ba-layer="&lt;script&gt;"><i data-sf-ba-handle=1 tabindex=0 onfocus=alert(1) autofocus>x</i></div>'],
+  ["runtime marks with breakouts", '<button data-sf-hotspot-dot=\'"><script>alert(1)</script>\' data-sf-hotspot=\'text" onclick="alert(1)\' data-hs-static onmouseover=alert(1)>x</button>'],
+  ["runtime marks that aren't ours to give", '<div data-hs-open data-sf-count-live="<b>" data-sf-sheet data-sf-menu-open="m" data-sf-steps="9" data-sf-scroll="parallax" data-sf-scrub>x</div>'],
+  ["tabindex", '<div tabindex="1" onfocus="alert(1)">a</div><div data-sf-ba-handle tabindex="99">b</div><button data-sf-ba-handle tabindex=\'0" autofocus onfocus="alert(1)\'>c</button><a tabindex=0>d</a>'],
+  ["inert with a handler", '<div inert="" onclick="alert(1)" INERT=x>a<script>alert(1)</script></div>'],
+  // --- Store elements: what their tag leaves in the HTML is text (store-elements.ts) --
+  ["fake store element", '<store-element type="video" url="javascript:alert(1)"></store-element><div data-store-element=\'{"type":"video","args":{"url":"javascript:alert(1)"}}\'>x</div>'],
+  ["placeholder in a script", "<script>t0123456789abcdef0123456789abcdefn0z</script><img src=x alt=t0123456789abcdef0123456789abcdefn0z onerror=alert(1)>"],
   ["tl runtime-only names", '<div data-tl-open data-tl-collapsible="" DATA-TL-OPEN=1 data-tl-onclick="alert(1)" data-tl-cart-count="<img src=x onerror=alert(1)>">x</div>'],
   ["style tag list-style", "<STYLE>li {list-style-image: url(\"javascript:alert('XSS')\");}</STYLE><UL><LI>XSS</br>"],
   ["style import", "<style>@import 'https://evil.example/x.css';</style>"],
@@ -229,11 +240,13 @@ const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
 const ATTR = /\s([^\s"'=<>/]+)(?:="([^"]*)")?/g;
 
 /** The only `data-tl-*` a code section may write (an id with odd characters is matched exactly, never as a selector). */
-const TL_ATTR = /^(?:data-tl-action=(?:add-to-cart|buy-now|toggle)|data-tl-product=[A-Za-z0-9_-]{1,64}|data-tl-target=c-xss-\S+|data-tl-cart-count=)$/;
+const TL_ATTR = /^(?:data-tl-action=(?:add-to-cart|buy-now|wishlist|toggle)|data-tl-product=[A-Za-z0-9_-]{1,64}|data-tl-target=c-xss-\S+|data-tl-cart-count=|data-tl-slide=(?:image|heading|paragraph|text|button))$/;
 
 function decode(s: string): string {
   return s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
+
+const RUNTIME_ATTR = /^(?:data-sf-(?:rail|ba|ba-rail|ba-handle|hotspot-dot|hotspot-pop|count|count-live|steps-media|step-own|track)=|data-sf-steps=[2-8]|data-sf-step-(?:item|media)=[0-7]|data-sf-scroll=progress|data-sf-axis=y|data-sf-ba-layer=(?:before|after)|data-sf-hotspot=(?:text|product)|data-hs-static=)$/;
 
 /** What a browser would see once it drops whitespace and control characters. */
 function compact(s: string): string {
@@ -254,7 +267,7 @@ function assertNoExecutable(out: string) {
       expect(attrs.startsWith(' type="button"'), `<button${attrs}>`).toBe(true);
       expect(attrs.match(/\stype(?:=|\s|$)/gi)).toHaveLength(1);
     }
-    expect(/\s(?:form\w*|name|value|popover\w*|command\w*|interest\w*|invoke\w*|autofocus|tabindex|accesskey|contenteditable)(?=[=\s/]|$)/i.test(attrs.replace(/"[^"]*"/g, '""')), `<${name}${attrs}>`).toBe(false);
+    expect(/\s(?:form\w*|name|value|popover\w*|command\w*|interest\w*|invoke\w*|autofocus|accesskey|contenteditable)(?=[=\s/]|$)/i.test(attrs.replace(/"[^"]*"/g, '""')), `<${name}${attrs}>`).toBe(false);
     for (const [, attrName = "", rawValue = ""] of attrs.matchAll(ATTR)) {
       const value = compact(decode(rawValue));
       expect(attrName.toLowerCase().startsWith("on"), `attribute ${attrName}`).toBe(false);
@@ -264,6 +277,10 @@ function assertNoExecutable(out: string) {
       }
       expect(/javascript:|vbscript:|data:/.test(value), `value ${rawValue}`).toBe(false);
       expect(value.includes("<"), `markup in ${attrName}`).toBe(false);
+      // The `data-sf-*` and `data-hs-*` code may write, each with its own values only.
+      if (/^data-(?:sf|hs)-/.test(attrName)) expect(`${attrName}=${rawValue}`).toMatch(RUNTIME_ATTR);
+      // Only the photo comparison's handle takes the keyboard focus, in the page's own order.
+      if (attrName === "tabindex") expect(rawValue === "0" && attrs.includes(" data-sf-ba-handle"), attrs).toBe(true);
       if (attrName.startsWith("data-tl-")) expect(TL_ATTR.test(`${attrName}=${rawValue}`), `${attrName}="${rawValue}"`).toBe(true);
       expect(/expression\(|url\((?!#c-|https:|\/[^/])/i.test(value), `style ${rawValue}`).toBe(false);
     }

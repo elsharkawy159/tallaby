@@ -12,18 +12,18 @@
  * - Every issue position is in the joined file the Code tab shows.
  * - Logs nothing: the template and values are the seller's.
  */
-import type { CatalogQuery, ProductDetail, ProductSummary } from "../core/types";
+import type { CatalogQuery, ContentItemSummary, ContentQuery, ProductDetail, ProductSummary } from "../core/types";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import { SITE_ROOT_CLASS } from "../core/theme";
-import { nodeCodeCatalogQueries, type DataRecord } from "../elements/data";
+import { nodeCodeCatalogQueries, nodeCodeContentQueries, type DataRecord } from "../elements/data";
 import { codeKeyframePrefix } from "../elements/style";
 import type { CodeIssue, CodeIssueParams, CodeIssueReason } from "./code-issues";
+import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import type { CodeNodeIssue, CodeNodeProps } from "./code-node";
 import { codeNodeFromFile } from "./code-node.server";
 import { readCodeProps } from "./code-props";
 import { renderLiquid, type LiquidRenderError } from "./liquid.server";
 import { buildCodeScope, type CodeScopeContext } from "./render-code.server";
-import { sanitizeCodeHtml } from "./sanitize-code";
 import { scopeCss } from "./scope-css";
 import { sectionFilePositions } from "./section-file";
 
@@ -59,8 +59,10 @@ export type CodePreviewEnv = {
   defaultLocale?: "ar" | "en";
   /** The store's design-system draft (`{ colors, typography, spacing }`); anything else is ignored. */
   designSystem?: unknown;
-  /** The rows `codePreviewQueries` asked for, of this store only: an id of another store is simply absent. */
-  catalog: CodeScopeContext["catalog"];
+  /** The currency's drawing, as `CodeSectionsContext.currencyIcon`. */
+  currencyIcon?: string;
+  /** The rows `codePreviewQueries` and `codePreviewContentQueries` asked for, of this store only: an id of another store is simply absent. */
+  catalog: CodeScopeContext["catalog"] & { articles?: Record<string, ContentItemSummary[]> };
   /** The product page canvas's product; on the product page without one, the demo product (as the canvas draws). */
   product?: ProductDetail | null;
   /** A stored image path or URL to a URL. */
@@ -70,8 +72,9 @@ export type CodePreviewEnv = {
 export type CodePreviewResult = {
   props: CodeNodeProps;
   issues: CodeIssue[];
-  /** Cleaned HTML; '' when the node can't render. */
+  /** Cleaned HTML; '' when the node can't render. With store elements, `tree` holds them and `html` doesn't. */
   html: string;
+  tree?: CodeOutput["tree"];
   /** The node's stylesheet scoped to `.sf-site [data-node-id="<nodeId>"]`; '' when none. */
   css: string;
 };
@@ -101,11 +104,23 @@ export function prepareCodePreview(draft: CodePreviewDraft): PreparedCodePreview
 /**
  * The catalog queries the prepared node's picks need (picked products, picked
  * categories and their products), keyed as the renderer reads them. The host
- * resolves them for its own store, in one load.
+ * resolves them for its own store, in one load. `product`: the product page's, for a list of related products.
  */
-export function codePreviewQueries(prepared: PreparedCodePreview): Record<string, CatalogQuery> {
+export function codePreviewQueries(prepared: PreparedCodePreview, product?: ProductDetail | null): Record<string, CatalogQuery> {
   if (!NODE_ID.test(prepared.nodeId)) return {};
-  return nodeCodeCatalogQueries({ id: prepared.nodeId, type: "code", props: prepared.props, children: [] });
+  return nodeCodeCatalogQueries({ id: prepared.nodeId, type: "code", props: prepared.props, children: [] }, product ? { product } : undefined);
+}
+
+/** The blog posts the prepared node's lists show, keyed the same way. */
+export function codePreviewContentQueries(prepared: PreparedCodePreview): Record<string, ContentQuery> {
+  if (!NODE_ID.test(prepared.nodeId)) return {};
+  return nodeCodeContentQueries({ id: prepared.nodeId, type: "code", props: prepared.props, children: [] });
+}
+
+/** A post's date as the storefront writes it (`formatContentDate` in apps/ecommerce). */
+function previewDate(iso: string, locale: "ar" | "en"): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(date);
 }
 
 function designSystemOf(value: unknown): { colors?: Record<string, unknown>; typography?: Record<string, unknown>; spacing?: Record<string, unknown> } | null {
@@ -126,6 +141,7 @@ const LIMIT_REASONS: Record<string, CodeIssueReason> = {
   output_too_large: "output",
   output_too_many_tags: "tags",
   output_too_deep: "depth",
+  too_many_elements: "elements",
 };
 
 /** A render error's params for the editor: the limit hit (`reason` and its numbers), else liquidjs's English detail. */
@@ -147,7 +163,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
   if (!NODE_ID.test(nodeId)) return { ...empty, issues: [...issues, { code: "invalid_node", message: "The section id is invalid." }] };
   try {
     const code = readCodeProps(props);
-    let html = "";
+    let output: CodeOutput = { html: "" };
     if (code) {
       const product = env.pageType === "product" ? (env.product ?? DEMO_PRODUCT) : null;
       const scope: DataRecord | undefined = card ? { kind: "productList", record: card } : product ? { kind: "product", record: product } : undefined;
@@ -158,10 +174,12 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         store: env.store,
         pages: env.pages ?? [],
         catalog: env.catalog,
+        content: { items: env.catalog.articles ?? {} },
+        formatDate: (iso) => previewDate(iso, env.locale),
       };
       const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale };
       const data = buildCodeScope({ id: nodeId }, code, ctx, cs, scope, { designMode: true });
-      const result = renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel });
+      const result = renderLiquid(code.source, data, { locale: env.locale, currency: env.currency, currencyLabel: env.currencyLabel, currencyIcon: env.currencyIcon });
       if (result.error) {
         // A parse error is already an issue from the check; limits and render errors are new.
         if (result.error.kind !== "parse") {
@@ -171,7 +189,9 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
           issues.push({ code: result.error.kind === "limit" ? "render_limit" : "render_failed", message, params: renderParams(result.error), ...at });
         }
       } else {
-        html = sanitizeCodeHtml(result.html, { nodeId });
+        const cleaned = cleanCodeOutput(result, nodeId);
+        output = cleaned.output;
+        if (cleaned.issue) issues.push(cleaned.issue);
       }
     }
     let css = "";
@@ -182,7 +202,7 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         css = "";
       }
     }
-    return { props, issues, html, css };
+    return { props, issues, ...output, css };
   } catch {
     return { ...empty, issues: [...issues, { code: "render_failed", message: "The section couldn't be drawn." }] };
   }
@@ -199,18 +219,20 @@ export function renderPreparedCardPreview(
   file: string,
   env: CodePreviewEnv,
   products: readonly ProductSummary[],
-): Omit<CodePreviewResult, "html"> & { cards: Record<string, string> } {
+): Omit<CodePreviewResult, "html" | "tree"> & { cards: Record<string, string>; trees?: Record<string, NonNullable<CodeOutput["tree"]>> } {
   const cards: Record<string, string> = {};
+  const trees: Record<string, NonNullable<CodeOutput["tree"]>> = {};
   let shown: CodePreviewResult | null = null;
   for (const product of products.length ? products : [DEMO_PRODUCT]) {
     const result = renderPreparedCodePreview(prepared, file, env, product);
     cards[product.id] = result.html;
+    if (result.tree) trees[product.id] = result.tree;
     if (!shown || result.issues.length > shown.issues.length) shown = result;
     // Every card would fail the same way.
     if (result.issues.length) break;
   }
-  const { html: _html, ...rest } = shown!;
-  return { ...rest, cards };
+  const { html: _html, tree, ...rest } = shown!;
+  return { ...rest, cards, ...(tree && { trees }) };
 }
 
 /** `prepareCodePreview` then `renderPreparedCodePreview`: the whole preview of one draft. Never caches, never throws. */

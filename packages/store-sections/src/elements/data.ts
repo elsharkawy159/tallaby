@@ -28,7 +28,8 @@ import {
   type RenderContext,
 } from "../core/types";
 import { hotspotKind, hotspotProductIndex } from "./hotspot.lib";
-import { codeNodeRefs, readCodeProps } from "../code/code-props";
+import { codeNodeForms, codeNodeRefs, codeNodeSources, readCodeProps } from "../code/code-props";
+import { productSourceKey, sourceListNode, type ProductListSource } from "../code/list-source";
 
 export const DATA_LIST_TYPES = ["productList", "categoryList", "postList"] as const;
 export type DataListType = (typeof DATA_LIST_TYPES)[number];
@@ -142,6 +143,8 @@ export function nodeCatalogQuery(node: ComponentNode, opts?: { product?: Product
 export const MAX_CODE_PRODUCTS = 48;
 /** Most categories one code node's `collection`/`collection_list` settings load, each with ≤ 24 products. */
 export const MAX_CODE_COLLECTIONS = 6;
+/** Most different product sources ("the newest 8") one code node's list settings load, each with ≤ 34 products. */
+export const MAX_CODE_SOURCES = 8;
 
 /**
  * Catalog keys of a code node's picks. Node ids match `[A-Za-z0-9_-]`, so a
@@ -150,14 +153,17 @@ export const MAX_CODE_COLLECTIONS = 6;
 export const codeProductsKey = (nodeId: string) => `${nodeId}~products`;
 export const codeCollectionKey = (nodeId: string, categoryId: string) => `${nodeId}~c~${categoryId}`;
 export const codeCategoriesKey = (nodeId: string) => `${nodeId}~categories`;
+/** Content key of a code node's blog posts: one list, as long as its longest `article_list` needs. */
+export const codeArticlesKey = (nodeId: string) => `${nodeId}~articles`;
 
 /**
- * The catalog queries of a code node's picked products and categories, joined
- * to the page's up-front queries (`collectCatalogQueries` with `codeSections`),
- * so rendering never starts a query. The host resolves them for its own store
- * only (rule 5): an id of another store comes back as nothing.
+ * The catalog queries of a code node's picked products and categories and of
+ * its lists' sources, joined to the page's up-front queries
+ * (`collectCatalogQueries` with `codeSections`), so rendering never starts a
+ * query. The host resolves them for its own store only (rule 5): an id of
+ * another store comes back as nothing. `product`: the page's, for a `related` source.
  */
-export function nodeCodeCatalogQueries(node: ComponentNode): Record<string, CatalogQuery> {
+export function nodeCodeCatalogQueries(node: ComponentNode, opts?: { product?: ProductDetail }): Record<string, CatalogQuery> {
   if (node.type !== "code" || !idOf(node.id)) return {};
   const code = readCodeProps(node.props);
   if (!code) return {};
@@ -170,8 +176,29 @@ export function nodeCodeCatalogQueries(node: ComponentNode): Record<string, Cata
     out[codeCollectionKey(node.id, categoryId)] = { kind: "products", source: "category", categoryId, sort: "default", limit: MAX_LIST_LIMIT };
   }
   // A picked category may sit anywhere in the store's list: load the whole list for its name and photo.
-  if (collections.length) out[codeCategoriesKey(node.id)] = { kind: "categories", limit: 200 };
+  let categories = collections.length ? 200 : 0;
+  const sources = new Set<string>();
+  for (const { type, value } of codeNodeSources(code)) {
+    // The query of the Drag & Drop list with the same choice, so both show the same records.
+    const query = nodeCatalogQuery(sourceListNode(type, value), opts);
+    if (query?.kind === "categories") categories = Math.max(categories, query.limit);
+    if (query?.kind !== "products") continue;
+    const key = productSourceKey(node.id, value as ProductListSource);
+    if (sources.size >= MAX_CODE_SOURCES && !sources.has(key)) continue;
+    sources.add(key);
+    out[key] = query;
+  }
+  if (categories) out[codeCategoriesKey(node.id)] = { kind: "categories", limit: categories };
   return out;
+}
+
+/** The blog posts a code node's `article_list` settings show, loaded once; empty when it has none. */
+export function nodeCodeContentQueries(node: ComponentNode): Record<string, ContentQuery> {
+  if (node.type !== "code" || !idOf(node.id)) return {};
+  const code = readCodeProps(node.props);
+  const limits = code ? codeNodeSources(code).map(({ type, value }) => nodeContentQuery(sourceListNode(type, value))?.limit ?? 0) : [];
+  const limit = Math.max(0, ...limits);
+  return limit ? { [codeArticlesKey(node.id)]: { collection: "blog", limit } } : {};
 }
 
 /** The blog query of a post list. */
@@ -182,6 +209,12 @@ export function nodeContentQuery(node: ComponentNode): ContentQuery | null {
 /** The store form a form node shows. */
 export function nodeFormId(node: ComponentNode): string | null {
   return node.type === "storeForm" ? idOf(node.props?.formId) : null;
+}
+
+/** The forms a code node shows (`form` settings, F-121); none for any other node. */
+export function nodeCodeFormIds(node: ComponentNode): string[] {
+  const code = node.type === "code" ? readCodeProps(node.props) : null;
+  return code ? codeNodeForms(code) : [];
 }
 
 /** Every node of a tree, depth first. */

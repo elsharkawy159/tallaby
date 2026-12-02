@@ -1,5 +1,5 @@
 import type { SectionInstance } from "../config/schema";
-import { nodeCatalogQuery, nodeCodeCatalogQueries, nodeContentQuery, nodeFormId, walkNodes } from "../elements/data";
+import { nodeCatalogQuery, nodeCodeCatalogQueries, nodeCodeContentQueries, nodeCodeFormIds, nodeContentQuery, nodeFormId, walkNodes } from "../elements/data";
 import type { AnySectionDefinition, CatalogQuery, ContentQuery, ProductDetail, SectionCategory } from "./types";
 
 export type SectionRegistry = {
@@ -76,6 +76,7 @@ export function collectFormIds(sections: readonly SectionInstance[], registry: S
     walkNodes(instance.componentTree, (node) => {
       const formId = nodeFormId(node);
       if (formId) out.add(formId);
+      for (const id of nodeCodeFormIds(node)) out.add(id);
     });
     const definition = registry.get(instance.sectionId);
     if (!definition?.formRef) continue;
@@ -99,7 +100,7 @@ export function collectCatalogQueries(
     walkNodes(instance.componentTree, (node) => {
       const query = nodeCatalogQuery(node, opts);
       if (query) out[node.id] = query;
-      if (opts?.codeSections && node.type === "code") Object.assign(out, nodeCodeCatalogQueries(node));
+      if (opts?.codeSections && node.type === "code") Object.assign(out, nodeCodeCatalogQueries(node, opts));
     });
     const definition = registry.get(instance.sectionId);
     if (!definition?.catalogQuery) continue;
@@ -110,13 +111,21 @@ export function collectCatalogQueries(
   return out;
 }
 
-/** Every blog/CMS content query of a page, keyed by section instance id or post-list node id (P4-16, P4-11). */
-export function collectContentQueries(sections: readonly SectionInstance[], registry: SectionRegistry): Record<string, ContentQuery> {
+/**
+ * Every blog/CMS content query of a page, keyed by section instance id or post-list node id (P4-16, P4-11).
+ * `codeSections`: also the blog posts of code nodes, as in `collectCatalogQueries`.
+ */
+export function collectContentQueries(
+  sections: readonly SectionInstance[],
+  registry: SectionRegistry,
+  opts?: { codeSections?: boolean },
+): Record<string, ContentQuery> {
   const out: Record<string, ContentQuery> = {};
   for (const instance of sections) {
     walkNodes(instance.componentTree, (node) => {
       const query = nodeContentQuery(node);
       if (query) out[node.id] = query;
+      if (opts?.codeSections) Object.assign(out, nodeCodeContentQueries(node));
     });
     const definition = registry.get(instance.sectionId);
     if (!definition?.contentQuery) continue;

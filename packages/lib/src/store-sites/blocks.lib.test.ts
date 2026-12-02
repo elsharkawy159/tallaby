@@ -97,6 +97,17 @@ describe("header and footer", () => {
     expect(isCodePart(chromeWithCode("header", old, code("b"), ids()))).toBe(true);
   });
 
+  it("keeps the section's own settings when the code is its own design, and goes back to it", () => {
+    const styled = { ...header, componentTree: [{ ...header.componentTree![0]!, style: { background: "black", color: "white", paddingTop: 80 } }], style: { shell: { width: "wide" } }, customCss: "a{color:red}", source: "template" } as unknown as SectionInstance;
+    const next = chromeWithCode("footer", styled, code(), ids(), true);
+    expect(next).toMatchObject({ id: "h", style: { shell: { width: "wide" } }, props: { ...header.props, [CODE_PART_PROP]: true } });
+    expect("customCss" in next || "source" in next).toBe(false);
+    // The credit is drawn under the code, on the footer's own colours.
+    expect(next.componentTree![0]!.style).toEqual({ background: "black", color: "white", paddingTop: 0, paddingBottom: 24 });
+    expect(chromeWithCode("footer", styled, code(), ids()).style).toBeUndefined();
+    expect(chromeFromOriginal("footer", next, styled)).toEqual(styled);
+  });
+
   it("changes code that is already there in the same element", () => {
     const first = chromeWithCode("footer", null, code("a"), ids());
     const second = chromeWithCode("footer", first, code("b"), ids());

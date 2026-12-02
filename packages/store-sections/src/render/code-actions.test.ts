@@ -68,6 +68,20 @@ describe("add-to-cart and buy-now", () => {
     expect(onProduct).toHaveBeenLastCalledWith("buy-now", "p2");
   });
 
+  it("asks the host to change the wishlist and says on the button what is in it", () => {
+    const wished = new Set(["p1"]);
+    document.body.innerHTML = node("n1", '<button data-tl-action="wishlist" data-tl-product="p1">x</button><i data-tl-action="wishlist" data-tl-product="p2">x</i><b data-tl-action="wishlist">x</b>');
+    running = startCodeActions(document, { onProduct, cartCount: () => 0, isWished: (id) => wished.has(id) });
+    expect($("button").getAttribute("aria-pressed")).toBe("true");
+    expect($("i").getAttribute("aria-pressed")).toBe("false");
+    expect($("b").hasAttribute("aria-pressed")).toBe(false);
+    click($("i"));
+    expect(onProduct).toHaveBeenCalledWith("wishlist", "p2");
+    wished.add("p2");
+    running.refresh();
+    expect($("i").getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("is busy until it settles and never runs twice", async () => {
     let done = () => {};
     onProduct.mockImplementation(() => new Promise<void>((resolve) => (done = resolve)));

@@ -134,7 +134,7 @@ function BackgroundVideo({ attrs, props, ctx }: { attrs: Attrs; props: Record<st
   const file = options?.source.provider === "file" ? options : null;
   const poster = ctx.imageUrl(resolvePhotoSlot(str(props.poster, 2048), ctx.industry));
   return (
-    <div {...attrs} className="relative block w-full overflow-hidden bg-black">
+    <div {...attrs} className={cn("relative block w-full overflow-hidden bg-black", attrs.className)}>
       {poster && (
         // eslint-disable-next-line @next/next/no-img-element -- shared by both apps; the host optimizes through ctx.optimizeImage
         <img {...imageSource(ctx, poster, IMAGE_SIZES.full)} alt="" className="absolute inset-0 size-full object-cover" fetchPriority="high" decoding="async" />
@@ -166,14 +166,14 @@ export function VideoElement({ attrs, props, ctx }: { attrs: Attrs; props: Recor
 
   if (ctx.mode === "edit") {
     return (
-      <div {...attrs} className={BOX}>
+      <div {...attrs} className={cn(BOX, attrs.className)}>
         <Still options={options} poster={poster} ctx={ctx} />
       </div>
     );
   }
   if (!options) return null;
   return (
-    <div {...attrs} className={BOX}>
+    <div {...attrs} className={cn(BOX, attrs.className)}>
       <Player options={options} poster={poster} title={title} />
     </div>
   );
@@ -192,7 +192,7 @@ function PlaylistRow({ item, ctx, frame, controls }: { item: ComponentNode; ctx:
   if (!options && ctx.mode !== "edit") return null;
   const poster = itemStill(options, props, ctx);
   const Icon = options ? PROVIDER_ICON[options.source.provider] : Play;
-  const attrs = { "data-node-id": item.id, "data-node-type": item.type };
+  const attrs = { ...(!ctx.storeElement && { "data-node-id": item.id }), "data-node-type": item.type };
   const body = (
     <>
       <span className="relative block aspect-video w-28 shrink-0 overflow-hidden rounded-[calc(var(--sf-radius,12px)*0.75)] bg-black">
@@ -242,7 +242,7 @@ export function VideoPlaylist({ attrs, node, ctx }: { attrs: Attrs; node: Compon
   const title = first ? str(first.item.props?.title, 120) || sectionText("videoTitle", ctx.locale) : "";
 
   return (
-    <div {...attrs} className={cn("grid min-w-0 items-start gap-6", layout.grid)}>
+    <div {...attrs} className={cn("grid min-w-0 items-start gap-6", layout.grid, attrs.className)}>
       <div className={BOX + " rounded-(--sf-radius,12px)"}>
         {ctx.mode === "edit" ? (
           <Still options={first?.options ?? null} poster={poster} ctx={ctx} />

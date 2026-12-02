@@ -1646,7 +1646,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 ### F-121 Convert to code — P2 · Owner request 2026-12-02
 
-- **Status:** [In progress] 2026-12-02: sections made of still elements convert (140 of the 328 library sections, 9 of the 18 heroes). Not deployed; behind `code_blocks` with the Code Editor (F-119).
+- **Status:** [Built, not deployed] 2026-12-02: 324 of the 328 library sections convert, and the header and footer. Refused: the product page's own parts. Behind `code_blocks` with the Code Editor (F-119).
 - **What:** Code Editor › a `.json` section's menu › **Convert to code**: the section becomes `name.liquid` with the same look and a field for every text, link and photo, in both languages. The section keeps its own settings and can be undone. A section that can't look the same is refused with the reason; it is never converted with losses. The library and templates stay element trees (CLAUDE.md rule 17).
 - **F-121a · P2 · deps: F-119** Converter (`packages/store-sections/src/code/from-tree.ts`) and the menu action.
 - **F-121b · P2 · deps: F-121a** Product, category and post lists as Liquid loops (69 sections).
@@ -2333,11 +2333,23 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-120b Tracking tools sidebar group and pages (2026-12-02)
 - [ ] F-120c Signed-in check with real pixels after the deploy
 - [x] F-121a Converter and the Code Editor action (2026-12-02)
-- [ ] F-121b Product, category and post lists
-- [ ] F-121c Sliders, video, countdown, search, store details
-- [ ] F-121d Resized photos in code sections
+- [x] F-121b Product, category and post lists as Liquid loops (2026-12-02)
+- [x] F-121c Sliders, video, forms, countdown, search, store details, header and footer (2026-12-02)
+- [x] F-121d Resized photos in code sections (2026-12-02)
+- [ ] F-121e Signed-in test on a real store: convert, publish, add to cart, wishlist, form, phone menu
+- [ ] F-121f Owner decision: should templates for new sellers ship as Liquid? (Drag & Drop could then change only texts, photos and links.)
 
 ## 7. Log
+
+### 2026-12-02 — F-121b–d Convert to code for (almost) every section (owner request; no migration)
+
+- **Owner:** "can you convert all of our sections to be liquid? use subagents". Three agents built it in three areas; an independent security review followed. The library, the templates and existing stores are unchanged.
+- **Converts:** 324 of 328 library sections, and the store's header and footer. Not the product page's own parts (`product-main`, `-cross-sell`, `-content`, `-reviews`).
+- **How:** store lists are Liquid loops over a list setting that can hold a source ("the newest 8"); page parts read `shop`, `menu` and `routes`; what needs our components is one Liquid tag, `{% store_element 'form', … %}`, drawn by the Drag & Drop renderer in that place. Sliders and before/after use our runtimes through checked marks. No seller JavaScript. Design: [`docs/superpowers/specs/2026-12-02-convert-to-code-design.md`](docs/superpowers/specs/2026-12-02-convert-to-code-design.md).
+- **Also better for code sellers already have:** their photos load in resized copies on the storefront (`sanitizeCodeHtml` `resizePhoto`), up to 60 per code element.
+- **Security review:** no way to run script or fake an element; ten findings, all fixed: playlists never frame a raw file address, elements have a budget per page and per card, hearts know only this store's products, the "Built with Tallaby" credit is drawn after the code where seller CSS can't reach it, form ids are own keys, the open phone menu stays under our dialogs, one retry per template a minute, `<title>` and a wrong slider handle refused. One case each in `review-fixes.test.tsx`. **Older and still open:** a Drag & Drop video playlist can frame a raw file address too.
+- **Checks:** `scripts/compare-code.mjs` (look) and `compare-code.behaviour.mjs` (sliders, before/after, menus in Chromium) for all 324; tests and typecheck of store-sections, store-editor, lib, dashboard and ecommerce (only the old `profile.chunks.tsx` type errors).
+- **Not done:** nothing tried on a running storefront or in a signed-in editor; not deployed. The converted cards have no quantity stepper after adding; the phone menu has no slide-in, focus trap or page-scroll lock.
 
 ### 2026-12-02 — F-121a Convert to code (owner request; no migration)
 

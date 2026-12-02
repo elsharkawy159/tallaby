@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`questions, lists, patterns and icons > the renderer's own classes are the ones these parts were written from (changed one? change parts.ts too) 1`] = `
+[
+  "accordion {}: flex flex-col | group border-b border-(--sf-line) py-4 | flex cursor-pointer list-none items-center justify-between gap-4 text-start font-semibold [&amp;::-webkit-details-marker]:hidden | lucide lucide-chevron-down size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none | mt-3 | text-sm",
+  "list {}: space-y-1.5 ps-5 list-disc",
+  "pattern {"variant":"grid"}: pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(var(--sf-line)_1px,transparent_1px),linear-gradient(90deg,var(--sf-line)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_80%)]",
+  "pattern {"variant":"dots"}: pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(var(--sf-line)_1.5px,transparent_1.5px)] [background-size:20px_20px] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]",
+  "pattern {"variant":"glow"}: pointer-events-none absolute inset-0 -z-10 [background:radial-gradient(60%_50%_at_50%_0%,color-mix(in_srgb,var(--sf-brand)_18%,transparent),transparent_70%)]",
+  "storeLogo {}: block w-auto max-w-40 shrink-0 object-contain h-9 md:h-10",
+  "storeLogo {"size":"lg"}: block w-auto max-w-40 shrink-0 object-contain h-12",
+  "storeLogo {"height":60}: block h-(--sf-logo-h) w-auto max-w-(--sf-logo-w) shrink-0 object-contain max-md:h-(--sf-logo-hm) max-md:max-w-(--sf-logo-wm)",
+  "hFlex {"collapse":"mobile"}: flex min-w-0 flex-row flex-wrap max-md:hidden",
+  "hFlex {"split":"mobile"}: flex min-w-0 flex-row flex-wrap max-md:grid max-md:grid-cols-[1fr_auto_1fr]",
+  "hFlex {"group":"mobile"}: flex min-w-0 flex-row flex-wrap md:contents",
+  "mobileMenu {}: flex shrink-0 md:hidden | inline-grid size-11 shrink-0 cursor-pointer list-none place-items-center rounded-full text-current hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current [&amp;::-webkit-details-marker]:hidden | lucide lucide-menu size-6 | fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-none w-[85%] max-w-sm overflow-y-auto border-0 bg-(--sf-paper) p-5 text-(--sf-ink) shadow-xl backdrop:bg-black/45 | flex items-center justify-between gap-3 pb-3 | min-w-0 truncate text-lg font-bold | lucide lucide-x size-6 | flex flex-col text-base font-medium text-(--sf-ink) [&amp;_a]:flex [&amp;_a]:min-h-12 [&amp;_a]:items-center [&amp;_a]:border-b [&amp;_a]:border-(--sf-line) [&amp;_a]:hover:text-(--sf-brand) | block | mt-3 border-t border-(--sf-line) pt-3 | flex min-h-11 items-center gap-2 text-base font-medium hover:text-(--sf-brand) | lucide lucide-user size-5",
+  "hFlex {"role":"social"}: flex min-w-0 flex-row flex-wrap | block shrink-0 rounded-full | grid aspect-square min-w-9 shrink-0 place-items-center rounded-full bg-current/8 transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-current/15 motion-reduce:transition-none motion-reduce:hover:translate-y-0 | inline-flex | size-[1em]",
+  "hFlex {"role":"payments"}: flex min-w-0 flex-row flex-wrap items-center | inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-white px-2 text-[11px] leading-none font-semibold whitespace-nowrap text-neutral-800 ring-1 ring-black/10 | lucide lucide-banknote size-4 text-emerald-700 | inline-flex h-8 shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-black/10 | h-8 w-auto | lucide lucide-smartphone size-4 text-emerald-700 | h-[22px] w-auto",
+]
+`;

@@ -86,6 +86,12 @@ function splitTopBars(tree: Node[]): { rows: Node[]; rest: Node[] } | null {
   return { rows: root.children.slice(0, lead), rest: [{ ...root, children: root.children.slice(lead) }, ...others] };
 }
 
+/** The header without the page sections moved above it: they stay when its design becomes code ("Convert to code"). */
+export function withoutTopBars(header: SectionInstance): SectionInstance {
+  const bars = header.componentTree && splitTopBars(header.componentTree);
+  return bars ? { ...header, componentTree: bars.rest } : header;
+}
+
 /** Puts the rows back first in the root section (the inverse of `splitTopBars`). */
 function joinTopBars(rows: Node[], tree: Node[]): Node[] {
   const [root, ...others] = tree;
@@ -118,6 +124,22 @@ export const CODE_PART_PROP = "codePart";
 /** Whether the header or footer is the seller's own code (`CODE_PART_PROP`), with nothing else added to it since. */
 export function isCodePart(instance: SectionInstance | null | undefined): boolean {
   return instance?.props[CODE_PART_PROP] === true && chromeCodeNode(instance) !== null;
+}
+
+/**
+ * The tools a code header or footer draws itself, by their Liquid (F-121): the drawn ones after a code footer are then left out, and
+ * the dark theme is loaded for its switch.
+ */
+const CODE_DRAWS = {
+  languageSwitcher: /\{%-?\s*store_element\s+['"]language_switch['"]/,
+  themeToggle: /\{%-?\s*store_element\s+['"]theme_switch['"]/,
+  accountLink: /\{%-?\s*store_element\s+['"]account_button['"]/,
+  appInstall: /\{%-?\s*store_element\s+['"]app_button['"]/,
+} as const;
+
+export function codePartDraws(instance: SectionInstance | null | undefined, what: keyof typeof CODE_DRAWS): boolean {
+  const source = isCodePart(instance) && chromeCodeNode(instance)?.props.source;
+  return typeof source === "string" && CODE_DRAWS[what].test(source);
 }
 
 /** Only the page sections moved above the header, for a header whose code may not be drawn; null when there are none. */
@@ -768,8 +790,8 @@ export function drawChrome(
   else if (opts.logoPlaceholder && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, true, {});
   else nodes = withoutMark(nodes);
   const tools: Node[] = [];
-  const tool = (type: Node["type"], suffix: string) => {
-    if (!contains(nodes, (node) => node.type === type)) tools.push({ id: `${instance.id}-${suffix}`, type, props: {}, children: [] });
+  const tool = (type: "languageSwitcher" | "themeToggle" | "accountLink" | "appInstall", suffix: string) => {
+    if (!contains(nodes, (node) => node.type === type) && !codePartDraws(instance, type)) tools.push({ id: `${instance.id}-${suffix}`, type, props: {}, children: [] });
   };
   if (opts.translated && on("languageSwitcher")) tool("languageSwitcher", "language");
   // A one-language store has no switch: one the tree carries itself (a template's, a saved one) is dropped too,
@@ -809,9 +831,11 @@ export function drawChrome(
 /** Whether the header or footer offers the theme toggle (the storefront then loads the dark theme). */
 export function chromeHasThemeToggle(header: SectionInstance | null | undefined, footer: SectionInstance | null | undefined): boolean {
   return (
-    // The seller's own code header draws no toggle.
+    // The seller's own code header draws no toggle, unless its code does.
     Boolean(header?.componentTree?.length && !isCodePart(header) && chromeOptionOn(header, "header", "themeToggle")) ||
-    Boolean(footer?.componentTree?.length && chromeOptionOn(footer, "footer", "themeToggle"))
+    Boolean(footer?.componentTree?.length && chromeOptionOn(footer, "footer", "themeToggle")) ||
+    codePartDraws(header, "themeToggle") ||
+    codePartDraws(footer, "themeToggle")
   );
 }
 

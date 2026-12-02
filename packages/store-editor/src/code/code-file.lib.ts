@@ -29,6 +29,8 @@ export type CodeSettingDef = {
   step?: number;
   unit?: string;
   limit?: number;
+  /** The sites a `video_url` takes. */
+  accept?: string[];
 };
 
 export type CodeBlockDef = { type: string; name: CodeLabel; settings: CodeSettingDef[] };

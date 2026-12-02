@@ -16,6 +16,7 @@ import {
   type StoreProfile,
 } from "@workspace/store-sections/render";
 import type { CodeImportSection } from "../adapter.types";
+import { DrawnCodeNode } from "../code/drawn-code.client";
 import { previewRenderContext, syncStyles } from "../preview/site-preview.client";
 
 /** What the preview needs of the store to look like it. */
@@ -100,14 +101,13 @@ export function ImportPreview({
     const ctx: RenderContext = {
       ...previewRenderContext({ sections: [], catalog: { products: [], categories: [] }, locale, store: site.store, addToCartLabel: "" }),
       reveal: false,
-      renderCodeNode: (node) => {
+      renderCodeNode: (node, nodeCtx, scope) => {
         const preview = previews.get(node.id);
         if (!preview) return null;
         return (
           <>
             {preview.css ? <style>{preview.css}</style> : null}
-            {/* Cleaned on the server (the same cleaner as the live store); never built or changed here. */}
-            <div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: preview.html }} />
+            <DrawnCodeNode nodeId={node.id} code={preview} ctx={nodeCtx} scope={scope} />
           </>
         );
       },

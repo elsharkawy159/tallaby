@@ -106,7 +106,7 @@ export async function importHtml(storeId: string, input: CodeImportInput): Promi
             issues: preview.issues.length ? preview.issues : section.issues,
             notes: section.notes,
             uses: section.uses,
-            preview: { html: preview.html, css: preview.css },
+            preview: { html: preview.html, ...(preview.tree && { tree: preview.tree }), css: preview.css },
           };
         }),
       },

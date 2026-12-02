@@ -41,9 +41,11 @@ export type CardPreviewInput = Omit<CodePreviewInput, "pageId" | "productId"> & 
   /** The products to draw; the host drops any the store doesn't show. None left = the demo product. */
   productIds: string[];
 };
-export type CardPreviewView = Omit<CodePreviewView, "html"> & {
+export type CardPreviewView = Omit<CodePreviewView, "html" | "tree"> & {
   /** Cleaned HTML by product id. */
   cards: Record<string, string>;
+  /** By product id too, when the card has store elements (as `CodePreviewView.tree`). */
+  trees?: Record<string, NonNullable<CodePreviewView["tree"]>>;
 };
 
 export type IdeAdapter = {
@@ -77,8 +79,11 @@ export type IdeAdapter = {
     remove(blockId: string): Promise<IdeResult<null>>;
   };
   parts: {
-    /** Both write only over `version` (`fileVersion` of the part), else `versionConflict`. */
-    replace(part: IdePart, code: CodeProps, version: IdePartVersion): Promise<IdeResult<null>>;
+    /**
+     * Both write only over `version` (`fileVersion` of the part), else `versionConflict`.
+     * `converted`: the code is the header's or footer's own design, so the section's settings stay.
+     */
+    replace(part: IdePart, code: CodeProps, version: IdePartVersion, converted?: boolean): Promise<IdeResult<null>>;
     restore(part: IdePart, version: IdePartVersion): Promise<IdeResult<null>>;
   };
   /** One code element, checked and cleaned by the host. The editor never renders Liquid itself. */

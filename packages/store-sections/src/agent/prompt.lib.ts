@@ -18,6 +18,7 @@ import { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "../code/liquid-filters";
 import { LIQUID_OBJECT_FIELDS } from "../code/liquid-vocabulary";
 import { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, type CodeAction } from "../code/code-actions";
 import { MAX_CODE_CSS_BYTES, MAX_CODE_SOURCE_BYTES } from "../code/code-node";
+import { ARTICLE_LIST_SOURCES, COLLECTION_LIST_SOURCES, PRODUCT_LIST_SOURCES } from "../code/list-source";
 import { CODE_OUTPUT_MAX_CHARS, CODE_OUTPUT_MAX_DEPTH, CODE_OUTPUT_MAX_TAGS } from "../code/sanitize-code";
 import {
   MAX_BLOCK_SETTINGS,
@@ -30,8 +31,10 @@ import {
   TEXT_ALIGNMENTS,
   TEXT_MAX_LENGTH,
 } from "../code/section-schema";
+import { MAX_STORE_ELEMENTS, STORE_ELEMENTS } from "../code/store-elements";
 import { MAX_CUSTOM_CSS_BYTES, type SectionInstance, type SiteLocale } from "../config/schema";
 import { designSystemToTokens } from "../core/theme";
+import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
 import { MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, type AgentTarget } from "./section-ops";
@@ -71,10 +74,13 @@ export const REMOVED_HTML_TAGS_FOR_PROMPT = ["script", "style", "iframe", "form"
 const ACTION_RULES: Record<CodeAction, string> = {
   "add-to-cart": `adds the product of ${CODE_PRODUCT_ATTR}="{{ product.id }}" to the cart`,
   "buy-now": `the same, then opens checkout`,
+  wishlist: `adds that product to the shopper's wishlist, or takes it out (style the on state with [aria-pressed="true"])`,
   toggle: `shows or hides the element whose id is in ${CODE_TARGET_ATTR} (a menu, a panel; style the open state with [data-tl-open])`,
 };
 
 const actionsReference = () => CODE_ACTIONS.map((action) => `"${action}" ${ACTION_RULES[action]}`).join("; ");
+
+const elementsReference = () => Object.entries(STORE_ELEMENTS).map(([type, args]) => (Object.keys(args).length ? `${type} (${Object.keys(args).join(", ")})` : type)).join("; ");
 
 const CSS_VAR_MEANINGS: Record<string, string> = {
   "--sf-brand": "brand colour (buttons, links, highlights)",
@@ -178,14 +184,15 @@ Liquid:
 - Limits (over one, the section isn't shown): a range such as (1..n), a {% for %} list and any list a filter takes or makes hold at most ${LIQUID_MAX_LIST_ITEMS} items; the drawn HTML is at most ${CODE_OUTPUT_MAX_CHARS / 1024} KB, ${CODE_OUTPUT_MAX_TAGS} tags and ${CODE_OUTPUT_MAX_DEPTH} levels of nested tags. Loop over the section's blocks and picked products; never build long lists or repeat markup in a loop.
 - Images: {{ section.settings.image | image_url: width: 800 }} or {{ section.settings.image | image_tag: alt: section.settings.title, class: "photo" }}; when no image is set, {{ "image" | placeholder_svg_tag: "photo" }}.
 - "t" prints a built-in storefront word: ${list(Object.keys(STOREFRONT_STRINGS).map((k) => `"${k}"`))}.
+- Forms, videos, countdowns and the other parts HTML can't make are store elements: {% store_element 'form', form: section.settings.form, class: 'join__form' %}. Types (arguments): ${elementsReference()}. Put each between tags, never inside p, a, button, headings or tables; at most ${MAX_STORE_ELEMENTS}. "form" takes a form setting, "ends_at" a datetime setting, "url" a video_url setting.
 - Loop blocks with {% for block in section.blocks %} and put {{ block.attributes }} on each block's outer tag (the editor uses it to select the block).
 - Objects and their fields:
 ${objectsReference()}
-  Picked products and collections come from product, product_list, collection and collection_list settings; "product" is set on a product page and inside a product list's card. "menu.links" are the store's pages; shop contact fields are empty when the seller has none.
+  Products, collections and blog posts (article) come from product, product_list, collection, collection_list and article_list settings; "product" is set on a product page and inside a product list's card. "menu.links" are the store's pages; shop contact fields are empty when the seller has none.
 
 Schema JSON keys: name, tag, class, settings, blocks, max_blocks, presets, default. Each setting: {"type", "id", "label", "default"…}; labels and text defaults are {"ar": "…", "en": "…"}.
 - Setting types: ${list(SETTING_TYPES)}.
-- text, textarea, inline_richtext, richtext: default {"ar","en"} (max ${TEXT_MAX_LENGTH.text}, ${TEXT_MAX_LENGTH.textarea}, ${TEXT_MAX_LENGTH.inline_richtext}, ${TEXT_MAX_LENGTH.richtext} characters). select and radio: "options": [{"value", "label"}] and a default value. range: "min", "max", "step", "unit". checkbox: default true|false. color: default "#rrggbb". text_alignment: ${list(TEXT_ALIGNMENTS)}. url: default a page path or https link. image_picker, product, collection: no default. product_list, collection_list: "limit" up to ${MAX_LIST_LIMIT}. header and paragraph: sidebar headings and help ("content"), no id.
+- text, textarea, inline_richtext, richtext: default {"ar","en"} (max ${TEXT_MAX_LENGTH.text}, ${TEXT_MAX_LENGTH.textarea}, ${TEXT_MAX_LENGTH.inline_richtext}, ${TEXT_MAX_LENGTH.richtext} characters). select and radio: "options": [{"value", "label"}] and a default value. range: "min", "max", "step", "unit". checkbox: default true|false. color: default "#rrggbb". text_alignment: ${list(TEXT_ALIGNMENTS)}. url: default a page path or https link. image_picker, product, collection: no default. product_list, collection_list, article_list: "limit" up to ${MAX_LIST_LIMIT}; give each a default source, so it shows the store's own records at once: product_list {"source": ${PRODUCT_LIST_SOURCES.join("|")}, "limit", "sort": ${PRODUCT_SORTS.join("|")}}, collection_list {"source": ${COLLECTION_LIST_SOURCES.join("|")}, "limit"}, article_list {"source": ${ARTICLE_LIST_SOURCES.join("|")}, "limit"}; "offset" skips the first ones. header and paragraph: sidebar headings and help ("content"), no id.
 - Ids: lowercase letters, digits and _, starting with a letter. At most ${MAX_SECTION_SETTINGS} settings, ${MAX_BLOCK_TYPES} block types with ${MAX_BLOCK_SETTINGS} settings each, ${MAX_BLOCKS} blocks, ${MAX_PRESETS} presets.
 - Repeated items (FAQ questions, table rows, features) are blocks: "blocks": [{"type": "item", "name": {"ar","en"}, "settings": [...]}], and "default": {"blocks": [{"type": "item", "settings": {...}}]} lists the starting items with their ar and en text. Or send them in blocksJson.
 

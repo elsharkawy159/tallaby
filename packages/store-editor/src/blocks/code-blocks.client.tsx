@@ -16,6 +16,7 @@ import { Label } from "@workspace/ui/components/label";
 import { useEditorAdapter } from "../adapter.client";
 import type { BlockErrorKey, CodeImportSection, SavedBlock } from "../adapter.types";
 import { useCodePreview } from "../code/code-preview.client";
+import { isEmptyCode } from "../code/drawn-code.client";
 import { codePreviewInput, type CodePreviewRunner, type CodePreviewTarget } from "../code/code-preview.lib";
 import type { EditorCommands } from "../lib/editor-commands.lib";
 import type { EditorStore } from "../state/editor.store";
@@ -183,7 +184,7 @@ export function seedImportedPreviews(
   const page = s.pages.find((p) => p.id === s.activePageId);
   if (!preview || !page || page.kind === "product" || s.locale !== locale) return;
   for (const part of parts) {
-    if (!part.preview.html) continue;
+    if (isEmptyCode(part.preview)) continue;
     for (const section of page.content.sections) {
       const node = findNode(section.componentTree ?? [], part.nodeId);
       if (node) preview.runner.seed(codePreviewInput(node, { locale: s.locale, pageId: page.id }), part.preview);

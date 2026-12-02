@@ -16,6 +16,9 @@ import {
   LIQUID_OBJECT_FIELDS,
   SETTING_TYPES,
   STOREFRONT_STRINGS,
+  STORE_ELEMENT_TYPES,
+  isStoreElementType,
+  storeElementArgs,
 } from "@workspace/store-sections/code-vocabulary";
 
 export type Suggestion = { label: string; type: "keyword" | "function" | "variable" | "property" | "constant"; detail?: string };
@@ -28,13 +31,15 @@ const FIELD_TYPES: Record<string, string> = {
   "product.featured_image": "image",
   "product.images": "image[]",
   "product.variants": "product.variants[][]",
+  "article.image": "image",
   "collection.image": "image",
   "collection.products": "product[]",
   "shop.logo": "image",
   "shop.social": "shop.social[][]",
+  "shop.payment_methods": "shop.payment_methods[][]",
   "menu.links": "menu.links[][]",
 };
-const SETTING_VALUE_TYPES: Record<string, string> = { image_picker: "image", product: "product", product_list: "product[]", collection: "collection", collection_list: "collection[]" };
+const SETTING_VALUE_TYPES: Record<string, string> = { image_picker: "image", product: "product", product_list: "product[]", collection: "collection", collection_list: "collection[]", article_list: "article[]" };
 const ROOT_OBJECTS = Object.keys(LIQUID_OBJECT_FIELDS).filter((name) => !name.includes(".") && name !== "image");
 const FORLOOP = ["index", "index0", "first", "last", "length", "rindex", "rindex0"];
 
@@ -120,6 +125,17 @@ export function liquidSuggestions(before: string, file: string): Suggestions | n
   }
 
   const code = before.slice(inTag ? tagAt + 2 : outputAt + 2).replace(/^-/, "");
+  const element = inTag ? /^\s*store_element\s+(?:['"](\w*)$|['"](\w+)['"]([\s\S]*)$)/.exec(code) : null;
+  if (element?.[1] !== undefined) return { length: element[1].length, options: options(STORE_ELEMENT_TYPES, "constant") };
+  if (element && isStoreElementType(element[2])) {
+    // A new argument, or the value of one with a fixed list.
+    const args = storeElementArgs(element[2]);
+    const name = /,\s*(\w*)$/.exec(element[3]!);
+    if (name) return { length: name[1]!.length, options: options(Object.keys(args).filter((arg) => !new RegExp(`,\\s*${arg}\\s*:`).test(element[3]!)), "property") };
+    const value = /,\s*(\w+)\s*:\s*['"]([\w-]*)$/.exec(element[3]!);
+    const arg = value && Object.hasOwn(args, value[1]!) ? args[value[1]!] : undefined;
+    if (value && arg?.type === "choice") return { length: value[2]!.length, options: options(arg.values, "constant") };
+  }
   const key = /^\s*(['"])(\w*)$/.exec(code);
   if (key) return { length: key[2]!.length, options: options(Object.keys(STOREFRONT_STRINGS), "constant") };
   // Inside any other text.

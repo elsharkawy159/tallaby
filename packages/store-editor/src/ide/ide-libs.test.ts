@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { prepareCodePreview, renderPreparedCardPreview, renderPreparedCodePreview, type CodePreviewEnv } from "@workspace/store-sections/code-preview";
-import { LIQUID_FILTER_NAMES, LIQUID_OBJECT_FIELDS } from "@workspace/store-sections/code-vocabulary";
+import { LIQUID_FILTER_NAMES, STORE_ELEMENT_TYPES, LIQUID_OBJECT_FIELDS } from "@workspace/store-sections/code-vocabulary";
 import { pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
 import { liquidSuggestions } from "./completion.lib";
 import { ABOUT, BLOCK, HOME, templateDraft } from "./fake-host.test-utils";
@@ -59,7 +59,8 @@ describe("the file list", () => {
     const actions = (id: string) => fileActions(findRow(tree, id)!);
     const last = tree[2]!.rows.length - 1;
     expect(actions("theme")).toEqual([]);
-    expect(actions("header")).toEqual(["replaceWithCode"]);
+    expect(actions("header")).toEqual(["convertToCode", "replaceWithCode"]);
+    expect(actions("footer")).toEqual(["convertToCode", "replaceWithCode"]);
     expect(actions("card")).toEqual(["replaceWithCode"]);
     expect(actions(tree[2]!.rows[0]!.id)).toEqual(["convertToCode", "replaceWithCode", "newBelow", "duplicate", "rename", "moveDown", "hide", "delete"]);
     expect(tree[2]!.rows[last]!.id).toBe(PROMO);
@@ -108,6 +109,16 @@ describe("suggestions", () => {
   const at = (before: string) => liquidSuggestions(before, `${before}\n${schema}`);
   const labels = (before: string) => at(before)?.options.map((o) => o.label) ?? null;
 
+  it("offers the store elements, their arguments and the values of a fixed list", () => {
+    expect(labels("{% store_el")).toContain("store_element");
+    expect(labels("{% store_element 'vi")).toEqual([...STORE_ELEMENT_TYPES]);
+    expect(labels("{% store_element 'form', ")).toEqual(["form", "layout", "class", "reveal"]);
+    expect(labels("{% store_element 'form', form: section.settings.x, la")).toEqual(["layout", "class", "reveal"]);
+    expect(at("{% store_element 'form', layout: 'in")).toEqual({ length: 2, options: ["stacked", "inline"].map((label) => ({ label, type: "constant" })) });
+    expect(labels("{% store_element 'video', url: section.")).toEqual(["id", "settings", "blocks"]);
+    expect(labels("{% store_element 'nope', x")).not.toContain("layout");
+  });
+
   it("offers the engine's filters after a pipe, and only those", () => {
     expect(labels("{{ product.price | mon")).toEqual([...LIQUID_FILTER_NAMES]);
     expect(at("{{ product.price | mon")!.length).toBe(3);
@@ -135,7 +146,7 @@ describe("suggestions", () => {
   });
   it("offers our attributes in markup and setting types in the schema, and nothing in text", () => {
     expect(labels('<button data-tl-')).toContain("data-tl-action");
-    expect(labels('<button data-tl-action="')).toEqual(["add-to-cart", "buy-now", "toggle"]);
+    expect(labels('<button data-tl-action="')).toEqual(["add-to-cart", "buy-now", "wishlist", "toggle"]);
     expect(labels('{% schema %}{ "settings": [{ "type": "pro')).toContain("product_list");
     for (const before of ["", "<p>hello ", "{{ 'abc de", "{{ x }} product."]) expect(labels(before), before).toBeNull();
     expect(labels("{{ 'add")).toContain("add_to_cart");

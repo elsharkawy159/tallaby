@@ -1,4 +1,5 @@
 import { loadSiteFiles } from "@workspace/lib/store-sites/blocks/server";
+import { parseStoreApp } from "@workspace/lib/stores/app";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { IdeInitial } from "@workspace/store-editor/ide/ide.client";
@@ -51,6 +52,7 @@ export async function loadUiBlocksInitial(store: StoreRow): Promise<UiBlocksPage
       locales: initial.locales,
       fontClassName: initial.fontClassName,
       heroBanners: parseStoreHeroBanners(store.settings),
+      appInstall: parseStoreApp(store.settings).showDownloadButton,
     },
   };
 }

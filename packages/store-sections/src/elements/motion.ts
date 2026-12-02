@@ -180,6 +180,16 @@ const DRIFT_SCALE = 1.08;
 /** The renderer's burger sheet. */
 const sheet = `${root} dialog[data-sf-sheet]`;
 
+/** What an active slide does to its parts; `part` is how an element type is found. */
+const slideRules = (part: (type: string) => string) => [
+  `${liveTrack}>* ${part("image")}{transform:scale(${DRIFT_SCALE});transition:none}`,
+  `${activeSlide} ${part("image")}{transform:none;transition:transform var(--sf-slide,6s) ${DRIFT_EASE}}`,
+  `${liveTrack}>:first-child ${part("image")}{animation:sf-drift var(--sf-slide,6s) ${DRIFT_EASE} backwards}`,
+  `${activeSlide}:not(:first-child) :is(${["heading", "paragraph", "text", "button"].map(part).join(",")}){animation:sf-rise .9s ${MOTION_EASE} both}`,
+  `${activeSlide}:not(:first-child) ${part("paragraph")}{animation-delay:.08s}`,
+  `${activeSlide}:not(:first-child) ${part("button")}{animation-delay:.16s}`,
+];
+
 /** Fixed platform CSS, the same on every site (no seller input). */
 /** Motion v1: every store's CSS before motion v2. Frozen byte for byte (`motion-v1-freeze.test.tsx`). */
 export const MOTION_CSS_V1 = [
@@ -220,12 +230,7 @@ export const MOTION_CSS_V1 = [
   // first slide's copy never waits (it is the page's first screen, LCP). Not in the editor canvas
   // (no `data-carousel` there), with reduced motion, or with Theme › Animations off.
   `${liveTrack}>*{overflow:hidden}`,
-  `${liveTrack}>* [data-node-type="image"]{transform:scale(${DRIFT_SCALE});transition:none}`,
-  `${activeSlide} [data-node-type="image"]{transform:none;transition:transform var(--sf-slide,6s) ${DRIFT_EASE}}`,
-  `${liveTrack}>:first-child [data-node-type="image"]{animation:sf-drift var(--sf-slide,6s) ${DRIFT_EASE} backwards}`,
-  `${activeSlide}:not(:first-child) :is([data-node-type="heading"],[data-node-type="paragraph"],[data-node-type="text"],[data-node-type="button"]){animation:sf-rise .9s ${MOTION_EASE} both}`,
-  `${activeSlide}:not(:first-child) [data-node-type="paragraph"]{animation-delay:.08s}`,
-  `${activeSlide}:not(:first-child) [data-node-type="button"]{animation-delay:.16s}`,
+  ...slideRules((type) => `[data-node-type="${type}"]`),
   `@keyframes sf-drift{from{transform:scale(${DRIFT_SCALE})}to{transform:none}}`,
   // The renderer's burger sheet (a modal dialog) slides in from the start side, its backdrop fades in.
   // Closing slides it back out, a little faster: `display` and `overlay` transition discretely, so the
@@ -307,24 +312,29 @@ const horizontalRow = `${horizontalSection} [data-sf-scroll="horizontal"]`;
 /** How far a `horizontal` row slides in all: one card and its gap per card past the visible ones (`--sf-hn`), toward the reading start. */
 const horizontalTravel = `calc(var(--sf-h-dir) * var(--sf-hn,1) * (100% + var(--sf-h-gap)) / ${HORIZONTAL.visible})`;
 
+/** The steps' rules; `scope` (`.code-node.code-node `): for a converted section, whose own stylesheet they must win over. */
+const stepRules = (scope = "") => [
+  // Steps: the media column shows only where it can follow the text (wide screens, motion on);
+  // elsewhere each step shows its own photo, stacked as on phones.
+  `@media (max-width:767.98px),print,(prefers-reduced-motion:reduce){${scope && `${root} ${scope}`}[data-sf-steps-media]{display:none}}`,
+  `${root}[data-sf-motion="off"] ${scope}[data-sf-steps-media]{display:none}`,
+  "@media screen and (min-width:768px) and (prefers-reduced-motion:no-preference){",
+  `${on} ${scope}[data-sf-steps-media]{position:sticky;top:var(--sf-steps-top,12vh);align-self:start;display:grid}`,
+  `${on} ${scope}[data-sf-step-media]{grid-area:1/1}`,
+  `${on} ${scope}[data-sf-step-own]{display:none}`,
+  // Without the engine: every text in full and the first photo.
+  `${on} ${scope}[data-sf-steps]:not([data-sf-step]) [data-sf-step-media]:not([data-sf-step-media="0"]){opacity:0}`,
+  `${on} ${scope}[data-sf-step] [data-sf-step-media]{opacity:0;transition:opacity ${ms(stepFade)} ${MOTION_V2_EASE}}`,
+  ...stepIndexes.map((k) => `${on} ${scope}[data-sf-step="${k}"] [data-sf-step-media="${k}"]{opacity:1}`),
+  `${on} ${scope}[data-sf-step] ${stepItem()}{opacity:${stepDim};transition:opacity ${ms(stepFade)} ${MOTION_V2_EASE}}`,
+  ...stepIndexes.map((k) => `${on} ${scope}[data-sf-step="${k}"] ${stepItem(k)}{opacity:1}`),
+  "}",
+];
+
 export const MOTION_CSS_SCROLL = [
   // A photo's frame clips it, so a moving photo never shows an edge.
   "[data-sf-frame]{overflow:clip}",
-  // Steps: the media column shows only where it can follow the text (wide screens, motion on);
-  // elsewhere each step shows its own photo, stacked as on phones.
-  "@media (max-width:767.98px),print,(prefers-reduced-motion:reduce){[data-sf-steps-media]{display:none}}",
-  `${root}[data-sf-motion="off"] [data-sf-steps-media]{display:none}`,
-  "@media screen and (min-width:768px) and (prefers-reduced-motion:no-preference){",
-  `${on} [data-sf-steps-media]{position:sticky;top:var(--sf-steps-top,12vh);align-self:start;display:grid}`,
-  `${on} [data-sf-step-media]{grid-area:1/1}`,
-  `${on} [data-sf-step-own]{display:none}`,
-  // Without the engine: every text in full and the first photo.
-  `${on} [data-sf-steps]:not([data-sf-step]) [data-sf-step-media]:not([data-sf-step-media="0"]){opacity:0}`,
-  `${on} [data-sf-step] [data-sf-step-media]{opacity:0;transition:opacity ${ms(stepFade)} ${MOTION_V2_EASE}}`,
-  ...stepIndexes.map((k) => `${on} [data-sf-step="${k}"] [data-sf-step-media="${k}"]{opacity:1}`),
-  `${on} [data-sf-step] ${stepItem()}{opacity:${stepDim};transition:opacity ${ms(stepFade)} ${MOTION_V2_EASE}}`,
-  ...stepIndexes.map((k) => `${on} [data-sf-step="${k}"] ${stepItem(k)}{opacity:1}`),
-  "}",
+  ...stepRules(),
   "@media screen and (prefers-reduced-motion:no-preference){",
   // How far a parallax photo drifts each way, as a fraction of its height.
   `${on} [data-sf-scroll]{--sf-r:calc(${parallaxRange / 100} * var(--sf-intensity,1))}`,
@@ -457,8 +467,25 @@ export const MOTION_CSS_V2 = [
   "}",
 ].join("");
 
-/** Fixed platform CSS, the same on every site (no seller input): v1 exactly as it was, then motion v2 (reveals, scroll effects and steps, interaction polish). */
-export const MOTION_CSS = MOTION_CSS_V1 + MOTION_CSS_V2 + MOTION_CSS_SCROLL + MOTION_CSS_POLISH;
+const stillRow = (scope: string) => `${scope} [data-marquee-track]{width:100%}${scope} [data-marquee-row]{min-width:0;flex-wrap:wrap;justify-content:center}${scope} [data-marquee-copy]{display:none}`;
+
+/**
+ * Sections converted to code (F-121) use the same runtimes with HTML of their
+ * own: a slide's parts are named by `data-tl-slide` (`code/code-actions.ts`),
+ * and a still marquee and the steps must win over the section's own stylesheet.
+ */
+export const MOTION_CSS_CODE = [
+  "@media (prefers-reduced-motion:no-preference){",
+  ...slideRules((type) => `[data-tl-slide="${type}"]`),
+  `${liveTrack}>[data-sf-leaving] [data-tl-slide]:not([data-tl-slide="image"]){animation:sf-leave .25s ${EXIT_EASE} both}`,
+  "}",
+  `@media (prefers-reduced-motion:reduce){${stillRow(`${root} .code-node.code-node`)}}`,
+  stillRow(`${root}[data-sf-motion="off"] .code-node.code-node`),
+  ...stepRules(".code-node.code-node "),
+].join("");
+
+/** Fixed platform CSS, the same on every site (no seller input): v1 exactly as it was, then motion v2 (reveals, scroll effects and steps, interaction polish) and code sections. */
+export const MOTION_CSS = MOTION_CSS_V1 + MOTION_CSS_V2 + MOTION_CSS_SCROLL + MOTION_CSS_POLISH + MOTION_CSS_CODE;
 
 /** A `words` reveal's pieces: each word with its step (`--i`), and the real whitespace between them. */
 export type WordPiece = string | { word: string; step: number };

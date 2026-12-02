@@ -94,6 +94,7 @@ function toSummary(product: RawProduct): ProductSummary {
     stockLeft: lowStockLeft(stock, { show: product.showLowStockBadge === true, threshold: product.lowStockThreshold }),
     trending: product.isTrending === true,
     seasonal: product.isSeasonal === true,
+    hasOptions: needsProductPage(product),
   };
 }
 

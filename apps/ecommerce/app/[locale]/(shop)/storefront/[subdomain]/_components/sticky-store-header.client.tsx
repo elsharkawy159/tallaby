@@ -61,6 +61,8 @@ export function StickyStoreHeader({ children }: { children: ReactNode }) {
       className={cn(
         // Every section is its own stacking context (`relative isolate`); z-40 keeps the header's search results above the page.
         "sticky top-0 z-40 bg-(--sf-paper) transition-[translate,box-shadow] duration-[350ms] ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none",
+        // An open phone menu of a code header (`code-actions.client.ts`) covers the bottom navigation and the floating buttons, but never our own dialogs (z-50): sign-in and the cart open above it.
+        "has-[.code-node_[data-tl-open]]:z-49",
         hidden && "-translate-y-full",
         scrolled && !hidden && "shadow-[0_1px_0_var(--sf-line)]",
       )}

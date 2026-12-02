@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ConfirmCard } from "@workspace/agent";
+import type { EditorAgentTurnView } from "@workspace/store-editor";
 import type { AgentTarget, SectionOp } from "@workspace/store-sections/agent";
 import { BULK_LIMITS } from "@/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto";
 
@@ -171,7 +172,7 @@ export type EditWithAiTurnView = {
     /** One line per op, in the seller's dashboard language. */
     applied: string[];
     /** Canvas previews of the code elements the ops wrote, by code node id (html cleaned, css scoped). */
-    previews: Record<string, { html: string; css: string; props: Record<string, unknown> }>;
+    previews: EditorAgentTurnView["previews"];
     contentLocale: "ar" | "en";
   } | null;
   /** Store changes waiting for the seller's Confirm (nothing is written before). */

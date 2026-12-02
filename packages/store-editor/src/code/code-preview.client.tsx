@@ -4,9 +4,10 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
-import type { RenderContext } from "@workspace/store-sections/render";
+import type { DataRecord, RenderContext } from "@workspace/store-sections/render";
 import type { EditorAdapter } from "../adapter.types";
 import { codeIssueLine, type CodeIssueTranslator } from "./code-issues.lib";
+import { DrawnCodeNode, isEmptyCode } from "./drawn-code.client";
 import {
   codePreviewInput,
   createCodePreviewRunner,
@@ -64,7 +65,7 @@ export function CodePreviewProvider({
 }
 
 /** `ctx.renderCodeNode` for the editor canvas: the node's server preview. */
-export const renderCanvasCodeNode: NonNullable<RenderContext["renderCodeNode"]> = (node) => <CanvasCodeNode key={node.id} node={node} />;
+export const renderCanvasCodeNode: NonNullable<RenderContext["renderCodeNode"]> = (node, ctx, scope) => <CanvasCodeNode key={node.id} node={node} ctx={ctx} scope={scope} />;
 
 const BOX = "flex min-h-24 items-center justify-center gap-2 rounded-(--sf-radius,12px) border border-dashed p-4 text-center font-mono text-xs";
 
@@ -74,7 +75,7 @@ const BOX = "flex min-h-24 items-center justify-center gap-2 rounded-(--sf-radiu
  * A leaf: its wrapper carries `data-node-id`, so a click anywhere inside
  * selects the node.
  */
-function CanvasCodeNode({ node }: { node: ComponentNode }) {
+function CanvasCodeNode({ node, ctx, scope }: { node: ComponentNode; ctx: RenderContext; scope: DataRecord | undefined }) {
   const t = useTranslations("storeEditor.code.canvas");
   const tCode = useTranslations("storeEditor.code") as unknown as CodeIssueTranslator;
   const preview = useCodePreview();
@@ -100,7 +101,7 @@ function CanvasCodeNode({ node }: { node: ComponentNode }) {
       </div>
     );
   }
-  if (!entry?.html) {
+  if (!entry || isEmptyCode(entry)) {
     return (
       <div data-node-id={node.id} data-node-type="code" aria-busy={entry?.status === "loading"} className={`${BOX} border-(--sf-line) text-(--sf-muted)`}>
         <span aria-hidden>{"</>"}</span>
@@ -111,8 +112,7 @@ function CanvasCodeNode({ node }: { node: ComponentNode }) {
   return (
     <>
       {entry.css ? <style data-code-node-css={node.id}>{entry.css}</style> : null}
-      {/* Cleaned on the server (the same cleaner as the live store); never built or changed here. */}
-      <div data-node-id={node.id} data-node-type="code" className="code-node" dangerouslySetInnerHTML={{ __html: entry.html }} />
+      <DrawnCodeNode nodeId={node.id} code={entry} ctx={ctx} scope={scope} />
     </>
   );
 }

@@ -1,15 +1,17 @@
 import { and, asc, db, eq, isNull, sql, storeDesignSystems, storePages, stores } from "@workspace/db";
-import { currencyLabelText, parseStoreCurrency } from "@workspace/lib";
+import { currencyLabelText, parseStoreCurrency, SAUDI_RIYAL_LABEL, saudiRiyalSvg } from "@workspace/lib";
+import { storeProfilePaymentMethods } from "@workspace/lib/payments/store-methods";
+import { getStorefrontGateway } from "@workspace/lib/payments/store-gateways/server";
 import { storeBaseLocale, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import type { StoreCatalogScope } from "@workspace/lib/stores/scope/server";
-import { resolveCanvasCatalog } from "@workspace/store-editor/lib/editor.lib";
+import { resolveCanvasCatalog, resolveCanvasContent } from "@workspace/store-editor/lib/editor.lib";
 import type { CodePreviewEnv } from "@workspace/store-sections/code-preview";
 import { siteNavPages } from "@workspace/store-sections/config";
-import type { CatalogQuery, RenderContext } from "@workspace/store-sections/render";
+import type { CatalogQuery, ContentQuery, RenderContext } from "@workspace/store-sections/render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { loadEditorCatalog } from "./editor.data";
+import { loadEditorCatalog, loadEditorPosts } from "./editor.data";
 
 /**
  * Data of the code-section preview (ROADMAP F-101e). The store must already be
@@ -40,13 +42,20 @@ export async function loadCodePreviewStore(sellerId: string, storeId: string, pa
   return row ?? null;
 }
 
-/** Liquid's `shop` contact, description and social links (F-119b), read from the store row as the storefront reads them. */
-export function codePreviewShop(row: { description?: string | null; contact?: unknown }): Pick<RenderContext["store"], "description" | "contact" | "social"> {
+/**
+ * Liquid's `shop` contact, description and social links (F-119b) and payment methods (F-121), read from the store row
+ * as the storefront reads them. `gateway`: the store's connected card gateway, for its card logos.
+ */
+export function codePreviewShop(
+  row: { description?: string | null; contact?: unknown; settings?: unknown },
+  gateway: Parameters<typeof storeProfilePaymentMethods>[1] = null,
+): Pick<RenderContext["store"], "description" | "contact" | "social" | "paymentMethods"> {
   const contact = (row.contact ?? {}) as { phone?: string; email?: string; whatsapp?: string };
   return {
     description: row.description ?? null,
     contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null },
     social: publicStoreSocialLinks(row.contact),
+    paymentMethods: storeProfilePaymentMethods(row.settings, gateway),
   };
 }
 
@@ -72,25 +81,31 @@ export async function loadCodePreviewPages(sellerId: string, storeId: string, lo
 }
 
 /**
- * The rows a code node's picks need, of this store only, answered by the same
- * rule as the canvas (`resolveCanvasCatalog`): picked products in one query by
- * id; a picked category loads the store's categories and the products the
- * canvas has (the newest it shows). Ids of another store come back as nothing.
+ * The rows a code node's picks and lists need, of this store only, answered by
+ * the same rule as the canvas (`resolveCanvasCatalog`): picked products in one
+ * query by id; a picked category or a list's source ("best sellers") loads the
+ * store's categories and the products the canvas has (the newest it shows).
+ * Ids of another store come back as nothing. `content`: the blog posts of
+ * `codePreviewContentQueries`.
  */
 export async function loadCodePreviewCatalog(
   sellerId: string,
   storeId: string,
   queries: Record<string, CatalogQuery>,
   locale: "ar" | "en",
-): Promise<Pick<RenderContext["catalog"], "products" | "categories">> {
+  content: Record<string, ContentQuery> = {},
+): Promise<CodePreviewEnv["catalog"]> {
   const list = Object.values(queries);
-  if (list.length === 0) return { products: {}, categories: [] };
-  const needsCategories = list.some((q) => q.kind === "categories" || (q.kind === "products" && q.source === "category"));
+  const articles = Object.keys(content).length ? resolveCanvasContent(content, await loadEditorPosts(sellerId, storeId)).items : undefined;
+  if (list.length === 0) return { products: {}, categories: [], ...(articles && { articles }) };
+  // Picked products alone are read by id; anything else is picked from the whole list.
+  const needsList = list.some((q) => q.kind !== "products" || q.source !== "selected");
+  const ranked = list.some((q) => q.kind === "products" && (q.source === "best-sellers" || q.source === "trending"));
   const productIds = [...new Set(list.flatMap((q) => (q.kind === "products" && q.source === "selected" ? (q.productIds ?? []) : [])))];
   const scope: StoreCatalogScope = { storeId, catalogSplit: await isSwitchOn("stores_catalog_split") };
-  const loaded = await loadEditorCatalog(sellerId, scope, needsCategories ? {} : { productIds });
+  const loaded = await loadEditorCatalog(sellerId, scope, needsList ? (ranked ? { salesStoreId: storeId } : {}) : { productIds });
   const resolved = resolveCanvasCatalog(queries, loaded, locale);
-  return { products: resolved.products, categories: resolved.categories };
+  return { products: resolved.products, categories: resolved.categories, ...(articles && { articles }) };
 }
 
 /** Stored image path or URL to a URL, as the editor canvas resolves it. */
@@ -107,20 +122,23 @@ export async function loadCodePreviewEnv(
   row: NonNullable<Awaited<ReturnType<typeof loadCodePreviewStore>>>,
   queries: Record<string, CatalogQuery>,
   locale: "ar" | "en",
+  content?: Record<string, ContentQuery>,
 ): Promise<Omit<CodePreviewEnv, "pageType" | "product">> {
-  const [catalog, customDomain, pages] = await Promise.all([
-    loadCodePreviewCatalog(sellerId, storeId, queries, locale),
+  const [catalog, customDomain, pages, gateway] = await Promise.all([
+    loadCodePreviewCatalog(sellerId, storeId, queries, locale, content),
     findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
     loadCodePreviewPages(sellerId, storeId, locale),
+    getStorefrontGateway(storeId, sellerId).catch(() => null),
   ]);
   const { currency, label } = parseStoreCurrency(row.settings);
   return {
     locale,
     storeId,
-    store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row) },
+    store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row, gateway) },
     pages,
     currency,
     currencyLabel: currencyLabelText(label, locale),
+    ...(label === SAUDI_RIYAL_LABEL && { currencyIcon: saudiRiyalSvg(locale) }),
     // Liquid's URLs follow the storefront's language rule for this store.
     defaultLocale: storeBaseLocale(row.defaultLocale),
     designSystem: { colors: row.colors, typography: row.typography, spacing: row.spacing },

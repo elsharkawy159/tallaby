@@ -226,8 +226,8 @@ export function applyAgentTurn(
     for (const { codeNodeId, sectionId } of result.applied) {
       const rendered = codeNodeId ? view.previews[codeNodeId] : undefined;
       const node = codeNodeId ? findNode(sections.find((x) => x.id === sectionId)?.componentTree ?? [], codeNodeId) : null;
-      if (!rendered || !node || !rendered.html) continue;
-      preview.runner.seed(codePreviewInput(node, preview.target), { html: rendered.html, css: rendered.css });
+      if (!rendered || !node || (!rendered.html && !rendered.tree)) continue;
+      preview.runner.seed(codePreviewInput(node, preview.target), rendered);
     }
   }
 

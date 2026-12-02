@@ -41,7 +41,7 @@ type Contact = {
 // Rows ask for every child, so the store's values are worked out once per profile.
 const contactCache = new WeakMap<RenderContext["store"], Contact>();
 
-function storeContact(ctx: RenderContext): Contact {
+export function storeContact(ctx: RenderContext): Contact {
   const cached = contactCache.get(ctx.store);
   if (cached) return cached;
   const contact = readContact(ctx);

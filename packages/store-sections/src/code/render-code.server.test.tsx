@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentNode, SectionInstance } from "../config/schema";
-import { collectCatalogQueries } from "../core/registry";
+import { collectCatalogQueries, collectContentQueries } from "../core/registry";
 import type { CodeSectionsContext, ProductSummary, RenderContext } from "../core/types";
-import { CATALOG_LIST_ID, MAX_LIST_LIMIT, codeCollectionKey, codeNodesSection, codeProductsKey, nodeCodeCatalogQueries, productCatalogSection } from "../elements/data";
+import { CATALOG_LIST_ID, MAX_CODE_SOURCES, MAX_LIST_LIMIT, codeArticlesKey, codeCollectionKey, codeNodesSection, codeProductsKey, nodeCatalogQuery, nodeCodeCatalogQueries, productCatalogSection } from "../elements/data";
 import { renderElementTree } from "../elements/render";
 import { collectPageCss } from "../elements/style";
 import { PageStyles, SITE_ROOT_CLASS, SectionRenderer } from "../render/render";
@@ -240,6 +240,34 @@ describe("menu and shop contact (F-119b)", () => {
     expect(draw(codeNode(source), ctx({ ...over, locale: "ar", dir: "rtl" }))).toContain("[Home|/|false][About|/about|false]");
   });
 
+  it("gives contact links, social icons and payment methods, escaped and cleaned like the rest (F-121)", () => {
+    const links =
+      "{{ shop.phone_url }}|{{ shop.email_url }}|{{ shop.whatsapp_url }}|{{ shop.whatsapp_number }}" +
+      "{% for s in shop.social %}|{{ s.name }}{{ s.icon }}{% endfor %}{% for m in shop.payment_methods %}|{{ m.type }}:{{ m.name }}:{{ m.image }}:{{ m.is_card }}{{ m.icon }}{% endfor %}";
+    const store = {
+      name: "Store",
+      url: "https://x.tallaby.com",
+      contact: { phone: "0100 123 4568", email: 'a"><script>@b.c', whatsapp: null },
+      social: [
+        { platform: "instagram", url: "https://www.instagram.com/x" },
+        { platform: "<b>other</b>", url: "https://other.example/x" },
+      ],
+      paymentMethods: [{ key: "visa" }, { key: "cash_on_delivery" }, { key: "mystery", label: "<img src=x onerror=alert(1)>" }, { key: "nameless" }],
+    };
+    const html = draw(codeNode(links), ctx({ store }));
+    expect(html).toContain("tel:+201001234568|mailto:a\"&gt;&lt;script&gt;@b.c|https://wa.me/201001234568|01001234568|Instagram<svg");
+    expect(html).toContain("|&lt;b&gt;other&lt;/b&gt;|visa:Visa:/icons/payments/visa.svg:true|cash_on_delivery:Cash on delivery::false<svg");
+    expect(html).toContain("|mystery:&lt;img src=x onerror=alert(1)&gt;::false<svg");
+    expect(html).not.toContain("nameless");
+    expect(html).not.toMatch(/<script|<img|<b>/);
+    expect(draw(codeNode(links), ctx())).toBe('<div data-node-id="code1" class="code-node">|||</div>');
+  });
+
+  it("shows a logo stored as a path of the seller's media, as the store's own header does", () => {
+    const html = draw(codeNode("{{ shop.logo | image_url }}"), ctx({ store: { name: "S", url: "https://s.tallaby.com", logoUrl: "logos/a.png" }, imageUrl: (src) => (src ? `https://cdn.example.com/${src}` : null) }));
+    expect(html).toContain("https://cdn.example.com/logos/a.png");
+  });
+
   it("is empty for a store with none of it", () => {
     expect(draw(codeNode(source), ctx())).toBe('<div data-node-id="code1" class="code-node">|||none</div>');
   });
@@ -256,6 +284,68 @@ describe("code node data", () => {
     const sections = [section([node])];
     expect(collectCatalogQueries(sections, storeSectionRegistry)).toEqual({});
     expect(Object.keys(collectCatalogQueries(sections, storeSectionRegistry, { codeSections: true }))).toHaveLength(3);
+  });
+});
+
+describe("lists with a source", () => {
+  const list = (id: string, type = "product_list") => ({ id, type, label: "L" });
+  const lists = (defs: object[], settings: Record<string, unknown>, source = "x", id = "code1") => codeNode(source, { schema: { name: "Lists", settings: defs }, settings, blocks: [] }, id);
+
+  it("asks for what the Drag & Drop list with the same choice asks for, once per different query", () => {
+    const lead = { source: "best-sellers", limit: 1 };
+    const rest = { source: "best-sellers", limit: 4, offset: 1 };
+    const node = lists([list("a"), list("b"), list("c"), list("d")], { a: lead, b: rest, c: { ...lead }, d: { source: "category", category_index: 2, sort: "rating" } });
+    const dnd = (props: object) => nodeCatalogQuery({ id: "n", type: "productList", props, children: [] } as unknown as ComponentNode);
+    expect(Object.values(nodeCodeCatalogQueries(node))).toEqual([dnd(lead), dnd(rest), dnd({ source: "category", categoryIndex: 2, sort: "rating" })]);
+    // "Related" reads the page's product, else it is the newest, as in Drag & Drop.
+    const related = lists([list("a")], { a: { source: "related", limit: 2 } });
+    const page = { id: "p1", category: { id: "c9", name: "C" } } as never;
+    expect(Object.values(nodeCodeCatalogQueries(related, { product: page }))).toEqual([{ kind: "products", source: "related", relatedTo: { productId: "p1", categoryId: "c9" }, sort: "default", limit: 2 }]);
+    expect(Object.values(collectCatalogQueries([section([related])], storeSectionRegistry, { codeSections: true, product: page }))[0]).toMatchObject({ source: "related" });
+    expect(Object.values(nodeCodeCatalogQueries(related))).toEqual([{ kind: "products", source: "newest", sort: "default", limit: 2 }]);
+  });
+
+  it("caps the queries of one node, loads the store's categories once and its posts once", () => {
+    const defs = Array.from({ length: 12 }, (_, i) => list(`l${i}`));
+    const many = lists(defs, Object.fromEntries(defs.map((d, i) => [d.id, { source: "newest", limit: i + 1 }])));
+    expect(Object.keys(nodeCodeCatalogQueries(many))).toHaveLength(MAX_CODE_SOURCES);
+    const shelves = lists([list("a", "collection_list"), list("b", "collection_list")], { a: { source: "all", limit: 4 }, b: { source: "all", limit: 3, offset: 4 } });
+    expect(nodeCodeCatalogQueries(shelves)).toEqual({ "code1~categories": { kind: "categories", limit: 7 } });
+    const posts = lists([list("a", "article_list"), list("b", "article_list")], { a: { source: "newest", limit: 1 }, b: { source: "newest", limit: 3, offset: 1 } });
+    expect(collectContentQueries([section([posts])], storeSectionRegistry, { codeSections: true })).toEqual({ [codeArticlesKey("code1")]: { collection: "blog", limit: 4 } });
+    expect(collectContentQueries([section([posts])], storeSectionRegistry)).toEqual({});
+  });
+
+  it("draws only what the host loaded for this very source", () => {
+    const value = { source: "newest", limit: 2, offset: 1 };
+    const node = lists([list("a")], { a: value }, "{% for product in section.settings.a %}[{{ product.title }}|{{ product.discount_percent }}|{{ product.has_options }}|{{ product.trending }}]{% endfor %}");
+    const [key] = Object.keys(nodeCodeCatalogQueries(node));
+    const rows = [product("p1", 10), product("p2", 75, { compareAtPrice: 100, trending: true }), product("p3", 10, { hasOptions: true }), product("p4", 10)];
+    expect(draw(node, ctx({ catalog: { products: { [key!]: rows }, categories: [] } }))).toContain("[Product p2|25|false|true][Product p3||true|false]</div>");
+    expect(draw(node, ctx({ catalog: { products: { other: rows }, categories: [] } }))).toBe("");
+  });
+
+  it("draws categories and posts in the page's language, and a change of them is not served from the cache", () => {
+    const node = lists(
+      [list("a", "collection_list"), list("b", "article_list")],
+      { a: { source: "children", parent: "c1", limit: 5 }, b: { source: "newest", limit: 1 } },
+      "{% for c in section.settings.a %}[{{ c.title }}|{{ c.url }}|{{ c.products_count }}]{% endfor %}{% for article in section.settings.b %}({{ article.title }}|{{ article.url }}|{{ article.date }}|{{ article.image.src }}|{{ article.excerpt }}){% endfor %}",
+    );
+    const category = (id: string, parentKey: string | null) => ({ id, key: id, name: `Cat ${id}`, href: `/products?category=${id}`, image: null, productCount: 3, parentKey });
+    const over = (title: string) =>
+      ctx({
+        catalog: { products: {}, categories: [category("c1", null), category("c2", "c1"), category("c3", null)] },
+        content: { items: { [codeArticlesKey("code1")]: [{ id: "b1", title, href: "/blog/b1", publishedAt: "2026-11-01T00:00:00Z", image: "b1.jpg", excerpt: "<i>" }] } },
+        formatDate: () => "1 November",
+      });
+    expect(draw(node, over("Post"))).toContain("[Cat c2|/en/products?category=c2|3](Post|/en/blog/b1|1 November|b1.jpg|&lt;i&gt;)");
+    expect(draw(node, over("New title"))).toContain("(New title|");
+  });
+
+  it("draws the store's currency symbol, through the cleaner", () => {
+    const icon = '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Saudi riyal" width="1em" height="1em" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-0.125em"><path d="M4 16"/></svg>';
+    const html = draw(codeNode("{{ 5000 | money_with_symbol }}"), ctx({ codeSections: { ...CODE_ON, currency: "SAR", currencyIcon: icon } }));
+    expect(html).toContain('50 <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Saudi riyal" width="1em" height="1em" viewBox="0 0 24 24" style="display: inline-block; vertical-align: -0.125em"><path d="M4 16"></path></svg>');
   });
 });
 

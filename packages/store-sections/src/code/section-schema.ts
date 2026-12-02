@@ -13,7 +13,9 @@
  */
 import { z } from "zod";
 import { hasDangerousScheme, isHttpOrRelativeUrl } from "../config/url";
+import { VIDEO_PROVIDERS, parseVideoUrl, videoPageUrl, type VideoProvider } from "../elements/video";
 import type { CodeIssue } from "./code-issues";
+import { isListSource, normalizeListSource, type ListSettingType } from "./list-source";
 
 /** A setting id or block type. */
 export const SETTING_ID = /^[a-z][a-z0-9_]{0,39}$/;
@@ -36,7 +38,7 @@ const MAX_URL_LENGTH = 2048;
 export const SETTING_TYPES = [
   "text", "textarea", "inline_richtext", "richtext", "number", "range", "checkbox", "select", "radio",
   "text_alignment", "color", "color_background", "image_picker", "url", "video_url",
-  "product", "product_list", "collection", "collection_list", "header", "paragraph",
+  "product", "product_list", "collection", "collection_list", "article_list", "form", "datetime", "header", "paragraph",
 ] as const;
 export type SettingType = (typeof SETTING_TYPES)[number];
 
@@ -63,8 +65,16 @@ const optionSchema = z.object({ value: z.string().min(1).max(100), label: labelS
 const choiceDef = (type: "select" | "radio") =>
   z.object({ ...base, type: z.literal(type), options: z.array(optionSchema).min(1).max(100), default: z.string().optional() }).strict();
 
-const listDef = (type: "product_list" | "collection_list") =>
-  z.object({ ...base, type: z.literal(type), limit: z.number().int().min(1).max(MAX_LIST_LIMIT).optional() }).strict();
+/** A list's default is a source (`list-source.ts`): picked ids belong to one store, not to the file. */
+const listDef = <T extends ListSettingType>(type: T) =>
+  z
+    .object({
+      ...base,
+      type: z.literal(type),
+      limit: z.number().int().min(1).max(MAX_LIST_LIMIT).optional(),
+      default: z.custom<Record<string, unknown>>(isListSource, "must be a source, like {\"source\": \"newest\"}").optional(),
+    })
+    .strict();
 
 const settingDefSchema = z.discriminatedUnion("type", [
   textDef("text"),
@@ -81,11 +91,15 @@ const settingDefSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("color_background"), default: z.string().optional() }).strict(),
   z.object({ ...base, type: z.literal("image_picker") }).strict(),
   z.object({ ...base, type: z.literal("url"), default: z.string().optional(), placeholder: labelSchema.optional() }).strict(),
-  z.object({ ...base, type: z.literal("video_url"), accept: z.array(z.enum(["youtube", "vimeo"])).min(1).optional(), default: z.string().optional(), placeholder: labelSchema.optional() }).strict(),
+  z.object({ ...base, type: z.literal("video_url"), accept: z.array(z.enum(VIDEO_PROVIDERS)).min(1).optional(), default: z.string().optional(), placeholder: labelSchema.optional() }).strict(),
   z.object({ ...base, type: z.literal("product") }).strict(),
   listDef("product_list"),
   z.object({ ...base, type: z.literal("collection") }).strict(),
   listDef("collection_list"),
+  listDef("article_list"),
+  // A form of this store (Website › Forms) and a date with its time (ISO), for `{% store_element %}`.
+  z.object({ ...base, type: z.literal("form") }).strict(),
+  z.object({ ...base, type: z.literal("datetime"), default: z.string().optional() }).strict(),
   // Sidebar heading and help text: no value, so no id is needed.
   z.object({ type: z.literal("header"), content: longTextSchema, id: idSchema.optional(), info: labelSchema.optional() }).strict(),
   z.object({ type: z.literal("paragraph"), content: longTextSchema, id: idSchema.optional() }).strict(),
@@ -252,10 +266,16 @@ const VIDEO_HOSTS = {
   vimeo: /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?\d{4,12}(?:[/?#][^\s<>"']*)?$/,
 } as const;
 
-function isVideoUrl(value: string, accept: readonly ("youtube" | "vimeo")[] | undefined): boolean {
-  if (value.length > MAX_URL_LENGTH) return false;
-  return (accept ?? (["youtube", "vimeo"] as const)).some((host) => VIDEO_HOSTS[host].test(value));
+/** For YouTube and Vimeo only (the default), the rule sections have had from the start; with more sites, any link the video element plays, written with its https. */
+function videoUrl(value: string, accept: readonly VideoProvider[] = ["youtube", "vimeo"]): string | undefined {
+  if (value.length > MAX_URL_LENGTH) return undefined;
+  if (accept.every((site) => site === "youtube" || site === "vimeo")) return accept.some((site) => VIDEO_HOSTS[site as keyof typeof VIDEO_HOSTS].test(value)) ? value : undefined;
+  const source = parseVideoUrl(value);
+  if (!source || !accept.includes(source.provider)) return undefined;
+  return /^https?:\/\//i.test(value) ? value : videoPageUrl(source);
 }
+
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 
 function clamp(n: number, min: number | undefined, max: number | undefined): number {
   let v = n;
@@ -309,13 +329,20 @@ export function normalizeSettingValue(def: SettingDef, value: unknown): unknown 
     case "url":
       return typeof value === "string" && value.trim() && isSafeUrl(value.trim()) ? value.trim() : undefined;
     case "video_url":
-      return typeof value === "string" && isVideoUrl(value.trim(), def.accept) ? value.trim() : undefined;
+      return typeof value === "string" ? videoUrl(value.trim(), def.accept) : undefined;
+    case "datetime":
+      return typeof value === "string" && DATE_TIME.test(value) && !Number.isNaN(Date.parse(value)) ? value : undefined;
     case "product":
     case "collection":
+    case "form":
       return typeof value === "string" && ENTITY_ID.test(value) ? value : undefined;
     case "product_list":
     case "collection_list":
-      return idList(value, def.limit ?? MAX_LIST_LIMIT);
+    case "article_list": {
+      const limit = def.limit ?? MAX_LIST_LIMIT;
+      // Blog posts are never picked one by one: their list is always a source.
+      return normalizeListSource(def.type, value, limit) ?? (def.type === "article_list" ? undefined : idList(value, limit));
+    }
   }
 }
 

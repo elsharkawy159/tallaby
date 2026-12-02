@@ -1000,6 +1000,37 @@
           "left": "Left",
           "center": "Center",
           "right": "Right"
+        },
+        "list": {
+          "picked": "I pick them",
+          "products": {
+            "all": "All products",
+            "newest": "Newest",
+            "featured": "Featured",
+            "category": "From a category",
+            "best-sellers": "Best sellers",
+            "trending": "Trending",
+            "discounted": "On sale",
+            "related": "Related products"
+          },
+          "categories": {
+            "all": "All categories",
+            "top": "Main categories",
+            "children": "Sub-categories"
+          },
+          "category": "Category",
+          "categoryPlace": "Or its place in your store (1 is the first)",
+          "parent": "Main category",
+          "order": "Order",
+          "sort": {
+            "default": "As they come",
+            "newest": "Newest first",
+            "price-asc": "Price: low to high",
+            "price-desc": "Price: high to low",
+            "rating": "Top rated"
+          },
+          "limit": "How many",
+          "offset": "Skip the first"
         }
       },
       "blocks": {
@@ -1041,6 +1072,12 @@
         "output_too_large": "The section's HTML is too long (more than {kb} KB).",
         "output_too_many_tags": "The section's HTML has more than {tags} tags.",
         "output_too_deep": "The section's HTML nests tags more than {depth} levels deep.",
+        "element_unknown": "There's no store element called \"{type}\".",
+        "element_arg": "The store element \"{type}\" can't take \"{arg}\" with this value.",
+        "too_many_elements": "A section can have at most {max} store elements.",
+        "element_place": "A store element can't be inside '<'{tag}'>'. Move it out.",
+        "element_once": "Print each store element once, between tags: not inside an attribute, and not captured and printed again.",
+        "element_markup": "A section with store elements can't have '<'{inner}'>' inside '<'{outer}'>'. Change the HTML around them.",
         "unclosed_stylesheet": "'{%' stylesheet %'}' isn't closed. Add '{%' endstylesheet %'}'.",
         "unclosed_schema": "'{%' schema %'}' isn't closed. Add '{%' endschema %'}'.",
         "unclosed_javascript": "'{%' javascript %'}' isn't closed. Add '{%' endjavascript %'}'.",
@@ -1054,7 +1091,7 @@
         "blocked_script": "'<script>' tags aren't allowed. Code sections take HTML, Liquid and CSS only.",
         "blocked_event_handler": "Event attributes such as onclick aren't allowed. Code sections can't run JavaScript.",
         "blocked_javascript_url": "javascript: links aren't allowed. Use an https:, mailto: or tel: link, or a page path.",
-        "blocked_form": "'<form>' tags aren't allowed. Use the built-in form element.",
+        "blocked_form": "'<form>' tags aren't allowed. Use '{%' store_element ''form'' %'}'.",
         "blocked_iframe": "'<iframe>' tags aren't allowed.",
         "blocked_style_tag": "'<style>' tags aren't allowed. Put your CSS in the '{%' stylesheet %'}' block.",
         "blocked_javascript_tag": "The '{%' javascript %'}' tag isn't allowed. Code sections can't run JavaScript.",
@@ -1088,7 +1125,7 @@
         "layout_blocks": "Layout blocks aren't available. Use blocks from the schema.",
         "tablerow": "Use '{%' for %'}' with an HTML table instead.",
         "javascript": "Code sections can't run JavaScript.",
-        "forms": "Use the built-in form element.",
+        "forms": "Use '{%' store_element ''form'' %'}'.",
         "paging": "Use the built-in product list.",
         "sections": "A code section can't include other sections.",
         "nested_blocks": "Nested blocks aren't available. Use blocks from the schema.",
@@ -1110,7 +1147,8 @@
         "list": "A list is longer than {max} items.",
         "output": "Its HTML is longer than {kb} KB.",
         "tags": "Its HTML has more than {tags} tags.",
-        "depth": "Its HTML nests tags more than {depth} levels deep."
+        "depth": "Its HTML nests tags more than {depth} levels deep.",
+        "elements": "It has more than {max} store elements."
       }
     },
     "paste": {
@@ -1376,21 +1414,24 @@
       },
       "convert": {
         "title": "Convert \"{name}\" to code?",
-        "body": "The look, texts, images and links stay the same, and you edit the design in the code. In Drag & Drop, only the texts, images and links can still be changed. Motion effects may differ a little.",
+        "body": "The look, texts, images and links stay the same, and you edit the design in the code. In Drag & Drop, only the texts, images and links can still be changed. Motion effects may differ a little, and Add to cart buttons stay as they are after a click, with no quantity counter.",
         "confirm": "Convert to code",
+        "header": "Cart, checkout and account pages show a simple header instead: your code doesn't run there. You can go back to the original at any time.",
+        "footer": "Cart, checkout and account pages show a simple footer instead: your code doesn't run there. \"Built with Tallaby\" shows under the code. You can go back to the original at any time.",
         "done": "The section is now code.",
+        "donePart": "\"{name}\" is now code.",
         "refused": "\"{name}\" can't be converted with the same look yet.",
         "why": "Why: {reasons}.",
         "separator": ", ",
         "blockers": {
-          "carousel": "it has a slider",
-          "video": "it has a video",
-          "countdown": "it has a countdown",
-          "search": "it has a search box",
-          "products": "it shows the store's products, categories or posts",
+          "carousel": "it has more than one slider, or a slider with special content",
+          "video": "it has a video list we can't convert yet",
+          "countdown": "it has a countdown we can't convert yet",
+          "search": "it has a search box we can't convert yet",
+          "products": "it shows products in a way we can't convert yet",
           "storeData": "it shows contact or payment details from the store settings",
-          "motion": "it has a moving element",
-          "form": "it has a form",
+          "motion": "it has motion we can't convert yet",
+          "form": "it has a form we can't convert yet",
           "element": "it has an element we can't convert yet",
           "tooBig": "it has too many texts and images"
         }

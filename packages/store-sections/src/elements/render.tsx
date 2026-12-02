@@ -198,6 +198,9 @@ function scopedProps(node: ComponentNode, ctx: RenderContext, scope: DataRecord 
   return next;
 }
 
+/** The form with this id among the page's own: never something every object has ("constructor"). */
+const formOf = (formId: string | null, ctx: RenderContext) => (formId && ctx.forms && Object.hasOwn(ctx.forms, formId) ? ctx.forms[formId] : undefined);
+
 /**
  * A section is hidden on the storefront when a required list or its form
  * resolved empty, or when every list did (spec §6 rule 7). An `optional`
@@ -212,7 +215,7 @@ function missingData(node: ComponentNode, ctx: RenderContext): boolean {
     if (isProductHotspot(child)) lists.push({ empty: !hotspotProduct(child, ctx), optional: true });
     if (child.type === "storeForm") {
       const formId = nodeFormId(child);
-      if (!formId || !ctx.forms?.[formId]) formMissing = true;
+      if (!formOf(formId, ctx)) formMissing = true;
     }
   });
   return formMissing || lists.some((l) => l.empty && !l.optional) || (lists.length > 0 && lists.every((l) => l.empty));
@@ -376,7 +379,7 @@ const SEARCH_LINK_PARTS = new Set(["hFlex", "vFlex", "div", "icon", "text"]);
  * A header search link: a link to the shop page holding one search icon and
  * at most one text (the placeholder). The host draws a working search there.
  */
-function searchLinkParts(node: ComponentNode, href: string): { icon: ComponentNode; text: ComponentNode | null; iconFirst: boolean } | null {
+export function searchLinkParts(node: ComponentNode, href: string): { icon: ComponentNode; text: ComponentNode | null; iconFirst: boolean } | null {
   if (!/^\/products\/?$/.test(href)) return null;
   const parts: ComponentNode[] = [];
   walkNodes(node.children, (child) => parts.push(child));
@@ -663,7 +666,12 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
   // A tree section's root: its motion v2 marker and scroll effects hold for everything inside.
   if (definition.type === "section") ctx = sectionRootCtx(node, props, ctx);
   const reveal = revealOf(node, props, ctx, revealIn);
-  const attrs = { "data-node-id": node.id, "data-node-type": node.type, ...reveal.attrs, ...scrollAttrs(node, props, ctx) };
+  // A store element of a code section: the section's class names and entrance on its root, and no node ids (it is no node of the tree).
+  const element = ctx.storeElement;
+  if (element && depth === 1) ctx = { ...ctx, storeElement: {} };
+  const attrs: Record<string, string> = element
+    ? { "data-node-type": node.type, ...(element.reveal && { "data-reveal": element.reveal }), ...(element.className && { className: element.className }) }
+    : { "data-node-id": node.id, "data-node-type": node.type, ...reveal.attrs, ...scrollAttrs(node, props, ctx) };
   if (props.role === "social") {
     const row = renderSocialRow(node, ctx, attrs);
     if (row !== undefined) return row;
@@ -757,7 +765,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       );
     case "mobileMenu":
       return (
-        <div {...attrs} className="flex shrink-0 md:hidden">
+        <div {...attrs} className={cn("flex shrink-0 md:hidden", attrs.className)}>
           {renderMobileMenu(node, ctx, depth, scope)}
         </div>
       );
@@ -945,7 +953,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       if (search && ctx.renderSearch) {
         // The link's own box (border, padding, colours) holds the working search.
         return (
-          <div {...attrs} className="relative block min-w-0">
+          <div {...attrs} className={cn("relative block min-w-0", attrs.className)}>
             {ctx.renderSearch({
               placeholder: search.text ? str(search.text.props.text, 120) || undefined : undefined,
               icon: renderNode(search.icon, ctx, depth + 1, scope),
@@ -966,7 +974,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
             </button>
           );
           return (
-            <div {...attrs} className="relative block min-w-0">
+            <div {...attrs} className={cn("relative block min-w-0", attrs.className)}>
               <form action={href} method="get" role="search" className="flex items-center gap-3">
                 {parts.iconFirst && submit}
                 <input
@@ -998,7 +1006,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
           <span
             {...attrs}
             {...(ctx.motionV2 && textLink(node) && { "data-sf-link": "" })}
-            className={cn(iconOnly(node) ? "grid place-items-center" : "block", (badge != null || flags) && "relative", zoomsPhoto(node) && "sf-zoom")}
+            className={cn(iconOnly(node) ? "grid place-items-center" : "block", (badge != null || flags) && "relative", zoomsPhoto(node) && "sf-zoom", attrs.className)}
           >
             {kids()}
             {badge}
@@ -1065,10 +1073,10 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
     }
     case "storeForm": {
       const formId = nodeFormId(node);
-      const form = formId ? ctx.forms?.[formId] : undefined;
+      const form = formOf(formId, ctx);
       if (!form) {
         return ctx.mode === "edit" ? (
-          <div {...attrs} className="min-w-0">
+          <div {...attrs} className={cn("min-w-0", attrs.className)}>
             <DataEmpty need="forms" ctx={ctx} />
           </div>
         ) : null;
@@ -1077,7 +1085,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const layout = formLayout(props.layout);
       if (ctx.renderForm) {
         return (
-          <div {...attrs} className="min-w-0">
+          <div {...attrs} className={cn("min-w-0", attrs.className)}>
             {ctx.renderForm(form, node.id, { layout })}
           </div>
         );
@@ -1085,7 +1093,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       // Editor canvas: a still preview of the same fields.
       if (layout === "inline") {
         return (
-          <div {...attrs} className="min-w-0">
+          <div {...attrs} className={cn("min-w-0", attrs.className)}>
             <FormFieldsView
               form={form}
               idPrefix={node.id}
@@ -1098,7 +1106,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         );
       }
       return (
-        <div {...attrs} className="flex min-w-0 flex-col gap-4">
+        <div {...attrs} className={cn("flex min-w-0 flex-col gap-4", attrs.className)}>
           <FormFieldsView form={form} idPrefix={node.id} locale={ctx.locale} disabled />
           <span className={cn(FORM_SUBMIT_CLASS, "w-fit")}>{formCopy(form, ctx.locale).submitLabel}</span>
         </div>
@@ -1129,14 +1137,14 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderLanguageSwitcher?.();
       if (button) {
         return (
-          <div {...attrs} className="flex">
+          <div {...attrs} className={cn("flex", attrs.className)}>
             {button}
           </div>
         );
       }
       // The editor has no navigation: a still copy of the storefront switch.
       return ctx.mode === "edit" ? (
-        <div {...attrs} className="flex">
+        <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <Globe className="size-4" aria-hidden />
             <span className="max-sm:sr-only">{sectionText("otherLanguage", ctx.locale)}</span>
@@ -1186,13 +1194,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderThemeToggle?.();
       if (button) {
         return (
-          <div {...attrs} className="flex">
+          <div {...attrs} className={cn("flex", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className="flex">
+        <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-grid size-10 place-items-center rounded-full">
             <Moon className="size-4.5" aria-hidden />
             <span className="sr-only">{sectionText("themeToggle", ctx.locale)}</span>
@@ -1204,13 +1212,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderAppInstall?.();
       if (button) {
         return (
-          <div {...attrs} className="flex">
+          <div {...attrs} className={cn("flex", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className="flex">
+        <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-current/20 px-3.5 text-sm font-medium">
             <Smartphone className="size-4" aria-hidden />
             {sectionText("downloadApp", ctx.locale)}
@@ -1222,13 +1230,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       const button = ctx.renderAccountButton?.();
       if (button) {
         return (
-          <div {...attrs} className="flex">
+          <div {...attrs} className={cn("flex", attrs.className)}>
             {button}
           </div>
         );
       }
       return ctx.mode === "edit" ? (
-        <div {...attrs} className="flex">
+        <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <User className="size-4.5" aria-hidden />
             <span className="max-sm:sr-only">{sectionText("signIn", ctx.locale)}</span>

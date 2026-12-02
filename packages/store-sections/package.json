@@ -27,6 +27,10 @@
       "types": "./src/code/code-issues.ts",
       "default": "./src/code/code-issues.ts"
     },
+    "./code-elements": {
+      "types": "./src/code/draw-store-elements.tsx",
+      "default": "./src/code/draw-store-elements.tsx"
+    },
     "./code-vocabulary": {
       "types": "./src/code/liquid-vocabulary.ts",
       "default": "./src/code/liquid-vocabulary.ts"

@@ -163,6 +163,27 @@ describe("sanitizeCodeHtml: removed content", () => {
     ).toBe('<div data-card="1">a</div>');
   });
 
+  it("keeps the sideways row's mark, always without a value, and no other data-sf-*", () => {
+    expect(clean("<div data-sf-rail>a</div>")).toBe("<div data-sf-rail>a</div>");
+    expect(clean('<div DATA-SF-RAIL="javascript-x">a</div>')).toBe("<div data-sf-rail>a</div>");
+    expect(clean('<div data-sf-rail-x data-sf-rails data-sf-scroll="parallax" data-sf-swap>a</div>')).toBe("<div>a</div>");
+  });
+
+  it("keeps the marks of our own photo comparison, dots and counting numbers, with their own values only", () => {
+    const marks = '<div data-sf-ba style="--sf-ba: 50%"><div data-sf-ba-layer="after">a</div><div data-sf-ba-layer="before">b</div><div data-sf-ba-rail><div data-sf-ba-handle tabindex="0" role="slider">c</div></div></div>';
+    expect(clean(marks)).toBe(marks);
+    const dots = '<div data-sf-hotspot="text" data-hs-static><button type="button" data-sf-hotspot-dot aria-expanded="false">+</button><div data-sf-hotspot-pop>a</div></div><b data-sf-count><i data-sf-count-live>7</i></b>';
+    expect(clean(dots)).toBe(dots);
+    expect(clean('<div data-sf-ba="1" data-sf-ba-layer="top" data-sf-hotspot="" data-hs-static="x" data-hs-open data-sf-count="9">a</div>')).toBe("<div>a</div>");
+    const steps = '<div data-sf-steps="3" data-sf-track><i data-sf-step-item="0" data-sf-step-own>a</i><i data-sf-steps-media data-sf-step-media="7">b</i><i data-sf-scroll="progress" data-sf-axis="y"></i></div>';
+    expect(clean(steps)).toBe(steps);
+    expect(clean('<div data-sf-steps="99" data-sf-step="1" data-sf-step-item="8" data-sf-scroll="zoom" data-sf-frame data-sf-live>a</div>')).toBe("<div>a</div>");
+    // The handle alone takes the keyboard focus.
+    expect(clean('<div tabindex="0">a</div><div data-sf-ba-handle tabindex="2">b</div><button tabindex="-1">c</button>')).toBe('<div>a</div><div data-sf-ba-handle>b</div><button type="button">c</button>');
+    expect(clean('<div inert="false">a</div><button inert>b</button>')).toBe('<div inert>a</div><button type="button" inert>b</button>');
+    expect(clean('<img data-tl-slide="image" src="/a.png"><p data-tl-slide="photo">x</p>')).toBe('<img data-tl-slide="image" src="/a.png" /><p>x</p>');
+  });
+
   it("drops attribute values that carry markup", () => {
     expect(clean('<img src="/a.png" alt="</style><b>" title="ok" />')).toBe('<img src="/a.png" title="ok" />');
   });
@@ -217,6 +238,13 @@ describe("sanitizeCodeHtml: buttons", () => {
 });
 
 describe("sanitizeCodeHtml: data-tl-*", () => {
+  it("keeps a wishlist button of a product", () => {
+    expect(clean('<button data-tl-action="wishlist" data-tl-product="p1" aria-pressed="false">x</button>')).toBe(
+      '<button type="button" data-tl-action="wishlist" data-tl-product="p1" aria-pressed="false">x</button>',
+    );
+    expect(clean('<button data-tl-action="wish-list" data-tl-product="p 1">x</button>')).toBe('<button type="button">x</button>');
+  });
+
   it("keeps the four attributes with valid values", () => {
     expect(clean('<button data-tl-action="add-to-cart" data-tl-product="0f7c-A_9">Add</button>')).toBe(
       '<button type="button" data-tl-action="add-to-cart" data-tl-product="0f7c-A_9">Add</button>',

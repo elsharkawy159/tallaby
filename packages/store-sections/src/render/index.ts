@@ -43,7 +43,9 @@ export * from "../elements/video";
 export {
   CHROME_OPTIONS,
   LANGUAGE_SWITCHER_PROP,
+  chromeCodeNode,
   chromeHasThemeToggle,
+  codePartDraws,
   footerCreditsTallaby,
   chromeOptionOn,
   drawChrome,

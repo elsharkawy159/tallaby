@@ -11,7 +11,7 @@ const translator = (locale: "ar" | "en") =>
   createTranslator({ locale, messages: LOCALES[locale], namespace: "storeEditor.code", timeZone: "Africa/Cairo" }) as unknown as CodeIssueTranslator;
 
 /** A value for every placeholder the core fills. */
-const PARAMS = { tag: "form", filter: "evil", ms: 50, kb: 64, at: "import", property: "color", selector: ".a", name: "spin", pseudo: "::part", max: 1000, tags: 4000, depth: 128 };
+const PARAMS = { tag: "form", filter: "evil", ms: 50, kb: 64, at: "import", property: "color", selector: ".a", name: "spin", pseudo: "::part", max: 1000, tags: 4000, depth: 128, type: "video", arg: "src", inner: "div", outer: "p" };
 
 describe("code issue messages", () => {
   for (const locale of ["ar", "en"] as const) {
@@ -62,7 +62,7 @@ describe("codeIssueText", () => {
 
   it("adds the reason of a dropped tag", () => {
     const issue = codeNodeFromFile("{% form %}x{% endform %}").issues.find((i) => i.code === "tag_not_allowed");
-    expect(codeIssueText(t, issue!).text).toBe("الوسم {% form %} غير مسموح. استخدم عنصر النموذج الجاهز.");
+    expect(codeIssueText(t, issue!).text).toBe("الوسم {% form %} غير مسموح. استخدم {% store_element 'form' %}.");
   });
 
   it("keeps liquidjs's detail after a localized syntax-error line", () => {

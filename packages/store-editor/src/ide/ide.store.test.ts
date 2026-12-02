@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SITE_FILE_LENGTH, codeNodeOfFile, pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
+import { chromeToCode } from "@workspace/store-sections/code-from-tree";
 import { ABOUT, BLOCK, HOME, fakeHost } from "./fake-host.test-utils";
 import { createIdeStore, type IdeStore } from "./ide.store";
 import { canKeepMine } from "./ide-sync.lib";
@@ -339,6 +340,23 @@ describe("the file list", () => {
     await ide.actions.restorePart("header");
     expect(host.draft.header).toEqual(before);
     expect(rowOf(ide, "header").part!.state).toBe("original");
+  });
+
+  it("converts the header and the footer to code that looks the same, and goes back to the original", async () => {
+    const { host, ide } = setup();
+    for (const part of ["header", "footer"] as const) {
+      const before = structuredClone(host.draft[part])!;
+      const result = chromeToCode(part, before, { defaultLocale: "ar", translated: true, hasLogo: false, appInstall: true });
+      if (!result.ok) throw new Error(`${part}: ${result.blockers.join()}`);
+      expect(await ide.actions.replacePart(part, result.props, { converted: true })).toMatchObject({ ok: true });
+      expect(rowOf(ide, part).part!.state).toBe("code");
+      if (part === "header") expect(host.fileText(part)).toContain("store_element 'language_switch'");
+      else expect(host.fileText(part)).not.toContain("tallaby.com");
+      // Saving the file again finds nothing to correct: the code is valid as it is.
+      expect(codeNodeOfFile(host.draft, part)?.props.settings).toEqual(result.props.settings);
+      await ide.actions.restorePart(part);
+      expect(host.draft[part]).toEqual(before);
+    }
   });
 
   it("never replaces or restores a product card that another tab changed, then works on the newer one", async () => {

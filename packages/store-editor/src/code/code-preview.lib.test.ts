@@ -67,6 +67,23 @@ describe("canvas previews", () => {
     expect(host.calls.map((c) => c.input.locale)).toEqual(["ar", "en"]);
   });
 
+  it("keeps a drawing's store elements with its html, and drops them with it", async () => {
+    const host = fakeHost();
+    const store = createCodePreviewStore();
+    const runner = createCodePreviewRunner({ preview: host.preview, store });
+    const tree = [{ element: { type: "countdown" as const, args: {} } }];
+    runner.request(codePreviewInput(node(), target));
+    host.calls[0]!.resolve({ success: true, data: { props: {}, issues: [], html: "", tree, css: "" } });
+    await flush();
+    expect(store.getState().entries.n1).toMatchObject({ status: "ready", html: "", tree });
+    runner.request(codePreviewInput(node(), { ...target, locale: "en" }));
+    expect(store.getState().entries.n1).toMatchObject({ status: "loading", tree });
+    vi.advanceTimersByTime(CODE_PREVIEW_DELAY);
+    host.calls[1]!.resolve({ success: true, data: { props: {}, issues: [], html: "<p>x</p>", css: "" } });
+    await flush();
+    expect(store.getState().entries.n1).not.toHaveProperty("tree");
+  });
+
   it("shows issues and host errors as an error entry", async () => {
     const host = fakeHost();
     const store = createCodePreviewStore();

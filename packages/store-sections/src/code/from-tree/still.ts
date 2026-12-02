@@ -4,11 +4,20 @@
  * written as CSS; change both together (a snapshot in `from-tree.test.tsx`
  * fails when the renderer's classes change).
  */
+import { MOBILE_COLLAPSE, MOBILE_GROUP, MOBILE_SPLIT } from "../../config/header";
 import type { ComponentNode } from "../../config/schema";
 import { isExternalHref, safeHref } from "../../core/links";
+import { IMAGE_SIZES } from "../../core/types";
 import { resolvePhotoSlot } from "../../designs/photo-slots";
-import { ICON_SHAPES } from "../import/icons.generated";
-import { str, suffix, textOf, type BaseCss, type Decls, type DrawContext, type Handlers, type NodeHandler } from "./types";
+import { isBannerPhoto } from "../../elements/style";
+import { cartCount, isCartLink } from "./cart";
+import { contactLink, contactTextOf } from "./contact";
+import { iconShapes, iconSvg } from "./icons";
+import { normalizeStyle } from "../../elements/style";
+import { SEARCH_BASE, drawSearch, isSearchLink } from "./search";
+import { str, suffix, textOf, type BaseCss, type Decls, type DrawContext, type Handlers, type NodeHandler, type Text } from "./types";
+
+export { iconSvg } from "./icons";
 
 const FLEX: Decls = { display: "flex", "min-width": "0" };
 
@@ -21,8 +30,8 @@ const BASE: Record<string, { css: Decls; phone?: Decls; hover?: Decls }> = {
   vFlex: { css: { ...FLEX, "flex-direction": "column" } },
   hFlex: { css: { ...FLEX, "flex-direction": "row", "flex-wrap": "wrap" } },
   grid: { css: { display: "grid", "min-width": "0" } },
-  h1: { css: { "font-size": "3rem", "font-weight": "800", "line-height": "1.25", "text-wrap": "balance" }, phone: { "font-size": "2.25rem" } },
-  h2: { css: { "font-size": "1.875rem", "font-weight": "700", "line-height": "1.25", "text-wrap": "balance" }, phone: { "font-size": "1.5rem" } },
+  h1: { css: { "font-size": "3rem", "font-weight": "800", "line-height": "1.25", "letter-spacing": "-0.015em", "text-wrap": "balance" }, phone: { "font-size": "2.25rem" } },
+  h2: { css: { "font-size": "1.875rem", "font-weight": "700", "line-height": "1.25", "letter-spacing": "-0.015em", "text-wrap": "balance" }, phone: { "font-size": "1.5rem" } },
   h3: { css: { "font-size": "1.25rem", "font-weight": "600", "line-height": "1.375", "text-wrap": "balance" } },
   h4: { css: { "font-size": "1.125rem", "font-weight": "600", "line-height": "1.375", "text-wrap": "balance" } },
   paragraph: { css: { color: "var(--sf-muted)", "line-height": "1.625", "text-wrap": "pretty", "white-space": "pre-line" } },
@@ -59,7 +68,34 @@ const BUTTON_VARIANT: Record<string, { css: Decls; hover: Decls }> = {
 /** `href` with its Liquid path; a link to another site opens in a new tab, as the renderer does. */
 export const linkAttrs = (node: ComponentNode, href: string) => `href="{{ ${href} }}"${isExternalHref(str(node.props.href)) ? ` target="_blank" rel="noopener"` : ""}`;
 
+/** A node's link as a field; a demo phone, WhatsApp or profile link is the store's own (`contact.ts`). */
+const linkField = (node: ComponentNode, d: DrawContext, id: string, label: Text): string =>
+  (d.bound ? `href="{{ ${d.bound.value} }}"` : contactLink(node)) ?? ownContact(node, d, id, label) ?? linkAttrs(node, d.addField(id, { type: "url", label }, str(node.props.href)));
+
+/** A phone or email the seller typed: a `url` field holds only web addresses and pages, so the number or address is a text. */
+function ownContact(node: ComponentNode, d: DrawContext, id: string, label: Text): string | undefined {
+  const [, scheme, value] = /^(tel|mailto):(.+)$/i.exec(safeHref(str(node.props.href)) ?? "") ?? [];
+  if (!scheme || !value) return undefined;
+  const field = d.addField(id.replace(/link$/, scheme === "tel" ? "phone" : "email"), { type: "text", label }, { ar: value, en: value });
+  return `href="${scheme}:{{ ${field} }}"`;
+}
+
+/** The renderer draws a link only with a valid address; a record always has one. */
+const hasLink = (node: ComponentNode, d: DrawContext) => Boolean(d.bound || safeHref(str(node.props.href)));
+
+/** A clipped link holding a photo: the site's own hover zoom (`MOTION_CSS`), as Theme › Animations has it. */
+const zoomsPhoto = (node: ComponentNode) => /^(?:hidden|clip)$/.test(normalizeStyle(node.style).overflow ?? "") && node.children.some((child) => child.type === "image");
+
 const ownBase = (type: string) => BASE[type]!;
+/** A header's menu, and the bar and its end cell on phones (`drawChrome`): the renderer's classes for those props. */
+const flexBase = (type: string) => (node: ComponentNode): BaseCss => {
+  const { css } = ownBase(type);
+  const { collapse, split, group } = node.props;
+  if (collapse === MOBILE_COLLAPSE) return { css, phone: { display: "none" } };
+  if (split === MOBILE_SPLIT && type === "hFlex") return { css, phone: { display: "grid", "grid-template-columns": "1fr auto 1fr" } };
+  if (group === MOBILE_GROUP && type === "hFlex") return { css: { ...css, display: "contents" }, phone: { display: "flex" } };
+  return { css };
+};
 const box: NodeHandler["draw"] = (_node, d) => d.box("div");
 const onlyIcon = (node: ComponentNode) => node.children.length === 1 && node.children[0]!.type === "icon";
 /** A box or link holding one icon: the icon sits in its centre. */
@@ -67,6 +103,8 @@ const iconBox = (type: string) => (node: ComponentNode): BaseCss => (onlyIcon(no
 
 /** The node's `text` as a field, printed. */
 export function textField(node: ComponentNode, d: DrawContext, type: "text" | "textarea"): string {
+  const own = d.bound?.print ?? contactTextOf(node);
+  if (own) return own;
   const { id, label } = d.fieldBase();
   return `{{ ${d.addField(id, { type, label }, textOf(node, "text", d.options.defaultLocale))} }}`;
 }
@@ -78,8 +116,8 @@ export const STILL: Handlers = {
   section: { base: ownBase("section"), draw: box },
   container: { base: ownBase("container"), draw: box },
   card: { base: ownBase("card"), draw: box },
-  vFlex: { base: ownBase("vFlex"), draw: box },
-  hFlex: { base: ownBase("hFlex"), draw: box },
+  vFlex: { base: flexBase("vFlex"), draw: box },
+  hFlex: { base: flexBase("hFlex"), draw: box },
   grid: { base: ownBase("grid"), draw: box },
   div: { base: iconBox("div"), draw: box },
   heading: { base: (node) => ownBase(headingTag(node)), draw: (node, d) => textTag(headingTag(node), "text")(node, d) },
@@ -91,7 +129,7 @@ export const STILL: Handlers = {
   spacer: { base: ownBase("spacer"), draw: (_node, d) => `${d.pad}<div ${d.attrs} aria-hidden="true"></div>` },
   icon: {
     base: ownBase("icon"),
-    blocker: (node) => (ICON_SHAPES[iconShape(str(node.props.name))] ? null : "element"),
+    blocker: (node) => (iconShapes(str(node.props.name)) ? null : "element"),
     draw: (node, d) => `${d.pad}<span ${d.attrs}>${iconSvg(str(node.props.name), d)}</span>`,
   },
   image: {
@@ -101,7 +139,7 @@ export const STILL: Handlers = {
       const { id, label } = d.fieldBase();
       const image = d.addField(id, { type: "image_picker", label }, resolvePhotoSlot(str(node.props.src), undefined));
       const alt = d.addField(`${id}_alt`, { type: "text", label: suffix(label, "الوصف", "description") }, textOf(node, "alt", d.options.defaultLocale));
-      return `${pad}{% if ${image} %}\n${pad}  <img ${d.attrs} src="{{ ${image} | image_url }}" alt="{{ ${alt} }}" loading="${d.first ? "eager" : "lazy"}" decoding="async">\n${pad}{% endif %}`;
+      return `${pad}{% if ${image} %}\n${pad}  <img ${d.attrs} src="{{ ${image} | image_url }}" alt="{{ ${alt} }}" loading="${d.first ? "eager" : "lazy"}" decoding="async"${isBannerPhoto(node) ? ` sizes="${IMAGE_SIZES.full}"` : ""}>\n${pad}{% endif %}`;
     },
   },
   button: {
@@ -112,25 +150,31 @@ export const STILL: Handlers = {
     },
     draw: (node, d) => {
       // The renderer draws nothing for a button with no text or no valid link.
-      if (!str(node.props.label) || !safeHref(str(node.props.href))) return "";
+      if (!str(node.props.label) || !hasLink(node, d)) return "";
       const holder = d.helper("button-box", { display: "flex" });
       const { id, label } = d.fieldBase();
       const caption = d.addField(`${id}_label`, { type: "text", label: suffix(label, "النص", "text") }, textOf(node, "label", d.options.defaultLocale));
-      const href = d.addField(`${id}_link`, { type: "url", label: suffix(label, "الرابط", "link") }, str(node.props.href));
-      return `${d.pad}<div class="${holder}"${d.motion}>\n${d.pad}  <a class="${d.name}" ${linkAttrs(node, href)}>{{ ${caption} }}</a>\n${d.pad}</div>`;
+      const link = linkField(node, d, `${id}_link`, suffix(label, "الرابط", "link"));
+      return `${d.pad}<div class="${holder}"${d.motion}>\n${d.pad}  <a class="${d.name}" ${link}>{{ ${caption} }}</a>\n${d.pad}</div>`;
     },
   },
   linkBlock: {
-    base: iconBox("linkBlock"),
+    base: (node) => {
+      if (isSearchLink(node)) return SEARCH_BASE;
+      const own = iconBox("linkBlock")(node);
+      return isCartLink(node) ? { ...own, css: { ...own.css, position: "relative" } } : own;
+    },
     draw: (node, d) => {
+      if (isSearchLink(node)) return drawSearch(node, d);
       const { pad } = d;
       const holder = d.helper("link", { display: "block", "min-width": "0" });
-      const inside = `${pad}  <span ${d.attrs}>\n${d.kids(d.depth + 2)}\n${pad}  </span>`;
-      if (!safeHref(str(node.props.href))) return `${pad}<span class="${holder}">\n${inside}\n${pad}</span>`;
+      const attrs = zoomsPhoto(node) ? d.attrs.replace(d.name, `${d.name} sf-zoom`) : d.attrs;
+      const inside = `${pad}  <span ${attrs}>\n${d.kids(d.depth + 2)}\n${isCartLink(node) ? `${pad}    ${cartCount(d)}\n` : ""}${pad}  </span>`;
+      if (!hasLink(node, d)) return `${pad}<span class="${holder}">\n${inside}\n${pad}</span>`;
       const { id, label } = d.fieldBase();
-      const href = d.addField(`${id}_link`, { type: "url", label: node.props.role ? suffix(label, "الرابط", "link") : label }, str(node.props.href));
+      const link = linkField(node, d, `${id}_link`, node.props.role ? suffix(label, "الرابط", "link") : label);
       const aria = onlyIcon(node) && str(node.props.label) ? ` aria-label="{{ ${d.addField(`${id}_label`, { type: "text", label: suffix(label, "الاسم", "name") }, textOf(node, "label", d.options.defaultLocale))} }}"` : "";
-      return `${pad}<a class="${holder}" ${linkAttrs(node, href)}${aria}>\n${inside}\n${pad}</a>`;
+      return `${pad}<a class="${holder}" ${link}${aria}>\n${inside}\n${pad}</a>`;
     },
   },
   textLink: {
@@ -138,28 +182,10 @@ export const STILL: Handlers = {
     draw: (node, d) => {
       const holder = d.helper("text-link", { color: "var(--sf-brand)", "font-weight": "500", "text-decoration-line": "underline", "text-underline-offset": "4px" });
       const { id, label } = d.fieldBase();
-      const caption = d.addField(`${id}_label`, { type: "text", label: suffix(label, "النص", "text") }, textOf(node, "text", d.options.defaultLocale));
-      if (!safeHref(str(node.props.href))) return `${d.pad}<span class="${holder}"><span ${d.attrs}>{{ ${caption} }}</span></span>`;
-      const href = d.addField(`${id}_link`, { type: "url", label: suffix(label, "الرابط", "link") }, str(node.props.href));
-      return `${d.pad}<a class="${holder}" ${linkAttrs(node, href)}><span ${d.attrs}>{{ ${caption} }}</span></a>`;
+      const caption = contactTextOf(node) ?? `{{ ${d.addField(`${id}_label`, { type: "text", label: suffix(label, "النص", "text") }, textOf(node, "text", d.options.defaultLocale))} }}`;
+      if (!hasLink(node, d)) return `${d.pad}<span class="${holder}"><span ${d.attrs}>${caption}</span></span>`;
+      const link = linkField(node, d, `${id}_link`, suffix(label, "الرابط", "link"));
+      return `${d.pad}<a class="${holder}" ${link}><span ${d.attrs}>${caption}</span></a>`;
     },
   },
 };
-
-/** The renderer's icon names that lucide spells differently. */
-const ICON_NAMES: Record<string, string> = {
-  shield: "shield-check", arrow: "arrow-left", chat: "message-circle", rotate: "rotate-ccw",
-};
-
-/** The renderer draws a star for an icon it doesn't know. */
-export const iconShape = (name: string) => ICON_NAMES[name] ?? (name || "star");
-
-/** An icon of the renderer as inline SVG, sized by its text. */
-export function iconSvg(name: string, d: Pick<DrawContext, "helper">): string {
-  const shapes = ICON_SHAPES[iconShape(name)]!;
-  const classes = [d.helper("svg", { width: "1em", height: "1em" })];
-  // The arrow points forward: left in Arabic, right in English.
-  if (name === "arrow") classes.push(d.helper("svg--arrow", { scale: "-1 1" }, ":dir(ltr)"));
-  // Rating stars are filled, like the renderer's.
-  return `<svg class="${classes.join(" ")}" viewBox="0 0 24 24" fill="${name === "star" ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes.replace(/><\/(?:path|circle|rect|line|polyline|polygon|ellipse)>/g, "/>")}</svg>`;
-}

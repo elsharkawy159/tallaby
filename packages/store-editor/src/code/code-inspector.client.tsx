@@ -39,6 +39,8 @@ import {
 import type { CodeIssueView } from "../adapter.types";
 import { useCodeBlocks } from "../blocks/code-blocks.client";
 import { looksLikeWebPage } from "../blocks/paste-code.lib";
+import { ListSourceField } from "./list-source-field.client";
+import { isListSettingType } from "@workspace/store-sections/code-vocabulary";
 import { codeIssueLine, codeIssueText, type CodeIssueText, type CodeIssueTranslator } from "./code-issues.lib";
 import { codePreviewInput } from "./code-preview.lib";
 import { IDLE_PREVIEW_STORE, useCodePreview } from "./code-preview.client";
@@ -172,16 +174,18 @@ export function propForSetting(def: CodeSettingDef, alignLabels: Record<"left" |
     case "image_picker":
       return { ...base, ...hint, type: "image" };
     case "url":
-    case "video_url":
       return { ...base, ...hint, ...placeholder, type: "url" };
+    case "video_url":
+      // With every site of the video element, its own field says which one a link is from.
+      return { ...base, ...hint, ...placeholder, type: def.accept?.includes("file") ? "video" : "url" };
+    case "form":
+      return { ...base, ...hint, type: "form" };
+    case "datetime":
+      return { ...base, ...hint, type: "datetime" };
     case "product":
       return { ...base, ...hint, type: "product" };
-    case "product_list":
-      return { ...base, ...hint, type: "products" };
     case "collection":
       return { ...base, ...hint, type: "category" };
-    case "collection_list":
-      return { ...base, ...hint, type: "categories" };
     default:
       return null;
   }
@@ -244,12 +248,23 @@ function SettingField({
     );
   }
 
+  if (isListSettingType(def.type)) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id}>{labelText(def.label, uiLocale)}</Label>
+        <fieldset disabled={locked} className={locked ? "opacity-60" : undefined}>
+          <ListSourceField id={id} type={def.type} value={value} max={listLimit(def)} onChange={(next) => onChange(settingId, next)} uiLocale={uiLocale} catalog={catalog} />
+        </fieldset>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+    );
+  }
+
   const prop = propForSetting(def, { left: t("align.left"), center: t("align.center"), right: t("align.right") });
   if (!prop) return null;
   const shown = localized ? asLocalized(value)[locale] : value;
   const write = (next: unknown) => {
     if (localized) return onChange(settingId, withLocaleText(value, locale, typeof next === "string" ? next : ""));
-    if ((def.type === "product_list" || def.type === "collection_list") && Array.isArray(next)) return onChange(settingId, next.slice(0, listLimit(def)));
     // A cleared text field (a link, a colour) falls back to the default.
     onChange(settingId, next === "" ? undefined : next);
   };

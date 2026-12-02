@@ -5,7 +5,7 @@ import { storeBaseLocale, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { ImportedSection } from "@workspace/store-sections/code-import-types";
-import { codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { imageUrl } from "./agent-previews.server";
 import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, type loadCodePreviewStore } from "./code-preview.data";
@@ -59,8 +59,9 @@ export async function renderImportPreviews(
   }));
   // Keyed by node id, so they never clash.
   const queries: ReturnType<typeof codePreviewQueries> = Object.assign({}, ...drafts.map(({ prepared }) => codePreviewQueries(prepared)));
+  const content: ReturnType<typeof codePreviewContentQueries> = Object.assign({}, ...drafts.map(({ prepared }) => codePreviewContentQueries(prepared)));
   const [catalog, customDomain, pages] = await Promise.all([
-    loadCodePreviewCatalog(sellerId, storeId, queries, locale),
+    loadCodePreviewCatalog(sellerId, storeId, queries, locale, content),
     findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
     loadCodePreviewPages(sellerId, storeId, locale),
   ]);

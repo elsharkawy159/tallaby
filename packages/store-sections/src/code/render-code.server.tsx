@@ -22,15 +22,19 @@
 import { createHash } from "node:crypto";
 import type { ReactNode } from "react";
 import type { ComponentNode, SectionInstance } from "../config/schema";
-import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ProductDetail, type ProductSummary, type RenderContext } from "../core/types";
-import { codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
+import { CODE_PAGE_TYPES, type CategorySummary, type CodeSectionsContext, type ContentItemSummary, type ProductDetail, type ProductSummary, type RenderContext } from "../core/types";
+import { categoryListRecords, codeArticlesKey, codeCollectionKey, codeProductsKey, type DataRecord } from "../elements/data";
 import { codeCssTargets } from "../elements/style";
+import { cleanCodeOutput, type CodeOutput } from "./code-output";
 import { blockSettingDefs, readCodeProps, type RenderableCodeProps } from "./code-props";
+import { isListSource, productSourceKey, sourceListNode, type ArticleListSource, type CollectionListSource, type ProductListSource } from "./list-source";
+import { drawCodePieces } from "./draw-store-elements";
 import { renderLiquid } from "./liquid.server";
 import {
   LiquidHtml,
   toLiquidBlock,
   toLiquidProduct,
+  type LiquidArticle,
   type LiquidCollection,
   type LiquidImage,
   type LiquidMenu,
@@ -38,8 +42,8 @@ import {
   type LiquidProductInput,
   type LiquidScope,
 } from "./liquid-objects";
-import { sanitizeCodeHtml } from "./sanitize-code";
 import { scopeCss } from "./scope-css";
+import { shopLinks } from "./shop-links";
 import { hasValue, type SettingDef } from "./section-schema";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -56,10 +60,10 @@ export function codeSectionsAllowed(cs: CodeSectionsContext | undefined): cs is 
 export const CODE_CACHE_TTL_MS = 60_000;
 const CODE_CACHE_SIZE = 1000;
 
-class TtlLru {
-  private readonly map = new Map<string, { value: string; expires: number }>();
+class TtlLru<T> {
+  private readonly map = new Map<string, { value: T; expires: number }>();
   constructor(private readonly size: number) {}
-  get(key: string): string | undefined {
+  get(key: string): T | undefined {
     const entry = this.map.get(key);
     if (!entry) return undefined;
     this.map.delete(key);
@@ -67,7 +71,7 @@ class TtlLru {
     this.map.set(key, entry);
     return entry.value;
   }
-  set(key: string, value: string): void {
+  set(key: string, value: T): void {
     this.map.delete(key);
     this.map.set(key, { value, expires: Date.now() + CODE_CACHE_TTL_MS });
     while (this.map.size > this.size) this.map.delete(this.map.keys().next().value as string);
@@ -80,8 +84,9 @@ class TtlLru {
   }
 }
 
-const outputCache = new TtlLru(CODE_CACHE_SIZE);
-const cssCache = new TtlLru(CODE_CACHE_SIZE);
+/** The cleaned HTML and the store elements asked for; the elements themselves are drawn on every request. */
+const outputCache = new TtlLru<CodeOutput>(CODE_CACHE_SIZE);
+const cssCache = new TtlLru<string>(CODE_CACHE_SIZE);
 
 /** For tests. */
 export function clearCodeRenderCache(): void {
@@ -160,6 +165,9 @@ function summaryInput(p: ProductSummary, prefix: string): LiquidProductInput {
     available: p.inStock !== false,
     images: [p.image, p.secondImage].filter((src): src is string => typeof src === "string" && src !== "").map((url) => ({ url })),
     rating: p.rating ?? null,
+    hasOptions: p.hasOptions === true,
+    trending: p.trending,
+    seasonal: p.seasonal,
   };
 }
 
@@ -172,6 +180,7 @@ function detailInput(p: ProductDetail, prefix: string): LiquidProductInput {
     categoryName: p.category?.name ?? null,
     reviewCount: p.reviewCount,
     variants: p.variants.map((v) => ({ id: v.id, title: v.label, price: v.price ?? p.price ?? 0, available: v.quantity > 0 })),
+    hasOptions: p.hasOptions === true || p.variants.length > 0,
   };
 }
 
@@ -182,7 +191,36 @@ function scopeProduct(scope: DataRecord | undefined, prefix: string): LiquidProd
   return null;
 }
 
-/** Resolves picked products and categories from the page's catalog: only records the host returned for this store. */
+function toLiquidCollection(category: CategorySummary, prefix: string, products: LiquidProduct[]): LiquidCollection {
+  return {
+    id: category.id,
+    title: category.name,
+    handle: category.key,
+    url: localizeCodePath(category.href, prefix),
+    image: image(category.image, category.name),
+    products,
+    products_count: category.productCount ?? products.length,
+  };
+}
+
+function toLiquidArticle(post: ContentItemSummary, ctx: CodeScopeContext, prefix: string): LiquidArticle {
+  return {
+    id: post.id,
+    title: post.title,
+    url: localizeCodePath(post.href, prefix),
+    excerpt: post.excerpt ?? null,
+    image: image(ctx.imageUrl(post.image), post.title),
+    published_at: post.publishedAt ?? null,
+    date: post.publishedAt ? (ctx.formatDate?.(post.publishedAt) ?? post.publishedAt.slice(0, 10)) : null,
+    author: post.authorName ?? null,
+    tags: post.tags ?? [],
+  };
+}
+
+/**
+ * Resolves picked products and categories, and the sources of list settings,
+ * from what the page already loaded: only records the host returned for this store.
+ */
 function catalogLookup(nodeId: string, ctx: CodeScopeContext, prefix: string) {
   const picked = new Map((ctx.catalog.products[codeProductsKey(nodeId)] ?? []).map((p) => [p.id, p]));
   const products = new Map<string, LiquidProduct | null>();
@@ -202,20 +240,19 @@ function catalogLookup(nodeId: string, ctx: CodeScopeContext, prefix: string) {
       if (!category) collections.set(id, null);
       else {
         const list = (ctx.catalog.products[codeCollectionKey(nodeId, id)] ?? []).map((p) => toLiquidProduct(summaryInput(p, prefix)));
-        collections.set(id, {
-          id: category.id,
-          title: category.name,
-          handle: category.key,
-          url: localizeCodePath(category.href, prefix),
-          image: image(category.image, category.name),
-          products: list,
-          products_count: category.productCount ?? list.length,
-        });
+        collections.set(id, toLiquidCollection(category, prefix, list));
       }
     }
     return collections.get(id) ?? null;
   };
-  return { product, collection };
+  /** The records of a source, cut as a Drag & Drop list cuts them (`listRecords`). */
+  const cut = <T,>(list: readonly T[] | undefined, { offset = 0, limit }: { offset?: number; limit: number }) => (list ?? []).slice(offset, offset + limit);
+  const sourceProducts = (value: ProductListSource) => cut(ctx.catalog.products[productSourceKey(nodeId, value)], value).map((p) => toLiquidProduct(summaryInput(p, prefix)));
+  // Their own products aren't loaded: a list of categories would cost a query each.
+  const sourceCollections = (value: CollectionListSource) =>
+    categoryListRecords(sourceListNode("collection_list", value).props, ctx.catalog.categories).map((c) => toLiquidCollection(c, prefix, []));
+  const articles = (value: ArticleListSource) => cut(ctx.content?.items[codeArticlesKey(nodeId)], value).map((post) => toLiquidArticle(post, ctx, prefix));
+  return { product, collection, sourceProducts, sourceCollections, articles };
 }
 
 type Lookup = ReturnType<typeof catalogLookup> & { prefix: string };
@@ -243,13 +280,22 @@ function localizeSettings(defs: readonly SettingDef[], values: Record<string, un
         out[def.id] = lookup.product(value);
         break;
       case "product_list":
-        out[def.id] = Array.isArray(value) ? value.map(lookup.product).filter((p): p is LiquidProduct => p !== null) : [];
+        if (isListSource(value)) out[def.id] = lookup.sourceProducts(value as ProductListSource);
+        else out[def.id] = Array.isArray(value) ? value.map(lookup.product).filter((p): p is LiquidProduct => p !== null) : [];
         break;
       case "collection":
         out[def.id] = lookup.collection(value);
         break;
       case "collection_list":
-        out[def.id] = Array.isArray(value) ? value.map(lookup.collection).filter((c): c is LiquidCollection => c !== null) : [];
+        if (isListSource(value)) out[def.id] = lookup.sourceCollections(value as CollectionListSource);
+        else out[def.id] = Array.isArray(value) ? value.map(lookup.collection).filter((c): c is LiquidCollection => c !== null) : [];
+        break;
+      case "article_list":
+        out[def.id] = isListSource(value) ? lookup.articles(value as ArticleListSource) : [];
+        break;
+      case "form":
+        // Its id, while this store shows it: the storefront loads only its own active forms; the editor knows its own.
+        out[def.id] = !ctx.forms || (typeof value === "string" && Object.hasOwn(ctx.forms, value)) ? value : null;
         break;
       case "url":
         // A store page link follows the page's language, as a link element's does.
@@ -301,8 +347,8 @@ function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string
  * storefront passes its `RenderContext`, the editor preview (`preview-code.server.ts`)
  * a context of the seller's own store.
  */
-export type CodeScopeContext = Pick<RenderContext, "locale" | "dir" | "imageUrl" | "pages"> & {
-  store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social">;
+export type CodeScopeContext = Pick<RenderContext, "locale" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate"> & {
+  store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social" | "paymentMethods">;
   catalog: Pick<RenderContext["catalog"], "products" | "categories">;
 };
 
@@ -324,7 +370,8 @@ export function buildCodeScope(
   const shop = {
     name: ctx.store.name,
     url: ctx.store.url,
-    logo: image(ctx.store.logoUrl, ctx.store.name),
+    // A logo can be stored as a path of the seller's media; the store's own header resolves it the same way.
+    logo: image(ctx.store.logoUrl && ctx.imageUrl(ctx.store.logoUrl), ctx.store.name),
     currency: cs.currency,
     locale: ctx.locale,
     dir: ctx.dir,
@@ -332,7 +379,7 @@ export function buildCodeScope(
     phone: textOrNull(ctx.store.contact?.phone),
     email: textOrNull(ctx.store.contact?.email),
     whatsapp: textOrNull(ctx.store.contact?.whatsapp),
-    social: (ctx.store.social ?? []).map(({ platform, url }) => ({ platform, url })),
+    ...shopLinks(ctx),
   };
   return {
     section: {
@@ -360,42 +407,72 @@ export function buildCodeScope(
 // Render
 // ---------------------------------------------------------------------------
 
-/** The cleaned HTML of one code node, or "" (nothing to draw). Never throws. */
+const NOTHING: CodeOutput = { html: "" };
+
+const retried = new Map<string, number>();
+function mayRetry(key: string, now = Date.now()): boolean {
+  const last = retried.get(key);
+  if (last !== undefined && now - last < 60_000) return false;
+  retried.delete(key);
+  if (retried.size >= 500) retried.delete(retried.keys().next().value!);
+  retried.set(key, now);
+  return true;
+}
+
+/** The cleaned HTML of one code node without its store elements, or "" (nothing to draw). Never throws. */
 export function renderCodeHtml(node: ComponentNode, ctx: RenderContext, scope?: DataRecord): string {
+  return renderCodeOutput(node, ctx, scope).html;
+}
+
+function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataRecord): CodeOutput {
   const cs = ctx.codeSections;
-  if (!codeSectionsAllowed(cs) || node.type !== "code" || !NODE_ID.test(node.id)) return "";
+  if (!codeSectionsAllowed(cs) || node.type !== "code" || !NODE_ID.test(node.id)) return NOTHING;
   const code = readCodeProps(node.props);
-  if (!code) return "";
+  if (!code) return NOTHING;
   const data = buildCodeScope(node, code, ctx, cs, scope);
   const cacheable = !cs.preview && ctx.mode === "public";
   const key = cacheable
-    ? [cs.storeId, cs.revisionId || "live", node.id, ctx.locale, sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? ""]))].join("\u0000")
+    ? [cs.storeId, cs.revisionId || "live", node.id, ctx.locale, sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
     : "";
   if (cacheable) {
     const hit = outputCache.get(key);
     if (hit !== undefined) return hit;
   }
-  let html = "";
+  let output = NOTHING;
   try {
-    const result = renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel });
+    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon });
+    let result = run();
+    // The time limit is wall-clock: a template's first render on a busy server can pass it with a long list, and the
+    // section would be missing for a minute. Parsed by now, the second try is fast; a really slow template fails again.
+    // Once a minute per template, so a slow one in 24 product cards doesn't take its time twice for each.
+    if (result.error?.code === "time_limit" && mayRetry(sha256(`${cs.storeId}\u0000${code.source}`))) result = run();
     if (result.error) {
       // One line: never the template or the message (it can quote the seller's code).
       console.warn(`[code-section] render failed store=${cs.storeId} node=${node.id} kind=${result.error.kind}`);
     } else {
-      html = sanitizeCodeHtml(result.html, { nodeId: node.id });
+      const cleaned = cleanCodeOutput(result, node.id, ctx.optimizeImage);
+      output = cleaned.output;
+      if (cleaned.issue) console.warn(`[code-section] store elements left out store=${cs.storeId} node=${node.id} reason=${cleaned.issue.code}`);
     }
   } catch {
     console.warn(`[code-section] render failed store=${cs.storeId} node=${node.id} kind=render`);
-    html = "";
+    output = NOTHING;
   }
   // Errors are cached too, so a broken node logs once a minute, not on every request.
-  if (cacheable) outputCache.set(key, html);
-  return html;
+  if (cacheable) outputCache.set(key, output);
+  return output;
 }
 
 /** `ctx.renderCodeNode` for the storefront's server render. */
 export function renderCodeNode(node: ComponentNode, ctx: RenderContext, scope: DataRecord | undefined): ReactNode {
-  const html = renderCodeHtml(node, ctx, scope);
+  const { html, tree } = renderCodeOutput(node, ctx, scope);
+  if (tree) {
+    return (
+      <div data-node-id={node.id} className="code-node">
+        {drawCodePieces(tree, node.id, ctx, scope)}
+      </div>
+    );
+  }
   if (!html) return null;
   return <div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: html }} />;
 }

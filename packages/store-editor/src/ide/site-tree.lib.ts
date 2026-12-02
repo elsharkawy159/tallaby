@@ -101,8 +101,12 @@ export const ACTION_GROUP_STARTS: ReadonlySet<FileAction> = new Set<FileAction>(
 /** What this file's menu offers, in order. The theme has no menu. */
 export function fileActions(row: TreeRow): FileAction[] {
   const offered = new Set<FileAction>();
-  if (row.part) offered.add(row.part.state === "code" ? "backToOriginal" : "replaceWithCode");
-  else if (row.place) {
+  if (row.part?.state === "code") offered.add("backToOriginal");
+  else if (row.part) {
+    offered.add("replaceWithCode");
+    // The original product card has no file to convert; a store with no header or footer has none either.
+    if (row.part.key !== "card" && row.file) offered.add("convertToCode");
+  } else if (row.place) {
     if (row.file?.kind === "json") offered.add("convertToCode").add("replaceWithCode");
     offered.add("newBelow").add("duplicate").add("rename").add(row.hidden ? "show" : "hide").add("delete");
     if (row.place.index > 0) offered.add("moveUp");

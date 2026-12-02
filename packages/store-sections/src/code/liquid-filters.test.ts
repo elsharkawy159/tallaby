@@ -7,7 +7,7 @@ const scope = {
   section: { id: "s", settings: {}, blocks: [] },
 } as unknown as LiquidScope;
 
-function out(source: string, extra: Record<string, unknown> = {}, ctx: { locale: "ar" | "en"; currency: string; currencyLabel?: string } = { locale: "en", currency: "EGP" }) {
+function out(source: string, extra: Record<string, unknown> = {}, ctx: { locale: "ar" | "en"; currency: string; currencyLabel?: string; currencyIcon?: string } = { locale: "en", currency: "EGP" }) {
   const r = renderLiquid(source, { ...scope, ...extra } as LiquidScope, ctx);
   expect(r.error).toBeUndefined();
   return r.html;
@@ -43,6 +43,21 @@ describe("money", () => {
     expect(out("{{ product.price | money }}", { product })).toBe("249.5 EGP");
     expect(out("[{{ nothing | money }}][{{ 'abc' | money }}]")).toBe("[][]");
     expect(formatMoney("1000", { locale: "en", currency: "egp" })).toBe("10 EGP");
+  });
+
+  it("prints the amount alone, and the currency's symbol where the store's prices have one", () => {
+    expect(out("{{ 125050 | money_without_currency }}|{{ 'abc' | money_without_currency }}")).toBe("1,250.5|");
+    expect(out("{{ 5000 | money_with_symbol }}")).toBe("50 EGP");
+    const sar = { locale: "ar" as const, currency: "SAR", currencyIcon: '<svg role="img"></svg>' };
+    expect(out("{{ 5000 | money_with_symbol }}|{{ 'x' | money_with_symbol }}", {}, sar)).toBe('50 <svg role="img"></svg>|');
+    // Only that filter draws it; a label is still text.
+    expect(out("{{ 5000 | money }}", {}, sar)).toBe("50 ر.س");
+    expect(out("{{ 100 | money_with_symbol }}", {}, { locale: "en", currency: "EGP", currencyLabel: "<b>" })).toBe("1 &lt;b&gt;");
+  });
+
+  it("writes counts and ratings in the page's digits", () => {
+    expect(out("{{ 1234 | format_number }}|{{ 4.75 | format_number: 1 }}|{{ 'x' | format_number }}")).toBe("1,234|4.8|");
+    expect(out("{{ 12 | format_number }}", {}, { locale: "ar", currency: "EGP" })).toBe("١٢");
   });
 
   it("escapes a label it is given", () => {
@@ -150,13 +165,17 @@ describe("product DTO", () => {
       vendor: "Clay",
       type: "Kitchen",
       on_sale: true,
+      discount_percent: 40,
       rating: 4.5,
       review_count: 3,
+      has_options: true,
+      trending: false,
+      seasonal: false,
     });
   });
 
   it("fills safe defaults", () => {
     const p = toLiquidProduct({ id: "p", title: "T", slug: "t", url: "/t", price: 10, compareAtPrice: 5, available: false });
-    expect(p).toMatchObject({ price: 1000, compare_at_price: 500, on_sale: false, featured_image: null, images: [], variants: [], vendor: "", type: "", rating: null, review_count: 0 });
+    expect(p).toMatchObject({ price: 1000, compare_at_price: 500, on_sale: false, discount_percent: null, has_options: false, featured_image: null, images: [], variants: [], vendor: "", type: "", rating: null, review_count: 0 });
   });
 });

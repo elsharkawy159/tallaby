@@ -19,13 +19,19 @@
 import sanitizeHtml from "sanitize-html";
 import { hasDangerousScheme } from "../config/url";
 import { isSafeStyleString } from "../config/sanitize";
+import { IMAGE_SIZES } from "../core/types";
 import {
   CODE_ACTION_ATTR,
   CODE_CART_COUNT_ATTR,
+  CODE_HANDLE_ATTR,
   CODE_PRODUCT_ATTR,
+  CODE_RAIL_ATTR,
+  CODE_SLIDE_ATTR,
+  CODE_SLIDE_PARTS,
   CODE_TARGET_ATTR,
   codeElementId as prefixId,
   isCodeAction,
+  isCodeMark,
   isCodeProductId,
 } from "./code-actions";
 
@@ -66,7 +72,7 @@ const REMOVED_WITH_CONTENT = [
 /** A tag name that is never allowed; renaming a tag to it drops the tag (keeps text). */
 const BLOCKED_TAG = "blocked-tag";
 
-const GLOBAL_ATTRS = ["class", "id", "title", "dir", "lang", "role", "style"] as const;
+const GLOBAL_ATTRS = ["class", "id", "title", "dir", "lang", "role", "style", "inert"] as const;
 
 const TAG_ATTRS: Record<string, readonly string[]> = {
   a: ["href", "target", "rel"],
@@ -165,7 +171,7 @@ function cleanSrcset(value: string): string | null {
 // Style checks
 
 /** Splits CSS declarations at top-level `;`, honouring quotes and parentheses. */
-function splitDeclarations(css: string): string[] | null {
+export function splitDeclarations(css: string): string[] | null {
   const parts: string[] = [];
   let current = "";
   let quote: string | null = null;
@@ -282,6 +288,8 @@ function cleanGlobalAttr(name: string, value: string, nodeId: string): string | 
       return ROLE.test(value.trim()) ? value.trim() : null;
     case "style":
       return cleanStyle(value);
+    case "inert":
+      return "";
     default:
       return null;
   }
@@ -299,10 +307,14 @@ function cleanTlAttr(name: string, value: string, nodeId: string): string | null
       return cleanGlobalAttr("id", v, nodeId);
     case CODE_CART_COUNT_ATTR:
       return "";
+    case CODE_SLIDE_ATTR:
+      return isSlidePart(v) ? v : null;
     default:
       return null;
   }
 }
+
+const isSlidePart = (value: string) => (CODE_SLIDE_PARTS as readonly string[]).includes(value);
 
 function cleanTagAttr(tag: string, name: string, value: string): string | null {
   const v = value.trim();
@@ -385,6 +397,14 @@ function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs
         : value;
     } else if (TL_DATA.test(name)) {
       kept = cleanTlAttr(name, value, nodeId);
+    } else if (name === CODE_RAIL_ATTR) {
+      // A mark without a value: whatever the source said, it is written empty.
+      kept = "";
+    } else if (name === "tabindex") {
+      // Only the photo comparison's handle, which the keyboard must reach: our runtime moves it with the arrows.
+      kept = value.trim() === "0" && Object.entries(attribs).some(([other, mark]) => other.toLowerCase() === CODE_HANDLE_ATTR && isCodeMark(CODE_HANDLE_ATTR, mark.trim())) ? "0" : null;
+    } else if (isCodeMark(name, value.trim())) {
+      kept = value.trim();
     } else if (DATA_NAME.test(name) && !RESERVED_DATA.test(name)) {
       kept = hasDangerousScheme(value) ? null : value;
     } else if (isSvg && SVG_ATTR_BY_LOWER.has(name)) {
@@ -418,19 +438,34 @@ function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs
   return out;
 }
 
+/** The host's resized copies of a photo (`RenderContext.optimizeImage`). */
+export type ResizePhoto = (url: string, sizes: string) => { src: string; srcSet?: string; sizes?: string };
+/** Photos of one code node that get copies: each list of addresses is about 2 KB. */
+const MAX_RESIZED = 60;
+
+/** A photo with no `srcset` of its own gets the host's, checked like a seller's. `sizes` says how wide it is drawn. */
+function withCopies(photo: Attribs, resize: ResizePhoto): Attribs {
+  if (!photo.src || photo.srcset) return photo;
+  const copies = resize(photo.src, photo.sizes ?? IMAGE_SIZES.content);
+  const srcset = copies.srcSet && cleanSrcset(copies.srcSet);
+  if (!srcset || !isAllowedUrl(copies.src, IMAGE_SCHEMES)) return photo;
+  return { ...photo, src: copies.src, srcset, sizes: copies.sizes ?? photo.sizes ?? IMAGE_SIZES.content };
+}
+
 // ---------------------------------------------------------------------------
 // Options
 
 const ALLOWED_TAGS: string[] = [...HTML_TAGS, ...SVG_TAGS];
 
 const ALLOWED_ATTRIBUTES: Record<string, string[]> = {
-  "*": [...GLOBAL_ATTRS, "aria-*", "data-*"],
+  "*": [...GLOBAL_ATTRS, "tabindex", "aria-*", "data-*"],
   ...Object.fromEntries(Object.entries(TAG_ATTRS).map(([tag, attrs]) => [tag, [...attrs]])),
   button: ["type"],
   ...Object.fromEntries(SVG_TAGS.filter((t) => t !== "title").map((t) => [t, [...SVG_ATTRS]])),
 };
 
-function buildOptions(nodeId: string): sanitizeHtml.IOptions {
+function buildOptions(nodeId: string, resize?: ResizePhoto): sanitizeHtml.IOptions {
+  let resized = 0;
   // Open-element stack, fed by the parser's own open/close events, and the
   // number of <svg>, and of <a> and <button>, on it, so a tag knows in O(1)
   // whether it sits inside one.
@@ -486,7 +521,8 @@ function buildOptions(nodeId: string): sanitizeHtml.IOptions {
         if (canonical === "button" && clickableDepth > 1) {
           return { tagName: "span", attribs: cleanAttributes("span", attribs as Attribs, nodeId) };
         }
-        return { tagName: canonical, attribs: cleanAttributes(canonical, attribs as Attribs, nodeId) };
+        const cleaned = cleanAttributes(canonical, attribs as Attribs, nodeId);
+        return { tagName: canonical, attribs: canonical === "img" && resize && resized++ < MAX_RESIZED ? withCopies(cleaned, resize) : cleaned };
       },
     },
   };
@@ -495,18 +531,18 @@ function buildOptions(nodeId: string): sanitizeHtml.IOptions {
 // ---------------------------------------------------------------------------
 // Final assertion
 
-const OUTPUT_TAG = /<(\/?)([A-Za-z][A-Za-z0-9-]*)((?:\s+[^\s"'=<>/]+(?:="[^"<>]*")?)*)\s*(\/?)>/g;
-const OUTPUT_ATTR = /\s+([^\s"'=<>/]+)(?:="([^"]*)")?/g;
+export const OUTPUT_TAG = /<(\/?)([A-Za-z][A-Za-z0-9-]*)((?:\s+[^\s"'=<>/]+(?:="[^"<>]*")?)*)\s*(\/?)>/g;
+export const OUTPUT_ATTR = /\s+([^\s"'=<>/]+)(?:="([^"]*)")?/g;
 const NEVER_IN_OUTPUT = /<!--|<script|<\/style|<iframe|<!\[cdata\[/i;
 const ALLOWED_TAG_SET = new Set(ALLOWED_TAGS.map((t) => t.toLowerCase()));
 
-function decodeOutputEntities(value: string): string {
+export function decodeOutputEntities(value: string): string {
   return value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
 /** Attributes that make a button submit, open or command something. */
 const ACTIVE_ATTR = /^(?:form|popover|command|invoke|interest)/;
-const BUTTON_ATTR = /^(?:type|class|id|title|dir|lang|role|style|aria-[a-z]+|data-[a-z0-9_.-]+)$/;
+const BUTTON_ATTR = /^(?:type|class|id|title|dir|lang|role|style|inert|aria-[a-z]+|data-[a-z0-9_.-]+)$/;
 
 /** Reads a `data-tl-*` attribute of the output: false unless it is one the cleaner writes. */
 function isSafeTlAttr(name: string, value: string): boolean {
@@ -519,6 +555,8 @@ function isSafeTlAttr(name: string, value: string): boolean {
       return /^c-[^\s]+$/.test(value);
     case CODE_CART_COUNT_ATTR:
       return value === "";
+    case CODE_SLIDE_ATTR:
+      return isSlidePart(value);
     default:
       return false;
   }
@@ -537,6 +575,8 @@ function isSafeOutput(html: string): boolean {
       const attrValue = decodeOutputEntities(attr[2] ?? "");
       if (attrName.startsWith("on") || attrName === "srcdoc" || attrName.includes(":") || ACTIVE_ATTR.test(attrName)) unsafe = true;
       if (attrName.startsWith("data-tl-") && !isSafeTlAttr(attrName, attrValue)) unsafe = true;
+      if (attrName === CODE_RAIL_ATTR ? attrValue !== "" : RESERVED_DATA.test(attrName) && !isCodeMark(attrName, attrValue)) unsafe = true;
+      if (attrName === "tabindex" && (attrValue !== "0" || !attrs.includes(` ${CODE_HANDLE_ATTR}`))) unsafe = true;
       if (tag === "button") {
         if (!BUTTON_ATTR.test(attrName)) unsafe = true;
         if (attrName === "type") types += attrValue === "button" ? 1 : 2;
@@ -749,7 +789,7 @@ export function checkCodeOutput(html: string): CodeOutputLimit | null {
  * input is over the limits of `checkCodeOutput` (the renderer refuses such
  * output first, with a reason; this keeps the cleaner bounded for any caller).
  */
-export function sanitizeCodeHtml(html: string, options: { nodeId: string }): string {
+export function sanitizeCodeHtml(html: string, options: { nodeId: string; resizePhoto?: ResizePhoto }): string {
   const nodeId = options?.nodeId;
   if (typeof nodeId !== "string" || !NODE_ID.test(nodeId)) {
     throw new Error("sanitizeCodeHtml: invalid nodeId");
@@ -759,6 +799,6 @@ export function sanitizeCodeHtml(html: string, options: { nodeId: string }): str
   // Browsers turn NUL into U+FFFD; dropping it can only join a tag name that
   // the allowlist then sees whole.
   const input = html.replace(/\u0000/g, "");
-  const out = sanitizeHtml(input, buildOptions(nodeId));
+  const out = sanitizeHtml(input, buildOptions(nodeId, options.resizePhoto));
   return isSafeOutput(out) ? out : "";
 }

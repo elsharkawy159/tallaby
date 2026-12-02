@@ -38,6 +38,13 @@ export const CODE_ISSUE_CODES = [
   "output_too_large",
   "output_too_many_tags",
   "output_too_deep",
+  // store elements (liquid.server.ts, code-output.ts)
+  "element_unknown",
+  "element_arg",
+  "too_many_elements",
+  "element_place",
+  "element_once",
+  "element_markup",
   // section-file.ts
   "unclosed_stylesheet",
   "unclosed_schema",
@@ -110,6 +117,7 @@ export const CODE_ISSUE_REASONS = [
   "output",
   "tags",
   "depth",
+  "elements",
 ] as const;
 
 export type CodeIssueReason = (typeof CODE_ISSUE_REASONS)[number];

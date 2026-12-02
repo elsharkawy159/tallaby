@@ -2,29 +2,27 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance } from "../../config/schema";
 import { resolveSectionForLocale } from "../../core/locale";
-import type { RenderContext } from "../../core/types";
+import { collectCatalogQueries, collectContentQueries } from "../../core/registry";
 import { DESIGNS, instantiateDesign } from "../../designs";
 import { renderElementTree } from "../../elements/render";
 import { codeNodeFromFile } from "../code-node.server";
 import { treeToCode } from "./index";
-import { drawSection } from "../import/render-import.test-lib";
+import { storeSectionRegistry } from "../../sections";
+import { cardButtons, formatDate, formatPrice, sampleCatalog, sampleContent } from "../import/sample-store.test-lib";
 import { joinSectionFile } from "../section-file";
+import { withContent } from "./interactive.test-lib";
+import { drawCode, storeContext, type TestStore } from "./store.test-lib";
 
-const context = (locale: "ar" | "en") =>
-  ({
-    mode: "public",
-    locale,
-    dir: locale === "ar" ? "rtl" : "ltr",
-    imageUrl: (src: string) => src,
-    store: { name: "Glow", contact: {} },
-    pages: [],
-    catalog: { categories: [], products: {} },
-    Link: ({ href, children, ...rest }: { href: string; children?: React.ReactNode }) => (
-      <a href={href} {...rest}>
-        {children}
-      </a>
-    ),
-  }) as unknown as RenderContext;
+const context = (locale: "ar" | "en", instance?: SectionInstance, store: TestStore = "full") => ({
+  ...storeContext(locale, store),
+  ...cardButtons(locale),
+  formatPrice: formatPrice(locale),
+  formatDate: formatDate(locale),
+  ...(instance && {
+    catalog: sampleCatalog(collectCatalogQueries([instance], storeSectionRegistry), locale),
+    content: sampleContent(collectContentQueries([instance], storeSectionRegistry), locale),
+  }),
+});
 
 /** What a visitor reads and clicks, in order. The storefront's English links start with /en when Arabic is the default. */
 const content = (raw: string) => contentOf(raw.replaceAll("&#x27;", "'").replaceAll("&quot;", "\""));
@@ -47,35 +45,40 @@ const section = (children: ComponentNode[], extra: Partial<SectionInstance> = {}
 const node = (type: string, props: Record<string, unknown> = {}, children: ComponentNode[] = []) => ({ id: `n-${type}`, type, props, children }) as ComponentNode;
 
 describe("treeToCode", () => {
-  it("converts the heroes made of still elements and says why not for the rest", () => {
-    const heroes = designs.filter(({ design }) => design.category === "hero").map(({ design, instance }) => [design.id, convert(instance)] as const);
-    expect(heroes.filter(([, result]) => result.ok).map(([id]) => id)).toEqual([
-      "hero-classic", "hero-ticket", "hero-poster", "hero-inline", "hero-product", "hero-collage", "hero-halves", "hero-fullbleed", "hero-split",
-    ]);
-    expect(Object.fromEntries(heroes.flatMap(([id, result]) => (result.ok ? [] : [[id, result.blockers]])))).toEqual({
-      "hero-carousel": ["carousel"], "hero-carousel-images": ["carousel"], "hero-carousel-panel": ["carousel"], "hero-thumbs": ["carousel"],
-      "hero-bento": ["products"], "hero-big-word": ["products"], "hero-search": ["search"], "hero-video": ["video"], "hero-banner": ["countdown"],
+  it("converts every library section but the product page's own parts, and says why not", () => {
+    const refused = designs.flatMap(({ design, instance }) => {
+      const result = convert(instance);
+      return result.ok ? [] : [[design.id, result.blockers]];
+    });
+    expect(Object.fromEntries(refused)).toEqual({
+      "product-main": ["element", "products"], "product-cross-sell": ["element"], "product-content": ["element"], "product-reviews": ["element"],
     });
   });
 
   it("keeps every text, link and photo of every library section it converts, in both languages", () => {
     let converted = 0;
-    for (const { design, instance } of designs) {
+    for (const { design, instance: plain } of designs) {
+      // Headers and footers are converted as they are drawn: `parts.test.tsx`.
+      if (design.category === "headers" || design.category === "footers") continue;
+      const instance = withContent(plain);
       const result = convert(instance);
       if (!result.ok) continue;
       converted++;
-      const { source, css = "", schema, settings } = result.props;
-      const saved = codeNodeFromFile(joinSectionFile({ source, css, schema }), { settings, blocks: [] });
+      const { source, css = "", schema, settings, blocks } = result.props;
+      const saved = codeNodeFromFile(joinSectionFile({ source, css, schema }), { settings, blocks });
       expect(saved.issues, design.id).toEqual([]);
-      for (const locale of ["ar", "en"] as const) {
-        const before = renderToStaticMarkup(<>{renderElementTree(resolveSectionForLocale(instance, locale, "ar").componentTree, context(locale))}</>);
-        const after = drawSection({ key: "c", kind: "section", props: saved.props } as never, locale);
-        expect(after.cssIssues, design.id).toBe(0);
-        expect(content(after.html), `${design.id} ${locale}`).toEqual(content(before));
+      for (const store of ["full", "bare"] as const) {
+        for (const locale of ["ar", "en"] as const) {
+          const ctx = context(locale, instance, store);
+          const before = renderToStaticMarkup(<>{renderElementTree(resolveSectionForLocale(instance, locale, "ar").componentTree, ctx)}</>);
+          const after = drawCode(saved.props, ctx);
+          expect(after.cssIssues, design.id).toEqual([]);
+          expect(content(after.html), `${design.id} ${locale} ${store}`).toEqual(content(before));
+        }
       }
     }
-    expect(converted).toBeGreaterThanOrEqual(140);
-  }, 120_000);
+    expect(converted).toBeGreaterThanOrEqual(290);
+  }, 180_000);
 
   it("writes one field per text, link and photo, with the section's own values", () => {
     const result = convert(designs.find(({ design }) => design.id === "hero-split")!.instance);
@@ -111,9 +114,9 @@ describe("treeToCode", () => {
     };
     expect(blockers(section([], { customCss: "h1{color:red}" }))).toEqual(["element"]);
     expect(blockers({ ...section([]), componentTree: undefined })).toEqual(["element"]);
-    expect(blockers(section([node("storeForm")]))).toEqual(["form"]);
     expect(blockers(section([node("text", { bind: "price" })]))).toEqual(["products"]);
-    expect(blockers(section([node("icon", { name: "instagram" })]))).toEqual(["element"]);
+    expect(blockers(section([node("icon", { name: "nope" })]))).toEqual(["element"]);
+    expect(blockers(section([{ ...node("text", { text: "x" }), customCss: ":root{color:red}" }]))).toEqual(["element"]);
     expect(blockers(section(Array.from({ length: 41 }, (_, i) => ({ ...node("text", { text: `${i}` }), id: `n${i}` }))))).toEqual(["tooBig"]);
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProductSummary } from "../core/types";
-import { codeProductsKey } from "../elements/data";
-import { codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, type CodePreviewEnv } from "./preview-code.server";
+import { codeArticlesKey, codeProductsKey } from "../elements/data";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderCodePreview, renderPreparedCardPreview, type CodePreviewEnv } from "./preview-code.server";
 import { joinSectionFile } from "./section-file";
 
 const SCHEMA = {
@@ -132,6 +132,15 @@ describe("renderCodePreview", () => {
     // A store with no products still sees its card, and a problem is reported once.
     expect(Object.values(card(source, []).cards)).toHaveLength(1);
     expect(card("{% if %}", [product("p1", 1), product("p2", 2)]).issues).toHaveLength(1);
+  });
+
+  it("draws a list of posts from what the host loaded, with the storefront's dates", () => {
+    const text = `{% for article in section.settings.posts %}[{{ article.title }}|{{ article.date }}]{% endfor %}\n{% schema %}{"settings":[{"type":"article_list","id":"posts","label":"Posts","default":{"source":"newest","limit":2}}]}{% endschema %}`;
+    const prepared = prepareCodePreview({ nodeId: "code1", file: text, settings: {}, blocks: [] });
+    expect(prepared.issues).toEqual([]);
+    expect(codePreviewContentQueries(prepared)).toEqual({ [codeArticlesKey("code1")]: { collection: "blog", limit: 2 } });
+    const articles = { [codeArticlesKey("code1")]: [{ id: "b1", title: "First", href: "/blog/b1", publishedAt: "2026-11-01T10:00:00Z" }] };
+    expect(renderCodePreview({ nodeId: "code1", file: text, settings: {}, blocks: [], ...env(), locale: "en", catalog: { products: {}, categories: [], articles } }).html).toBe("[First|1 November 2026]");
   });
 
   it("never throws on a bad node id or garbage input", () => {

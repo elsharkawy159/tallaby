@@ -37,7 +37,7 @@ export function useIdeAdapter(storeId: string) {
       },
       blocks: seller.blocks!,
       parts: {
-        replace: (part, code, version) => replacePart(storeId, { part, code, version }),
+        replace: (part, code, version, converted) => replacePart(storeId, { part, code, version, ...(converted && { converted }) }),
         restore: (part, version) => restorePart(storeId, { part, version }),
       },
       previewCode: (input) => seller.code!.preview(input),

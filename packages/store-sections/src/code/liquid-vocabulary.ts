@@ -9,7 +9,7 @@
 /** Tags a code section may use (liquidjs names; `#` is the inline comment). */
 export const ALLOWED_TAGS = [
   "if", "unless", "case", "for", "break", "continue", "assign", "capture", "comment", "#",
-  "raw", "cycle", "increment", "decrement", "liquid", "echo",
+  "raw", "cycle", "increment", "decrement", "liquid", "echo", "store_element",
 ] as const;
 
 /** The end tag of each block tag, and the tags only used inside one. */
@@ -29,7 +29,7 @@ export const LIQUID_FILTER_NAMES = [
   "slice", "slugify", "sort", "sort_natural", "split", "squish", "strip", "strip_html", "strip_newlines", "sum", "times",
   "to_integer", "truncate", "truncatewords", "uniq", "unshift", "upcase", "uri_escape", "url_decode", "url_encode", "where",
   "xml_escape",
-  "money", "money_with_currency", "money_without_trailing_zeros", "image_url", "image_tag", "link_to", "placeholder_svg_tag",
+  "money", "money_with_currency", "money_without_trailing_zeros", "money_without_currency", "money_with_symbol", "format_number", "image_url", "image_tag", "link_to", "placeholder_svg_tag",
   "t", "handleize",
 ] as const;
 
@@ -43,12 +43,15 @@ export const LIQUID_OBJECT_FIELDS = {
   product: [
     "id", "title", "handle", "url", "price", "compare_at_price", "price_min", "price_max", "available",
     "featured_image", "images", "variants", "vendor", "type", "on_sale", "rating", "review_count",
+    "discount_percent", "has_options", "trending", "seasonal",
   ],
   "product.variants[]": ["id", "title", "price", "available"],
   image: ["src", "alt", "width", "height"],
   collection: ["id", "title", "handle", "url", "image", "products", "products_count"],
-  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "social"],
-  "shop.social[]": ["platform", "url"],
+  article: ["id", "title", "url", "excerpt", "image", "published_at", "date", "author", "tags"],
+  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "phone_url", "email_url", "whatsapp_url", "whatsapp_number", "social", "payment_methods"],
+  "shop.social[]": ["platform", "url", "name", "icon"],
+  "shop.payment_methods[]": ["type", "name", "image", "is_card", "icon"],
   menu: ["links"],
   "menu.links[]": ["title", "url", "active"],
   request: ["locale", "page_type", "design_mode"],
@@ -60,3 +63,5 @@ export const LIQUID_OBJECT_FIELDS = {
 export { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "./liquid-filters";
 export { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, CODE_TL_ATTRS } from "./code-actions";
 export { SETTING_TYPES } from "./section-schema";
+export * from "./list-source";
+export { STORE_ELEMENT_TYPES, isStoreElementType, storeElementArgs } from "./store-elements";

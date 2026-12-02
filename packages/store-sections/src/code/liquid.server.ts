@@ -21,12 +21,13 @@
  * Parsed templates are kept in a 500-entry LRU keyed by the source's sha256.
  * `renderLiquid` is synchronous (the React renderer is) and never throws.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   Context,
   evalToken,
   evalTokenValue,
   ForTag,
+  Hash,
   Liquid,
   Parser,
   Tag,
@@ -44,6 +45,7 @@ import { FILTER_CONTEXT_REGISTER, registerCodeFilters, type FilterContext } from
 import { LiquidHtml, type LiquidScope } from "./liquid-objects";
 import { ALLOWED_TAGS } from "./liquid-vocabulary";
 import { checkCodeOutput } from "./sanitize-code";
+import { MAX_STORE_ELEMENTS, elementPlaceholder, isStoreElementType, readElementArg, readElementArgs, storeElementArgs, type CollectedElements, type StoreElementType } from "./store-elements";
 
 export const LIQUID_PARSE_LIMIT = 64 * 1024;
 export const LIQUID_RENDER_LIMIT_MS = 50;
@@ -75,7 +77,7 @@ const DROPPED_TAGS: Record<string, { block: boolean; key: CodeIssueReason; reaso
   block: { block: true, key: "layout_blocks", reason: "Layout blocks aren't available in code sections. Use section blocks from the schema." },
   tablerow: { block: true, key: "tablerow", reason: "Use {% for %} with an HTML table instead." },
   javascript: { block: true, key: "javascript", reason: "JavaScript isn't allowed in code sections." },
-  form: { block: true, key: "forms", reason: "Forms aren't available in code sections. Use the built-in form element." },
+  form: { block: true, key: "forms", reason: "Forms aren't available in code sections. Use {% store_element 'form' %}." },
   paginate: { block: true, key: "paging", reason: "Paging isn't available in code sections. Use the built-in product list." },
   section: { block: false, key: "sections", reason: "A code section can't include other sections." },
   sections: { block: false, key: "sections", reason: "A code section can't include other sections." },
@@ -313,6 +315,63 @@ function cappedFilter(impl: FilterImplOptions): FilterImplOptions {
   return typeof impl === "function" ? capped : { ...impl, handler: capped };
 }
 
+// ---------------------------------------------------------------------------
+// Store elements (store-elements.ts)
+// ---------------------------------------------------------------------------
+
+const ELEMENTS_REGISTER = "tallaby:store-elements";
+
+/** A `{% store_element %}` that can't work: refused when the section is saved. */
+class StoreElementError extends Error {
+  constructor(readonly issue: { code: string; message: string; params?: CodeIssueParams }) {
+    super(issue.message);
+    this.name = "StoreElementError";
+  }
+}
+
+const LITERAL_KINDS = new Set([TokenKind.Quoted, TokenKind.Number, TokenKind.Literal]);
+
+/** Prints a placeholder and puts the element, with checked arguments, in the render's list. */
+class StoreElementTag extends Tag {
+  private readonly type: StoreElementType;
+  private readonly hash: Hash;
+
+  constructor(token: TagToken, remainTokens: TopLevelToken[], liquid: Liquid) {
+    super(token, remainTokens, liquid);
+    const tokenizer = token.tokenizer;
+    const first = tokenizer.readValue() as { kind?: TokenKind; content?: unknown } | undefined;
+    const type = first?.kind === TokenKind.Quoted ? first.content : undefined;
+    if (!isStoreElementType(type)) {
+      const name = typeof type === "string" ? type.slice(0, 40) : "";
+      throw new StoreElementError({ code: "element_unknown", message: `There is no store element "${name}".`, params: { type: name } });
+    }
+    this.type = type;
+    this.hash = new Hash(tokenizer);
+    tokenizer.skipBlank();
+    const spec = storeElementArgs(type);
+    const wrong = (arg: string) => new StoreElementError({ code: "element_arg", message: `The store element "${type}" can't take this "${arg}".`, params: { type, arg: arg.slice(0, 40) } });
+    if (!tokenizer.end()) throw wrong(tokenizer.remaining());
+    for (const [name, value] of Object.entries(this.hash.hash)) {
+      const arg = Object.hasOwn(spec, name) ? spec[name] : undefined;
+      // `muted` alone reads as true, like everywhere in Liquid.
+      if (!arg || (value === undefined && arg.type !== "boolean")) throw wrong(name);
+      const { kind, content } = (value ?? {}) as { kind?: TokenKind; content?: unknown };
+      if (kind === undefined || !LITERAL_KINDS.has(kind) || content == null || content === "" || typeof content === "object") continue;
+      if (readElementArg(name, arg, content) === undefined) throw wrong(name);
+    }
+  }
+
+  *render(context: Context, emitter: { write(html: unknown): void }): Generator<unknown, void, unknown> {
+    const found = context.getRegister<CollectedElements>(ELEMENTS_REGISTER);
+    if (found.calls.length >= MAX_STORE_ELEMENTS) {
+      throw new CodeLimitError({ code: "too_many_elements", message: `A section can have at most ${MAX_STORE_ELEMENTS} store elements.`, params: { max: MAX_STORE_ELEMENTS } });
+    }
+    const values = (yield this.hash.render(context)) as Record<string, unknown>;
+    emitter.write(elementPlaceholder(found.token, found.calls.length));
+    found.calls.push({ type: this.type, args: readElementArgs(this.type, values) });
+  }
+}
+
 function createEngine(): Liquid {
   const engine = new Liquid({
     fs: NO_FS,
@@ -334,6 +393,7 @@ function createEngine(): Liquid {
   }
   for (const [name, { block, key, reason }] of Object.entries(DROPPED_TAGS)) engine.registerTag(name, droppedTag(name, block, key, reason));
   engine.registerTag("for", CappedForTag);
+  engine.registerTag("store_element", StoreElementTag);
   registerCodeFilters(engine);
   for (const name of REMOVED_FILTER_NAMES) delete engine.filters[name];
   for (const [name, impl] of Object.entries(engine.filters)) engine.filters[name] = cappedFilter(impl);
@@ -453,7 +513,7 @@ function toIssue(error: unknown): CodeIssue {
   if (root instanceof TagNotAllowedError) {
     return { code: "tag_not_allowed", message: root.message, params: { tag: root.tag, reason: root.reasonKey }, ...at };
   }
-  if (root instanceof CodeLimitError) return { ...root.issue, ...at };
+  if (root instanceof CodeLimitError || root instanceof StoreElementError) return { ...root.issue, ...at };
   if (isLimitError(e)) return limitIssue(e, at);
   const message = bareMessage(e);
   const filter = /^undefined filter: (\S+)/.exec(message);
@@ -494,13 +554,14 @@ export type LiquidRenderContext = FilterContext;
 /**
  * Renders `source` with `scope`. Never throws: on any error `html` is empty and
  * `error` says why (the live store drops the node and logs `kind`; the builder
- * shows `message`).
+ * shows `message`). `elements`: the store elements whose placeholders are in
+ * `html` (`cleanCodeOutput` puts them in place); absent without any.
  */
 export function renderLiquid(
   source: string,
   scope: LiquidScope,
   ctx: LiquidRenderContext,
-): { html: string; error?: LiquidRenderError } {
+): { html: string; error?: LiquidRenderError; elements?: CollectedElements } {
   try {
     if (source.length > LIQUID_PARSE_LIMIT) {
       const issue = sourceTooLarge();
@@ -512,13 +573,16 @@ export function renderLiquid(
       return { html: "", error: { kind, ...errorOf(parsed.error) } };
     }
     const context = new Context(scope, liquidEngine.options, { sync: true }, { liquid: liquidEngine });
-    context.setRegister(FILTER_CONTEXT_REGISTER, { locale: ctx.locale, currency: ctx.currency, currencyLabel: ctx.currencyLabel });
+    context.setRegister(FILTER_CONTEXT_REGISTER, { locale: ctx.locale, currency: ctx.currency, currencyLabel: ctx.currencyLabel, currencyIcon: ctx.currencyIcon });
+    // New for every render, so no text in the template or the store's data can hold a placeholder.
+    const elements: CollectedElements = { token: `t${randomBytes(16).toString("hex")}`, calls: [] };
+    context.setRegister(ELEMENTS_REGISTER, elements);
     const rendered = liquidEngine.renderSync(parsed.templates, context);
     const html = typeof rendered === "string" ? rendered : String(rendered ?? "");
     // Refused before it reaches the cleaner, whose cost grows with tags × depth.
     const limit = checkCodeOutput(html);
     if (limit) return { html: "", error: { kind: "limit", message: limit.message, code: limit.code, params: limit.params } };
-    return { html };
+    return { html, ...(elements.calls.length > 0 && { elements }) };
   } catch (error) {
     return { html: "", error: { kind: isLimitError(error) ? "limit" : "render", ...errorOf(error) } };
   }

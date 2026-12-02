@@ -5,7 +5,7 @@ import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/se
 import type { EditorAgentTurnView } from "@workspace/store-editor";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { runEditorAgentTurn } from "@workspace/store-sections/agent-server";
-import { codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
 import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, type loadCodePreviewStore } from "./code-preview.data";
 
 /**
@@ -44,7 +44,7 @@ export async function renderAgentCodePreviews(
   await Promise.all(
     nodes.map(async (node) => {
       const prepared = prepareCodePreview({ nodeId: node.nodeId, file: node.file, name: node.props.name, settings: node.props.settings, blocks: node.props.blocks });
-      const catalog = await loadCodePreviewCatalog(sellerId, storeId, codePreviewQueries(prepared), locale);
+      const catalog = await loadCodePreviewCatalog(sellerId, storeId, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared));
       const rendered = renderPreparedCodePreview(prepared, node.file, {
         locale,
         pageType,
@@ -60,7 +60,7 @@ export async function renderAgentCodePreviews(
         product,
         imageUrl,
       });
-      out[node.nodeId] = { html: rendered.html, css: rendered.css, props: rendered.props as unknown as Record<string, unknown> };
+      out[node.nodeId] = { html: rendered.html, ...(rendered.tree && { tree: rendered.tree }), css: rendered.css, props: rendered.props as unknown as Record<string, unknown> };
     }),
   );
   return out;

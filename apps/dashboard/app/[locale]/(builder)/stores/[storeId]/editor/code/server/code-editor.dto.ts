@@ -36,7 +36,8 @@ const partVersion = z.union([
   z.object({ part: z.enum(["header", "footer"]), version }),
   z.object({ part: z.literal("card"), version: z.string().min(1).max(100).nullable() }),
 ]);
-export const replacePartSchema = z.object({ code: json }).and(partVersion);
+/** `converted`: the code is the header's or footer's own design ("Convert to code"). */
+export const replacePartSchema = z.object({ code: json, converted: z.boolean().optional() }).and(partVersion);
 export const restorePartSchema = partVersion;
 /** The Code tab's caps, with the products of the list instead of a page. */
 export const previewCardSchema = z.object({ productIds: z.array(z.string().uuid()).max(MAX_PREVIEW_CARDS) }).and(codePreviewInputSchema);

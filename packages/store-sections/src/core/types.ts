@@ -200,6 +200,8 @@ export type ProductSummary = {
   /** The seller marked it trending / seasonal (product form › Visibility): a badge on its card and page. */
   trending?: boolean;
   seasonal?: boolean;
+  /** It can't be added from a card: it has a variant to pick, a minimum above 1 or a required field. Read by code sections (`product.has_options`). */
+  hasOptions?: boolean;
 };
 
 export type ProductVariantDetail = {
@@ -458,6 +460,12 @@ export interface RenderContext {
    * keeps it for its first slide only.
    */
   aboveFold?: boolean;
+  /**
+   * The element being drawn is a store element of a code section (`code/draw-store-elements.tsx`,
+   * which sets this, never a caller): its root takes the section's own class names and entrance,
+   * and nothing in it carries a node id (it is no node of the tree).
+   */
+  storeElement?: { className?: string; reveal?: string };
   /** The product a product page shows; seeds the `product` scope of its element trees. */
   product?: ProductDetail;
   /**
@@ -611,6 +619,8 @@ export type CodeSectionsContext = {
   currency: string;
   /** The store's currency label as text. */
   currencyLabel?: string;
+  /** The currency label's drawing (the Saudi Riyal symbol, `saudiRiyalSvg`), when the store's prices show one: fixed markup, never seller text. */
+  currencyIcon?: string;
   /** The store design system, read by Liquid's `settings` object. */
   designSystem?: { colors?: Record<string, unknown>; typography?: Record<string, unknown>; spacing?: Record<string, unknown> } | null;
   /**

@@ -11,6 +11,7 @@
  */
 import type { FilterImplOptions, Liquid } from "liquidjs";
 import { hasDangerousScheme, isHttpOrRelativeUrl } from "../config/url";
+import { COPY_CAROUSEL, COPY_CAROUSEL_PAUSE } from "../core/copy-carousel";
 import { escapeAttribute, LiquidHtml } from "./liquid-objects";
 
 export const FILTER_CONTEXT_REGISTER = "tallaby:code";
@@ -25,6 +26,12 @@ export type FilterContext = {
    * default label as text.
    */
   currencyLabel?: string;
+  /**
+   * The store's currency as a drawing (the Saudi Riyal symbol), when its prices
+   * show one: fixed markup of the host (`saudiRiyalSvg` in @workspace/lib), never
+   * seller text. `money_with_symbol` prints it.
+   */
+  currencyIcon?: string;
 };
 
 type FilterThis = { context: { getRegister(key: string): unknown } };
@@ -73,6 +80,31 @@ export function formatMoney(minor: unknown, ctx: FilterContext, format: MoneyFor
   const currency = String(ctx.currency || "EGP").toUpperCase();
   const label = format === "money_with_currency" ? currency : ctx.currencyLabel || defaultLabel(currency, ctx.locale);
   return `${amount} ${label}`;
+}
+
+/** "1,250": the amount alone, for a struck-through price. */
+export function formatAmountOnly(minor: unknown, ctx: FilterContext): string {
+  const money = formatMoney(minor, ctx, "money_with_currency");
+  return money.slice(0, money.lastIndexOf(" "));
+}
+
+/** The price as the store's own cards draw it: `money`, with the currency's symbol in place of its name when it has one. */
+export function moneyWithSymbol(minor: unknown, ctx: FilterContext): string {
+  const amount = formatAmountOnly(minor, ctx);
+  return amount && ctx.currencyIcon ? `${escapeAttribute(amount)} ${ctx.currencyIcon}` : escapeAttribute(formatMoney(minor, ctx));
+}
+
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** A count or rating in the page's digits, as the store's cards write it. */
+export function formatNumber(value: unknown, locale: "ar" | "en", decimals?: unknown): string {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return "";
+  const max = typeof decimals === "number" && decimals >= 0 ? Math.min(Math.floor(decimals), 3) : 3;
+  const key = `${locale} ${max}`;
+  let format = numberFormats.get(key);
+  if (!format) numberFormats.set(key, (format = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: max })));
+  return format.format(n);
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +220,21 @@ export const STOREFRONT_STRINGS = {
   from: { ar: "يبدأ من", en: "From" },
   quantity: { ar: "الكمية", en: "Quantity" },
   search: { ar: "بحث", en: "Search" },
+  menu: { ar: "القائمة", en: "Menu" },
+  open_menu: { ar: "افتح القائمة", en: "Open menu" },
+  close_menu: { ar: "اقفل القائمة", en: "Close menu" },
+  out_of_stock: { ar: "غير متوفر", en: "Out of Stock" },
+  add_to_wishlist: { ar: "أضف للمفضلة", en: "Add to wishlist" },
+  trending: { ar: "رائج", en: "Trending" },
+  seasonal: { ar: "موسمي", en: "Seasonal" },
+  slides: COPY_CAROUSEL,
+  slide: { ar: "الشريحة", en: "Slide" },
+  pause_slides: COPY_CAROUSEL_PAUSE,
+  compare_handle: { ar: "حرّك الفاصل للمقارنة بين قبل وبعد", en: "Move the handle to compare before and after" },
+  show_details: { ar: "اعرض التفاصيل", en: "Show details" },
+  show_product: { ar: "اعرض المنتج", en: "Show product" },
+  previous: { ar: "السابق", en: "Previous" },
+  next: { ar: "التالي", en: "Next" },
 } as const;
 
 export function translate(key: unknown, locale: "ar" | "en"): string {
@@ -213,16 +260,30 @@ const html = (handler: (this: FilterThis, value: unknown, ...args: unknown[]) =>
 });
 
 export const CODE_FILTER_NAMES = [
-  "money", "money_with_currency", "money_without_trailing_zeros",
+  "money", "money_with_currency", "money_without_trailing_zeros", "money_without_currency", "money_with_symbol", "format_number",
   "image_url", "image_tag", "link_to", "placeholder_svg_tag", "t", "handleize",
 ] as const;
 
 export function registerCodeFilters(engine: Liquid): void {
+  // Made now: the first `Intl` format of a locale takes milliseconds of a render's 50.
+  for (const locale of ["ar", "en"] as const) {
+    formatAmount(0, locale);
+    for (const decimals of [1, 3]) formatNumber(0, locale, decimals);
+  }
   for (const format of ["money", "money_with_currency", "money_without_trailing_zeros"] as const) {
     engine.registerFilter(format, function (this: FilterThis, value: unknown) {
       return formatMoney(value, filterContext(this), format);
     });
   }
+  engine.registerFilter("money_without_currency", function (this: FilterThis, value: unknown) {
+    return formatAmountOnly(value, filterContext(this));
+  });
+  engine.registerFilter("money_with_symbol", html(function (this: FilterThis, value) {
+    return moneyWithSymbol(value, filterContext(this));
+  }));
+  engine.registerFilter("format_number", function (this: FilterThis, value: unknown, decimals?: unknown) {
+    return formatNumber(value, filterContext(this).locale, decimals);
+  });
   engine.registerFilter("image_url", (value: unknown) => imageUrl(value));
   engine.registerFilter("image_tag", html((value, ...args) => imageTag(value, namedArgs(args))));
   engine.registerFilter("link_to", html((text, url, title) => linkTo(text, url, title)));

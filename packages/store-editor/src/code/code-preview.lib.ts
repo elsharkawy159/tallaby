@@ -10,7 +10,7 @@
  */
 import { createStore } from "zustand/vanilla";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
-import type { CodeIssueView, CodePreviewInput, CodePreviewView } from "../adapter.types";
+import type { CodeIssueView, CodePreviewInput, CodePreviewView, DrawnCodeView } from "../adapter.types";
 import type { EditorErrorKey, EditorResult } from "../editor.dto";
 import { codeFileOf, readBlocks, readSettings } from "./code-file.lib";
 
@@ -23,10 +23,15 @@ export type CodePreviewEntry = {
   status: "loading" | "ready" | "error";
   /** Cleaned HTML from the host ('' before the first answer). Kept while a newer preview loads. */
   html: string;
+  /** With store elements in it: `html` with them in place. */
+  tree?: DrawnCodeView["tree"];
   css: string;
   issues: CodeIssueView[];
   error?: EditorErrorKey;
 };
+
+/** What of a drawing the canvas shows. */
+const drawingOf = (view: DrawnCodeView): DrawnCodeView => ({ html: view.html, ...(view.tree && { tree: view.tree }) });
 
 export type CodeFileCheck = {
   /** The file this check is about. */
@@ -67,6 +72,8 @@ export function previewKey(input: CodePreviewInput): string {
   return JSON.stringify([input.nodeId, input.file, input.settings, input.blocks, input.locale, input.pageId ?? null, input.productId ?? null]);
 }
 
+const NOTHING: DrawnCodeView = { html: "" };
+
 type Timers = { set: (run: () => void, ms: number) => unknown; clear: (handle: unknown) => void };
 const DEFAULT_TIMERS: Timers = {
   set: (run, ms) => setTimeout(run, ms),
@@ -102,9 +109,9 @@ export function createCodePreviewRunner({
   const setFile = (nodeId: string, check: CodeFileCheck) => store.setState((s) => ({ files: { ...s.files, [nodeId]: check } }));
 
   const entryFrom = (key: string, result: EditorResult<CodePreviewView>, previous: CodePreviewEntry | undefined): CodePreviewEntry => {
-    if (!result.success) return { key, status: "error", html: previous?.html ?? "", css: previous?.css ?? "", issues: [], error: result.error };
-    const { html, css, issues } = result.data;
-    return { key, status: issues.length ? "error" : "ready", html, css, issues };
+    if (!result.success) return { key, status: "error", ...drawingOf(previous ?? NOTHING), css: previous?.css ?? "", issues: [], error: result.error };
+    const { css, issues } = result.data;
+    return { key, status: issues.length ? "error" : "ready", ...drawingOf(result.data), css, issues };
   };
 
   async function runCanvas(input: CodePreviewInput, key: string) {
@@ -128,7 +135,7 @@ export function createCodePreviewRunner({
       const pending = canvasTimers.get(input.nodeId);
       if (pending !== undefined) timers.clear(pending);
       canvasTimers.delete(input.nodeId);
-      setEntry(input.nodeId, { key, status: "loading", html: current?.html ?? "", css: current?.css ?? "", issues: [] });
+      setEntry(input.nodeId, { key, status: "loading", ...drawingOf(current ?? NOTHING), css: current?.css ?? "", issues: [] });
       const run = () => {
         canvasTimers.delete(input.nodeId);
         void runCanvas(input, key);
@@ -166,7 +173,7 @@ export function createCodePreviewRunner({
               setFile(nodeId, { file: input.file, status: "error", issues: [], error: result.error });
               return;
             }
-            const { props, issues, html, css } = result.data;
+            const { props, issues, css } = result.data;
             if (issues.length) {
               // Blocking: the node keeps its last good props; only the issues show.
               setFile(nodeId, { file: input.file, status: "issues", issues });
@@ -177,7 +184,7 @@ export function createCodePreviewRunner({
             const pendingCanvas = canvasTimers.get(nodeId);
             if (pendingCanvas !== undefined) timers.clear(pendingCanvas);
             canvasTimers.delete(nodeId);
-            setEntry(nodeId, { key, status: "ready", html, css, issues: [] });
+            setEntry(nodeId, { key, status: "ready", ...drawingOf(result.data), css, issues: [] });
             apply(props);
           })();
         }, delay),
@@ -188,11 +195,11 @@ export function createCodePreviewRunner({
      * Shows a preview the host already rendered for this input (the AI agent's
      * turn returns one per code node it wrote), so the canvas doesn't ask again.
      */
-    seed(input: CodePreviewInput, view: { html: string; css: string }) {
+    seed(input: CodePreviewInput, view: DrawnCodeView & { css: string }) {
       const pending = canvasTimers.get(input.nodeId);
       if (pending !== undefined) timers.clear(pending);
       canvasTimers.delete(input.nodeId);
-      setEntry(input.nodeId, { key: previewKey(input), status: "ready", html: view.html, css: view.css, issues: [] });
+      setEntry(input.nodeId, { key: previewKey(input), status: "ready", ...drawingOf(view), css: view.css, issues: [] });
     },
 
     /** Forgets a node's Code tab check (the file was put back to the stored one). */

@@ -329,6 +329,7 @@ function checkPageCode(header: SectionInstance | null, footer: SectionInstance |
  * Puts the seller's code in place of the header or footer, keeping what it
  * replaced for "Back to original" unless that was code already.
  * `code_too_large`: some page would go over `MAX_PAGE_CODE_BYTES` with it.
+ * `converted`: the code is the part's own design (`chromeWithCode`).
  */
 export async function replaceChromeWithCode(
   sellerId: string,
@@ -336,7 +337,7 @@ export async function replaceChromeWithCode(
   part: ChromePartKey,
   codeProps: CodeProps,
   clientVersion: number,
-  options: BuilderOptions = {},
+  { converted = false, ...options }: BuilderOptions & { converted?: boolean } = {},
   q: Queryable = db,
 ): Promise<SiteResult<{ version: number }, WriteError | "code_too_large">> {
   if (part !== "header" && part !== "footer") return { success: false, error: "invalid_content" };
@@ -345,7 +346,7 @@ export async function replaceChromeWithCode(
       const store = await lockStore(tx, sellerId, storeId);
       if (store.chromeVersion !== clientVersion) throw new SiteError("version_conflict");
       const current = { header: asInstance(store.sharedHeader), footer: asInstance(store.sharedFooter) };
-      const next = chromeWithCode(part, current[part], codeProps, makeId);
+      const next = chromeWithCode(part, current[part], codeProps, makeId, converted);
       const saved = orThrow(await saveStoreChrome(sellerId, storeId, part, next, clientVersion, options, tx));
       checkPageCode(part === "header" ? next : current.header, part === "footer" ? next : current.footer, await draftPages(tx, storeId));
       if (!chromeCodeNode(current[part])) await writeOriginal(tx, sellerId, storeId, `original_${part}`, current[part]);

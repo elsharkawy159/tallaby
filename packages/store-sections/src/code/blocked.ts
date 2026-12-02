@@ -39,7 +39,7 @@ const END = "(?![a-z0-9-])";
 const PATTERNS: { kind: Kind; re: RegExp; message: string }[] = [
   { kind: "script", re: new RegExp(`<script${END}`, "gi"), message: "Script tags are not allowed. Code sections support HTML, Liquid and CSS only." },
   { kind: "event_handler", re: /(?<=[\s"'/])on[a-z]+\s*=/gi, message: "Event handler attributes (such as onclick) are not allowed. Code sections can't run JavaScript." },
-  { kind: "form", re: new RegExp(`<form${END}`, "gi"), message: "Forms are not allowed in code sections. Use the built-in form element instead." },
+  { kind: "form", re: new RegExp(`<form${END}`, "gi"), message: "Forms are not allowed in code sections. Use {% store_element 'form' %} instead." },
   { kind: "iframe", re: new RegExp(`<iframe${END}`, "gi"), message: "Iframes are not allowed in code sections." },
   { kind: "style_tag", re: new RegExp(`<style${END}`, "gi"), message: "Style tags are not allowed. Put your CSS in the section's stylesheet instead." },
   { kind: "object", re: new RegExp(`<(?:object|embed)${END}`, "gi"), message: "Object and embed tags are not allowed in code sections." },

@@ -3,7 +3,7 @@
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
 import type { CodePreviewView, EditorAdapter } from "@workspace/store-editor";
 import { EDITOR_ERRORS, type EditorErrorKey, type EditorResult } from "@workspace/store-editor/editor.dto";
-import { codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
+import { codePreviewContentQueries, codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -39,13 +39,11 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     const pageType = row.pageKind === "product" ? "product" : "page";
 
     const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
-    const [env, product] = await Promise.all([
-      loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared), locale),
-      // The product page canvas's product, through the same store-checked path as `previewProduct`.
-      pageType === "product" ? getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null,
-    ]);
+    // The product page canvas's product, through the same store-checked path as `previewProduct`. First: a list of related products asks with it.
+    const product = pageType === "product" ? await getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null;
+    const env = await loadCodePreviewEnv(seller.sellerId, store.id, row, codePreviewQueries(prepared, product), locale, codePreviewContentQueries(prepared));
     const result = renderPreparedCodePreview(prepared, file, { ...env, pageType, product });
-    return { success: true, data: { props: result.props, issues: result.issues, html: result.html, css: result.css } };
+    return { success: true, data: { props: result.props, issues: result.issues, html: result.html, ...(result.tree && { tree: result.tree }), css: result.css } };
   } catch (error) {
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
     // Ids only: never the file or the values.

@@ -50,7 +50,7 @@ export function CountdownElement({ attrs, props, ctx }: { attrs: Record<string, 
   // The caption ("Ends in") belongs to the countdown, so it hides with it.
   const caption = typeof props.caption === "string" ? props.caption.slice(0, 80).trim() : "";
   return (
-    <div {...attrs} className="flex min-w-0 flex-col gap-2">
+    <div {...attrs} className={attrs.className ? `flex min-w-0 flex-col gap-2 ${attrs.className}` : "flex min-w-0 flex-col gap-2"}>
       {caption && <span className="text-sm font-semibold opacity-75">{caption}</span>}
       <div
         role="timer"

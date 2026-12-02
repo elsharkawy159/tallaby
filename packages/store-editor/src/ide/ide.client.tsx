@@ -211,12 +211,17 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   /** The section's own design as a Liquid file (F-121), or what stops it from looking the same. */
   const askConvert = async (row: TreeRow) => {
     const { place } = row;
+    const part = row.part && row.part.key !== "card" ? row.part.key : null;
     const { draft } = ide.getState().site;
-    const section = draft.pages.find((page) => page.id === place?.pageId)?.content.sections.find((s) => s.id === place?.sectionId);
-    if (!place || !section) return;
+    const section = part ? draft[part] : draft.pages.find((page) => page.id === place?.pageId)?.content.sections.find((s) => s.id === place?.sectionId);
+    if (!section) return;
     const name = rowTitle(row);
-    const { treeToCode } = await import("@workspace/store-sections/code-from-tree");
-    const result = treeToCode(section, { defaultLocale: draft.defaultLocale === "en" ? "en" : "ar", name, first: place.index === 0 });
+    const defaultLocale = draft.defaultLocale === "en" ? "en" : "ar";
+    const { view } = initial;
+    const { chromeToCode, treeToCode } = await import("@workspace/store-sections/code-from-tree");
+    const result = part
+      ? chromeToCode(part, section, { defaultLocale, name, translated: view.locales.length > 1, hasLogo: Boolean(view.store.logoUrl), appInstall: view.appInstall })
+      : treeToCode(section, { defaultLocale, name, first: place?.index === 0 });
     if (!result.ok) {
       const reasons = result.blockers.map((blocker) => t(`convert.blockers.${blocker}`)).join(t("convert.separator"));
       return void toast.error(t("convert.refused", { name }), { description: t("convert.why", { reasons }), duration: 10_000 });
@@ -225,9 +230,12 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       type: "confirm",
       request: {
         title: t("convert.title", { name }),
-        body: t("convert.body"),
+        body: part ? `${t("convert.body")} ${t(`convert.${part}`)}` : t("convert.body"),
         confirm: t("convert.confirm"),
-        run: () => void done(ide.actions.replaceSection(place, result.props, { converted: true }), t("convert.done")),
+        run: () =>
+          void (part
+            ? done(ide.actions.replacePart(part, result.props, { converted: true }), t("convert.donePart", { name }))
+            : place && done(ide.actions.replaceSection(place, result.props, { converted: true }), t("convert.done"))),
       },
     });
   };

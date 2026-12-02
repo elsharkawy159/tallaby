@@ -97,13 +97,13 @@ export function instanceFromBlock(block: Pick<SavedBlock, "instance">, makeId: M
 const codeNode = (id: string, code: CodeProps): ComponentNode => ({ id, type: "code", props: structuredClone(code), children: [] });
 
 /** `section → code` with no section padding: the code brings its own spacing. `bottom`: space under the code. */
-function codeTree(code: CodeProps, makeId: MakeId, bottom = 0): ComponentNode[] {
+function codeTree(code: CodeProps, makeId: MakeId, bottom = 0, look: ComponentNode["style"] = undefined): ComponentNode[] {
   return [
     {
       id: makeId(),
       type: "section",
       props: {},
-      style: { paddingTop: 0, paddingBottom: bottom },
+      style: { ...look, paddingTop: 0, paddingBottom: bottom },
       breakpointStyles: { mobile: { paddingTop: 0, paddingBottom: bottom } },
       children: [codeNode(makeId(), code)],
     },
@@ -146,6 +146,19 @@ function withTopBars(instance: SectionInstance, rows: ComponentNode[]): SectionI
   return { ...instance, componentTree: [{ ...root, children: [...rows, ...own] }, ...rest] };
 }
 
+/** The section's settings without its design, its library origin and its own CSS (a design with that isn't converted). */
+function keptSettings(section: SectionInstance | null): Partial<SectionInstance> {
+  if (!section) return {};
+  const { componentTree: _tree, source: _source, libraryRef: _libraryRef, savedBlockRef: _savedBlockRef, slots: _slots, customCss: _customCss, ...settings } = section;
+  return structuredClone(settings);
+}
+
+/** The colours of a footer's first element. */
+function rootColours(section: SectionInstance | null): ComponentNode["style"] {
+  const style = (section?.componentTree?.[0]?.style ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(["background", "gradient", "color"].filter((key) => style[key] !== undefined).map((key) => [key, style[key]]));
+}
+
 /** Space under a code footer, where the platform credit is drawn. */
 const FOOTER_BOTTOM = 24;
 
@@ -154,17 +167,21 @@ const FOOTER_BOTTOM = 24;
  * and props stay (they hold the part's options, such as the phone bottom
  * navigation) and so do rows moved above the header; code that is already
  * there is replaced in the same element. `CODE_PART_PROP` says it is the
- * seller's own code, so the store draws nothing around it.
+ * seller's own code, so the store draws nothing around it. `converted`: the
+ * code is this very design (`chromeToCode`), so the section's own settings
+ * (background, width…) stay, and the space under a footer's code, where the
+ * credit is drawn, has the footer's own colours.
  */
-export function chromeWithCode(part: ChromePartKey, current: SectionInstance | null, code: CodeProps, makeId: MakeId): SectionInstance {
+export function chromeWithCode(part: ChromePartKey, current: SectionInstance | null, code: CodeProps, makeId: MakeId, converted = false): SectionInstance {
   const props = { ...structuredClone(current?.props), [CODE_PART_PROP]: true };
   if (current && chromeCodeNode(current)) return { ...withCodeProps(current, code)!, props };
   const next: SectionInstance = {
+    ...(converted && keptSettings(current)),
     id: current?.id ?? makeId(),
     sectionId: "custom-section",
     version: 1,
     props,
-    componentTree: codeTree(code, makeId, part === "footer" ? FOOTER_BOTTOM : 0),
+    componentTree: codeTree(code, makeId, part === "footer" ? FOOTER_BOTTOM : 0, converted && part === "footer" ? rootColours(current) : undefined),
   };
   return part === "header" ? withTopBars(next, topBars(current)) : next;
 }

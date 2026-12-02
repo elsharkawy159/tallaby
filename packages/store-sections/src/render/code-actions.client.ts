@@ -12,6 +12,7 @@
  * - **`<a href="#x">`**: ids of code are prefixed per node, so the browser
  *   can't find them: scrolls to `id="x"` of the link's own node, else of any.
  * - **cart count**: the host's count as text, hidden at 0.
+ * - **wishlist**: `aria-pressed` says whether the product is in the shopper's wishlist (the host knows).
  *
  * Content that mounts later (client navigation) is picked up by
  * `watchMounts`. All state is on the elements, so nothing is kept for nodes
@@ -27,7 +28,7 @@ import {
   codeElementId,
   isCodeAction,
   isCodeProductId,
-  type CodeAction,
+  type CodeProductAction,
 } from "../code/code-actions";
 import { watchMounts } from "./watch-mounts.client";
 
@@ -35,8 +36,10 @@ const NODE = ".code-node";
 const TOGGLE = `${NODE} [${CODE_ACTION_ATTR}="toggle"][${CODE_TARGET_ATTR}]`;
 
 export type CodeActionsHost = {
-  /** Adds the product (or buys it now); the button stays busy until it settles. Shows its own errors. */
-  onProduct: (action: Exclude<CodeAction, "toggle">, productId: string) => Promise<unknown>;
+  /** Adds the product, buys it now, or adds it to (or takes it out of) the wishlist; the button stays busy until it settles. Shows its own errors. */
+  onProduct: (action: CodeProductAction, productId: string) => Promise<unknown>;
+  /** Whether the product is in the shopper's wishlist, read on every `refresh`, only for `wishlist` buttons on the page. */
+  isWished?: (productId: string) => boolean;
   /** Items in the cart, read on every `refresh`. */
   cartCount: () => number;
 };
@@ -80,7 +83,7 @@ export function findCodeAnchor(document: Document, node: Element, id: string): H
   return null;
 }
 
-/** Starts the behaviour on `document`. `refresh` writes the cart count again; `stop` cleans up. */
+/** Starts the behaviour on `document`. `refresh` writes the cart count and the wishlist state again; `stop` cleans up. */
 export function startCodeActions(document: Document, host: CodeActionsHost): { refresh: () => void; stop: () => void } {
   const window = document.defaultView;
   if (!window) return { refresh: () => {}, stop: () => {} };
@@ -155,6 +158,10 @@ export function startCodeActions(document: Document, host: CodeActionsHost): { r
       if (count > 0 && el.textContent !== text) el.textContent = text;
       setDisplay(el, count > 0 ? null : "none");
     }
+    for (const el of document.querySelectorAll(`${NODE} [${CODE_ACTION_ATTR}="wishlist"]`)) {
+      const productId = el.getAttribute(CODE_PRODUCT_ATTR);
+      if (isCodeProductId(productId)) el.setAttribute("aria-pressed", String(host.isWished?.(productId) === true));
+    }
   };
 
   const scan = () => {
@@ -190,7 +197,7 @@ export function startCodeActions(document: Document, host: CodeActionsHost): { r
   // --- Events -------------------------------------------------------------------
 
   const busy = new WeakSet<Element>();
-  const runProduct = async (el: Element, action: Exclude<CodeAction, "toggle">, productId: string) => {
+  const runProduct = async (el: Element, action: CodeProductAction, productId: string) => {
     if (busy.has(el)) return;
     busy.add(el);
     el.setAttribute("aria-busy", "true");

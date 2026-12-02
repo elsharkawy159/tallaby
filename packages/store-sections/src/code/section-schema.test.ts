@@ -34,6 +34,8 @@ describe("parseSectionSchema", () => {
         { type: "image_picker", id: "img", label: "Image" },
         { type: "url", id: "link", label: "Link", default: "/collections" },
         { type: "video_url", id: "video", label: "Video", accept: ["youtube"] },
+        { type: "form", id: "form", label: "Form" },
+        { type: "datetime", id: "ends", label: "Ends", default: "2027-01-01T10:00:00.000Z" },
         { type: "product", id: "prod", label: "Product" },
         { type: "product_list", id: "prods", label: "Products", limit: 12 },
         { type: "collection", id: "cat", label: "Category" },
@@ -43,7 +45,7 @@ describe("parseSectionSchema", () => {
       presets: [{ name: "Hero", blocks: [{ type: "slide" }] }],
       default: { settings: { title: "x" }, blocks: [{ type: "slide", settings: {} }] },
     });
-    expect(schema.settings).toHaveLength(21);
+    expect(schema.settings).toHaveLength(23);
     expect(schema.blocks[0]?.type).toBe("slide");
   });
 
@@ -195,6 +197,18 @@ describe("normalizeSettings", () => {
     }
   });
 
+  it("takes the video element's links when asked to, forms and dates", () => {
+    const v = { type: "video_url", id: "v", label: "V", accept: ["youtube", "vimeo", "tiktok", "file"] };
+    for (const link of ["https://www.youtube.com/live/dQw4w9WgXcQ", "https://www.tiktok.com/@a/video/7123456789012345678", "https://cdn.example.com/a.mp4"]) expect(norm(v, link)).toEqual({ v: link });
+    expect(norm(v, "tiktok.com/@a/video/7123456789012345678")).toEqual({ v: "https://www.tiktok.com/player/v1/7123456789012345678" });
+    for (const bad of ["javascript:alert(1)", "http://cdn.example.com/a.mp4", "https://www.instagram.com/reel/abcdef/", "https://example.com/", "data:video/mp4,x"]) expect(norm(v, bad)).toEqual({});
+    expect(norm({ type: "form", id: "f", label: "F" }, "0f7c-uuid")).toEqual({ f: "0f7c-uuid" });
+    expect(norm({ type: "form", id: "f", label: "F" }, "../x")).toEqual({});
+    const d = { type: "datetime", id: "d", label: "D" };
+    for (const date of ["2027-01-01T10:00:00.000Z", "2027-01-01T10:00", "2027-01-01"]) expect(norm(d, date)).toEqual({ d: date });
+    for (const bad of ["tomorrow", "2027-13-45", "2027-01-01T10:00<b>", 1, null]) expect(norm(d, bad)).toEqual({});
+  });
+
   it("keeps product and category ids and caps lists", () => {
     expect(norm({ type: "product", id: "p", label: "P" }, "4f1c-uuid_1")).toEqual({ p: "4f1c-uuid_1" });
     expect(norm({ type: "collection", id: "c", label: "C" }, { id: "x" })).toEqual({});
@@ -203,6 +217,35 @@ describe("normalizeSettings", () => {
     expect((norm({ type: "product_list", id: "l", label: "L" }, many).l as string[]).length).toBe(24);
     expect(norm({ type: "collection_list", id: "l", label: "L", limit: 2 }, ["a", "a", "b c", 4, "b", "c"])).toEqual({ l: ["a", "b"] });
     expect(norm({ type: "product_list", id: "l", label: "L" }, "a")).toEqual({});
+  });
+
+  it("keeps a list's source with known keys and checked values only", () => {
+    const list = { type: "product_list", id: "l", label: "L" };
+    const own = (value: unknown, extra: object = {}) => norm({ ...list, ...extra }, value).l;
+    expect(own({ source: "best-sellers" })).toEqual({ source: "best-sellers", limit: 8 });
+    expect(own({ source: "newest", limit: 99, offset: 50, sort: "price-asc", storeId: "other", category: "c1" })).toEqual({ source: "newest", limit: 24, offset: 10, sort: "price-asc" });
+    expect(own({ source: "newest", limit: 9, offset: 0, sort: "default" }, { limit: 3 })).toEqual({ source: "newest", limit: 3 });
+    expect(own({ source: "category", category: "c_1", category_index: 2 })).toEqual({ source: "category", limit: 8, category: "c_1" });
+    expect(own({ source: "category", category: "bad id!", category_index: 2 })).toEqual({ source: "category", limit: 8, category_index: 2 });
+    expect(own({ source: "category", category_index: 99 })).toEqual({ source: "category", limit: 8 });
+    // Picked products are the array, as before; nothing else is a source.
+    for (const bad of [{ source: "selected", productIds: ["p1"] }, { source: "constructor" }, { limit: 4 }, "newest", null]) expect(own(bad)).toBeUndefined();
+
+    const shelves = { type: "collection_list", id: "l", label: "L" };
+    expect(norm(shelves, { source: "children", parent: "c1", limit: 4 })).toEqual({ l: { source: "children", limit: 4, parent: "c1" } });
+    expect(norm(shelves, { source: "top", parent: "c1" })).toEqual({ l: { source: "top", limit: 8 } });
+    const posts = { type: "article_list", id: "l", label: "L" };
+    expect(norm(posts, { source: "newest", offset: 1 })).toEqual({ l: { source: "newest", limit: 3, offset: 1 } });
+    expect(norm(posts, ["post-1"])).toEqual({});
+  });
+
+  it("takes a source as a list's default, never picked ids", () => {
+    const settings = [{ type: "product_list", id: "l", label: "L", default: { source: "newest", limit: 4 } }];
+    expect(normalizeSettings(ok({ settings }).settings, {})).toEqual({ l: { source: "newest", limit: 4 } });
+    // A seller who emptied the list keeps it empty.
+    expect(normalizeSettings(ok({ settings }).settings, { l: [] })).toEqual({ l: [] });
+    expect(messages({ settings: [{ ...settings[0], default: ["p1"] }] })[0]).toMatch(/source/);
+    expect(messages({ settings: [{ ...settings[0], default: { source: "nope" } }] })[0]).toMatch(/not a valid product_list/);
   });
 
   it("can leave missing values out", () => {

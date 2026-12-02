@@ -152,7 +152,7 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
       },
     },
     parts: {
-      replace: async (part, code, version) => {
+      replace: async (part, code, version, converted) => {
         host.calls.push(`replace ${part}`);
         if (version !== fileVersion(part, siteVersions(host.draft, host.read))) return fail("versionConflict");
         if (part === "card") {
@@ -162,7 +162,7 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
           return { success: true, data: null };
         }
         host.original[part] ??= structuredClone(host.draft[part]);
-        host.edit((d) => ({ ...d, [part]: chromeWithCode(part, d[part], code, makeId) }), { chrome: true });
+        host.edit((d) => ({ ...d, [part]: chromeWithCode(part, d[part], code, makeId, converted) }), { chrome: true });
         return { success: true, data: null };
       },
       restore: async (part, version) => {

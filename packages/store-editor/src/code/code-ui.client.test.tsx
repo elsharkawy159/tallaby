@@ -63,6 +63,9 @@ const ALL_TYPES_SCHEMA = {
     { type: "product_list", id: "f_products", label: "L products", limit: 4 },
     { type: "collection", id: "f_collection", label: "L collection" },
     { type: "collection_list", id: "f_collections", label: "L collections" },
+    { type: "article_list", id: "f_articles", label: "L articles" },
+    { type: "form", id: "f_form", label: "L form" },
+    { type: "datetime", id: "f_date", label: "L date" },
   ],
   blocks: [{ type: "item", name: "Item", settings: [{ type: "text", id: "label", label: "Item text" }] }],
   max_blocks: 3,
@@ -141,6 +144,22 @@ describe("code node inspector", () => {
     expect(html).toContain("Shirts");
   });
 
+  it("shows where a list's records come from, with only that source's choices", () => {
+    const list = en.storeEditor.code.content.list;
+    const settings = (f_products: unknown, f_collections: unknown = []) => inspector({ node: codeNode({ settings: { f_products, f_collections } }) });
+    // Picked by hand, as every list was before sources.
+    const picked = settings(["p1"]);
+    expect(picked).toContain(`<option value="picked" selected="">${list.picked}</option>`);
+    expect(picked).not.toContain('id="n1-s-f_products-limit"');
+    const best = settings({ source: "best-sellers", limit: 4, offset: 1 });
+    expect(best).toContain(`<option value="best-sellers" selected="">${list.products["best-sellers"]}</option>`);
+    expect(best).toMatch(/id="n1-s-f_products-limit"[^>]*max="4"[^>]*value="4"/);
+    expect(best).not.toContain('id="n1-s-f_products-category"');
+    expect(settings({ source: "category", category: "c1", limit: 4 })).toContain('id="n1-s-f_products-category"');
+    expect(settings({ source: "category", limit: 4 })).toContain('id="n1-s-f_products-category_index"');
+    expect(settings([], { source: "children", limit: 4 })).toContain('id="n1-s-f_collections-parent"');
+  });
+
   it("lists the blocks with add, reorder and remove controls", () => {
     const html = inspector();
     expect(html).toContain(en.storeEditor.code.blocks.title);
@@ -186,6 +205,19 @@ describe("canvas code node", () => {
     // Nothing of the stored source reaches the frame.
     expect(html).not.toContain("secret-source");
     expect(html).not.toContain("section.settings");
+  });
+
+  it("draws store elements in their place, still, as the canvas draws the Drag & Drop ones", () => {
+    const form = { id: "f1", submitLabel: "Send", successMessage: "", fields: [{ key: "email", type: "email", label: "Email", required: true }] };
+    const ctx = { mode: "edit", locale: "en", dir: "ltr", forms: { f1: form }, catalog: { products: {}, categories: [] }, imageUrl: (src: string) => src } as never;
+    const tree = [{ tag: "div", props: { className: "join" }, kids: [{ tag: "h2", props: {}, html: "Join <b>us</b>" }, { element: { type: "form" as const, args: { form: "f1", class: "join__form" } } }] }];
+    const store = createCodePreviewStore({ entries: { n1: { key: "x", status: "ready", html: '<div class="join"><h2>Join <b>us</b></h2></div>', tree, css: "", issues: [] } } });
+    const runner = createCodePreviewRunner({ preview: () => new Promise<never>(() => {}), store });
+    const html = render(withCode, <CodePreviewValueProvider value={{ runner, store, target: { locale: "en" } }}>{renderCanvasCodeNode(codeNode(), ctx, undefined)}</CodePreviewValueProvider>);
+    expect(html).toContain('<div data-node-id="n1" data-node-type="code" class="code-node"><div class="join"><h2>Join <b>us</b></h2><div data-node-type="storeForm" class="flex min-w-0 flex-col gap-4 join__form">');
+    expect(html).toMatch(/<input[^>]*disabled=""[^>]*type="email"/);
+    // A click anywhere in it selects the code.
+    expect(html.match(/data-node-id=/g)).toHaveLength(1);
   });
 
   it("shows the placeholder while loading and the first issue on an error", () => {

@@ -1,3 +1,4 @@
+import type { CodePiece } from "@workspace/store-sections/code-elements";
 import type {
   AiTranslateSummary,
   EditorCatalogSnapshot,
@@ -83,12 +84,17 @@ export type CodePreviewInput = {
  */
 export type CodeIssueView = { code: string; message: string; params?: Record<string, string | number>; line?: number; column?: number };
 
+/** A drawn code element: cleaned HTML, and with store elements (`{% store_element %}`) the same HTML with them in place. */
+export type DrawnCodeView = { html: string; tree?: CodePiece[] };
+
 export type CodePreviewView = {
   /** The node's props to store (`apiVersion`, `source`, `css`, `schema`, `settings`, `blocks`, `name`), normalised by the host. */
   props: Record<string, unknown>;
   issues: CodeIssueView[];
   /** Cleaned HTML for the canvas (already through the server's HTML cleaner); '' when it failed to render. */
   html: string;
+  /** Set when the code has store elements: `html` with them in place. */
+  tree?: CodePiece[];
   /** The node's CSS, already scoped to `[data-node-id="<nodeId>"]` and checked. */
   css: string;
 };
@@ -114,7 +120,7 @@ export type CodeImportSection = Pick<ImportedSection, "key" | "name" | "kind" | 
   /** Not empty = this part can't be added. */
   issues: CodeIssueView[];
   /** Cleaned HTML and scoped CSS from the host, as `CodePreviewView`. */
-  preview: { html: string; css: string };
+  preview: DrawnCodeView & { css: string };
 };
 
 export type CodeImportView =
@@ -171,7 +177,7 @@ export type EditorAgentTurnView = {
   /** The model's ops the host refused (index in the model's list). */
   rejected: { index: number; code: string }[];
   /** Canvas previews of the code elements the ops wrote, by code node id (html already cleaned, css scoped). */
-  previews: Record<string, { html: string; css: string; props: Record<string, unknown> }>;
+  previews: Record<string, DrawnCodeView & { css: string; props: Record<string, unknown> }>;
   /** AI credits this turn used (0 when no op applied). */
   creditsUsed: number;
 };
