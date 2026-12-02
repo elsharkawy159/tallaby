@@ -541,6 +541,7 @@
     "customers": "Customers",
     "scanReturns": "Scan returns",
     "productTrash": "Trash",
+    "tallabySouq": "Tallaby Souq",
     "inventory": "Inventory",
     "catalogShare": "Shareable catalog",
     "mainMenu": "Main menu",
@@ -4803,6 +4804,59 @@
     "offlineShort": "Offline",
     "draft": "Your website isn't published yet: visitors see the \"store unavailable\" page and can't order until you publish.",
     "draftShort": "Not published"
+  },
+  "storeSouq": {
+    "title": "Tallaby Souq",
+    "description": "Show your products on Tallaby Souq for free. Buyers order from your own store.",
+    "unavailable": "This feature isn't available yet. Check back soon.",
+    "status": {
+      "listed": "Your store is listed on Tallaby Souq.",
+      "not_activated": "Top up your wallet once to be listed.",
+      "not_published": "Publish your website to be listed.",
+      "store_inactive": "This store isn't active, so it isn't listed.",
+      "seller_pending": "Your store will be listed once your account is approved.",
+      "not_egp": "Souq lists stores that sell in Egyptian pounds only.",
+      "hidden_by_admin": "Tallaby hid this store from Souq. Contact support to learn why."
+    },
+    "action": {
+      "topUp": "Top up wallet",
+      "publish": "Go to website"
+    },
+    "productsTitle": "Products on Souq",
+    "productsHint": "Every active product is listed by default. Turn off any you don't want on Souq.",
+    "summary": "Listed: {listed} of {all}",
+    "searchPlaceholder": "Search by name or SKU",
+    "search": "Search",
+    "clearSearch": "Clear",
+    "selectPage": "Select all ({count})",
+    "selectAllMatching": "Select all {count} matching products",
+    "selectedAllMatching": "All {count} matching products selected",
+    "bulkList": "List on Souq ({count})",
+    "bulkHide": "Hide from Souq ({count})",
+    "select": "Select {title}",
+    "switchLabel": "List {title} on Tallaby Souq",
+    "hiddenByAdmin": "Hidden by Tallaby",
+    "gap": {
+      "photo": "Won't show until it has a photo",
+      "category": "Won't show until it has a category"
+    },
+    "untitled": "Untitled product",
+    "saved": "Saved",
+    "emptyTitle": "No active products",
+    "emptyDescription": "Your store's published products show here.",
+    "noResults": "No products match your search.",
+    "pagination": "Product pages",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "errors": {
+      "invalid": "Couldn't save. Try again.",
+      "generic": "Couldn't save. Try again.",
+      "readOnly": "This store is read-only.",
+      "notFound": "We couldn't find this store.",
+      "rateLimited": "Too many changes. Wait a moment and try again.",
+      "unavailable": "This feature isn't available yet. Check back soon."
+    }
   },
   "storeSettings": {
     "save": "Save changes",

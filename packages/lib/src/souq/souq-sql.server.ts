@@ -9,6 +9,17 @@ import { customDomainPublicHostRawSql } from "../storefront/custom-domains.serve
 import { escapeLikePattern, souqSearchTerms } from "./souq-search.lib";
 import type { SouqQuery, SouqSort } from "./souq.types";
 
+/**
+ * Which of migration 0195's tables the catalog reads: `{ products, stores }`
+ * as `souqExclusionsReady` found them, or `true` / `false` for both / neither.
+ * A missing table hides nothing.
+ */
+export type SouqExclusions = boolean | { products: boolean; stores: boolean };
+
+export function souqExclusionTables(exclusions: SouqExclusions): { products: boolean; stores: boolean } {
+  return typeof exclusions === "boolean" ? { products: exclusions, stores: exclusions } : exclusions;
+}
+
 export type SouqScope = { categoryIds?: string[]; storeId?: string; dealsOnly?: boolean };
 
 /**
@@ -76,12 +87,17 @@ export function souqInStockSql(product: { id: SQL; trackStock: SQL; quantity: SQ
 /**
  * Two CTEs, `souq_stores` (eligible stores, §4.1–4.2) and `souq_ranked` (listed
  * products, §4.3–4.4, one per catalog-split group: the copy in the oldest
- * eligible store). `exclusions` adds the per-product opt-out of migration 0195,
- * only once that table exists.
+ * eligible store). `exclusions` adds migration 0195's hidden products
+ * (`souq_product_exclusions`, the seller's switch and Admin hides alike) and
+ * hidden stores (`souq_store_exclusions`), each only once its table exists.
  */
-export function souqListedProductsCte(opts: { exclusions: boolean }): SQL {
-  const excluded = opts.exclusions
+export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL {
+  const ready = souqExclusionTables(opts.exclusions);
+  const excluded = ready.products
     ? sql`AND NOT EXISTS (SELECT 1 FROM souq_product_exclusions x WHERE x.product_id = p.id)`
+    : sql``;
+  const storeHidden = ready.stores
+    ? sql`AND NOT EXISTS (SELECT 1 FROM souq_store_exclusions sx WHERE sx.store_id = stores.id)`
     : sql``;
   return sql`souq_stores AS (
     SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description,
@@ -94,6 +110,7 @@ export function souqListedProductsCte(opts: { exclusions: boolean }): SQL {
       AND COALESCE(stores.settings->>'currency', 'EGP') = 'EGP'
       AND se.status = 'approved'
       AND ${souqActivatedSellerSql(sql.raw("stores.seller_id"))}
+      ${storeHidden}
   ),
   souq_ranked AS (
     SELECT DISTINCT ON (COALESCE(split.old_id, p.id))
@@ -124,7 +141,7 @@ const inList = (values: readonly (string | number)[]) =>
  * every search term, with titles, slugs, price and stock. Scope applies after
  * dedupe, so a copy hidden by an older store's copy stays hidden.
  */
-function souqCardsCte(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+function souqCardsCte(input: { query: SouqQuery; scope: SouqScope; exclusions: SouqExclusions }): SQL {
   const { scope } = input;
   const price = souqPriceSql(sql.raw("r.price"));
   const where: SQL[] = [sql`TRUE`];
@@ -211,7 +228,7 @@ export type SouqListingSqlInput = {
   query: SouqQuery;
   scope: SouqScope;
   locale: "ar" | "en";
-  exclusions: boolean;
+  exclusions: SouqExclusions;
   limit: number;
   offset: number;
 };
@@ -237,7 +254,7 @@ export function souqListingSql(input: SouqListingSqlInput): SQL {
 }
 
 /** The filtered total alone, for a page past the end (no rows to carry it). */
-export function souqCountSql(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+export function souqCountSql(input: { query: SouqQuery; scope: SouqScope; exclusions: SouqExclusions }): SQL {
   return sql`WITH ${souqCardsCte(input)}
     SELECT count(*) AS total FROM souq_cards c WHERE ${souqFilterWhere(input.query)}`;
 }
@@ -246,7 +263,7 @@ export function souqCountSql(input: { query: SouqQuery; scope: SouqScope; exclus
  * Filter counts over scope + search only, ignoring the store, price, rating,
  * sale and stock filters, so a shopper can always widen a filter. One row.
  */
-export function souqFacetsSql(input: { query: SouqQuery; scope: SouqScope; exclusions: boolean }): SQL {
+export function souqFacetsSql(input: { query: SouqQuery; scope: SouqScope; exclusions: SouqExclusions }): SQL {
   return sql`WITH ${souqCardsCte(input)}
     SELECT
       (SELECT COALESCE(json_agg(json_build_object('id', x.category_id, 'count', x.n) ORDER BY x.n DESC), '[]'::json)
@@ -279,7 +296,7 @@ function souqUsablePhotoSql(key: SQL): SQL {
  * `created_at`, then id. Scoped after the dedupe, like every Souq scope, and
  * the store id is a bound parameter. Public fields only (F-118d, 2026-12-02).
  */
-export function souqStoreCategoryPhotosSql(opts: { exclusions: boolean; storeId: string }): SQL {
+export function souqStoreCategoryPhotosSql(opts: { exclusions: SouqExclusions; storeId: string }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)}
   SELECT DISTINCT ON (x.category_id) x.category_id, x.image_key AS first_image_key,
     floor(extract(epoch FROM x.created_at) * 1000) AS first_created_ms, x.id AS first_product_id
@@ -300,7 +317,7 @@ export function souqStoreCategoryPhotosSql(opts: { exclusions: boolean; storeId:
  * no `image_url` shows a product shoppers can open (owner, 2026-12-02, F-118d).
  * `buildSouqCategoryTree` picks the oldest of a whole subtree from these rows.
  */
-export function souqCategoryStatsSql(opts: { exclusions: boolean }): SQL {
+export function souqCategoryStatsSql(opts: { exclusions: SouqExclusions }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)},
   souq_category_photos AS (
     SELECT DISTINCT ON (x.category_id) x.category_id, x.image_key, x.created_at, x.id
@@ -322,7 +339,7 @@ export function souqCategoryStatsSql(opts: { exclusions: boolean }): SQL {
  * active custom domain (the rule of `customDomainPublicHostSql`, in the same
  * query so there is no query per store). With `subdomain`, that store alone.
  */
-export function souqStoresSql(opts: { exclusions: boolean; subdomain?: string }): SQL {
+export function souqStoresSql(opts: { exclusions: SouqExclusions; subdomain?: string }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)}
     SELECT ss.id, ss.name, ss.subdomain, ss.logo_url, ss.banner_url, ss.description, ss.default_locale, ss.created_at,
       dom.host AS custom_domain,
@@ -349,7 +366,7 @@ export const SOUQ_STORE_THUMBS = 3;
  * categories of its listed products (`category_ids`, for the department
  * filter). Over the same listed, deduped set as every other Souq read.
  */
-export function souqStoreShowcaseSql(opts: { exclusions: boolean }): SQL {
+export function souqStoreShowcaseSql(opts: { exclusions: SouqExclusions }): SQL {
   return sql`WITH ${souqListedProductsCte(opts)},
   souq_store_photos AS (
     SELECT x.store_id, x.id, x.image_key,
@@ -383,7 +400,7 @@ export function souqStoreShowcaseSql(opts: { exclusions: boolean }): SQL {
  * server (the page needs it for the store's own product read).
  */
 export function souqProductRefSql(opts: {
-  exclusions: boolean;
+  exclusions: SouqExclusions;
   subdomain: string;
   slug: string;
   locale: "ar" | "en";

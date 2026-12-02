@@ -237,3 +237,31 @@ describe("souqStoreCategoryPhotosSql", () => {
     expect(built.sql).toContain(String.raw`~* '\.[a-z0-9]{2,5}$'`);
   });
 });
+
+describe("migration 0195 exclusions", () => {
+  const base = { query: query(), scope: {}, locale: "ar" as const, limit: 24, offset: 0 };
+
+  it("hides admin-hidden stores only once souq_store_exclusions exists", () => {
+    const off = render(souqListingSql({ ...base, exclusions: { products: true, stores: false } })).sql;
+    expect(off).toContain("souq_product_exclusions");
+    expect(off).not.toContain("souq_store_exclusions");
+    const on = render(souqListingSql({ ...base, exclusions: { products: false, stores: true } })).sql;
+    expect(on).toContain("souq_store_exclusions sx WHERE sx.store_id = stores.id");
+    expect(on).not.toContain("souq_product_exclusions");
+  });
+
+  it("reads both tables with `true` and neither with `false`", () => {
+    const both = render(souqStoresSql({ exclusions: true })).sql;
+    expect(both).toContain("souq_product_exclusions");
+    expect(both).toContain("souq_store_exclusions");
+    const none = render(souqStoresSql({ exclusions: false })).sql;
+    expect(none).not.toContain("souq_product_exclusions");
+    expect(none).not.toContain("souq_store_exclusions");
+  });
+
+  it("hides any product row, whoever hid it", () => {
+    const text = render(souqCategoryStatsSql({ exclusions: { products: true, stores: true } })).sql;
+    expect(text).toContain("NOT EXISTS (SELECT 1 FROM souq_product_exclusions x WHERE x.product_id = p.id)");
+    expect(text).not.toContain("hidden_by");
+  });
+});

@@ -2,3 +2,4 @@ export * from "./souq.types";
 export * from "./souq-query.lib";
 export * from "./souq-search.lib";
 export * from "./souq-categories.lib";
+export * from "./souq-seller.lib";

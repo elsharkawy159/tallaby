@@ -13,6 +13,7 @@ import {
   Headphones,
   LayoutGrid,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Store,
   Trash2,
@@ -46,7 +47,7 @@ type SettingsItem = { key: string; href: string; label: string; icon: LucideIcon
 /**
  * The store settings menu. Store: General (with the store catalog) · Business & contact ·
  * Policies · Store app · Domain. Selling: Payment methods · Checkout · Order protection · Sales
- * pop-up · Shipping & delivery · App Center. Account: Plan & usage · Phone alerts · Trash.
+ * pop-up · Shipping & delivery · App Center · Tallaby Souq. Account: Plan & usage · Phone alerts · Trash.
  * Domain, Shipping, App Center and Plan are their own pages outside this layout, linked here like
  * Shopify's settings list (owner, 2026-11-27); the menu is not shown on them.
  * Contact, policies and phone alerts are seller-account data (moved from the old /settings page, owner
@@ -81,6 +82,8 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
         { key: "popup", href: `${base}/sales-popup`, label: t("salesPopup"), icon: BellRing },
         { key: "shipping", href: `/stores/${storeId}/shipping`, label: t("fulfillmentShipping"), icon: Truck },
         { key: "apps", href: `/stores/${storeId}/apps`, label: t("apps"), icon: LayoutGrid },
+        // Tallaby Souq: the per-product listing switch (F-118f).
+        { key: "souq", href: `${base}/souq`, label: t("tallabySouq"), icon: ShoppingBag },
       ],
     },
     {

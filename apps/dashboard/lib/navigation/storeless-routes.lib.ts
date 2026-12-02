@@ -48,6 +48,7 @@ export const STORE_SETTINGS_PAGES = [
   "policies",
   "protection",
   "sales-popup",
+  "souq",
   "trash",
 ] as const;
 

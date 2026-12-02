@@ -376,4 +376,59 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       expect(rows[0]?.ok).toBe(expected);
     }
   });
+
+  it("hides excluded products and stores once 0195 exists, and the seller switch never touches an Admin hide (F-118f)", async () => {
+    await client.unsafe("SAVEPOINT souq_exclusions");
+    try {
+      // Applies 0195 inside the rolled-back transaction (a no-op where it is applied).
+      const { readFileSync } = await import("node:fs");
+      const migration = readFileSync(new URL("../../../db/migrations/0195_souq_exclusions.sql", import.meta.url), "utf8");
+      await client.unsafe(migration);
+      const seller = await import("./souq-seller.server");
+      expect(await seller.getSouqExclusionTables()).toEqual({ products: true, stores: true });
+
+      // Seller A hides PA; Admin hides PDEAL; the seller's "list all" leaves the Admin row.
+      expect(await seller.setSouqProductsListed({ sellerId: ids.A, storeId: store.SA!, listed: false, target: { ids: [product.PA!] } })).toBe(1);
+      await db.insert(s.souqProductExclusions).values({ sellerId: ids.A, storeId: store.SA!, productId: product.PDEAL!, hiddenBy: "admin" });
+      // A product of another store is never touched through SA.
+      expect(await seller.setSouqProductsListed({ sellerId: ids.A, storeId: store.SA!, listed: false, target: { ids: [product.P2!] } })).toBe(0);
+      // Another seller can't hide SA's products.
+      expect(await seller.setSouqProductsListed({ sellerId: ids.C, storeId: store.SA!, listed: false, target: { ids: [product.PEXPIRED!] } })).toBe(0);
+
+      let listed = await listedIds(q());
+      expect(listed).not.toContain(product.PA);
+      expect(listed).not.toContain(product.PDEAL);
+      expect(listed).toContain(product.PEXPIRED);
+
+      const page = await seller.listSouqSellerProducts({ sellerId: ids.A, storeId: store.SA!, locale: "en", q: token, page: 1, pageSize: 50 });
+      expect(page.items.find((item) => item.id === product.PA)?.hiddenBy).toBe("seller");
+      expect(page.items.find((item) => item.id === product.PDEAL)?.hiddenBy).toBe("admin");
+      expect(page.items.find((item) => item.id === product.PNOIMG)?.gap).toBe("photo");
+      expect(page.counts).toMatchObject({ hiddenBySeller: 1, hiddenByAdmin: 1 });
+
+      await seller.setSouqProductsListed({ sellerId: ids.A, storeId: store.SA!, listed: true, target: { all: true } });
+      listed = await listedIds(q());
+      expect(listed).toContain(product.PA);
+      expect(listed).not.toContain(product.PDEAL);
+
+      // The guard refuses a row whose product isn't in that store of that seller.
+      await client.unsafe("SAVEPOINT souq_guard");
+      await expect(
+        db.insert(s.souqProductExclusions).values({ sellerId: ids.A, storeId: store.SA!, productId: product.P2!, hiddenBy: "seller" }),
+      ).rejects.toThrow();
+      await client.unsafe("ROLLBACK TO SAVEPOINT souq_guard");
+
+      // A hidden store takes all its products off Souq.
+      await db.insert(s.souqStoreExclusions).values({ storeId: store.SE!, reason: "test" });
+      expect(await listedIds(q())).not.toContain(product.PE);
+      expect(await seller.getSouqStoreEligibility({ sellerId: ids.E, storeId: store.SE!, tables: { products: true, stores: true } })).toBe("hidden_by_admin");
+      expect(await seller.getSouqStoreEligibility({ sellerId: ids.B, storeId: store.SB!, tables: { products: true, stores: true } })).toBe("not_activated");
+      expect(await seller.getSouqStoreEligibility({ sellerId: ids.A, storeId: store.SOFF!, tables: { products: true, stores: true } })).toBe("not_published");
+      expect(await seller.getSouqStoreEligibility({ sellerId: ids.A, storeId: store.SA!, tables: { products: true, stores: true } })).toBe("listed");
+      // A foreign store reads as nothing.
+      expect(await seller.getSouqStoreEligibility({ sellerId: ids.B, storeId: store.SA!, tables: { products: true, stores: true } })).toBeNull();
+    } finally {
+      await client.unsafe("ROLLBACK TO SAVEPOINT souq_exclusions");
+    }
+  });
 });

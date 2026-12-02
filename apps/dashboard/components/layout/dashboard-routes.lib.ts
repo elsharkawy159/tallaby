@@ -134,6 +134,8 @@ export type NavKey =
   | "sellerCategories"
   | "sellerBrands"
   | "productTrash"
+  // Tallaby Souq listing switch (F-118f)
+  | "tallabySouq"
   | "inventory"
   | "storeAnalytics"
   | "roadmap"
@@ -228,6 +230,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/settings/notifications", title: "phoneAlerts", parent: "settingsGroup", icon: Bell },
   // Moved from Products (owner, 2026-11-27).
   { href: "/stores/[storeId]/settings/trash", title: "productTrash", parent: "settingsGroup", icon: Trash2 },
+  { href: "/stores/[storeId]/settings/souq", title: "tallabySouq", parent: "settingsGroup", icon: ShoppingBag },
   { href: "/stores", title: "myStores", parent: "accountHelp", icon: Store },
   { href: "/settings/plan", title: "planUsage", parent: "accountHelp", icon: Gem },
   { href: "/help", title: "help", parent: "accountHelp", icon: CircleHelp },
