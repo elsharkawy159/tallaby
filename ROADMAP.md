@@ -1517,7 +1517,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-109c · P1 · deps: F-109a** Seller app page and checkout opt-in. Done.
 - **F-109d · P1 · deps: F-109a** Admin page. Done.
 - **F-109e · P1 · deps: owner** Go-live: Meta setup (guide), env on `tallaby-backend` (+ `ORDER_ACCESS_SECRET` on `tallaby-marketing` for tracking links), apply `0180` on staging then production (owner approval), submit templates, end-to-end test, then Admin switch on.
-- **F-109f · P1 · Owner request 2026-12-01 · deps: F-109a–d** Twilio as a second WhatsApp provider (`meta | twilio`), keeping the Meta connection; Twilio is the one switched on for now (it can send before Meta business verification). Launch with the order confirmation message only. Built, off (2026-12-01): design `docs/superpowers/specs/2026-12-01-whatsapp-twilio-design.md` (owner-approved), plan `docs/superpowers/plans/2026-12-01-whatsapp-twilio.md`, migration `0194` (not applied anywhere), go-live `docs/whatsapp-twilio-setup.md`, Sandbox test without a database `docs/whatsapp-twilio-local-test.md`. Go-live needs the owner: Twilio sender, env on `tallaby-backend`, `0180` + `0194` approval, then Admin › WhatsApp (provider Twilio, events = order confirmation only).
+- **F-109f · P1 · Owner request 2026-12-01 · deps: F-109a–d** Twilio as a second WhatsApp provider (`meta | twilio`), keeping the Meta connection; Twilio is the one switched on for now (it can send before Meta business verification). Launch with the order confirmation message only. Built, off (2026-12-01): design `docs/superpowers/specs/2026-12-01-whatsapp-twilio-design.md` (owner-approved), plan `docs/superpowers/plans/2026-12-01-whatsapp-twilio.md`, migration `0194` (not applied anywhere), go-live `docs/whatsapp-twilio-setup.md`, Sandbox test without a database `docs/whatsapp-twilio-local-test.md`. Go-live needs the owner: Twilio sender, env on `tallaby-backend`, `0180` + `0194` approval, then Admin › WhatsApp (provider Twilio, events = order confirmation only). Sender ready and tested 2026-12-02: `+15513488332` "Tallaby" ONLINE (owner kept `01003272830` for the seller service); seller-style confirmation message and pending-only Cancel (`e34fc987`); go-live run in `docs/whatsapp-twilio-setup.md` "Current state". Not live: owner ships it with the next push.
 
 ### F-110 Remove Tallaby badge app ($1 a month, free with Pro) — P1 · Owner request 2026-11-26
 
@@ -2219,6 +2219,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-109d Admin WhatsApp page — 2026-11-26; not tried in a browser
 - [ ] F-109e WhatsApp go-live (owner: Meta account, env, 0180 approval)
 - [x] F-109f Twilio as a second WhatsApp provider — 2026-12-01; 0194 not applied; DB integration tests and Admin page not run (no test database)
+- [ ] F-109f go-live (0180 + 0194 on production, backend env, deploy, sender inbound URL, Admin template approval) — sender ready and tested 2026-12-02
 - [x] F-110a Remove Tallaby badge app ($1/month, free with Pro) and the wallet top-up prompt for paid apps — 2026-11-26; unit tests pass, DB integration tests not run (no TEST_DATABASE_URL); not tried in a browser
 - [x] F-111a Different product cards per template, `addToCart` look, contained photos on white, white gallery — 2026-11-26; store-sections tests and typecheck pass; checked in the template preview
 - [x] F-112a Round prices: rule, setting, settings card (Store settings › General) — 2026-11-26; lib and dashboard tests and typecheck pass; not tried in a browser
@@ -2244,6 +2245,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-116c Apply 0185 (staging, then production with owner approval) and try the exit offer in a browser
 
 ## 7. Log
+
+### 2026-12-02 — F-109f Twilio sender ready and tested; seller-style confirmation message (owner; no migration)
+
+- **Owner:** messages from a new Twilio number (keep `01003272830` for the seller service); the confirmation should look like the seller's manual wa.me message and name the store; Cancel only while the order is pending; one template for every store (no per-seller text, no store note); prepare for live but ship with the next push.
+- **Twilio/Meta (no code):** account set to Direct Customer, compliance profile, bought `+15513488332`, WhatsApp sender "Tallaby" ONLINE in the Tallaby Meta portfolio (WhatsApp account `1844902353223128`). Details and the go-live run: `docs/whatsapp-twilio-setup.md` "Current state".
+- **Code (`e34fc987`):** `tallaby_order_placed` copy mirrors `ORDER_CONFIRM_DEFAULTS` (store name, greeting, order number, items, subtotal, delivery, discount, total, address) with new one-line params `items`, `subtotal`, `shipping`, `discount`, `address`, filled at enqueue from the store's own lines and the shipping address with no extra query; `BUTTON_CANCELLABLE_STATUSES = ["pending"]`; smoke script caches Content by template hash. Lib whatsapp + order-actions tests 201 passed; lib and backend typecheck clean; DB integration tests skipped (no `TEST_DATABASE_URL`).
+- **Manual E2E (local smoke, no database):** sent to a real phone, delivered and read; Confirm tap received with a valid Twilio signature; unsigned webhook calls refused (403); bold renders correctly.
+- **Not done:** production migrations `0180` + `0194`, backend env, deploy, sender inbound URL (still the test tunnel), template approval in Admin.
 
 ### 2026-12-01 — F-109f Twilio as a second WhatsApp provider built, off (owner request; migration 0194 not applied)
 

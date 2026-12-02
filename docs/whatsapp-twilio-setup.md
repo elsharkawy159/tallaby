@@ -2,6 +2,22 @@
 
 How to take Tallaby's WhatsApp order messages live through Twilio (ROADMAP.md F-109f, design in [`whatsapp.md`](whatsapp.md) §1a). Do the Sandbox test first: [`whatsapp-twilio-local-test.md`](whatsapp-twilio-local-test.md). No secret values go in this file or in the repo (CLAUDE.md rule 10).
 
+## Current state (2026-12-02): steps 1–3 done, ready for the go-live run
+
+- **Twilio account:** the Account SID (Console home; kept out of the repo), account type Direct Customer, primary compliance (Trust Hub) profile created.
+- **Sender:** `+15513488332` (a Twilio US number, $1.15/month; the owner kept `01003272830` for the seller service), display name **Tallaby**, status `ONLINE`, 80 MPS. Meta business portfolio `901199702546937`, WhatsApp account "Tallaby - Twilio, Inc" `1844902353223128`. The empty WhatsApp account `1356333304220886` left by the first attempt is unused.
+- **Inbound URL:** still the local test tunnel. Change it at go-live (step 4).
+- **Tested 2026-12-02** from the local smoke script to a real phone: the seller-style `tallaby_order_placed` (commit `e34fc987`) was sent, delivered and read; Confirm tap received with a valid signature; unsigned requests refused (403). Bold renders correctly. No database was involved.
+- **To do by the owner, any time:** WhatsApp profile (photo, description, website…: Twilio › Numbers & Senders › WhatsApp › the sender › Business profile information), and Meta business verification (lifts the daily new-customer limit).
+
+### Go-live run (with the owner's approval, in this order)
+
+1. Apply `0180` (if missing) then `0194` on production, right before the deploy (section 6).
+2. Set the backend env (section 5): `TWILIO_ACCOUNT_SID` above, `TWILIO_AUTH_TOKEN` (Console home), `TWILIO_WHATSAPP_FROM=+15513488332`, `TWILIO_WEBHOOK_BASE_URL=https://api.tallaby.com`, `WHATSAPP_PAYLOAD_SECRET` (a new 32-byte hex, not the local one), `WHATSAPP_WORKER=1`; plus `ORDER_ACCESS_SECRET` on `tallaby-marketing` if not set.
+3. Push and deploy.
+4. Twilio sender › Configuration details › Messaging configuration: incoming messages URL `https://api.tallaby.com/api/webhooks/twilio/whatsapp`, POST. Leave the status callback empty.
+5. Admin › WhatsApp: section 7 (provider Twilio, Submit and Sync `tallaby_order_placed` until approved, events = order confirmation only, one test store, then all).
+
 ## 1. Twilio account
 
 1. Create or open the Twilio account that will own the sender.
