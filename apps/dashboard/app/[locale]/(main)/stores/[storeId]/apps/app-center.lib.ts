@@ -1,4 +1,4 @@
-import { getApp, type AppManifest } from "@workspace/apps";
+import { getApp, type AppCategory, type AppManifest } from "@workspace/apps";
 import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
 import {
   getStoreApp,
@@ -165,6 +165,18 @@ export function appPrimaryAction(manifest: AppManifest, state: AppState): AppPri
 /** Whether the detail page also offers "Remove" next to the main button (installed toggle apps with settings). */
 export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
   return manifest.installMode === "toggle" && state.hasInstallRow && !state.cancelAtPeriodEnd;
+}
+
+/**
+ * Categories the App Center list leaves out: shipping and payment apps are set
+ * up from the store's Shipping and Payment methods pages, so the list keeps to
+ * store apps (owner, 2026-12-02). Their app pages and settings still work.
+ */
+const UNLISTED_CATEGORIES: ReadonlySet<AppCategory> = new Set<AppCategory>(["shipping", "payments"]);
+
+/** Whether the App Center list (and the "Other apps" carousel) shows this app. */
+export function isAppCenterListed(manifest: Pick<AppManifest, "category">): boolean {
+  return !UNLISTED_CATEGORIES.has(manifest.category);
 }
 
 /** Both views of one app; null for an unknown id. */

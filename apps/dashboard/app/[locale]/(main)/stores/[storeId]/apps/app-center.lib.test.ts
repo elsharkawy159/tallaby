@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { appCanRemove, appEntry, appPrimaryAction, appState, type AppCenterStoreState } from "./app-center.lib";
+import { APPS } from "@workspace/apps";
+import { appCanRemove, appEntry, appPrimaryAction, appState, isAppCenterListed, type AppCenterStoreState } from "./app-center.lib";
 
 const EMPTY: AppCenterStoreState = { integrations: [], installs: [], requests: [], googleSheetsEnabled: true, usdLive: true };
 
@@ -89,5 +90,15 @@ describe("App Center state (F-93)", () => {
 
   it("hides Google Sheets when its OAuth env is missing", () => {
     expect(stateOf("google_sheets", { googleSheetsEnabled: false })).toMatchObject({ available: false, badge: "coming_soon" });
+  });
+});
+
+describe("App Center list", () => {
+  it("leaves out shipping and payment apps, which their own pages set up", () => {
+    const listed = APPS.filter(isAppCenterListed);
+    expect(listed.some((app) => app.category === "shipping" || app.category === "payments")).toBe(false);
+    expect(listed.length).toBeGreaterThan(0);
+    expect(APPS.some((app) => app.category === "shipping")).toBe(true);
+    expect(APPS.some((app) => app.category === "payments")).toBe(true);
   });
 });

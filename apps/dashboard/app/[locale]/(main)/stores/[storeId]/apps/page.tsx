@@ -6,7 +6,7 @@ import { storeHostname } from "@workspace/lib/storefront";
 import { PageContainer } from "@/components/seller-ui";
 import { AppCenter } from "./app-center.client";
 import { loadAppCenterPage } from "./app-center.data";
-import { appState } from "./app-center.lib";
+import { appState, isAppCenterListed } from "./app-center.lib";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -29,7 +29,7 @@ export default async function StoreAppCenterPage({
   // Old Google OAuth round-trips came back to the Apps page (`?google=…`); the toast now lives on Google Sheets › Settings.
   const google = typeof query.google === "string" ? query.google : null;
   if (google) redirect({ href: `${appPaths.settings(store.id, getApp("google_sheets")!)}?google=${encodeURIComponent(google)}`, locale: await getLocale() });
-  const items = APPS.map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
+  const items = APPS.filter(isAppCenterListed).map((manifest) => ({ id: manifest.id, state: appState(getStoreApp(manifest.id)!, state) }));
 
   return (
     <PageContainer>

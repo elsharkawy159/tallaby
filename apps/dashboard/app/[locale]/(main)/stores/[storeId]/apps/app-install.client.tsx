@@ -30,6 +30,29 @@ export function useAppPriceLabel() {
 }
 
 /**
+ * Installs an app through the install engine and reports the result. True
+ * when installed. The server decides the price and whether it can be charged.
+ */
+export function useInstallApp(storeId: string) {
+  const t = useTranslations("storeApps");
+  const router = useRouter();
+  return async (key: string): Promise<boolean> => {
+    const result = await installApp(storeId, key);
+    if (!result.success) {
+      // The wallet can't pay: the same "Top up wallet" way out as the app page (F-110).
+      toast.error(
+        t(`errors.${result.error}`),
+        result.error === "insufficientBalance" ? { action: { label: t("appInstall.topUp"), onClick: () => router.push(WALLET_TOP_UP_HREF) } } : undefined,
+      );
+      return false;
+    }
+    toast.success(t("appInstall.installed"));
+    router.refresh();
+    return true;
+  };
+}
+
+/**
  * Confirms installing or removing an app that goes through the install engine
  * (not one the seller connects with its own panel). The server decides the
  * price and whether it can be charged.
@@ -48,6 +71,7 @@ export function AppInstallDialog({
   const format = useFormatter();
   const router = useRouter();
   const priceLabel = useAppPriceLabel();
+  const install = useInstallApp(storeId);
   const [pending, startTransition] = useTransition();
   const paid = target ? isPaidAppPricing(target.pricing) : false;
 
@@ -65,21 +89,10 @@ export function AppInstallDialog({
             ? t("appInstall.removedAt", { date: format.dateTime(new Date(result.data.endsAt), { day: "numeric", month: "short" }) })
             : t("removed"),
         );
-      } else {
-        const result = await installApp(storeId, target.key);
-        if (!result.success) {
-          // The wallet can't pay: the same "Top up wallet" way out as the app page (F-110).
-          toast.error(
-            t(`errors.${result.error}`),
-            result.error === "insufficientBalance"
-              ? { action: { label: t("appInstall.topUp"), onClick: () => router.push(WALLET_TOP_UP_HREF) } }
-              : undefined,
-          );
-          return;
-        }
-        toast.success(t("appInstall.installed"));
+        router.refresh();
+      } else if (!(await install(target.key))) {
+        return;
       }
-      router.refresh();
       onClose();
     });
   };

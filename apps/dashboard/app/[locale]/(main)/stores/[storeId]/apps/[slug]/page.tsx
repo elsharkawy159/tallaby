@@ -8,7 +8,7 @@ import { Note, SellerCard } from "@/components/seller-ui";
 import { AppActions, AppPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
-import { appCanRemove, appPrimaryAction, appState } from "../app-center.lib";
+import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
 import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
@@ -47,6 +47,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ stor
     APPS.map((other) => ({ manifest: other, state: appState(getStoreApp(other.id)!, state) })).filter(
       (other) =>
         other.manifest.id !== manifest.id &&
+        isAppCenterListed(other.manifest) &&
         !other.state.installed &&
         other.state.available &&
         !other.state.requestable &&

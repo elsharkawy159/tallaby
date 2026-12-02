@@ -7,9 +7,10 @@ import { toast } from "sonner";
 import { Clock, Download, LoaderCircle, Plug, Settings2, Trash2, Wallet } from "lucide-react";
 
 import type { AppId } from "@workspace/apps";
+import { isPaidAppPricing } from "@workspace/lib/billing/app-pricing";
 import { getStoreApp, storeAppPricing } from "@workspace/lib/integrations";
 import { SellerButton } from "@/components/seller-ui";
-import { AppInstallDialog, useAppPriceLabel, WALLET_TOP_UP_HREF } from "../app-install.client";
+import { AppInstallDialog, useAppPriceLabel, useInstallApp, WALLET_TOP_UP_HREF } from "../app-install.client";
 import { requestApp } from "../apps.server";
 import type { AppPrimaryAction } from "../app-center.lib";
 
@@ -55,6 +56,10 @@ export function AppActions({
   const [pending, startTransition] = useTransition();
   const pricing = storeAppPricing(getStoreApp(appId)!);
   const isImport = appId === "shopify_import";
+  const install = useInstallApp(storeId);
+  // A free app installs on the first click (owner, 2026-12-02); one that charges the wallet still shows its price first.
+  const charges = isPaidAppPricing(pricing) && !freeWithPro;
+  const onInstall = () => (charges ? setDialog("install") : startTransition(async () => void (await install(appId))));
 
   const request = () =>
     startTransition(async () => {
@@ -78,8 +83,8 @@ export function AppActions({
         </SellerButton>
       )}
       {action === "install" && (
-        <SellerButton className="w-full" disabled={readOnly || pending} onClick={() => setDialog("install")}>
-          <Download aria-hidden />
+        <SellerButton className="w-full" disabled={readOnly || pending} onClick={onInstall}>
+          {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : <Download aria-hidden />}
           {t("install")}
         </SellerButton>
       )}
@@ -95,7 +100,7 @@ export function AppActions({
         </>
       )}
       {action === "remove" && (
-        <SellerButton variant="outline" className="w-full" disabled={readOnly || pending} onClick={() => setDialog("remove")}>
+        <SellerButton variant="danger" className="w-full" disabled={readOnly || pending} onClick={() => setDialog("remove")}>
           <Trash2 aria-hidden />
           {t("remove")}
         </SellerButton>
@@ -119,7 +124,7 @@ export function AppActions({
         </SellerButton>
       )}
       {action === "settings" && canRemove && (
-        <SellerButton variant="mini" size="sm" className="w-full text-destructive [&_svg]:text-destructive" disabled={readOnly || pending} onClick={() => setDialog("remove")}>
+        <SellerButton variant="danger" className="w-full" disabled={readOnly || pending} onClick={() => setDialog("remove")}>
           <Trash2 aria-hidden />
           {t("remove")}
         </SellerButton>
