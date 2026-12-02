@@ -354,6 +354,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 85  | F-114 | Welcome tour pop-up for new sellers (welcome, products, website, payments, wallet; info only) | P1 | no | Owner request 2026-11-26; built 2026-11-26; info-only rework 2026-11-27; **removed 2026-11-28 (owner)** |
 | 86  | F-115 | App Center expansion: EasyOrders apps mapped; built-in features as app cards, one app state, storefront slots, checkout guards, order-events outbox, then new apps (fake-order v2, WhatsApp OTP, order rules, country gate, TikTok Events API) | P1 | yes (outbox, later) | Owner request 2026-11-27; plan only (`docs/plans/app-center-expansion.md`) |
 | 87  | F-116 | Marketing tools: the group renamed; Downsell (checkout exit offer), Cross-selling and Sales pop-up as App Center apps; Free shipping & minimum order link | P1 | yes (0185, not applied) | Owner request 2026-11-27; built 2026-11-27 (uncommitted); not tried in a browser |
+| 88  | F-118 | Tallaby Souq (`souq.tallaby.com`): full marketplace (categories, filters, search, product pages) of every published Egyptian store whose wallet was topped up; Buy now / Add to cart open the store's cart in a new tab; product canonicals point to the store; sellers choose which products are listed | P1 | yes (0193 reserves `souq` and `souk`, 0195 exclusions; both applied on production 2026-12-02) | Built 2026-12-01–02 (F-118a–h committed; F-118i final QA done, owner check and indexing pending) ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)) |
 
 ---
 
@@ -1599,6 +1600,22 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-116b · P1 · deps: F-116a** Downsell: `product_downsells` (0185), the app page, the checkout exit-intent modal (swap through `addToCart` / `removeFromCart`, coupon through `applyCouponToCart`). Done; 0185 not applied.
 - **F-116c · P1 · deps: F-116b, owner approval** Apply 0185 on staging, then production; try the exit offer on a phone and a computer.
 
+### F-118 Tallaby Souq (`souq.tallaby.com`) — P1 · Owner request 2026-11-29
+
+**Why:** The owner wants a marketplace like Amazon or noon of all Tallaby stores' products (about 2,949 rows), as a partner marketplace that sends buyers to the stores.
+**What:** `souq.tallaby.com` («سوق طلبي»): home, categories, deals, filters, sort, search, product and store pages. No Souq cart or checkout: Buy now and Add to cart open the store's own cart (or checkout) in a new tab with the item added, through a signed link to `/souq/add` on the store host. Fee stays $0.03 per order. Product pages are canonical to the store's product page. Listed: every published store in Egypt (EGP) whose seller's wallet was ever topped up, always; the seller picks which products are listed in Store settings › Tallaby Souq (listed by default). Plan: [`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md).
+**Status:** [In progress] F-118a–h built and committed 2026-12-01–02; 0193 and 0195 applied on production 2026-12-02; F-118i final QA done (`docs/plans/souq-qa-final-2026-12-02.md`), owner check and indexing on pending. Progress log: `docs/plans/souq-marketplace.md`.
+
+- **F-118a · P1** Reserve `souq` and `souk` (`RESERVED_SUBDOMAINS` and migration 0193, guarded). Production: no row used `souq` on 2026-11-29.
+- **F-118b · P1 · deps: F-118a** Eligibility, listing, filters, sort, search, best-selling and dedupe queries in `packages/lib/src/souq/`, with tests.
+- **F-118c · P1 · deps: F-118a** `proxy.ts` host branch and internal `/souq` routes.
+- **F-118d · P1 · deps: F-118b, F-118c** Souq pages (ar/en), filters and sort, `souq_indexable` off.
+- **F-118e · P1 · deps: F-118d** Handoff: signed token, `/souq/add` on store hosts, `addToCart` reuse, new-tab cart or checkout, `ref=souq`.
+- **F-118f · P1 · deps: F-118b** Store settings › Tallaby Souq page and `souq_product_exclusions` (0195; 0194 was taken).
+- **F-118g · P1 · deps: F-118d** SEO: canonicals, hreflang, sitemap, robots, structured data.
+- **F-118h · P2 · deps: F-118e** Admin hide from Souq; "From Tallaby Souq" order source in the dashboard.
+- **F-118i · P1 · deps: all** QA, owner check, indexing on, Search Console.
+
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1822,7 +1839,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-28 | "what is the current user flow on dashboard? is it /welcome then / or what? because I was thinking about removing the /welcome page" … "okay remove it /welcome" | F-86 | Built |
 | 2026-11-28 | Website › Design › Fonts: add more fonts, and show "Arabic" and "English" sub-tabs so the seller picks fonts for the Arabic storefront and, separately, for the English one | Store fonts (no ID) | **Built** 2026-11-28, not committed or deployed; no migration (§7) |
 | 2026-11-29 | "Tallaby Theme Development System and Theme Code Editor … sellers can install, customize and modify the complete theme source code; developers can create themes and sections from scratch; import/export; publish without redeploying; later a Theme Marketplace" (planning only until approved) | F-117 | Planning 2026-11-29: plan [`docs/superpowers/specs/2026-11-29-theme-system-design.md`](docs/superpowers/specs/2026-11-29-theme-system-design.md); owner decisions D1–D12 recorded (hybrid theme package, no seller JS in the MVP, code for every seller, existing stores auto-wrapped, Postgres content-addressed storage, CodeMirror IDE, 1 live + 10 drafts, cart themable and checkout fixed, 3-way merge updates, per-theme Tailwind, browser-only MVP, Liquid conversion on demand); **approved 2026-11-29** with the §26 defaults; P0 spikes started (no migration, nothing user-facing) |
+| 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
+| 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
+| 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
+| 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
+| 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
 
 ---
 
@@ -2243,8 +2265,36 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-116a Marketing tools rename, Cross-selling and Sales pop-up apps, Free shipping & minimum order link — 2026-11-27; see §7
 - [x] F-116b Downsell app and checkout exit offer (0185 written, not applied) — 2026-11-27; see §7
 - [ ] F-116c Apply 0185 (staging, then production with owner approval) and try the exit offer in a browser
+- [x] F-118a Implement the `souq` and `souk` reservation (0193 applied on production 2026-12-02)
+- [x] F-118b Souq eligibility, dedupe and search queries
+- [x] F-118c Souq host routing
+- [x] F-118d Souq pages
+- [x] F-118e Buy now / Add to cart handoff to the store cart
+- [x] F-118f Store settings › Tallaby Souq (0195)
+- [x] F-118g Souq SEO
+- [x] F-118h Admin hide from Souq; Souq order source
+- [ ] F-118i Souq QA and indexing on (final QA done 2026-12-02, `8b8fc18f`; owner check and indexing on pending)
 
 ## 7. Log
+
+### 2026-12-02 — Custom domain: records per DNS host (production incident follow-up; no migration)
+
+- **Why:** a seller on Hostinger (`yjo-brand.shop`) was told to add `ALIAS @ → shops.tallaby.com`; Hostinger's editor only offers A, MX, AAAA, CNAME, SRV and TXT, so he couldn't, and deleted all his records while trying.
+- **Built:** pure `packages/lib/src/storefront/custom-domain-registrar.lib.ts` (+ test; export `./storefront/custom-domain-registrar.lib`): `DNS_HOST_CAPABILITIES` per host (root ALIAS yes/no/unknown, the type the host's form uses, the forwarding menu; sources in the file header), `dnsRoutingPlan` (only an `ALIAS` record changes: kept for Namecheap and for Other/EgyHosting with the seller's "supports ALIAS/ANAME" switch, `CNAME @` for Cloudflare, dropped with a "forward the root to https://www." step for Hostinger, GoDaddy, Other and before a choice; Vercel rows and sub-host domains unchanged), `relativeDnsName` and the strict `parseDnsHostChoice`. Website › Domain now asks where the DNS is managed, shows live progress (prove ownership → switch the records → live, from the stored status), then numbered steps: TXT records first ("don't delete anything yet"), the routing records ("edit a record with the same name, don't add a second; delete only old A/AAAA/CNAME with those names, never MX"), and the forwarding step with the host's menu. The choice is saved in `seller_custom_domains.provider_meta.dnsHost` by `setCustomDomainDnsHost` (`requireStore` for write, seller-scoped update, one atomic jsonb merge that keeps `hostnames`/`primary`). Admin's store page shows the same records and the seller's choice. Strings `settings.customDomain.{dnsIntro,aliasHint,progress,phase,guide.*}` (ar/en); `guide.steps.clean` removed.
+- **Not done:** not tried in a browser; Hostinger's own docs mention a `CNAME @` shown as "CNAME ALIAS" in its zone editor, not confirmed, so Hostinger stays "no ALIAS" (safe); EgyHosting has no public docs (treated as unknown); a cron check that runs at the same moment as the seller's choice can drop the choice (it rewrites `provider_meta` from what it read), the page then asks again.
+
+### 2026-12-02 — Website › Design banner always wins (owner request; no migration)
+
+- **Owner:** "Design always wins": the Store banner saved on Website › Design is the source of truth; the storefront home hero always shows it, live on save (no Publish), over the builder hero's photos, and the website editor shows the same banners. Stores that never saved banners there stay exactly as before.
+- **Built:** the list is `stores.settings.heroBanners` (`storeHeroBannersSchema` in `@workspace/lib/stores/hero-banners`: 1–8 https URLs or root-relative paths, max 2048 chars; missing/empty/invalid = not set). `findHeroBanners`/`applyHeroBanners` moved to `@workspace/store-sections/hero-banners` with `heroBannerSrcs` and `withHeroBanners` (same reference when nothing changes); `withStoreHeroBanners`/`isNotHeroDesign` in `@workspace/store-sections/render`. Storefront: `getStorefrontSite` (`apps/ecommerce/lib/store-site/preview.server.ts`) applies them to the HOME page of the published site and of the verified draft preview, from the cached store profile (`heroBanners`, cache key `storefront-v22`). Design page save: new `saveHeroBanners` action (requireStore, rate limit, one UPDATE of `settings.heroBanners` + `banner_url` = first https banner, `invalidateStorefront`), then the home draft copy as before. Editor: `loadEditorInitial` opens the home draft with the banners in its hero (the draft row is not written until the seller saves). Copy (ar + en): banners apply "as soon as you save".
+- **Not done (by choice):** a builder hero-photo edit does not write back to `stores.settings` (a template switch or undo in the builder would otherwise change the live hero without Publish); the builder shows the edit until reload, the storefront keeps the Design banners. No "Remove saved banners" button (reset = save again on Design).
+- **Checks:** dashboard and ecommerce typecheck (ecommerce: only the existing `profile.chunks.tsx` errors), store-sections and lib `tsc`, eslint on the changed app files (one existing `set-state-in-effect` error in `design.client.tsx`, not from this change), vitest: store-sections hero tests, lib schema tests, ecommerce `lib` (one timing-flaky file passed alone), dashboard Website tests. Not tried in a browser.
+
+### 2026-12-02 — Storefront brand pages and brand links (owner request; no migration)
+
+- **Owner:** a brands page on the storefront; each brand opens its products like the category filter; the product page's brand links there.
+- **Built:** `/products?brand=<seller_product_brands.id>` (checked against the store's brands with products, `storeBrandGroups` + `getStorefrontBrands`, cached with the store's catalog tags; unknown keys ignored); combines with category, search, sort and pages, with a removable brand chip. `/brands` is answered by `pages/[pageSlug]` when the seller has no builder page of that slug (a store without a builder site goes home). The product page links the store's own brand; a Tallaby platform brand stays plain text. SEO: a brand alone is an indexable landing page; brand + category is noindex. Store sitemap lists `/brands` and each brand.
+- **Checks:** ecommerce and store-sections typecheck (only the existing `profile.chunks.tsx` errors), eslint on the changed files, vitest for the changed files passed. Not tried in a browser.
 
 ### 2026-12-02 — F-109f deployed; 0180 + 0194 applied on production (owner: go live)
 
@@ -2287,6 +2337,18 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Code:** `orderLockState` (`packages/lib/src/billing/order-lock.lib.ts`) now returns `ordersLocked: false` for every seller; the field stays so the `OrderLock` shape doesn't change. Every consumer (Orders pages, customers, reports, financial, home KPIs, sidebar, search, bell and push masking, seller emails, order actions and guards) already keys on it, so orders, customers and sales totals show normally, with full details in the bell, push and emails, during the trial and after it. The home top-up notice and its countdown (`grace-notice.lib.ts`) now follow "not activated" instead of `ordersLocked`, so they keep showing. Unchanged: the trial days (7 from 2026-11-16, 14 before), every store going offline when they end without activation and the top-up redirect, AI limits, held campaign and win-back emails, test orders (F-76), and all money, fee and ledger logic.
 - **Copy (ar + en):** `orderLock.reviewBody`, `home.setup.tasks.wallet.description` and `notifications.types.top_up_reminder.body` now talk about keeping the store online instead of seeing orders. `docs/seller-top-up-rules.md` §3–§5 updated.
 - **Left as-is:** the now-unreachable locked UI and strings (`OrdersLocked`, `orderLock.sidebar`, `home.kpis.ordersLockedHint`, `notifications.types.order_locked`, `pushAlerts…lockedBody`); 0159's trigger still writes the retired `first_order_top_up` rows (hidden from the bell); tallaby.com pricing, FAQ, legal, compare and tools pages and `llms.txt` still say a first top-up is needed "to see your orders" (marketing follow-up).
+
+### 2026-11-30 — F-118a Souq hostname reservation implemented
+
+- `souq` and `souk` are reserved by shared storefront validation. Migration 0193 checks for existing seller, store and redirect claims before updating the database reservation function. It has yet to be applied on staging or production.
+- Shared library typecheck and 104 storefront tests passed. Five database integration tests skipped without `TEST_DATABASE_URL`. Windows sandbox restrictions prevented starting an isolated local PostgreSQL instance for the SQL test.
+- Approved manual transfers create succeeded top-up records. Direct admin credits create ledger adjustments. Whether those adjustments qualify a store for Souq remains open under D4.
+
+### 2026-11-29 — F-118 Tallaby Souq planned (owner request; no code, no migration yet)
+
+- **Owner decisions:** the old marketplace cart and checkout may go; orders go through the store's cart and checkout; fee stays $0.03; product pages canonical to the store; every published store of an activated seller is listed; host `souq.tallaby.com`; then: listed = wallet ever topped up (a manual $1 one too), Egypt and EGP only, a full marketplace with filters where only Buy now / Add to cart open the store's cart in a new tab, and the seller picks listed products in store settings.
+- **Checked:** the old marketplace browse pages are already gone from `apps/ecommerce`; `souq` is not reserved in the app or in `is_reserved_subdomain()`, and no seller, store or redirect uses it on production (read-only query, 2026-11-29).
+- **Plan:** [`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md). Migrations 0193 (reserve `souq`) and 0194 (`souq_product_exclusions`) are planned, not written.
 
 ### 2026-11-29 — No wallet pill in the top bar (owner request; no migration)
 
