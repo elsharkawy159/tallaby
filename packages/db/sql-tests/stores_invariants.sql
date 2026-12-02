@@ -17,6 +17,7 @@ DECLARE
   rev_b uuid;
   col_a uuid;
   v text;
+  reserved_subdomain text;
   failed boolean;
 BEGIN
   -- Two users without a seller row become test sellers A and B.
@@ -86,6 +87,16 @@ BEGIN
   BEGIN INSERT INTO stores (seller_id, name, subdomain) VALUES (u_a, 'x', 'glow');
   EXCEPTION WHEN check_violation THEN failed := true; END;
   IF NOT failed THEN RAISE EXCEPTION '6: reserved subdomain glow accepted (is 0154 applied?)'; END IF;
+  FOREACH reserved_subdomain IN ARRAY ARRAY['souq', 'souk'] LOOP
+    failed := false;
+    BEGIN
+      INSERT INTO stores (seller_id, name, subdomain) VALUES (u_a, 'x', reserved_subdomain);
+    EXCEPTION WHEN check_violation THEN failed := true;
+    END;
+    IF NOT failed THEN
+      RAISE EXCEPTION '6: reserved subdomain % accepted (is 0193 applied?)', reserved_subdomain;
+    END IF;
+  END LOOP;
   failed := false;
   BEGIN INSERT INTO stores (seller_id, name, subdomain) VALUES (u_b, 'x', 'inv-second-a2');
   EXCEPTION WHEN unique_violation THEN failed := true; END;
