@@ -30,3 +30,22 @@ export function souqStoreLink(url: string): string {
   for (const [key, value] of Object.entries(SOUQ_STORE_LINK_PARAMS)) parsed.searchParams.set(key, value);
   return parsed.toString();
 }
+
+/**
+ * A buy link that opens the store's page on the chosen variant: the store
+ * product page reads `?variant=<variant id>` (`findVariantIdByToken`). The
+ * store page has no quantity parameter, so none is sent. No variant (a
+ * product without variants) or a link that isn't an http(s) URL: unchanged.
+ */
+export function souqVariantLink(url: string, variantId: string | null): string {
+  if (!variantId) return url;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return url;
+  parsed.searchParams.set("variant", variantId);
+  return parsed.toString();
+}

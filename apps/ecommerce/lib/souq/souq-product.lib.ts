@@ -26,11 +26,18 @@ export type SouqBuyOption = {
   stock: SouqStockState;
   /** The most the shopper can pick (stock and the seller's maximum); null = no limit. */
   maxQuantity: number | null;
+  /** The variant's own photos (usable only); empty = the gallery shows the product's photos. */
+  images: SouqImageSrc[];
 };
 
 export type SouqProductView = {
   title: string;
-  /** Usable photos only; empty when none is usable (the gallery shows the placeholder). */
+  /**
+   * The product's own photos (usable only), or every variant photo when the
+   * product has none; empty = the gallery shows the placeholder. A variant
+   * with photos of its own shows those instead (`SouqBuyOption.images`), as
+   * the store's own page does.
+   */
   images: SouqImageSrc[];
   descriptionHtml: string | null;
   bulletPoints: string[];
@@ -69,6 +76,9 @@ const imageKeys = (value: unknown): string[] =>
     return [];
   });
 
+const usableImages = (keys: string[]): SouqImageSrc[] =>
+  [...new Set(keys)].map((key) => souqImageSrc(key)).filter((image): image is SouqImageSrc => image !== null);
+
 export function souqProductView(product: Product, locale: SouqLocale, now = Date.now()): SouqProductView {
   const belowMinimum = productBelowMinimum(product);
   const sellerMax = product.maxOrderQuantity != null && product.maxOrderQuantity > 0 ? product.maxOrderQuantity : null;
@@ -88,6 +98,7 @@ export function souqProductView(product: Product, locale: SouqLocale, now = Date
       discountPercent: listPrice != null && listPrice > 0 ? Math.round(((listPrice - price) / listPrice) * 100) : null,
       stock,
       maxQuantity,
+      images: variant ? usableImages(getVariantImageUrls(variant)) : [],
     };
   };
 
@@ -95,10 +106,8 @@ export function souqProductView(product: Product, locale: SouqLocale, now = Date
   const defaultId = getDefaultProductVariant(variants)?.id ?? null;
   const defaultOptionIndex = Math.max(0, options.findIndex((o) => o.id === defaultId));
 
-  const keys = [...imageKeys(product.images), ...variants.flatMap((v) => getVariantImageUrls(v))];
-  const images = [...new Set(keys)]
-    .map((key) => souqImageSrc(key))
-    .filter((image): image is SouqImageSrc => image !== null);
+  const own = usableImages(imageKeys(product.images));
+  const images = own.length > 0 ? own : usableImages(variants.flatMap((v) => getVariantImageUrls(v)));
 
   const bulletPoints = Array.isArray(product.bulletPoints)
     ? product.bulletPoints.filter((p): p is string => typeof p === "string" && p.trim().length > 0)

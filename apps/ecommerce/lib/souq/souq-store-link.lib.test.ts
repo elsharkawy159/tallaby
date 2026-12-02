@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCampaignTouch } from "@workspace/lib/campaigns/utm";
-import { souqStoreLink } from "./souq-store-link.lib";
+import { souqStoreLink, souqVariantLink } from "./souq-store-link.lib";
 
 const ATTRIBUTION = "ref=souq&utm_source=tallaby_souq&utm_medium=marketplace";
 
@@ -36,5 +36,16 @@ describe("souqStoreLink", () => {
       now: new Date("2026-12-01T00:00:00Z"),
     });
     expect(touch).toMatchObject({ source: "tallaby_souq", medium: "marketplace", referrerHost: "souq.tallaby.com" });
+  });
+});
+
+describe("souqVariantLink", () => {
+  it("opens the store page on the chosen variant and keeps the attribution", () => {
+    const link = souqStoreLink("https://ward.com/products/mug");
+    expect(souqVariantLink(link, "v-1")).toBe(`https://ward.com/products/mug?${ATTRIBUTION}&variant=v-1`);
+  });
+  it("sends nothing without a variant, and leaves a non-URL alone", () => {
+    expect(souqVariantLink("https://ward.com/products/mug", null)).toBe("https://ward.com/products/mug");
+    expect(souqVariantLink("/products/mug", "v-1")).toBe("/products/mug");
   });
 });

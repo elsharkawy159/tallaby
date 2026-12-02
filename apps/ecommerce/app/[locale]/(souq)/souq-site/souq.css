@@ -155,3 +155,14 @@ html:has(.souq dialog[open]) {
     color: var(--souq-muted);
   }
 }
+
+/*
+ * The product page's phone buy bar (souq-product-buy.client.tsx) is fixed at
+ * the bottom in place of the bottom nav: pad the page by its height (64 px +
+ * the safe area) so it never covers the end of the footer.
+ */
+@media (max-width: 767px) {
+  .souq:has(.souq-buy-bar) {
+    padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+  }
+}

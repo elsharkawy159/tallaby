@@ -1,5 +1,6 @@
-import { cache } from "react";
+import { cache, type CSSProperties } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StarIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -8,16 +9,24 @@ import { getSouqCategoryTree, getSouqListing, getSouqProductRef } from "@workspa
 import { getProductBySlug } from "@/actions/products";
 import type { Product } from "@/components/product-page/product-page.types";
 import { SouqBreadcrumb } from "@/components/souq/souq-breadcrumb";
-import { SouqProductBuy } from "@/components/souq/souq-product-buy.client";
+import {
+  SouqBuyBar,
+  SouqBuyBox,
+  SouqProductPrice,
+  SouqProductProvider,
+  SouqVariantPicker,
+} from "@/components/souq/souq-product-buy.client";
 import { SouqProductGallery } from "@/components/souq/souq-product-gallery.client";
 import { SouqRail } from "@/components/souq/souq-rail";
 import { SouqSoldBy } from "@/components/souq/souq-sold-by";
+import { SouqStorePolicies } from "@/components/souq/souq-store-policies";
 import { splitBulletPoint } from "@/lib/bullet-points";
 import { souqCategoryName } from "@/lib/souq/souq-departments.lib";
 import {
   souqCategoryHref,
   souqHref,
   souqStoreHref,
+  storePageUrl,
   storeProductUrl,
   type SouqLocale,
 } from "@/lib/souq/souq-links.lib";
@@ -32,6 +41,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 type Props = { params: Promise<{ subdomain: string; slug: string }> };
 
 const RAIL_SIZE = 12;
+/** Bullet points shown beside the photos; all of them are in the specs section. */
+const KEY_POINTS = 5;
 
 // The page reads no request data, so it is ISR: rendered on the first visit and
 // refreshed every 300 s, like the catalog cache it reads (audit M2).
@@ -139,61 +150,156 @@ export default async function SouqProductPage({ params }: Props) {
     product.seller?.storeRating != null && Number(product.seller.storeRating) > 0 && Number(product.seller.totalRatings ?? 0) > 0
       ? { average: Number(product.seller.storeRating), count: Number(product.seller.totalRatings) }
       : null;
+  // The store's own pages, with the Souq attribution (B4).
+  const storeLinks = {
+    home: souqStoreLink(storePageUrl(store, "/", locale)),
+    shipping: souqStoreLink(storePageUrl(store, "/shipping", locale)),
+    returns: souqStoreLink(storePageUrl(store, "/returns", locale)),
+  };
+  const keyPoints = view.bulletPoints.slice(0, KEY_POINTS);
+  // Anchors to the sections below (all content stays in the HTML).
+  const sections = [
+    view.descriptionHtml ? { id: "description", label: t("product.description") } : null,
+    view.bulletPoints.length > 0 ? { id: "specs", label: t("product.details") } : null,
+    { id: "ratings", label: t("product.reviews"), count: view.rating?.count },
+  ].filter((s) => s !== null);
+  // The grid rows the buy box spans from lg: the top panel, the anchors, each section.
+  const buyBoxRows = 1 + (sections.length > 1 ? 1 : 0) + sections.length;
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-8 px-3 py-6 md:px-6">
+    <main className="mx-auto w-full max-w-[1440px] space-y-6 px-3 py-5 md:space-y-8 md:px-6 md:py-6">
       <SouqBreadcrumb items={crumbs} />
 
-      <div className="souq-panel grid gap-6 p-4 md:grid-cols-2 md:p-6 lg:gap-10">
-        <SouqProductGallery images={view.images} name={view.title} />
-        <div className="min-w-0 space-y-5">
-          <h1 className="text-xl font-bold break-words md:text-2xl">{view.title}</h1>
-          {view.rating ? (
-            <a href="#ratings" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-              <StarIcon className="size-4 fill-amber-400 text-amber-400" aria-hidden />
-              <span>{t("product.ratingOutOf", { rating: view.rating.average.toFixed(1) })}</span>
-              <span>· {t("product.reviewCount", { count: view.rating.count })}</span>
-            </a>
-          ) : null}
-          <SouqProductBuy
-            options={view.options}
-            defaultOptionIndex={view.defaultOptionIndex}
-            minQuantity={view.minQuantity}
-            storeHref={storeHref}
-            storeName={store.name}
-            locale={locale}
-          />
-          <SouqSoldBy store={store} rating={sellerRating} locale={locale} storeProductHref={storeHref} />
-        </div>
-      </div>
+      <SouqProductProvider
+        options={view.options}
+        defaultOptionIndex={view.defaultOptionIndex}
+        minQuantity={view.minQuantity}
+        storeHref={storeHref}
+        storeName={store.name}
+        locale={locale}
+      >
+        {/*
+          Gallery · details · buy box (design proposal §7). From lg the buy box is a
+          column beside everything down to the ratings, sticky under the header;
+          below lg it follows the details (phones buy from the bar).
+        */}
+        <div
+          style={{ "--souq-buy-rows": buyBoxRows } as CSSProperties}
+          className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_330px]"
+        >
+          <div className="souq-panel grid min-w-0 gap-6 p-4 md:grid-cols-2 md:p-6 lg:gap-8">
+            <div className="min-w-0 md:sticky md:top-[120px] md:self-start">
+              <SouqProductGallery images={view.images} name={view.title} />
+            </div>
 
-      {view.descriptionHtml || view.bulletPoints.length > 0 ? (
-        <div className="souq-panel grid gap-6 p-4 md:grid-cols-2 md:p-6">
+            <div className="min-w-0 space-y-4">
+              <h1 dir="auto" className="text-xl leading-8 font-bold break-words text-(--souq-ink) md:text-2xl md:leading-9">
+                {view.title}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                {view.rating ? (
+                  <a href="#ratings" className="inline-flex items-center gap-1 text-(--souq-muted) hover:text-(--souq-ink)">
+                    <StarIcon className="size-4 fill-(--souq-star) text-(--souq-star)" aria-hidden />
+                    <span className="font-semibold text-(--souq-ink)">{t("product.ratingOutOf", { rating: view.rating.average.toFixed(1) })}</span>
+                    <span>({t("product.reviewCount", { count: view.rating.count })})</span>
+                  </a>
+                ) : null}
+                <Link href={souqStoreHref(locale, store.subdomain)} className="text-(--souq-brand) hover:underline">
+                  {t.rich("card.soldBy", { name: store.name, store: (chunks) => <bdi className="font-semibold">{chunks}</bdi> })}
+                </Link>
+              </div>
+              <div className="border-t border-(--souq-line) pt-4">
+                <SouqProductPrice />
+              </div>
+              <SouqVariantPicker />
+              {keyPoints.length > 0 ? (
+                <div className="space-y-2 border-t border-(--souq-line) pt-4">
+                  <ul className="space-y-1.5 text-sm leading-6 text-(--souq-ink)">
+                    {keyPoints.map((point, i) => (
+                      <li key={i} className="flex gap-2.5">
+                        <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-(--souq-brand)" />
+                        <span dir="auto" className="min-w-0 break-words">
+                          {point}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {view.bulletPoints.length > KEY_POINTS ? (
+                    <a href="#specs" className="inline-flex min-h-9 items-center text-sm font-medium text-(--souq-brand) hover:underline">
+                      {t("product.allSpecs")}
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
+          </div>
+
+          <aside
+            aria-label={t("product.buyBar")}
+            className="souq-panel min-w-0 p-4 lg:sticky lg:top-[120px] lg:col-start-2 lg:self-start lg:[grid-row:1/span_var(--souq-buy-rows)]"
+          >
+            <SouqBuyBox>
+              <SouqStorePolicies shippingHref={storeLinks.shipping} returnsHref={storeLinks.returns} />
+              <SouqSoldBy store={store} rating={sellerRating} locale={locale} storeHomeHref={storeLinks.home} storeProductHref={storeHref} />
+            </SouqBuyBox>
+          </aside>
+
+          {sections.length > 1 ? (
+            <nav
+              aria-label={t("product.sections")}
+              className="souq-panel sticky top-[112px] z-30 min-w-0 flex gap-1 overflow-x-auto px-2 [scrollbar-width:none] md:top-[104px] [&::-webkit-scrollbar]:hidden"
+            >
+              {sections.map((section) => (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  className="inline-flex h-12 shrink-0 items-center gap-1 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-(--souq-muted) hover:border-(--souq-brand) hover:text-(--souq-ink)"
+                >
+                  {section.label}
+                  {"count" in section && section.count ? <span className="font-normal">({section.count})</span> : null}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+
           {view.descriptionHtml ? (
-            <section className="space-y-2">
-              <h2 className="text-lg font-bold">{t("product.description")}</h2>
+            <section id="description" aria-labelledby="souq-description" className="souq-panel min-w-0 scroll-mt-[176px] space-y-3 p-4 md:p-6">
+              <h2 id="souq-description" className="text-lg font-bold text-(--souq-ink)">
+                {t("product.description")}
+              </h2>
               <div
-                className="rich-text-content text-sm leading-relaxed break-words text-muted-foreground"
+                dir="auto"
+                className="rich-text-content max-w-[72ch] text-[15px] leading-7 break-words text-(--souq-ink)"
                 // Sanitised by the store's product read (`describe` in lib/product-translations).
                 dangerouslySetInnerHTML={{ __html: view.descriptionHtml }}
               />
             </section>
           ) : null}
+
           {view.bulletPoints.length > 0 ? (
-            <section className="space-y-2">
-              <h2 className="text-lg font-bold">{t("product.details")}</h2>
-              <ul className="overflow-hidden rounded-xl border text-sm">
+            <section id="specs" aria-labelledby="souq-specs" className="souq-panel min-w-0 scroll-mt-[176px] space-y-3 p-4 md:p-6">
+              <h2 id="souq-specs" className="text-lg font-bold text-(--souq-ink)">
+                {t("product.details")}
+              </h2>
+              <ul className="max-w-3xl overflow-hidden rounded-xl border border-(--souq-line) text-sm">
                 {view.bulletPoints.map((point, i) => {
                   const parts = splitBulletPoint(point);
                   return (
-                    <li key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3.5 py-2.5 odd:bg-muted/40">
+                    <li key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3.5 py-2.5 odd:bg-(--souq-stage)">
                       {parts ? (
                         <>
-                          <span className="text-muted-foreground">{parts.label}</span>
-                          <span className="font-medium break-words">{parts.value}</span>
+                          <span dir="auto" className="text-(--souq-muted)">
+                            {parts.label}
+                          </span>
+                          <span dir="auto" className="font-medium break-words text-(--souq-ink)">
+                            {parts.value}
+                          </span>
                         </>
                       ) : (
-                        <span className="col-span-2 break-words">{point}</span>
+                        <span dir="auto" className="col-span-2 break-words text-(--souq-ink)">
+                          {point}
+                        </span>
                       )}
                     </li>
                   );
@@ -201,41 +307,43 @@ export default async function SouqProductPage({ params }: Props) {
               </ul>
             </section>
           ) : null}
+
+          <section id="ratings" aria-labelledby="souq-ratings" className="souq-panel min-w-0 scroll-mt-[176px] space-y-3 p-4 md:p-6">
+            <h2 id="souq-ratings" className="text-lg font-bold text-(--souq-ink)">
+              {t("product.reviews")}
+            </h2>
+            {view.rating ? (
+              <div className="flex max-w-3xl flex-col gap-4 rounded-xl border border-(--souq-line) p-4 sm:flex-row sm:items-center">
+                <div className="shrink-0 text-center sm:w-36">
+                  <p className="text-4xl font-extrabold text-(--souq-ink)">{view.rating.average.toFixed(1)}</p>
+                  <p className="text-xs text-(--souq-muted)">{t("product.reviewCount", { count: view.rating.count })}</p>
+                </div>
+                <ul className="flex-1 space-y-1.5">
+                  {view.rating.stars.map((count, i) => {
+                    const stars = 5 - i;
+                    const total = view.rating!.stars.reduce((a, b) => a + b, 0);
+                    return (
+                      <li key={stars} className="flex items-center gap-2 text-xs" aria-label={`${t("product.starsRow", { stars })}: ${count}`}>
+                        <span className="w-14 shrink-0 text-(--souq-muted)">{t("product.starsRow", { stars })}</span>
+                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-(--souq-chip)">
+                          <span className="block h-full rounded-full bg-(--souq-star)" style={{ width: `${total > 0 ? (count / total) * 100 : 0}%` }} />
+                        </span>
+                        <span className="w-6 shrink-0 text-end tabular-nums">{count}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-sm text-(--souq-muted)">{t("product.noReviews")}</p>
+            )}
+          </section>
         </div>
-      ) : null}
 
-      <section id="ratings" className="souq-panel space-y-3 p-4 md:p-6">
-        <h2 className="text-lg font-bold">{t("product.reviews")}</h2>
-        {view.rating ? (
-          <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
-            <div className="shrink-0 text-center sm:w-36">
-              <p className="text-3xl font-bold">{view.rating.average.toFixed(1)}</p>
-              <p className="text-xs text-muted-foreground">{t("product.reviewCount", { count: view.rating.count })}</p>
-            </div>
-            <ul className="flex-1 space-y-1.5">
-              {view.rating.stars.map((count, i) => {
-                const stars = 5 - i;
-                const total = view.rating!.stars.reduce((a, b) => a + b, 0);
-                return (
-                  <li key={stars} className="flex items-center gap-2 text-xs" aria-label={`${t("product.starsRow", { stars })}: ${count}`}>
-                    <span className="w-14 shrink-0 text-muted-foreground">{t("product.starsRow", { stars })}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                      <span className="block h-full rounded-full bg-amber-400" style={{ width: `${total > 0 ? (count / total) * 100 : 0}%` }} />
-                    </span>
-                    <span className="w-6 shrink-0 text-end tabular-nums">{count}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("product.noReviews")}</p>
-        )}
-      </section>
+        <SouqBuyBar />
+      </SouqProductProvider>
 
-      <JsonLd
-        data={souqBreadcrumbJsonLd([...crumbs, { label: view.title, href: null }])}
-      />
+      <JsonLd data={souqBreadcrumbJsonLd([...crumbs, { label: view.title, href: null }])} />
       <SouqRail
         title={t("product.moreFromStore", { store: store.name })}
         href={souqStoreHref(locale, store.subdomain)}

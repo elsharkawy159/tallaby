@@ -5,6 +5,7 @@ import {
   souqHref,
   souqProductHref,
   souqStoreHref,
+  storePageUrl,
   storeProductUrl,
 } from "./souq-links.lib";
 
@@ -63,5 +64,18 @@ describe("storeProductUrl", () => {
 describe("SELL_ON_TALLABY_URL", () => {
   it("points at the dashboard sign-up", () => {
     expect(SELL_ON_TALLABY_URL).toMatch(/^https?:\/\/.+\/signup$/);
+  });
+});
+
+describe("storePageUrl", () => {
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("links the store home and its policy pages in the shopper's language", () => {
+    const ward = { subdomain: "ward", customDomain: null, defaultLocale: "ar" };
+    expect(storePageUrl(ward, "/", "ar")).toBe("https://ward.tallaby.com/");
+    expect(storePageUrl(ward, "/", "en")).toBe("https://ward.tallaby.com/en");
+    expect(storePageUrl(ward, "/returns", "ar")).toBe("https://ward.tallaby.com/returns");
+    expect(storePageUrl({ ...ward, customDomain: "ward.com", defaultLocale: "en" }, "/shipping", "ar")).toBe("https://ward.com/ar/shipping");
   });
 });

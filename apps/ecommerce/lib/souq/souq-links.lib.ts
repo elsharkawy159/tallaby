@@ -38,5 +38,18 @@ export function storeProductUrl(
   return `${storeUrl(store.subdomain, store.customDomain)}${path}`;
 }
 
+/**
+ * A page on the seller's own store: "/" (its home) or a page slug such as
+ * "/returns" and "/shipping", which every store serves (its builder page, or
+ * the seller's policy text and contact details, F-46).
+ */
+export function storePageUrl(
+  store: { subdomain: string; customDomain: string | null; defaultLocale: string },
+  path: "/" | `/${string}`,
+  locale: SouqLocale,
+): string {
+  return `${storeUrl(store.subdomain, store.customDomain)}${storeLocalePath(locale, path, store.defaultLocale)}`;
+}
+
 /** Seller sign-up, from the marketing site's dashboard URL constant. */
 export const SELL_ON_TALLABY_URL = `${DASHBOARD_URL}signup`;

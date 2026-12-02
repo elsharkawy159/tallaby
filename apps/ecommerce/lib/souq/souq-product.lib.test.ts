@@ -79,4 +79,29 @@ describe("souqProductView", () => {
     expect(view.options[0]!.stock).toEqual({ kind: "out" });
     expect(view.options[1]).toMatchObject({ price: 90, stock: { kind: "low", count: 4 }, maxQuantity: 4 });
   });
+
+  it("gives each variant its own photos; the product photos stay the gallery's default", () => {
+    const view = souqProductView(
+      product({
+        productVariants: [
+          { id: "v1", position: 1, option1: "Color: Red", stock: 3, price: { final: 100 }, images: ["seller/red.jpg", "https://bad"] },
+          { id: "v2", position: 2, option1: "Color: Blue", stock: 3, price: { final: 100 } },
+        ],
+      }),
+      "en",
+      NOW,
+    );
+    expect(view.images.map((i) => i.src)).toEqual([expect.stringContaining("seller/a.jpg"), expect.stringContaining("seller/b.jpg")]);
+    expect(view.options[0]!.images).toEqual([{ src: expect.stringContaining("/products/seller/red.jpg"), optimized: true }]);
+    expect(view.options[1]!.images).toEqual([]);
+  });
+
+  it("uses the variant photos as the default gallery when the product has none", () => {
+    const view = souqProductView(
+      product({ images: [], productVariants: [{ id: "v1", position: 1, option1: "Red", stock: 3, price: { final: 100 }, imageUrl: "seller/red.jpg" }] }),
+      "en",
+      NOW,
+    );
+    expect(view.images).toEqual([{ src: expect.stringContaining("seller/red.jpg"), optimized: true }]);
+  });
 });
