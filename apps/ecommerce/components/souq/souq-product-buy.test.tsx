@@ -29,7 +29,9 @@ const option = (overrides: Partial<SouqBuyOption> = {}): SouqBuyOption => ({
 
 const photo = (name: string): SouqImageSrc => ({ src: `https://cdn.example.com/${name}.jpg`, optimized: false });
 
-const STORE_HREF = "https://ward.tallaby.com/products/red-dress?ref=souq&utm_source=tallaby_souq&utm_medium=marketplace";
+/** Souq's handoff route (F-118e): /go signs on the server, then the store adds to its cart. */
+const BUY_NOW = "/en/go?s=ward&p=red-dress&q=1&buy=1";
+const ADD_TO_CART = "/en/go?s=ward&p=red-dress&q=1";
 
 /** The page's pieces inside one provider, as the product page renders them. */
 const render = (options: SouqBuyOption[], { minQuantity = 1, index = 0, images = [photo("main")] } = {}) =>
@@ -38,7 +40,8 @@ const render = (options: SouqBuyOption[], { minQuantity = 1, index = 0, images =
       options={options}
       defaultOptionIndex={index}
       minQuantity={minQuantity}
-      storeHref={STORE_HREF}
+      subdomain="ward"
+      slug="red-dress"
       storeName="Ward"
       locale="en"
     >
@@ -56,16 +59,18 @@ const buyLinks = (html: string) => (html.match(/<a [^>]*>(Buy now|Add to cart) â
 const bar = (html: string) => html.slice(html.indexOf("data-souq-buy-bar"));
 
 describe("Souq product buy box", () => {
-  it("in stock: buy now and add to cart in the box and the bar open the store in a new tab, nofollow", () => {
+  it("in stock: buy now and add to cart in the box and the bar open the handoff in a new tab, nofollow", () => {
     const html = render([option()]);
     const links = buyLinks(html);
     expect(links).toHaveLength(4);
+    const href = (url: string) => `href="${url.replaceAll("&", "&amp;")}"`;
+    expect(links.filter((link) => link.includes(href(BUY_NOW)) && link.includes("Buy now"))).toHaveLength(2);
+    expect(links.filter((link) => link.includes(href(ADD_TO_CART)) && link.includes("Add to cart"))).toHaveLength(2);
     for (const link of links) {
-      expect(link).toContain(`href="${STORE_HREF.replaceAll("&", "&amp;")}"`);
       expect(link).toContain('target="_blank"');
       expect(link).toMatch(/rel="[^"]*\bnofollow\b[^"]*"/);
       expect(link).toMatch(/rel="[^"]*\bnoopener\b[^"]*"/);
-      expect(link).not.toContain("variant=");
+      expect(link).not.toContain("v=");
     }
     expect(html).toContain('data-stock="in"');
     expect(html).toContain("In stock");
@@ -92,10 +97,12 @@ describe("Souq product buy box", () => {
   it("shows only N left and starts the quantity at the minimum", () => {
     const html = render([option({ stock: { kind: "low", count: 3 }, maxQuantity: 3 })], { minQuantity: 2 });
     expect(html).toContain("Only 3 left");
+    // The quantity goes to the handoff.
+    for (const link of buyLinks(html)) expect(link).toContain("q=2");
     expect(html).toMatch(/<output[^>]*>2<\/output>/);
   });
 
-  it("a variant without stock: chip struck, buttons disabled, while another variant links with ?variant=", () => {
+  it("a variant without stock: chip struck, buttons disabled, while another variant's handoff names it", () => {
     const variants = [option({ id: "v1", label: "Red" }), option({ id: "v2", label: "Blue", stock: { kind: "out" } })];
     const blue = render(variants, { index: 1 });
     expect(blue).toContain("Choose an option");
@@ -106,7 +113,7 @@ describe("Souq product buy box", () => {
     const red = render(variants, { index: 0 });
     const links = buyLinks(red);
     expect(links).toHaveLength(4);
-    for (const link of links) expect(link).toContain("variant=v1");
+    for (const link of links) expect(link).toContain("v=v1&amp;q=1");
   });
 
   it("lists variants only when there is a choice", () => {

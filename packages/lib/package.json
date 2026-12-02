@@ -37,6 +37,7 @@
       "types": "./src/souq/index.ts",
       "default": "./src/souq/index.ts"
     },
+    "./souq/handoff": "./src/souq/souq-handoff.lib.ts",
     "./souq/seller/server": {
       "types": "./src/souq/souq-seller.server.ts",
       "default": "./src/souq/souq-seller.server.ts"

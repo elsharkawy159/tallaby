@@ -55,6 +55,13 @@ describe("store host routing (P5-01)", () => {
     expect(rewriteOf("/catalog/summer")).toContain("/ar/storefront/sara/cms/catalog/summer");
   });
 
+  it("serves Souq's cart handoff at /souq/add (F-118e), query kept, not as a CMS item", () => {
+    expect(rewriteOf("/souq/add?t=abc.def")).toContain("/ar/storefront/sara/souq/add?t=abc.def");
+    expect(rewriteOf("/en/souq/add?t=abc.def")).toContain("/en/storefront/sara/souq/add?t=abc.def");
+    expect(rewriteOf("/souq/add")).not.toContain("/cms/");
+    expect(rewriteOf("/souq/other")).toContain("/cms/souq/other");
+  });
+
   it("serves CMS items at /{collection}/{item} (P4-11); unknown ones are the store's 404", () => {
     expect(rewriteOf("/lookbook/summer-2026")).toContain("/ar/storefront/sara/cms/lookbook/summer-2026");
     expect(rewriteOf("/en/faq/returns/")).toContain("/en/storefront/sara/cms/faq/returns");

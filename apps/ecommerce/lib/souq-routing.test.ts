@@ -146,3 +146,20 @@ describe("the internal route stays unreachable elsewhere", () => {
     expect(result.rewrite ?? "").not.toMatch(/^\/(?:ar|en)\/souq-site/);
   });
 });
+
+describe("the cart handoff (F-118e)", () => {
+  it("serves Souq's /go on the Souq host only", async () => {
+    expect((await shape("souq.tallaby.com", "/go?s=ward&p=x&q=1")).rewrite).toBe("/ar/souq-site/go?s=ward&p=x&q=1");
+    expect((await shape("souq.tallaby.com", "/en/go?s=ward&p=x")).rewrite).toBe("/en/souq-site/go?s=ward&p=x");
+    const store = await shape("ward.tallaby.com", "/go?s=ward&p=x");
+    expect(store.rewrite ?? "").not.toContain("souq-site");
+  });
+
+  it("serves /souq/add on a store host only, never on the Souq host or tallaby.com", async () => {
+    expect((await shape("ward.tallaby.com", "/souq/add?t=a.b")).rewrite).toBe("/ar/storefront/ward/souq/add?t=a.b");
+    expect((await shape("souq.tallaby.com", "/souq/add?t=a.b")).rewrite).toBe("/ar/souq-site/souq/add?t=a.b");
+    const platform = await shape("tallaby.com", "/souq/add?t=a.b");
+    expect(platform.rewrite ?? "").not.toContain("storefront");
+    expect((await shape("tallaby.com", "/ar/storefront/ward/souq/add?t=a.b")).status).toBe(404);
+  });
+});

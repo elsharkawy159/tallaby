@@ -102,6 +102,18 @@ describe("SouqProductCardView", () => {
     expect(html).not.toContain("Add to cart ↗");
     expect(render({ inStock: false })).not.toContain('aria-label="Add to cart');
   });
+  it("hands a product with nothing to choose to the store's cart (F-118e), in a new tab, nofollow", () => {
+    const add = render({ quickAdd: true }).match(/<a [^>]*aria-label="Add to cart: Red dress"[^>]*>/)?.[0] ?? "";
+    expect(add).toContain('href="/en/go?s=ward&amp;p=red-dress&amp;q=1"');
+    expect(add).toContain('target="_blank"');
+    expect(add).toMatch(/rel="nofollow noopener"/);
+    expect(add).toContain("rounded-full");
+    // A choice to make (quickAdd false or missing): the Souq product page, same tab.
+    const chooseFirst = render({ quickAdd: false }).match(/<a [^>]*aria-label="Add to cart: Red dress"[^>]*>/)?.[0] ?? "";
+    expect(chooseFirst).toContain('href="/en/p/ward/red-dress"');
+    expect(chooseFirst).not.toContain("_blank");
+    expect(render({ quickAdd: true, inStock: false })).not.toContain("/go?");
+  });
   it("shows no stars without a rating", () => {
     expect(render({ rating: null })).not.toContain("lucide-star");
     expect(render({})).toContain("lucide-star");

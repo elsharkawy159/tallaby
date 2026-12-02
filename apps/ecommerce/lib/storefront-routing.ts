@@ -190,6 +190,8 @@ export function routeStorefrontRequest(
   if (path === "/") return rewrite("");
   if (path === "/cart") return rewrite("/cart");
   if (/^\/products\/[^/]+\/?$/.test(path)) return rewrite(path.replace(/\/$/, ""));
+  // Tallaby Souq's cart handoff (F-118e): the store's own route, before CMS items take /{collection}/{item}.
+  if (path === "/souq/add" || path === "/souq/add/") return rewrite("/souq/add");
 
   // The store blog (P4-16): /blog (?page=, ?tag=) and /blog/{post}.
   if (path === "/blog" || path === "/blog/") return rewrite("/blog");

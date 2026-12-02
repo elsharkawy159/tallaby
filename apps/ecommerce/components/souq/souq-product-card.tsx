@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { SouqProductCard } from "@workspace/lib/souq/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { souqOrderCountFloor } from "@/lib/souq/souq-card.lib";
+import { souqHandoffHref } from "@/lib/souq/souq-handoff.lib";
 import { souqProductHref, souqStoreHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
 import { souqImageSrc, SOUQ_IMAGE_SIZES } from "@/lib/souq/souq-image.lib";
 import { souqAmount, souqPriceText } from "@/lib/souq/souq-price.lib";
@@ -15,10 +16,14 @@ import { SouqPrice } from "./souq-price";
  * badge and a small round add button, 2-line name, rating, black price with
  * the old one struck, «وفّر …», "+N orders this month" (≥ 10, rounded down),
  * and «يباع من <store>» linking to the store's Souq page.
- * The add button goes to the Souq product page until the cart handoff (spec §7,
- * F-118e) ships. `sizes` matches the slot (rail or grid); `eager` marks a card
- * of the page's first row (LCP).
+ * The add button hands the product to the store's cart (spec §7, F-118e,
+ * `/go` in a new tab) when there is nothing to choose (`card.quickAdd`), else
+ * opens the Souq product page. `sizes` matches the slot (rail or grid);
+ * `eager` marks a card of the page's first row (LCP).
  */
+const addButtonClass =
+  "absolute end-1.5 bottom-1.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-(--souq-line) bg-(--souq-panel) text-(--souq-brand) shadow-sm transition hover:border-(--souq-brand) hover:bg-(--souq-brand) hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--souq-brand) md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100";
+
 export function SouqProductCardView({
   card,
   locale,
@@ -55,13 +60,24 @@ export function SouqProductCardView({
           </span>
         ) : null}
         {card.inStock ? (
-          <Link
-            href={productHref}
-            aria-label={t("addAria", { name: card.name })}
-            className="absolute end-1.5 bottom-1.5 z-10 inline-flex size-9 items-center justify-center rounded-full border border-(--souq-line) bg-(--souq-panel) text-(--souq-brand) shadow-sm transition hover:border-(--souq-brand) hover:bg-(--souq-brand) hover:text-white focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--souq-brand) md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
-          >
-            <ShoppingCartIcon aria-hidden className="size-[18px]" />
-          </Link>
+          card.quickAdd ? (
+            // Nothing to choose: straight to the store's cart (F-118e handoff), in a new tab.
+            // eslint-disable-next-line react/jsx-no-target-blank -- noopener without noreferrer: the store sees Souq as the referrer
+            <a
+              href={souqHandoffHref(locale, { subdomain: card.storeSubdomain, slug: card.slug, variantId: null, quantity: 1, buyNow: false })}
+              target="_blank"
+              rel="nofollow noopener"
+              aria-label={t("addAria", { name: card.name })}
+              className={addButtonClass}
+            >
+              <ShoppingCartIcon aria-hidden className="size-[18px]" />
+            </a>
+          ) : (
+            // A variant, customer requirement or other choice: picked on the Souq product page.
+            <Link href={productHref} aria-label={t("addAria", { name: card.name })} className={addButtonClass}>
+              <ShoppingCartIcon aria-hidden className="size-[18px]" />
+            </Link>
+          )
         ) : (
           <span className="absolute start-1.5 bottom-1.5 rounded-full bg-(--souq-panel)/90 px-2 py-0.5 text-xs font-medium text-(--souq-muted)">
             {t("outOfStock")}

@@ -85,6 +85,26 @@ export function souqInStockSql(product: { id: SQL; trackStock: SQL; quantity: SQ
 }
 
 /**
+ * A card's add button can hand the product straight to the store's cart (F-118e):
+ * no variants, or a variant the seller marked default that has stock (or stock
+ * isn't tracked), and no customer requirements (F-91) to fill. Anything else
+ * needs a choice, so the card opens the Souq product page instead.
+ */
+export function souqQuickAddSql(product: { id: SQL; trackStock: SQL; customerFields: SQL }): SQL {
+  return sql`(
+    (
+      NOT EXISTS (SELECT 1 FROM product_variants qa_v WHERE qa_v.product_id = ${product.id})
+      OR EXISTS (
+        SELECT 1 FROM product_variants qa_v
+        WHERE qa_v.product_id = ${product.id} AND qa_v.is_default = true
+          AND (${product.trackStock} = false OR qa_v.stock > 0)
+      )
+    )
+    AND CASE WHEN jsonb_typeof(${product.customerFields}) = 'array' THEN jsonb_array_length(${product.customerFields}) = 0 ELSE true END
+  )`;
+}
+
+/**
  * Two CTEs, `souq_stores` (eligible stores, §4.1–4.2) and `souq_ranked` (listed
  * products, §4.3–4.4, one per catalog-split group: the copy in the oldest
  * eligible store). `exclusions` adds migration 0195's hidden products
@@ -115,7 +135,7 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
   souq_ranked AS (
     SELECT DISTINCT ON (COALESCE(split.old_id, p.id))
       p.id, p.store_id, p.category_id, p.created_at, p.average_rating, p.review_count,
-      p.images, p.price, p.track_stock, p.quantity,
+      p.images, p.price, p.track_stock, p.quantity, p.customer_fields,
       ss.name AS store_name, ss.subdomain AS store_subdomain
     FROM products p
     JOIN souq_stores ss ON ss.id = p.store_id
@@ -160,7 +180,8 @@ function souqCardsCte(input: { query: SouqQuery; scope: SouqScope; exclusions: S
       ar.title AS title_ar, en.title AS title_en, ar.slug AS slug_ar, en.slug AS slug_en,
       ${price.final} AS final_price,
       ${price.list} AS list_price,
-      ${souqInStockSql({ id: sql.raw("r.id"), trackStock: sql.raw("r.track_stock"), quantity: sql.raw("r.quantity") })} AS in_stock
+      ${souqInStockSql({ id: sql.raw("r.id"), trackStock: sql.raw("r.track_stock"), quantity: sql.raw("r.quantity") })} AS in_stock,
+      ${souqQuickAddSql({ id: sql.raw("r.id"), trackStock: sql.raw("r.track_stock"), customerFields: sql.raw("r.customer_fields") })} AS quick_add
     FROM souq_ranked r
     LEFT JOIN LATERAL (
       SELECT t.title, t.slug FROM product_translations t
@@ -243,7 +264,7 @@ export function souqListingSql(input: SouqListingSqlInput): SQL {
   return sql`WITH ${souqCardsCte(input)}, ${SALES_CTE}
     SELECT c.id, c.store_id, c.store_name, c.store_subdomain, c.image_key,
       c.title_ar, c.title_en, c.slug_ar, c.slug_en,
-      c.final_price, c.list_price, c.average_rating, c.review_count, c.in_stock, c.created_at,
+      c.final_price, c.list_price, c.average_rating, c.review_count, c.in_stock, c.quick_add, c.created_at,
       COALESCE(sl.sales, 0) AS order_count_30d,
       count(*) OVER () AS total
     FROM souq_cards c

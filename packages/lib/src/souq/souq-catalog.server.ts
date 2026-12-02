@@ -44,6 +44,11 @@ export type SouqProductCard = {
   rating: number | null;
   reviewCount: number;
   inStock: boolean;
+  /**
+   * The card's add button can hand it straight to the store's cart (F-118e,
+   * `souqQuickAddSql`): no choice to make. Missing (older cached cards) = false.
+   */
+  quickAdd?: boolean;
   createdAt: string;
   /**
    * Orders of this product in the last 30 days (real, not cancelled; the
@@ -147,6 +152,7 @@ function toCard(row: Row, locale: "ar" | "en"): SouqProductCard {
     rating: numOrNull(row.average_rating),
     reviewCount: num(row.review_count),
     inStock: row.in_stock === true,
+    quickAdd: row.quick_add === true,
     createdAt: iso(row.created_at),
     orderCount30d: num(row.order_count_30d),
   };
@@ -154,7 +160,8 @@ function toCard(row: Row, locale: "ar" | "en"): SouqProductCard {
 
 const cachedListing = createCachedQuery<[SouqQuery, SouqScope, "ar" | "en", SouqExclusions], SouqListing>({
   // v2: cards carry orderCount30d (C1, 2026-12-02); v1 entries lack it.
-  name: "souq:listing:v2",
+  // v3: cards carry quickAdd (F-118e, 2026-12-02).
+  name: "souq:listing:v3",
   ttl: TTL,
   tags: () => [souqTags.catalog()],
   query: async (query: SouqQuery, scope: SouqScope, locale: "ar" | "en", exclusions: SouqExclusions): Promise<SouqListing> => {

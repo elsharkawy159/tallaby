@@ -94,6 +94,16 @@ describe("souqListingSql", () => {
     expect(text.match(/LEFT JOIN LATERAL \(\s+SELECT t\.title, t\.slug FROM product_translations t[\s\S]*?LIMIT 1\s+\) (ar|en) ON TRUE/g)).toHaveLength(2);
   });
 
+  it("returns whether a card's add button can hand off with nothing to choose (F-118e)", () => {
+    const { sql: text } = render(souqListingSql({ ...base, query: query() }));
+    expect(text).toContain("AS quick_add");
+    expect(text).toContain("c.quick_add");
+    expect(text).toContain("p.customer_fields");
+    expect(text).toContain("qa_v.is_default = true");
+    expect(text).toContain("r.track_stock = false OR qa_v.stock > 0");
+    expect(text).toContain("jsonb_array_length(r.customer_fields) = 0");
+  });
+
   it("returns each card's 30-day order count for every sort", () => {
     for (const sort of ["relevance", "newest", "price_asc", "price_desc", "best_selling", "top_rated"] as const) {
       const { sql: text } = render(souqListingSql({ ...base, query: query({ sort }) }));

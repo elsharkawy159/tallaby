@@ -1,0 +1,140 @@
+/**
+ * The store host's `/souq/add?t=<token>` route (F-118e,
+ * docs/plans/souq-marketplace.md §7): spends a token signed by Souq's `/go`.
+ *
+ * A GET, because the store's session cookies (the shopper's cart) are only
+ * sent on a top-level navigation. It checks the token (signature, version,
+ * expiry), that its store is the one of the request HOST (rule 5, never the
+ * token alone), that the store is online, and that the product is this
+ * seller's; then calls the store page's own `addToCart`, which adds to the
+ * host's cart and checks the store shows the product, the variant is the
+ * product's, stock, the minimum quantity, customer requirements and bundles.
+ * Success: 303 to the store's cart, or checkout for Buy now, with the Souq
+ * attribution (`ref=souq&utm_source=tallaby_souq&utm_medium=marketplace`),
+ * which is also kept in the F-26a campaign cookie when the shopper has none,
+ * so a Buy now order (checkout never loads the capture script) carries it in
+ * `orders.metadata.utm`. Anything else: 303 to the store's product page (or its
+ * home when the product can't be named), adding nothing.
+ */
+
+import { verifySouqHandoff } from "@workspace/lib/souq/handoff";
+import {
+  CAMPAIGN_COOKIE,
+  CAMPAIGN_COOKIE_MAX_AGE_SECONDS,
+  encodeCampaignCookie,
+  parseCampaignTouch,
+} from "@workspace/lib/campaigns/utm";
+import {
+  handoffEmpty,
+  handoffRedirect,
+  isPrefetchRequest,
+  souqAttributionQuery,
+} from "./souq-handoff.lib";
+import type { SouqLocale } from "./souq-links.lib";
+
+/** The token is in this route's URL: the next page is not told it (a store's analytics reads document.referrer). */
+function redirect(location: string, extraHeaders?: Record<string, string>): Response {
+  return handoffRedirect(location, { "Referrer-Policy": "no-referrer", ...extraHeaders });
+}
+
+export type HandoffStore = {
+  storeId: string;
+  /** The owning seller (`sellers.id`). */
+  sellerId: string;
+  subdomain: string;
+  defaultLocale: SouqLocale;
+  /** Not published, or offline for billing: takes no orders. */
+  offline: boolean;
+};
+
+export type HandoffProduct = { slug: string; hasVariants: boolean };
+
+export type CartHandoffDeps = {
+  key: () => Buffer | null;
+  /** The store of the request HOST, or null on an unknown host. */
+  hostStore: () => Promise<HandoffStore | null>;
+  /** The product when it is this seller's and not in Trash, with its slug in `locale`. */
+  product: (store: HandoffStore, productId: string, locale: SouqLocale) => Promise<HandoffProduct | null>;
+  /** The store page's `addToCart`, on the host's cart. */
+  addToCart: (input: { productId: string; variantId?: string; quantity: number }) => Promise<{ success: boolean; error?: string }>;
+  allow: (ip: string) => boolean;
+  ip: (request: Request) => string | null;
+  now: () => number;
+};
+
+function hasCookie(request: Request, name: string): boolean {
+  return (request.headers.get("cookie") ?? "").split(";").some((part) => part.trim().startsWith(`${name}=`));
+}
+
+/** The F-26a first-touch cookie for a Souq visit, or null when the shopper already has one. */
+function campaignCookie(request: Request, landingPath: string, now: number): string | null {
+  if (hasCookie(request, CAMPAIGN_COOKIE)) return null;
+  const url = new URL(request.url);
+  const touch = parseCampaignTouch({
+    search: `?${souqAttributionQuery()}`,
+    pathname: landingPath,
+    referrer: request.headers.get("referer"),
+    ownHost: url.hostname,
+    now: new Date(now),
+  });
+  const value = touch ? encodeCampaignCookie(touch) : null;
+  if (!value) return null;
+  const secure = url.protocol === "https:" ? "; Secure" : "";
+  return `${CAMPAIGN_COOKIE}=${value}; Max-Age=${CAMPAIGN_COOKIE_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`;
+}
+
+export async function souqCartHandoff(
+  request: Request,
+  route: { subdomain: string; locale: SouqLocale },
+  deps: CartHandoffDeps,
+): Promise<Response> {
+  if (isPrefetchRequest(request.headers)) return handoffEmpty(204);
+  const store = await deps.hostStore();
+  // The host must be this route's store (the proxy rewrites it from the host; never another path in).
+  if (!store || store.subdomain !== route.subdomain) return handoffEmpty(404);
+
+  // Paths in the language the shopper came in: unprefixed when it is the store's default.
+  const prefix = route.locale === store.defaultLocale ? "" : `/${route.locale}`;
+  const attribution = souqAttributionQuery();
+  const home = `${prefix || "/"}?${attribution}`;
+
+  if (!deps.allow(deps.ip(request) ?? "unknown")) return redirect(home);
+  const key = deps.key();
+  if (!key) return redirect(home);
+  const check = verifySouqHandoff(new URL(request.url).searchParams.get("t"), key, deps.now());
+  if (!check.ok || check.handoff.storeId !== store.storeId.toLowerCase()) return redirect(home);
+  const handoff = check.handoff;
+
+  let product: HandoffProduct | null;
+  try {
+    product = await deps.product(store, handoff.productId, route.locale);
+  } catch (error) {
+    console.error("[souq-handoff] product lookup failed:", error);
+    product = null;
+  }
+  if (!product) return redirect(home);
+
+  const productQuery = new URLSearchParams(attribution);
+  if (handoff.variantId) productQuery.set("variant", handoff.variantId);
+  const productPage = `${prefix}/products/${encodeURIComponent(product.slug)}?${productQuery.toString()}`;
+  // Offline: the product page shows the store's offline page. A product with variants needs one named.
+  if (store.offline || (product.hasVariants && !handoff.variantId)) return redirect(productPage);
+
+  let added = false;
+  try {
+    const result = await deps.addToCart({
+      productId: handoff.productId,
+      ...(handoff.variantId ? { variantId: handoff.variantId } : {}),
+      quantity: handoff.quantity,
+    });
+    added = result.success === true;
+  } catch (error) {
+    console.error("[souq-handoff] addToCart failed:", error);
+  }
+  // Out of stock, below the minimum, needs customer input, not in this store…: the store's page explains.
+  if (!added) return redirect(productPage);
+
+  const target = `${prefix}${handoff.buyNow ? "/cart/checkout" : "/cart"}`;
+  const cookie = campaignCookie(request, target, deps.now());
+  return redirect(`${target}?${attribution}`, cookie ? { "Set-Cookie": cookie } : undefined);
+}

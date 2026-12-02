@@ -174,7 +174,8 @@ export default async function SouqProductPage({ params }: Props) {
         options={view.options}
         defaultOptionIndex={view.defaultOptionIndex}
         minQuantity={view.minQuantity}
-        storeHref={storeHref}
+        subdomain={store.subdomain}
+        slug={slug}
         storeName={store.name}
         locale={locale}
       >

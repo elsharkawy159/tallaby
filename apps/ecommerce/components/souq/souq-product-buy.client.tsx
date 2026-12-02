@@ -7,18 +7,18 @@ import { cn } from "@workspace/ui/lib/utils";
 import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 import type { SouqBuyOption } from "@/lib/souq/souq-product.lib";
 import { souqAmount, souqPriceText } from "@/lib/souq/souq-price.lib";
-import { souqVariantLink } from "@/lib/souq/souq-store-link.lib";
+import { souqHandoffHref } from "@/lib/souq/souq-handoff.lib";
 import { SouqPrice } from "./souq-price";
 
 /**
  * The Souq product page's buy state (F-118d, design proposal §7): the chosen
  * variant and quantity, shared by the gallery, the price, the variant chips,
  * the buy box and the phone buy bar. Everything here comes from
- * `souqProductView` (no seller id). Every buy button opens the product on the
- * store in a new tab, `nofollow`, with the Souq attribution, on the chosen
- * variant (`?variant=`, which the store page reads); the store page has no
- * quantity parameter, so the quantity is not sent. F-118e replaces the target
- * with the cart handoff.
+ * `souqProductView` (no seller id). Buy now and Add to cart open Souq's `/go`
+ * in a new tab, `nofollow`, with the chosen variant and quantity (F-118e cart
+ * handoff): `/go` signs on the server and the store adds the item to its own
+ * cart, then shows the cart (Add to cart) or checkout (Buy now). With the
+ * handoff off, `/go` opens the store's product page as before.
  */
 type BuyState = {
   options: SouqBuyOption[];
@@ -30,8 +30,9 @@ type BuyState = {
   minQuantity: number;
   /** In stock at the minimum quantity. */
   available: boolean;
-  /** The store product link for the chosen variant. */
-  buyHref: string;
+  /** Souq's `/go` links for the chosen variant and quantity. */
+  buyNowHref: string;
+  addToCartHref: string;
   storeName: string;
   locale: SouqLocale;
 };
@@ -53,7 +54,8 @@ export function SouqProductProvider({
   options,
   defaultOptionIndex,
   minQuantity,
-  storeHref,
+  subdomain,
+  slug,
   storeName,
   locale,
   children,
@@ -61,8 +63,9 @@ export function SouqProductProvider({
   options: SouqBuyOption[];
   defaultOptionIndex: number;
   minQuantity: number;
-  /** The product on the store's own page, with the Souq attribution. */
-  storeHref: string;
+  /** The product's Souq address (`/p/<subdomain>/<slug>`): `/go` looks it up in the catalog. */
+  subdomain: string;
+  slug: string;
   storeName: string;
   locale: SouqLocale;
   children: ReactNode;
@@ -73,12 +76,13 @@ export function SouqProductProvider({
   const max = option.maxQuantity;
   const available = option.stock.kind !== "out" && (max == null || max >= minQuantity);
   const quantity = Math.max(minQuantity, max == null ? wanted : Math.min(wanted, Math.max(minQuantity, max)));
-  // Only a real choice is sent: a product without variants has one option and no id.
-  const variantId = options.length > 1 ? option.id : null;
-  const buyHref = souqVariantLink(storeHref, variantId);
+  // Every variant is named, a single one too (a product without variants has one option and no id).
+  const target = { subdomain, slug, variantId: option.id, quantity };
+  const buyNowHref = souqHandoffHref(locale, { ...target, buyNow: true });
+  const addToCartHref = souqHandoffHref(locale, { ...target, buyNow: false });
   const state = useMemo<BuyState>(
-    () => ({ options, index, setIndex, option, quantity, setQuantity, minQuantity, available, buyHref, storeName, locale }),
-    [options, index, option, quantity, minQuantity, available, buyHref, storeName, locale],
+    () => ({ options, index, setIndex, option, quantity, setQuantity, minQuantity, available, buyNowHref, addToCartHref, storeName, locale }),
+    [options, index, option, quantity, minQuantity, available, buyNowHref, addToCartHref, storeName, locale],
   );
   return <BuyContext value={state}>{children}</BuyContext>;
 }
@@ -215,13 +219,13 @@ const outline = "border border-(--souq-brand) bg-(--souq-panel) text-(--souq-bra
 
 /** Buy now (filled) and Add to cart (outline); disabled while the chosen option can't be bought. */
 function BuyButtons({ compact = false }: { compact?: boolean }) {
-  const { available, buyHref } = useBuy();
+  const { available, buyNowHref, addToCartHref } = useBuy();
   const t = useTranslations("souq.product");
   const size = compact ? "h-11 flex-1 text-[13px]" : "h-12 w-full text-[15px]";
   // The bar puts "Add to cart" first (the start side), the box stacks Buy now on top.
   const buttons = [
-    { key: "buy", label: t("buyNow"), style: filled },
-    { key: "add", label: t("addToCart"), style: outline },
+    { key: "buy", label: t("buyNow"), style: filled, href: buyNowHref },
+    { key: "add", label: t("addToCart"), style: outline, href: addToCartHref },
   ];
   const ordered = compact ? [...buttons].reverse() : buttons;
   return (
@@ -229,7 +233,7 @@ function BuyButtons({ compact = false }: { compact?: boolean }) {
       {ordered.map((b) =>
         available ? (
           // eslint-disable-next-line react/jsx-no-target-blank -- noopener without noreferrer: the store sees Souq as the referrer
-          <a key={b.key} href={buyHref} target="_blank" rel="nofollow noopener" className={cn(buttonBase, size, b.style)}>
+          <a key={b.key} href={b.href} target="_blank" rel="nofollow noopener" className={cn(buttonBase, size, b.style)}>
             {b.label}
           </a>
         ) : (
