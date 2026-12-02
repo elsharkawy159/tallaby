@@ -60,6 +60,48 @@ export async function sellerBrandList(sellerId: string, catalog: StoreCatalogSco
     .limit(Math.min(Math.max(limit, 1), 100));
 }
 
+export type StoreBrandGroup = SellerBrandRow & {
+  /** Active products of this brand that the store shows. Always at least 1. */
+  productCount: number;
+  /** Latest `updated_at` of those products (UTC, "YYYY-MM-DDTHH:MM:SSZ"): its sitemap lastmod. */
+  lastProductUpdatedAt: string | null;
+};
+
+/**
+ * The store's own brands that have at least one active product the store
+ * shows (`productShownInStore`), with that count, in the seller's order: the
+ * storefront's brands page and its `/products?brand=` filter (owner,
+ * 2026-12-02). One query. Brands are the store's (`taxonomyInStore`, F-87d)
+ * and products the seller's, so a brand row of another seller or store never
+ * appears. A product counts under `products.seller_brand_id` only (a Tallaby
+ * platform brand has no storefront filter).
+ */
+export async function storeBrandGroups(sellerId: string, catalog: StoreCatalogScope): Promise<StoreBrandGroup[]> {
+  const rows = await db
+    .select({
+      id: sellerProductBrands.id,
+      name: sellerProductBrands.name,
+      nameAr: sellerProductBrands.nameAr,
+      logoUrl: sellerProductBrands.logoUrl,
+      productCount: sql<number>`count(${products.id})::int`,
+      lastProductUpdatedAt: sql<string | null>`to_char(max(${products.updatedAt}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+    })
+    .from(sellerProductBrands)
+    .innerJoin(
+      products,
+      and(
+        eq(products.sellerBrandId, sellerProductBrands.id),
+        eq(products.sellerId, sellerId),
+        eq(products.status, "active"),
+        productShownInStore(catalog),
+      ),
+    )
+    .where(taxonomyInStore(sellerProductBrands, { sellerId, storeId: catalog.storeId, catalogSplit: catalog.catalogSplit }))
+    .groupBy(sellerProductBrands.id)
+    .orderBy(sellerProductBrands.position, sellerProductBrands.name);
+  return rows.map((row) => ({ ...row, productCount: Number(row.productCount) || 0 }));
+}
+
 export type { StoreCategoryGroup };
 
 /**

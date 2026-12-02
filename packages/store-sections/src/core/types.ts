@@ -252,6 +252,12 @@ export type ProductDetail = ProductSummary & {
   /** The brand's logo (a public URL), when it has one: the meta row shows it in place of the name. */
   brandLogo?: string | null;
   /**
+   * The storefront catalog filtered to the brand (`/products?brand=<id>`, owner
+   * 2026-12-02), set by the host only for the store's own brand; without it the
+   * brand is plain text (a Tallaby platform brand has no storefront filter).
+   */
+  brandHref?: string;
+  /**
    * `href`: the storefront link to the category (the host fills it); without it, `/products?category=<id>`.
    * `parent`: its main category when the product sits in a sub-category (F-95), for the breadcrumb.
    */

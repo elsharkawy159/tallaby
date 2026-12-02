@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { storeLocalePath } from "@workspace/lib/storefront";
 import { getTranslations } from "next-intl/server";
 import { productCatalogSection } from "@workspace/store-sections/render";
-import { cn } from "@workspace/ui/lib/utils";
+import { cn, getPublicUrl } from "@workspace/ui/lib/utils";
 import { storeQueryHref, type StoreQuery } from "@/components/store-page/store-products";
 import { getStorefrontCategories, resolveStorefront } from "@/lib/storefront.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
+import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { pickStoreBrand, storeBrandName } from "@/lib/store-site/store-brands.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
 import { CategoryCircles } from "../_components/category-circles";
@@ -27,22 +29,30 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   if (await isSubdomainOfflineForRequest(subdomain)) return STORE_OFFLINE_METADATA;
   const sp = await searchParams;
   const [store, t] = await Promise.all([resolveStorefront(subdomain), getTranslations({ locale, namespace: "storefront" })]);
-  const categories = await getStorefrontCategories(store.id, store.storeId);
+  const [categories, brands] = await Promise.all([
+    getStorefrontCategories(store.id, store.storeId),
+    one(sp.brand) ? getStorefrontBrands(store.id, store.storeId) : [],
+  ]);
   const active = categories.find((c) => c.key === one(sp.category));
+  const brand = pickStoreBrand(brands, one(sp.brand));
   const categoryName = active ? (locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) : null;
+  const brandName = brand ? storeBrandName(brand, locale) : null;
   const { path, noindex } = storeCatalogSeo({
     category: active?.key,
+    brand: brand?.id,
     search: one(sp.search) ?? one(sp.q),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
   });
   // A preview keeps the layout's noindex: the key is only set here when true.
   return storePageMetadata(store, locale, {
     paths: path,
-    title: categoryName || t("productsHeading"),
-    description: categoryName
-      ? t("categoryMetaDescription", { category: categoryName, store: store.displayName })
-      : t("catalogMetaDescription", { store: store.displayName }),
-    image: active?.coverImage,
+    title: categoryName && brandName ? `${brandName} · ${categoryName}` : brandName || categoryName || t("productsHeading"),
+    description: brandName
+      ? t("brandMetaDescription", { brand: brandName, store: store.displayName })
+      : categoryName
+        ? t("categoryMetaDescription", { category: categoryName, store: store.displayName })
+        : t("catalogMetaDescription", { store: store.displayName }),
+    image: active?.coverImage ?? (brand?.logoUrl ? getPublicUrl(brand.logoUrl, "sellers") || null : null),
     noindex,
   });
 }
@@ -60,10 +70,16 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
   const store = await resolveStorefront(subdomain);
   // Website offline: the layout shows the offline page instead.
   if (await isStoreOfflineForRequest(store)) return null;
-  const categories = await getStorefrontCategories(store.id, store.storeId);
+  // Brands are read only for a ?brand= link; an unknown key (another store's too) is ignored.
+  const [categories, brands] = await Promise.all([
+    getStorefrontCategories(store.id, store.storeId),
+    one(sp.brand) ? getStorefrontBrands(store.id, store.storeId) : [],
+  ]);
+  const brand = pickStoreBrand(brands, one(sp.brand));
 
   const query: StoreQuery = {
     category: categories.some((c) => c.key === one(sp.category)) ? one(sp.category) : undefined,
+    brand: brand?.id,
     search: (one(sp.search) ?? one(sp.q))?.slice(0, 100),
     sort: knownStorefrontSort(one(sp.sort)),
     page: Math.max(1, Math.floor(Number(one(sp.page)) || 1)),
@@ -87,6 +103,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
         categories={categories}
         query={query}
         basePath="/products"
+        brand={brand}
         renderProducts={
           grid ? (rows) => <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} /> : undefined
         }

@@ -33,6 +33,21 @@ describe("buildStoreSitemapEntries", () => {
     expect(list).toEqual(expect.arrayContaining(["https://shop.com/products", "https://shop.com/products?category=mugs", "https://shop.com/en/products?category=mugs"]));
   });
 
+  it("lists the brands page and each brand's catalog only on a store that has the catalog page", () => {
+    const brands = [
+      { key: "b-1", lastModified: "2026-11-01T10:00:00Z" },
+      { key: "b 2", lastModified: "2026-11-20T10:00:00Z" },
+    ];
+    expect(urls({ ...base, brands })).toEqual(["https://shop.com/en", "https://shop.com"]);
+    const entries = new Map(buildStoreSitemapEntries({ ...base, catalogPage: true, brands }).map((entry) => [entry.url, entry]));
+    expect(entries.get("https://shop.com/brands")?.lastModified).toBe("2026-11-20T10:00:00Z");
+    expect(entries.has("https://shop.com/en/brands")).toBe(true);
+    expect(entries.get("https://shop.com/products?brand=b-1")?.lastModified).toBe("2026-11-01T10:00:00Z");
+    expect(entries.has("https://shop.com/products?brand=b%202")).toBe(true);
+    // No brands: no brands page.
+    expect(urls({ ...base, catalogPage: true, brands: [] })).not.toContain("https://shop.com/brands");
+  });
+
   it("encodes a category key in its URL", () => {
     expect(urls({ ...base, catalogPage: true, categoryKeys: ["a b"] })).toContain("https://shop.com/products?category=a%20b");
   });

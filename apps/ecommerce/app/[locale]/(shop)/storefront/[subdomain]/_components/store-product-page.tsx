@@ -5,6 +5,7 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { storeCategoryOf, toProductDetail } from "@/lib/store-site/product-detail.lib";
 import { getStorefrontCategories, type Storefront } from "@/lib/storefront.server";
 import { getProductSizeChart } from "@/lib/store-site/size-chart.server";
+import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
 import { StoreSitePage } from "./store-site";
 
 /**
@@ -29,7 +30,8 @@ export async function StoreProductPage({
   if (!page) return null;
   // The breadcrumb links its category to the catalog filtered by it; a failed read only loses the link.
   // The Size chart app (F-92): the chart applied to this product or its store category, else null.
-  const [categories, sizeChart] = await Promise.all([
+  // The seller's own brand links to its products when the store lists it (never throws: no list, no link).
+  const [categories, sizeChart, brands] = await Promise.all([
     product.category
       ? getStorefrontCategories(store.id, store.storeId).catch((error) => {
           console.error("Store categories failed to load for the product page:", error);
@@ -37,7 +39,11 @@ export async function StoreProductPage({
         })
       : [],
     getProductSizeChart(store.id, store.storeId, product),
+    product.sellerBrand ? getStorefrontBrands(store.id, store.storeId) : [],
   ]);
-  const detail = toProductDetail(product, locale as ProductLocale, { storeCategory: storeCategoryOf(product, categories) });
+  const detail = toProductDetail(product, locale as ProductLocale, {
+    storeCategory: storeCategoryOf(product, categories),
+    storeBrandIds: new Set(brands.map((brand) => brand.id)),
+  });
   return <StoreSitePage store={store} site={site} page={page} locale={locale} product={detail} sizeChart={sizeChart} />;
 }

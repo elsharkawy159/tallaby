@@ -13,6 +13,7 @@ import {
   storefrontCatalog,
   type Storefront,
 } from "@/lib/storefront.server";
+import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
 import { fetchStoreProductTranslations } from "./sitemap.server";
 import { buildStoreSitemapEntries, type StoreSitemapUrl } from "./store-sitemap.lib";
 import type { SitemapEntry } from "./sitemap.lib";
@@ -120,11 +121,13 @@ export async function getStoreSitemapDataset(subdomain: string): Promise<StoreSi
   const scope: StoreSitemapStore = { sellerId: store.id, storeId: store.storeId, subdomain: store.subdomain };
   // The host's store and the switch (read once, outside every cache): products and categories are what this store shows.
   const catalog = await storefrontCatalog(store);
-  const [site, products, extra, categories, publishedAt] = await Promise.all([
+  const [site, products, extra, categories, brands, publishedAt] = await Promise.all([
     getCachedPublishedSite(store.id, store.storeId, store.subdomain),
     fetchStoreProductTranslations(store.id, catalog),
     extraUrls(scope),
     getStorefrontCategories(store.id, store.storeId),
+    // Never throws: a failed read is no brand URLs.
+    getStorefrontBrands(store.id, store.storeId),
     // Only a lastmod: a failed read leaves it out rather than the sitemap.
     getCachedSitePublishedAt(store.id, store.storeId).catch((error: unknown) => {
       console.error("[sitemap] store publish time failed", error);
@@ -146,6 +149,7 @@ export async function getStoreSitemapDataset(subdomain: string): Promise<StoreSi
       // One category is the whole catalog again, and the page shows no link to it.
       categoryKeys: withProducts.length > 1 ? withProducts.map((category) => category.key) : [],
       categoryLastModified: Object.fromEntries(withProducts.map((category) => [category.key, category.lastProductUpdatedAt ?? null])),
+      brands: brands.map((brand) => ({ key: brand.id, lastModified: brand.lastProductUpdatedAt })),
       // A store with no live site has no builder pages; its home is the classic catalog.
       publishedAt: site ? publishedAt : null,
       locales: storeIndexLocales(store.supportedLocales),

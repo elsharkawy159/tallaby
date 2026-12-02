@@ -9,6 +9,7 @@ import { inSellerOrder } from "@/lib/product-variants";
 import { getVariantColor } from "@/lib/variant-colors";
 import { getVariantImageUrls } from "@/lib/variant-images";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
+import { storeBrandHref, storeBrandName } from "./store-brands.lib";
 
 /**
  * The store product page's product (`ctx.product`, template product page
@@ -77,12 +78,25 @@ export function storeCategoryOf(
 /**
  * The brand the product page shows: the seller's own brand (in the page's
  * language, its logo from the `sellers` bucket) when it is this seller's,
- * else the Tallaby brand (logo from the `brands` bucket).
+ * else the Tallaby brand (logo from the `brands` bucket). The seller's brand
+ * links to the catalog filtered by it when it is one of `storeBrandIds` (the
+ * store's brands with products, `getStorefrontBrands`); a Tallaby brand stays
+ * plain text, since the storefront has no filter for it.
  */
-function productBrand(product: Product, locale: ProductLocale): Pick<ProductDetail, "brand" | "brandLogo"> {
+function productBrand(
+  product: Product,
+  locale: ProductLocale,
+  storeBrandIds?: ReadonlySet<string>,
+): Pick<ProductDetail, "brand" | "brandLogo" | "brandHref"> {
   const own = product.sellerBrand && product.sellerBrand.sellerId === product.sellerId ? product.sellerBrand : null;
-  const ownName = own ? ((locale === "ar" ? own.nameAr || own.name : own.name || own.nameAr) ?? "").trim() : "";
-  if (own && ownName) return { brand: ownName, brandLogo: own.logoUrl ? getPublicUrl(own.logoUrl, "sellers") || null : null };
+  const ownName = own ? storeBrandName(own, locale) : "";
+  if (own && ownName) {
+    return {
+      brand: ownName,
+      brandLogo: own.logoUrl ? getPublicUrl(own.logoUrl, "sellers") || null : null,
+      ...(storeBrandIds?.has(own.id) && { brandHref: storeBrandHref(own.id) }),
+    };
+  }
   const name = product.brand?.name?.trim();
   if (!name) return { brand: null, brandLogo: null };
   return { brand: name, brandLogo: product.brand?.logoUrl ? getPublicUrl(product.brand.logoUrl, "brands") || null : null };
@@ -91,8 +105,11 @@ function productBrand(product: Product, locale: ProductLocale): Pick<ProductDeta
 export function toProductDetail(
   product: Product,
   locale: ProductLocale,
-  /** `storeCategory`: its store category (`storeCategoryOf`), for the breadcrumb name and link. */
-  { storeCategory }: { storeCategory?: StoreCategoryRef | null } = {},
+  /**
+   * `storeCategory`: its store category (`storeCategoryOf`), for the breadcrumb name and link.
+   * `storeBrandIds`: the store's brands with products (`getStorefrontBrands`), for the brand link.
+   */
+  { storeCategory, storeBrandIds }: { storeCategory?: StoreCategoryRef | null; storeBrandIds?: ReadonlySet<string> } = {},
 ): ProductDetail {
   const pricing = productPricing(product, null);
   // As the gallery (ProductHero): a list of paths, or a single path.
@@ -148,7 +165,7 @@ export function toProductDetail(
     reviewCount: Number(product.reviewCount ?? 0),
     // With no reviews and no questions the reviews section is not drawn (productSectionEmpty).
     questionCount: Array.isArray(product.productQuestions) ? product.productQuestions.length : 0,
-    ...productBrand(product, locale),
+    ...productBrand(product, locale, storeBrandIds),
     category,
     seller: {
       name: product.seller?.displayName ?? "",

@@ -12,6 +12,8 @@ import s from "./storefront.module.css";
 import { StoreSitePage } from "./_components/store-site";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { isStoreOfflineForRequest } from "@/lib/store-site/offline.server";
+import { getStorefrontBrands } from "@/lib/store-site/store-data.server";
+import { pickStoreBrand } from "@/lib/store-site/store-brands.lib";
 
 type StorefrontPageProps = {
   params: Promise<{ locale: string; subdomain: string }>;
@@ -37,10 +39,16 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
   const store = await resolveStorefront(subdomain);
   // Website offline: the layout shows the offline page instead.
   if (await isStoreOfflineForRequest(store)) return null;
-  const categories = await getStorefrontCategories(store.id, store.storeId);
+  // `?brand=` arrives from /products on a store without a builder site; an unknown key is ignored.
+  const [categories, brands] = await Promise.all([
+    getStorefrontCategories(store.id, store.storeId),
+    one(sp.brand) ? getStorefrontBrands(store.id, store.storeId) : [],
+  ]);
+  const brand = pickStoreBrand(brands, one(sp.brand));
 
   const query: StoreQuery = {
     category: categories.some((c) => c.key === one(sp.category)) ? one(sp.category) : undefined,
+    brand: brand?.id,
     // `q` arrives from marketplace search links redirected here.
     search: (one(sp.search) ?? one(sp.q))?.slice(0, 100),
     sort: knownStorefrontSort(one(sp.sort)),
@@ -72,6 +80,7 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
           locale={locale}
           categories={categories}
           query={query}
+          brand={brand}
         />
       </div>
     </>

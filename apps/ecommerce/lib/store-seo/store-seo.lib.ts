@@ -234,13 +234,17 @@ function pageKeywords(raw: unknown): string[] | undefined {
  * The catalog page's own address and whether it may be indexed. A category is
  * a landing page of its own; sorting is the same page; a search result is not
  * worth indexing. Later pages name themselves, so their products stay reachable.
+ * A brand is a landing page too, like a category (owner, 2026-12-02); a
+ * category of one brand names itself but is not indexed, so the pairs never
+ * multiply the store's indexed pages.
  */
-export function storeCatalogSeo(query: { category?: string; search?: string; page?: number }): { path: string; noindex: boolean } {
+export function storeCatalogSeo(query: { category?: string; brand?: string; search?: string; page?: number }): { path: string; noindex: boolean } {
   const params = new URLSearchParams();
   if (query.category) params.set("category", query.category);
+  if (query.brand) params.set("brand", query.brand);
   if (query.page && query.page > 1) params.set("page", String(query.page));
   const qs = params.toString();
-  return { path: `/products${qs ? `?${qs}` : ""}`, noindex: Boolean(query.search) };
+  return { path: `/products${qs ? `?${qs}` : ""}`, noindex: Boolean(query.search) || Boolean(query.category && query.brand) };
 }
 
 /** The store's own identity for search engines, on its home page. */

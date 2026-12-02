@@ -41,7 +41,7 @@ export async function CategoryCircles({
   // Main categories already count their sub-categories' products.
   const total = mains.reduce((sum, c) => sum + c.productCount, 0);
   const href = (category?: string) =>
-    storeQueryHref(basePath, { sort: query.sort, category });
+    storeQueryHref(basePath, { sort: query.sort, brand: query.brand, category });
 
   return (
     <nav aria-label={t("categoriesLabel")}>

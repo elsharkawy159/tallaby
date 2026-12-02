@@ -54,6 +54,11 @@ export interface StoreSitemapInput {
   categoryKeys?: string[];
   /** Each category's lastmod: the latest `updated_at` of its products. */
   categoryLastModified?: Readonly<Record<string, string | null | undefined>>;
+  /**
+   * The store's brands with products (owner, 2026-12-02): each a landing page at
+   * /products?brand=, and together the /brands page. With a catalog page only.
+   */
+  brands?: readonly { key: string; lastModified: string | null }[];
   /** When the live builder site was published: the lastmod of its pages (and part of the home's). */
   publishedAt?: string | null;
   /** The languages the store offers; both when not given. */
@@ -87,7 +92,7 @@ const SAFE_PATH = /^(?:\/[a-z0-9][a-z0-9-]*){1,4}$/;
 /**
  * Every indexable URL of one store: home, published builder pages (except
  * the home page, which is "/", the product page template, and pages marked noindex), the catalog
- * page and its categories, the store's own products, then provider URLs. Nothing at all for a store kept out of
+ * page and its categories, the brands page and its brands, the store's own products, then provider URLs. Nothing at all for a store kept out of
  * search, so the sitemap never contradicts the pages' `noindex`.
  */
 export function buildStoreSitemapEntries(input: StoreSitemapInput): SitemapEntry[] {
@@ -123,6 +128,16 @@ export function buildStoreSitemapEntries(input: StoreSitemapInput): SitemapEntry
             lastModified: input.categoryLastModified?.[key] ?? null,
             changeFrequency: "weekly",
             priority: 0.7,
+          }),
+        ),
+        ...(input.brands?.length
+          ? page("/brands", { lastModified: latestOf(input.brands.map((b) => b.lastModified)), changeFrequency: "weekly", priority: 0.6 })
+          : []),
+        ...(input.brands ?? []).flatMap((brand) =>
+          page(`/products?brand=${encodeURIComponent(brand.key)}`, {
+            lastModified: brand.lastModified,
+            changeFrequency: "weekly",
+            priority: 0.6,
           }),
         ),
       ]

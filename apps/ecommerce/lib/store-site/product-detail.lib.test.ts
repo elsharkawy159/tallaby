@@ -90,6 +90,19 @@ describe("toProductDetail", () => {
     expect(toProductDetail(foreign, "en")).toMatchObject({ brand: "Nile", brandLogo: null });
   });
 
+  it("links the seller's own brand to its products only when the store lists it", () => {
+    const own = { id: "b-1", sellerId: "s-1", name: "Nile Co", nameAr: "النيل", logoUrl: null };
+    const withOwn = { ...base, sellerId: "s-1", sellerBrand: own, productVariants: [] } as unknown as Product;
+    expect(toProductDetail(withOwn, "ar", { storeBrandIds: new Set(["b-1"]) }).brandHref).toBe("/products?brand=b-1");
+    // Not one of this store's brands, or no list: plain text.
+    expect(toProductDetail(withOwn, "ar", { storeBrandIds: new Set(["b-9"]) }).brandHref).toBeUndefined();
+    expect(toProductDetail(withOwn, "ar").brandHref).toBeUndefined();
+    // A Tallaby platform brand has no storefront filter.
+    const platformOnly = { ...withOwn, sellerBrand: null } as unknown as Product;
+    expect(toProductDetail(platformOnly, "en", { storeBrandIds: new Set(["b-1"]) })).toMatchObject({ brand: "Nile" });
+    expect(toProductDetail(platformOnly, "en", { storeBrandIds: new Set(["b-1"]) }).brandHref).toBeUndefined();
+  });
+
   it("takes a single image path as the gallery does", () => {
     const detail = toProductDetail({ ...base, images: "https://cdn.test/only.jpg", productVariants: [] } as unknown as Product, "en");
     expect(detail.images).toEqual(["https://cdn.test/only.jpg"]);

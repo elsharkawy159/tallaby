@@ -377,6 +377,17 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     expect(draw(node("productRating", { showCategory: false }), off, { mode: "public" })).toContain("Sonic");
   });
 
+  it("productRating links the store's own brand to its products, plain text without a link or in the editor", () => {
+    const linked = { ...withCategory, brand: "Sonic", brandLogo: "https://cdn.test/sonic.png", brandHref: "/products?brand=b-1", reviewCount: 0 };
+    const html = draw(node("productRating", { showCategory: false }), linked, { mode: "public" });
+    // One link holds the logo and the name.
+    expect(html).toMatch(/<a[^>]*href="\/products\?brand=b-1"[^>]*>.*<img[^>]*>.*>Sonic<\/span><\/a>/);
+    expect(draw(node("productRating", { showCategory: false }), linked)).not.toContain("href=");
+    const plain = draw(node("productRating", { showCategory: false }), { ...linked, brandHref: undefined }, { mode: "public" });
+    expect(plain).toContain("Sonic");
+    expect(plain).not.toContain("href=");
+  });
+
   it("productBuyBox draws the perks box after the buy box, also beside the host's buy box", () => {
     const still = draw(node("productBuyBox"));
     expect(still).toContain('data-part="perks"');

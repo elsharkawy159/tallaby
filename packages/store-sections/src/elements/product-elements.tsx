@@ -350,11 +350,19 @@ function StoreLink({ ctx, href, className, children }: { ctx: RenderContext; hre
   );
 }
 
-/** The product's brand for the meta row: its name and logo URL, or null when it has none or `showBrand` is off. */
-function brandOf(product: ProductDetail, props: Record<string, unknown>, ctx: RenderContext): { name: string; logo: string | null } | null {
+/**
+ * The product's brand for the meta row: its name, logo URL and storefront link
+ * (the host's `brandHref`, only for the store's own brand), or null when it has
+ * none or `showBrand` is off.
+ */
+function brandOf(
+  product: ProductDetail,
+  props: Record<string, unknown>,
+  ctx: RenderContext,
+): { name: string; logo: string | null; href: string | null } | null {
   const name = props.showBrand !== false ? product.brand?.trim() : "";
   if (!name) return null;
-  return { name: name.slice(0, 80), logo: product.brandLogo ? (ctx.imageUrl(product.brandLogo) ?? null) : null };
+  return { name: name.slice(0, 80), logo: product.brandLogo ? (ctx.imageUrl(product.brandLogo) ?? null) : null, href: product.brandHref || null };
 }
 
 /**
@@ -388,16 +396,28 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
     <div {...attrs} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
       {(brand || category) && (
         <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {/* The brand's name always shows (owner, 2026-12-02), after its logo when it has one. */}
-          {brand && (
-            <span className="inline-flex min-w-0 max-w-full items-center gap-2">
-              {brand.logo && (
-                // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
-                <img {...imageSource(ctx, brand.logo, "112px")} alt="" loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
-              )}
-              <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
-            </span>
-          )}
+          {/* The brand's name always shows (owner, 2026-12-02), after its logo when it has one;
+              the store's own brand links to its products (plain text in the editor). */}
+          {brand &&
+            (() => {
+              const content = (
+                <>
+                  {brand.logo && (
+                    // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
+                    <img {...imageSource(ctx, brand.logo, "112px")} alt="" loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
+                  )}
+                  <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
+                </>
+              );
+              const box = "inline-flex min-w-0 max-w-full items-center gap-2";
+              return brand.href ? (
+                <StoreLink ctx={ctx} href={brand.href} className={cn(box, "hover:opacity-80")}>
+                  {content}
+                </StoreLink>
+              ) : (
+                <span className={box}>{content}</span>
+              );
+            })()}
           {category && (
             <StoreLink
               ctx={ctx}

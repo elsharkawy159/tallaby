@@ -17,6 +17,8 @@ export const STORE_PAGE_SIZE = 24;
 
 export type StoreQuery = {
   category?: string;
+  /** One of the store's own brands (`seller_product_brands.id`), storefront only (owner, 2026-12-02). */
+  brand?: string;
   search?: string;
   sort?: string;
   page: number;
@@ -38,6 +40,7 @@ export function storeQueryHref(
   const qs = new URLSearchParams();
   if (params.tab) qs.set("tab", params.tab);
   if (params.category) qs.set("category", params.category);
+  if (params.brand) qs.set("brand", params.brand);
   if (params.search) qs.set("search", params.search);
   if (params.sort) qs.set("sort", params.sort);
   if (params.page && params.page > 1) qs.set("page", String(params.page));

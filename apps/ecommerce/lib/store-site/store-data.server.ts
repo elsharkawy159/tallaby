@@ -1,7 +1,16 @@
 import { cacheProfiles, couponTags, createCachedQuery, productTags, reviewTags, storeTags } from "@workspace/cache";
-import { sellerBrandList, sellerCoupons, sellerPopupCoupons, storeProductSales, storeReviewStats, storeReviews } from "@workspace/lib/store-sites/catalog-data";
+import {
+  sellerBrandList,
+  sellerCoupons,
+  sellerPopupCoupons,
+  storeBrandGroups,
+  storeProductSales,
+  storeReviewStats,
+  storeReviews,
+  type StoreBrandGroup,
+} from "@workspace/lib/store-sites/catalog-data";
 import { BEST_SELLER_DAYS, TRENDING_DAYS } from "@workspace/lib/store-sites/catalog-data.lib";
-import { storefrontCatalogTags } from "@/lib/storefront.server";
+import { storefrontCatalog, storefrontCatalogTags } from "@/lib/storefront.server";
 
 /**
  * Store data for builder sections on a store host (P4B-05), cached per
@@ -33,6 +42,38 @@ export const getCachedSellerBrands = createCachedQuery({
   tags: (sellerId: string, storeId: string, _catalogSplit: boolean) => [productTags.seller(sellerId), productTags.store(sellerId, storeId)],
   query: (sellerId: string, storeId: string, catalogSplit: boolean) => sellerBrandList(sellerId, { storeId, catalogSplit }),
 });
+
+/**
+ * The store's brands that have products it shows, with their counts
+ * (`storeBrandGroups`): the /brands page and the `/products?brand=` filter,
+ * which only accepts a key from this list. Keyed by seller, store and catalog
+ * mode (read by the caller, outside the cached function); tagged like the
+ * category list (`storefrontCatalogTags`), which every product and brand
+ * write purges (`invalidateStoreProducts`).
+ */
+const getCachedStoreBrandGroups = createCachedQuery({
+  name: "storefront:store-brand-groups:v1",
+  ttl: cacheProfiles.listing,
+  tags: (sellerId: string, storeId: string, _catalogSplit: boolean) => storefrontCatalogTags(sellerId, storeId),
+  query: (sellerId: string, storeId: string, catalogSplit: boolean) => storeBrandGroups(sellerId, { storeId, catalogSplit }),
+});
+
+export type StorefrontBrand = StoreBrandGroup;
+
+/**
+ * One store host's brand list. `storeId` is the store the request host
+ * resolved, never a client value. A failed read is an empty list: the brands
+ * page shows its empty state and `?brand=` is ignored, never an error page.
+ */
+export async function getStorefrontBrands(sellerId: string, storeId: string): Promise<StorefrontBrand[]> {
+  try {
+    const { catalogSplit } = await storefrontCatalog({ storeId });
+    return await getCachedStoreBrandGroups(sellerId, storeId, catalogSplit);
+  } catch (error) {
+    console.error("Error fetching storefront brands:", error);
+    return [];
+  }
+}
 
 /**
  * Approved reviews of the products this store shows (`productInStore`, scope

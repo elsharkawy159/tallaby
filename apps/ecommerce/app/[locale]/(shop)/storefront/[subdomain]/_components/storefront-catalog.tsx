@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { PackageSearch, Search } from "lucide-react";
+import { PackageSearch, Search, X } from "lucide-react";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
@@ -20,6 +20,8 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { storefrontSortBy } from "@/lib/store-site/featured-sort.lib";
+import { storeBrandName } from "@/lib/store-site/store-brands.lib";
+import type { StorefrontBrand } from "@/lib/store-site/store-data.server";
 import s from "../storefront.module.css";
 
 export async function StorefrontCatalog({
@@ -29,6 +31,7 @@ export async function StorefrontCatalog({
   categories,
   query,
   basePath = "/",
+  brand,
   renderProducts,
 }: {
   sellerId: string;
@@ -39,15 +42,18 @@ export async function StorefrontCatalog({
   query: StoreQuery;
   /** The page pagination and "clear filters" link to (the classic home, or /products). */
   basePath?: string;
+  /** The `?brand=` brand, already checked against this store's brands (`pickStoreBrand`); `query.brand` is its id. */
+  brand?: StorefrontBrand;
   /** Draws a page of products in the site's own card (builder sites); the default card otherwise. */
   renderProducts?: (rows: unknown[]) => ReactNode;
 }) {
   const t = await getTranslations("storefront");
   const tStores = await getTranslations("pages.stores");
   const active = categories.find((c) => c.key === query.category);
+  const brandName = brand ? storeBrandName(brand, locale) : "";
   const heading = active
     ? ((locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) ?? "")
-    : t("productsHeading");
+    : brandName || t("productsHeading");
   const Heading = basePath === "/" ? "h2" : "h1";
   // A main category (F-95) lists its sub-categories; a sub-category, its main category and its siblings.
   const main = active?.parentKey ? categories.find((c) => c.key === active.parentKey) : active;
@@ -62,6 +68,7 @@ export async function StorefrontCatalog({
         <div className="flex flex-col gap-2 sm:flex-row">
           <form role="search" className="relative sm:w-72">
             {query.category && <input type="hidden" name="category" value={query.category} />}
+            {brand && <input type="hidden" name="brand" value={brand.id} />}
             {query.sort && <input type="hidden" name="sort" value={query.sort} />}
             <label htmlFor="storefront-search" className="sr-only">
               {t("searchPlaceholder")}
@@ -90,6 +97,22 @@ export async function StorefrontCatalog({
         </div>
       </div>
 
+      {brand && (
+        // The active brand (owner, 2026-12-02): its name, and a way back to every brand's products.
+        <div className="-mt-2 mb-6 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-(--sf-muted)">{t("brandFilterLabel")}</span>
+          <Link
+            href={storeQueryHref(basePath, { ...query, brand: undefined, page: 1 })}
+            scroll={false}
+            aria-label={t("brandFilterClear", { brand: brandName })}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-(--sf-brand) bg-(--sf-brand) px-4 font-medium text-(--sf-brand-ink) transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--sf-brand) focus-visible:ring-offset-2 motion-reduce:transition-none"
+          >
+            {brandName}
+            <X className="size-3.5" aria-hidden />
+          </Link>
+        </div>
+      )}
+
       {main && subCategories.length > 0 && (
         <nav aria-label={t("subCategoriesLabel")} className="-mt-2 mb-6">
           <ul className="flex flex-wrap gap-2">
@@ -98,7 +121,7 @@ export async function StorefrontCatalog({
               return (
                 <li key={category.key}>
                   <Link
-                    href={storeQueryHref(basePath, { sort: query.sort, category: category.key })}
+                    href={storeQueryHref(basePath, { sort: query.sort, brand: brand?.id, category: category.key })}
                     scroll={false}
                     aria-current={current ? "true" : undefined}
                     className={cn(
@@ -124,6 +147,7 @@ export async function StorefrontCatalog({
           storeId={storeId}
           locale={locale}
           storeCategory={active ? storeCategoryFilter(active, categories) : undefined}
+          sellerBrandId={brand?.id}
           query={query}
           basePath={basePath}
           renderProducts={renderProducts}
@@ -138,6 +162,7 @@ async function CatalogGrid({
   storeId,
   locale,
   storeCategory,
+  sellerBrandId,
   query,
   basePath,
   renderProducts,
@@ -146,6 +171,8 @@ async function CatalogGrid({
   storeId: string;
   locale: string;
   storeCategory?: StoreCategoryFilter;
+  /** A brand of this store, already checked by the caller. */
+  sellerBrandId?: string;
   query: StoreQuery;
   basePath: string;
   renderProducts?: (rows: unknown[]) => ReactNode;
@@ -155,6 +182,7 @@ async function CatalogGrid({
     sellerId,
     storeId,
     storeCategory,
+    sellerBrandId,
     searchQuery: query.search,
     // A seller category opens on its manual order (F-24d, 0128).
     sortBy: storefrontSortBy(query.sort, storeCategory?.sellerCategoryId),
@@ -172,7 +200,7 @@ async function CatalogGrid({
   const products = result.success ? (result.data ?? []) : [];
   const total = result.success ? result.totalCount : 0;
   const totalPages = Math.ceil(total / STORE_PAGE_SIZE);
-  const filtered = Boolean(query.category || query.search || query.page > 1);
+  const filtered = Boolean(query.category || sellerBrandId || query.search || query.page > 1);
 
   if (products.length === 0) {
     return (

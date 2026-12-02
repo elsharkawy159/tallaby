@@ -317,6 +317,11 @@ describe("storeCatalogSeo", () => {
   it("keeps search results out of the index, under the catalog's address", () => {
     expect(storeCatalogSeo({ search: "red mug" })).toEqual({ path: "/products", noindex: true });
   });
+
+  it("makes a brand a landing page, and a brand's category a page of its own that is not indexed", () => {
+    expect(storeCatalogSeo({ brand: "b-1", page: 2 })).toEqual({ path: "/products?brand=b-1&page=2", noindex: false });
+    expect(storeCatalogSeo({ category: "mugs", brand: "b-1" })).toEqual({ path: "/products?category=mugs&brand=b-1", noindex: true });
+  });
 });
 
 describe("storeStructuredData", () => {

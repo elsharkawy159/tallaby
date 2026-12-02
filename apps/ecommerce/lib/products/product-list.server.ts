@@ -39,6 +39,12 @@ export interface ProductFilters {
   /** Any of these category names (multi-select filter on /products). */
   categoryNames?: string[];
   brandId?: string;
+  /**
+   * One of the store's own brands (`products.seller_brand_id`, the storefront's
+   * `/products?brand=`). Use with sellerId and storeId; callers pass only a key
+   * checked against `getStorefrontBrands` of the request host's store.
+   */
+  sellerBrandId?: string;
   brandName?: string;
   /** Any of these brand names (multi-select filter on /products). */
   brandNames?: string[];
@@ -199,6 +205,10 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
 
       if (filters.brandId) {
         conditions.push(eq(products.brandId, filters.brandId));
+      }
+
+      if (filters.sellerBrandId) {
+        conditions.push(eq(products.sellerBrandId, filters.sellerBrandId));
       }
 
       const brandNames = [
