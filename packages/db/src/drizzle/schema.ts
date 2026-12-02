@@ -5203,3 +5203,45 @@ export const whatsappTemplates = pgTable("whatsapp_templates", {
 	check("whatsapp_templates_language_check", sql`language IN ('ar', 'en')`),
 	check("whatsapp_templates_status_check", sql`status IN ('not_submitted', 'pending', 'approved', 'rejected', 'paused', 'disabled')`),
 ]);
+
+/**
+ * Tallaby Souq product exclusions (0195; docs/plans/souq-marketplace.md §8, D8).
+ * Products are listed by default; a row hides one product of one store. `hiddenBy`
+ * 'seller' = the seller's switch (they can turn it back on), 'admin' = Tallaby
+ * hid it (the seller can't undo it). A trigger checks the product is in that
+ * store of that seller. Server-only: RLS on, no policies.
+ */
+export const souqProductExclusions = pgTable("souq_product_exclusions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	productId: uuid("product_id").notNull(),
+	/** 'seller' | 'admin' */
+	hiddenBy: text("hidden_by").default('seller').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("souq_product_exclusions_store_product_key").using("btree", table.storeId, table.productId),
+	index("souq_product_exclusions_product_idx").using("btree", table.productId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "souq_product_exclusions_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "souq_product_exclusions_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.productId], foreignColumns: [products.id], name: "souq_product_exclusions_product_id_fkey" }).onDelete("cascade"),
+	check("souq_product_exclusions_hidden_by_check", sql`hidden_by IN ('seller', 'admin')`),
+]);
+
+/**
+ * Tallaby Souq store exclusions (0195; F-118h): Admin hid the whole store from
+ * Souq. Only Admin writes it. Server-only: RLS on, no policies.
+ */
+export const souqStoreExclusions = pgTable("souq_store_exclusions", {
+	storeId: uuid("store_id").primaryKey().notNull(),
+	/** Always 'admin'. */
+	hiddenBy: text("hidden_by").default('admin').notNull(),
+	reason: text(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "souq_store_exclusions_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "souq_store_exclusions_created_by_fkey" }).onDelete("set null"),
+	check("souq_store_exclusions_hidden_by_check", sql`hidden_by = 'admin'`),
+	check("souq_store_exclusions_reason_check", sql`reason IS NULL OR char_length(reason) <= 500`),
+]);
