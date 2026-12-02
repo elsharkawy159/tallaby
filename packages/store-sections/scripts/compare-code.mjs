@@ -3,7 +3,8 @@
 //
 //   node packages/store-sections/scripts/compare-code.mjs [--category hero,faq] [--ids a,b] [--templates] [--keep]
 //
-// --templates compares the templates' headers and footers instead. A header or footer is drawn with every
+// --templates compares what a new store gets from the templates instead (add --category sections, headers or footers
+// for one kind). A header or footer is drawn with every
 // option on (logo, languages, theme switch, sign in). A section that looks different in a store with no logo,
 // contact details, social links or payment methods is compared there too (<id>.bare), and what opens (questions,
 // the phone menu) is compared closed and opened.

@@ -21,6 +21,7 @@ vi.mock("@workspace/lib/stores/niche", () => ({ effectiveStoreNiche: vi.fn() }))
 vi.mock("@workspace/lib/stores/server", () => ({ getStore: vi.fn() }));
 vi.mock("@workspace/store-sections/render", () => ({
   contentOverrideKeys: () => ({}),
+  isNotHeroDesign: () => false,
   storeSectionRegistry: { allowedSections: () => ({ hero: 1 }) },
 }));
 vi.mock("@/components/dashboard/sidebar.config", () => ({ storeBuilderEnabled: () => true }));

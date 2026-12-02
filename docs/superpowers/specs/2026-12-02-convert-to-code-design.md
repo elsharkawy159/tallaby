@@ -4,7 +4,7 @@ Owner, 2026-12-02: "can you convert all of our sections to be liquid? use subage
 
 **Goal.** `treeToCode` (`packages/store-sections/src/code/from-tree/`) converts every library section into a readable Liquid file that looks and works the same. Today 140 of 328.
 
-**Not decided here.** Whether templates and the library themselves ship as Liquid to new sellers. Nothing in this work changes `DESIGNS`, `CODE_TEMPLATES` or a stored section by itself (CLAUDE.md rules 12 and 17); the owner decides that afterwards.
+**New sellers.** Since 2026-12-02 (owner) a template is applied as Liquid for sellers who sign up after the `liquid_templates` switch is turned on (`packages/lib/src/store-sites/liquid-template.lib.ts`). The photo hero, the paginated home grid, the header, the footer and the product page stay Drag & Drop. Nothing changes `DESIGNS`, `CODE_TEMPLATES` or a stored section (CLAUDE.md rules 12 and 17).
 
 ## Rules for all of it
 

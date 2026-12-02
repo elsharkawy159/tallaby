@@ -21,7 +21,7 @@ import { MOTION_CSS } from "../src/elements/motion";
 import { renderElementTree } from "../src/elements/render";
 import { collectPageCss } from "../src/elements/style";
 import { storeSectionRegistry } from "../src/render";
-import { CODE_TEMPLATES } from "../src/templates";
+import { CODE_TEMPLATES, templateEssentials } from "../src/templates";
 
 const OUT = process.env.COMPARE_OUT!;
 const list = (value: string | undefined) => (value ? value.split(",").map((v) => v.trim()) : null);
@@ -44,17 +44,18 @@ const STORES: TestStore[] = ["full", "bare"];
 type Item = { id: string; category: string; instance: SectionInstance };
 const library = (): Item[] => DESIGNS.map((design) => ({ id: design.id, category: design.category, instance: instantiateDesign(design, { id: "s1", defaultLocale: "ar" }) }));
 
-/** The header and footer of every template, each design once. */
-function templateChrome(): Item[] {
+/** What a new store gets from every template: its header, footer and page sections (not the product page), each design once. */
+function templateParts(): Item[] {
   const seen = new Set<string>();
   return CODE_TEMPLATES.flatMap((template) => {
-    const site = template.config();
-    return (["header", "footer"] as const).flatMap((part): Item[] => {
-      const instance = site[part];
+    const site = templateEssentials(template.config());
+    const sections = site.pages.filter((page) => page.kind !== "product").flatMap((page) => page.content.sections);
+    const parts = [...(["header", "footer"] as const).map((part) => ({ part, instance: site[part] })), ...sections.map((instance) => ({ part: "section", instance }))];
+    return parts.flatMap(({ part, instance }): Item[] => {
       const same = JSON.stringify(instance?.componentTree, (key, value) => (key === "id" ? undefined : value));
       if (!instance || seen.has(same)) return [];
       seen.add(same);
-      return [{ id: `${template.key}-${part}`, category: `${part}s`, instance }];
+      return [{ id: part === "section" ? `${template.key}-${instance.id}` : `${template.key}-${part}`, category: `${part}s`, instance }];
     });
   });
 }
@@ -79,7 +80,7 @@ it("writes the pages", async () => {
   const tokens = Object.entries(CLASSIC_TOKENS).map(([key, value]) => `${key}:${value}`).join(";");
   const names: string[] = [];
   const refused: string[] = [];
-  for (const design of process.env.COMPARE_TEMPLATES ? templateChrome() : library()) {
+  for (const design of process.env.COMPARE_TEMPLATES ? templateParts() : library()) {
     if ((categories && !categories.includes(design.category)) || (ids && !ids.includes(design.id))) continue;
     const drawnFull = new Map<string, string>();
     for (const store of STORES) for (const locale of ["ar", "en"] as const) {

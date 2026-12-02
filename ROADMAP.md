@@ -1882,6 +1882,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
+| 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
@@ -2338,9 +2339,18 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-121c Sliders, video, forms, countdown, search, store details, header and footer (2026-12-02)
 - [x] F-121d Resized photos in code sections (2026-12-02)
 - [ ] F-121e Signed-in test on a real store: convert, publish, add to cart, wishlist, form, phone menu
-- [ ] F-121f Owner decision: should templates for new sellers ship as Liquid? (Drag & Drop could then change only texts, photos and links.)
+- [x] F-121f Templates are applied as Liquid for new sellers, behind the `liquid_templates` switch (owner: "yes new sellers start with liquid", 2026-12-02)
+- [ ] F-121g After F-121e: turn on `code_sections`, `code_blocks`, then `liquid_templates`
 
 ## 7. Log
+
+### 2026-12-03 — F-121f New sellers start with Liquid templates (owner request; no migration)
+
+- **Owner:** "yes new sellers start with liquid".
+- **Built:** `applyStoreTemplate` turns the applied pages' sections into code (`packages/lib/src/store-sites/liquid-template.lib.ts`) for a seller who signed up after the new switch `liquid_templates` was turned on (`platform_switches.changed_at`), while `code_sections` and `code_blocks` are on too. Every other seller gets Drag & Drop as before. The templates in code are unchanged, and no existing store changes.
+- **Stays Drag & Drop:** the home page's photo hero (Website › Design › Store banner edits it), the home page's main product grid (its page numbers have no Liquid version yet), the header and footer (their options, and cart, checkout and account, where code never runs) and the product page. The seller can convert the hero, header and footer in the Code Editor.
+- **Not for** the AI Store Builder (it writes its texts into the sections' elements) or a template applied by Admin.
+- **Checks:** every template passes the publish checks as Liquid, with the same sections in the same order (`liquid-template.lib.test.ts`); `compare-code.mjs --templates` now compares the templates' page sections too. Not tried on a running store.
 
 ### 2026-12-02 — Signup store setup in two short steps, with a brand name (owner request; no migration)
 

@@ -13,7 +13,7 @@ import {
 } from "@workspace/lib/store-sites/server";
 import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { getStore } from "@workspace/lib/stores/server";
-import { contentOverrideKeys, storeSectionRegistry } from "@workspace/store-sections/render";
+import { contentOverrideKeys, isNotHeroDesign, storeSectionRegistry } from "@workspace/store-sections/render";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -94,6 +94,8 @@ export async function applyTemplate(storeId: string, templateKey: string, editio
       allowedSections: ALLOWED,
       overrideKeys: OVERRIDE_KEYS,
       formInput: templateFormInput,
+      // New sellers start with Liquid (F-121f); who is new is decided on the server, by the switch.
+      liquid: { isNotHero: isNotHeroDesign },
       // Checked by applyStoreTemplate: an edition the template does not offer fails the apply.
       ...(editionId != null && editionId !== "" && { editionId: String(editionId) }),
     });

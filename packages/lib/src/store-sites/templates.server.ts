@@ -19,8 +19,12 @@
  * an English-default store gets English first. Forms created this way stay
  * when the install is undone (they are ordinary store forms).
  *
+ * A seller who signed up since the `liquid_templates` switch was turned on gets
+ * the page sections as Liquid code (F-121f, `liquid-template.lib.ts`).
+ *
  * Every function takes the session's sellerId and checks store ownership.
  */
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   and,
@@ -31,6 +35,7 @@ import {
   inArray,
   isNull,
   ne,
+  platformSwitches,
   savedBlocks,
   sellers,
   sql,
@@ -66,6 +71,7 @@ import { designSystemColumns, withStoredMotion } from "./design-system.lib";
 import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId } from "./template-rows.server";
 import { storeTemplateChosen } from "./template-choice.server";
 import { ORIGINAL_BLOCK_TYPES } from "./blocks.lib";
+import { pageAsLiquid, startsWithLiquid } from "./liquid-template.lib";
 
 export { getPublicTemplate, getTemplateMeta, loadDefaultTemplate, templateEditionId, type DbTemplate } from "./template-rows.server";
 
@@ -97,6 +103,12 @@ export type TemplateOptions = {
    * never written to the store.
    */
   editionId?: string | null;
+  /**
+   * Sellers who start with Liquid get it from this call (F-121f). `isNotHero`:
+   * `isNotHeroDesign`, which needs the design catalog. Left out by the AI Store
+   * Builder, which writes its copy into the sections' elements.
+   */
+  liquid?: { isNotHero: (designId: string) => boolean };
 };
 
 class TemplateError extends Error {
@@ -360,6 +372,18 @@ const asInstance = (value: unknown): SectionInstance | null => {
   return parsed.success ? parsed.data : null;
 };
 
+async function sellerStartsWithLiquid(tx: Tx, sellerId: string): Promise<boolean> {
+  const switches = await tx
+    .select({ key: platformSwitches.key, enabled: platformSwitches.enabled, changedAt: platformSwitches.changedAt })
+    .from(platformSwitches)
+    .where(inArray(platformSwitches.key, ["code_sections", "code_blocks", "liquid_templates"]));
+  if (switches.length < 3) return false;
+  const [seller] = await tx.select({ createdAt: sellers.createdAt }).from(sellers).where(eq(sellers.id, sellerId)).limit(1);
+  return startsWithLiquid(switches, seller?.createdAt);
+}
+
+const makeNodeId = () => `n-${randomUUID().replace(/-/g, "").slice(0, 14)}`;
+
 export async function applyStoreTemplate(
   sellerId: string,
   storeId: string,
@@ -413,6 +437,14 @@ export async function applyStoreTemplate(
         pages: pages.map((p) => ({ slug: p.slug, isHome: p.isHome, kind: p.kind === "product" ? ("product" as const) : ("page" as const), content: asContent(p.draftContent) })),
       };
       const merged = mergeTemplateIntoDraft(current, fitted, options.overrideKeys ?? {});
+      if (options.liquid && (await sellerStartsWithLiquid(tx, sellerId))) {
+        const homeSlug = current.pages.find((p) => p.isHome)?.slug;
+        const { isNotHero } = options.liquid;
+        for (const page of merged.pages) {
+          if (page.kind === "product") continue;
+          page.content = pageAsLiquid(page.content, { defaultLocale: locale, isHome: page.targetSlug !== null && page.targetSlug === homeSlug, makeId: makeNodeId, isNotHero });
+        }
+      }
 
       const created = merged.pages.filter((p) => p.targetSlug === null);
       if (pages.length + created.length > MAX_PAGES) throw new TemplateError("too_many_pages");
