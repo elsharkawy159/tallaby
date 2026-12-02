@@ -1,7 +1,7 @@
 "use server";
 
 import { db, sellerCustomDomains } from "@workspace/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateCustomDomain } from "@workspace/cache";
 import {
@@ -25,6 +25,12 @@ import {
   type DnsTarget,
   type DomainVerificationRecord,
 } from "@workspace/lib/storefront/custom-domain-provider";
+import {
+  DNS_HOST_META_KEY,
+  dnsHostChoiceFromMeta,
+  parseDnsHostChoice,
+  type DnsHostChoice,
+} from "@workspace/lib/storefront/custom-domain-registrar.lib";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 
 /** What the settings card shows about the seller's own domain. */
@@ -42,6 +48,8 @@ export type CustomDomainView = {
   /** "unverified" | "dns" | "not_attached" while not active. */
   lastError: string | null;
   lastCheckedAt: string | null;
+  /** Where the seller said the domain's DNS is managed (provider_meta.dnsHost), or null when not chosen yet. */
+  dnsHost: DnsHostChoice | null;
 };
 
 export type CustomDomainResult =
@@ -71,6 +79,7 @@ function toView(row: CustomDomainRow): CustomDomainView {
     routing: customDomainProvider(row.provider).routingRecords(row.domain),
     lastError: row.lastError,
     lastCheckedAt: row.lastCheckedAt,
+    dnsHost: dnsHostChoiceFromMeta(row.providerMeta),
   };
 }
 
@@ -237,4 +246,30 @@ export async function removeCustomDomain(storeId: string): Promise<CustomDomainR
     .where(and(eq(sellerCustomDomains.id, row.id), eq(sellerCustomDomains.sellerId, store.sellerId)));
   await invalidate(store, row.domain);
   return { success: true, domain: null };
+}
+
+/**
+ * Remembers where the seller manages the domain's DNS (Hostinger, GoDaddy, …)
+ * so the page shows only records that host supports. Display only: it merges
+ * `provider_meta.dnsHost` and keeps every other key (hostname ids, primary),
+ * so routing and checks are unchanged. `input` is checked against a strict
+ * list; the store and seller come from the session, never the client.
+ */
+export async function setCustomDomainDnsHost(storeId: string, input: unknown): Promise<CustomDomainResult> {
+  const choice = parseDnsHostChoice(input);
+  if (!choice) return { success: false, error: "invalid" };
+  const store = await currentStore(storeId, { forWrite: true });
+  if (!store) return { success: false, error: "unauthorized" };
+  const row = await findRow(store);
+  if (!row) return { success: true, domain: null };
+
+  const [updated] = await db
+    .update(sellerCustomDomains)
+    .set({
+      // One atomic merge: the provider's own keys (hostnames, primary) stay as stored.
+      providerMeta: sql`coalesce(${sellerCustomDomains.providerMeta}, '{}'::jsonb) || jsonb_build_object(${DNS_HOST_META_KEY}::text, ${JSON.stringify(choice)}::jsonb)`,
+    })
+    .where(and(eq(sellerCustomDomains.id, row.id), eq(sellerCustomDomains.sellerId, store.sellerId)))
+    .returning();
+  return { success: true, domain: toView(updated ?? row) };
 }

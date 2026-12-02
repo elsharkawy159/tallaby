@@ -29,6 +29,7 @@ import {
   customDomainProvider,
   type DomainVerificationRecord,
 } from "@workspace/lib/storefront/custom-domain-provider";
+import { dnsHostChoiceFromMeta, dnsRoutingPlan, relativeDnsName } from "@workspace/lib/storefront/custom-domain-registrar.lib";
 import { domainAdminAction } from "../../domains/domains.server";
 import { AssignDomainButton } from "./assign-domain.client";
 import { EditSubdomainButton } from "./store-subdomain.client";
@@ -66,26 +67,32 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 /**
  * The DNS records a pending domain still needs, as registrars want them (the
- * same as the seller's domain tab): the Host is relative to the domain, so
- * `@`, `www`, `_vercel`. Typing the full name there makes Namecheap and others
- * create `faster-eg.com.faster-eg.com`. The routing records come from the
- * row's provider (Vercel or Cloudflare).
+ * same as the seller's domain tab): the Host is relative to the root domain,
+ * so `@`, `www`, `_vercel`. Typing the full name there makes Namecheap and
+ * others create `faster-eg.com.faster-eg.com`. The routing records come from
+ * the row's provider (Vercel or Cloudflare), filtered for the DNS host the
+ * seller picked (`provider_meta.dnsHost`): no ALIAS for a host without one.
  */
-function DomainDnsRecords({ domain, verification, provider }: { domain: string; verification: unknown; provider: string }) {
-  const host = (name: string) => (name.endsWith(`.${domain}`) ? name.slice(0, -(domain.length + 1)) : name);
+function DomainDnsRecords({ domain, verification, provider, providerMeta }: { domain: string; verification: unknown; provider: string; providerMeta: unknown }) {
+  const dnsHost = dnsHostChoiceFromMeta(providerMeta);
+  const plan = dnsRoutingPlan(customDomainProvider(provider).routingRecords(domain), dnsHost);
   const records = [
-    ...customDomainProvider(provider).routingRecords(domain),
     ...(Array.isArray(verification) ? (verification as DomainVerificationRecord[]) : []).map((record) => ({
       type: record.type,
-      name: host(record.domain),
+      name: relativeDnsName(record.domain, domain),
       value: record.value,
     })),
+    ...plan.records,
   ];
   return (
     <div className="rounded-md border p-2 text-xs" dir="ltr">
       <p className="mb-1 text-muted-foreground">
-        DNS records the domain owner must set. Type the Host exactly as shown (<code>@</code> is the domain itself), and
-        delete any other <code>@</code> or <code>www</code> records such as the registrar&apos;s parking or redirect.
+        DNS records the domain owner must set (TXT first, then the routing records). Type the Host exactly as shown (
+        <code>@</code> is the domain itself). Seller&apos;s DNS host:{" "}
+        <span className="font-medium text-foreground">
+          {dnsHost ? `${dnsHost.id}${dnsHost.alias ? " (says it supports ALIAS)" : ""}` : "not chosen (shown as Other)"}
+        </span>
+        .
       </p>
       <table className="w-full">
         <thead className="text-muted-foreground">
@@ -108,6 +115,12 @@ function DomainDnsRecords({ domain, verification, provider }: { domain: string; 
       {records.some((record) => record.type === "ALIAS") && (
         <p className="mt-1 text-muted-foreground">
           ALIAS: the DNS host may call it ANAME or CNAME flattening. Without it the root domain cannot point to Cloudflare.
+        </p>
+      )}
+      {plan.forwardRoot && (
+        <p className="mt-1 text-muted-foreground">
+          No ALIAS at this DNS host: the seller adds only <code>CNAME www</code> and forwards <code>{domain}</code> to{" "}
+          <code>https://www.{domain}</code> at the DNS host; the store then goes live on <code>www.{domain}</code>.
         </p>
       )}
     </div>
@@ -193,7 +206,7 @@ export async function StoreOverviewSection({ store, canWrite }: SectionProps & {
                         </>
                       )}
                     </div>
-                    {domain.status !== "active" && <DomainDnsRecords domain={domain.domain} verification={domain.verification} provider={domain.provider} />}
+                    {domain.status !== "active" && <DomainDnsRecords domain={domain.domain} verification={domain.verification} provider={domain.provider} providerMeta={domain.providerMeta} />}
                   </li>
                 ))}
               </ul>

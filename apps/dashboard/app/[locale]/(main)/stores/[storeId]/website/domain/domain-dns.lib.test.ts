@@ -8,7 +8,19 @@ import {
   cloudflareRoutingRecords,
   vercelRoutingRecords,
 } from "@workspace/lib/storefront/custom-domain-provider.lib";
-import { MAX_TTL, MIN_TTL, RECOMMENDED_TTL, REGISTRAR_GUIDES, dnsRecords, splitDomain } from "./domain-dns.lib";
+import { DNS_HOST_IDS } from "@workspace/lib/storefront/custom-domain-registrar.lib";
+import {
+  DNS_PROGRESS_STEPS,
+  MAX_TTL,
+  MIN_TTL,
+  RECOMMENDED_TTL,
+  REGISTRAR_GUIDES,
+  dnsProgress,
+  dnsRecords,
+  dnsSetup,
+  registrarGuide,
+  splitDomain,
+} from "./domain-dns.lib";
 
 describe("TTL", () => {
   it("recommends a value every registrar accepts (60–3600)", () => {
@@ -90,5 +102,83 @@ describe("registrar guides", () => {
       const steps = messages.settings.customDomain.guide.steps as Record<string, string>;
       for (const g of REGISTRAR_GUIDES) for (const s of g.steps) expect(steps[s], s).toBeTruthy();
     }
+  });
+});
+
+describe("dnsSetup (registrar-aware, incident 2026-12-02)", () => {
+  const routing = cloudflareRoutingRecords("yjo-brand.shop", "shops.tallaby.com");
+  const verification = [
+    { type: "TXT", domain: "_cf-custom-hostname.www.yjo-brand.shop", value: "uuid-www" },
+    { type: "TXT", domain: "_acme-challenge.www.yjo-brand.shop", value: "acme-www" },
+  ];
+
+  it("Hostinger: TXT first (short names), then CNAME www only, then forward the root", () => {
+    const setup = dnsSetup("yjo-brand.shop", routing, verification, { id: "hostinger", alias: false });
+    expect(setup.verification.map((r) => [r.type, r.name])).toEqual([
+      ["TXT", "_cf-custom-hostname.www"],
+      ["TXT", "_acme-challenge.www"],
+    ]);
+    expect(setup.routing).toEqual([{ type: "CNAME", name: "www", value: "shops.tallaby.com", ttl: RECOMMENDED_TTL }]);
+    expect(setup.forwardRoot).toBe(true);
+  });
+
+  it("never shows an ALIAS to a host without one, nor before the seller picks a host", () => {
+    for (const host of [null, { id: "hostinger", alias: false }, { id: "godaddy", alias: false }, { id: "egyhosting", alias: false }, { id: "other", alias: false }] as const) {
+      expect(dnsSetup("yjo-brand.shop", routing, [], host).routing.some((r) => r.type === "ALIAS")).toBe(false);
+    }
+  });
+
+  it("Namecheap keeps ALIAS @; Cloudflare gets a flattened CNAME @; Other with the switch on gets ALIAS", () => {
+    expect(dnsSetup("yjo-brand.shop", routing, [], { id: "namecheap", alias: false }).routing.map((r) => [r.type, r.name])).toEqual([
+      ["ALIAS", "@"],
+      ["CNAME", "www"],
+    ]);
+    expect(dnsSetup("yjo-brand.shop", routing, [], { id: "cloudflare", alias: false }).routing.map((r) => [r.type, r.name])).toEqual([
+      ["CNAME", "@"],
+      ["CNAME", "www"],
+    ]);
+    const other = dnsSetup("yjo-brand.shop", routing, [], { id: "other", alias: true });
+    expect(other.routing[0]?.type).toBe("ALIAS");
+    expect(other.forwardRoot).toBe(false);
+  });
+
+  it("keeps Vercel rows' records unchanged for every host", () => {
+    const vercel = vercelRoutingRecords("faster-eg.com");
+    for (const g of REGISTRAR_GUIDES) {
+      const setup = dnsSetup("faster-eg.com", vercel, [], { id: g.id, alias: false });
+      expect(setup.routing.map((r) => [r.type, r.name, r.value])).toEqual(vercel.map((r) => [r.type, r.name, r.value]));
+      expect(setup.forwardRoot).toBe(false);
+    }
+  });
+});
+
+describe("dnsProgress", () => {
+  it("goes validating → ready → active from the stored status", () => {
+    expect(dnsProgress("pending", 2)).toBe("validating");
+    expect(dnsProgress("pending", 0)).toBe("ready");
+    expect(dnsProgress("failed", 0)).toBe("ready");
+    expect(dnsProgress("active", 0)).toBe("active");
+  });
+});
+
+describe("DNS host guides and copy", () => {
+  it("has exactly one guide per DNS host, in the same order", () => {
+    expect(REGISTRAR_GUIDES.map((g) => g.id)).toEqual([...DNS_HOST_IDS]);
+  });
+
+  it("falls back to the Other guide", () => {
+    expect(registrarGuide(null).id).toBe("other");
+    expect(registrarGuide("godaddy").label).toBe("GoDaddy");
+  });
+
+  it("has the step, progress and picker texts in Arabic and English", () => {
+    for (const messages of [en, ar]) {
+      const cd = messages.settings.customDomain as unknown as Record<string, Record<string, unknown>>;
+      for (const p of DNS_PROGRESS_STEPS) expect(cd.progress?.[p], p).toBeTruthy();
+      expect(Object.keys(cd.phase ?? {}).sort()).toEqual(["forward", "route", "verify"]);
+      for (const k of ["label", "hint", "aliasSwitch", "other"]) expect(cd.guide?.[k], k).toBeTruthy();
+    }
+    expect(Object.keys(en.settings.customDomain.phase.forward).sort()).toEqual(Object.keys(ar.settings.customDomain.phase.forward).sort());
+    expect(Object.keys(en.settings.customDomain.phase.route).sort()).toEqual(Object.keys(ar.settings.customDomain.phase.route).sort());
   });
 });

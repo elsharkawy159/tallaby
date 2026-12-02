@@ -269,6 +269,8 @@ export async function getStoreForAdmin(storeId: string, q: Queryable = db) {
       verifiedAt: sellerCustomDomains.verifiedAt,
       verification: sellerCustomDomains.verification,
       provider: sellerCustomDomains.provider,
+      // Read for `dnsHost` (the seller's DNS host choice), so Admin shows the records the seller sees.
+      providerMeta: sellerCustomDomains.providerMeta,
     })
     .from(sellerCustomDomains)
     .where(eq(sellerCustomDomains.storeId, storeId));

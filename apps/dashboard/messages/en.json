@@ -2714,7 +2714,7 @@
       "copied": "Copied",
       "copyValue": "Copy value",
       "dnsTitle": "Set up DNS",
-      "dnsIntro": "Sign in to where you bought the domain, open its DNS settings and add these records. Remove any other A or CNAME records for @ and www.",
+      "dnsIntro": "Choose where you manage your domain's DNS, then follow the steps in order. Don't delete any record before its step.",
       "type": "Type",
       "name": "Name / Host",
       "value": "Value / Points to",
@@ -2765,16 +2765,15 @@
       "copyName": "Copy name",
       "copyTtl": "Copy TTL",
       "nameHint": "@ means the domain itself. If your provider won't accept @, leave Name empty.",
-      "aliasHint": "The @ record must be of type ALIAS (some providers call it ANAME or CNAME flattening). If your provider doesn't offer it, skip this record and add only the www one: your store will open on www.{domain}. Then forward {domain} to https://www.{domain} from your provider.",
+      "aliasHint": "Some DNS hosts call the ALIAS record ANAME.",
       "ttlNote": "TTL: if your provider asks for a number, type 3600. Any number from 60 to 3600 works (Hostinger also accepts 60, for a faster start). If it shows Auto or Default, leave it.",
       "guide": {
-        "title": "Steps for your domain provider",
-        "label": "Where did you buy your domain?",
+        "title": "How to add a record",
+        "label": "Where do you manage your domain's DNS?",
         "other": "Other",
         "steps": {
           "open": "Sign in to <l>{registrar}</l> and open: <l>{menu}</l>",
           "openGeneric": "Sign in where you bought the domain and open its DNS settings (often called DNS Management, DNS Zone or Manage DNS). Can't find it? Ask their support to add the records above.",
-          "clean": "Delete old A, AAAA or CNAME records with the same name (<l>{names}</l>), such as a parking page record. Keep MX and TXT email records.",
           "add": "Add each record from the table: pick the Type, put the name in <l>{nameField}</l> and the value in <l>{valueField}</l>.",
           "ttlHostinger": "TTL: type 3600, or 60 for a faster start. Hostinger accepts numbers from 60.",
           "ttlGodaddy": "TTL: leave the default (1 Hour), or choose Custom and type 3600.",
@@ -2782,6 +2781,35 @@
           "ttlCloudflare": "Proxy status: turn it off so it shows DNS only (grey cloud). TTL: leave it on Auto.",
           "ttlNumber": "TTL: if it asks for a number, type 3600. If it shows Auto or Default, leave it.",
           "save": "Save each record, then come back here and press “Check now”."
+        },
+        "hint": "Usually the site you bought the domain from. Not sure? Choose Other.",
+        "aliasSwitch": "My DNS host offers an <l>ALIAS</l> or <l>ANAME</l> record for <l>@</l>"
+      },
+      "progress": {
+        "label": "Connection progress",
+        "validating": "Prove ownership",
+        "ready": "Switch the records",
+        "active": "Live"
+      },
+      "phase": {
+        "verify": {
+          "title": "Add the TXT records first",
+          "body": "They prove the domain is yours and prepare the secure certificate. Add them and don't delete anything yet: your current website keeps working."
+        },
+        "route": {
+          "title": "Point the domain to your store",
+          "wait": "Do this once step 1 is done (the progress above moves on by itself). If the domain has no website now, you can do it right away.",
+          "now": "Add these records now.",
+          "edit": "Already have a record with the same name? Edit its value to the one above. Don't add a second one.",
+          "clean": "Delete only old A, AAAA or CNAME records named <l>{names}</l>. Never delete MX or email records."
+        },
+        "forward": {
+          "title": "Forward {domain} to www",
+          "body": "<l>{registrar}</l> has no ALIAS record for @, so your store will open on <l>www.{domain}</l>. Forward <l>{domain}</l> to <l>https://www.{domain}</l> with a permanent (301) redirect.",
+          "bodyUnknown": "If your DNS host has no ALIAS record for @, your store will open on <l>www.{domain}</l>. Forward <l>{domain}</l> to <l>https://www.{domain}</l> with a permanent (301) redirect.",
+          "menu": "In <l>{registrar}</l>, open: <l>{menu}</l>",
+          "menuGeneric": "Look for Redirect or Forwarding in your domain settings, or ask their support to set it up.",
+          "without": "Without this forward, {domain} without www won't open. www.{domain} will."
         }
       }
     },

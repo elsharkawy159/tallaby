@@ -657,6 +657,10 @@
       "types": "./src/storefront/custom-domain-provider.lib.ts",
       "default": "./src/storefront/custom-domain-provider.lib.ts"
     },
+    "./storefront/custom-domain-registrar.lib": {
+      "types": "./src/storefront/custom-domain-registrar.lib.ts",
+      "default": "./src/storefront/custom-domain-registrar.lib.ts"
+    },
     "./storefront/vercel-domains": {
       "types": "./src/storefront/vercel-domains.ts",
       "default": "./src/storefront/vercel-domains.ts"
