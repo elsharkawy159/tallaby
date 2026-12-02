@@ -84,7 +84,22 @@ export type LiquidShop = {
   currency: string;
   locale: "ar" | "en";
   dir: "rtl" | "ltr";
+  /** What the storefront already shows publicly; null when the seller left it empty (F-119b). */
+  description: string | null;
+  phone: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  /** The enabled social links, in the seller's order. */
+  social: { platform: string; url: string }[];
 };
+
+/**
+ * The store's navigation pages in the page's language, home first (F-119b).
+ * `active` is always false for now: the header and footer are drawn by the
+ * storefront layout, which doesn't know the page, and the output cache is
+ * shared between pages.
+ */
+export type LiquidMenu = { links: { title: string; url: string; active: boolean }[] };
 
 export type LiquidRequest = { locale: "ar" | "en"; page_type: string; design_mode: boolean };
 
@@ -105,6 +120,7 @@ export type LiquidScope = {
   shop: LiquidShop;
   /** Alias of `shop` (design §4.3). */
   store?: LiquidShop;
+  menu?: LiquidMenu;
   request: LiquidRequest;
   routes: LiquidRoutes;
   /** The store design system (colours, fonts, radius). */

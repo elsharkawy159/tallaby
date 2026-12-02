@@ -42,6 +42,13 @@ describe("renderCodePreview", () => {
     expect(preview(`<h2>{{ section.settings.title }}</h2>`, { title }, { locale: "ar" }).html).toBe("<h2>عرض</h2>");
   });
 
+  it("gives the store's menu and contact, as the storefront does", () => {
+    const source = "{% for l in menu.links %}{{ l.title }}={{ l.url }};{% endfor %}{{ shop.phone }}";
+    const store = { name: "Store", url: "https://x.tallaby.com", contact: { phone: "0100" } };
+    expect(preview(source, {}, { store, pages: [{ name: "About", href: "/about", isHome: false }], defaultLocale: "ar" }).html).toBe("About=/en/about;0100");
+    expect(preview(`[${source}]`).html).toBe("[]");
+  });
+
   it("drops settings the schema does not define", () => {
     expect(preview(`{{ section.settings.secret }}`, { secret: "x" }).props.settings).not.toHaveProperty("secret");
   });

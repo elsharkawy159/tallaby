@@ -19,6 +19,15 @@
 import sanitizeHtml from "sanitize-html";
 import { hasDangerousScheme } from "../config/url";
 import { isSafeStyleString } from "../config/sanitize";
+import {
+  CODE_ACTION_ATTR,
+  CODE_CART_COUNT_ATTR,
+  CODE_PRODUCT_ATTR,
+  CODE_TARGET_ATTR,
+  codeElementId as prefixId,
+  isCodeAction,
+  isCodeProductId,
+} from "./code-actions";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -29,6 +38,8 @@ const HTML_TAGS = [
   "figure", "figcaption", "picture", "source", "img",
   "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption",
   "details", "summary", "time", "sup", "sub", "abbr", "cite", "code", "pre", "q",
+  // Always written as <button type="button">: it can't submit anything (cleanAttributes).
+  "button",
 ] as const;
 
 /** SVG subset, in the case a browser uses. The parser may hand us any case. */
@@ -43,7 +54,7 @@ const SVG_TAG_SET = new Set<string>(SVG_TAGS);
 /** Removed together with everything inside them (sanitize-html `nonTextTags`). */
 const REMOVED_WITH_CONTENT = [
   "script", "style", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "meta",
-  "link", "form", "input", "button", "select", "textarea", "option", "noscript", "template",
+  "link", "form", "input", "select", "textarea", "option", "noscript", "template",
   "math", "portal",
   // Raw-text or script-capable elements that are not on the list above but
   // must never leak their content as markup.
@@ -85,6 +96,8 @@ const ARIA_ID_REFS = new Set([
 
 const ARIA_NAME = /^aria-[a-z]+$/;
 const DATA_NAME = /^data-[a-z0-9][a-z0-9_.-]*$/;
+/** Ours: only the four of `code-actions.ts`, with checked values (`cleanTlAttr`). */
+const TL_DATA = /^data-tl-/;
 /**
  * data-* names the builder canvas and storefront runtimes read. Code must not
  * pose as a node, section or editor control (the canvas has the dashboard
@@ -240,10 +253,6 @@ const PAINT_URL = /url\(\s*#([A-Za-z0-9_-]{1,64})\s*\)/g;
 const SVG_PAINT_ATTRS = new Set(["fill", "stroke"]);
 const XMLNS_SVG = "http://www.w3.org/2000/svg";
 
-function prefixId(nodeId: string, id: string): string {
-  return `c-${nodeId}-${id}`;
-}
-
 /** Generic value checks applied to every kept attribute. */
 function isSafeValue(value: string): boolean {
   if (value.length > 8000) return false;
@@ -273,6 +282,23 @@ function cleanGlobalAttr(name: string, value: string, nodeId: string): string | 
       return ROLE.test(value.trim()) ? value.trim() : null;
     case "style":
       return cleanStyle(value);
+    default:
+      return null;
+  }
+}
+
+/** A `data-tl-*` attribute (code-blocks design §3.1): one of ours with a valid value, or dropped. */
+function cleanTlAttr(name: string, value: string, nodeId: string): string | null {
+  const v = value.trim();
+  switch (name) {
+    case CODE_ACTION_ATTR:
+      return isCodeAction(v) ? v : null;
+    case CODE_PRODUCT_ATTR:
+      return isCodeProductId(v) ? v : null;
+    case CODE_TARGET_ATTR:
+      return cleanGlobalAttr("id", v, nodeId);
+    case CODE_CART_COUNT_ATTR:
+      return "";
     default:
       return null;
   }
@@ -357,6 +383,8 @@ function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs
       kept = ARIA_ID_REFS.has(name)
         ? value.trim().split(/\s+/).filter(Boolean).map((id) => prefixId(nodeId, id)).join(" ") || null
         : value;
+    } else if (TL_DATA.test(name)) {
+      kept = cleanTlAttr(name, value, nodeId);
     } else if (DATA_NAME.test(name) && !RESERVED_DATA.test(name)) {
       kept = hasDangerousScheme(value) ? null : value;
     } else if (isSvg && SVG_ATTR_BY_LOWER.has(name)) {
@@ -367,6 +395,10 @@ function cleanAttributes(tag: string, attribs: Attribs, nodeId: string): Attribs
     }
     if (kept !== null) out[outName] = kept;
   }
+
+  // Whatever the source said: a button that does nothing by itself. Form, popover and command
+  // attributes are on no allowlist, so only the global attributes are left.
+  if (tag === "button") return { type: "button", ...out };
 
   if (tag === "a") {
     const target = out.target?.trim().toLowerCase();
@@ -394,15 +426,19 @@ const ALLOWED_TAGS: string[] = [...HTML_TAGS, ...SVG_TAGS];
 const ALLOWED_ATTRIBUTES: Record<string, string[]> = {
   "*": [...GLOBAL_ATTRS, "aria-*", "data-*"],
   ...Object.fromEntries(Object.entries(TAG_ATTRS).map(([tag, attrs]) => [tag, [...attrs]])),
+  button: ["type"],
   ...Object.fromEntries(SVG_TAGS.filter((t) => t !== "title").map((t) => [t, [...SVG_ATTRS]])),
 };
 
 function buildOptions(nodeId: string): sanitizeHtml.IOptions {
   // Open-element stack, fed by the parser's own open/close events, and the
-  // number of <svg> on it, so a tag knows in O(1) whether it sits inside one.
+  // number of <svg>, and of <a> and <button>, on it, so a tag knows in O(1)
+  // whether it sits inside one.
   // `checkCodeOutput` keeps the stack at most CODE_OUTPUT_MAX_DEPTH deep.
   const stack: string[] = [];
   let svgDepth = 0;
+  let clickableDepth = 0;
+  const isClickable = (tag: string) => tag === "a" || tag === "button";
   return {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: ALLOWED_ATTRIBUTES,
@@ -422,11 +458,15 @@ function buildOptions(nodeId: string): sanitizeHtml.IOptions {
       const lower = name.toLowerCase();
       stack.push(lower);
       if (lower === "svg") svgDepth++;
+      else if (isClickable(lower)) clickableDepth++;
     },
     onCloseTag: (name) => {
       const at = stack.lastIndexOf(name.toLowerCase());
       if (at === -1) return;
-      for (let i = stack.length - 1; i >= at; i--) if (stack[i] === "svg") svgDepth--;
+      for (let i = stack.length - 1; i >= at; i--) {
+        if (stack[i] === "svg") svgDepth--;
+        else if (isClickable(stack[i]!)) clickableDepth--;
+      }
       stack.length = at;
     },
     transformTags: {
@@ -438,8 +478,14 @@ function buildOptions(nodeId: string): sanitizeHtml.IOptions {
         if (!ALLOWED_TAGS.includes(canonical)) return { tagName: lower, attribs: {} };
         // onOpenTag already pushed this tag: count only the <svg> around it.
         const inSvg = svgDepth - (lower === "svg" ? 1 : 0) > 0;
-        // No links inside SVG.
-        if (canonical === "a" && inSvg) return { tagName: BLOCKED_TAG, attribs: {} };
+        // No links or buttons inside SVG.
+        if (isClickable(canonical) && inSvg) return { tagName: BLOCKED_TAG, attribs: {} };
+        // A button inside a link or another button becomes a <span>: a browser splits a button in a
+        // button in two, and some don't follow a link when the button in it is clicked. The span keeps
+        // its look and its data-tl-* action, which the runtime runs instead of the link.
+        if (canonical === "button" && clickableDepth > 1) {
+          return { tagName: "span", attribs: cleanAttributes("span", attribs as Attribs, nodeId) };
+        }
         return { tagName: canonical, attribs: cleanAttributes(canonical, attribs as Attribs, nodeId) };
       },
     },
@@ -458,19 +504,48 @@ function decodeOutputEntities(value: string): string {
   return value.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+/** Attributes that make a button submit, open or command something. */
+const ACTIVE_ATTR = /^(?:form|popover|command|invoke|interest)/;
+const BUTTON_ATTR = /^(?:type|class|id|title|dir|lang|role|style|aria-[a-z]+|data-[a-z0-9_.-]+)$/;
+
+/** Reads a `data-tl-*` attribute of the output: false unless it is one the cleaner writes. */
+function isSafeTlAttr(name: string, value: string): boolean {
+  switch (name) {
+    case CODE_ACTION_ATTR:
+      return isCodeAction(value);
+    case CODE_PRODUCT_ATTR:
+      return isCodeProductId(value);
+    case CODE_TARGET_ATTR:
+      return /^c-[^\s]+$/.test(value);
+    case CODE_CART_COUNT_ATTR:
+      return value === "";
+    default:
+      return false;
+  }
+}
+
 /** Re-reads the cleaned output; false if anything executable got through. */
 function isSafeOutput(html: string): boolean {
   if (NEVER_IN_OUTPUT.test(html)) return false;
   let unsafe = false;
-  const rest = html.replace(OUTPUT_TAG, (_m, _close: string, name: string, attrs: string) => {
-    if (!ALLOWED_TAG_SET.has(name.toLowerCase())) unsafe = true;
+  const rest = html.replace(OUTPUT_TAG, (_m, close: string, name: string, attrs: string) => {
+    const tag = name.toLowerCase();
+    if (!ALLOWED_TAG_SET.has(tag)) unsafe = true;
+    let types = 0;
     for (const attr of attrs.matchAll(OUTPUT_ATTR)) {
       const attrName = (attr[1] ?? "").toLowerCase();
       const attrValue = decodeOutputEntities(attr[2] ?? "");
-      if (attrName.startsWith("on") || attrName === "srcdoc" || attrName.includes(":")) unsafe = true;
+      if (attrName.startsWith("on") || attrName === "srcdoc" || attrName.includes(":") || ACTIVE_ATTR.test(attrName)) unsafe = true;
+      if (attrName.startsWith("data-tl-") && !isSafeTlAttr(attrName, attrValue)) unsafe = true;
+      if (tag === "button") {
+        if (!BUTTON_ATTR.test(attrName)) unsafe = true;
+        if (attrName === "type") types += attrValue === "button" ? 1 : 2;
+      }
       if (NEVER_IN_OUTPUT.test(attrValue) || attrValue.includes("<")) unsafe = true;
       if (DANGEROUS_IN_VALUE.test(compactUrl(attrValue)) || hasDangerousScheme(attrValue)) unsafe = true;
     }
+    // Every <button> says type="button", once: without it, it would submit a form.
+    if (tag === "button" && !close && types !== 1) unsafe = true;
     return "";
   });
   // Text is always escaped, so any `<` or `>` left is a tag we could not read.

@@ -15,6 +15,7 @@
  */
 import { ALLOWED_TAGS, DROPPED_TAG_NAMES, LIQUID_MAX_LIST_ITEMS } from "../code/liquid.server";
 import { CODE_FILTER_NAMES, STOREFRONT_STRINGS } from "../code/liquid-filters";
+import { CODE_ACTION_ATTR, CODE_ACTIONS, CODE_CART_COUNT_ATTR, CODE_PRODUCT_ATTR, CODE_TARGET_ATTR, type CodeAction } from "../code/code-actions";
 import { MAX_CODE_CSS_BYTES, MAX_CODE_SOURCE_BYTES } from "../code/code-node";
 import { CODE_OUTPUT_MAX_CHARS, CODE_OUTPUT_MAX_DEPTH, CODE_OUTPUT_MAX_TAGS } from "../code/sanitize-code";
 import {
@@ -59,7 +60,10 @@ export const LIQUID_OBJECT_FIELDS = {
   "product.variants[]": ["id", "title", "price", "available"],
   image: ["src", "alt", "width", "height"],
   collection: ["id", "title", "handle", "url", "image", "products", "products_count"],
-  shop: ["name", "url", "logo", "currency", "locale", "dir"],
+  shop: ["name", "url", "logo", "currency", "locale", "dir", "description", "phone", "email", "whatsapp", "social"],
+  "shop.social[]": ["platform", "url"],
+  menu: ["links"],
+  "menu.links[]": ["title", "url", "active"],
   request: ["locale", "page_type", "design_mode"],
   routes: ["root_url", "collections_url", "cart_url", "search_url"],
   settings: ["colors", "font_heading", "font_body", "font_arabic", "border_radius", "container_max_width", "section_padding_y"],
@@ -78,11 +82,20 @@ export const SAFE_HTML_TAGS_FOR_PROMPT = [
   "section", "div", "article", "header", "footer", "aside", "nav", "span", "p", "a", "h2", "h3", "h4",
   "ul", "ol", "li", "dl", "dt", "dd", "strong", "em", "small", "mark", "br", "hr", "blockquote",
   "figure", "figcaption", "picture", "source", "img", "table", "thead", "tbody", "tr", "th", "td", "caption",
-  "details", "summary", "time", "svg", "path", "circle", "rect", "line", "polyline", "polygon", "g",
+  "details", "summary", "time", "button", "svg", "path", "circle", "rect", "line", "polyline", "polygon", "g",
 ] as const;
 
 /** Tags the cleaner removes with everything inside them (the test checks they vanish). */
-export const REMOVED_HTML_TAGS_FOR_PROMPT = ["script", "style", "iframe", "form", "input", "button", "select", "textarea", "object", "embed", "link", "meta"] as const;
+export const REMOVED_HTML_TAGS_FOR_PROMPT = ["script", "style", "iframe", "form", "input", "select", "textarea", "object", "embed", "link", "meta"] as const;
+
+/** What each `data-tl-action` does, in the prompt's words (one per action of the cleaner's list). */
+const ACTION_RULES: Record<CodeAction, string> = {
+  "add-to-cart": `adds the product of ${CODE_PRODUCT_ATTR}="{{ product.id }}" to the cart`,
+  "buy-now": `the same, then opens checkout`,
+  toggle: `shows or hides the element whose id is in ${CODE_TARGET_ATTR} (a menu, a panel; style the open state with [data-tl-open])`,
+};
+
+const actionsReference = () => CODE_ACTIONS.map((action) => `"${action}" ${ACTION_RULES[action]}`).join("; ");
 
 const CSS_VAR_MEANINGS: Record<string, string> = {
   "--sf-brand": "brand colour (buttons, links, highlights)",
@@ -189,7 +202,7 @@ Liquid:
 - Loop blocks with {% for block in section.blocks %} and put {{ block.attributes }} on each block's outer tag (the editor uses it to select the block).
 - Objects and their fields:
 ${objectsReference()}
-  Picked products and collections come from product, product_list, collection and collection_list settings; "product" is set on a product page.
+  Picked products and collections come from product, product_list, collection and collection_list settings; "product" is set on a product page and inside a product list's card. "menu.links" are the store's pages; shop contact fields are empty when the seller has none.
 
 Schema JSON keys: name, tag, class, settings, blocks, max_blocks, presets, default. Each setting: {"type", "id", "label", "default"…}; labels and text defaults are {"ar": "…", "en": "…"}.
 - Setting types: ${list(SETTING_TYPES)}.
@@ -199,7 +212,8 @@ Schema JSON keys: name, tag, class, settings, blocks, max_blocks, presets, defau
 
 Every text, image, colour and link the section shows must be a setting (with "ar" and "en" defaults for text), never written into the HTML, so the seller can change it without code. The HTML holds only structure and Liquid.
 
-HTML: use ${list(SAFE_HTML_TAGS_FOR_PROMPT)}. These are removed with their content: ${list(REMOVED_HTML_TAGS_FOR_PROMPT)}. No JavaScript at all: no <script>, no on…= attributes, no javascript: links, no forms or inputs, no iframes, no <style> or <link> tags (CSS goes in {% stylesheet %}). For an FAQ or accordion use <details><summary>. A call to action is an <a href> link styled as a button. data-node-*, data-section-*, data-editor-* and data-sf-* attributes are reserved.
+HTML: use ${list(SAFE_HTML_TAGS_FOR_PROMPT)}. These are removed with their content: ${list(REMOVED_HTML_TAGS_FOR_PROMPT)}. No JavaScript at all: no <script>, no on…= attributes, no javascript: links, no forms or inputs, no iframes, no <style> or <link> tags (CSS goes in {% stylesheet %}). For an FAQ or accordion use <details><summary>. A call to action is an <a href> link styled as a button.
+Buttons that act: <button ${CODE_ACTION_ATTR}="…">, where ${actionsReference()}. An empty <span ${CODE_CART_COUNT_ATTR}></span> shows the cart's item count. Any other data-tl-* is removed. data-node-*, data-section-*, data-editor-* and data-sf-* attributes are reserved.
 
 Accessibility: one clear heading order (h2 for the section title, h3 inside it); alt text on every image (from a setting, or the product title); links say where they go; good colour contrast; tables have <th> headers (and scope).
 

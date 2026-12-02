@@ -14,6 +14,7 @@ import {
   SiteBottomNav,
   collectCatalogQueries,
   collectFormIds,
+  codeNodesSection,
   collectContentQueries,
   drawChrome,
   flushHeaderOnMobile,
@@ -123,7 +124,7 @@ async function buildContext(
   paging?: ProductPaging,
   /** The product of a product page: seeds its elements and the "related" lists. */
   product?: ProductDetail,
-  /** Where the sections are drawn, for code sections (F-101): `page`/`product` draw code; a pass-through route (checkout, orders, account) draws no code and no custom CSS. */
+  /** Where the sections are drawn, for code sections (F-101): `page`/`product`/`catalog` draw code; a pass-through route (checkout, orders, account) draws no code and no custom CSS. */
   code: { pageType: string; passThrough: boolean } = { pageType: product ? "product" : "page", passThrough: false },
 ): Promise<RenderContext> {
   // Code sections (F-101): the platform switch (once per request) and whether this is a verified draft preview (never cached).
@@ -321,12 +322,12 @@ export async function StoreSiteProductGrid({
   rows: readonly unknown[];
 }) {
   const { products, withVariants } = toProductSummaries(rows);
-  // The /products catalog is not a builder page: its card draws no code nodes (custom CSS still applies).
-  const base = await buildContext(store, site, locale, [], undefined, undefined, { pageType: "catalog", passThrough: false });
+  // The rows are already loaded, so the context reads no list: only what a code card picked (F-119b), if the card is code.
+  const base = await buildContext(store, site, locale, codeNodesSection(instance), undefined, undefined, { pageType: "catalog", passThrough: false });
   const ctx: RenderContext = {
     ...base,
     reveal: true,
-    catalog: { ...base.catalog, products: { [CATALOG_LIST_ID]: products } },
+    catalog: { ...base.catalog, products: { ...base.catalog.products, [CATALOG_LIST_ID]: products } },
     renderAddToCart: (product, options) => (
       <StoreCardAddToCart productId={product.id} href={product.href} inStock={!!product.inStock} hasVariants={withVariants.has(product.id)} look={options?.look} />
     ),

@@ -4,6 +4,7 @@ import { readCodeProps } from "../code/code-props";
 import { toLiquidBlock, toLiquidProduct } from "../code/liquid-objects";
 import { ALLOWED_TAGS, checkLiquidSource, DROPPED_TAG_NAMES, LIQUID_MAX_LIST_ITEMS, REMOVED_FILTER_NAMES } from "../code/liquid.server";
 import { CODE_FILTER_NAMES } from "../code/liquid-filters";
+import { CODE_ACTIONS, CODE_TL_ATTRS } from "../code/code-actions";
 import { buildCodeScope } from "../code/render-code.server";
 import { sanitizeCodeHtml } from "../code/sanitize-code";
 import { SETTING_TYPES } from "../code/section-schema";
@@ -85,6 +86,17 @@ describe("editor agent system prompt", () => {
     for (const filter of REMOVED_FILTER_NAMES) expect(withCode).not.toContain(filter);
   });
 
+  it("teaches the cleaner's own data-tl-* attributes and every action", () => {
+    for (const attr of CODE_TL_ATTRS) {
+      expect(withCode).toContain(attr);
+      expect(plain).not.toContain(attr);
+    }
+    for (const action of CODE_ACTIONS) {
+      expect(withCode).toContain(`"${action}"`);
+      expect(sanitizeCodeHtml(`<button data-tl-action="${action}">x</button>`, { nodeId: "n1" })).toContain(`data-tl-action="${action}"`);
+    }
+  });
+
   it("teaches RTL-safe, mobile-first CSS with the store's variables", () => {
     expect(withCode).toContain("margin-inline-start");
     expect(withCode).toContain("min-width: 768px");
@@ -127,13 +139,17 @@ describe("generated reference lists match the renderer", () => {
       locale: "ar" as const,
       dir: "rtl" as const,
       imageUrl: (src: string) => src,
-      store: { name: "Store", url: "https://s.example", logoUrl: null },
+      store: { name: "Store", url: "https://s.example", logoUrl: null, social: [{ platform: "instagram", url: "https://www.instagram.com/s" }] },
+      pages: [{ name: "Home", href: "/", isHome: true }],
       catalog: { products: {}, categories: [{ id: "cat-1", key: "cat-1", name: "Cat", href: "/c", image: null }] },
     };
     const cs = { pageType: "page", currency: "EGP", designSystem: null, defaultLocale: "ar" } as unknown as Parameters<typeof buildCodeScope>[3];
     const scope = buildCodeScope({ id: "n1" }, code, ctx as unknown as Parameters<typeof buildCodeScope>[2], cs, undefined);
     expect(sorted(Object.keys(scope.section))).toEqual(sorted(LIQUID_OBJECT_FIELDS.section));
     expect(sorted(Object.keys(scope.shop))).toEqual(sorted(LIQUID_OBJECT_FIELDS.shop));
+    expect(sorted(Object.keys(scope.shop.social[0]!))).toEqual(sorted(LIQUID_OBJECT_FIELDS["shop.social[]"]));
+    expect(sorted(Object.keys(scope.menu!))).toEqual(sorted(LIQUID_OBJECT_FIELDS.menu));
+    expect(sorted(Object.keys(scope.menu!.links[0]!))).toEqual(sorted(LIQUID_OBJECT_FIELDS["menu.links[]"]));
     expect(sorted(Object.keys(scope.request))).toEqual(sorted(LIQUID_OBJECT_FIELDS.request));
     expect(sorted(Object.keys(scope.routes))).toEqual(sorted(LIQUID_OBJECT_FIELDS.routes));
     expect(sorted(Object.keys(scope.settings))).toEqual(sorted(LIQUID_OBJECT_FIELDS.settings));

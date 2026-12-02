@@ -591,8 +591,8 @@ export interface RenderContext {
   renderCodeNode?: (node: ComponentNode, ctx: RenderContext, scope: DataRecord | undefined) => ReactNode;
 }
 
-/** The page types a code node renders on (design §4.8); anything else draws no code. */
-export const CODE_PAGE_TYPES = ["page", "product"] as const;
+/** The page types a code node renders on (design §4.8; `catalog` since F-119b); anything else draws no code. */
+export const CODE_PAGE_TYPES = ["page", "product", "catalog"] as const;
 
 export type CodeSectionsContext = {
   /** The `code_sections` platform switch. */
@@ -603,7 +603,7 @@ export type CodeSectionsContext = {
   revisionId?: string | null;
   /** A verified draft preview: output is never cached. */
   preview?: boolean;
-  /** `page` (a builder page), `product` (the product page), or another route (`catalog`, `chrome`…) that draws no code. */
+  /** `page` (a builder page), `product` (the product page), `catalog` (the product cards of /products), or another value, which draws no code. */
   pageType: string;
   /** A cart, checkout, order, account or sign-in route (`PASS_THROUGH` in the storefront routing): no code nodes and no custom CSS. */
   passThrough: boolean;

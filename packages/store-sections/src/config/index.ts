@@ -7,5 +7,6 @@ export * from "./mobile-menu";
 export * from "./validate";
 export { hasDangerousScheme, isHttpOrRelativeUrl } from "./url";
 export * from "./product-page.lib";
+export { siteNavPages, type SiteNavPage } from "./site-nav.lib";
 export * from "./seo-keywords";
 export * from "./locale-rebase";

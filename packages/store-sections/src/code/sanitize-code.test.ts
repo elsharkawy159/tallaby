@@ -172,6 +172,82 @@ describe("sanitizeCodeHtml: removed content", () => {
   });
 });
 
+describe("sanitizeCodeHtml: buttons", () => {
+  it("always writes type=button and keeps only the global attributes", () => {
+    expect(
+      clean('<button class="btn" id="go" title="Go" dir="rtl" lang="ar" role="tab" style="color: red" aria-label="Go" aria-controls="menu" data-x="1">Go <strong>now</strong></button>'),
+    ).toBe(
+      '<button type="button" class="btn" id="c-n1-go" title="Go" dir="rtl" lang="ar" role="tab" style="color: red" aria-label="Go" aria-controls="c-n1-menu" data-x="1">Go <strong>now</strong></button>',
+    );
+    for (const source of ["<button>x</button>", "<button type>x</button>", '<button type="submit">x</button>', "<BUTTON TYPE=ReSeT>x</BUTTON>", '<button type="button" type="submit">x</button>', '<button type="&#115;ubmit">x</button>', "<button type=menu>x"]) {
+      expect(clean(source), source).toBe('<button type="button">x</button>');
+    }
+  });
+
+  it("drops every attribute that submits, opens or commands something", () => {
+    const attrs = [
+      'form="f"', 'formaction="/x"', 'formmethod="post"', 'formtarget="_blank"', 'formenctype="text/plain"', "formnovalidate", 'FormAction="https://evil.example"',
+      'name="a"', 'value="b"', 'popovertarget="p"', 'popovertargetaction="show"', 'popover="auto"', 'command="show-modal"', 'commandfor="d"', 'COMMANDFOR="d"',
+      'interestfor="d"', 'invoketarget="d"', "autofocus", "disabled", 'accesskey="x"', 'tabindex="9"', 'onclick="x()"', "contenteditable", 'is="x-y"', 'slot="s"', 'href="/x"',
+    ];
+    for (const attr of attrs) expect(clean(`<button ${attr}>x</button>`), attr).toBe('<button type="button">x</button>');
+    expect(clean(`<button ${attrs.join(" ")}>x</button>`)).toBe('<button type="button">x</button>');
+  });
+
+  it("gives no other tag a type, name or popover attribute", () => {
+    expect(clean('<div type="button" name="a" popover id="p">x</div>')).toBe('<div id="c-n1-p">x</div>');
+  });
+
+  it("turns a button inside a link or another button into a span with the same look and action", () => {
+    expect(clean('<a href="/products"><button class="btn" type="submit">Shop</button></a>')).toBe('<a href="/products"><span class="btn">Shop</span></a>');
+    expect(clean('<a href="/p"><b><button data-tl-action="add-to-cart" data-tl-product="p1">Add</button></b></a>')).toBe(
+      '<a href="/p"><b><span data-tl-action="add-to-cart" data-tl-product="p1">Add</span></b></a>',
+    );
+    expect(clean("<button>a<b><button class=x>b</button></b></button>")).toBe('<button type="button">a<b><span class="x">b</span></b></button>');
+    // After the link or button closed, a button is a button again.
+    expect(clean('<a href="/p">x</a><button>y</button><button>z</button>')).toBe('<a href="/p">x</a><button type="button">y</button><button type="button">z</button>');
+    // An unclosed button ends where the next one starts, as in a browser.
+    expect(clean("<button>a<button>b")).toBe('<button type="button">a</button><button type="button">b</button>');
+  });
+
+  it("drops a button inside an SVG but keeps its text, and removes one inside a form", () => {
+    expect(clean("<svg><button>x</button></svg>")).toBe("<svg>x</svg>");
+    expect(clean("<form><button>Pay</button></form><button>ok</button>")).toBe('<button type="button">ok</button>');
+  });
+});
+
+describe("sanitizeCodeHtml: data-tl-*", () => {
+  it("keeps the four attributes with valid values", () => {
+    expect(clean('<button data-tl-action="add-to-cart" data-tl-product="0f7c-A_9">Add</button>')).toBe(
+      '<button type="button" data-tl-action="add-to-cart" data-tl-product="0f7c-A_9">Add</button>',
+    );
+    expect(clean('<a href="/products/x" data-tl-action=" buy-now " data-tl-product=p1>Buy</a>')).toBe('<a href="/products/x" data-tl-action="buy-now" data-tl-product="p1">Buy</a>');
+    expect(clean('<button DATA-TL-ACTION="toggle" Data-TL-Target="menu">Menu</button><nav id="menu">x</nav>')).toBe(
+      '<button type="button" data-tl-action="toggle" data-tl-target="c-n1-menu">Menu</button><nav id="c-n1-menu">x</nav>',
+    );
+    expect(clean("<span data-tl-cart-count></span>")).toBe("<span data-tl-cart-count></span>");
+    // A value is emptied, never passed on.
+    expect(clean('<span data-tl-cart-count="7">7</span>')).toBe("<span data-tl-cart-count>7</span>");
+  });
+
+  it("reads an entity-encoded value as its text", () => {
+    expect(clean('<b data-tl-action="&#116;oggle" data-tl-target="m&#101;nu">x</b>')).toBe('<b data-tl-action="toggle" data-tl-target="c-n1-menu">x</b>');
+  });
+
+  it("drops a value that isn't on the list", () => {
+    const bad = [
+      'data-tl-action="submit"', 'data-tl-action="Toggle"', 'data-tl-action="toggle add-to-cart"', "data-tl-action", 'data-tl-action="constructor"',
+      'data-tl-product="a b"', 'data-tl-product="a/b"', 'data-tl-product="&quot;]&gt;"', `data-tl-product="${"a".repeat(65)}"`, 'data-tl-product=""', 'data-tl-product="منتج"',
+      'data-tl-target=""', 'data-tl-target="a b"', 'data-tl-target="<b>"', 'data-tl-target="javascript:alert(1)"',
+    ];
+    for (const attr of bad) expect(clean(`<i ${attr}>x</i>`), attr).toBe("<i>x</i>");
+  });
+
+  it("drops every other data-tl-* name, the runtime's own included", () => {
+    expect(clean('<i data-tl-open data-tl-collapsible="" data-tl-x="1" data-tl-actions="toggle" data-tl-="a" DATA-TL-OPEN="1" data-tlx="ok">x</i>')).toBe('<i data-tlx="ok">x</i>');
+  });
+});
+
 describe("sanitizeCodeHtml: nodeId", () => {
   it("throws on a bad nodeId", () => {
     for (const nodeId of ["", "a b", "a\"b", "x".repeat(65), "<x>", "a.b"]) {

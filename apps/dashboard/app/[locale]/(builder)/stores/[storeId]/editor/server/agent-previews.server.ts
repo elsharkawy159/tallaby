@@ -6,7 +6,7 @@ import type { EditorAgentTurnView } from "@workspace/store-editor";
 import type { SiteLocale } from "@workspace/store-sections";
 import type { runEditorAgentTurn } from "@workspace/store-sections/agent-server";
 import { codePreviewQueries, prepareCodePreview, renderPreparedCodePreview } from "@workspace/store-sections/code-preview";
-import { loadCodePreviewCatalog, type loadCodePreviewStore } from "./code-preview.data";
+import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, type loadCodePreviewStore } from "./code-preview.data";
 
 /**
  * The canvas previews of the code elements an AI turn wrote (the editor's
@@ -34,9 +34,10 @@ export async function renderAgentCodePreviews(
   nodes: CodeNodes,
 ): Promise<EditorAgentTurnView["previews"]> {
   const pageType = row.pageKind === "product" ? "product" : "page";
-  const [product, customDomain] = await Promise.all([
+  const [product, customDomain, pages] = await Promise.all([
     pageType === "product" ? getStorePreviewProduct(sellerId, storeId, undefined, { locale }).catch(() => null) : null,
     findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
+    nodes.length ? loadCodePreviewPages(sellerId, storeId, locale) : [],
   ]);
   const { currency, label } = parseStoreCurrency(row.settings);
   const out: EditorAgentTurnView["previews"] = {};
@@ -48,7 +49,8 @@ export async function renderAgentCodePreviews(
         locale,
         pageType,
         storeId,
-        store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl },
+        store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row) },
+        pages,
         currency,
         currencyLabel: currencyLabelText(label, locale),
         // Liquid's URLs follow the storefront's language rule for this store (as the Code tab's preview).

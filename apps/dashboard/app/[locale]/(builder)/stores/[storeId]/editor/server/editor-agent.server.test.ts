@@ -51,6 +51,8 @@ vi.mock("@workspace/lib/storefront", () => ({ storeUrl: () => "https://shop.exam
 vi.mock("@workspace/lib/storefront/server", () => ({ findActiveCustomDomainForSubdomain: async () => null }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
 vi.mock("./code-preview.data", () => ({
+  codePreviewShop: () => ({}),
+  loadCodePreviewPages: async () => [],
   loadCodePreviewStore: async () => ({ name: "متجري", subdomain: "shop", logoUrl: null, settings: {}, colors: { primary: "#145163" }, typography: {}, spacing: {}, pageKind: "page" }),
   loadCodePreviewCatalog: mocks.loadCodePreviewCatalog,
 }));

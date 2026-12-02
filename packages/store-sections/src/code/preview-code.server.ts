@@ -50,7 +50,9 @@ export type CodePreviewEnv = {
   pageType: "page" | "product";
   /** The store (already checked by the host); only for the result's shape, never in a cache key. */
   storeId: string;
-  store: { name: string; url: string; logoUrl?: string | null };
+  store: CodeScopeContext["store"];
+  /** The store's navigation pages in `locale`, as the storefront's menus list them (`siteNavPages`); Liquid's `menu`. */
+  pages?: CodeScopeContext["pages"];
   currency: string;
   currencyLabel?: string;
   /** The language of the store's unprefixed address (absent = Arabic): Liquid's URLs follow the storefront's rule. */
@@ -149,7 +151,8 @@ export function renderPreparedCodePreview(prepared: PreparedCodePreview, file: s
         locale: env.locale,
         dir: env.locale === "ar" ? "rtl" : "ltr",
         imageUrl: (src) => (typeof src === "string" && src ? env.imageUrl(src) : null),
-        store: { name: env.store.name, url: env.store.url, logoUrl: env.store.logoUrl ?? null },
+        store: env.store,
+        pages: env.pages ?? [],
         catalog: env.catalog,
       };
       const cs = { pageType: env.pageType, currency: env.currency, designSystem: designSystemOf(env.designSystem), defaultLocale: env.defaultLocale };

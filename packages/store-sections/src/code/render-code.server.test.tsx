@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentNode, SectionInstance } from "../config/schema";
 import { collectCatalogQueries } from "../core/registry";
 import type { CodeSectionsContext, ProductSummary, RenderContext } from "../core/types";
-import { codeCollectionKey, codeProductsKey, nodeCodeCatalogQueries } from "../elements/data";
+import { CATALOG_LIST_ID, MAX_LIST_LIMIT, codeCollectionKey, codeNodesSection, codeProductsKey, nodeCodeCatalogQueries, productCatalogSection } from "../elements/data";
 import { renderElementTree } from "../elements/render";
 import { collectPageCss } from "../elements/style";
 import { PageStyles, SITE_ROOT_CLASS, SectionRenderer } from "../render/render";
@@ -153,7 +153,8 @@ describe("code node render", () => {
     const node = codeNode(source);
     expect(draw(node, ctx({ codeSections: { ...CODE_ON, enabled: false } }))).toBe("");
     expect(draw(node, ctx({ codeSections: { ...CODE_ON, passThrough: true } }))).toBe("");
-    expect(draw(node, ctx({ codeSections: { ...CODE_ON, pageType: "catalog" } }))).toBe("");
+    expect(draw(node, ctx({ codeSections: { ...CODE_ON, pageType: "chrome" } }))).toBe("");
+    expect(draw(node, ctx({ codeSections: { ...CODE_ON, pageType: "catalog" } }))).toContain("<h2>Offer</h2>");
     expect(draw(node, ctx({ codeSections: { ...CODE_ON, pageType: "product" } }))).toContain("<h2>Offer</h2>");
     expect(draw(node, ctx({ codeSections: undefined }))).toBe("");
     // Wrong API version or no source: nothing.
@@ -178,6 +179,69 @@ describe("code node render", () => {
     clearCodeRenderCache();
     draw(node, ctx({ codeSections: { ...CODE_ON, preview: true } }));
     expect(codeRenderCacheSize()).toBe(0);
+  });
+});
+
+describe("a code product card on the /products catalog (F-119b)", () => {
+  const card = codeNode(
+    `<a href="{{ product.url }}">{{ product.title }}</a><button data-tl-action="add-to-cart" data-tl-product="{{ product.id }}">Add</button><i>{{ section.settings.pick.title }}</i>`,
+    { settings: { pick: "p9" }, css: "a{color:red}" },
+  );
+  const homeList = { id: "home-list", type: "productList", props: { source: "featured", limit: 4 }, children: [card] } as ComponentNode;
+  const instance = productCatalogSection([{ slug: "home", isHome: true, name: "Home", seo: {}, content: { sections: [section([homeList])] } } as never])!;
+  const cs = { ...CODE_ON, pageType: "catalog" };
+  const rows = Array.from({ length: MAX_LIST_LIMIT }, (_, i) => product(`r${i}`, i + 1));
+  const catalogCtx = () => ctx({ codeSections: cs, catalog: { products: { [CATALOG_LIST_ID]: rows, [codeProductsKey("code1")]: [product("p9", 9)] }, categories: [] } });
+  const page = (c: RenderContext) => renderToStaticMarkup(<SectionRenderer instance={instance} registry={storeSectionRegistry} ctx={c} />);
+
+  it("draws every row's product with its CSS and its picks", () => {
+    const html = page(catalogCtx());
+    expect(html.match(/class="code-node"/g)).toHaveLength(MAX_LIST_LIMIT);
+    expect(html).toContain('<button type="button" data-tl-action="add-to-cart" data-tl-product="r23">Add</button><i>Product p9</i>');
+    expect(codePageCss([instance], cs)).toContain('[data-node-id="code1"] a');
+  });
+
+  it("loads only the code card's picks, not the list again, and nothing for a card without code", () => {
+    const queries = (i: SectionInstance) => collectCatalogQueries(codeNodesSection(i), storeSectionRegistry, { codeSections: true });
+    expect(Object.keys(queries(instance))).toEqual([codeProductsKey("code1")]);
+    expect(codeNodesSection(section([{ ...homeList, children: [{ id: "t", type: "text", props: {}, children: [] } as ComponentNode] }]))).toEqual([]);
+  });
+
+  it("is drawn once per product, then comes from the cache", () => {
+    const first = page(catalogCtx());
+    expect(codeRenderCacheSize()).toBe(MAX_LIST_LIMIT);
+    expect(page(catalogCtx())).toBe(first);
+    expect(codeRenderCacheSize()).toBe(MAX_LIST_LIMIT);
+  });
+});
+
+describe("menu and shop contact (F-119b)", () => {
+  const source =
+    "{% for l in menu.links %}[{{ l.title }}|{{ l.url }}|{{ l.active }}]{% endfor %}" +
+    "{{ shop.description }}|{{ shop.phone }}|{{ shop.email }}|{% if shop.whatsapp %}wa{% else %}none{% endif %}{% for s in store.social %}|{{ s.platform }}={{ s.url }}{% endfor %}";
+  const over: Partial<RenderContext> = {
+    pages: [
+      { name: "About", href: "/about", isHome: false },
+      { name: "Home", href: "/", isHome: true },
+    ],
+    store: {
+      name: "Store",
+      url: "https://x.tallaby.com",
+      description: "Mugs <b>",
+      contact: { phone: "0100", email: "a@b.c", whatsapp: "  " },
+      social: [{ platform: "instagram", url: "https://www.instagram.com/x" }],
+    },
+  };
+
+  it("lists the nav pages home first, in the page language, and the public contact", () => {
+    expect(draw(codeNode(source), ctx(over))).toContain(
+      "[Home|/en|false][About|/en/about|false]Mugs &lt;b&gt;|0100|a@b.c|none|instagram=https://www.instagram.com/x",
+    );
+    expect(draw(codeNode(source), ctx({ ...over, locale: "ar", dir: "rtl" }))).toContain("[Home|/|false][About|/about|false]");
+  });
+
+  it("is empty for a store with none of it", () => {
+    expect(draw(codeNode(source), ctx())).toBe('<div data-node-id="code1" class="code-node">|||none</div>');
   });
 });
 
@@ -265,9 +329,9 @@ describe("code CSS", () => {
     expect(codePageCss([styled], { ...CODE_ON, passThrough: true })).toBe("");
     expect(codePageCss([styled], undefined)).toBe("");
     // Custom CSS still applies on a page type that draws no code, but the code node's own CSS doesn't.
-    const catalog = codePageCss([styled], { ...CODE_ON, pageType: "catalog" });
-    expect(catalog).toContain(`[data-node-id="box"]`);
-    expect(catalog).not.toContain(`[data-node-id="code1"]`);
+    const other = codePageCss([styled], { ...CODE_ON, pageType: "chrome" });
+    expect(other).toContain(`[data-node-id="box"]`);
+    expect(other).not.toContain(`[data-node-id="code1"]`);
   });
 
   it("leaves a page with no code and no custom CSS unchanged", () => {

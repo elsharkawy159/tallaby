@@ -56,6 +56,8 @@ vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSw
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: mocks.revalidate }));
 vi.mock("../../server/agent-previews.server", () => ({ renderAgentCodePreviews: mocks.renderPreviews }));
 vi.mock("../../server/code-preview.data", () => ({
+  codePreviewShop: () => ({}),
+  loadCodePreviewPages: async () => [],
   loadCodePreviewStore: async () => ({ name: "متجري", subdomain: "shop", settings: {}, colors: { primary: "#145163" }, typography: {}, spacing: {} }),
 }));
 vi.mock("../../server/agent-images.server", () => ({

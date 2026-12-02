@@ -30,6 +30,7 @@ import { storeHasWhatsAppButton } from "@/lib/store-site/whatsapp-button.server"
 import { WhatsAppButton } from "./whatsapp-button.client";
 import { StoreOffline } from "./store-offline";
 import { CampaignCapture } from "./campaign-capture.client";
+import { CodeActions } from "./code-actions.client";
 import s from "../storefront.module.css";
 
 /**
@@ -129,6 +130,8 @@ export async function StorefrontShell({
         {site && <CarouselRuntime />}
         {site && <PhotoToolsRuntime />}
         {site && <MotionRuntime />}
+        {/* Buttons, menus and the cart count of code sections (F-119b); shared pages (checkout, orders, account) draw no code. */}
+        {site && !shared && <CodeActions />}
         {!shared && <StorefrontTracking store={store} />}
         {/* First-touch UTM cookie for the Campaigns report (ROADMAP.md F-26a); client-only, pages stay cached. */}
         {!shared && !preview && <CampaignCapture />}

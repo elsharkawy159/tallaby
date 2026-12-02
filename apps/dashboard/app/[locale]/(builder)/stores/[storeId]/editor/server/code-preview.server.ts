@@ -11,7 +11,7 @@ import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { codePreviewInputSchema } from "./code-preview.dto";
-import { loadCodePreviewCatalog, loadCodePreviewStore } from "./code-preview.data";
+import { codePreviewShop, loadCodePreviewCatalog, loadCodePreviewPages, loadCodePreviewStore } from "./code-preview.data";
 
 type CodePreviewInput = Parameters<NonNullable<EditorAdapter["code"]>["preview"]>[0];
 
@@ -49,18 +49,20 @@ export async function previewCodeNode(storeId: string, input: CodePreviewInput):
     const pageType = row.pageKind === "product" ? "product" : "page";
 
     const prepared = prepareCodePreview({ nodeId, file, settings, blocks });
-    const [catalog, product, customDomain] = await Promise.all([
+    const [catalog, product, customDomain, pages] = await Promise.all([
       loadCodePreviewCatalog(seller.sellerId, store.id, codePreviewQueries(prepared), locale),
       // The product page canvas's product, through the same store-checked path as `previewProduct`.
       pageType === "product" ? getStorePreviewProduct(seller.sellerId, store.id, productId, { locale }).catch(() => null) : null,
       findActiveCustomDomainForSubdomain(row.subdomain).catch(() => null),
+      loadCodePreviewPages(seller.sellerId, store.id, locale),
     ]);
     const { currency, label } = parseStoreCurrency(row.settings);
     const result = renderPreparedCodePreview(prepared, file, {
       locale,
       pageType,
       storeId: store.id,
-      store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl },
+      store: { name: row.name, url: storeUrl(row.subdomain, customDomain), logoUrl: row.logoUrl, ...codePreviewShop(row) },
+      pages,
       currency,
       currencyLabel: currencyLabelText(label, locale),
       // Liquid's URLs follow the storefront's language rule for this store.

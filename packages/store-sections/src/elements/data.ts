@@ -256,6 +256,20 @@ export function productCatalogSection(pages: readonly SitePage[]): SectionInstan
   };
 }
 
+/**
+ * Only the code nodes of a section, as a section of its own: what
+ * `collectCatalogQueries` needs to load the products and categories a code
+ * card picked (F-119b) when the section's own list is already loaded (the
+ * /products catalog). Empty when it has none.
+ */
+export function codeNodesSection(instance: SectionInstance): SectionInstance[] {
+  const nodes: ComponentNode[] = [];
+  walkNodes(instance.componentTree, (node) => {
+    if (node.type === "code") nodes.push(node);
+  });
+  return nodes.length ? [{ id: `${instance.id}-code`, sectionId: "custom-section", version: 1, props: {}, componentTree: nodes }] : [];
+}
+
 /** A dot that shows a store product (`hotspot` with kind `product`). */
 export function isProductHotspot(node: ComponentNode): boolean {
   return node.type === "hotspot" && hotspotKind(node.props?.kind) === "product";

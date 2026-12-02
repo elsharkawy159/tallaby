@@ -12,7 +12,7 @@ import { LiquidHtml, toLiquidBlock, type LiquidScope } from "./liquid-objects";
 
 const baseScope: LiquidScope = {
   section: { id: "s1", settings: {}, blocks: [] },
-  shop: { name: "Shop", url: "https://shop.tallaby.com", logo: null, currency: "EGP", locale: "en", dir: "ltr" },
+  shop: { name: "Shop", url: "https://shop.tallaby.com", logo: null, currency: "EGP", locale: "en", dir: "ltr", description: null, phone: null, email: null, whatsapp: null, social: [] },
   request: { locale: "en", page_type: "page", design_mode: false },
   routes: { root_url: "/", collections_url: "/collections", cart_url: "/cart", search_url: "/search" },
   settings: {},

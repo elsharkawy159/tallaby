@@ -10,11 +10,12 @@
  * - Every result is cleaned by `sanitizeCodeHtml` (the security boundary) and
  *   drawn in one `<div data-node-id class="code-node">`. No script is emitted.
  * - Nothing is drawn when the switch is off, on a pass-through route (§4.8),
- *   or for a page type other than `CODE_PAGE_TYPES` ("page", "product"). The
- *   storefront draws builder pages as "page" and the product page as
- *   "product", and the shared header and footer as "page" on every route that
- *   isn't pass-through (the catalog, blog and search pages too), so code in
- *   them shows site-wide; the catalog's own product cards are "catalog".
+ *   or for a page type other than `CODE_PAGE_TYPES` ("page", "product",
+ *   "catalog"). The storefront draws builder pages as "page" and the product
+ *   page as "product", and the shared header and footer as "page" on every
+ *   route that isn't pass-through (the catalog, blog and search pages too), so
+ *   code in them shows site-wide; the /products catalog's product cards are
+ *   "catalog" (F-119b: a code card shows there as on the home page).
  * - Output is cached in-process for 60 s per store, revision, node, locale and
  *   data hash (rule 8); never in a preview.
  */
@@ -32,6 +33,7 @@ import {
   toLiquidProduct,
   type LiquidCollection,
   type LiquidImage,
+  type LiquidMenu,
   type LiquidProduct,
   type LiquidProductInput,
   type LiquidScope,
@@ -42,7 +44,7 @@ import { hasValue, type SettingDef } from "./section-schema";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** True when code nodes may draw for this request (switch on, a builder page or the product page, not a pass-through route). */
+/** True when code nodes may draw for this request (switch on, a page type of `CODE_PAGE_TYPES`, not a pass-through route). */
 export function codeSectionsAllowed(cs: CodeSectionsContext | undefined): cs is CodeSectionsContext {
   return Boolean(cs?.enabled && !cs.passThrough && (CODE_PAGE_TYPES as readonly string[]).includes(cs.pageType));
 }
@@ -286,13 +288,21 @@ function designSettings(ds: CodeSectionsContext["designSystem"], locale: string)
   };
 }
 
+const textOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
+
+/** `menu`: the context's navigation pages (`ctx.pages`), home first, with the page language's URLs. */
+function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string): LiquidMenu {
+  const ordered = [...pages.filter((p) => p.isHome), ...pages.filter((p) => !p.isHome)];
+  return { links: ordered.map((p) => ({ title: p.name, url: path(p.href), active: false })) };
+}
+
 /**
  * What building a code node's Liquid data reads from the render context: the
  * storefront passes its `RenderContext`, the editor preview (`preview-code.server.ts`)
  * a context of the seller's own store.
  */
-export type CodeScopeContext = Pick<RenderContext, "locale" | "dir" | "imageUrl"> & {
-  store: Pick<RenderContext["store"], "name" | "url" | "logoUrl">;
+export type CodeScopeContext = Pick<RenderContext, "locale" | "dir" | "imageUrl" | "pages"> & {
+  store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social">;
   catalog: Pick<RenderContext["catalog"], "products" | "categories">;
 };
 
@@ -318,6 +328,11 @@ export function buildCodeScope(
     currency: cs.currency,
     locale: ctx.locale,
     dir: ctx.dir,
+    description: textOrNull(ctx.store.description),
+    phone: textOrNull(ctx.store.contact?.phone),
+    email: textOrNull(ctx.store.contact?.email),
+    whatsapp: textOrNull(ctx.store.contact?.whatsapp),
+    social: (ctx.store.social ?? []).map(({ platform, url }) => ({ platform, url })),
   };
   return {
     section: {
@@ -330,6 +345,7 @@ export function buildCodeScope(
     product: scopeProduct(scope, prefix),
     shop,
     store: shop,
+    menu: storeMenu(ctx.pages, path),
     request: { locale: ctx.locale, page_type: cs.pageType, design_mode: options.designMode === true },
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products") },
     settings: designSettings(cs.designSystem, ctx.locale),
