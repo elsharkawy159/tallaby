@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   effectiveStoreWhatsApp,
+  formatWhatsAppAddress,
+  formatWhatsAppItems,
   formatWhatsAppTotal,
+  whatsAppOrderDetailsParams,
   isWhatsAppOptedOut,
   readWhatsAppConsent,
   resolveWhatsAppLocale,
@@ -130,5 +133,102 @@ describe("whatsAppReplyText", () => {
     const text = whatsAppReplyText("confirmed", "en", { orderNumber: "1", storeName: `A\n\nB${"x".repeat(100)}` });
     expect(text).not.toContain("\n");
     expect(text).toContain("A B");
+  });
+});
+
+describe("formatWhatsAppItems", () => {
+  const mug = { productName: "مج حراري استانلس", variantName: "وردي", quantity: 1 };
+  const bag = { productName: "شنطة قماش", variantName: null, quantity: 2 };
+
+  it("writes every line on one line, name - variant ×qty", () => {
+    expect(formatWhatsAppItems([mug, bag], "ar")).toBe("مج حراري استانلس - وردي ×1، شنطة قماش ×2");
+    expect(
+      formatWhatsAppItems(
+        [
+          { productName: "Mug", variantName: "Pink", quantity: 1 },
+          { productName: "Bag", variantName: " ", quantity: 2 },
+        ],
+        "en"
+      )
+    ).toBe("Mug - Pink ×1, Bag ×2");
+  });
+
+  it("never sends newlines, tabs, runs of spaces or an empty value", () => {
+    const text = formatWhatsAppItems([{ productName: "Mug\n\tXL", variantName: "a     b", quantity: 0 }], "en");
+    expect(text).toBe("Mug XL - a b ×1");
+    expect(formatWhatsAppItems([], "ar")).toBe("-");
+  });
+
+  it("stops at a whole item and says how many are left", () => {
+    const lines = Array.from({ length: 30 }, (_, i) => ({ productName: `Product number ${i + 1}`, variantName: "Large", quantity: 1 }));
+    const en = formatWhatsAppItems(lines, "en");
+    expect(en.length).toBeLessThanOrEqual(300);
+    expect(en).toMatch(/^Product number 1 - Large ×1, .* - Large ×1 … and \d+ more$/);
+    const shown = en.split(" … ")[0]!.split(", ").length;
+    expect(en.endsWith(`and ${30 - shown} more`)).toBe(true);
+    const ar = formatWhatsAppItems(lines, "ar");
+    expect(ar.length).toBeLessThanOrEqual(300);
+    expect(ar).toMatch(/ … و\d+ منتجات أخرى$/);
+    expect(formatWhatsAppItems([mug, bag], "ar", 38)).toBe("مج حراري استانلس - وردي ×1 … ومنتج آخر");
+  });
+
+  it("shortens a single item that is too long", () => {
+    const one = formatWhatsAppItems([{ productName: "x".repeat(400), variantName: null, quantity: 1 }], "en");
+    expect(one.length).toBe(300);
+    expect(one.endsWith("…")).toBe(true);
+    const two = formatWhatsAppItems([{ productName: "x".repeat(400), variantName: null, quantity: 1 }, bag], "en");
+    expect(two.length).toBeLessThanOrEqual(300);
+    expect(two.endsWith("… and 1 more")).toBe(true);
+  });
+});
+
+describe("formatWhatsAppAddress", () => {
+  it("joins the parts on one line, skipping empty and repeated parts", () => {
+    expect(formatWhatsAppAddress(["شارع إحسان عبد القدوس", null, "مصر الجديدة", "القاهرة"], "ar")).toBe(
+      "شارع إحسان عبد القدوس، مصر الجديدة، القاهرة"
+    );
+    expect(formatWhatsAppAddress(["12 Nile St\nFlat 3", "", "Cairo", "cairo"], "en")).toBe("12 Nile St Flat 3, Cairo");
+  });
+
+  it("is `-` with no address and capped when long", () => {
+    expect(formatWhatsAppAddress([], "ar")).toBe("-");
+    expect(formatWhatsAppAddress([" ", null], "en")).toBe("-");
+    expect(formatWhatsAppAddress(["y".repeat(500)], "en").length).toBe(200);
+  });
+});
+
+describe("whatsAppOrderDetailsParams", () => {
+  const source = {
+    subtotal: "350.00",
+    shippingCost: "60.00",
+    discountAmount: "0.00",
+    currency: "EGP",
+    lines: [{ productName: "Mug", variantName: "Pink", quantity: 1 }],
+    addressParts: ["12 Nile St", null, "Heliopolis", "Cairo"],
+  };
+
+  it("formats the amounts like the total, with the discount always present", () => {
+    const money = (v: string | number, l: "ar" | "en") => formatWhatsAppTotal(v, "EGP", l).replace(/\s+/g, " ");
+    const en = whatsAppOrderDetailsParams(source, "en");
+    expect(en).toEqual({
+      items: "Mug - Pink ×1",
+      subtotal: money("350.00", "en"),
+      shipping: money("60.00", "en"),
+      discount: money(0, "en"),
+      address: "12 Nile St, Heliopolis, Cairo",
+    });
+    const ar = whatsAppOrderDetailsParams({ ...source, discountAmount: "25.5" }, "ar");
+    expect(ar.discount).toBe(money(25.5, "ar"));
+    expect(whatsAppOrderDetailsParams({ ...source, discountAmount: null }, "ar").discount).toBe(money(0, "ar"));
+  });
+
+  it("never returns an empty or multi-line value", () => {
+    const params = whatsAppOrderDetailsParams({ ...source, lines: [], addressParts: [] }, "ar");
+    for (const value of Object.values(params)) {
+      expect(value).toBeTruthy();
+      expect(value).not.toMatch(/[\n\t]| {4,}/);
+    }
+    expect(params.items).toBe("-");
+    expect(params.address).toBe("-");
   });
 });

@@ -44,7 +44,9 @@ Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.f
 | `order_delivered` | Order goes `delivered` | `tallaby_order_delivered` | — |
 | `order_cancelled` | Order goes `cancelled` (seller, admin, system). **Not sent** when the shopper cancelled by button. | `tallaby_order_cancelled` | — |
 
-Body parameters (named): `customer_name`, `store_name`, `order_number`, `total` (formatted in the order currency), and, for shipped, `carrier` and `tracking_number`. Footer: `Tallaby · طلبي`. No promotional text, coupons or "shop again" lines, so the templates stay utility. Template names are suffixed with a version when their text changes (`_v2`), because an approved template's category can't change and edits are limited.
+Body parameters (named): `customer_name`, `store_name`, `order_number`, `total` (formatted in the order currency), and, for shipped, `carrier` and `tracking_number`.
+
+`tallaby_order_placed` (owner 2026-12-02, name unchanged since no provider approved it yet) copies the seller's own wa.me order message (`ORDER_CONFIRM_DEFAULTS` in the dashboard's `order-confirm.lib.ts`): `🛍️ *store*`, greeting, `#order number`, the items, an invoice summary (subtotal, delivery fee, discount, bold total), the delivery address, and the "please confirm" line. Its parameters, in body order: `store_name`, `customer_name`, `order_number`, `items`, `subtotal`, `shipping`, `discount`, `total`, `address` (Twilio variables `1`–`9`, then `10` confirm and `11` cancel). Every value is one line (`whatsAppOrderDetailsParams` in `order-message.lib.ts`): `items` is the store's own lines of the order as `name - variant ×qty` joined with `، ` / `, `, cut at a whole item with `… و{n} منتجات أخرى` / `… and {n} more` past 300 characters; `address` is address line 1, line 2, city and state joined the same way (200 max, `-` when none); the amounts use the total's formatter, and the discount is always shown (`0` in the currency when there is none). The caps keep the longest rendered body under 1024 characters in both languages. Footer: `Tallaby · طلبي`. No promotional text, coupons or "shop again" lines, so the templates stay utility. Template names are suffixed with a version when their text changes (`_v2`), because an approved template's category can't change and edits are limited.
 
 Language: the shopper's checkout locale (saved with the consent), else the store's `default_locale`, else `ar`. The Meta language codes are `ar` and `en`.
 
@@ -127,7 +129,7 @@ Meta webhook → backend GET/POST /api/webhooks/whatsapp
 - **Throughput**: the dispatcher sends with concurrency 10 per batch, far under Meta's 80 msg/s per number. Per-recipient spacing: a queued message for a phone that got a message in the last 10 s waits.
 - **Buttons**: the quick-reply payload is `TB1.<c|x>.<messageId>.<sig>`, where `sig` = first 16 hex chars of HMAC-SHA256(`WHATSAPP_PAYLOAD_SECRET`, `c|x:messageId`). An inbound tap is accepted only when the signature is valid, `context.id` equals that message's `wamid` (when present), and the sender phone or BSUID matches the message's recipient. The order is re-read and changed through the **same lib functions the dashboard and the store use**, with their status guards, restock, emails and Bosta auto-ship:
   - confirm: `pending` → `confirmed`
-  - cancel: only from the statuses a shopper may cancel from in the store
+  - cancel: only a `pending` order (owner 2026-12-02: a `confirmed` order is refused), with nothing paid or collected, no wallet payment, no paid deposit and no open shipment
   - a repeated tap → `already`
   - an order that has moved on → `refused`, with a reply explaining why
 

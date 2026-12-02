@@ -20,10 +20,12 @@ describe("customerCanConfirm", () => {
 
 describe("customerCanCancel", () => {
   const ok = { status: "pending", isTest: false, paymentStatus: "pending", depositStatus: null, walletPaid: false, hasOpenShipment: false };
-  it("cancels pending and confirmed orders with nothing paid or shipped", () => {
+  it("cancels a pending order with nothing paid or shipped", () => {
     expect(customerCanCancel(ok)).toBe(true);
-    expect(customerCanCancel({ ...ok, status: "confirmed" })).toBe(true);
     expect(customerCanCancel({ ...ok, paymentStatus: null })).toBe(true);
+  });
+  it("refuses a confirmed order (only pending may be cancelled by button)", () => {
+    expect(customerCanCancel({ ...ok, status: "confirmed" })).toBe(false);
   });
   it("refuses anything that would need a refund or a recall", () => {
     expect(customerCanCancel({ ...ok, status: "payment_processing" })).toBe(false);

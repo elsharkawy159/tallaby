@@ -7,7 +7,7 @@
  *
  * Steps and troubleshooting: docs/whatsapp-twilio-local-test.md. Never prints a secret or a full phone.
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
@@ -23,10 +23,11 @@ import { signQuickReplyPayload, verifyQuickReplyPayload } from "../../../package
 import {
   buildTwilioContentVariables,
   renderTemplatePreview,
-  TEMPLATE_EXAMPLES,
   toTwilioContentDefinition,
   WHATSAPP_TEMPLATES,
+  type TemplateParams,
 } from "../../../packages/lib/src/whatsapp/templates.lib";
+import { formatWhatsAppTotal, whatsAppOrderDetailsParams } from "../../../packages/lib/src/whatsapp/order-message.lib";
 import { createTwilioContent, sendTwilioMessage } from "../../../packages/lib/src/whatsapp/twilio.server";
 import {
   checkTwilioWebhook,
@@ -138,6 +139,59 @@ function loadConfig(): { config: TwilioConfig; webhookBaseSet: boolean } {
   return { config, webhookBaseSet };
 }
 
+/** A sample order, filled through the same formatting the backend uses when it queues the message. */
+const SAMPLE_ORDER = {
+  ar: {
+    store: "متجر الورد",
+    customer: "منى",
+    lines: [
+      { productName: "مج حراري استانلس", variantName: "وردي", quantity: 1 },
+      { productName: "شنطة قماش", variantName: null, quantity: 2 },
+    ],
+    address: ["شارع إحسان عبد القدوس", "مصر الجديدة", "القاهرة"],
+  },
+  en: {
+    store: "Rose Shop",
+    customer: "Mona",
+    lines: [
+      { productName: "Stainless travel mug", variantName: "Pink", quantity: 1 },
+      { productName: "Canvas tote bag", variantName: null, quantity: 2 },
+    ],
+    address: ["Ihsan Abdel Quddous St", "Heliopolis", "Cairo"],
+  },
+} as const;
+
+function sampleParams(lang: "ar" | "en"): TemplateParams {
+  const sample = SAMPLE_ORDER[lang];
+  return {
+    store_name: sample.store,
+    customer_name: sample.customer,
+    order_number: "TB-10234",
+    total: formatWhatsAppTotal("410", "EGP", lang),
+    ...whatsAppOrderDetailsParams(
+      {
+        subtotal: "350",
+        shippingCost: "60",
+        discountAmount: "0",
+        currency: "EGP",
+        lines: sample.lines,
+        addressParts: sample.address,
+      },
+      lang
+    ),
+  };
+}
+
+/**
+ * The cache key of a Content template: language plus a hash of its definition
+ * (body, variables, buttons), so a changed template creates a new Content
+ * instead of reusing the old SID.
+ */
+function contentCacheKey(lang: "ar" | "en", definition: unknown): string {
+  const hash = createHash("sha256").update(JSON.stringify(definition)).digest("hex").slice(0, 16);
+  return `${lang}:${hash}`;
+}
+
 type Cache = Record<string, string>;
 
 function readCache(): Cache {
@@ -175,12 +229,14 @@ async function send(config: TwilioConfig, webhookBaseSet: boolean, to: string, l
   if (!/^\+[1-9]\d{7,14}$/.test(e164)) fail("--to must be E.164, for example +2010XXXXXXXX.");
   const template = WHATSAPP_TEMPLATES.tallaby_order_placed;
   const cache = readCache();
-  let contentSid = cache[lang];
+  const definition = toTwilioContentDefinition(template, lang);
+  const cacheKey = contentCacheKey(lang, definition);
+  let contentSid = cache[cacheKey];
   if (!contentSid) {
-    const created = await createTwilioContent(config, toTwilioContentDefinition(template, lang));
+    const created = await createTwilioContent(config, definition);
     if (!created.ok) fail(`Creating the Content template failed: ${describeError(created.error)}`);
     contentSid = created.data.sid;
-    cache[lang] = contentSid;
+    cache[cacheKey] = contentSid;
     writeFileSync(cachePath, JSON.stringify(cache, null, 2));
     console.log(`Created Content template ${contentSid} (cached in apps/backend/.twilio-smoke.json).`);
   } else {
@@ -188,9 +244,10 @@ async function send(config: TwilioConfig, webhookBaseSet: boolean, to: string, l
   }
 
   const messageId = randomUUID();
+  const params = sampleParams(lang);
   const variables = buildTwilioContentVariables({
     template,
-    params: TEMPLATE_EXAMPLES[lang],
+    params,
     quickReplyPayloads: {
       confirm: signQuickReplyPayload("confirm", messageId, config.payloadSecret),
       cancel: signQuickReplyPayload("cancel", messageId, config.payloadSecret),
@@ -203,7 +260,7 @@ async function send(config: TwilioConfig, webhookBaseSet: boolean, to: string, l
   form.set("ContentVariables", JSON.stringify(variables));
   if (webhookBaseSet) form.set("StatusCallback", twilioStatusCallbackUrl(config, messageId, 1));
 
-  console.log(`\nPreview of the message:\n${renderTemplatePreview(template, lang, TEMPLATE_EXAMPLES[lang]).replace(/^/gm, "  ")}`);
+  console.log(`\nPreview of the message:\n${renderTemplatePreview(template, lang, params).replace(/^/gm, "  ")}`);
   const sent = await sendTwilioMessage(config, form);
   if (!sent.ok) fail(`Send failed: ${describeError(sent.error)}`);
   console.log(`\nSent. Message SID ${sent.sid} to ${maskPhone(e164)} (fake message id ${messageId}).`);

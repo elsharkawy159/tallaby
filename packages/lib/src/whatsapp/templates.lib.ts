@@ -36,6 +36,12 @@ export const TEMPLATE_PARAMS = [
   "total",
   "carrier",
   "tracking_number",
+  // The order details of `tallaby_order_placed` (owner 2026-12-02: the seller's own wa.me message).
+  "items",
+  "subtotal",
+  "shipping",
+  "discount",
+  "address",
 ] as const;
 
 export type TemplateParam = (typeof TEMPLATE_PARAMS)[number];
@@ -49,6 +55,11 @@ export const PARAM_MAX_LENGTH: Readonly<Record<TemplateParam, number>> = {
   total: 30,
   carrier: 40,
   tracking_number: 60,
+  items: 300,
+  subtotal: 30,
+  shipping: 30,
+  discount: 30,
+  address: 200,
 };
 
 export type TemplateButtons = "none" | "confirm_cancel" | "track";
@@ -71,6 +82,18 @@ export interface WhatsAppTemplate {
 }
 
 const ORDER_PARAMS = ["customer_name", "order_number", "store_name", "total"] as const;
+/** `tallaby_order_placed` (owner 2026-12-02: the seller's own wa.me order message), in body order. */
+const ORDER_PLACED_PARAMS = [
+  "store_name",
+  "customer_name",
+  "order_number",
+  "items",
+  "subtotal",
+  "shipping",
+  "discount",
+  "total",
+  "address",
+] as const;
 const SHIPPED_PARAMS = ["customer_name", "order_number", "store_name", "carrier", "tracking_number", "total"] as const;
 
 const CONFIRM_CANCEL_AR = ["تأكيد الطلب", "إلغاء الطلب"] as const;
@@ -80,23 +103,41 @@ export const WHATSAPP_TEMPLATES = {
   tallaby_order_placed: {
     name: "tallaby_order_placed",
     category: "UTILITY",
-    params: ORDER_PARAMS,
+    params: ORDER_PLACED_PARAMS,
     buttons: "confirm_cancel",
     copy: {
       ar: {
         body:
-          "مرحبًا {{customer_name}}،\n" +
-          "تم استلام طلبك رقم {{order_number}} من متجر {{store_name}} على طلبي.\n" +
-          "الإجمالي: {{total}}\n\n" +
-          "اضغط «تأكيد الطلب» ليبدأ المتجر في تجهيزه، أو «إلغاء الطلب» إذا لم تعد تريده.",
+          "🛍️ *{{store_name}}*\n\n" +
+          "مرحباً *{{customer_name}}*\n\n" +
+          "تفاصيل طلبك رقم #{{order_number}}\n\n" +
+          "المنتجات المطلوبة:\n" +
+          "{{items}}\n\n" +
+          "*ملخص الفاتورة:*\n" +
+          "المجموع الفرعي: {{subtotal}}\n" +
+          "رسوم التوصيل: {{shipping}}\n" +
+          "الخصم: {{discount}}\n" +
+          "الإجمالي: *{{total}}*\n\n" +
+          "*عنوان التوصيل:*\n" +
+          "{{address}}\n\n" +
+          "من فضلك أكد الطلب بالضغط على «تأكيد الطلب»، أو «إلغاء الطلب» إذا لم تعد تريده.",
         quickReplies: CONFIRM_CANCEL_AR,
       },
       en: {
         body:
-          "Hi {{customer_name}},\n" +
-          "Your order {{order_number}} from {{store_name}} on Tallaby has been received.\n" +
-          "Total: {{total}}\n\n" +
-          "Tap Confirm order so the store can start preparing it, or Cancel order if you no longer want it.",
+          "🛍️ *{{store_name}}*\n\n" +
+          "Hello *{{customer_name}}*\n\n" +
+          "Your order #{{order_number}} details\n\n" +
+          "Items:\n" +
+          "{{items}}\n\n" +
+          "*Invoice summary:*\n" +
+          "Subtotal: {{subtotal}}\n" +
+          "Delivery fee: {{shipping}}\n" +
+          "Discount: {{discount}}\n" +
+          "Total: *{{total}}*\n\n" +
+          "*Delivery address:*\n" +
+          "{{address}}\n\n" +
+          "Please confirm your order by tapping Confirm order, or Cancel order if you no longer want it.",
         quickReplies: CONFIRM_CANCEL_EN,
       },
     },
@@ -368,6 +409,12 @@ export const TEMPLATE_EXAMPLES: Readonly<Record<WhatsAppLocale, Record<TemplateP
     total: "450 جنيه",
     carrier: "Bosta",
     tracking_number: "7834521190",
+    // Adds up to the shared `total` sample (390 + 60 − 0 = 450).
+    items: "مج حراري استانلس - وردي ×1، شنطة قماش ×2",
+    subtotal: "390 جنيه",
+    shipping: "60 جنيه",
+    discount: "0 جنيه",
+    address: "شارع إحسان عبد القدوس، مصر الجديدة، القاهرة",
   },
   en: {
     customer_name: "Mona",
@@ -376,6 +423,11 @@ export const TEMPLATE_EXAMPLES: Readonly<Record<WhatsAppLocale, Record<TemplateP
     total: "EGP 450",
     carrier: "Bosta",
     tracking_number: "7834521190",
+    items: "Stainless travel mug - Pink ×1, Canvas tote bag ×2",
+    subtotal: "EGP 390",
+    shipping: "EGP 60",
+    discount: "EGP 0",
+    address: "Ihsan Abdel Quddous St, Heliopolis, Cairo",
   },
 };
 

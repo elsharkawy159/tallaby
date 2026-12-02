@@ -10,13 +10,14 @@
  * Cancel follows the store's own customer cancel (apps/ecommerce
  * `cancelOrder`), narrowed to orders where no money was collected and no
  * parcel exists, so a button never has to refund anything or recall a
- * shipment: `pending` or `confirmed`, not paid or collected, no wallet
- * payment, no paid deposit, no open shipment. Anything else is refused and
- * the shopper is asked to contact the store.
+ * shipment: only `pending` (a confirmed order is already being prepared;
+ * owner 2026-12-02), not paid or collected, no wallet payment, no paid
+ * deposit, no open shipment. Anything else is refused and the shopper is
+ * asked to contact the store.
  */
 
-/** The store's customer cancel statuses, without `payment_processing` (never messaged). */
-export const BUTTON_CANCELLABLE_STATUSES = ["pending", "confirmed"] as const;
+/** The only status a WhatsApp Cancel tap may cancel (owner 2026-12-02: not `confirmed`). */
+export const BUTTON_CANCELLABLE_STATUSES = ["pending"] as const;
 
 export interface CustomerConfirmInput {
   status: string | null;

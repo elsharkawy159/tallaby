@@ -4,11 +4,13 @@
  *
  * - consent: `orders.metadata.whatsapp` (written by checkout)
  * - the message locale, the total in the order currency, the carrier label
+ * - the order details of the confirmation template (items, amounts, address)
  * - the send gates (§4 Gates), as one function returning the first that fails
  * - the opt-out rule (global per phone; a later checkout tick opts back in)
  * - the short free-form replies sent after a button tap or STOP
  */
 import { WHATSAPP_EVENTS, isWhatsAppLocale, type WhatsAppEvent, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
+import { PARAM_MAX_LENGTH, sanitizeTemplateParam, type TemplateParams } from "./templates.lib";
 
 // ── Consent and locale ───────────────────────────────────────────────────
 
@@ -58,6 +60,100 @@ export function formatWhatsAppTotal(
   } catch {
     return `${code} ${Number.isFinite(value) ? value : 0}`;
   }
+}
+
+// ── Order details (`tallaby_order_placed`, owner 2026-12-02) ─────────────
+
+export interface WhatsAppOrderLine {
+  productName: string | null;
+  variantName: string | null;
+  quantity: number | null;
+}
+
+/** One line of text: newlines, tabs and runs of spaces become one space (Meta rejects them in a parameter). */
+function flat(value: string | null | undefined): string {
+  return (value ?? "").replace(/\s+/g, " ").trim();
+}
+
+function moreItems(n: number, locale: WhatsAppLocale): string {
+  if (locale === "en") return ` … and ${n} more`;
+  return n === 1 ? " … ومنتج آخر" : ` … و${n} منتجات أخرى`;
+}
+
+/**
+ * The order's lines as ONE parameter line (`name - variant ×qty`, joined with
+ * `، ` / `, `). Over `max`, it stops at a whole item and adds "… and {n} more";
+ * a single item longer than `max` is shortened. Never empty (`-`).
+ */
+export function formatWhatsAppItems(
+  lines: readonly WhatsAppOrderLine[],
+  locale: WhatsAppLocale,
+  max: number = PARAM_MAX_LENGTH.items
+): string {
+  const items = lines.map((line) => {
+    const name = flat(line.productName) || "-";
+    const variant = flat(line.variantName);
+    const qty = Number.isFinite(line.quantity) && (line.quantity as number) > 0 ? Math.trunc(line.quantity as number) : 1;
+    return `${name}${variant ? ` - ${variant}` : ""} ×${qty}`;
+  });
+  if (items.length === 0) return "-";
+  const sep = locale === "ar" ? "، " : ", ";
+  const all = items.join(sep);
+  if (all.length <= max) return all;
+  for (let k = items.length - 1; k >= 1; k--) {
+    const text = items.slice(0, k).join(sep) + moreItems(items.length - k, locale);
+    if (text.length <= max) return text;
+  }
+  // Not even the first item fits whole: shorten it.
+  const suffix = items.length > 1 ? moreItems(items.length - 1, locale) : "";
+  const room = Math.max(1, max - suffix.length - 1);
+  return `${items[0]!.slice(0, room).trimEnd()}…${suffix}`;
+}
+
+/** The shipping address as ONE line, parts joined with `، ` / `, `, capped; `-` when there is none. */
+export function formatWhatsAppAddress(
+  parts: readonly (string | null | undefined)[],
+  locale: WhatsAppLocale
+): string {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const part of parts) {
+    const text = flat(part);
+    if (!text || seen.has(text.toLowerCase())) continue;
+    seen.add(text.toLowerCase());
+    clean.push(text);
+  }
+  return sanitizeTemplateParam("address", clean.join(locale === "ar" ? "، " : ", "));
+}
+
+export interface WhatsAppOrderDetailsSource {
+  subtotal: string | number | null | undefined;
+  shippingCost: string | number | null | undefined;
+  discountAmount: string | number | null | undefined;
+  currency: string | null | undefined;
+  /** Only the store's own lines of this order. */
+  lines: readonly WhatsAppOrderLine[];
+  /** Address line 1, line 2, city, state, in that order. */
+  addressParts: readonly (string | null | undefined)[];
+}
+
+/** The order-details parameters of `tallaby_order_placed`, each one line, capped, never empty. */
+export function whatsAppOrderDetailsParams(
+  source: WhatsAppOrderDetailsSource,
+  locale: WhatsAppLocale
+): Required<Pick<TemplateParams, "items" | "subtotal" | "shipping" | "discount" | "address">> {
+  const discount = Number(source.discountAmount ?? 0);
+  return {
+    items: formatWhatsAppItems(source.lines, locale),
+    subtotal: sanitizeTemplateParam("subtotal", formatWhatsAppTotal(source.subtotal, source.currency, locale)),
+    shipping: sanitizeTemplateParam("shipping", formatWhatsAppTotal(source.shippingCost, source.currency, locale)),
+    // Always shown: 0 in the currency when there is no discount.
+    discount: sanitizeTemplateParam(
+      "discount",
+      formatWhatsAppTotal(Number.isFinite(discount) && discount > 0 ? discount : 0, source.currency, locale)
+    ),
+    address: formatWhatsAppAddress(source.addressParts, locale),
+  };
 }
 
 const CARRIER_LABELS: Record<string, string> = { bosta: "Bosta" };

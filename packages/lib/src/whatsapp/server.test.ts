@@ -199,9 +199,12 @@ describe("buildTwilioSendForm", () => {
     expect(form.get("ContentSid")).toBe(HX);
     expect(form.get("Body")).toBeNull();
     const vars = JSON.parse(form.get("ContentVariables")!) as Record<string, string>;
-    expect(Object.keys(vars).sort()).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(verifyQuickReplyPayload(vars["5"], twilioConfig.payloadSecret)).toEqual({ action: "confirm", messageId: row.id });
-    expect(verifyQuickReplyPayload(vars["6"], twilioConfig.payloadSecret)).toEqual({ action: "cancel", messageId: row.id });
+    // 9 body values (tallaby_order_placed, owner 2026-12-02), then confirm and cancel.
+    expect(Object.keys(vars).sort((a, b) => Number(a) - Number(b))).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
+    // Values the row doesn't carry (a row queued before the new copy) go as "-", never empty.
+    expect(vars["4"]).toBe("-");
+    expect(verifyQuickReplyPayload(vars["10"], twilioConfig.payloadSecret)).toEqual({ action: "confirm", messageId: row.id });
+    expect(verifyQuickReplyPayload(vars["11"], twilioConfig.payloadSecret)).toEqual({ action: "cancel", messageId: row.id });
   });
 
   it("uses the messaging service instead of From when one is set", () => {

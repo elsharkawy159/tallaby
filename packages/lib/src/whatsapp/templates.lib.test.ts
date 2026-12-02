@@ -61,8 +61,10 @@ describe("WhatsApp templates", () => {
       // Meta rejects a body that starts or ends with a parameter.
       expect(copy.body.trimStart().startsWith("{{")).toBe(false);
       expect(copy.body.trimEnd().endsWith("}}")).toBe(false);
-      // Names the store as the seller and Tallaby as the platform.
-      expect(copy.body).toContain(locale === "ar" ? "على طلبي" : "on Tallaby");
+      // Names the store as the seller and Tallaby as the platform; the order
+      // confirmation is the seller's own message (owner 2026-12-02): store name on top.
+      if (t.name === "tallaby_order_placed") expect(copy.body.startsWith("🛍️ *{{store_name}}*")).toBe(true);
+      else expect(copy.body).toContain(locale === "ar" ? "على طلبي" : "on Tallaby");
       // The longest values still fit.
       const rendered = renderTemplatePreview(t, locale, LONGEST).split(`\n\n${WHATSAPP_FOOTER}`)[0]!;
       expect(rendered.length).toBeLessThanOrEqual(META_LIMITS.body);
@@ -79,7 +81,9 @@ describe("WhatsApp templates", () => {
   it("has no promotional wording", () => {
     for (const t of WHATSAPP_TEMPLATE_LIST) {
       for (const locale of WHATSAPP_LOCALES) {
-        expect(t.copy[locale].body).not.toMatch(/coupon|discount|offer|sale|shop again|خصم|كوبون|عرض|تخفيض/i);
+        // The invoice line of the order confirmation is the order's own discount, not an offer.
+        const body = t.copy[locale].body.replace(/^(الخصم|Discount): \{\{discount\}\}$/m, "");
+        expect(body).not.toMatch(/coupon|discount|offer|sale|shop again|خصم|كوبون|عرض|تخفيض/i);
       }
     }
   });
@@ -110,8 +114,10 @@ describe("sanitizeTemplateParam", () => {
 describe("renderTemplatePreview", () => {
   it("fills the parameters and adds the footer and buttons", () => {
     const text = renderTemplatePreview(WHATSAPP_TEMPLATES.tallaby_order_placed, "ar", PARAMS);
-    expect(text).toContain("مرحبًا Mona،");
-    expect(text).toContain("رقم TB-1 من متجر Rose Shop على طلبي");
+    expect(text.startsWith("🛍️ *Rose Shop*\n\nمرحباً *Mona*\n\nتفاصيل طلبك رقم #TB-1\n")).toBe(true);
+    expect(text).toContain("الإجمالي: *EGP 450*");
+    // A missing value is sent as "-", never empty.
+    expect(text).toContain("المجموع الفرعي: -");
     expect(text).toContain(WHATSAPP_FOOTER);
     expect(text).toContain("[ تأكيد الطلب ]");
     expect(text).toContain("[ إلغاء الطلب ]");
@@ -173,10 +179,15 @@ describe("toMetaTemplateDefinition", () => {
       type: "BODY",
       example: {
         body_text_named_params: [
+          { param_name: "store_name", example: "Rose Shop" },
           { param_name: "customer_name", example: "Mona" },
           { param_name: "order_number", example: "TB-10234" },
-          { param_name: "store_name", example: "Rose Shop" },
+          { param_name: "items", example: "Stainless travel mug - Pink ×1, Canvas tote bag ×2" },
+          { param_name: "subtotal", example: "EGP 390" },
+          { param_name: "shipping", example: "EGP 60" },
+          { param_name: "discount", example: "EGP 0" },
           { param_name: "total", example: "EGP 450" },
+          { param_name: "address", example: "Ihsan Abdel Quddous St, Heliopolis, Cairo" },
         ],
       },
     });
@@ -206,18 +217,45 @@ describe("toMetaTemplateDefinition", () => {
 describe("Twilio content", () => {
   it("numbers variables in body order", () => {
     const t = WHATSAPP_TEMPLATES.tallaby_order_placed;
-    expect(twilioVariableKeys(t)).toEqual({ params: { customer_name: "1", order_number: "2", store_name: "3", total: "4" }, confirm: "5", cancel: "6" });
-    expect(toTwilioBody(t, "en")).toContain("Hi {{1}},\nYour order {{2}} from {{3}} on Tallaby");
+    expect(twilioVariableKeys(t)).toEqual({
+      params: { store_name: "1", customer_name: "2", order_number: "3", items: "4", subtotal: "5", shipping: "6", discount: "7", total: "8", address: "9" },
+      confirm: "10",
+      cancel: "11",
+    });
+    expect(toTwilioBody(t, "en")).toContain("🛍️ *{{1}}*\n\nHello *{{2}}*\n\nYour order #{{3}} details\n\nItems:\n{{4}}\n");
+    expect(toTwilioBody(WHATSAPP_TEMPLATES.tallaby_order_received, "en")).toContain("Hi {{1}},\nYour order {{2}} from {{3}} on Tallaby");
     expect(twilioVariableKeys(WHATSAPP_TEMPLATES.tallaby_order_shipped).token).toBe("7");
   });
 
   it("builds ContentVariables, collapsing newlines (Review Focus 5)", () => {
     const vars = buildTwilioContentVariables({
       template: WHATSAPP_TEMPLATES.tallaby_order_placed,
-      params: { customer_name: "Mona\nAli", order_number: "TB-1", store_name: "Rose", total: "EGP 450" },
+      params: {
+        customer_name: "Mona\nAli",
+        order_number: "TB-1",
+        store_name: "Rose",
+        total: "EGP 450",
+        items: "Mug ×1,\tBag     ×2",
+        subtotal: "EGP 390",
+        shipping: "EGP 60",
+        discount: "EGP 0",
+        address: "",
+      },
       quickReplyPayloads: { confirm: "TB1.c.x", cancel: "TB1.x.x" },
     });
-    expect(vars).toEqual({ "1": "Mona Ali", "2": "TB-1", "3": "Rose", "4": "EGP 450", "5": "TB1.c.x", "6": "TB1.x.x" });
+    expect(vars).toEqual({
+      "1": "Rose",
+      "2": "Mona Ali",
+      "3": "TB-1",
+      "4": "Mug ×1, Bag ×2",
+      "5": "EGP 390",
+      "6": "EGP 60",
+      "7": "EGP 0",
+      "8": "EGP 450",
+      "9": "-",
+      "10": "TB1.c.x",
+      "11": "TB1.x.x",
+    });
     expect(() => buildTwilioContentVariables({ template: WHATSAPP_TEMPLATES.tallaby_order_placed, params: {} })).toThrow();
   });
 

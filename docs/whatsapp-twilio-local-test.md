@@ -72,7 +72,7 @@ pnpm --filter backend exec tsx scripts/twilio-whatsapp-smoke.ts --to +2010XXXXXX
 
 Add `--lang en` for English. Use `--port` if 8787 is taken (and start the tunnel on the same port).
 
-The first send creates the Content template and saves its ID in `apps/backend/.twilio-smoke.json` (git-ignored). Later sends reuse it.
+The first send creates the Content template and saves its ID in `apps/backend/.twilio-smoke.json` (git-ignored), keyed by language and a hash of the template. Later sends reuse it; when the template text changes, the next send creates a new one.
 
 ## 6. What you should see
 

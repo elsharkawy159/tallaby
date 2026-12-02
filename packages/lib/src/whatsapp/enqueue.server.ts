@@ -9,7 +9,7 @@
  * fails once, is logged once per process (settings.server.ts), and the result
  * is "disabled".
  */
-import { db, eq, orderItems, orders, shipments, sql, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
+import { asc, db, eq, orderItems, orders, shipments, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
 import { customerCanConfirm } from "../orders/customer-order-actions.lib";
 import { orderEventDedupeKey, type WhatsAppEvent } from "./events.lib";
 import { anyWhatsAppProviderConfigured, isWhatsAppProviderConfigured } from "./config.server";
@@ -19,6 +19,8 @@ import {
   resolveWhatsAppLocale,
   whatsAppCarrierLabel,
   whatsAppGateFailure,
+  whatsAppOrderDetailsParams,
+  type WhatsAppOrderLine,
   type WhatsAppSkipReason,
 } from "./order-message.lib";
 import { toWhatsAppPhone } from "./phone.lib";
@@ -53,10 +55,16 @@ async function loadOrderForMessage(orderId: string) {
       metadata: true,
       totalAmount: true,
       currency: true,
+      // The order details of the confirmation template (tallaby_order_placed).
+      subtotal: true,
+      shippingCost: true,
+      discountAmount: true,
     },
     with: {
       user: { columns: { fullName: true, phone: true } },
-      userAddress_shippingAddressId: { columns: { fullName: true, phone: true } },
+      userAddress_shippingAddressId: {
+        columns: { fullName: true, phone: true, addressLine1: true, addressLine2: true, city: true, state: true },
+      },
     },
   });
   if (!order) return null;
@@ -129,18 +137,28 @@ export async function enqueueOrderWhatsApp(
         .where(eq(shipments.orderId, order.id))
         .limit(1);
     }
+    // The store's own lines of this order, for the confirmation template's item list.
+    let ownLines: WhatsAppOrderLine[] = [];
     if (event === "order_placed" && order.status === "pending") {
       // Confirm/cancel buttons only when a tap could confirm the order; else the plain receipt.
-      const [lines] = await db
-        .select({ foreign: sql<number>`count(*) FILTER (WHERE ${orderItems.sellerId} IS DISTINCT FROM ${store.sellerId})::int` })
+      // One read of the order's lines: the foreign-seller count and the store's own lines.
+      const lines = await db
+        .select({
+          sellerId: orderItems.sellerId,
+          productName: orderItems.productName,
+          variantName: orderItems.variantName,
+          quantity: orderItems.quantity,
+        })
         .from(orderItems)
-        .where(eq(orderItems.orderId, order.id));
+        .where(eq(orderItems.orderId, order.id))
+        .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
+      ownLines = lines.filter((line) => line.sellerId === store.sellerId);
       const confirmable = customerCanConfirm({
         status: order.status,
         isTest: order.isTest,
         isDigitalOnly: order.isDigitalOnly,
         depositStatus: order.depositStatus,
-        foreignLines: lines?.foreign ?? 0,
+        foreignLines: lines.length - ownLines.length,
         carrierManaged: Boolean(shipment?.externalId),
       });
       if (!confirmable) templateStatus = "not_confirmable";
@@ -156,6 +174,23 @@ export async function enqueueOrderWhatsApp(
     };
     if (template.params.includes("carrier")) params.carrier = whatsAppCarrierLabel(shipment?.carrier, locale);
     if (template.params.includes("tracking_number")) params.tracking_number = trimmed(shipment?.trackingNumber) ?? "-";
+    if (template.params.includes("items")) {
+      const address = order.userAddress_shippingAddressId;
+      Object.assign(
+        params,
+        whatsAppOrderDetailsParams(
+          {
+            subtotal: order.subtotal,
+            shippingCost: order.shippingCost,
+            discountAmount: order.discountAmount,
+            currency: order.currency,
+            lines: ownLines,
+            addressParts: address ? [address.addressLine1, address.addressLine2, address.city, address.state] : [],
+          },
+          locale
+        )
+      );
+    }
 
     const [row] = await db
       .insert(whatsappMessages)
