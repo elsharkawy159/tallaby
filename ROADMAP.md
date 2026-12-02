@@ -358,6 +358,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 89  | F-119 | Edit website in three options on one draft: Drag & Drop, UI Blocks (paste a ChatGPT page, My Blocks, replace header/footer/product card) and Code Editor (VS Code style files) | P1 | — | Owner request 2026-12-02 |
 | 90  | F-120 | Tracking tools in the sidebar: pixel settings (several Facebook, TikTok and Snapchat pixels), Google Analytics, Search Console | P1 | F-103 | Owner request 2026-12-02 |
 | 91  | F-121 | Convert to code: a Drag & Drop section becomes a Liquid file that looks the same | P2 | F-119 | Owner request 2026-12-02 |
+| 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 
 ---
 
@@ -1653,6 +1654,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-121c · P2 · deps: F-121a** Sliders, video, countdown, search and store contact/payment details. These need new checked attributes (no seller JavaScript, rule 9).
 - **F-121d · P2 · deps: F-121a** Resized photos in code sections: the `image_url` filter returns the original file today, so a converted hero loads a bigger photo than before.
 
+### F-123 docs.tallaby.com — P1 · Owner request 2026-12-03
+
+**What:** one public docs site for sellers, their developers and AI assistants: getting started, selling, Drag & Drop, design system, Code Editor (Liquid) and connecting other tools. Arabic and English, search, a Markdown copy of every page, sitemap and llms.txt. Served by `apps/marketing` on its own host. Design: [`docs/superpowers/specs/2026-12-03-docs-site-design.md`](docs/superpowers/specs/2026-12-03-docs-site-design.md).
+
+**Status:** [In progress] 2026-12-03. No migration. The public API has no docs because it doesn't exist yet (F-17, delayed). This also covers the docs page of F-101h and F-29k.
+
+- **F-123a · P1 · deps: —** Host, layout, navigation, search, Markdown twins, sitemap, llms files, content tests.
+- **F-123b · P1 · deps: F-123a** Start, Sell and Design guides.
+- **F-123c · P1 · deps: F-123a** Code section: UI Blocks, Code Editor, Liquid reference, examples (hidden until `code_blocks` is on, F-121g).
+- **F-123d · P1 · deps: F-123a** Connect section: AI assistants (MCP) and data in and out.
+- **F-123e · P1 · deps: F-123a–d** Go live: deploy, Coolify domain, DNS, Search Console (owner approval).
+- **F-123f · P2 · deps: F-17** Public API reference.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -1882,6 +1896,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
+| 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
 | 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
@@ -2341,6 +2356,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-121e Signed-in test on a real store: convert, publish, add to cart, wishlist, form, phone menu
 - [x] F-121f Templates are applied as Liquid for new sellers, behind the `liquid_templates` switch (owner: "yes new sellers start with liquid", 2026-12-02)
 - [ ] F-121g After F-121e: turn on `code_sections`, `code_blocks`, then `liquid_templates`
+- [ ] F-123a Docs host, layout, search, machine-readable files, tests
+- [ ] F-123b Start, Sell and Design guides
+- [ ] F-123c Code section (hidden until `code_blocks` is on)
+- [ ] F-123d Connect section
+- [ ] F-123e Go live (owner approval)
+- [ ] F-123f Public API reference (with F-17)
 
 ## 7. Log
 
