@@ -20,8 +20,8 @@
       "default": "./src/code/section-file.ts"
     },
     "./code-from-tree": {
-      "types": "./src/code/from-tree.ts",
-      "default": "./src/code/from-tree.ts"
+      "types": "./src/code/from-tree/index.ts",
+      "default": "./src/code/from-tree/index.ts"
     },
     "./code-issues": {
       "types": "./src/code/code-issues.ts",

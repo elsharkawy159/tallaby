@@ -1,14 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ComponentNode, SectionInstance } from "../config/schema";
-import { resolveSectionForLocale } from "../core/locale";
-import type { RenderContext } from "../core/types";
-import { DESIGNS, instantiateDesign } from "../designs";
-import { renderElementTree } from "../elements/render";
-import { codeNodeFromFile } from "./code-node.server";
-import { treeToCode } from "./from-tree";
-import { drawSection } from "./import/render-import.test-lib";
-import { joinSectionFile } from "./section-file";
+import type { ComponentNode, SectionInstance } from "../../config/schema";
+import { resolveSectionForLocale } from "../../core/locale";
+import type { RenderContext } from "../../core/types";
+import { DESIGNS, instantiateDesign } from "../../designs";
+import { renderElementTree } from "../../elements/render";
+import { codeNodeFromFile } from "../code-node.server";
+import { treeToCode } from "./index";
+import { drawSection } from "../import/render-import.test-lib";
+import { joinSectionFile } from "../section-file";
 
 const context = (locale: "ar" | "en") =>
   ({
