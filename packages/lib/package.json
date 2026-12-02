@@ -553,6 +553,10 @@
       "types": "./src/stores/loading-screen.dto.ts",
       "default": "./src/stores/loading-screen.dto.ts"
     },
+    "./stores/hero-banners": {
+      "types": "./src/stores/hero-banners.dto.ts",
+      "default": "./src/stores/hero-banners.dto.ts"
+    },
     "./stores/sales-popup": {
       "types": "./src/stores/sales-popup.lib.ts",
       "default": "./src/stores/sales-popup.lib.ts"

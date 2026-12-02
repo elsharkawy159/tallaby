@@ -49,6 +49,7 @@ import { parseStoreSalesPopup } from "@workspace/lib/stores/sales-popup";
 import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
 import { parseStoreWhatsAppButton } from "@workspace/lib/stores/whatsapp-button";
 import { loadingScreenView } from "@workspace/lib/stores/loading-screen";
+import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import { parseStoreMinOrder } from "@workspace/lib/stores/min-order";
 import { parseCodDeposit } from "@workspace/lib/orders/cod-deposit";
 import {
@@ -310,6 +311,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
           storeId: row.storeId,
           supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
         }),
+        /** Website › Design › Store banner ("Design always wins", owner 2026-12-02): drawn over the home hero's photos; null = not set. */
+        heroBanners: parseStoreHeroBanners(row.settings),
         /** Store settings › Checkout › Minimum order (ROADMAP.md F-13b), for the cart's "add X more". Checkout reads it fresh. */
         minOrder: parseStoreMinOrder(row.settings),
         // + the connected card gateway's logos (Visa, Mastercard, Meeza…; ROADMAP.md F-39).
@@ -326,8 +329,8 @@ export function getStorefrontBySubdomain(subdomain: string) {
         defaultLocale: storeBaseLocale(row.defaultLocale),
       };
     },
-    // v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
-    [`storefront-v21-${subdomain}`],
+    // v22: + heroBanners (Design page banners). v21: + whatsappButton (WhatsApp button app). v20: + topLoader (Top loader app). v19: + loadingScreen (F-96). v18: + sellerCreatedAt (billing offline fast path). v17: + defaultLocale (unprefixed address language). v16: paymentMethods include the card gateway's logos. v15: + currency. v14: + minOrder (F-13b). v13: + salesPopup (F-22). v12: + app (store app download button). v11: + paymentMethods (footer payment rows). v10: + supportedLocales (header language switcher). v9: + siteStatus (offline stores). v6: + seo (P4-14) and social links (P4-15). v4: resolves through stores (P5-00).
+    [`storefront-v22-${subdomain}`],
     { tags: ["sellers", sellerTags.subdomain(subdomain)], revalidate: 3600 },
   )();
 }

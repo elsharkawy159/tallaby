@@ -17,7 +17,8 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { storeFontVariables } from "../_components/store-fonts";
 import { DesignSystemEditor } from "./design.client";
-import { findHeroBanners } from "./hero-banners.lib";
+import { findHeroBanners, heroBannerSrcs } from "@workspace/store-sections/hero-banners";
+import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -33,8 +34,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * buttons are the store's design-system DRAFT (live on Publish), saved with
  * the editor's `saveDesignSystem` (optimistic version). Logo and favicon
  * are store fields and apply at once, like Store settings › General. The
- * banner list is the home page hero's photos (`hero-banners.lib.ts`), saved
- * to the home page draft; its first photo is also the store's banner.
+ * banner list is the home page hero's photos (`@workspace/store-sections/hero-banners`):
+ * saved on the store (`stores.settings.heroBanners`, live on the home hero at
+ * once, "Design always wins", owner 2026-12-02) and copied to the home page
+ * draft so the editor matches; its first photo is also the store's banner.
  * The loading screen (F-96) is `stores.settings.loadingScreen`, saved at once.
  */
 export default async function WebsiteDesignPage({ params }: { params: Promise<{ storeId: string }> }) {
@@ -96,7 +99,14 @@ export default async function WebsiteDesignPage({ params }: { params: Promise<{ 
         }}
         heroBanners={
           hero && home
-            ? { hero, pageId: home.id, version: home.draftVersion, content: (home.draftContent ?? { sections: [] }) as { sections: SectionInstance[] } }
+            ? {
+                hero,
+                // "Design always wins": the saved banners when set (shaped to this hero), else the hero's photos.
+                banners: heroBannerSrcs(hero, parseStoreHeroBanners(store.settings) ?? hero.srcs),
+                pageId: home.id,
+                version: home.draftVersion,
+                content: (home.draftContent ?? { sections: [] }) as { sections: SectionInstance[] },
+              }
             : null
         }
         fontClassName={storeFontVariables}

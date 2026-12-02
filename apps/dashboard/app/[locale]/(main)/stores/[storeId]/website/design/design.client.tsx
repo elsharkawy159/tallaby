@@ -54,13 +54,18 @@ import {
   type ColorKey,
 } from "./design.lib";
 import { HeroBannerList } from "./hero-banners.client";
-import { applyHeroBanners, type HeroBanners } from "./hero-banners.lib";
+import { applyHeroBanners, type HeroBanners } from "@workspace/store-sections/hero-banners";
+import { saveHeroBanners } from "./hero-banners.server";
 import { LoadingScreenSettings } from "./loading-screen.client";
 
 type Brand = { logoUrl: string; faviconUrl: string; bannerUrl: string };
 
-/** The home page draft whose hero photos the banner list edits (null: no hero photos). */
-export type HeroBannersDraft = { hero: HeroBanners; pageId: string; version: number; content: { sections: SectionInstance[] } };
+/**
+ * The home page draft whose hero photos the banner list edits (null: no hero
+ * photos). `banners`: the list the page opens with, the saved Design banners
+ * (`stores.settings.heroBanners`) when set, else the hero's own photos.
+ */
+export type HeroBannersDraft = { hero: HeroBanners; banners: string[]; pageId: string; version: number; content: { sections: SectionInstance[] } };
 
 type SectionId = "brand" | "colors" | "typography" | "buttons" | "layout" | "loading";
 
@@ -128,8 +133,8 @@ export function DesignSystemEditor({
   const [publishing, startPublishing] = useTransition();
   const [savingBrand, startSavingBrand] = useTransition();
   const [confirmPublish, setConfirmPublish] = useState(false);
-  const [banners, setBanners] = useState(heroBanners?.hero.srcs ?? []);
-  const [savedBanners, setSavedBanners] = useState(JSON.stringify(heroBanners?.hero.srcs ?? []));
+  const [banners, setBanners] = useState(heroBanners?.banners ?? []);
+  const [savedBanners, setSavedBanners] = useState(JSON.stringify(heroBanners?.banners ?? []));
   const [homeVersion, setHomeVersion] = useState(heroBanners?.version ?? 0);
 
   // An old link to a section of this page opens its tab.
@@ -197,24 +202,29 @@ export function DesignSystemEditor({
 
   const onSaveBrand = () =>
     startSavingBrand(async () => {
-      // Banners are the home page hero's photos: saved to its draft (live on Publish).
+      // "Design always wins" (owner, 2026-12-02): the banners are saved on the
+      // store (live on the home hero at once, first one = the store's banner),
+      // then copied into the home page draft so the website editor shows them too.
       if (heroBanners && bannersDirty) {
+        const saved = await saveHeroBanners(storeId, banners);
+        if (!saved.success) {
+          toast.error(t(`errors.${saved.error}` as never));
+          return;
+        }
+        setSavedBanners(JSON.stringify(banners));
         const sections = applyHeroBanners(heroBanners.content.sections, heroBanners.hero, banners);
         const draft = await saveDraft(storeId, heroBanners.pageId, { ...heroBanners.content, sections }, homeVersion);
         if (!draft.success) {
+          // The banners are live; only the editor copy failed (the editor still shows them on open).
           if (draft.error === "versionConflict") setConflict(true);
           toast.error(t(`errors.${draft.error}` as never));
           return;
         }
         setHomeVersion(draft.data.draftVersion);
-        setSavedBanners(JSON.stringify(banners));
       }
-      // The first banner is also the store's banner.
-      const first = banners[0];
       const result = await saveStoreGeneral(storeId, {
         logoUrl: brand.logoUrl || null,
         faviconUrl: brand.faviconUrl || null,
-        ...(bannersDirty && first && /^https:\/\//.test(first) && { bannerUrl: first }),
       });
       if (result.success) {
         setSavedBrand(JSON.stringify(brand));

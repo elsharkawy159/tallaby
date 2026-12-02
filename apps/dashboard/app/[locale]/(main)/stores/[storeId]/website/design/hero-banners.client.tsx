@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { FieldHint } from "@/components/form/form-ui";
 import { BannerField } from "@/components/stores/brand-image-fields.client";
-import { MAX_HERO_BANNERS, type HeroBanners } from "./hero-banners.lib";
+import { MAX_HERO_BANNERS, type HeroBanners } from "@workspace/store-sections/hero-banners";
 
 /**
- * The home page hero's photos as a list (`hero-banners.lib.ts`). A carousel
+ * The home page hero's photos as a list (`@workspace/store-sections/hero-banners`). A carousel
  * hero adds and removes banners (one slide each, at least one); any other
  * hero only replaces its fixed photos.
  */

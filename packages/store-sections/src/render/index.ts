@@ -37,6 +37,7 @@ export * from "../config/mobile-menu";
 export * from "../config/logo-size";
 export * from "../core/catalog-resolve";
 export * from "../designs";
+export { isNotHeroDesign, withStoreHeroBanners } from "../elements/hero-banners-store";
 export * from "../elements/data";
 export * from "../elements/video";
 export {

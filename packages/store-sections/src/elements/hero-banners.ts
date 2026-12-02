@@ -1,13 +1,19 @@
-import type { ComponentNode, SectionInstance } from "@workspace/store-sections";
-import { recommendedImageSize, type RecommendedImageSize } from "@workspace/store-sections/image-size";
+import type { ComponentNode, SectionInstance } from "../config/schema";
+import { recommendedImageSize, type RecommendedImageSize } from "./image-size";
 
 /**
  * Website › Design "Store banner" (owner, 2026-10-31): the photos of the
- * home page's hero, edited as a list. Shown only when the draft home page has
- * a hero with photos. A carousel hero gives one banner per slide (add and
+ * home page's hero, edited as a list. Shown only when the home page has a
+ * hero with photos. A carousel hero gives one banner per slide (add and
  * remove clone or drop slides); any other hero gives its fixed photos
- * (`role: "image"`). Writes go to the home page DRAFT, so they go live on
- * Publish like the rest of the design. No React, no design catalog here: the
+ * (`role: "image"`).
+ *
+ * "Design always wins" (owner, 2026-12-02): once saved on Website › Design,
+ * the list is `stores.settings.heroBanners`, and the storefront (live site and
+ * verified builder preview) and the website editor draw the home hero with it
+ * (`withHeroBanners`), whatever photos the hero itself has. A store that never
+ * saved banners there keeps the hero's own photos. No React and no design
+ * catalog here (the dashboard client and both apps' servers share it): the
  * caller says which design ids are not heroes.
  */
 
@@ -153,4 +159,36 @@ export function applyHeroBanners(sections: readonly SectionInstance[], hero: Her
     };
     return { ...section, componentTree: section.componentTree.map(rebuild) };
   });
+}
+
+/**
+ * The banner list as this hero takes it. A fixed hero keeps its photo count,
+ * and a missing banner keeps the hero's own photo (the hero may have changed
+ * since the banners were saved). A carousel takes the list, at most
+ * MAX_HERO_BANNERS.
+ */
+export function heroBannerSrcs(hero: HeroBanners, banners: readonly string[]): string[] {
+  if (hero.kind === "fixed") return hero.imageIds.map((_, i) => banners[i] || hero.srcs[i] || "");
+  return banners.slice(0, MAX_HERO_BANNERS);
+}
+
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/**
+ * The home sections with the store's saved banners in the hero ("Design
+ * always wins"). Returns `sections` itself (same reference) when there are no
+ * banners, no hero with photos (a video or text-only hero, or no hero), or the
+ * hero already shows exactly these banners.
+ */
+export function withHeroBanners(
+  sections: readonly SectionInstance[],
+  banners: readonly string[] | null | undefined,
+  isNotHero: (designId: string) => boolean,
+): readonly SectionInstance[] {
+  if (!banners?.length) return sections;
+  const hero = findHeroBanners(sections, isNotHero);
+  if (!hero) return sections;
+  const srcs = heroBannerSrcs(hero, banners);
+  if (!srcs.length || sameList(srcs, hero.srcs)) return sections;
+  return applyHeroBanners(sections, hero, srcs);
 }

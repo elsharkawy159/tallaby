@@ -8,10 +8,12 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
 import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
+import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
+import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
 import { toTemplateCardViews } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.lib";
 import { loadCachedTemplateCards, loadCachedTemplateConfig } from "@/lib/store-templates.data";
@@ -20,6 +22,20 @@ import { loadEditorSnapshot } from "./editor.data";
 import { loadLibraryPresets } from "./library.data";
 
 const asLocale = (value: unknown): SiteLocale => (value === "en" ? "en" : "ar");
+
+type PageContent = EditorInitial["pages"][number]["content"];
+
+/**
+ * The home draft with the Store banner saved on Website › Design in its hero
+ * ("Design always wins", owner 2026-12-02), so the editor shows what the
+ * storefront shows. Same object when nothing changes (no banners saved, no
+ * hero with photos, or already the same); the draft row is not written here.
+ */
+const withDesignBanners = (content: PageContent, banners: readonly string[] | null): PageContent => {
+  if (!banners || !Array.isArray(content.sections)) return content;
+  const sections = withStoreHeroBanners(content.sections, banners);
+  return sections === content.sections ? content : { ...content, sections: [...sections] };
+};
 
 export type EditorInitialLoad = {
   initial: EditorInitial;
@@ -69,6 +85,8 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
   const designSystem = designSystemSchema.safeParse(editor.designSystem);
   const contact = (store.contact ?? {}) as { phone?: string; email?: string; whatsapp?: string };
   const locales = (editor.store.supportedLocales ?? ["ar", "en"]).map(asLocale);
+  // Website › Design banners win (owner, 2026-12-02): the home hero opens with them, as the storefront shows it.
+  const heroBanners = parseStoreHeroBanners(store.settings);
 
   const initial: EditorInitial = {
     storeId: store.id,
@@ -95,7 +113,9 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
       name: (page.name ?? {}) as { ar?: string; en?: string },
       seo: (page.seo ?? {}) as Record<string, unknown>,
       showInNav: page.showInNav,
-      content: (page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] },
+      content: page.isHome
+        ? withDesignBanners((page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] }, heroBanners)
+        : ((page.draftContent as EditorInitial["pages"][number]["content"]) ?? { sections: [] }),
       version: page.draftVersion,
     })),
     header: header.success ? header.data : null,

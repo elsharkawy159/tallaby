@@ -8,6 +8,8 @@ import {
 import { getStoreDraftSiteForPreview } from "@workspace/lib/store-sites/server";
 import type { SiteConfig } from "@workspace/store-sections";
 import { storeSectionRegistry } from "@workspace/store-sections/render";
+import { getStorefrontBySubdomain } from "@/lib/storefront.server";
+import { applyStoreHeroBanners } from "./hero-banners.lib";
 import { getCachedPublishedSite } from "./published-site.server";
 
 /**
@@ -45,12 +47,18 @@ async function readPreview(storeId: string): Promise<{ state: StorePreviewState;
 /**
  * The site the storefront renders for this request: the verified draft in
  * preview, else the published revision (cached). One read per request.
+ * Either way the home hero shows the Website › Design banners when the store
+ * saved some ("Design always wins", owner 2026-12-02; `hero-banners.lib.ts`).
+ * They come from the cached store profile, so they are live as soon as the
+ * Design page saves them (it invalidates the profile), with no Publish.
  */
 export const getStorefrontSite = cache(
   async (sellerId: string, storeId: string, subdomain: string): Promise<StorefrontSite> => {
-    const preview = await readPreview(storeId);
-    if (preview?.site) return { site: preview.site, preview: "active" };
+    const [preview, profile] = await Promise.all([readPreview(storeId), getStorefrontBySubdomain(subdomain)]);
+    // The profile is read by subdomain: its banners count only when it is this store.
+    const banners = profile?.storeId === storeId ? profile.heroBanners : null;
+    if (preview?.site) return { site: applyStoreHeroBanners(preview.site, banners), preview: "active" };
     const site = await getCachedPublishedSite(sellerId, storeId, subdomain);
-    return { site, preview: preview?.state ?? null };
+    return { site: applyStoreHeroBanners(site, banners), preview: preview?.state ?? null };
   },
 );
