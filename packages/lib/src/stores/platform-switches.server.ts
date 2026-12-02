@@ -18,7 +18,7 @@
  */
 import { db, eq, platformSwitches } from "@workspace/db";
 import { createTtlMemo, SETTINGS_MEMO_TTL_MS } from "../utils/ttl-memo.server";
-import { isPlatformSwitchKey, switchEnabled, type PlatformSwitchKey } from "./platform-switches.lib";
+import { isLocallyOn, isPlatformSwitchKey, switchEnabled, type PlatformSwitchKey } from "./platform-switches.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -33,6 +33,7 @@ function pgErrorCode(error: unknown): string | undefined {
 
 export async function isSwitchOn(key: PlatformSwitchKey, q: Queryable = db): Promise<boolean> {
   if (!isPlatformSwitchKey(key)) return false;
+  if (isLocallyOn(key)) return true;
   try {
     const [row] = await q
       .select({ enabled: platformSwitches.enabled })

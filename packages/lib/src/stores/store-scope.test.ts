@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLATFORM_SWITCHES, isPlatformSwitchKey, switchEnabled } from "./platform-switches.lib";
+import { PLATFORM_SWITCHES, isLocallyOn, isPlatformSwitchKey, switchEnabled } from "./platform-switches.lib";
 import { isSwitchOn } from "./platform-switches.server";
 import { primaryStoreId, storeHasProduct, storeOwnedBy, assertStoreProduct, StoreScopeError } from "./store-scope.server";
 
@@ -121,5 +121,15 @@ describe("store scope guards", () => {
       StoreScopeError,
     );
     await expect(assertStoreProduct(STORE, PRODUCT, { q: fakeQ([{ ok: true }]), catalogSplit: false })).resolves.toBeUndefined();
+  });
+});
+
+describe("isLocallyOn", () => {
+  it("turns on only the screens it may, on a dev server only", () => {
+    const LOCAL_SWITCHES_ON = "code_blocks, stores_wallet_split";
+    expect(isLocallyOn("code_blocks", { NODE_ENV: "development", LOCAL_SWITCHES_ON })).toBe(true);
+    expect(isLocallyOn("stores_wallet_split", { NODE_ENV: "development", LOCAL_SWITCHES_ON })).toBe(false);
+    expect(isLocallyOn("code_blocks", { NODE_ENV: "development" })).toBe(false);
+    for (const NODE_ENV of ["production", "test", undefined]) expect(isLocallyOn("code_blocks", { NODE_ENV, LOCAL_SWITCHES_ON })).toBe(false);
   });
 });

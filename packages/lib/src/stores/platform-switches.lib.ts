@@ -36,3 +36,15 @@ export function isPlatformSwitchKey(value: unknown): value is PlatformSwitchKey 
 export function switchEnabled(row: { enabled: unknown } | null | undefined): boolean {
   return row?.enabled === true;
 }
+
+/** Screens that may be tried on a dev server before launch. Never a switch that moves data or money. */
+const LOCAL_SWITCHES: readonly PlatformSwitchKey[] = ["code_blocks"];
+
+/**
+ * On for this computer's dev server only: `LOCAL_SWITCHES_ON=code_blocks` (comma-separated) under `next dev`.
+ * The stored switch, which every store shares, isn't touched; any other environment ignores it.
+ */
+export function isLocallyOn(key: PlatformSwitchKey, env: Record<string, string | undefined> = process.env): boolean {
+  if (env.NODE_ENV !== "development" || !LOCAL_SWITCHES.includes(key)) return false;
+  return (env.LOCAL_SWITCHES_ON ?? "").split(",").some((name) => name.trim() === key);
+}
