@@ -1,0 +1,310 @@
+/*
+ * Tokens, theme and base styles of globals.css, without Tailwind's import and
+ * the @source list. globals.css imports it in place (its output is unchanged);
+ * scoped.css (an app area with its own Tailwind sources, e.g. Tallaby Souq)
+ * imports it too, so both builds share one theme.
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #fafaf8;
+  --foreground: #333333;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #145163;
+  --primary-foreground: #fafafa;
+  --secondary: #89a8b1;
+  --secondary-foreground: #171717;
+  --muted: #f7f7f7;
+  --muted-foreground: #808080;
+  --accent: #fdad28;
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
+  --destructive-foreground: #dc2626;
+  --border: #e7e9e8;
+  --input: #d9dddc;
+  --ring: #a3a3a3;
+
+  --chart-1: #f59e0b;
+  --chart-2: #06b6d4;
+  --chart-3: #3b82f6;
+  --chart-4: #84cc16;
+  --chart-5: #eab308;
+  --radius: 0.625rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #145163;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f7f7f7;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e7e9e8;
+  --sidebar-ring: #a3a3a3;
+
+  /* Soft tints + ink for tinted surfaces (badges, active nav, status pills). */
+  --faint: #94a0a5;
+  --primary-soft: #eef3f4;
+  --primary-ink: #145163;
+  --accent-soft: #fff4dc;
+  --accent-ink: #8a5a00;
+  --success: #15803d;
+  --success-soft: #e5f6ea;
+  --destructive-soft: #fdecec;
+}
+
+.dark {
+  --background: #0f0f0f;
+  --foreground: #fafafa;
+  --card: #1a1a1a;
+  --card-foreground: #fafafa;
+  --popover: #1a1a1a;
+  --popover-foreground: #fafafa;
+  --primary: #3b9bb0;
+  --primary-foreground: #0f0f0f;
+  --secondary: #2a3f45;
+  --secondary-foreground: #fafafa;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3;
+  --accent: #fdad28;
+  --accent-foreground: #0f0f0f;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ef4444;
+  --border: #22343b;
+  --input: #2c434b;
+  --ring: #737373;
+  --chart-1: #8b5cf6;
+  --chart-2: #14b8a6;
+  --chart-3: #eab308;
+  --chart-4: #d946ef;
+  --chart-5: #f97316;
+  --sidebar: #141414;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #3b9bb0;
+  --sidebar-primary-foreground: #0f0f0f;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #22343b;
+  --sidebar-ring: #525252;
+  --faint: #6f8389;
+  --primary-soft: #1a3038;
+  --primary-ink: #8cc9d8;
+  --accent-soft: #33290f;
+  --accent-ink: #ffcf7a;
+  --success: #4ade80;
+  --success-soft: #173226;
+  --destructive-soft: #3a1d1d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-faint: var(--faint);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-destructive-soft: var(--destructive-soft);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(
+      --font-noto-kufi-arabic,
+      var(--font-montserrat),
+      sans-serif
+    );
+  }
+}
+
+/* Add font utility classes */
+@layer utilities {
+  .font-montserrat {
+    font-family: var(--font-montserrat, sans-serif);
+  }
+  .font-noto-kufi-arabic {
+    font-family: var(--font-noto-kufi-arabic, sans-serif);
+  }
+}
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1rem;
+  max-width: 1600px;
+
+  /* @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+
+  @media (width >= 991px) {
+    max-width: 1300px;
+  }
+  @media (width >= 1600px) {
+    max-width: 1500px;
+  } */
+}
+
+@utility items-container {
+  padding-inline: 1rem;
+  margin-inline: auto;
+
+  @media (width >= 1800px) {
+    padding-inline-start: calc((100vw - 1600px) / 2 + 1rem);
+  }
+}
+
+/* Optimized scrollbar styles */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+}
+
+@keyframes progress-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes progress-shimmer-rtl {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-300%);
+  }
+}
+
+.progress-shimmer {
+  animation: progress-shimmer 2s ease-in-out infinite;
+}
+
+[dir="rtl"] .progress-shimmer {
+  animation-name: progress-shimmer-rtl;
+}
+
+[data-slot="progress-indicator"] {
+  transform: translateX(calc(-1 * var(--progress-offset)));
+}
+
+[dir="rtl"] [data-slot="progress-indicator"] {
+  transform: translateX(var(--progress-offset));
+}
+
+/*
+ * Template card screenshot (TemplateShot, owner 2026-11-12): a tall page shot
+ * in a 3:4 frame showing its top. Hovering the card (a fine pointer) or
+ * focusing inside it by keyboard scrolls the shot slowly to the bottom of the
+ * page; leaving brings it back up. The frame is a size container, so 100cqh
+ * is its height. Reduced motion: the top only, no scroll.
+ */
+.tpl-shot {
+  container-type: size;
+}
+
+.tpl-shot__img {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tpl-shot__img {
+    transition: transform 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .tpl-shot-trigger:has(:focus-visible) .tpl-shot__img,
+  .tpl-shot-trigger:focus-visible .tpl-shot__img {
+    transform: translateY(calc(-100% + 100cqh));
+    transition: transform var(--tpl-shot-run, 6s) cubic-bezier(0.45, 0.05, 0.4, 1) 0.25s;
+  }
+
+  /*
+   * Touch screens (owner, 2026-11-16): while the frame is in view
+   * (TemplateShotTour sets data-tour), the shot scrolls smoothly to the
+   * bottom, rests, comes back up, rests, and loops. Each way takes the
+   * hover run time (--tpl-shot-run).
+   */
+  @media (hover: none) {
+    /*
+     * Slow and smooth (owner, 2026-11-16): one way takes --tpl-shot-tour-run
+     * (8–30 s, timed on the phone shot), with a gentle sine ease on each leg.
+     * It starts moving almost at once (owner, 2026-11-16: no wait before the
+     * scroll); only a brief rest at the bottom and back at the top, before the
+     * next loop.
+     */
+    .tpl-shot[data-tour] .tpl-shot__img {
+      will-change: transform;
+      animation: tpl-shot-tour calc(var(--tpl-shot-tour-run, 12s) * 2 + 2s) linear 0.1s infinite;
+    }
+  }
+
+  @keyframes tpl-shot-tour {
+    0% {
+      transform: translateY(0);
+      animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    }
+    47%,
+    50% {
+      transform: translateY(calc(-100% + 100cqh));
+      animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    }
+    97%,
+    100% {
+      transform: translateY(0);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tpl-shot-trigger:hover .tpl-shot__img {
+      transform: translateY(calc(-100% + 100cqh));
+      transition: transform var(--tpl-shot-run, 6s) cubic-bezier(0.45, 0.05, 0.4, 1) 0.25s;
+    }
+  }
+}

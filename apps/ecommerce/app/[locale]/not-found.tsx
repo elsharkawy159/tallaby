@@ -1,6 +1,10 @@
-// The root layout has no CSS of its own (see app/[locale]/layout.tsx).
-import "@workspace/ui/globals.css";
-import { Button } from "@workspace/ui/components";
+// The root layout has no CSS of its own (see app/[locale]/layout.tsx). Not the
+// shared globals.css: a not-found boundary's CSS is preloaded on every page
+// under it (see not-found.css).
+import "./not-found.css";
+// The button module, not the components barrel: this boundary's client code
+// ships with the root layout on every page.
+import { Button } from "@workspace/ui/components/button";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";

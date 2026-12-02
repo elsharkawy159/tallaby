@@ -1,0 +1,10 @@
+/*
+ * The same Tailwind setup and theme as globals.css, but with no sources: the
+ * importing stylesheet lists its own `@source` paths, so its build holds only
+ * the classes its pages use. For an app area that loads its own stylesheet
+ * instead of globals.css (Tallaby Souq, F-118).
+ */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "../../../tiptap/src/styles/rich-text-content.css";
+@import "./theme.css";

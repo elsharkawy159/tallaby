@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import Script from 'next/script'
-import { useIsMarketplaceHost } from '@/lib/marketplace/marketplace-host.client'
+import { useIsMarketplaceHost, useIsSouqHost } from '@/lib/marketplace/marketplace-host.client'
 import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.client'
 
 const MEASUREMENT_ID = 'G-ET1FTMXB9X'
@@ -18,7 +18,9 @@ const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
  * gtag.js stays off first paint and hydration (owner, 2026-11-15).
  */
 export function GoogleAnalytics () {
-  const isMarketplace = useIsMarketplaceHost()
+  // Tallaby Souq is a marketplace host too, but GA4 stays off there (F-118 R1).
+  const isSouq = useIsSouqHost()
+  const isMarketplace = useIsMarketplaceHost() && !isSouq
   const consent = useTrackingConsent()
 
   useEffect(() => {

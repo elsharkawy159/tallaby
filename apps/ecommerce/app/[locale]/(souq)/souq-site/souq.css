@@ -1,7 +1,27 @@
 /*
- * Tallaby Souq only (F-118). Souq imports the shared Tailwind stylesheet but not
- * (shop)/globals.css (storefront maps, cart and product-page animations); the one
- * rule from it that Souq needs is kept here, scoped to `.souq`.
+ * Tallaby Souq's own stylesheet (F-118, R1). Souq pages do not load the shared
+ * @workspace/ui/globals.css, whose Tailwind build covers every app (~420 KB):
+ * this file builds Tailwind from the Souq sources only, with the same theme
+ * (@workspace/ui/scoped.css: Tailwind with no sources, the tokens, base styles,
+ * `container` and the product description's `rich-text-content`). A class used
+ * on a Souq page must be in one of the @source paths below: add a shared file
+ * here when a Souq page starts rendering it.
+ */
+@import "@workspace/ui/scoped.css";
+/* Souq routes, components and helpers. */
+@source "./";
+@source "../../../../components/souq";
+@source "../../../../lib/souq";
+/* Around every Souq page: the root layout (<html> and <body> classes) and the cookie banner it mounts. */
+@source "../../layout.tsx";
+@source "../../../../components/layout/tracking-consent-banner.client.tsx";
+/* Shared UI the Souq pages render. */
+@source "../../../../../../packages/ui/src/components/breadcrumb.tsx";
+
+/*
+ * Souq does not import (shop)/globals.css (storefront maps, cart and
+ * product-page animations); the one rule from it that Souq needs is kept here,
+ * scoped to `.souq`.
  *
  * Phones zoom the whole page when a focused field's text is under 16px (iOS
  * Safari): lift every field to 16px on touch phones only, as the shop does.

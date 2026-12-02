@@ -1,4 +1,3 @@
-import "@workspace/ui/globals.css";
 import "./souq.css";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";

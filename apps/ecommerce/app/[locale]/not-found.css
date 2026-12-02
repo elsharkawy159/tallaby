@@ -1,0 +1,11 @@
+/*
+ * The root 404's own stylesheet (F-118, R1). Next preloads a not-found
+ * boundary's CSS on every page under it, so importing the shared
+ * @workspace/ui/globals.css here made every page (Tallaby Souq included)
+ * download it. Built from the 404's own sources with the same theme.
+ */
+@import "@workspace/ui/scoped.css";
+@source "./not-found.tsx";
+/* <html> and <body> classes of the root layout, which wraps the 404. */
+@source "./layout.tsx";
+@source "../../../../packages/ui/src/components/button.tsx";

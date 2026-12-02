@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Direction } from "radix-ui";
+// The Direction package itself, not the `radix-ui` umbrella: the umbrella import
+// pulled every Radix primitive into the root layout's client chunks (F-118, R1).
+import * as Direction from "@radix-ui/react-direction";
 
 function DirectionProvider({
   dir,

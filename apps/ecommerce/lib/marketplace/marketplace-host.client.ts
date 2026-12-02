@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { isMarketplaceHost } from '@workspace/lib/storefront'
+import { isSouqAliasHost, isSouqHost } from '@workspace/lib/storefront/platform-hosts'
 
 const noop = () => () => {}
 
@@ -18,6 +19,20 @@ export function useIsMarketplaceHost (): boolean {
   return useSyncExternalStore(
     noop,
     () => isMarketplaceHost(window.location.host) && window.self === window.top,
+    () => false,
+  )
+}
+
+/**
+ * True in the browser on Tallaby Souq (`souq.<root>`, or its `souk.` alias
+ * before the redirect), false elsewhere and during server rendering. Souq is a
+ * marketplace host for isMarketplaceHost, but Tallaby's GA4 stays off there
+ * (no consent banner on Souq; owner ruling, F-118 R1).
+ */
+export function useIsSouqHost (): boolean {
+  return useSyncExternalStore(
+    noop,
+    () => isSouqHost(window.location.host) || isSouqAliasHost(window.location.host),
     () => false,
   )
 }
