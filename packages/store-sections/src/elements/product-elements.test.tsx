@@ -363,12 +363,14 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     expect(draw(node("productRating", { showCategory: false }), { ...withCategory, brand: null, reviewCount: 0 }, { mode: "public" })).toBe("");
   });
 
-  it("productRating shows the brand logo, else its name, unless showBrand is off", () => {
+  it("productRating shows the brand name, after its logo when it has one, unless showBrand is off", () => {
     const named = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: null, reviewCount: 0 }, { mode: "public" });
     expect(named).toContain("Sonic");
     expect(named.indexOf("Sonic")).toBeLessThan(named.indexOf("Audio"));
     const logo = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: "https://cdn.test/sonic.png", reviewCount: 0 }, { mode: "public" });
-    expect(logo).toMatch(/<img[^>]*src="https:\/\/cdn.test\/sonic.png"[^>]*alt="Sonic"/);
+    expect(logo).toMatch(/<img[^>]*src="https:\/\/cdn.test\/sonic.png"/);
+    // The name shows next to the logo, not only as its alt text.
+    expect(logo).toMatch(/<img[^>]*>.*>Sonic</);
     const off = { ...withCategory, brand: "Sonic", reviewCount: 0 };
     expect(draw(node("productRating", { showBrand: false }), off, { mode: "public" })).not.toContain("Sonic");
     // A brand alone still draws the row.

@@ -388,13 +388,16 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
     <div {...attrs} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
       {(brand || category) && (
         <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {brand &&
-            (brand.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
-              <img {...imageSource(ctx, brand.logo, "112px")} alt={brand.name} title={brand.name} loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
-            ) : (
-              <span className="max-w-full truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
-            ))}
+          {/* The brand's name always shows (owner, 2026-12-02), after its logo when it has one. */}
+          {brand && (
+            <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+              {brand.logo && (
+                // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
+                <img {...imageSource(ctx, brand.logo, "112px")} alt="" loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
+              )}
+              <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
+            </span>
+          )}
           {category && (
             <StoreLink
               ctx={ctx}
