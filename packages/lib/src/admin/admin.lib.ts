@@ -122,6 +122,11 @@ export const ADMIN_AUDIT_ACTIONS = [
   "update_whatsapp_settings",
   "retry_whatsapp_messages",
   "submit_whatsapp_templates",
+  // Admin › Tallaby Souq (0195, F-118h; the action check is a pattern, no migration)
+  "souq_hide_product",
+  "souq_unhide_product",
+  "souq_hide_store",
+  "souq_unhide_store",
 ] as const;
 
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];

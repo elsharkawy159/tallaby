@@ -33,6 +33,7 @@ import { dnsHostChoiceFromMeta, dnsRoutingPlan, relativeDnsName } from "@workspa
 import { domainAdminAction } from "../../domains/domains.server";
 import { AssignDomainButton } from "./assign-domain.client";
 import { EditSubdomainButton } from "./store-subdomain.client";
+import { SouqStoreCard } from "../../_components/souq/souq-admin.data";
 import { logServerError } from "@workspace/db/log";
 import { listStoreTemplates } from "@workspace/lib/store-sites/server";
 import { loadCachedTemplateCards } from "@/lib/store-templates.data";
@@ -245,6 +246,7 @@ export async function StoreOverviewSection({ store, canWrite }: SectionProps & {
             </p>
           </CardContent>
         </Card>
+        <SouqStoreCard storeId={store.id} canWrite={canWrite} />
       </div>
     </div>
   );

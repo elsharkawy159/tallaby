@@ -53,6 +53,7 @@ import { accountChips } from "../../_components/entity/relation-chips.lib";
 import { getAccountRelations } from "../../_components/entity/relations.server";
 import { ProductStatusActions } from "../_components/product-status-actions.client";
 import { ProductDirectCheckoutToggle } from "../_components/product-direct-checkout-toggle.client";
+import { SouqProductControl } from "../../_components/souq/souq-admin.data";
 
 interface ProductDetailDataProps {
   productId: string;
@@ -285,6 +286,9 @@ async function ProductDetailContent({ productId }: ProductDetailDataProps) {
             productId={product.id}
             status={product.status}
           />
+          <Suspense fallback={null}>
+            <SouqProductControl productId={product.id} />
+          </Suspense>
           <ProductDirectCheckoutToggle
             productId={product.id}
             directCheckout={product.directCheckout}

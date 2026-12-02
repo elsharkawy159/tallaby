@@ -83,6 +83,10 @@ export const AUDIT_ACTION_LABELS: Record<AdminAuditAction, string> = {
   update_whatsapp_settings: "WhatsApp settings changed",
   retry_whatsapp_messages: "WhatsApp messages retried",
   submit_whatsapp_templates: "WhatsApp templates sent to Meta",
+  souq_hide_product: "Product hidden from Tallaby Souq",
+  souq_unhide_product: "Product shown on Tallaby Souq again",
+  souq_hide_store: "Store hidden from Tallaby Souq",
+  souq_unhide_store: "Store shown on Tallaby Souq again",
 };
 
 export function auditActionLabel(action: string): string {

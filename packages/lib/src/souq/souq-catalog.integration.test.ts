@@ -51,6 +51,7 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
   const tag = randomUUID().slice(0, 8);
   const token = `zq${tag}`;
   const ids = { A: randomUUID(), B: randomUUID(), C: randomUUID(), D: randomUUID(), E: randomUUID() };
+  const adminId = randomUUID();
   const store: Record<string, string> = {};
   const product: Record<string, string> = {};
   let catalog: typeof import("./souq-catalog.server");
@@ -130,7 +131,7 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
     (await catalog.getSouqListing(query, scope, "en")).items.map((item) => item.id);
 
   beforeAll(async () => {
-    await createAuthUsers(...Object.values(ids));
+    await createAuthUsers(...Object.values(ids), adminId);
     await client.unsafe("BEGIN");
     holder.db = db;
     catalog = await import("./souq-catalog.server");
@@ -429,6 +430,87 @@ describe.skipIf(!TEST_DATABASE_URL)("souq catalog (integration)", { timeout: 60_
       expect(await seller.getSouqStoreEligibility({ sellerId: ids.B, storeId: store.SA!, tables: { products: true, stores: true } })).toBeNull();
     } finally {
       await client.unsafe("ROLLBACK TO SAVEPOINT souq_exclusions");
+    }
+  });
+
+  it("lets only an admin hide a product (over the seller's row) or a store, with one audit row each (F-118h)", async () => {
+    await client.unsafe("SAVEPOINT souq_admin");
+    // The writes run in db.transaction; here that is a savepoint inside the suite's one transaction.
+    const outer = holder.db;
+    holder.db = new Proxy(db, {
+      get: (target, prop) => {
+        if (prop === "transaction") {
+          return async (fn: (tx: unknown) => Promise<unknown>) => {
+            await client.unsafe("SAVEPOINT souq_admin_tx");
+            try {
+              const result = await fn(db);
+              await client.unsafe("RELEASE SAVEPOINT souq_admin_tx");
+              return result;
+            } catch (error) {
+              await client.unsafe("ROLLBACK TO SAVEPOINT souq_admin_tx");
+              throw error;
+            }
+          };
+        }
+        const value = (target as unknown as Record<PropertyKey, unknown>)[prop];
+        return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+      },
+    });
+    try {
+      const { readFileSync } = await import("node:fs");
+      await client.unsafe(readFileSync(new URL("../../../db/migrations/0195_souq_exclusions.sql", import.meta.url), "utf8"));
+      await db.insert(s.users).values({ id: adminId, isGuest: false, role: "admin", isVerified: true });
+      const admin = await import("./souq-admin.server");
+      const exclusion = async (productId: string) =>
+        (await db.select().from(s.souqProductExclusions).where(eq(s.souqProductExclusions.productId, productId)))[0] ?? null;
+      const audits = async (action: string) =>
+        (await db.execute<{ id: string }>(sql`SELECT id FROM admin_audit_log WHERE actor_id = ${adminId} AND action = ${action}`)).length;
+
+      // A seller is not an admin: refused, nothing written.
+      expect(await admin.setSouqProductHiddenByAdmin({ actorId: ids.A, productId: product.PA!, hidden: true })).toEqual({ ok: false, error: "not_admin" });
+      expect(await exclusion(product.PA!)).toBeNull();
+
+      // The seller hid PA; Admin's hide replaces that row with an admin one.
+      const seller = await import("./souq-seller.server");
+      await seller.setSouqProductsListed({ sellerId: ids.A, storeId: store.SA!, listed: false, target: { ids: [product.PA!] } });
+      expect(await admin.setSouqProductHiddenByAdmin({ actorId: adminId, productId: product.PA!, hidden: true })).toEqual({
+        ok: true,
+        changed: true,
+        sellerId: ids.A,
+        storeId: store.SA!,
+      });
+      expect((await exclusion(product.PA!))?.hiddenBy).toBe("admin");
+      expect((await admin.getSouqAdminProductState(product.PA!))?.hiddenBy).toBe("admin");
+      // The seller's "list all" can't undo it.
+      await seller.setSouqProductsListed({ sellerId: ids.A, storeId: store.SA!, listed: true, target: { all: true } });
+      expect((await exclusion(product.PA!))?.hiddenBy).toBe("admin");
+      expect(await listedIds(q())).not.toContain(product.PA);
+
+      // Unhide removes the admin row; no seller row comes back, so PA is listed again.
+      expect(await admin.setSouqProductHiddenByAdmin({ actorId: adminId, productId: product.PA!, hidden: false })).toMatchObject({ changed: true });
+      expect(await exclusion(product.PA!)).toBeNull();
+      expect(await listedIds(q())).toContain(product.PA);
+      expect((await admin.getSouqAdminProductState(product.PA!))?.listed).toBe(true);
+      expect(await audits("souq_hide_product")).toBe(1);
+      expect(await audits("souq_unhide_product")).toBe(1);
+
+      // A whole store, with a reason.
+      expect(await admin.setSouqStoreHiddenByAdmin({ actorId: ids.A, storeId: store.SA!, hidden: true })).toEqual({ ok: false, error: "not_admin" });
+      expect(await admin.setSouqStoreHiddenByAdmin({ actorId: adminId, storeId: store.SA!, hidden: true, reason: "Test reason" })).toMatchObject({
+        ok: true,
+        changed: true,
+      });
+      expect(await listedIds(q())).not.toContain(product.PA);
+      const state = await admin.getSouqAdminStoreState(store.SA!);
+      expect(state?.hidden?.reason).toBe("Test reason");
+      expect(state?.eligibility).toBe("listed");
+      expect(await admin.setSouqStoreHiddenByAdmin({ actorId: adminId, storeId: store.SA!, hidden: false })).toMatchObject({ changed: true });
+      expect(await listedIds(q())).toContain(product.PA);
+      expect(await audits("souq_hide_store")).toBe(1);
+      expect(await audits("souq_unhide_store")).toBe(1);
+    } finally {
+      holder.db = outer;
+      await client.unsafe("ROLLBACK TO SAVEPOINT souq_admin");
     }
   });
 });

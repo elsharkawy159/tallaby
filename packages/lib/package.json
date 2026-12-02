@@ -42,6 +42,10 @@
       "types": "./src/souq/souq-seller.server.ts",
       "default": "./src/souq/souq-seller.server.ts"
     },
+    "./souq/admin/server": {
+      "types": "./src/souq/souq-admin.server.ts",
+      "default": "./src/souq/souq-admin.server.ts"
+    },
     "./souq/server": {
       "types": "./src/souq/souq-catalog.server.ts",
       "default": "./src/souq/souq-catalog.server.ts"
