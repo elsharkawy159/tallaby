@@ -85,7 +85,7 @@ function Card({
  * The first step of /stores/[storeId]/editor: which way to edit. While AI is on
  * (owner, 2026-11-26) it offers AI and by hand; with `codeBlocks` on (owner,
  * 2026-12-02; F-119f) the three ways to edit the one draft, and the AI card as
- * it was. It reads only the checked store (id, name), never the editor's data,
+ * it was. It reads only the checked store (its id), never the editor's data,
  * so it renders fast.
  */
 export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { storeId: string; aiEnabled: boolean; codeBlocks: boolean }) {
@@ -123,7 +123,6 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
         </div>
         <div className="m-auto flex w-full flex-col gap-8 max-[900px]:gap-[22px]">
           <div className="flex flex-col items-center gap-2 text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
-            <p className="max-w-full truncate text-sm font-semibold text-(--s-muted)">{store.name}</p>
             <h1 className="text-[26px] leading-normal font-bold text-balance text-(--s-ink) max-[640px]:text-[21px]">{t("title")}</h1>
           </div>
           <ul aria-label={t("label")} className={`grid gap-4 max-[640px]:grid-cols-1 ${three ? "grid-cols-3" : "grid-cols-2"}`}>

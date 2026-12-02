@@ -8,7 +8,6 @@ export function EditorEntrySkeleton() {
         <Skeleton className="h-[34px] w-28 rounded-full max-[600px]:h-10" />
         <div className="m-auto flex w-full flex-col gap-8 max-[900px]:gap-[22px]">
           <div className="flex flex-col items-center gap-2.5">
-            <Skeleton className="h-5 w-32 max-w-full rounded-full" />
             <Skeleton className="h-10 w-80 max-w-full rounded-full" />
           </div>
           <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
