@@ -17,6 +17,7 @@ import { saveStoreSeo } from "./seo.server";
 import { toSeoPatch, type StoreSeoFormValues } from "./seo.dto";
 import type { NoindexReason, StoreSeoDefaultsView } from "./seo.data";
 import { writeSeoWithAi } from "./ai/ai-seo.server";
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
 import { AiWriteButton, DefaultHint, KeywordsInput, LengthMeter, SearchPreview, aiSeoErrorKey } from "./seo-fields.client";
 
 const TITLE_MAX = 120;
@@ -95,7 +96,7 @@ export function StoreSeoForm({
     startAi(async () => {
       const result = await writeSeoWithAi(storeId, { kind: "store" }).catch(() => null);
       if (!result?.ok) {
-        toast.error(tai(aiSeoErrorKey(result?.error ?? "failed")));
+        if (result?.error !== "noCredits" || !(await askToActivateForAi())) toast.error(tai(aiSeoErrorKey(result?.error ?? "failed")));
         return;
       }
       if (result.title) set("titleTemplate", `${TITLE_TEMPLATE_TOKEN} | ${result.title}`);
@@ -103,6 +104,7 @@ export function StoreSeoForm({
       if (result.keywords.length) set("keywords", result.keywords);
       setAiUsed(true);
       toast.success(result.creditsRemaining === undefined ? tai("done") : tai("doneCredits", { count: result.creditsRemaining }));
+      if (result.creditsRemaining === 0) void askToActivateForAi();
     });
 
   const onSubmit = (v: StoreSeoFormValues) =>

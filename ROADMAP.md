@@ -1123,6 +1123,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 - **F-68a · P1 · deps: —** The rule, the message, the sidebar warning and the blurred Orders page, enforced on the server.
 - **F-68b · P1 · deps: F-68a** A positive balance activates, new message wording, 20 AI requests a month while locked, and emails off end to end, cron included.
+- **F-68c · P1 · deps: F-68b** 5 AI credits a month while not activated (was 20); when they are used, a pop-up asks for the first top-up (100 a month).
 
 ### F-69 Campaign email allowance — P1 · owner request
 
@@ -1842,6 +1843,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
+| 2026-12-02 | "Make AI points of the not topped-up accounts 5 instead of 20; after the user uses the 5, ask them to activate their store (top up at least once) to get 100 AI points per month" | F-68c | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
@@ -2143,6 +2145,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-67a Pending carts on the seller dashboard (2026-11-04; no migration; not seen in a browser)
 - [x] F-68a First top-up: message, sidebar warning, blurred Orders page (2026-11-04; off until the USD switch; not seen in a browser)
 - [x] F-68b Positive balance activates, new wording, 20 AI requests while locked, emails off including the cron (2026-11-04; no migration; off until the USD switch; not seen in a browser)
+- [x] F-68c 5 AI credits before activation, then a pop-up to top up once (2026-12-02; no migration; not deployed; not seen in a browser)
 - [x] F-69a Campaign email allowance by plan, with extra emails (2026-11-04; 0146 on staging; not seen in a browser)
 - [x] F-70a Consent banner on tallaby.com (2026-11-04; `d3648d7d`)
 - [x] F-70b Dashboard text fixes (2026-11-04; `ed224d60`)
@@ -4735,6 +4738,12 @@ These were built by parallel subagents in the previous session, which stopped be
 - Tests: `customers.lib.test.ts` (8 unit tests) and `customers.integration.test.ts` (grouping, refused shipment, two stores of one seller kept apart, another seller's store id returns nothing). Both pass with `TEST_DATABASE_URL` = staging. `tsc` on `@workspace/lib` is clean; the package has no lint script.
 
 Newest first. One entry per finished task or decision: date, task, what changed, migrations (number, staging/production status), verification, notes.
+
+### 2026-12-02 — F-68c 5 AI credits before activation, then ask to top up (owner; no migration)
+
+- **Rule:** `AI_CREDITS_MONTHLY_NOT_ACTIVATED` is 5 (was 20). Activated Free stays 100, Pro 2,000, and 0 after the trial without a top-up. A seller who already loaded 20 this month is brought down to at most 5 on their next credit read or claim (`ensureCurrentPeriod`, one ledger entry), so nothing has to be run on the database.
+- **Ask:** `ActivateForAiDialog` (both dashboard layouts) opens through `askToActivateForAi()` when an AI action answers "no credits", and right after the last credit is used in product autofill, shipping zones and SEO. Also wired: products from a file, the AI Store Builder, the editor's AI assistant and Fill missing translations. Only for sellers who aren't activated (`/api/ai/credits` now returns `notActivated`); activated sellers keep the "buy more" messages. The wallet opens in a new tab, so an unsaved form isn't lost. Plan & usage has new wording.
+- **Checks:** lib and dashboard `tsc` clean; eslint 0 errors on the changed files; lib billing and plans unit tests pass; dashboard tests pass except `order-lock-copy.lib.test.ts` (`formatUsdShort`, in code this change doesn't touch). The credit integration tests were updated but not run (no `TEST_DATABASE_URL`). Not tried in a browser.
 
 ### 2026-10-29 — F-03 Missed orders built (owner)
 

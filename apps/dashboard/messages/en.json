@@ -4094,6 +4094,12 @@
     "visitStore": "Visit store",
     "visitStoreHint": "Opens your store in a new tab"
   },
+  "activateForAi": {
+    "title": "Activate your store to keep using AI",
+    "body": "Top up your wallet once, from {min}, and get {count, plural, one {# AI credit} other {# AI credits}} every month.",
+    "topUp": "Top up now",
+    "later": "Later"
+  },
   "negativeWalletDialog": {
     "descriptionUsd": "Tallaby takes its order fee from your wallet for each new order on the Free plan. Top up to clear the amount you owe.",
     "title": "Your wallet balance is negative",
@@ -5018,7 +5024,7 @@
     "monthlyLeft": "{left, number} of {total, number} monthly credits left.",
     "purchasedLeft": "Plus {count, number} bought credits, which don't expire.",
     "resetsFree": "Monthly credits reset on the 1st.",
-    "creditsNotActivated": "You have {locked, number} AI requests a month until you top up your wallet, starting from {min} only. Then you have {full, number} a month.",
+    "creditsNotActivated": "You have {locked, plural, one {# AI credit} other {# AI credits}} a month for now. To activate your store, top up your wallet once, from {min}, and get {full, number} a month.",
     "creditsStopped": "Your free days are over, so AI requests are stopped until you top up your wallet, starting from {min} only. Then you have {full, number} a month.",
     "fewerPacks": "Fewer credits",
     "morePacks": "More credits",

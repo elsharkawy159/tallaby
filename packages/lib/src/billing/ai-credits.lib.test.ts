@@ -8,9 +8,9 @@ describe("aiCreditAllowance", () => {
     expect(aiCreditAllowance(base)).toEqual({ plan: "free", allowance: 100, period: "free:2026-11", notActivated: false, stopped: false });
   });
 
-  it("gives 20 under its own key when locked", () => {
-    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 20, period: "free-locked:2026-11", notActivated: true, stopped: false });
-    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(20);
+  it("gives 5 under its own key when locked", () => {
+    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 5, period: "free-locked:2026-11", notActivated: true, stopped: false });
+    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(5);
   });
 
   it("gives 0 under its own key once the trial's days are over (not activated)", () => {
@@ -39,7 +39,7 @@ describe("nextMonthlyCredits", () => {
     nextMonthlyCredits({ previousPeriod, remaining, nextPeriod, allowance, usedSinceGrant });
 
   it("keeps nothing when the trial's days end, and activation then loads the Free allowance", () => {
-    expect(move("free-locked:2026-11", 15, "free-ended:2026-11", 0)).toBe(0);
+    expect(move("free-locked:2026-11", 4, "free-ended:2026-11", 0)).toBe(0);
     expect(move(null, 0, "free-ended:2026-11", 0)).toBe(0);
     expect(move("free-ended:2026-11", 0, "free-ended:2026-12", 0)).toBe(0);
     // Activated in the same month: the full Free allowance the first time, less what was used if the key had loaded before.
@@ -48,8 +48,8 @@ describe("nextMonthlyCredits", () => {
   });
 
   it("loads the full allowance on a first load, a new month, or from Pro", () => {
-    expect(move(null, 0, "free-locked:2026-11", 20)).toBe(20);
-    expect(move("free:2026-10", 3, "free-locked:2026-11", 20)).toBe(20);
+    expect(move(null, 0, "free-locked:2026-11", 5)).toBe(5);
+    expect(move("free:2026-10", 3, "free-locked:2026-11", 5)).toBe(5);
     expect(move("free-locked:2026-10", 3, "free:2026-11", 100)).toBe(100);
     expect(move("pro:2026-11-01", 900, "free:2026-11", 100)).toBe(100);
   });
@@ -59,14 +59,18 @@ describe("nextMonthlyCredits", () => {
   });
 
   it("caps instead of resetting when going locked in the same month", () => {
-    expect(move("free:2026-11", 80, "free-locked:2026-11", 20)).toBe(20);
-    expect(move("free:2026-11", 7, "free-locked:2026-11", 20)).toBe(7);
-    expect(move("free:2026-11", 0, "free-locked:2026-11", 20)).toBe(0);
+    expect(move("free:2026-11", 80, "free-locked:2026-11", 5)).toBe(5);
+    expect(move("free:2026-11", 3, "free-locked:2026-11", 5)).toBe(3);
+    expect(move("free:2026-11", 0, "free-locked:2026-11", 5)).toBe(0);
+  });
+
+  it("caps a locked period loaded when the allowance was larger", () => {
+    expect(move("free-locked:2026-11", 17, "free-locked:2026-11", 5, 3)).toBe(5);
   });
 
   it("doesn't refill when the same month's Free comes back", () => {
     // 100 loaded, 25 used across both states: 75 is what the month still has.
-    expect(move("free-locked:2026-11", 15, "free:2026-11", 100, 25)).toBe(75);
+    expect(move("free-locked:2026-11", 4, "free:2026-11", 100, 25)).toBe(75);
     expect(move("free-locked:2026-11", 0, "free:2026-11", 100, 100)).toBe(0);
     expect(move("free-locked:2026-11", 3, "free:2026-11", 100, 140)).toBe(3);
   });

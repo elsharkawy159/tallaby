@@ -61,12 +61,14 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
 
   await tx.insert(sellerAiCredits).values({ sellerId }).onConflictDoNothing();
   const own = eq(sellerAiCredits.sellerId, sellerId);
-  const [seen] = await tx.select({ period: sellerAiCredits.monthlyPeriod }).from(sellerAiCredits).where(own);
-  if (seen?.period === period) return result;
+  const [seen] = await tx.select({ period: sellerAiCredits.monthlyPeriod, remaining: sellerAiCredits.monthlyRemaining }).from(sellerAiCredits).where(own);
+  // A locked period loaded under an older, larger allowance is brought down to this one.
+  const settled = (current: string | null, remaining: number) => current === period && !(notActivated && remaining > allowance);
+  if (seen && settled(seen.period, seen.remaining)) return result;
 
   // Only on a change: the row lock makes one caller do the move, and the rest see it done.
   const [row] = await tx.select().from(sellerAiCredits).where(own).for("update");
-  if (!row || row.monthlyPeriod === period) return result;
+  if (!row || settled(row.monthlyPeriod, row.monthlyRemaining)) return result;
 
   const next = nextMonthlyCredits({
     previousPeriod: row.monthlyPeriod,
@@ -77,7 +79,7 @@ async function ensureCurrentPeriod(tx: Tx, sellerId: string, state: { locked: bo
   });
   await tx.update(sellerAiCredits).set({ monthlyRemaining: next, monthlyPeriod: period, updatedAt: sql`now()` }).where(own);
 
-  // A key can come back in one month (a lock check failed open, then recovered). The row
+  // A key can come back in one month (a lock check failed open, then recovered, or the cap above). The row
   // lock already makes this move happen once, so a repeat only needs its own reference.
   const monthlyDelta = next - row.monthlyRemaining;
   const claimed = await tx

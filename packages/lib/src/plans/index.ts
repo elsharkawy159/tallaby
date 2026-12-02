@@ -46,8 +46,9 @@ export const PLANS = {
 /**
  * AI requests a month for a Free seller who isn't activated yet (order lock,
  * ROADMAP.md F-68), in place of Free's `aiCreditsMonthly`. Pro is never locked.
+ * 5 since 2026-12-02 (owner; it was 20).
  */
-export const AI_CREDITS_MONTHLY_NOT_ACTIVATED = 20;
+export const AI_CREDITS_MONTHLY_NOT_ACTIVATED = 5;
 
 export type PlanId = keyof typeof PLANS;
 

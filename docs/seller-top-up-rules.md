@@ -41,7 +41,8 @@ shorten it.
   details in the bell, push and emails (owner, 2026-12-01; from 2026-11-16 to
   2026-12-01 they were hidden until activation).
 - Campaign and win-back emails are held.
-- AI: 20 requests (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`).
+- AI: 5 requests a month (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`; owner, 2026-12-02, it was 20). When
+  they are used, the dashboard asks the seller to activate: one top-up gives 100 a month.
 - The dashboard shows how many days are left before the store goes offline.
 
 ## 4. When the trial ends without a top-up

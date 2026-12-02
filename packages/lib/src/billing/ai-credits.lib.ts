@@ -38,7 +38,8 @@ const freePeriod = (period: string | null) => {
  * getOrderLock fails open: a failed check reads as activated, and the next good one as
  * locked. Inside one month:
  * - going locked keeps at most the locked allowance, so nobody gains by it; when the
- *   trial's days end the allowance is 0, so nothing is kept;
+ *   trial's days end the allowance is 0, so nothing is kept. The same cap applies inside
+ *   a locked period whose allowance was lowered after it loaded (20 to 5, 2026-12-02);
  * - activating loads the full Free allowance the first time;
  * - activating again can't refill: it gives back only what the month's Free allowance
  *   still has after what was used since it first loaded.

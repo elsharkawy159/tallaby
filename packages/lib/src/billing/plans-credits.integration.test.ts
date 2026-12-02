@@ -198,22 +198,36 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       await createSeller(id);
       billing.usdLive = true;
 
-      // Locked: 20, under its own key.
-      expect(await getAiCreditStatus(id)).toMatchObject({ plan: "free", monthlyAllowance: 20, monthlyRemaining: 20, notActivated: true });
-      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([20]);
+      // Locked: 5, under its own key.
+      expect(await getAiCreditStatus(id)).toMatchObject({ plan: "free", monthlyAllowance: 5, monthlyRemaining: 5, notActivated: true });
+      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([5]);
       await claim(id, 1);
 
       // A gift activates: the normal allowance loads straight away, and the ledger has the real change.
       await adjust(id, "2.00");
       expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 100, monthlyRemaining: 100, notActivated: false });
-      expect(await deltasOf(id, `free:${month}`)).toEqual([81]);
+      expect(await deltasOf(id, `free:${month}`)).toEqual([96]);
       await claim(id, 3);
 
       // It runs out, even below zero: no move back to locked and nothing else in the ledger.
       await adjust(id, "-2.00");
       await adjust(id, "-0.03");
       expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 100, monthlyRemaining: 97, notActivated: false });
-      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([20]);
+      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([5]);
+    });
+
+    it("brings a month loaded with the older, larger allowance down to the current one, once", async () => {
+      const { getAiCreditStatus, db, sellerAiCredits, eq } = await load();
+      const { cairoMonthKey } = await import("./billing.lib");
+      const id = randomUUID();
+      await createSeller(id);
+      billing.usdLive = true;
+      await getAiCreditStatus(id);
+      await db.update(sellerAiCredits).set({ monthlyRemaining: 17 }).where(eq(sellerAiCredits.sellerId, id));
+
+      const parallel = await Promise.all(Array.from({ length: 3 }, () => getAiCreditStatus(id)));
+      expect(new Set(parallel.map((status) => status.monthlyRemaining))).toEqual(new Set([5]));
+      expect(await deltasOf(id, `free-locked:${cairoMonthKey()}`)).toEqual([-12, 5]);
     });
 
     it("a lock check that fails open and recovers moves the period back and forth without anyone gaining credits", async () => {
@@ -224,30 +238,30 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
       await createSeller(id);
       billing.usdLive = true;
 
-      expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 20, monthlyRemaining: 20, notActivated: true });
+      expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 5, monthlyRemaining: 5, notActivated: true });
       await claim(id, 1);
 
       // The check fails: the seller reads as activated, so the Free allowance loads.
       billing.fail = true;
       expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 100, monthlyRemaining: 100, notActivated: false });
-      expect(await deltasOf(id, `free:${month}`)).toEqual([81]);
+      expect(await deltasOf(id, `free:${month}`)).toEqual([96]);
       await claim(id, 3);
 
-      // It works again: capped to 20, not reset, and the repeated key doesn't throw.
+      // It works again: capped to 5, not reset, and the repeated key doesn't throw.
       billing.fail = false;
-      expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 20, monthlyRemaining: 20, notActivated: true });
-      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([-77, 20]);
+      expect(await getAiCreditStatus(id)).toMatchObject({ monthlyAllowance: 5, monthlyRemaining: 5, notActivated: true });
+      expect(await deltasOf(id, `free-locked:${month}`)).toEqual([-92, 5]);
       await claim(id, 2);
 
       // Fails again: no refill, 100 minus the 5 used since Free first loaded.
       billing.fail = true;
       expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(95);
-      expect(await deltasOf(id, `free:${month}`)).toEqual([77, 81]);
+      expect(await deltasOf(id, `free:${month}`)).toEqual([92, 96]);
 
-      // Under 20 when it recovers: stays as it is, not raised to 20.
-      await db.update(sellerAiCredits).set({ monthlyRemaining: 7 }).where(eq(sellerAiCredits.sellerId, id));
+      // Under 5 when it recovers: stays as it is, not raised to 5.
+      await db.update(sellerAiCredits).set({ monthlyRemaining: 4 }).where(eq(sellerAiCredits.sellerId, id));
       billing.fail = false;
-      expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(7);
+      expect((await getAiCreditStatus(id)).monthlyRemaining).toBe(4);
 
       // Parallel reads make one move and one ledger entry.
       const before = (await grantsOf(id, `free:${month}`)).length;

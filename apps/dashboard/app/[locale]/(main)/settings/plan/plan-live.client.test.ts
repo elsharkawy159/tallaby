@@ -21,9 +21,9 @@ const base: PlanLiveProps = {
   adminGranted: false,
   credits: {
     plan: "free",
-    total: 20,
-    monthlyAllowance: 20,
-    monthlyRemaining: 20,
+    total: 5,
+    monthlyAllowance: 5,
+    monthlyRemaining: 5,
     purchasedRemaining: 0,
     notActivated: true,
   } as PlanLiveProps["credits"],
@@ -69,9 +69,9 @@ describe("PlanLive prices in dollars (paid from the USD wallet)", () => {
 });
 
 describe("PlanLive AI credits before activation (docs/seller-top-up-rules.md)", () => {
-  it("says 20 a month during the trial", () => {
+  it("says 5 a month during the trial", () => {
     const html = render({});
-    expect(html).toContain("حد طلبات الذكاء الاصطناعي 20 شهريًا");
+    expect(html).toContain("لديك الآن 5 نقاط ذكاء اصطناعي شهريًا");
     expect(html).not.toContain("توقفت طلبات الذكاء الاصطناعي");
   });
 
@@ -79,6 +79,6 @@ describe("PlanLive AI credits before activation (docs/seller-top-up-rules.md)", 
     const stopped = { ...base.credits, total: 0, monthlyAllowance: 0, monthlyRemaining: 0, stopped: true };
     const html = render({ credits: stopped });
     expect(html).toContain("توقفت طلبات الذكاء الاصطناعي إلى أن تشحن محفظتك");
-    expect(html).not.toContain("حد طلبات الذكاء الاصطناعي 20 شهريًا");
+    expect(html).not.toContain("لديك الآن 5 نقاط ذكاء اصطناعي شهريًا");
   });
 });

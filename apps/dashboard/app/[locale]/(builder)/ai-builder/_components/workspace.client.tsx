@@ -4,6 +4,7 @@ import { Eye, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/ui/components/sheet";
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
 import { SellerButton, TextAction } from "@/components/seller-ui";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { readLogoColors } from "@/lib/brand/logo-colors.client";
@@ -279,6 +280,12 @@ export function BuilderWorkspace({
       if (result.ok && result.review) setReview(result.review);
     });
   }, [status, review, viewId]);
+
+  // Out of AI credits: a seller who never topped up is asked to activate.
+  const outOfCredits = error === "noCredits" || runError === "noCredits" || review?.stopReason === "noCredits";
+  useEffect(() => {
+    if (outOfCredits) void askToActivateForAi();
+  }, [outOfCredits]);
 
   const regenerate = useCallback(async () => {
     if (!view) return;

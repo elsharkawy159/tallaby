@@ -7,7 +7,7 @@ import { isProActive } from "./billing.lib";
  *
  * - `activated`: one approved top-up, ever having a store wallet balance above
  *   zero (a gift, an admin credit), or active Pro. It is for good. Until then a
- *   Free seller has 20 AI requests a month while the trial days last and none
+ *   Free seller has 5 AI requests a month while the trial days last and none
  *   after them (`trialDaysOver`), and their campaign and win-back emails are held.
  * - `ordersLocked`: always false since 2026-12-01 (owner: a seller who isn't
  *   activated sees orders, customers and sales totals normally, with full

@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
 import { useLocale } from "next-intl";
 import type { EditorAssistantApi, EditorInitial } from "@workspace/store-editor/editor.client";
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
 import { createClient } from "@/supabase/client";
 import { SellerEditor } from "../seller-editor.client";
 import { cancelEditWithAiAction, confirmEditWithAiAction, createEditWithAiUploads, editWithAiTurn } from "./server/edit-with-ai.server";
@@ -92,7 +93,10 @@ export function EditWithAiEditor({
   const apiRef = useRef<EditorAssistantApi | null>(null);
   const [credits, setCredits] = useState(initialCredits);
   // Credits only show where they apply: a fresh number never turns the chip on.
-  const onCredits = useCallback((remaining: number) => setCredits((current) => (current === null ? null : remaining)), []);
+  const onCredits = useCallback((remaining: number) => {
+    setCredits((current) => (current === null ? null : remaining));
+    if (remaining === 0) void askToActivateForAi();
+  }, []);
   const chat = useEditWithAiChat(storeId, uiLocale, apiRef, onCredits);
   const assistant = useCallback(
     (api: EditorAssistantApi) => <EditWithAiPanel api={api} apiRef={apiRef} chat={chat} storeId={storeId} credits={credits} />,

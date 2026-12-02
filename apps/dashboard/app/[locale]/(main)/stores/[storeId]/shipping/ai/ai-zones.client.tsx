@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Textarea } from "@workspace/ui/components/textarea";
 import { CurrencyInput } from "@/components/form/currency-input";
 import { BUTTON_CLASS, FIELD_CLASS, LabelNote, SMALL_BUTTON_CLASS } from "@/components/form/form-ui";
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
 import { cn } from "@/lib/utils";
 import { PlacePicker, useShippingLib, type ShippingLib } from "../place-picker.client";
 import { saveShippingZone } from "../shipping.server";
@@ -95,12 +96,13 @@ export function DescribeZonesSheet({
     const response = await requestZones(storeId, text);
     setRunning(false);
     if (!response.ok) {
-      toast.error(t(`describe.errors.${response.error satisfies AiZonesErrorCode}`));
+      if (response.error !== "noCredits" || !(await askToActivateForAi())) toast.error(t(`describe.errors.${response.error satisfies AiZonesErrorCode}`));
       return;
     }
     setProposals(response.zones.map(toProposal));
     setRemainingToday(response.remainingToday);
     setSubmitted(false);
+    if (response.creditsRemaining === 0) void askToActivateForAi();
   };
 
   const list = proposals ?? [];

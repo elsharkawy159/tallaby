@@ -5,6 +5,7 @@ import { useForm, useWatch, type UseFormReturn } from "react-hook-form"
 import { useDropzone } from "react-dropzone"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib"
 import { getPublicUrl } from "@/lib/utils"
 import { uploadProductImage } from "@/components/inputs/use-seller-upload"
 import { classifyImageFile, PRODUCT_IMAGE_ACCEPT } from "@/lib/images/image-format.lib"
@@ -263,12 +264,14 @@ export function useAiAutofill ({
       const response = await requestAutofill(text.trim(), sent)
       if (!response.ok) {
         if (response.error === "dailyLimit") setRemaining(0)
-        toast.error(t(`errors.${response.error satisfies AutofillErrorCode}`, { max: AUTOFILL_LIMITS.maxPdfPages }))
+        if (response.error !== "noCredits" || !(await askToActivateForAi())) {
+          toast.error(t(`errors.${response.error satisfies AutofillErrorCode}`, { max: AUTOFILL_LIMITS.maxPdfPages }))
+        }
         onProgress?.({ phase: "failed" })
         return
       }
 
-      const { output, remainingToday } = response.result
+      const { output, remainingToday, creditsRemaining } = response.result
       setRemaining(remainingToday)
 
       // existingImages stops the import builder from fetching remote images.
@@ -352,6 +355,7 @@ export function useAiAutofill ({
       } else {
         toast.message(t(isEdit ? "nothingChanged" : "nothingFilled"))
       }
+      if (creditsRemaining === 0) void askToActivateForAi()
     } catch (error) {
       console.error("AI autofill failed", error)
       toast.error(t("errors.failed"))

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useLocale } from "next-intl";
 import { getPathname, useRouter } from "@/i18n/navigation";
+import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import type { EditorAdapter, EditorCapabilities } from "@workspace/store-editor";
 import { sellerMediaAdapter } from "@/components/media/media-adapter.client";
@@ -89,8 +90,18 @@ export function useSellerEditorAdapter(
       draftVersions: () => draftVersions(storeId),
       refreshData: () => refreshEditorData(storeId),
       previewProduct: (productId, locale) => previewProduct(storeId, productId, locale),
-      fillTranslations: () => fillTranslations(storeId),
-      translateWithAi: () => translateSiteWithAi(storeId),
+      fillTranslations: async () => {
+        const result = await fillTranslations(storeId);
+        // The AI offer can't run without credits: a seller who never topped up is asked to activate, over it.
+        const ai = result.success ? result.data.ai : null;
+        if (ai && ai.credits !== null && ai.credits < ai.cost) void askToActivateForAi();
+        return result;
+      },
+      translateWithAi: async () => {
+        const result = await translateSiteWithAi(storeId);
+        if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
+        return result;
+      },
       publish: async () => {
         const result = await publish(storeId);
         // A new seller may have just earned the welcome gift (0119).
@@ -134,7 +145,15 @@ export function useSellerEditorAdapter(
       media: sellerMediaAdapter(storeId),
       // Always there for sellers; only its code ops need the `code_sections` switch (checked by the action).
       // The editor AI agent (F-83c): only while the `editor_agent` switch is on (the server checks it too).
-      ...(editorAgent && { agent: { turn: (input: Parameters<typeof editorAgentTurn>[1]) => editorAgentTurn(storeId, input) } }),
+      ...(editorAgent && {
+        agent: {
+          turn: async (input: Parameters<typeof editorAgentTurn>[1]) => {
+            const result = await editorAgentTurn(storeId, input);
+            if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
+            return result;
+          },
+        },
+      }),
       ...(codeSections && { code: { preview: (input) => previewCodeNode(storeId, input) } }),
     }),
     [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor],
