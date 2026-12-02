@@ -12,12 +12,13 @@ export const storeChoiceSchema = signupInputSchema;
 export type StoreChoiceInput = z.input<typeof storeChoiceSchema>;
 
 /**
- * The setup step for a signed-in user: the store choice plus an industry id
+ * The setup steps for a signed-in user: the store choice, the brand name (the
+ * store's first name, checked with `storeNameSchema`), an industry id
  * (STORE_INDUSTRIES or the signup catalogue), or "other" with the seller's own
  * words in `industryOther`, and optionally a niche of that industry (null or
  * absent: none). All checked on the server (`signupIndustry`).
  */
-export type StoreSetupInput = StoreChoiceInput & { industry: string; industryOther?: string; niche?: string | null };
+export type StoreSetupInput = StoreChoiceInput & { brandName: string; industry: string; industryOther?: string; niche?: string | null };
 
 /** Step 1 (account only). `subdomain` is the optional marketing-site pre-fill for step 2. */
 export const emailSignupSchema = z.object({
@@ -31,6 +32,7 @@ export type SignupErrorKey =
   | "invalidInput"
   | "invalidSubdomain"
   | "phoneInvalid"
+  | "brandNameInvalid"
   | "industryRequired"
   | "industryNotAllowed"
   | "subdomainTaken"

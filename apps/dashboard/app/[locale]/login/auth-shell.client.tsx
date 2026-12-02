@@ -29,7 +29,14 @@ const POINTS = [
  * --s-frame, and the form is a rounded panel 4px in from the page edges that
  * touches the brand panel; it carries the wash, so the shell's fixed wash is off.
  */
-export function AuthShell({ children }: { children: ReactNode }) {
+export function AuthShell({
+  children,
+  steady = false,
+}: {
+  children: ReactNode;
+  /** Starts at the top instead of the middle, so steps of different heights don't move the page. */
+  steady?: boolean;
+}) {
   const t = useTranslations("auth");
 
   return (
@@ -50,7 +57,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <LanguageSwitcher className="h-10 w-auto gap-1.5 rounded-[10px] px-3 py-0 font-montserrat text-[13px] font-semibold text-(--s-muted) hover:bg-(--s-hover) hover:text-(--s-ink) [&_svg]:size-4" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center gap-[22px] py-8 max-[480px]:gap-[18px] max-[480px]:py-5">
+        <div
+          className={cn(
+            "mx-auto flex w-full max-w-[420px] flex-1 flex-col gap-[22px] py-8 max-[480px]:gap-[18px] max-[480px]:py-5",
+            steady ? "min-[481px]:pt-[8vh]" : "justify-center",
+          )}
+        >
           {children}
         </div>
 

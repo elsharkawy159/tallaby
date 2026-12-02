@@ -236,7 +236,8 @@ export function IndustryPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <FormLabel className="text-[13px] font-bold text-(--s-text)">{t("industrySearch")}</FormLabel>
+      {/* The step's title asks the same question on screen. */}
+      <FormLabel className="sr-only">{t("industrySearch")}</FormLabel>
       <div className="flex h-11 items-center gap-2 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface) ps-3 transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)] has-aria-invalid:border-destructive has-disabled:opacity-60">
         <Search className="size-4 shrink-0 text-(--s-subtle)" aria-hidden />
         <FormControl>

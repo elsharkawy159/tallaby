@@ -26,6 +26,8 @@ export type EnsureSellerAccountInput = {
   email: string | null | undefined;
   subdomain: string;
   phone: string;
+  /** The brand name typed at signup, already checked (`storeNameSchema`); without it the name comes from the address. */
+  displayName?: string;
   /** Affiliate code from the tallaby_ref cookie or user_metadata (F-37). Used only when the account is created. */
   referralCode?: string | null;
 };
@@ -69,7 +71,7 @@ export async function ensureSellerAccount(
   const parsed = signupInputSchema.safeParse({ subdomain: input.subdomain, phone: input.phone });
   if (!parsed.success) return { success: false, error: "invalid_input" };
   const { subdomain, phone } = parsed.data;
-  const displayName = displayNameFromSubdomain(subdomain);
+  const displayName = input.displayName?.trim() || displayNameFromSubdomain(subdomain);
 
   try {
     const result = await q.transaction(async (tx) => {

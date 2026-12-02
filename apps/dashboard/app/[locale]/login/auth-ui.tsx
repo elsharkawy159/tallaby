@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 /** Shared look for the auth pages (/login and /signup): `Seller Sign In v3`. Buttons are SellerButton with these sizes. */
 
 export const PRIMARY_BUTTON = "h-[52px] w-full text-[15px] [&_svg]:size-[18px]";
@@ -19,22 +21,27 @@ export const AUTH_DIVIDER =
   "flex items-center gap-3 text-[12.5px] text-(--s-faint) before:h-px before:flex-1 before:bg-(--s-field) after:h-px after:flex-1 after:bg-(--s-field)";
 
 export function AuthHeading({
-  eyebrow,
   title,
+  titleRef,
   subtitle,
   center = false,
 }: {
-  /** Step counter on signup. */
-  eyebrow?: string;
   title: string;
-  subtitle: string;
+  /** Lets a step move the focus to its title. */
+  titleRef?: Ref<HTMLHeadingElement>;
+  subtitle?: string;
   center?: boolean;
 }) {
   return (
     <div className={center ? "text-center" : undefined}>
-      {eyebrow && <div className="mb-1 text-[12.5px] font-bold text-(--s-link)">{eyebrow}</div>}
-      <h1 className="text-[clamp(26px,3.2vw,32px)] leading-[1.35] font-bold text-(--s-ink)">{title}</h1>
-      <p className="mt-1 text-sm leading-[1.7] text-pretty text-(--s-muted)">{subtitle}</p>
+      <h1
+        ref={titleRef}
+        tabIndex={titleRef ? -1 : undefined}
+        className="text-[clamp(26px,3.2vw,32px)] leading-[1.35] font-bold text-(--s-ink) outline-none"
+      >
+        {title}
+      </h1>
+      {subtitle && <p className="mt-1 text-sm leading-[1.7] text-pretty text-(--s-muted)">{subtitle}</p>}
     </div>
   );
 }

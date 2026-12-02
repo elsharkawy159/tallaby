@@ -22,8 +22,9 @@ describe.skipIf(!TEST_DATABASE_URL)("ensureSellerAccount (integration)", () => {
   // Fresh users for the refusal tests: the race above makes u3 or u4 (randomly) a seller.
   const u5 = randomUUID();
   const u6 = randomUUID();
+  const u7 = randomUUID();
   const tag = u1.slice(0, 8);
-  const users = [u1, u2, u3, u4, u5, u6];
+  const users = [u1, u2, u3, u4, u5, u6, u7];
 
   beforeAll(async () => {
     await createAuthUsers(...users);
@@ -64,6 +65,17 @@ describe.skipIf(!TEST_DATABASE_URL)("ensureSellerAccount (integration)", () => {
     expect(pages.map((p) => p.slug).sort()).toEqual(["about", "contact", "faq", "home", "privacy", "product", "terms"]);
     const [user] = await db.select({ role: s.users.role }).from(s.users).where(eq(s.users.id, u1));
     expect(user!.role).toBe("seller");
+  });
+
+  it("names the account and the store after the brand name when one is given", async () => {
+    await ensureSellerAccount(
+      { userId: u7, email: "seven@example.com", subdomain: `su-${tag}-seven`, phone: "01012345670", displayName: "متجر نور" },
+      db,
+    );
+    const [seller] = await db.select().from(s.sellers).where(eq(s.sellers.id, u7));
+    expect(seller).toMatchObject({ businessName: "متجر نور", displayName: "متجر نور", subdomain: `su-${tag}-seven` });
+    const [store] = await db.select({ name: s.stores.name }).from(s.stores).where(eq(s.stores.sellerId, u7));
+    expect(store!.name).toBe("متجر نور");
   });
 
   it("is idempotent: a second call creates nothing and keeps the slug", async () => {

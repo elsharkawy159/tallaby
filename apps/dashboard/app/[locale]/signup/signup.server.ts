@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { and, db, eq, sellers, sql, stores } from "@workspace/db";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
+import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { createClient } from "@/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -136,7 +137,7 @@ async function startStoreStep(prefill: string | null) {
 
 /**
  * Signed-in user without a seller row (after Google, or an existing customer):
- * only the store setup step (address, industry, phone).
+ * only the store setup (industry, brand name, address, phone).
  */
 export async function createStoreForCurrentUser(input: StoreSetupInput): Promise<SignupResult> {
   if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
@@ -146,9 +147,11 @@ export async function createStoreForCurrentUser(input: StoreSetupInput): Promise
 
   const industry = signupIndustry(input);
   if (!industry.ok) return fail(industry.error);
+  const brandName = storeNameSchema.safeParse(input.brandName);
+  if (!brandName.success) return fail("brandNameInvalid");
   const choice = await checkChoice(input, user.id);
   if (!choice.ok) return fail(choice.error);
-  const done = await completeSignup(user, choice.intent);
+  const done = await completeSignup(user, choice.intent, brandName.data);
   if (!done.success) return fail(done.error === "taken" ? "subdomainTaken" : "generic");
   await setSignupPrefillCookie(null);
 

@@ -19,6 +19,8 @@ import { clearSignupIntentCookie } from "./signup-intent.server";
 export async function completeSignup(
   user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
   intent: SignupIntent,
+  /** Typed on /signup. The auth callback has none: the name then comes from the address. */
+  brandName?: string,
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod }> {
   // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email
   // signup when the link is confirmed in another browser.
@@ -30,6 +32,7 @@ export async function completeSignup(
     email: user.email,
     subdomain: intent.subdomain,
     phone: intent.phone,
+    displayName: brandName,
     referralCode,
   });
   if (!result.success) return result;

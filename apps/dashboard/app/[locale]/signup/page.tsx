@@ -6,6 +6,7 @@ import { createClient } from "@/supabase/server";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { SignupForm } from "./signup.client";
+import { StoreSetup } from "./store-setup.client";
 import { afterSignupPath } from "./signup.dto";
 import { cleanSubdomainPrefill, readSignupPrefillCookie } from "./signup-intent.server";
 
@@ -21,9 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const KNOWN_ERRORS = new Set(["subdomainTaken", "generic"]);
 
 /**
- * Two-step seller signup (PLAN.md §6.1). Step 1, signed out: the account
- * (Google, or email + password). Step 2, signed in without a seller row
- * (after step 1, or an existing customer): the store (address, industry,
+ * Seller signup (PLAN.md §6.1). Signed out: the account (Google, or email +
+ * password). Signed in without a seller row (after that, or an existing
+ * customer): the store, in two steps (industry; then brand name, address and
  * phone). Existing sellers go straight to the dashboard.
  */
 export default async function SignupPage({
@@ -49,16 +50,18 @@ export default async function SignupPage({
   const prefill =
     cleanSubdomainPrefill(subdomain) ??
     (user ? ((await readSignupPrefillCookie()) ?? cleanSubdomainPrefill(user.user_metadata?.signup_subdomain)) : null);
+  const shared = {
+    initialError: error && KNOWN_ERRORS.has(error) ? (error as "subdomainTaken" | "generic") : null,
+    initialSubdomain: prefill ?? "",
+    afterSignup,
+  };
+  if (!user) return <SignupForm {...shared} />;
   return (
-    <SignupForm
-      // Remounts (fresh form and schema) when step 1 signs the user in.
-      key={user ? "store" : "account"}
-      signedInEmail={user ? (user.email ?? "") : null}
-      initialError={error && KNOWN_ERRORS.has(error) ? (error as "subdomainTaken" | "generic") : null}
-      initialSubdomain={prefill ?? ""}
-      afterSignup={afterSignup}
-      // Step 2's niche chips per industry, in the page's language (none for typed text).
-      nicheOptions={user ? nicheChoices(STORE_INDUSTRIES.map((industry) => industry.id), await getLocale()) : {}}
+    <StoreSetup
+      {...shared}
+      signedInEmail={user.email ?? ""}
+      // Niche chips per industry, in the page's language (none for typed text).
+      nicheOptions={nicheChoices(STORE_INDUSTRIES.map((industry) => industry.id), await getLocale())}
     />
   );
 }

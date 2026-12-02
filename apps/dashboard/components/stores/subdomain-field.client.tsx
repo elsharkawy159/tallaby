@@ -50,6 +50,7 @@ export function SubdomainField<TFieldValues extends FieldValues>({
   className,
   inputClassName,
   labelClassName,
+  hideHint = false,
 }: {
   form: UseFormReturn<TFieldValues>;
   name: Path<TFieldValues>;
@@ -62,6 +63,8 @@ export function SubdomainField<TFieldValues extends FieldValues>({
   /** Extra classes for the text input inside the box. */
   inputClassName?: string;
   labelClassName?: string;
+  /** Leaves out the line about allowed characters (the live check still explains a bad address). */
+  hideHint?: boolean;
 }) {
   const t = useTranslations("signup");
   const value = String(form.watch(name) ?? "");
@@ -177,7 +180,7 @@ export function SubdomainField<TFieldValues extends FieldValues>({
               </div>
             )}
           </div>
-          <FormDescription>{t("storeAddressHint")}</FormDescription>
+          {!hideHint && <FormDescription>{t("storeAddressHint")}</FormDescription>}
           <FormMessage />
         </FormItem>
       )}

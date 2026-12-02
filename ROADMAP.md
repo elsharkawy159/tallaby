@@ -1890,6 +1890,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
+| 2026-12-02 | "make the signup onboarding page … multi step form: industry and niche; subdomain and phone number; simple, clear, smooth, less content"; a brand name that fills the store address, while editing the address doesn't change the brand name; then the phone number for WhatsApp | Signup (no ID) | **Built** 2026-12-02 (§7), not deployed |
 
 ---
 
@@ -2340,6 +2341,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-121f Owner decision: should templates for new sellers ship as Liquid? (Drag & Drop could then change only texts, photos and links.)
 
 ## 7. Log
+
+### 2026-12-02 — Signup store setup in two short steps, with a brand name (owner request; no migration)
+
+- **Owner:** the store part of signup as a multi-step form: industry and niche, then the brand name, store address and WhatsApp number. Simple, smooth, less text.
+- **Changed:** `/signup` for a signed-in user is `StoreSetup` (`store-setup.client.tsx`): "What do you sell?" with the niche chips, then brand name, address and WhatsApp number. A three-part bar (account, industry, store) replaces "Step 1 of 2". Both steps stay mounted, so Back keeps every choice.
+- **Brand name → address:** the address follows the name (`addressFromBrandName`, Arabic too) until the seller edits it, picks a suggestion or arrives with a link claimed on tallaby.com; clearing it makes it follow again. Editing the address never changes the name.
+- **Saved as:** the new seller's business and display name, and so the first store's name (before, both were made from the address). `ensureSellerAccount` takes an optional `displayName`; the auth callback and the other apps send none and work as before.
+- **Also fixed:** the industry grid ran off the side of phones in Arabic.
+- **Checks:** dashboard and lib typecheck, eslint on the changed files, signup and i18n tests. Both steps tried in Chromium at 390 and 1280 px in Arabic and English (local preview, the last button never sent). The new integration case needs `TEST_DATABASE_URL` and was skipped; no real account was created. Not deployed.
 
 ### 2026-12-02 — F-121b–d Convert to code for (almost) every section (owner request; no migration)
 
