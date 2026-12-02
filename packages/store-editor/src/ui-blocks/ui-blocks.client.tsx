@@ -166,7 +166,7 @@ function UiBlocks({ initial, adapter, editor }: { initial: UiBlocksInitial; adap
   useDraftCheck(ide.check);
   const conflict = Object.entries(values).find(([, edit]) => edit.conflict);
 
-  const mode = useModePage({ publish: adapter.publish, previewLink: adapter.previewLink, flush, isLive: initial.isLive, onPublished: ide.published });
+  const mode = useModePage({ publish: adapter.publish, previewLink: adapter.previewLink, flush, isLive: initial.isLive, onPublishStart: ide.publishStarted });
 
   // ---- Changes to the lists -----------------------------------------------------
 

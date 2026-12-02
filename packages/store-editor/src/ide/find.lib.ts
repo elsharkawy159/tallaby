@@ -57,10 +57,12 @@ const matcher = (query: string, matchCase: boolean) => new RegExp(query.replace(
 export function searchFiles(texts: readonly { id: string; path: string; text: string }[], query: string, matchCase = false): SearchResult {
   const out: SearchResult = { files: [], total: 0, capped: false };
   if (!query) return out;
+  // `matchAll` works on a copy of it.
+  const pattern = matcher(query, matchCase);
   for (const { id, path, text } of texts) {
     const matches: TextMatch[] = [];
     for (const [index, line] of text.split("\n").entries()) {
-      for (const found of line.matchAll(matcher(query, matchCase))) {
+      for (const found of line.matchAll(pattern)) {
         if (out.total === MAX_SEARCH_MATCHES) {
           out.capped = true;
           break;

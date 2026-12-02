@@ -7,6 +7,7 @@
  * The whole source is scanned, including `{% comment %}` and `{% raw %}`
  * blocks, so an author is never told code is fine when it isn't.
  */
+import { positionsIn } from "./text-position";
 
 /** Every construct `findBlockedConstructs` reports; each is the issue code `blocked_<kind>`. */
 export const BLOCKED_KINDS = [
@@ -94,18 +95,6 @@ function safeFromCodePoint(code: number): string | undefined {
   return String.fromCodePoint(code);
 }
 
-function position(source: string, offset: number): { line: number; column: number } {
-  let line = 1;
-  let lineStart = 0;
-  for (let i = 0; i < offset; i++) {
-    if (source.charCodeAt(i) === 10) {
-      line++;
-      lineStart = i + 1;
-    }
-  }
-  return { line, column: offset - lineStart + 1 };
-}
-
 /** Every blocked construct in `source`, in source order, with 1-based line and column. */
 export function findBlockedConstructs(source: string): BlockedIssue[] {
   if (typeof source !== "string" || source === "") return [];
@@ -123,5 +112,6 @@ export function findBlockedConstructs(source: string): BlockedIssue[] {
   }
 
   found.sort((a, b) => a.offset - b.offset || a.kind.localeCompare(b.kind));
-  return found.map(({ kind, offset, message }) => ({ kind, ...position(source, offset), message }));
+  const position = positionsIn(source);
+  return found.map(({ kind, offset, message }) => ({ kind, ...position(offset), message }));
 }

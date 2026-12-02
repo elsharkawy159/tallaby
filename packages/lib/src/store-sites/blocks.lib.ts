@@ -12,7 +12,7 @@
  */
 import type { ComponentNode, PageContent, SectionInstance } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { chromeCodeNode, isTopBarRow } from "@workspace/store-sections/config";
+import { CODE_PART_PROP, chromeCodeNode, isTopBarRow } from "@workspace/store-sections/config";
 
 /** Saved blocks one store may keep. */
 export const MAX_SAVED_BLOCKS = 100;
@@ -153,15 +153,17 @@ const FOOTER_BOTTOM = 24;
  * The header or footer with the seller's code in place of its design. Its id
  * and props stay (they hold the part's options, such as the phone bottom
  * navigation) and so do rows moved above the header; code that is already
- * there is replaced in the same element.
+ * there is replaced in the same element. `CODE_PART_PROP` says it is the
+ * seller's own code, so the store draws nothing around it.
  */
 export function chromeWithCode(part: ChromePartKey, current: SectionInstance | null, code: CodeProps, makeId: MakeId): SectionInstance {
-  if (current && chromeCodeNode(current)) return withCodeProps(current, code)!;
+  const props = { ...structuredClone(current?.props), [CODE_PART_PROP]: true };
+  if (current && chromeCodeNode(current)) return { ...withCodeProps(current, code)!, props };
   const next: SectionInstance = {
     id: current?.id ?? makeId(),
     sectionId: "custom-section",
     version: 1,
-    props: structuredClone(current?.props ?? {}),
+    props,
     componentTree: codeTree(code, makeId, part === "footer" ? FOOTER_BOTTOM : 0),
   };
   return part === "header" ? withTopBars(next, topBars(current)) : next;
@@ -169,7 +171,8 @@ export function chromeWithCode(part: ChromePartKey, current: SectionInstance | n
 
 /** The original header or footer, keeping the options and the rows above the header as they are now. */
 export function chromeFromOriginal(part: ChromePartKey, current: SectionInstance, original: SectionInstance): SectionInstance {
-  const next = original.sectionId === current.sectionId ? { ...original, props: current.props } : original;
+  const { [CODE_PART_PROP]: _own, ...props } = original.sectionId === current.sectionId ? current.props : original.props;
+  const next = { ...original, props };
   return part === "header" ? withTopBars(next, topBars(current)) : next;
 }
 

@@ -48,6 +48,8 @@ export {
   chromeOptionOn,
   drawChrome,
   flushHeaderOnMobile,
+  headerTopBars,
+  isCodePart,
   languageSwitcherOn,
   mobileMenuRows,
   setChromeOption,

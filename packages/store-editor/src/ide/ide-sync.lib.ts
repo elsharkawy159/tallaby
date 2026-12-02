@@ -11,6 +11,7 @@
  * Versions belong to a page, not to a file, so a newer version alone is no
  * conflict: another section of the page may have changed. Only `base` says so.
  */
+import { cardVersion, findCodeCard } from "@workspace/lib/store-sites/blocks";
 import { applyFile, draftWithChange, mergeVersions, type SiteFile, type SiteFileChange, type SiteVersions, type SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView, DraftVersions } from "../adapter.types";
 import type { IdeSite } from "./ide-adapter.types";
@@ -105,7 +106,7 @@ export function versionsChanged(local: SiteVersions, remote: DraftVersions): boo
 
 /** The draft with a saved file in it, so the preview and the file list follow without reading everything again. */
 export function siteAfterSave(site: IdeSite, file: SiteFile, patch: SiteVersionsPatch, makeId: () => string): IdeSite {
-  const applied = applyFile(site.draft, file.id, file.text);
+  const applied = applyFile(site.draft, file.id, file.text, { stored: true });
   return siteAfterChange(site, applied.success ? applied.change : null, patch, makeId);
 }
 
@@ -114,5 +115,10 @@ export function siteAfterChange(site: IdeSite, change: SiteFileChange | null, pa
   const versions = mergeVersions(site.versions, patch);
   if (!change) return { ...site, versions };
   const draft = draftWithChange(site.draft, change, makeId);
+  // A page's own file can hold the card too (a product list is part of its section).
+  if (change.type === "page") {
+    const card = findCodeCard(draft.pages).node;
+    versions.card = card ? cardVersion(card.props) : null;
+  }
   return { versions, draft: { ...draft, blocks: draft.blocks.map((b) => ({ ...b, updatedAt: versions.blocks[b.id] ?? b.updatedAt })) } };
 }

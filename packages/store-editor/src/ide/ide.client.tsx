@@ -116,10 +116,12 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   useEffect(() => SAFE_STORAGE.setItem(tabsStorageKey(initial.storeId), serializeTabs(tabs)), [tabs, initial.storeId]);
 
   const problems = useMemo<Problem[]>(() => open.flatMap((file) => file.issues.map((issue) => ({ file, issue }))), [open]);
+  // A long list is cut and its last line counts the rest.
+  const problemCount = problems.reduce((sum, { issue }) => sum + (issue.code === "more_issues" ? Number(issue.params?.count ?? 0) : 1), 0);
   // The marks in the text say it in the seller's language too.
   const marks = useMemo(
     () =>
-      (active?.issues ?? []).map((issue) => {
+      (active?.issues ?? []).filter((issue) => issue.code !== "more_issues").map((issue) => {
         const { text, detail, fallback } = issueText(issue);
         return { ...issue, message: [text, detail ?? fallback].filter(Boolean).join(" ") };
       }),
@@ -155,7 +157,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   );
   const saveAll = useCallback(async () => readOnly || report(await ide.saveAll()), [ide, readOnly, report]);
 
-  const page = useModePage({ publish: adapter.publish, previewLink: adapter.previewLink, flush: saveAll, isLive: initial.isLive, onPublished: ide.published });
+  const page = useModePage({ publish: adapter.publish, previewLink: adapter.previewLink, flush: saveAll, isLive: initial.isLive, onPublishStart: ide.publishStarted });
 
   const leave = (href: string) => {
     leaving.current = true;
@@ -455,7 +457,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
         <nav aria-label={t("title")} className="flex shrink-0 items-stretch border-t border-(--s-field) bg-(--s-surface) pb-[env(safe-area-inset-bottom)]">
           <PhoneTab icon={<Files aria-hidden />} label={t("files")} onClick={() => setSheet("files")} />
           <PhoneTab icon={<Eye aria-hidden />} label={t("preview.label")} onClick={() => setSheet("preview")} />
-          <PhoneTab icon={<CircleAlert aria-hidden className={cn(problems.length > 0 && "text-destructive")} />} label={t("problemsTitle")} count={problems.length} onClick={() => setSheet("problems")} />
+          <PhoneTab icon={<CircleAlert aria-hidden className={cn(problemCount > 0 && "text-destructive")} />} label={t("problemsTitle")} count={problemCount} onClick={() => setSheet("problems")} />
           <PhoneTab icon={<CircleHelp aria-hidden />} label={t("help")} onClick={() => setHelp(true)} />
           {!readOnly && (
             <PhoneTab
@@ -468,7 +470,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
           )}
         </nav>
       ) : (
-        <StatusBar saving={saving.length > 0} unsaved={dirty.size} problems={problems.length} problemsOpen={problemsOpen} onProblems={() => setProblemsOpen((on) => !on)} file={active} cursor={cursor} />
+        <StatusBar saving={saving.length > 0} unsaved={dirty.size} problems={problemCount} problemsOpen={problemsOpen} onProblems={() => setProblemsOpen((on) => !on)} file={active} cursor={cursor} />
       )}
 
       {compact && (

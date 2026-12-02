@@ -26,9 +26,9 @@ export function useIssueText() {
   return useCallback(
     (issue: CodeIssueView): CodeIssueText => {
       if (!FILE_ISSUES.has(issue.code)) return codeIssueText(tCode, issue);
-      const { path, detail } = issue.params ?? {};
+      const { path, detail, count } = issue.params ?? {};
       const extra = [path, detail].filter((part) => part !== undefined && part !== "").join(": ");
-      return { text: t(issue.code as (typeof SITE_FILE_ISSUE_CODES)[number]), ...(extra && { detail: extra }) };
+      return { text: t(issue.code as (typeof SITE_FILE_ISSUE_CODES)[number], { count: Number(count ?? 0) }), ...(extra && { detail: extra }) };
     },
     [t, tCode],
   );

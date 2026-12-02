@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SectionInstance } from "@workspace/store-sections";
-import { MAX_BLOCK_BYTES, MAX_SAVED_BLOCKS, chromeWithCode, codeSection } from "./blocks.lib";
+import { MAX_BLOCK_BYTES, MAX_SAVED_BLOCKS, cardVersion, chromeWithCode, codeSection } from "./blocks.lib";
 import {
   addSiteSection,
   deleteSiteSection,
@@ -83,9 +83,9 @@ const WRITERS: Record<string, (q: Db, sellerId?: string, storeId?: string) => Pr
   removeSavedBlock: (q, seller = SELLER, id = STORE) => removeSavedBlock(seller, id, BLOCK, q),
   replaceChromeWithCode: (q, seller = SELLER, id = STORE) => replaceChromeWithCode(seller, id, "header", CODE, 4, {}, q),
   restoreChrome: (q, seller = SELLER, id = STORE) => restoreChrome(seller, id, "header", 4, {}, q),
-  replaceProductCard: (q, seller = SELLER, id = STORE) => replaceProductCard(seller, id, CODE, {}, q),
+  replaceProductCard: (q, seller = SELLER, id = STORE) => replaceProductCard(seller, id, CODE, null, {}, q),
   updateProductCard: (q, seller = SELLER, id = STORE) => updateProductCard(seller, id, CODE, "v", {}, q),
-  restoreProductCard: (q, seller = SELLER, id = STORE) => restoreProductCard(seller, id, {}, q),
+  restoreProductCard: (q, seller = SELLER, id = STORE) => restoreProductCard(seller, id, "v", {}, q),
   saveSiteFile: (q, seller = SELLER, id = STORE) => saveSiteFile(seller, id, "theme", "{}", 1, {}, q),
   saveCodeValues: (q, seller = SELLER, id = STORE) => saveCodeValues(seller, id, `page:${PAGE}:${section.id}`, { settings: {}, blocks: [] }, 7, {}, q),
   addSiteSection: (q, seller = SELLER, id = STORE) => addSiteSection(seller, id, PAGE, null, CODE, 7, {}, q),
@@ -151,6 +151,32 @@ describe("version conflicts", () => {
     }
   });
 
+  it("refuse a product card that isn't the one the client saw, before anything is written", async () => {
+    const withCard = (card: Record<string, unknown>) => {
+      const list = { id: "l", type: "productList", props: {}, children: [card] };
+      return page({ draftContent: { sections: [{ ...tree, componentTree: [{ id: "r", type: "section", props: {}, children: [list] }] }] } });
+    };
+    const original = withCard({ id: "c", type: "card", props: {}, children: [] });
+    const newer = { source: "<p>newer</p>" };
+    const code = withCard({ id: "c", type: "code", props: newer, children: [] });
+    const conflict = { success: false, error: "version_conflict" };
+    const refused = async (run: (q: Db) => Promise<unknown>, now: Record<string, unknown>) => {
+      const { q, writes } = fakeDb([store()], [now]);
+      expect(await run(q)).toEqual(conflict);
+      expect(writes).toEqual([]);
+    };
+    // A stale tab saw the original, or older code.
+    await refused((q) => replaceProductCard(SELLER, STORE, CODE, null, {}, q), code);
+    await refused((q) => replaceProductCard(SELLER, STORE, CODE, cardVersion(CODE), {}, q), code);
+    await refused((q) => restoreProductCard(SELLER, STORE, cardVersion(CODE), {}, q), code);
+    await refused((q) => restoreProductCard(SELLER, STORE, null, {}, q), code);
+    // It saw code, and the original is back.
+    await refused((q) => replaceProductCard(SELLER, STORE, CODE, cardVersion(newer), {}, q), original);
+    // The card it saw: past the check.
+    const { q } = fakeDb([store()], [code]);
+    expect(await replaceProductCard(SELLER, STORE, { source: "x".repeat(500 * 1024) }, cardVersion(newer), {}, q)).toEqual({ success: false, error: "code_too_large" });
+  });
+
   it("refuse an older page version in every section change", async () => {
     for (const name of ["addSiteSection", "deleteSiteSection", "moveSiteSection", "setSectionHidden"]) {
       const { q, writes } = fakeDb([store()], [page({ draftVersion: 8 })]);
@@ -193,7 +219,7 @@ describe("what a service refuses", () => {
     const lists = Array.from({ length: 8 }, (_, i) => ({ id: `l${i}`, type: "productList", props: {}, children: [{ id: `c${i}`, type: "card", props: {}, children: [] }] }));
     const full = page({ draftContent: { sections: [{ ...tree, componentTree: [{ id: "r", type: "section", props: {}, children: lists }] }] } });
     const { q, writes } = fakeDb([store()], [full]);
-    expect(await replaceProductCard(SELLER, STORE, { source: "x".repeat(60 * 1024) }, {}, q)).toEqual({ success: false, error: "code_too_large" });
+    expect(await replaceProductCard(SELLER, STORE, { source: "x".repeat(60 * 1024) }, null, {}, q)).toEqual({ success: false, error: "code_too_large" });
     expect(writes).toEqual([]);
   });
 

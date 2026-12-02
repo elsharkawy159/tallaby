@@ -15,7 +15,8 @@
  * `x.source` has no trailing whitespace and `x.css` is trimmed (both are what a
  * split returns).
  */
-import { positionAt, type CodeIssue } from "./code-issues";
+import type { CodeIssue } from "./code-issues";
+import { positionsIn } from "./text-position";
 
 export const DEFAULT_SECTION_SCHEMA = Object.freeze({ name: "Custom section", settings: [] as unknown[] });
 
@@ -34,7 +35,7 @@ function closeTag(name: BlockName): RegExp {
 type Found = { name: "stylesheet" | "schema" | "javascript"; start: number; end: number; contentStart: number; content: string };
 
 /** The stylesheet, schema and javascript blocks of a file, in order (not those inside raw or comment). */
-function scanSectionFile(text: string): { found: Found[]; issues: CodeIssue[] } {
+function scanSectionFile(text: string, position: ReturnType<typeof positionsIn>): { found: Found[]; issues: CodeIssue[] } {
   const issues: CodeIssue[] = [];
   const found: Found[] = [];
 
@@ -50,7 +51,7 @@ function scanSectionFile(text: string): { found: Found[]; issues: CodeIssue[] } 
     if (!end) {
       // Liquid's own check reports unclosed raw/comment; ours need a message here.
       if (name === "stylesheet" || name === "schema" || name === "javascript") {
-        issues.push({ code: `unclosed_${name}`, message: `{% ${name} %} is not closed: add {% end${name} %}.`, ...positionAt(text, open) });
+        issues.push({ code: `unclosed_${name}`, message: `{% ${name} %} is not closed: add {% end${name} %}.`, ...position(open) });
         found.push({ name, start: open, end: text.length, contentStart, content: "" });
       }
       break;
@@ -65,14 +66,15 @@ function scanSectionFile(text: string): { found: Found[]; issues: CodeIssue[] } 
 
 export function splitSectionFile(file: string): SectionFileParts & { issues: CodeIssue[] } {
   const text = String(file ?? "");
-  const { found, issues } = scanSectionFile(text);
+  const position = positionsIn(text);
+  const { found, issues } = scanSectionFile(text, position);
 
   let css = "";
   let schema: unknown = { ...DEFAULT_SECTION_SCHEMA, settings: [] };
   let seenCss = false;
   let seenSchema = false;
   for (const block of found) {
-    const at = positionAt(text, block.start);
+    const at = position(block.start);
     if (block.name === "javascript") {
       issues.push({ code: "javascript_not_allowed", message: "JavaScript isn't allowed in code sections. The {% javascript %} block was removed.", ...at });
       continue;
@@ -91,7 +93,7 @@ export function splitSectionFile(file: string): SectionFileParts & { issues: Cod
       continue;
     }
     seenSchema = true;
-    const parsed = parseSchemaJson(text, block);
+    const parsed = parseSchemaJson(block, position);
     if (parsed.issue) issues.push(parsed.issue);
     else schema = parsed.value;
   }
@@ -107,15 +109,15 @@ export function splitSectionFile(file: string): SectionFileParts & { issues: Cod
   return { source: source.trimEnd(), css, schema, issues };
 }
 
-function parseSchemaJson(text: string, block: Found): { value?: unknown; issue?: CodeIssue } {
+function parseSchemaJson(block: Found, position: ReturnType<typeof positionsIn>): { value?: unknown; issue?: CodeIssue } {
   if (!block.content.trim()) {
-    return { issue: { code: "schema_empty", message: "The {% schema %} block is empty. Write a JSON object, e.g. { \"name\": \"Hero\", \"settings\": [] }.", ...positionAt(text, block.start) } };
+    return { issue: { code: "schema_empty", message: "The {% schema %} block is empty. Write a JSON object, e.g. { \"name\": \"Hero\", \"settings\": [] }.", ...position(block.start) } };
   }
   try {
     return { value: JSON.parse(block.content) };
   } catch (error) {
     const { offset, message } = describeJsonError(error, block.content);
-    const at = offset == null ? positionAt(text, block.start) : positionAt(text, block.contentStart + offset);
+    const at = position(offset == null ? block.start : block.contentStart + offset);
     return { issue: { code: "schema_json", message: `The {% schema %} JSON is invalid: ${message}.`, params: { detail: message }, ...at } };
   }
 }
@@ -257,7 +259,8 @@ export function sectionFilePositions(file: string): {
   fromCss(line: number, column: number): FilePosition;
 } {
   const text = String(file ?? "");
-  const { found } = scanSectionFile(text);
+  const position = positionsIn(text);
+  const { found } = scanSectionFile(text, position);
   // `source` is the file with every found block cut out: where each kept piece starts in both.
   const pieces: Array<{ sourceStart: number; fileStart: number }> = [];
   let source = "";
@@ -278,10 +281,10 @@ export function sectionFilePositions(file: string): {
       // The last piece starting at or before the offset (a cut block sits between two pieces).
       let piece = pieces[0] as { sourceStart: number; fileStart: number };
       for (const p of pieces) if (p.sourceStart <= offset) piece = p;
-      return positionAt(text, piece.fileStart + (offset - piece.sourceStart));
+      return position(piece.fileStart + (offset - piece.sourceStart));
     },
     fromCss(line, column) {
-      return positionAt(text, cssStart + offsetAt(css, line, column));
+      return position(cssStart + offsetAt(css, line, column));
     },
   };
 }

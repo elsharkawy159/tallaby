@@ -3,7 +3,7 @@ import { drawChrome, MAX_PAGE_CODE_BYTES, validatePageContent, type ComponentNod
 import { productCatalogSection } from "@workspace/store-sections/render";
 import { CODE_TEMPLATES } from "@workspace/store-sections/templates";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { chromeCodeNode } from "@workspace/store-sections/config";
+import { CODE_PART_PROP, chromeCodeNode, isCodePart, rebaseSectionLocale } from "@workspace/store-sections/config";
 import {
   MAX_BLOCK_NAME_LENGTH,
   blockKind,
@@ -72,10 +72,29 @@ describe("header and footer", () => {
 
   it("puts code in place of the design, keeps the id, the options and rows moved above the header", () => {
     const next = chromeWithCode("header", header, code(), ids());
-    expect(next).toMatchObject({ id: "h", props: header.props });
+    expect(next).toMatchObject({ id: "h", props: { ...header.props, [CODE_PART_PROP]: true } });
     expect(next.componentTree![0]!.children[0]).toEqual(topBar);
     expect(chromeCodeNode(next)?.props.source).toBe(code().source);
     expect(validatePageContent({ sections: [next] }, { serverChecks: CODE_SERVER_CHECKS }).success).toBe(true);
+  });
+
+  it("marks it as the seller's own code, through a save, a language change and a design beside it, until the original is back", () => {
+    for (const part of ["header", "footer"] as const) {
+      const next = chromeWithCode(part, header, code(), ids());
+      expect(isCodePart(next)).toBe(true);
+      const saved = validatePageContent({ sections: [JSON.parse(JSON.stringify(next))] }, { serverChecks: CODE_SERVER_CHECKS });
+      expect(saved.success && isCodePart(saved.data.sections[0])).toBe(true);
+      expect(isCodePart(rebaseSectionLocale(next, "ar", "en"))).toBe(true);
+      expect(isCodePart(chromeWithCode(part, next, code("b"), ids()))).toBe(true);
+      expect(CODE_PART_PROP in chromeFromOriginal(part, next, header).props).toBe(false);
+      // The original can have been saved with the mark: an element was added beside the code first.
+      const original = { ...header, props: { ...header.props, [CODE_PART_PROP]: true }, sectionId: "other" };
+      expect(chromeFromOriginal(part, next, original).props).toEqual(header.props);
+    }
+    // A header that was all code before F-119 gets the mark only when the seller replaces it.
+    const old = section("h", [n("c", "code", [], code())]);
+    expect(isCodePart(old)).toBe(false);
+    expect(isCodePart(chromeWithCode("header", old, code("b"), ids()))).toBe(true);
   });
 
   it("changes code that is already there in the same element", () => {

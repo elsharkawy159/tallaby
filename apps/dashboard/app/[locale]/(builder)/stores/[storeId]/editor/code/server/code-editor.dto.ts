@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { MAX_SITE_FILE_LENGTH } from "@workspace/lib/store-sites/site-files";
 import { EDITOR_ERRORS } from "@workspace/store-editor/editor.dto";
 import type { IdeErrorKey } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewInputSchema } from "../../server/code-preview.dto";
 
-/** One file's text; the draft validator has its own, lower caps per kind. */
-export const MAX_FILE_LENGTH = 2_000_000;
 /** Cards one preview draws. */
 export const MAX_PREVIEW_CARDS = 24;
 
@@ -18,7 +17,7 @@ export const partSchema = z.enum(["header", "footer", "card"]);
 
 export const saveFileSchema = z.object({
   fileId: z.string().min(1).max(300),
-  text: z.string().max(MAX_FILE_LENGTH),
+  text: z.string().max(MAX_SITE_FILE_LENGTH),
   baseVersion: z.union([version, z.string().min(1).max(100)]),
 });
 /** The seller's field values; the save cleans and caps them against the code's schema. */
@@ -32,8 +31,13 @@ export const removeSectionSchema = z.object({ pageId, sectionId, version });
 export const moveSectionSchema = z.object({ pageId, sectionId, toIndex: z.number().int().nonnegative(), version });
 export const hideSectionSchema = z.object({ pageId, sectionId, hidden: z.boolean(), version });
 export const savePageSchema = z.object({ pageId, content: z.looseObject({ sections: z.array(json) }), version });
-export const replacePartSchema = z.object({ part: partSchema, code: json, version });
-export const restorePartSchema = z.object({ part: partSchema, version });
+/** The part's version as the client saw it: a number for the header and footer, the card's own fingerprint or null for its original. */
+const partVersion = z.union([
+  z.object({ part: z.enum(["header", "footer"]), version }),
+  z.object({ part: z.literal("card"), version: z.string().min(1).max(100).nullable() }),
+]);
+export const replacePartSchema = z.object({ code: json }).and(partVersion);
+export const restorePartSchema = partVersion;
 /** The Code tab's caps, with the products of the list instead of a page. */
 export const previewCardSchema = z.object({ productIds: z.array(z.string().uuid()).max(MAX_PREVIEW_CARDS) }).and(codePreviewInputSchema);
 

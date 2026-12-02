@@ -108,6 +108,25 @@ export function chromeCodeNode(instance: SectionInstance | null | undefined): No
 }
 
 /**
+ * Marks a header or footer the seller replaced with their own code (UI Blocks
+ * or the Code Editor, ROADMAP.md F-119). Only such a header is drawn as the
+ * code alone: one that came to be all code before F-119 has no mark and keeps
+ * the logo, phone menu and tools drawn around it. "Back to original" removes it.
+ */
+export const CODE_PART_PROP = "codePart";
+
+/** Whether the header or footer is the seller's own code (`CODE_PART_PROP`), with nothing else added to it since. */
+export function isCodePart(instance: SectionInstance | null | undefined): boolean {
+  return instance?.props[CODE_PART_PROP] === true && chromeCodeNode(instance) !== null;
+}
+
+/** Only the page sections moved above the header, for a header whose code may not be drawn; null when there are none. */
+export function headerTopBars(header: SectionInstance): SectionInstance | null {
+  const bars = header.componentTree && splitTopBars(header.componentTree);
+  return bars ? { ...header, componentTree: [{ ...header.componentTree![0]!, children: bars.rows }] } : null;
+}
+
+/**
  * The language switcher of a translated store (owner, 2026-10-23): every
  * header shows it by default when the store has more than one language, and
  * the seller hides it from the builder (Navbar → Language switcher), which
@@ -568,8 +587,8 @@ export function mobileMenuRows(header: SectionInstance | null | undefined, local
   const full = header?.componentTree;
   // Rows moved above the header are not part of its menu (as `drawChrome` draws it).
   const tree = full && (splitTopBars(full)?.rest ?? full);
-  // A header that is all code gets no burger (`drawChrome`), so it has no sheet to edit.
-  if (chromeCodeNode(header)) return [];
+  // The seller's own code header gets no burger (`drawChrome`), so it has no sheet to edit.
+  if (isCodePart(header)) return [];
   if (!header || !tree?.length || contains(tree, (node) => node.type === "mobileMenu")) return [];
   return mobileMenuEntries(sheetLinks(tree, header.id), readMobileMenu(header), locale, header.id);
 }
@@ -737,9 +756,9 @@ export function drawChrome(
 ): SectionInstance | null | undefined {
   const full = instance?.componentTree;
   if (!instance || !full?.length) return instance;
-  // A header that is all code brings its own logo, menu and tools: nothing is drawn around it.
-  // (A footer that is all code still gets the tools the seller turned on and the platform credit, after the code.)
-  if (part === "header" && chromeCodeNode(instance)) return instance;
+  // The seller's own code header brings its own logo, menu and tools: nothing is drawn around it.
+  // (Their code footer still gets the tools they turned on and the platform credit, after the code.)
+  if (part === "header" && isCodePart(instance)) return instance;
   // Rows moved above the header (TOP_BAR_PROP) are set aside, then put back first as they are.
   const topBars = part === "header" ? splitTopBars(full) : null;
   const tree = topBars?.rest ?? full;
@@ -790,8 +809,8 @@ export function drawChrome(
 /** Whether the header or footer offers the theme toggle (the storefront then loads the dark theme). */
 export function chromeHasThemeToggle(header: SectionInstance | null | undefined, footer: SectionInstance | null | undefined): boolean {
   return (
-    // A header that is all code draws no toggle.
-    Boolean(header?.componentTree?.length && !chromeCodeNode(header) && chromeOptionOn(header, "header", "themeToggle")) ||
+    // The seller's own code header draws no toggle.
+    Boolean(header?.componentTree?.length && !isCodePart(header) && chromeOptionOn(header, "header", "themeToggle")) ||
     Boolean(footer?.componentTree?.length && chromeOptionOn(footer, "footer", "themeToggle"))
   );
 }

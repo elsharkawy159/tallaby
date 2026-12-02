@@ -41,6 +41,24 @@ afterEach(() => {
   document.head.innerHTML = "";
 });
 
+describe("ids with any character in them", () => {
+  it("never break a click, and a real one is still found", () => {
+    const errors = vi.fn();
+    window.addEventListener("error", errors);
+    const odd = 'a\nb"c\\d\t]';
+    document.body.innerHTML = `<div class="code-node" data-node-id="n1"><a href="#a%0Ab">x</a><a href="#nope%00%7F%22%5C">y</a><button data-tl-action="toggle">m</button><p>panel</p></div>`;
+    $("button").setAttribute("data-tl-target", odd);
+    $("p").id = odd;
+    running = startCodeActions(document, { onProduct, cartCount: () => 0 });
+    for (const link of document.querySelectorAll("a")) expect(click(link).defaultPrevented).toBe(false);
+    expect(shown($("p"))).toBe(false);
+    click($("button"));
+    expect(shown($("p"))).toBe(true);
+    expect(errors).not.toHaveBeenCalled();
+    window.removeEventListener("error", errors);
+  });
+});
+
 describe("add-to-cart and buy-now", () => {
   it("asks the host for the checked product and stops the link around it", () => {
     start(node("n1", '<a href="/products/x"><button data-tl-action="add-to-cart" data-tl-product="p1"><b>Add</b></button></a><button data-tl-action="buy-now" data-tl-product="p2">Buy</button>'));

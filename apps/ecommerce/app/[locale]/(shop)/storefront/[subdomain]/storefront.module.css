@@ -408,13 +408,13 @@
   margin-top: auto;
   overflow: hidden;
   background: var(--sf-ink);
-  color: rgb(255 255 255 / 0.72);
+  color: color-mix(in srgb, var(--sf-footer-fg, #fff) 72%, transparent);
 }
 
 .footer h2,
 .footer h3,
 .footer summary {
-  color: #fff;
+  color: var(--sf-footer-fg, #fff);
 }
 
 .footerTop {
@@ -424,7 +424,7 @@
   justify-content: space-between;
   gap: 24px;
   padding-block: 48px 32px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--sf-footer-fg, #fff) 12%, transparent);
 }
 
 @media (min-width: 768px) {
@@ -462,18 +462,18 @@
   border-radius: 999px;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  color: var(--sf-footer-fg, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-footer-fg, #fff) 30%, transparent);
   transition: box-shadow 150ms, transform 150ms;
 }
 
 .footerButton:hover {
-  box-shadow: inset 0 0 0 1px #fff;
+  box-shadow: inset 0 0 0 1px var(--sf-footer-fg, #fff);
 }
 
 .footerButtonSolid,
 .footerButtonSolid:hover {
-  background: #fff;
+  background: var(--sf-footer-fg, #fff);
   color: var(--sf-ink);
   box-shadow: none;
 }
@@ -490,7 +490,7 @@
 }
 
 .footerButton:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--sf-footer-fg, #fff);
   outline-offset: 3px;
 }
 
@@ -523,7 +523,7 @@
   letter-spacing: -0.04em;
   white-space: nowrap;
   text-align: center;
-  color: rgb(255 255 255 / 0.07);
+  color: color-mix(in srgb, var(--sf-footer-fg, #fff) 7%, transparent);
   user-select: none;
 }
 
@@ -534,7 +534,7 @@
 
 .footerBase {
   position: relative;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
+  border-top: 1px solid color-mix(in srgb, var(--sf-footer-fg, #fff) 12%, transparent);
   background: var(--sf-ink);
 }
 

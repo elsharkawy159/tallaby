@@ -59,7 +59,9 @@ export const cartCountText = (count: number): string => (count > 99 ? "99+" : St
 /** A `<button>`, `<summary>` or link that the keyboard already reaches and clicks. */
 const isNativeControl = (el: Element) => el.matches("button,summary,a[href]");
 
-const byId = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[id="${id.replace(/["\\]/g, "\\$&")}"]`);
+/** Text inside a quoted CSS string. A bare control character (the line break of a link's `#a%0Ab`) would end it, and the query would throw. */
+const cssString = (text: string) => text.replace(/["\\\u0000-\u001f\u007f]/g, (ch) => `\\${ch.charCodeAt(0).toString(16)} `);
+const byId = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[id="${cssString(id)}"]`);
 
 /** The panel a toggle button opens: the target id inside its own code node (a product card repeats its ids). */
 function panelOf(trigger: Element): HTMLElement | null {

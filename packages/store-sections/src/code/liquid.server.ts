@@ -28,18 +28,18 @@ import {
   evalTokenValue,
   ForTag,
   Liquid,
+  Parser,
   Tag,
   TokenKind,
   toValue,
   type FilterImplOptions,
   type FS,
-  type Parser,
   type RangeToken,
   type Template,
   type TagToken,
   type TopLevelToken,
 } from "liquidjs";
-import { positionAt, type CodeIssue, type CodeIssueParams, type CodeIssueReason } from "./code-issues";
+import { positionsIn, type CodeIssue, type CodeIssueParams, type CodeIssueReason } from "./code-issues";
 import { FILTER_CONTEXT_REGISTER, registerCodeFilters, type FilterContext } from "./liquid-filters";
 import { LiquidHtml, type LiquidScope } from "./liquid-objects";
 import { ALLOWED_TAGS } from "./liquid-vocabulary";
@@ -261,11 +261,12 @@ const literalNumber = (token: unknown): number | null => {
 /** Save-time issues for ranges with literal bounds over the cap (`(1..5000)`). */
 function literalRangeIssues(templates: Template[], source: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
+  const position = positionsIn(source);
   eachRange(templates, (range) => {
     const low = literalNumber(range.lhs);
     const high = literalNumber(range.rhs);
     if (low !== null && high !== null && high - low + 1 > LIQUID_MAX_LIST_ITEMS) {
-      const at = range.input === source ? positionAt(source, range.begin) : {};
+      const at = range.input === source ? position(range.begin) : {};
       issues.push({ ...rangeTooLarge().issue, ...at });
     }
     return range;
@@ -312,7 +313,7 @@ function cappedFilter(impl: FilterImplOptions): FilterImplOptions {
   return typeof impl === "function" ? capped : { ...impl, handler: capped };
 }
 
-function createEngine(catchAllErrors: boolean): Liquid {
+function createEngine(): Liquid {
   const engine = new Liquid({
     fs: NO_FS,
     relativeReference: false,
@@ -322,7 +323,6 @@ function createEngine(catchAllErrors: boolean): Liquid {
     strictFilters: true,
     strictVariables: false,
     jsTruthy: false,
-    catchAllErrors,
     outputEscape: escapeOutput as (value: unknown) => string,
     parseLimit: LIQUID_PARSE_LIMIT,
     renderLimit: LIQUID_RENDER_LIMIT_MS,
@@ -341,9 +341,27 @@ function createEngine(catchAllErrors: boolean): Liquid {
 }
 
 /** Renders. Exported for tests that check the registries. */
-export const liquidEngine = createEngine(false);
-/** Save-time checks: the same rules, but every parse error is collected. */
-const checkEngine = createEngine(true);
+export const liquidEngine = createEngine();
+
+/** liquidjs reads the template from its start for every error it makes, so a save-time check stops after this many. */
+const MAX_PARSE_ERRORS = 200;
+
+/** Save-time checks: the same rules, but parse errors are collected (liquidjs's own `catchAllErrors` has no limit). */
+class CheckParser extends Parser {
+  readonly errors: unknown[] = [];
+  override parseTokens(tokens: TopLevelToken[]): Template[] {
+    const templates: Template[] = [];
+    let token: TopLevelToken | undefined;
+    while (this.errors.length < MAX_PARSE_ERRORS && (token = tokens.shift())) {
+      try {
+        templates.push(this.parseToken(token, tokens));
+      } catch (error) {
+        this.errors.push(error);
+      }
+    }
+    return templates;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Parse cache
@@ -388,7 +406,6 @@ export function liquidCacheSize(): number {
 type LiquidLikeError = Error & {
   token?: { getPosition(): [number, number] };
   originalError?: unknown;
-  errors?: unknown[];
 };
 
 function isLimitError(error: unknown): boolean {
@@ -458,10 +475,11 @@ export function checkLiquidSource(source: string): CodeIssue[] {
     return [sourceTooLarge()];
   }
   try {
-    return literalRangeIssues(checkEngine.parse(source), source);
+    const parser = new CheckParser(liquidEngine);
+    const templates = parser.parse(source);
+    return parser.errors.length ? parser.errors.map(toIssue) : literalRangeIssues(templates, source);
   } catch (error) {
-    const list = (error as LiquidLikeError).errors;
-    return Array.isArray(list) && list.length ? list.map(toIssue) : [toIssue(error)];
+    return [toIssue(error)];
   }
 }
 

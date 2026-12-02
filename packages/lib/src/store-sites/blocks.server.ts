@@ -436,15 +436,19 @@ async function readCardOriginals(tx: Tx, storeId: string): Promise<CardOriginals
   return parsed.success ? parsed.data : {};
 }
 
-async function writeCard(sellerId: string, storeId: string, codeProps: CodeProps, expected: { version?: string } | null, options: BuilderOptions, q: Queryable): Promise<CardResult> {
+/** The card under the store lock, still as the client saw it (`clientVersion`: null = the original). */
+function checkCard(pages: readonly DraftPageRow[], clientVersion: string | null | undefined, mustBeCode: boolean): { lists: number } {
+  const { node, lists } = findCodeCard(pages);
+  if (mustBeCode && !node) throw new SiteError("not_code");
+  if (clientVersion !== undefined && clientVersion !== (node ? cardVersion(node.props) : null)) throw new SiteError("version_conflict");
+  return { lists };
+}
+
+async function writeCard(sellerId: string, storeId: string, codeProps: CodeProps, expected: { version: string | null | undefined; mustBeCode: boolean }, options: BuilderOptions, q: Queryable): Promise<CardResult> {
   return q.transaction(async (tx) => {
     const store = await lockStore(tx, sellerId, storeId);
     const before = await draftPages(tx, storeId, true);
-    const { node, lists } = findCodeCard(before);
-    if (expected) {
-      if (!node) throw new SiteError("not_code");
-      if (expected.version !== undefined && expected.version !== cardVersion(node.props)) throw new SiteError("version_conflict");
-    }
+    const { lists } = checkCard(before, expected.version, expected.mustBeCode);
     if (!lists) throw new SiteError("no_product_lists");
 
     const originals: CardOriginals = {};
@@ -469,11 +473,19 @@ async function writeCard(sellerId: string, storeId: string, codeProps: CodeProps
  * Puts the seller's code card in every product list of every draft page (the
  * /products catalog draws the same card), all or nothing. The cards it
  * replaces are kept per list; a list that already has the code card only gets
- * the new code.
+ * the new code. Applies only while the card is still `clientVersion`, the one
+ * the client saw (`cardVersion`; null = the original).
  */
-export async function replaceProductCard(sellerId: string, storeId: string, codeProps: CodeProps, options: BuilderOptions = {}, q: Queryable = db): Promise<SiteResult<CardResult, CardError>> {
+export async function replaceProductCard(
+  sellerId: string,
+  storeId: string,
+  codeProps: CodeProps,
+  clientVersion: string | null,
+  options: BuilderOptions = {},
+  q: Queryable = db,
+): Promise<SiteResult<CardResult, CardError>> {
   try {
-    return { success: true, data: await writeCard(sellerId, storeId, codeProps, null, options, q) };
+    return { success: true, data: await writeCard(sellerId, storeId, codeProps, { version: clientVersion, mustBeCode: false }, options, q) };
   } catch (error) {
     return failure(error);
   }
@@ -493,7 +505,7 @@ export async function updateProductCard(
   q: Queryable = db,
 ): Promise<SiteResult<CardResult, CardError | "not_code">> {
   try {
-    return { success: true, data: await writeCard(sellerId, storeId, codeProps, { version: clientVersion }, options, q) };
+    return { success: true, data: await writeCard(sellerId, storeId, codeProps, { version: clientVersion, mustBeCode: true }, options, q) };
   } catch (error) {
     return failure(error);
   }
@@ -502,14 +514,20 @@ export async function updateProductCard(
 /**
  * Every product list gets its own card back. Lists with none saved (added or
  * copied since) get another list's original, else the template's card.
+ * `clientVersion`: as in `replaceProductCard`.
  */
-export async function restoreProductCard(sellerId: string, storeId: string, options: BuilderOptions = {}, q: Queryable = db): Promise<SiteResult<CardResult, WriteError | "not_code" | "no_original">> {
+export async function restoreProductCard(
+  sellerId: string,
+  storeId: string,
+  clientVersion: string | null,
+  options: BuilderOptions = {},
+  q: Queryable = db,
+): Promise<SiteResult<CardResult, WriteError | "not_code" | "no_original">> {
   try {
     const data = await q.transaction(async (tx) => {
       const store = await lockStore(tx, sellerId, storeId);
       const before = await draftPages(tx, storeId, true);
-      const { node, lists } = findCodeCard(before);
-      if (!node) throw new SiteError("not_code");
+      const { lists } = checkCard(before, clientVersion, true);
       const originals = await readCardOriginals(tx, storeId);
       let fallback = fallbackCard(before, originals);
       if (!fallback) {

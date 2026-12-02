@@ -13,7 +13,9 @@ import {
   fileSlug,
   fileVersion,
   isSectionHidden,
-  jsonPathOffset,
+  jsonPathOffsets,
+  MAX_FILE_ISSUES,
+  MAX_SITE_FILE_LENGTH,
   mergeVersions,
   pageFileId,
   parseFileId,
@@ -208,9 +210,75 @@ describe("problems in a file", () => {
   it("finds paths in JSON with odd keys and strings", () => {
     const value = { 'a"]': ["x,}", { b: -1.5e3, c: [true, null, { d: "é\\" }] }], z: {} };
     for (const json of [JSON.stringify(value), JSON.stringify(value, null, 3)]) {
-      expect(json.slice(jsonPathOffset(json, ['a"]', 1, "c", 2, "d"]))).toMatch(/^"d"/);
-      expect(json.slice(jsonPathOffset(json, ["z", "missing"]))).toMatch(/^"z"/);
-      expect(jsonPathOffset(json, ["missing"])).toBe(0);
+      // All in one pass, whatever their order; the same one twice too.
+      const paths = [["z", "missing"], ['a"]', 1, "c", 2, "d"], ["missing"], ['a"]', 1, "b", "deeper"], ['a"]', 0], ['a"]', 1, "c", 2, "d"], []];
+      const at = jsonPathOffsets(json, paths).map((offset) => json.slice(offset));
+      expect(at[0]).toMatch(/^"z"/);
+      expect(at[1]).toMatch(/^"d"/);
+      expect(at[2]).toBe(json);
+      expect(at[3]).toMatch(/^"b"/);
+      expect(at[4]).toMatch(/^"x,\}"/);
+      expect(at[5]).toBe(at[1]);
+      expect(at[6]).toBe(json);
+    }
+    expect(jsonPathOffsets(' \n{ "a": 1 }', [["b"], ["a"]])).toEqual([2, 4]);
+  });
+
+  const problems = (text: string, id = file.id) => {
+    const started = performance.now();
+    const result = applyFile(draft, id, text, { codeFromFile: codeNodeFromFile });
+    const ms = performance.now() - started;
+    if (result.success || result.error !== "invalid_content") throw new Error("expected issues");
+    // Each takes well under 0.3 s; a text read once per problem takes many seconds.
+    expect(ms).toBeLessThan(1500);
+    return result.issues;
+  };
+  const json = (over: Record<string, unknown>) => JSON.stringify({ sectionId: "custom-section", version: 1, props: {}, ...over });
+  const record = (count: number, value: unknown = 1) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, value]));
+
+  it("shows the first problems, each in its place, and counts the rest", () => {
+    const text = JSON.stringify(JSON.parse(json({ breakpointStyles: record(MAX_FILE_ISSUES + 7) })), null, 1);
+    const issues = problems(text);
+    expect(issues).toHaveLength(MAX_FILE_ISSUES + 1);
+    for (const [i, issue] of issues.slice(0, -1).entries()) expect(text.split("\n")[issue.line! - 1]).toBe(`  "k${i}": 1,`);
+    expect(issues.at(-1)).toEqual({ code: "more_issues", message: "7 more problems.", params: { count: 7 } });
+    expect(problems(json({ breakpointStyles: record(MAX_FILE_ISSUES) })).some((i) => i.code === "more_issues")).toBe(false);
+  });
+
+  it("refuses what no section can be before looking at every value", () => {
+    const huge = (count: number) => json({ props: { pad: "x".repeat(200_000) }, componentTree: Array.from({ length: count }, () => ({})) });
+    for (const count of [1000, 8000]) expect(problems(huge(count))).toEqual([expect.objectContaining({ code: "tree_too_large", params: { path: "componentTree", detail: "> 400 elements" }, line: 1 })]);
+    // Elements are counted at every level.
+    const nested = json({ componentTree: [{ children: Array.from({ length: 5 }, () => ({ children: Array.from({ length: 90 }, () => ({})) })) }] });
+    expect(problems(nested)[0]!.code).toBe("tree_too_large");
+    expect(problems(json({ style: record(20_001) }))[0]!.code).toBe("too_large");
+    expect(problems(`{"a":${"[".repeat(150)}${"]".repeat(150)}}`)[0]!.code).toBe("too_deep");
+    expect(problems(`{ "colors": ${JSON.stringify(record(20_001))} }`, "theme")[0]!.code).toBe("too_large");
+    expect(problems(json({ breakpointStyles: record(19_000) }))).toHaveLength(MAX_FILE_ISSUES + 1);
+  });
+
+  it("refuses a text over the size limit, of any kind, unless the store wrote it", () => {
+    const big = json({ props: { pad: "x".repeat(MAX_SITE_FILE_LENGTH) }, componentTree: [] });
+    for (const id of [file.id, "theme", "header"]) expect(problems(big, id)).toEqual([expect.objectContaining({ code: "too_large", line: 1, column: 1 })]);
+    expect(applyFile(draft, file.id, big, { stored: true }).success).toBe(true);
+    const code = withSections(codeInstance());
+    const id = siteFiles(code).find((f) => f.kind === "liquid")!.id;
+    expect(applyFile(code, id, "x".repeat(MAX_SITE_FILE_LENGTH + 1), { codeFromFile: codeNodeFromFile })).toMatchObject({ issues: [{ code: "too_large" }] });
+  });
+
+  it("leaves every template's files far from the limits", () => {
+    const longest = Math.max(...CODE_TEMPLATES.flatMap((t) => siteFiles(template(t.key)).map((f) => f.text.length)));
+    expect(longest * 5).toBeLessThan(MAX_SITE_FILE_LENGTH);
+  });
+
+  it("is as quick with thousands of problems in a code file", () => {
+    const code = withSections(codeInstance());
+    const id = siteFiles(code).find((f) => f.kind === "liquid")!.id;
+    for (const text of ["<form\n".repeat(10_000), "{{ a | b }}".repeat(5_000), "{% javascript %}{% endjavascript %}\n".repeat(14_000), `{% comment %}${"a\n".repeat(150_000)}{% endcomment %}{% stylesheet %}${"@x;\n".repeat(8_000)}{% endstylesheet %}`]) {
+      const started = performance.now();
+      const result = applyFile(code, id, text, { codeFromFile: codeNodeFromFile });
+      expect(performance.now() - started).toBeLessThan(1500);
+      expect(!result.success && result.error === "invalid_content" && result.issues.length).toBe(MAX_FILE_ISSUES + 1);
     }
   });
 

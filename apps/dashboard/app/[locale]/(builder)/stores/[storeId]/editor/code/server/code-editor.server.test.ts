@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_SITE_FILE_LENGTH } from "@workspace/lib/store-sites/site-files";
 
 const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
@@ -57,7 +58,7 @@ const CALLS: [string, () => Promise<unknown>][] = [
   ["hideSection", () => actions.hideSection(STORE, { pageId: PAGE, sectionId: "s1", hidden: true, version: 1 })],
   ["savePage", () => actions.savePage(STORE, { pageId: PAGE, content: { sections: [] }, version: 1 })],
   ["replacePart", () => actions.replacePart(STORE, { part: "header", code, version: 1 })],
-  ["restorePart", () => actions.restorePart(STORE, { part: "card", version: 1 })],
+  ["restorePart", () => actions.restorePart(STORE, { part: "card", version: "c1" })],
   ["previewCard", () => actions.previewCard(STORE, card)],
 ];
 const services = () => [...Object.values(mocks.blocks), mocks.saveStorePageDraft, mocks.loadCodePreviewStore];
@@ -103,6 +104,12 @@ describe("every Code Editor action", () => {
     expect(await actions.moveSection(STORE, { pageId: PAGE, sectionId: "s1", toIndex: 1.5, version: 1 })).toEqual(bad);
     expect(await actions.savePage(STORE, { pageId: PAGE, content: { sections: "x" }, version: 1 } as never)).toEqual(bad);
     expect(await actions.replacePart(STORE, { part: "layout", code, version: 1 } as never)).toEqual(bad);
+    // Each part has its own kind of version, and a missing one never means "any".
+    for (const at of [{ part: "card", version: 1 }, { part: "card" }, { part: "header", version: "c1" }, { part: "footer", version: null }]) {
+      expect(await actions.replacePart(STORE, { ...at, code } as never)).toEqual(bad);
+      expect(await actions.restorePart(STORE, at as never)).toEqual(bad);
+    }
+    expect(await actions.saveFile(STORE, { ...save, text: "x".repeat(MAX_SITE_FILE_LENGTH + 1) })).toEqual(bad);
     expect(await actions.previewCard(STORE, { ...card, productIds: ["1"] })).toEqual(bad);
     expect(await actions.previewCard(STORE, { ...card, nodeId: 'x"]{}' })).toEqual(bad);
     for (const service of services()) expect(service).not.toHaveBeenCalled();
@@ -178,7 +185,11 @@ describe("the store's parts", () => {
     mocks.blocks.restoreChrome.mockResolvedValue({ success: false, error: "no_original" });
     expect(await actions.replacePart(STORE, { part: "footer", code, version: 1 })).toEqual({ success: true, data: null });
     expect(mocks.blocks.replaceChromeWithCode).toHaveBeenCalledWith("seller-1", STORE, "footer", code, 1, expect.anything());
-    expect(await actions.replacePart(STORE, { part: "card", code, version: 1 })).toEqual({ success: false, error: "noProductLists" });
+    expect(await actions.replacePart(STORE, { part: "card", code, version: null })).toEqual({ success: false, error: "noProductLists" });
+    expect(mocks.blocks.replaceProductCard).toHaveBeenCalledWith("seller-1", STORE, code, null, expect.anything());
+    mocks.blocks.restoreProductCard.mockResolvedValue({ success: false, error: "version_conflict" });
+    expect(await actions.restorePart(STORE, { part: "card", version: "c1" })).toEqual({ success: false, error: "versionConflict" });
+    expect(mocks.blocks.restoreProductCard).toHaveBeenCalledWith("seller-1", STORE, "c1", expect.anything());
     expect(await actions.restorePart(STORE, { part: "header", version: 1 })).toEqual({ success: false, error: "noOriginal" });
   });
 });

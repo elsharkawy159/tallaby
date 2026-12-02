@@ -1,5 +1,5 @@
 import { CrossSellOffers } from "@/components/storefront/cross-sell-offers.client";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { currencyLabelText, formatPriceMarked, formatPricePlain, SAUDI_RIYAL_LABEL } from "@workspace/lib";
 import { codePageCss, codeSectionsAllowed, renderCodeNode } from "@workspace/store-sections/code-render";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
@@ -18,6 +18,8 @@ import {
   collectContentQueries,
   drawChrome,
   flushHeaderOnMobile,
+  headerTopBars,
+  isCodePart,
   storeSectionRegistry,
   type CodeSectionsContext,
   type ProductDetail,
@@ -47,6 +49,8 @@ import { StoreAccountButton } from "./store-account-button.client";
 import { StoreAppInstallButton } from "./store-app-install.client";
 import { StoreMobileMenu } from "./store-mobile-menu.client";
 import { StickyStoreHeader } from "./sticky-store-header.client";
+import { StorefrontHeader } from "./storefront-header";
+import { StorefrontFooter } from "./storefront-footer";
 import { StoreWishlistButton } from "./store-wishlist-button.client";
 import { storefrontFont } from "./storefront-font";
 import { PoweredByTallaby } from "./powered-by-tallaby";
@@ -251,6 +255,8 @@ export async function StoreSiteChrome({
   /** A shared page (checkout, orders, account, sign-in: the storefront routing's PASS_THROUGH): no code nodes and no custom CSS (F-101, design §4.8). */
   passThrough?: boolean;
 }): Promise<ReactNode> {
+  // The seller's own code in place of the header or footer (F-119), where code isn't drawn: the store's plain one, never nothing.
+  if (isCodePart(site[part]) && (passThrough || !(await isSwitchOn("code_sections")))) return <PlainChrome store={store} site={site} locale={locale} part={part} passThrough={passThrough} />;
   // Remove Tallaby badge app (F-110): read on the server for the store the request host resolved.
   const hideTallabyCredit = part === "footer" && (await storeHidesTallabyCredit(store.id, store.storeId));
   // The logo and tools the seller turned on (Content › Header/Footer options), drawn and never saved.
@@ -282,6 +288,27 @@ export async function StoreSiteChrome({
   );
   // Sticky; hides on scroll down and shows on scroll up (docs/section-rules.md §5.6).
   return part === "header" ? <StickyStoreHeader>{chrome}</StickyStoreHeader> : chrome;
+}
+
+/**
+ * The header or footer of a store without a site, in this site's colours, for
+ * a store whose own is all code on a page that draws no code. The footer brings
+ * the platform credit (F-110) and the app button by the same rules as ever;
+ * page sections the seller moved above the header stay above it.
+ */
+async function PlainChrome({ store, site, locale, part, passThrough }: { store: Storefront; site: SiteConfig; locale: string; part: "header" | "footer"; passThrough: boolean }) {
+  // The footer's text is white on the ink colour, which is a light one in a dark theme.
+  if (part === "footer") return <div style={{ display: "contents", "--sf-footer-fg": "var(--sf-paper)" } as CSSProperties}><StorefrontFooter store={store} /></div>;
+  const above = headerTopBars(flushHeaderOnMobile(site.header)!);
+  if (!above) return <StorefrontHeader store={store} />;
+  const ctx = await buildContext(store, site, locale, [above], undefined, undefined, { pageType: "page", passThrough });
+  return (
+    <StickyStoreHeader>
+      <PageStyles sections={[above]} extraCss={codePageCss([above], ctx.codeSections)} />
+      <SectionRenderer instance={above} registry={storeSectionRegistry} ctx={ctx} defaultLocale={site.settings.defaultLocale} />
+      <StorefrontHeader store={store} />
+    </StickyStoreHeader>
+  );
 }
 
 /** The phone bottom navigation of a published site (Home, Shop, Cart, Profile), unless the seller turned it off. */

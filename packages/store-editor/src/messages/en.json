@@ -1535,7 +1535,8 @@
         "duplicate_section_id": "Two sections on this page have the same id.",
         "unknown_section": "There is no section called:",
         "unsupported_section_version": "This section version isn't supported:",
-        "code_too_large": "This page has more code than it can hold."
+        "code_too_large": "This page has more code than it can hold.",
+        "more_issues": "{count, plural, one {There is # more problem in this file. It will show once you fix these.} other {There are # more problems in this file. They will show once you fix these.}}"
       },
       "phrases": {
         "find": "Find",

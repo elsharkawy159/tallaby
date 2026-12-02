@@ -7,7 +7,7 @@ import type { SiteLocale } from "@workspace/store-sections";
 import { startCodeActions } from "@workspace/store-sections/client";
 import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
 import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
-import type { SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { limitIssues, type SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView, CodePreviewInput } from "../adapter.types";
@@ -117,7 +117,7 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
       if (!active) return;
       if (!result.success) return setLive((prev) => ({ ...prev, loading: false, error: result.error }));
       const { issues, css } = result.data;
-      latest.current.onChecked?.(current.file, issues);
+      latest.current.onChecked?.(current.file, limitIssues(issues));
       const html = "cards" in result.data ? result.data.cards : result.data.html;
       setLive((prev) => ({ drawn: issues.length ? prev.drawn : { nodeId: current.nodeId, css, html }, loading: false, error: null }));
     })();

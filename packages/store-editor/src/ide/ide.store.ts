@@ -11,7 +11,7 @@
 import { createStore } from "zustand/vanilla";
 import { MAX_SECTIONS_PER_PAGE, type PageContent, type SectionInstance } from "@workspace/store-sections";
 import type { CodeProps } from "@workspace/lib/store-sites/blocks";
-import { applyCodeValues, blockFileId, fileVersion, pageFileId, siteFiles, type CodeValues, type SiteFile } from "@workspace/lib/store-sites/site-files";
+import { applyCodeValues, blockFileId, fileTooLarge, fileVersion, pageFileId, siteFiles, type CodeValues, type SiteFile } from "@workspace/lib/store-sites/site-files";
 import { starterCodeProps } from "../code/code-file.lib";
 import { newId } from "../lib/editor.lib";
 import type { CodeIssueView } from "../adapter.types";
@@ -76,6 +76,13 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     return next;
   };
 
+  /** What every finished write sets. The count tells `publishStarted` about the ones the publish may have missed. */
+  let changes = 0;
+  const changed = () => {
+    changes += 1;
+    return { hasChanges: true };
+  };
+
   const patchBuffer = (id: string, change: (buffer: IdeBuffer) => IdeBuffer) =>
     set((s) => (s.buffers[id] ? { buffers: { ...s.buffers, [id]: change(s.buffers[id]!) } } : s));
 
@@ -117,6 +124,12 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       if (buffer.theirs) return { ok: false, reason: "conflict" };
       const { site: current } = get();
       const sent = buffer.text;
+      // The host refuses such a text unread, without saying why.
+      const tooLarge = fileTooLarge(sent);
+      if (tooLarge) {
+        patchBuffer(id, (b) => ({ ...b, issues: [tooLarge] }));
+        return { ok: false, reason: "issues" };
+      }
       const baseVersion = fileVersion(id, current.versions);
       const result: Awaited<ReturnType<IdeAdapter["saveFile"]>> =
         baseVersion === null ? { success: false, error: "versionConflict" } : await safely(adapter.saveFile({ fileId: id, text: sent, baseVersion }));
@@ -124,7 +137,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
         const { file, versions } = result.data;
         // Without the stored file the draft here is behind: the next check reads it again.
         const next = file ? siteAfterSave(current, file, versions, makeNodeId) : current;
-        set({ site: next, files: siteFiles(next.draft), hasChanges: true });
+        set({ site: next, files: siteFiles(next.draft), ...changed() });
         patchBuffer(id, (b) => bufferSaved(b, sent, file));
         return { ok: true };
       }
@@ -184,8 +197,9 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
           const { [id]: now, ...others } = s.values;
           // Changed again meanwhile: saved next, over what is stored now.
           const left = now && now.values !== sent ? { ...others, [id]: { ...now, base: values ?? sent } } : others;
-          return { site: next, files: siteFiles(next.draft), values: left, hasChanges: true };
+          return { site: next, files: siteFiles(next.draft), values: left };
         });
+        set(changed());
         retried = false;
         continue;
       }
@@ -233,7 +247,7 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
         // Also after a failure: usually the store is no longer what this editor shows.
         const loaded = await load();
         if (!result.success) return { ok: false, error: result.error };
-        set({ hasChanges: true });
+        set(changed());
         if (!loaded.ok) return { ok: false, error: loaded.error };
         return { ok: true, ...after?.(result.data, before) };
       } finally {
@@ -382,9 +396,9 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
     },
 
     replacePart: (part: IdePart, code: CodeProps) =>
-      pagesSavedFirst(part, () => act((from) => adapter.parts.replace(part, code, from.versions.chromeVersion), () => void open(part), part)),
+      pagesSavedFirst(part, () => act((from) => adapter.parts.replace(part, code, fileVersion(part, from.versions)), () => void open(part), part)),
 
-    restorePart: (part: IdePart) => pagesSavedFirst(part, () => act((from) => adapter.parts.restore(part, from.versions.chromeVersion), undefined, part)),
+    restorePart: (part: IdePart) => pagesSavedFirst(part, () => act((from) => adapter.parts.restore(part, fileVersion(part, from.versions)), undefined, part)),
   };
 
   return {
@@ -426,10 +440,20 @@ export function createIdeStore({ site, adapter, hasChanges = false, tabs = NO_TA
       if (!remote?.success || seen !== writes || !versionsChanged(get().site.versions, remote.data)) return none;
       const loaded = await enqueue(load);
       if (!loaded.ok) return none;
-      set({ hasChanges: true });
+      set(changed());
       return { changed: true, conflicts: loaded.conflicts };
     },
-    published: () => set({ hasChanges: false }),
+    /**
+     * Called as a publish starts; call the result once it succeeded. A write
+     * that finished in between may have missed the published version, so it
+     * still counts as a change. One that finishes later says so itself.
+     */
+    publishStarted: () => {
+      const seen = changes;
+      return () => {
+        if (seen === changes) set({ hasChanges: false });
+      };
+    },
     hasUnsaved: () => dirtyIds(get().buffers).length > 0 || Object.keys(get().values).length > 0,
 
     /** The seller changed a field of a code file; `saveValues` saves it. */

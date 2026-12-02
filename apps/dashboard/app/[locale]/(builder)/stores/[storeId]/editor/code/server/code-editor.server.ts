@@ -14,10 +14,11 @@ import {
   saveSiteFile,
   setSectionHidden,
 } from "@workspace/lib/store-sites/blocks/server";
+import type { CodeProps } from "@workspace/lib/store-sites/blocks";
 import { codeNodeOfFile, codeValuesOf, fileVersion, mergeVersions } from "@workspace/lib/store-sites/site-files";
 import { saveStorePageDraft } from "@workspace/lib/store-sites/server";
 import type { EditorResult } from "@workspace/store-editor/editor.dto";
-import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
+import type { CardPreviewInput, CardPreviewView, IdeAdapter, IdeErrorKey, IdePart, IdePartVersion, IdeResult, IdeSite } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewQueries, prepareCodePreview, renderPreparedCardPreview } from "@workspace/store-sections/code-preview";
 import { storeSectionRegistry, type CatalogQuery } from "@workspace/store-sections/render";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
@@ -154,18 +155,21 @@ export async function savePage(storeId: string, input: Parameters<SectionsApi["s
 }
 
 /** The seller's code in place of the header, the footer or every product card; what it replaces is kept. */
-export async function replacePart(storeId: string, input: z.input<typeof replacePartSchema>): Promise<IdeResult<null>> {
-  return withCodeEditor<typeof replacePartSchema, IdeResult<null>>(storeId, { action: "replace" }, replacePartSchema, input, async ({ seller, store }, { part, code, version }) => {
+export async function replacePart(storeId: string, input: { part: IdePart; code: CodeProps; version: IdePartVersion }): Promise<IdeResult<null>> {
+  return withCodeEditor<typeof replacePartSchema, IdeResult<null>>(storeId, { action: "replace" }, replacePartSchema, input, async ({ seller, store }, { code, ...at }) => {
     const result: ServiceResult<unknown> =
-      part === "card" ? await replaceProductCard(seller.sellerId, store.id, code, ALLOWED) : await replaceChromeWithCode(seller.sellerId, store.id, part, code, version, ALLOWED);
+      at.part === "card"
+        ? await replaceProductCard(seller.sellerId, store.id, code, at.version, ALLOWED)
+        : await replaceChromeWithCode(seller.sellerId, store.id, at.part, code, at.version, ALLOWED);
     return result.success ? { success: true, data: null } : answer(result) as IdeResult<null>;
   });
 }
 
 /** Back to original. */
-export async function restorePart(storeId: string, input: z.input<typeof restorePartSchema>): Promise<IdeResult<null>> {
-  return withCodeEditor<typeof restorePartSchema, IdeResult<null>>(storeId, { action: "restore" }, restorePartSchema, input, async ({ seller, store }, { part, version }) => {
-    const result: ServiceResult<unknown> = part === "card" ? await restoreProductCard(seller.sellerId, store.id, ALLOWED) : await restoreChrome(seller.sellerId, store.id, part, version, ALLOWED);
+export async function restorePart(storeId: string, input: { part: IdePart; version: IdePartVersion }): Promise<IdeResult<null>> {
+  return withCodeEditor<typeof restorePartSchema, IdeResult<null>>(storeId, { action: "restore" }, restorePartSchema, input, async ({ seller, store }, at) => {
+    const result: ServiceResult<unknown> =
+      at.part === "card" ? await restoreProductCard(seller.sellerId, store.id, at.version, ALLOWED) : await restoreChrome(seller.sellerId, store.id, at.part, at.version, ALLOWED);
     return result.success ? { success: true, data: null } : answer(result) as IdeResult<null>;
   });
 }

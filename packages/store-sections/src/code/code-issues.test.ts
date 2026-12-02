@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_ISSUE_CODES, CODE_ISSUE_REASONS } from "./code-issues";
+import { CODE_ISSUE_CODES, CODE_ISSUE_REASONS, positionAt, positionsIn } from "./code-issues";
 import { codeNodeFromFile } from "./code-node.server";
 import { checkLiquidSource, DROPPED_TAG_NAMES } from "./liquid.server";
 import { renderCodePreview } from "./preview-code.server";
@@ -15,6 +15,24 @@ function expectKnown(issues: { code?: string; params?: Record<string, string | n
     if (issue.params?.reason !== undefined) expect(reasons, `unlisted reason ${issue.params.reason}`).toContain(String(issue.params.reason));
   }
 }
+
+describe("positionsIn", () => {
+  it("gives every offset the line and column a reader counts", () => {
+    const text = "ab\n\r\nعربي\n";
+    let line = 1;
+    let column = 1;
+    const position = positionsIn(text);
+    for (let offset = 0; offset <= text.length; offset++) {
+      expect(position(offset)).toEqual({ line, column });
+      expect(positionAt(text, offset)).toEqual({ line, column });
+      if (text[offset] === "\n") [line, column] = [line + 1, 1];
+      else column++;
+    }
+    expect(position(-5)).toEqual({ line: 1, column: 1 });
+    expect(position(999)).toEqual({ line: 4, column: 1 });
+    expect(positionAt("", 3)).toEqual({ line: 1, column: 1 });
+  });
+});
 
 describe("code issue codes", () => {
   it("lists each code and reason once", () => {

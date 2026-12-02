@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
+import { MAX_SITE_FILE_LENGTH, codeNodeOfFile, pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
 import { ABOUT, BLOCK, HOME, fakeHost } from "./fake-host.test-utils";
 import { createIdeStore, type IdeStore } from "./ide.store";
 import { canKeepMine } from "./ide-sync.lib";
@@ -74,6 +74,15 @@ describe("saving", () => {
     expect(host.calls.filter((c) => c === "load")).toHaveLength(loads);
   });
 
+  it("never sends a text over the size limit, and says so in the file", async () => {
+    const { host, ide } = setup();
+    ide.open(PROMO);
+    ide.setText(PROMO, "x".repeat(MAX_SITE_FILE_LENGTH + 1));
+    expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "issues" });
+    expect(ide.getState().buffers[PROMO]!.issues).toMatchObject([{ code: "too_large" }]);
+    expect(host.calls).toEqual([]);
+  });
+
   it("reports a failed call as an error and keeps the text", async () => {
     const { adapter, ide } = setup();
     adapter.saveFile = () => Promise.reject(new Error("offline"));
@@ -81,6 +90,50 @@ describe("saving", () => {
     expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "error", error: "generic" });
     expect(ide.hasUnsaved()).toBe(true);
     expect(ide.getState().saving).toEqual([]);
+  });
+});
+
+describe("publishing", () => {
+  it("leaves nothing to publish, unless a write finished meanwhile", async () => {
+    const { ide } = setup();
+    edit(ide, PROMO, "40px", "41px");
+    await ide.save(PROMO);
+    ide.publishStarted()();
+    expect(ide.getState().hasChanges).toBe(false);
+
+    // An autosave that finishes while it publishes: the published version may be without it.
+    const published = ide.publishStarted();
+    edit(ide, PROMO, "41px", "42px");
+    await ide.save(PROMO);
+    published();
+    expect(ide.getState().hasChanges).toBe(true);
+  });
+
+  it("counts a write that was already running, and one that is still running after it", async () => {
+    const { adapter, ide } = setup();
+    const save = adapter.saveFile;
+    let go = () => {};
+    adapter.saveFile = async (input) => {
+      await new Promise<void>((resolve) => (go = resolve));
+      return save(input);
+    };
+    edit(ide, PROMO, "40px", "41px");
+    const running = ide.save(PROMO);
+    await Promise.resolve();
+    const published = ide.publishStarted();
+    go();
+    await running;
+    published();
+    expect(ide.getState().hasChanges).toBe(true);
+
+    edit(ide, PROMO, "41px", "42px");
+    const later = ide.save(PROMO);
+    await Promise.resolve();
+    ide.publishStarted()();
+    expect(ide.getState().hasChanges).toBe(false);
+    go();
+    await later;
+    expect(ide.getState().hasChanges).toBe(true);
   });
 });
 
@@ -271,6 +324,33 @@ describe("the file list", () => {
     await ide.actions.restorePart("header");
     expect(host.draft.header).toEqual(before);
     expect(rowOf(ide, "header").part!.state).toBe("original");
+  });
+
+  it("never replaces or restores a product card that another tab changed, then works on the newer one", async () => {
+    const { host, adapter, ide } = setup();
+    const conflict = { ok: false, error: "versionConflict" };
+    const other = createIdeStore({ site: host.site(), adapter });
+    const card = () => codeNodeOfFile(host.draft, "card")?.props.source;
+    expect(await other.actions.replacePart("card", { source: "<b>1</b>" })).toMatchObject({ ok: true });
+    // This tab still shows the original.
+    expect(await ide.actions.replacePart("card", { source: "<b>mine</b>" })).toEqual(conflict);
+    expect(card()).toBe("<b>1</b>");
+    await other.actions.replacePart("card", { source: "<b>2</b>" });
+    expect(await ide.actions.restorePart("card")).toEqual(conflict);
+    expect(card()).toBe("<b>2</b>");
+    // The refusal read the newer card.
+    expect(await ide.actions.replacePart("card", { source: "<b>mine</b>" })).toMatchObject({ ok: true });
+    expect(card()).toBe("<b>mine</b>");
+  });
+
+  it("knows the card's version after a save of the section that holds it", async () => {
+    const { host, ide } = setup();
+    await ide.actions.replacePart("card", { source: "<b>1</b>" });
+    const section = host.draft.pages[0]!.content.sections.find((s) => JSON.stringify(s).includes("<b>1</b>"))!;
+    edit(ide, pageFileId(HOME, section.id), "<b>1</b>", "<b>2</b>");
+    expect(await ide.save(pageFileId(HOME, section.id))).toEqual({ ok: true });
+    expect(ide.getState().site.versions).toEqual(host.site().versions);
+    expect(await ide.actions.restorePart("card")).toMatchObject({ ok: true });
   });
 
   it("reads the store again after a refused change and keeps the tab", async () => {

@@ -32,6 +32,8 @@ export type IdeResult<T> = { success: true; data: T } | { success: false; error:
 export type IdeSite = { draft: SiteDraft; versions: SiteVersions };
 
 export type IdePart = "header" | "footer" | "card";
+/** A part's version as the client saw it: the header's and footer's shared number; the card's `cardVersion`, null for the original card. */
+export type IdePartVersion = number | string | null;
 export type IdePartState = StorePart<unknown>["state"];
 
 /** The product card drawn for a list of products. */
@@ -75,9 +77,9 @@ export type IdeAdapter = {
     remove(blockId: string): Promise<IdeResult<null>>;
   };
   parts: {
-    /** `version`: the header's and footer's shared version; the card has none. */
-    replace(part: IdePart, code: CodeProps, version: number): Promise<IdeResult<null>>;
-    restore(part: IdePart, version: number): Promise<IdeResult<null>>;
+    /** Both write only over `version` (`fileVersion` of the part), else `versionConflict`. */
+    replace(part: IdePart, code: CodeProps, version: IdePartVersion): Promise<IdeResult<null>>;
+    restore(part: IdePart, version: IdePartVersion): Promise<IdeResult<null>>;
   };
   /** One code element, checked and cleaned by the host. The editor never renders Liquid itself. */
   previewCode(input: CodePreviewInput): Promise<EditorResult<CodePreviewView>>;

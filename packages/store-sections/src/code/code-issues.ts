@@ -16,6 +16,8 @@
  */
 import { BLOCKED_KINDS } from "./blocked";
 
+export { positionAt, positionsIn } from "./text-position";
+
 export type CodeIssueParams = Record<string, string | number>;
 
 export type CodeIssue = { code: string; message: string; params?: CodeIssueParams; line?: number; column?: number };
@@ -111,19 +113,3 @@ export const CODE_ISSUE_REASONS = [
 ] as const;
 
 export type CodeIssueReason = (typeof CODE_ISSUE_REASONS)[number];
-
-/** 1-based line and column of `offset` in `text`. */
-export function positionAt(text: string, offset: number): { line: number; column: number } {
-  let line = 1;
-  let column = 1;
-  const end = Math.min(Math.max(offset, 0), text.length);
-  for (let i = 0; i < end; i++) {
-    if (text.charCodeAt(i) === 10) {
-      line++;
-      column = 1;
-    } else {
-      column++;
-    }
-  }
-  return { line, column };
-}

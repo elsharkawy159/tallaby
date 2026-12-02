@@ -21,6 +21,8 @@ import { countNodes } from "../elements/tree";
 import type { CodeIssue } from "../code/code-issues";
 import { blockedCodeIssues, normalizeCodeNodeProps, utf8Length, type CodeNodeIssue, type CodeNodeProps } from "../code/code-node";
 
+export { MAX_NODES_PER_SECTION };
+
 export type SiteConfigIssueCode =
   | "invalid_config"
   | "unsupported_version"

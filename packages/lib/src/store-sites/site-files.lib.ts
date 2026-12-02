@@ -18,9 +18,9 @@
  */
 import type { ComponentNode, DesignSystem, PageContent, SectionInstance, SiteConfigIssue, SiteLocale } from "@workspace/store-sections";
 import { codeSectionNode } from "@workspace/store-sections/agent";
-import { chromeCodeNode, designSystemSchema, sectionInstanceSchema } from "@workspace/store-sections/config";
+import { MAX_NODES_PER_SECTION, chromeCodeNode, designSystemSchema, sectionInstanceSchema } from "@workspace/store-sections/config";
 import { describeJsonError, joinSectionFile, sectionFilePositions, splitSectionFile } from "@workspace/store-sections/code-file";
-import { positionAt, type CodeIssue } from "@workspace/store-sections/code-issues";
+import { positionAt, positionsIn, type CodeIssue } from "@workspace/store-sections/code-issues";
 import { cardVersion, findCodeCard, replaceCards, withCodeProps, type ChromePartKey, type CodeProps, type MakeId, type SavedBlock } from "./blocks.lib";
 
 export type SiteDraftPage = { id: string; slug: string; isHome: boolean; content: PageContent };
@@ -78,7 +78,17 @@ export const SITE_FILE_ISSUE_CODES = [
   "unknown_section",
   "unsupported_section_version",
   "code_too_large",
+  /** Last in a list cut at `MAX_FILE_ISSUES`: `params.count` more problems aren't in it. */
+  "more_issues",
 ] as const;
+
+/** One file's text, in characters. The biggest section of our templates is about 73,000, the biggest theme 500. */
+export const MAX_SITE_FILE_LENGTH = 512 * 1024;
+/** Problems shown (and placed in the text) for one file; the rest are only counted. */
+export const MAX_FILE_ISSUES = 50;
+/** Checked before the schema, which gives a problem per bad value: our biggest section has 1,190 values, 25 levels deep. */
+const MAX_JSON_VALUES = 20_000;
+const MAX_JSON_DEPTH = 100;
 
 // ---------------------------------------------------------------------------
 // File ids and versions
@@ -353,13 +363,17 @@ export type ApplyFileResult =
 /**
  * One file's text back into the draft it came from (the inverse of
  * `siteFiles`). The section keeps its id whatever the text says. Issues carry
- * lines and columns of the file.
+ * lines and columns of the file, at most `MAX_FILE_ISSUES` of them. `stored`:
+ * the store wrote this text, so it has no size limit (a save can make a text
+ * longer, never its content).
  */
-export function applyFile(draft: SiteDraft, fileId: string, text: string, options: { codeFromFile?: CodeFromFile } = {}): ApplyFileResult {
+export function applyFile(draft: SiteDraft, fileId: string, text: string, options: { codeFromFile?: CodeFromFile; stored?: boolean } = {}): ApplyFileResult {
   const ref = parseFileId(fileId);
   const codeFromFile = options.codeFromFile ?? splitOnly;
+  const tooLarge = options.stored ? null : fileTooLarge(text);
 
   const code = (node: ComponentNode): { props: CodeProps } | { issues: CodeIssue[] } => {
+    if (tooLarge) return { issues: [tooLarge] };
     const { name, settings, blocks } = node.props;
     const result = codeFromFile(text, { name, settings, blocks });
     return result.issues.length ? { issues: issuesInFile(text, result.issues) } : { props: result.props };
@@ -369,6 +383,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
       const built = code(node);
       return "issues" in built ? built : { instance: withCodeProps(current, built.props)! };
     }
+    if (tooLarge) return { issues: [tooLarge] };
     const parsed = parseJson(text);
     if ("issue" in parsed) return { issues: [parsed.issue] };
     const { id: _id, ...rest } = parsed.value;
@@ -379,6 +394,7 @@ export function applyFile(draft: SiteDraft, fileId: string, text: string, option
 
   switch (ref?.type) {
     case "theme": {
+      if (tooLarge) return invalid([tooLarge]);
       const parsed = parseJson(text);
       if ("issue" in parsed) return invalid([parsed.issue]);
       const checked = designSystemSchema.safeParse(parsed.value);
@@ -490,6 +506,38 @@ export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId
 // Issues
 // ---------------------------------------------------------------------------
 
+/** Why this text can't be a file at all: it is over `MAX_SITE_FILE_LENGTH`. Null when it isn't. */
+export function fileTooLarge(text: string): CodeIssue | null {
+  if (text.length <= MAX_SITE_FILE_LENGTH) return null;
+  const kb = (length: number) => `${Math.ceil(length / 1024)} KB`;
+  const detail = `${kb(text.length)} > ${kb(MAX_SITE_FILE_LENGTH)}`;
+  return { code: "too_large", message: `This file is too big: ${detail}.`, params: { detail }, line: 1, column: 1 };
+}
+
+/** Far more values, levels or elements than a section can have: refused before the schema looks at each one. */
+function oversized(value: Record<string, unknown>): Pick<SiteConfigIssue, "code" | "message" | "path"> | null {
+  let values = 0;
+  const stack: [value: unknown, depth: number][] = [[value, 1]];
+  while (stack.length) {
+    const [current, depth] = stack.pop()!;
+    if (!current || typeof current !== "object") continue;
+    if (depth > MAX_JSON_DEPTH) return { code: "too_deep", message: `nesting > ${MAX_JSON_DEPTH}`, path: [] };
+    const children = Object.values(current);
+    values += children.length;
+    if (values > MAX_JSON_VALUES) return { code: "too_large", message: `> ${MAX_JSON_VALUES} values`, path: [] };
+    for (const child of children) stack.push([child, depth + 1]);
+  }
+  let elements = 0;
+  const lists: unknown[] = [value.componentTree];
+  while (lists.length) {
+    const list = lists.pop();
+    if (!Array.isArray(list)) continue;
+    elements += list.length;
+    for (const node of list) lists.push((node as { children?: unknown } | null)?.children);
+  }
+  return elements > MAX_NODES_PER_SECTION ? { code: "tree_too_large", message: `> ${MAX_NODES_PER_SECTION} elements`, path: ["componentTree"] } : null;
+}
+
 function parseJson(text: string): { value: Record<string, unknown> } | { issue: CodeIssue } {
   let value: unknown;
   try {
@@ -501,25 +549,47 @@ function parseJson(text: string): { value: Record<string, unknown> } | { issue: 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { issue: { code: "json_not_object", message: "This file must hold one JSON object: { … }.", line: 1, column: 1 } };
   }
-  return { value: value as Record<string, unknown> };
+  const refused = oversized(value as Record<string, unknown>);
+  return refused ? { issue: jsonIssues(text, [refused])[0]! } : { value: value as Record<string, unknown> };
 }
+
+/** The first `MAX_FILE_ISSUES` as file issues, then how many more there are. Only those are placed in the text. */
+function limited<T>(issues: readonly T[], place: (shown: readonly T[]) => CodeIssue[]): CodeIssue[] {
+  const count = issues.length - MAX_FILE_ISSUES;
+  if (count <= 0) return place(issues);
+  return [...place(issues.slice(0, MAX_FILE_ISSUES)), { code: "more_issues", message: `${count} more problems.`, params: { count } }];
+}
+
+/** A list of problems as this file shows it: the host's preview of a code file gives every one. */
+export const limitIssues = (issues: readonly CodeIssue[]): CodeIssue[] => limited(issues, (shown) => [...shown]);
 
 /** Code issues with their positions in the file (a check positions them in the stored template or stylesheet). */
 function issuesInFile(file: string, issues: readonly (CodeIssue & { field?: string })[]): CodeIssue[] {
   const positions = sectionFilePositions(file);
-  return issues.map(({ field, ...issue }) => {
-    if (issue.line === undefined || (field !== "source" && field !== "css")) return issue;
-    const at = field === "css" ? positions.fromCss(issue.line, issue.column ?? 1) : positions.fromSource(issue.line, issue.column ?? 1);
-    return { ...issue, ...at };
-  });
+  return limited(issues, (shown) =>
+    shown.map(({ field, ...issue }) => {
+      if (issue.line === undefined || (field !== "source" && field !== "css")) return issue;
+      const at = field === "css" ? positions.fromCss(issue.line, issue.column ?? 1) : positions.fromSource(issue.line, issue.column ?? 1);
+      return { ...issue, ...at };
+    }),
+  );
 }
 
-const schemaIssues = (text: string, issues: readonly { path: PropertyKey[]; message: string }[]): CodeIssue[] =>
-  issues.map((issue) => jsonIssue(text, "invalid_schema", issue.message, issue.path.map((p) => (typeof p === "number" ? p : String(p)))));
+type JsonPath = readonly (string | number)[];
 
-function jsonIssue(text: string, code: string, message: string, path: readonly (string | number)[]): CodeIssue {
-  const where = path.join(".");
-  return { code, message, params: { detail: message, ...(where && { path: where }) }, ...positionAt(text, jsonPathOffset(text, path)) };
+const schemaIssues = (text: string, issues: readonly { path: PropertyKey[]; message: string }[]): CodeIssue[] =>
+  limited(issues, (shown) => jsonIssues(text, shown.map(({ message, path }) => ({ code: "invalid_schema", message, path: path.map((p) => (typeof p === "number" ? p : String(p))) }))));
+
+/** `path: null`: not about a value of this text. */
+function jsonIssues(text: string, issues: readonly { code: string; message: string; path: JsonPath | null; where?: string }[]): CodeIssue[] {
+  const position = positionsIn(text);
+  const offsets = jsonPathOffsets(text, issues.map(({ path }) => path ?? []));
+  return issues.map(({ code, message, path, where = path?.join(".") }, index) => ({
+    code,
+    message,
+    params: { detail: message, ...(where && { path: where }) },
+    ...(path && position(offsets[index]!)),
+  }));
 }
 
 /**
@@ -528,26 +598,44 @@ function jsonIssue(text: string, code: string, message: string, path: readonly (
  * section is broken, or the page has too much code) has no position.
  */
 export function validatorIssues(file: Pick<SiteFile, "kind" | "text">, issues: readonly SiteConfigIssue[], within: readonly (string | number)[] = []): CodeIssue[] {
-  return issues.map((issue) => {
-    const code = issue.detail ?? issue.code;
-    const inside = issue.path.length >= within.length && within.every((key, i) => issue.path[i] === key);
-    if (file.kind === "json" && inside) return jsonIssue(file.text, code, issue.message, issue.path.slice(within.length));
-    const where = issue.path.join(".");
-    return { code, message: issue.message, params: { detail: issue.message, ...(where && { path: where }) } };
-  });
+  return limited(issues, (shown) =>
+    jsonIssues(
+      file.kind === "json" ? file.text : "",
+      shown.map(({ code, detail, message, path }) => {
+        const inside = file.kind === "json" && path.length >= within.length && within.every((key, i) => path[i] === key);
+        return { code: detail ?? code, message, ...(inside ? { path: path.slice(within.length) } : { path: null, where: path.join(".") }) };
+      }),
+    ),
+  );
 }
 
-/** Where the value at `path` starts in a valid JSON text: the deepest part of the path that is there. */
-export function jsonPathOffset(json: string, path: readonly (string | number)[]): number {
+type PathNode = { at: number; next: Map<string, PathNode> };
+
+/**
+ * Where the value at each path starts in a valid JSON text: the deepest part
+ * of the path that is there. One pass over the text, however many paths.
+ */
+export function jsonPathOffsets(json: string, paths: readonly JsonPath[]): number[] {
+  const root: PathNode = { at: 0, next: new Map() };
+  for (const path of paths) {
+    let node = root;
+    for (const key of path) {
+      const name = String(key);
+      if (!node.next.has(name)) node.next.set(name, { at: -1, next: new Map() });
+      node = node.next.get(name)!;
+    }
+  }
+
   let i = 0;
   const space = () => {
-    while (/\s/.test(json[i] ?? "")) i++;
+    // Space, tab and line breaks are all the white space JSON has.
+    while (json.charCodeAt(i) <= 32) i++;
   };
-  const string = (): string => {
-    const start = i++;
+  /** Moves past the string at `i`. */
+  const string = () => {
+    i++;
     while (i < json.length && json[i] !== '"') i += json[i] === "\\" ? 2 : 1;
     i++;
-    return JSON.parse(json.slice(start, i)) as string;
   };
   /** Moves past the value at `i`. */
   const skip = () => {
@@ -567,32 +655,46 @@ export function jsonPathOffset(json: string, path: readonly (string | number)[])
       }
     } while (depth > 0 && i < json.length);
   };
-  space();
-  let found = i;
-  for (const key of path) {
+  /** Moves past the value at `i`, noting where the wanted values in it start. Only as deep as the longest path. */
+  const visit = (wanted: PathNode) => {
     const open = json[i];
-    if (open !== "{" && open !== "[") return found;
+    if (!wanted.next.size || (open !== "{" && open !== "[")) return skip();
     i++;
-    let index = 0;
-    for (;;) {
+    for (let index = 0; ; index++) {
       space();
-      if (i >= json.length || json[i] === "}" || json[i] === "]") return found;
+      if (i >= json.length || json[i] === "}" || json[i] === "]") {
+        i++;
+        return;
+      }
       const at = i;
-      let name: string | number = index++;
+      let name = String(index);
       if (open === "{") {
-        name = string();
+        string();
+        name = JSON.parse(json.slice(at, i)) as string;
         space();
         i++; // ":"
         space();
       }
-      if (String(name) === String(key)) {
-        found = at;
-        break;
-      }
-      skip();
+      const next = wanted.next.get(name);
+      if (next) {
+        next.at = at;
+        visit(next);
+      } else skip();
       space();
       if (json[i] === ",") i++;
     }
-  }
-  return found;
+  };
+  space();
+  root.at = i;
+  visit(root);
+
+  return paths.map((path) => {
+    let node = root;
+    for (const key of path) {
+      const next = node.next.get(String(key));
+      if (!next || next.at < 0) break;
+      node = next;
+    }
+    return node.at;
+  });
 }

@@ -14,7 +14,10 @@ import {
   TALLABY_MARK_URL,
   TOP_BAR_PROP,
   withLanguageSwitcher,
+  CODE_PART_PROP,
   chromeCodeNode,
+  headerTopBars,
+  isCodePart,
 } from "./header";
 import { sanitizeSiteConfig } from "./sanitize";
 import type { SectionInstance, SiteConfig } from "./schema";
@@ -547,8 +550,43 @@ describe("a header or footer that is all code (chromeCodeNode, F-119)", () => {
     expect(drawn.componentTree![0]!.children[0]).toEqual(topBar([code()]));
   });
 
-  it("gets no logo, burger, language switch or tools in the header, whatever its options say", () => {
-    const header = chrome([topBar([n("t", "text")]), code()], { themeToggle: true, account: true, storeName: true });
+  it("draws a header that was all code before F-119 (no mark) as it always did", () => {
+    const header = chrome([code()], { themeToggle: true });
+    const drawn = drawChrome(header, "header", { translated: true, hasLogo: true, locale: "en" })!;
+    expect(drawn).toEqual({
+      ...header,
+      componentTree: [
+        {
+          id: "root",
+          type: "section",
+          props: {},
+          children: [
+            { id: "c-mobile-menu", type: "mobileMenu", props: {}, children: [] },
+            code(),
+            { id: "c-language", type: "languageSwitcher", props: {}, children: [] },
+            { id: "c-theme", type: "themeToggle", props: {}, children: [] },
+          ],
+        },
+      ],
+    });
+    expect(isCodePart(header)).toBe(false);
+    expect(chromeHasThemeToggle(header, null)).toBe(true);
+    // Any other value is no mark.
+    expect(isCodePart(chrome([code()], { [CODE_PART_PROP]: "true" }))).toBe(false);
+  });
+
+  it("gives the rows above a code header on their own, for pages that draw no code", () => {
+    const bar = topBar([n("t", "text")]);
+    expect(headerTopBars(chrome([bar, code()], { [CODE_PART_PROP]: true }))!.componentTree).toEqual([n("root", "section", {}, [bar])]);
+    expect(headerTopBars(chrome([code()]))).toBeNull();
+    expect(headerTopBars({ ...chrome([]), componentTree: [code()] })).toBeNull();
+  });
+
+  it("gets no logo, burger, language switch or tools in a header the seller replaced, whatever its options say", () => {
+    const header = chrome([topBar([n("t", "text")]), code()], { [CODE_PART_PROP]: true, themeToggle: true, account: true, storeName: true });
+    // With another element beside the code it is a header like any other.
+    const mixed = chrome([code(), n("logo", "linkBlock", { role: "logo" })], { [CODE_PART_PROP]: true });
+    expect(findNode(drawChrome(mixed, "header", allOn)!.componentTree!, "c-mobile-menu")).not.toBeNull();
     expect(drawChrome(header, "header", allOn)).toBe(header);
     expect(mobileMenuRows(header, "en")).toEqual([]);
     // No toggle is drawn, so the storefront does not load the dark theme for it.

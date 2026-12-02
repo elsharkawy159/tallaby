@@ -154,7 +154,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     const touched = before.pages.filter((p) => productLists(p.draftContent as PageContent).length);
     expect(touched.length).toBeGreaterThan(0);
 
-    const first = ok(await replaceProductCard(seller, store, CARD, OPTIONS, db));
+    const first = ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
     expect(first.pages).toEqual(Object.fromEntries(touched.map((p) => [p.id, p.draftVersion + 1])));
     expect((await listsOf()).every((l) => l.children.length === 1 && l.children[0]!.props.source === CARD.source)).toBe(true);
     const parts = (await getStoreParts(seller, store, db))!;
@@ -171,7 +171,13 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     expect(await updateProductCard(seller, store, CARD, first.version!, OPTIONS, db)).toEqual({ success: false, error: "version_conflict" });
     expect(await rows("original_card")).toHaveLength(1);
 
-    ok(await restoreProductCard(seller, store, OPTIONS, db));
+    // A tab that still shows an older card can't replace or restore the newer one.
+    for (const stale of [null, first.version]) {
+      expect(await replaceProductCard(seller, store, CARD, stale, OPTIONS, db)).toEqual({ success: false, error: "version_conflict" });
+      expect(await restoreProductCard(seller, store, stale, OPTIONS, db)).toEqual({ success: false, error: "version_conflict" });
+    }
+
+    ok(await restoreProductCard(seller, store, second.version, OPTIONS, db));
     const after = await editor();
     for (const p of before.pages) {
       const now = after.pages.find((q) => q.id === p.id)!.draftContent as PageContent;
@@ -189,8 +195,8 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     const content = page.draftContent as PageContent;
     ok(await saveStorePageDraft(seller, store, page.id, { ...content, sections: [...content.sections, extra] }, page.draftVersion, OPTIONS, db));
     const before = await editor();
-    expect(await replaceProductCard(seller, store, { source: "x".repeat(MAX_PAGE_CODE_BYTES / 8 + 1) }, OPTIONS, db)).toEqual({ success: false, error: "code_too_large" });
-    expect(await replaceProductCard(seller, store, { source: "{% nope %}" }, OPTIONS, db)).toMatchObject({ success: false, error: "invalid_content" });
+    expect(await replaceProductCard(seller, store, { source: "x".repeat(MAX_PAGE_CODE_BYTES / 8 + 1) }, null, OPTIONS, db)).toEqual({ success: false, error: "code_too_large" });
+    expect(await replaceProductCard(seller, store, { source: "{% nope %}" }, null, OPTIONS, db)).toMatchObject({ success: false, error: "invalid_content" });
     expect((await editor()).pages).toEqual(before.pages);
     expect(await rows("original_card")).toEqual([]);
   });
@@ -198,7 +204,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
   it("forgets the originals with a new template, and an undo brings them and the code back", async () => {
     const { store: before } = await editor();
     ok(await replaceChromeWithCode(seller, store, "header", HEADER, before.chromeVersion, OPTIONS, db));
-    ok(await replaceProductCard(seller, store, CARD, OPTIONS, db));
+    ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
     expect((await applyStoreTemplate(seller, store, "techhub", seller, OPTIONS, db)).success).toBe(true);
     expect(await rows("original_header")).toEqual([]);
     expect(await rows("original_card")).toEqual([]);
@@ -209,7 +215,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     expect([parts.header.state, parts.product_card.state]).toEqual(["code", "code"]);
     ok(await restoreChrome(seller, store, "header", parts.header.version, OPTIONS, db));
     expect((await editor()).store.sharedHeader).toEqual(before.sharedHeader);
-    ok(await restoreProductCard(seller, store, OPTIONS, db));
+    ok(await restoreProductCard(seller, store, parts.product_card.version, OPTIONS, db));
   });
 
   it("can still go back after an old revision brought the code back", async () => {
@@ -229,7 +235,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     const instance = ((await home()).draftContent as PageContent).sections[0]!;
     const block = ok(await saveBlock(seller, store, { name: "Hero", instance }, OPTIONS, db));
     ok(await replaceChromeWithCode(seller, store, "header", HEADER, before.chromeVersion, OPTIONS, db));
-    ok(await replaceProductCard(seller, store, CARD, OPTIONS, db));
+    ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
     const saved = async () => (await db.select().from(s.savedBlocks).where(eq(s.savedBlocks.storeId, store))).sort((a, b) => a.id.localeCompare(b.id)).map((r) => r.content);
     const arabic = await saved();
     await db.transaction((tx) => rebaseStoreDraftsLocale(tx, store, "ar", "en"));
@@ -286,7 +292,7 @@ describe.skipIf(!TEST_DATABASE_URL)("code blocks (integration)", { timeout: 120_
     let page = await home();
     const added = ok(await addSiteSection(seller, store, page.id, null, { name: "Offer", source: "<p>{{ section.settings.t }}</p>", schema: { name: "Offer", settings: [{ type: "text", id: "t", label: "T" }] }, settings: { t: "Hi" } }, page.draftVersion, OPTIONS, db));
     ok(await replaceChromeWithCode(seller, store, "header", HEADER, (await editor()).store.chromeVersion, OPTIONS, db));
-    ok(await replaceProductCard(seller, store, CARD, OPTIONS, db));
+    ok(await replaceProductCard(seller, store, CARD, null, OPTIONS, db));
     let { files, versions } = ok(await loadSiteFiles(seller, store, db));
     const id = pageFileId(page.id, added.sectionId);
     expect(files.filter((f) => f.kind === "liquid").map((f) => f.path)).toEqual(["parts/header.liquid", "parts/product-card.liquid", "pages/home/offer.liquid"]);

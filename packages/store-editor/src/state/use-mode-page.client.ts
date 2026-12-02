@@ -18,13 +18,14 @@ export function useModePage({
   previewLink,
   flush,
   isLive: initiallyLive,
-  onPublished,
+  onPublishStart,
 }: {
   publish: EditorAdapter["publish"];
   previewLink: NonNullable<EditorAdapter["previewLink"]>;
   flush: () => Promise<boolean>;
   isLive: boolean;
-  onPublished: () => void;
+  /** Right before the host publishes; what it returns is called when that worked. */
+  onPublishStart: () => () => void;
 }) {
   const t = useTranslations("storeEditor");
   const [isLive, setIsLive] = useState(initiallyLive);
@@ -37,6 +38,7 @@ export function useModePage({
     setPublishing(true);
     try {
       if (!(await flush())) return;
+      const onPublished = onPublishStart();
       const result = await publishSite();
       if (result.success) {
         setIsLive(true);

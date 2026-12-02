@@ -154,25 +154,25 @@ export function fakeHost(initial: SiteDraft = templateDraft()) {
     parts: {
       replace: async (part, code, version) => {
         host.calls.push(`replace ${part}`);
+        if (version !== fileVersion(part, siteVersions(host.draft, host.read))) return fail("versionConflict");
         if (part === "card") {
           if (!findCodeCard(host.draft.pages).lists) return fail("noProductLists");
           host.original.pages ??= structuredClone(host.draft.pages);
           for (const p of host.draft.pages) host.editPage(p.id, (content) => replaceCards(content, code, makeId).content);
           return { success: true, data: null };
         }
-        if (version !== host.read.chromeVersion) return fail("versionConflict");
         host.original[part] ??= structuredClone(host.draft[part]);
         host.edit((d) => ({ ...d, [part]: chromeWithCode(part, d[part], code, makeId) }), { chrome: true });
         return { success: true, data: null };
       },
       restore: async (part, version) => {
         host.calls.push(`restore ${part}`);
+        if (version !== fileVersion(part, siteVersions(host.draft, host.read))) return fail("versionConflict");
         if (part === "card") {
           if (!host.original.pages) return fail("noOriginal");
           for (const p of host.original.pages) host.editPage(p.id, () => p.content);
           return { success: true, data: null };
         }
-        if (version !== host.read.chromeVersion) return fail("versionConflict");
         if (!host.original[part]) return fail("noOriginal");
         host.edit((d) => ({ ...d, [part]: host.original[part] }), { chrome: true });
         return { success: true, data: null };

@@ -49,7 +49,7 @@ import { storeDataCounts } from "./lib/editor-library.lib";
 import { dropUnknownSections, resolveCanvasCatalog, resolveCanvasContent } from "./lib/editor.lib";
 import { EditorAdapterProvider, useEditorAdapter, useEditorLinks } from "./adapter.client";
 import type { EditorAdapter } from "./adapter.types";
-import { createEditorStore, type EditorPage, type EditorStore, type Rail } from "./state/editor.store";
+import { createEditorStore, type EditorPage, type EditorState, type EditorStore, type Rail } from "./state/editor.store";
 import { AddPanel } from "./panels/add/add-panel.client";
 import { BrandPanel } from "./panels/brand-panel.client";
 import { FormsPanel } from "./panels/forms-panel.client";
@@ -134,6 +134,9 @@ export function StoreEditor({ initial, adapter, assistant }: { initial: EditorIn
   );
 }
 
+type Draft = Pick<EditorState, "pages" | "header" | "footer" | "designSystem">;
+const sameDraft = (a: Draft, b: Draft) => a.pages === b.pages && a.header === b.header && a.footer === b.footer && a.designSystem === b.designSystem;
+
 const PUBLISHED_MESSAGE = { site: "published", section: "publishedSection", templateVersion: "publishedTemplate" } as const;
 
 function EditorRoot({ initial, assistant }: { initial: EditorInitial; assistant?: EditorAssistant }) {
@@ -195,7 +198,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   useEffect(
     () =>
       store.subscribe((s, prev) => {
-        if (s.pages !== prev.pages || s.header !== prev.header || s.footer !== prev.footer || s.designSystem !== prev.designSystem) setHasChanges(true);
+        if (!sameDraft(s, prev)) setHasChanges(true);
       }),
     [store],
   );
@@ -392,10 +395,12 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         toast.error(t(store.getState().saveStatus === "conflict" ? "errors.versionConflict" : "errors.saveFirst"));
         return;
       }
+      const sent = store.getState();
       const result = await adapter.publish();
       if (result.success) {
         setIsLive(true);
-        setHasChanges(false);
+        // Changed while it was publishing: that isn't live yet.
+        setHasChanges(!sameDraft(sent, store.getState()));
         toast.success(t(PUBLISHED_MESSAGE[capabilities.publishLabel], { number: result.data.revisionNumber }));
       } else if (result.error !== "cancelled") {
         toast.error(t(`errors.${result.error}`));
