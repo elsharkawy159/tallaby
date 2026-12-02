@@ -315,13 +315,21 @@ export const defaultLocalizedFields = (): LocalizedFields => ({
   metaKeywords: [],
 })
 
+/** A new product's stock until the seller (or the AI, from the seller's own words) sets one; new variants start from the product's stock (owner, 2026-12-02). */
+export const DEFAULT_PRODUCT_STOCK = 12;
+
+/** The stock a new variant starts with: the product's own stock when it is a whole number ≥ 0, else DEFAULT_PRODUCT_STOCK. */
+export function newVariantStock(productStock: unknown): number {
+  return typeof productStock === "number" && Number.isInteger(productStock) && productStock >= 0 ? productStock : DEFAULT_PRODUCT_STOCK;
+}
+
 export const defaultValues = {
   productUrl: "",
   categoryId: "",
   brandId: undefined,
   // sellerCategoryId / sellerBrandId stay unset until picked; toProductPayload keeps them out of createProduct.
   sku: "",
-  quantity: 12,
+  quantity: DEFAULT_PRODUCT_STOCK,
   maxOrderQuantity: undefined,
   dimensions: {
     length: undefined,

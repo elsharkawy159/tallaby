@@ -24,7 +24,7 @@ import { RemoteImage } from "@/components/media/remote-image";
 import { FieldHint, NumberStepper } from "../form-kit";
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { VariantPricingFields } from "../steps/variant-pricing-fields";
-import type { AddProductFormData, SupportedLocale, VariantOptionKind } from "../add-product.schema";
+import { newVariantStock, type AddProductFormData, type SupportedLocale, type VariantOptionKind } from "../add-product.schema";
 import { MoneyField, useFieldError } from "./fields";
 import { PriceRoundingHint } from "./price-rounding-hint.client";
 import { isValidVariantType, missingComboCount, reconcileCombos, type ComboRow } from "./variant-combos.lib";
@@ -177,6 +177,8 @@ export function VariantsEditor({
       numericMainList > 0
         ? calculateProductFinalPrice(numericMainList, mainDiscount, mainDiscountTypeValue, sellerPricing)
         : 0;
+    // A new combination starts with the product's stock (12 on a new product), not 0 (owner, 2026-12-02).
+    const startStock = newVariantStock(form.getValues("quantity"));
     const hasDefault = combos.some((combo) => combo.existing?.isDefault);
     const productImages = (form.getValues("images") || []).filter(
       (image): image is string => typeof image === "string" && image.length > 0,
@@ -211,7 +213,8 @@ export function VariantsEditor({
         discountType: existing?.discountType ?? mainDiscountTypeValue,
         price: existing?.price || baseFinal || numericMainList,
         discountEndsAt: existing?.discountEndsAt ?? null,
-        stock: existing?.stock || 0,
+        // A kept combination keeps its stock (0 included); a new one starts from the product's.
+        stock: existing ? (existing.stock ?? 0) : startStock,
         isDefault,
         images,
         imageUrl: images[0] ?? undefined,
