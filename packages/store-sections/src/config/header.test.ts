@@ -173,6 +173,14 @@ describe("header and footer options (drawChrome)", () => {
     expect(findNode(out.componentTree!, "mark")).toBeNull();
   });
 
+  it("drops a switcher the header carries itself on a one-language store, keeps it on a two-language one", () => {
+    const input = chrome([n("nav", "hFlex", {}, [n("saved-lang", "languageSwitcher"), n("cart", "linkBlock", { role: "cart", href: "/cart" })])]);
+    expect(typesIn(drawChrome(input, "header", off))).not.toContain("languageSwitcher");
+    expect(findNode(drawChrome(input, "header", { translated: true, hasLogo: false })!.componentTree!, "saved-lang")?.type).toBe("languageSwitcher");
+    // The stored header is never changed.
+    expect(findNode(input.componentTree!, "saved-lang")).not.toBeNull();
+  });
+
   it("can show the store name next to the logo too", () => {
     const input = chrome([classicLogo()], { storeName: true });
     const row = findNode(drawChrome(input, "header", { translated: false, hasLogo: true })!.componentTree!, "row")!;

@@ -733,6 +733,10 @@ export function drawChrome(
     if (!contains(nodes, (node) => node.type === type)) tools.push({ id: `${instance.id}-${suffix}`, type, props: {}, children: [] });
   };
   if (opts.translated && on("languageSwitcher")) tool("languageSwitcher", "language");
+  // A one-language store has no switch: one the tree carries itself (a template's, a saved one) is dropped too,
+  // in the editor and on the storefront alike (owner, 2026-12-02).
+  const isSwitcher = (node: Node) => node.type === "languageSwitcher";
+  if (!opts.translated && contains(nodes, isSwitcher)) nodes = withoutNodes(nodes, isSwitcher);
   if (on("themeToggle")) tool("themeToggle", "theme");
   if (on("account")) tool("accountLink", "account");
   // The store app's "Download application" button (ROADMAP.md F-36): every footer, unless the store hid it.

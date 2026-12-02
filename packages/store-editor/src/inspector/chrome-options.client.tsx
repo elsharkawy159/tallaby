@@ -56,12 +56,15 @@ export function ChromeOptions({
   focus?: ChromeFocus | null;
 }) {
   const t = useTranslations("storeEditor.sidebar.chrome");
-  const designHref = useEditorLinks(storeId).design;
-  const on = (option: ChromeOption) => chromeOptionOn(instance, part, option);
+  const links = useEditorLinks(storeId);
+  const designHref = links.design;
+  // A one-language store has no switch to show: the option stays off and locked until a second language is added
+  // in Store settings (owner, 2026-12-02); `drawChrome` drops any switcher there too.
+  const on = (option: ChromeOption) => (option === "languageSwitcher" && !translated ? false : chromeOptionOn(instance, part, option));
   const options: { option: ChromeOption; hint: string; disabled?: boolean }[] = [
     { option: "logo", hint: hasLogo ? t("hints.logo") : t("hints.noLogo") },
     { option: "storeName", hint: t("hints.storeName"), disabled: !hasLogo || !on("logo") },
-    ...(translated ? [{ option: "languageSwitcher" as const, hint: t("hints.languageSwitcher") }] : []),
+    { option: "languageSwitcher", hint: translated ? t("hints.languageSwitcher") : t("hints.languageSwitcherOneLanguage"), disabled: !translated },
     { option: "themeToggle", hint: t("hints.themeToggle") },
     { option: "account", hint: t("hints.account") },
     // Phones only, drawn after the footer; on by default (render/bottom-nav.tsx).
@@ -95,6 +98,14 @@ export function ChromeOptions({
                   {/* A new tab: the editor and its unsaved work stay open; the logo shows here when the seller comes back. */}
                   <a href={designHref} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
                     {t("openDesign")}
+                  </a>
+                </>
+              )}
+              {option === "languageSwitcher" && !translated && links.settings && (
+                <>
+                  {" "}
+                  <a href={links.settings} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                    {t("addLanguage")}
                   </a>
                 </>
               )}

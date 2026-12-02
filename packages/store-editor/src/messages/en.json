@@ -371,6 +371,7 @@
         "header": "Header options",
         "footer": "Footer options",
         "openDesign": "Website › Design",
+        "addLanguage": "Add a second language",
         "logoSize": {
           "title": "Logo size",
           "desktop": "Computer and tablet",
@@ -392,6 +393,7 @@
           "noLogo": "Upload your logo once and it shows in every header and footer:",
           "storeName": "Your logo replaces the name. Turn on to show the name beside it too.",
           "languageSwitcher": "Lets visitors switch your website between Arabic and English.",
+          "languageSwitcherOneLanguage": "Your website has one language. Add a second one in Store settings to show the language switcher.",
           "themeToggle": "A button that switches your website between light and dark. Visitors' choice is remembered.",
           "account": "Lets customers sign in, or open their account when they're signed in.",
         "bottomNav": "A bar at the bottom of phone screens (Home, Shop, Cart and Profile unless you change it below). It steps aside at checkout and for the product page's buy buttons."

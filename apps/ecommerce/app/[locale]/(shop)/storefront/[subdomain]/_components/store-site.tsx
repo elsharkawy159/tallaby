@@ -214,7 +214,8 @@ async function buildContext(
       ) : (
         <StoreSearchButton icon={icon} fontClassName={storefrontFont.variable} />
       ),
-    renderLanguageSwitcher: () => <StorefrontLanguageSwitcher variant="site" />,
+    // Only a store with two languages has a switch: a switcher saved in a header draws nothing on a one-language store (owner, 2026-12-02).
+    ...(new Set(store.supportedLocales).size > 1 && { renderLanguageSwitcher: () => <StorefrontLanguageSwitcher variant="site" /> }),
     renderThemeToggle: () => <StorefrontThemeToggle />,
     renderAccountButton: () => <StoreAccountButton />,
     renderAppInstall: () => <StoreAppInstallButton storeName={store.displayName} />,
