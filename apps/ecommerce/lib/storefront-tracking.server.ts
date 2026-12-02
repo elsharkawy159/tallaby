@@ -9,7 +9,7 @@ import { logServerError } from "@workspace/db/log";
  * invalidates the tag on every change.
  */
 export const getCachedStorefrontTracking = createCachedQuery({
-  name: "storefront:tracking:v3", // v2: + metaBlockedEvents (F-30); v3: + tiktokPixelId, snapPixelId (F-103)
+  name: "storefront:tracking:v4", // v2: + metaBlockedEvents (F-30); v3: + TikTok, Snap (F-103); v4: pixel id lists (F-120)
   ttl: cacheProfiles.seller,
   tags: (sellerId: string, storeId: string) => [storeTags.integrations(sellerId, storeId)],
   query: (_sellerId: string, storeId: string) => getStorefrontTracking(storeId),

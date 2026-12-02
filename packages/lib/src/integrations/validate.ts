@@ -62,6 +62,40 @@ export function readIntegrationId(provider: IntegrationProvider, config: unknown
   return isValidIntegrationId(provider, value) ? value : null;
 }
 
+/** Apps that may hold several ids (F-120): the main one in `pixelId`, the others in `extraPixelIds`. */
+export const MULTI_PIXEL_PROVIDERS = ["meta_pixel", "tiktok_pixel", "snapchat_pixel"] as const;
+export type PixelProvider = (typeof MULTI_PIXEL_PROVIDERS)[number];
+export const MAX_PIXELS_PER_PROVIDER = 10;
+
+export function isPixelProvider(value: unknown): value is PixelProvider {
+  return typeof value === "string" && (MULTI_PIXEL_PROVIDERS as readonly string[]).includes(value);
+}
+
+/** Every valid pixel id of a stored config, main one first, no repeats. Empty when there is no valid main id. */
+export function readPixelIds(provider: PixelProvider, config: unknown): string[] {
+  const main = readIntegrationId(provider, config);
+  if (!main) return [];
+  const extra = (config as Record<string, unknown>).extraPixelIds;
+  const valid = Array.isArray(extra) ? extra.filter((id): id is string => isValidIntegrationId(provider, id)) : [];
+  return [...new Set([main, ...valid])].slice(0, MAX_PIXELS_PER_PROVIDER);
+}
+
+/** Validates a store's whole pixel list for one platform: each id normalised and checked, repeats dropped. */
+export function validatePixelIds(
+  provider: PixelProvider,
+  raw: unknown,
+): { success: true; ids: string[] } | { success: false; error: "invalid_id" | "too_many" } {
+  if (!Array.isArray(raw) || raw.length === 0) return { success: false, error: "invalid_id" };
+  if (raw.length > MAX_PIXELS_PER_PROVIDER) return { success: false, error: "too_many" };
+  const ids: string[] = [];
+  for (const value of raw) {
+    const checked = validateIdentifierConfig(provider, value);
+    if (!checked.success || !checked.config.pixelId) return { success: false, error: "invalid_id" };
+    ids.push(checked.config.pixelId);
+  }
+  return { success: true, ids: [...new Set(ids)] };
+}
+
 /**
  * Public, non-secret details a provider keeps in `config` that the dashboard
  * may show (P7-05..P7-07). Only these whitelisted keys ever leave the server;
@@ -80,6 +114,8 @@ export type IntegrationPublicDetails = {
   keyHint?: string;
   pickupLocationName?: string;
   autoShip?: string;
+  /** Meta, TikTok and Snap pixels: every id, main one first (F-120). */
+  pixelIds?: string[];
   /** Meta Pixel: which events are sent and when Purchase is sent (F-30). */
   tracking?: MetaTrackingSettings;
   /** Payment gateways (paymob, kashier, easykash): test or live, and whether a signed webhook has arrived yet. */
@@ -108,7 +144,10 @@ const DETAIL_KEYS: Partial<Record<IntegrationProvider, Array<keyof IntegrationPu
 };
 
 export function readPublicDetails(provider: IntegrationProvider, config: unknown): IntegrationPublicDetails {
-  if (provider === "meta_pixel") return { tracking: readMetaTrackingSettings(config) };
+  if (isPixelProvider(provider)) {
+    const pixelIds = readPixelIds(provider, config);
+    return provider === "meta_pixel" ? { pixelIds, tracking: readMetaTrackingSettings(config) } : { pixelIds };
+  }
   const keys = DETAIL_KEYS[provider];
   if (!keys || !config || typeof config !== "object") return {};
   const source = config as Record<string, unknown>;

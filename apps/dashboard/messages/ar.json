@@ -449,6 +449,10 @@
     "settings": "النشاط والحساب",
     "fulfillment": "إعدادات تنفيذ الطلبات",
     "financial": "اللوحة المالية",
+    "trackingTools": "أدوات التتبع",
+    "pixelSettings": "إعدادات البيكسل",
+    "googleAnalyticsSettings": "إعدادات تحليلات جوجل",
+    "searchConsoleSettings": "إعدادات جوجل كونسول",
     "marketing": "أدوات التسويق",
     "shipping": "الشحن واللوجستيات",
     "reports": "التقارير والتحليلات",
@@ -604,6 +608,44 @@
     "fromLastWeek": "من الأسبوع الماضي",
     "thisWeek": "هذا الأسبوع",
     "performanceInsights": "تتبع أداء متجرك ورؤى الأعمال"
+  },
+  "trackingTools": {
+    "pixels": {
+      "title": "إعدادات البيكسل",
+      "description": "اعرف أي إعلان يجلب لك الزيارات والطلبات.",
+      "note": "الصق معرّف البيكسل، ويبدأ متجرك في تتبع الزيارات والسلة والطلبات دون أي إعداد آخر.",
+      "platforms": {
+        "meta_pixel": "فيسبوك",
+        "tiktok_pixel": "تيك توك",
+        "snapchat_pixel": "سناب شات"
+      },
+      "inputLabel": "معرّف البيكسل",
+      "inputHint": "لديك أكثر من بيكسل؟ أضفها واحدًا بعد الآخر.",
+      "add": "إضافة",
+      "count": "عدد البيكسلات: {count}",
+      "listLabel": "المعرّفات المضافة: {platform}",
+      "main": "الأساسي",
+      "mainHint": "أحداث الخادم (Conversions API) تُرسل إلى البيكسل الأساسي فقط.",
+      "advanced": "اختيار الأحداث وتأكيد النطاق",
+      "duplicate": "هذا البيكسل مضاف بالفعل.",
+      "limit": "يمكنك إضافة {max} بيكسلات كحد أقصى لكل منصة.",
+      "added": "تمت إضافة البيكسل. يعمل الآن على متجرك.",
+      "removed": "تم حذف البيكسل.",
+      "remove": "حذف {id}",
+      "removeConfirm": {
+        "title": "حذف هذا البيكسل؟",
+        "description": "لن تصل أحداث متجرك إلى البيكسل {id} بعد الآن. يمكنك إضافته مرة أخرى لاحقًا.",
+        "confirm": "حذف"
+      },
+      "notPublished": "يبدأ البيكسل في إرسال الأحداث بعد نشر متجرك."
+    },
+    "googleAnalytics": {
+      "title": "إعدادات تحليلات جوجل",
+      "description": "اعرف عدد زوار متجرك ومن أين يأتون. الصق معرّف القياس، مثل G-Y1F28T2SY8."
+    },
+    "searchConsole": {
+      "title": "إعدادات جوجل كونسول"
+    }
   },
   "marketing": {
     "title": "التسويق والعروض",
@@ -6337,6 +6379,7 @@
     "gtmWarning": "يشغّل Google Tag Manager أي وسوم تضيفها إلى الحاوية الخاصة بك. أنت مسؤول عن هذه الوسوم وعن أي موافقة يحتاجها زوار متجرك.",
     "errors": {
       "invalidId": "راجع المعرّف وحاول مرة أخرى.",
+      "tooManyPixels": "يمكنك إضافة 10 بيكسلات كحد أقصى لكل منصة.",
       "notAvailable": "هذا التطبيق غير متاح بعد.",
       "readOnly": "هذا المتجر مؤرشف، لذلك لا يمكن تغيير تطبيقاته.",
       "notFound": "المتجر غير موجود.",
@@ -6548,7 +6591,7 @@
         "idLabel": "معرّف البكسل (Pixel ID)",
         "placeholder": "123456789012345",
         "hint": "15 أو 16 رقمًا، تجده في Meta Events Manager › مصادر البيانات.",
-        "invalid": "معرّف البكسل مكوّن من 15 أو 16 رقمًا.",
+        "invalid": "معرّف البيكسل مكوّن من 15 أو 16 رقمًا.",
         "vendor": "Meta",
         "step1": "افتح <b>Meta Events Manager</b>",
         "step2": "اختر البكسل من <b>Data sources</b>",
@@ -6589,7 +6632,7 @@
         "idLabel": "معرّف البكسل (Pixel ID)",
         "placeholder": "C4A1B2C3D4E5F6G7H8I9",
         "hint": "20 حرفًا ورقمًا بالإنجليزية، تجده في TikTok Events Manager.",
-        "invalid": "معرّف بكسل TikTok مكوّن من 20 حرفًا ورقمًا بالإنجليزية.",
+        "invalid": "معرّف بيكسل TikTok مكوّن من 20 حرفًا ورقمًا بالإنجليزية.",
         "vendor": "TikTok",
         "step1": "في TikTok Ads Manager افتح <b>Tools › Events</b>",
         "step2": "اختر البكسل من <b>Web events</b>",
@@ -6601,7 +6644,7 @@
         "idLabel": "معرّف البكسل (Pixel ID)",
         "placeholder": "0f6c4c5a-1b2c-4d3e-8f90-123456789abc",
         "hint": "36 خانة بالشكل xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx، تجده في Snapchat Events Manager.",
-        "invalid": "معرّف بكسل Snap يكون بالشكل xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.",
+        "invalid": "معرّف بيكسل Snap يكون بالشكل xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.",
         "vendor": "Snap Inc.",
         "step1": "في Snapchat Ads Manager افتح <b>Events Manager</b>",
         "step2": "اختر بكسل متجرك",

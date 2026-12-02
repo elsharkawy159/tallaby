@@ -449,6 +449,10 @@
     "settings": "Business & account",
     "fulfillment": "Fulfillment setup",
     "financial": "Financial Dashboard",
+    "trackingTools": "Tracking tools",
+    "pixelSettings": "Pixel settings",
+    "googleAnalyticsSettings": "Google Analytics settings",
+    "searchConsoleSettings": "Google Search Console settings",
     "marketing": "Marketing tools",
     "shipping": "Shipping & Logistics",
     "reports": "Reports & Analytics",
@@ -604,6 +608,44 @@
     "fromLastWeek": "from last week",
     "thisWeek": "this week",
     "performanceInsights": "Track your store performance and insights"
+  },
+  "trackingTools": {
+    "pixels": {
+      "title": "Pixel settings",
+      "description": "See which ads bring you visits and orders.",
+      "note": "Paste your pixel ID and your store starts tracking visits, carts and orders. Nothing else to set up.",
+      "platforms": {
+        "meta_pixel": "Facebook",
+        "tiktok_pixel": "TikTok",
+        "snapchat_pixel": "Snapchat"
+      },
+      "inputLabel": "Pixel ID",
+      "inputHint": "Have more than one pixel? Add them one by one.",
+      "add": "Add",
+      "count": "Pixels: {count}",
+      "listLabel": "Added IDs: {platform}",
+      "main": "Main",
+      "mainHint": "Server events (Conversions API) go to the main pixel only.",
+      "advanced": "Choose events and verify your domain",
+      "duplicate": "This pixel is already added.",
+      "limit": "You can add up to {max} pixels per platform.",
+      "added": "Pixel added. It now runs on your store.",
+      "removed": "Pixel removed.",
+      "remove": "Remove {id}",
+      "removeConfirm": {
+        "title": "Remove this pixel?",
+        "description": "Your store's events will stop reaching pixel {id}. You can add it again later.",
+        "confirm": "Remove"
+      },
+      "notPublished": "The pixel starts sending events once your store is published."
+    },
+    "googleAnalytics": {
+      "title": "Google Analytics settings",
+      "description": "See how many people visit your store and where they come from. Paste your Measurement ID, like G-Y1F28T2SY8."
+    },
+    "searchConsole": {
+      "title": "Google Search Console settings"
+    }
   },
   "marketing": {
     "title": "Marketing & Promotions",
@@ -6337,6 +6379,7 @@
     "gtmWarning": "Google Tag Manager runs whatever tags you add to your container. You are responsible for those tags and for any visitor consent they need.",
     "errors": {
       "invalidId": "Check the ID and try again.",
+      "tooManyPixels": "You can add up to 10 pixels per platform.",
       "notAvailable": "This app isn't available yet.",
       "readOnly": "This store is archived, so its apps can't be changed.",
       "notFound": "Store not found.",

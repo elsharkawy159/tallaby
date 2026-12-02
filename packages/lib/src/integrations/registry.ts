@@ -102,15 +102,21 @@ export type IntegrationStatus = "connected" | "error" | "disconnected";
 
 /** Public tracking ids rendered on one store's storefront (P7-03). */
 export type StorefrontTrackingConfig = {
-  metaPixelId: string | null;
+  /** Every Meta Pixel of the store (F-120); the first is the main one, which the Conversions API uses. */
+  metaPixelIds: string[];
   ga4MeasurementId: string | null;
   gtmContainerId: string | null;
   /** F-103: the store's TikTok Pixel and Snap Pixel, browser only. */
-  tiktokPixelId: string | null;
-  snapPixelId: string | null;
+  tiktokPixelIds: string[];
+  snapPixelIds: string[];
   /**
    * Meta events the store's browser Pixel must not send (F-30): switched-off
    * events, plus Purchase when it is sent on delivery. Absent = none blocked.
    */
   metaBlockedEvents?: string[];
+  /**
+   * True when Purchase is sent on delivery: that server event reaches the main
+   * pixel only, so the extra pixels get the browser Purchase instead (F-120).
+   */
+  metaPurchaseOnDelivery?: boolean;
 };

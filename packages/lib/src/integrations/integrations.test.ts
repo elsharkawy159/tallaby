@@ -8,7 +8,9 @@ import {
   isValidIntegrationId,
   normalizeIntegrationId,
   readIntegrationId,
+  readPixelIds,
   validateIdentifierConfig,
+  validatePixelIds,
 } from "./index";
 import { IntegrationCryptoError, decryptCredentials, encryptCredentials, parseIntegrationKey } from "./server";
 
@@ -121,6 +123,26 @@ describe("identifier validation", () => {
     expect(readIntegrationId("google_analytics", { measurementId: "G-x'><script>" })).toBeNull();
     expect(readIntegrationId("google_analytics", null)).toBeNull();
     expect(readIntegrationId("meta_capi", { pixelId: "123456789012345" })).toBeNull();
+  });
+});
+
+describe("several pixels per platform (F-120)", () => {
+  const A = "123456789012345";
+  const B = "1234567890123456";
+
+  it("reads old single-pixel rows, drops bad and repeated extras", () => {
+    expect(readPixelIds("meta_pixel", { pixelId: A })).toEqual([A]);
+    expect(readPixelIds("meta_pixel", { pixelId: A, extraPixelIds: [B, A, "1');alert(1)//", 5] })).toEqual([A, B]);
+    expect(readPixelIds("meta_pixel", { extraPixelIds: [B] })).toEqual([]);
+    expect(readPixelIds("tiktok_pixel", null)).toEqual([]);
+  });
+
+  it("validates a whole list", () => {
+    expect(validatePixelIds("meta_pixel", [" 1234 5678 9012 345 ", B, A])).toEqual({ success: true, ids: [A, B] });
+    expect(validatePixelIds("meta_pixel", [A, "nope"])).toEqual({ success: false, error: "invalid_id" });
+    expect(validatePixelIds("meta_pixel", [])).toEqual({ success: false, error: "invalid_id" });
+    expect(validatePixelIds("meta_pixel", "x")).toEqual({ success: false, error: "invalid_id" });
+    expect(validatePixelIds("meta_pixel", Array(11).fill(A))).toEqual({ success: false, error: "too_many" });
   });
 });
 

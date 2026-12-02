@@ -21,7 +21,7 @@ type Params = Partial<MetaContentParams> & Record<string, unknown>
 type QueuedEvent = { name: MetaStandardEvent; params: Params; options?: TrackMetaEventOptions }
 
 /** `metaBlocked`: Meta events this store does not send (F-30), set before `ready`. */
-type Bus = { ready: boolean; queue: QueuedEvent[]; metaBlocked?: Set<string> }
+type Bus = { ready: boolean; queue: QueuedEvent[]; metaBlocked?: Set<string>; metaPurchaseOnlyTo?: readonly string[] }
 
 declare global {
   interface Window {
@@ -148,10 +148,24 @@ function sendSnap (name: MetaStandardEvent, params: Params, options?: TrackMetaE
   }
 }
 
+/** Purchase on delivery goes to the main pixel only (server side): the extra pixels get theirs here (F-120). */
+function sendExtraMetaPurchase (params: Params, options?: TrackMetaEventOptions) {
+  try {
+    const fbq = window.fbq as ((...args: unknown[]) => void) | undefined
+    if (typeof fbq !== 'function') return
+    for (const id of bus().metaPurchaseOnlyTo ?? []) {
+      fbq('trackSingle', id, 'Purchase', params, ...(options?.eventId ? [{ eventID: options.eventId }] : []))
+    }
+  } catch {
+    // A blocked tracker must never break the store.
+  }
+}
+
 function dispatch ({ name, params, options }: QueuedEvent) {
   // The store's Meta event toggles and Purchase-on-delivery (F-30) apply to
   // its Meta Pixel only; GA4 / GTM / TikTok / Snap keep their events.
   if (!bus().metaBlocked?.has(name)) trackMetaEvent(name, params, options)
+  else if (name === 'Purchase') sendExtraMetaPurchase(params, options)
   sendTiktok(name, params, options)
   sendSnap(name, params, options)
   const ga4Name = GA4_EVENT[name]
@@ -190,6 +204,11 @@ export function trackCommerceEvent (
  */
 export function setStoreMetaBlockedEvents (blocked: readonly string[] | undefined): void {
   bus().metaBlocked = new Set(blocked ?? [])
+}
+
+/** The extra Meta pixels that still get a browser Purchase while the main one waits for delivery (F-120). */
+export function setStoreMetaPurchaseOnlyTo (pixelIds: readonly string[]): void {
+  bus().metaPurchaseOnlyTo = pixelIds
 }
 
 /** Called by the store's tracker once its scripts are in place. */

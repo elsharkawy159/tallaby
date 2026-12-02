@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   AppWindow,
   // ChartLine, // Store views hidden from the sidebar (F-65c)
   CircleUserRound,
@@ -184,6 +185,17 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     items: [
       { key: "blog", href: "/stores/[storeId]/website/blog", status: "live" },
       { key: "blogCategories", href: "/stores/[storeId]/website/blog/categories", status: "live" },
+    ],
+  },
+  // Pixels, Google Analytics and Search Console of the selected store (owner, 2026-12-02, F-120).
+  {
+    kind: "group",
+    key: "trackingTools",
+    icon: Activity,
+    items: [
+      { key: "pixelSettings", href: "/stores/[storeId]/tracking/pixels", status: "live" },
+      { key: "googleAnalyticsSettings", href: "/stores/[storeId]/tracking/google-analytics", status: "live" },
+      { key: "searchConsoleSettings", href: "/stores/[storeId]/tracking/search-console", status: "live" },
     ],
   },
   {

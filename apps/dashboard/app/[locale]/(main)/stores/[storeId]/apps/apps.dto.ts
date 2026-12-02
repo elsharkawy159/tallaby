@@ -1,6 +1,7 @@
 /** Error keys live under `storeApps.errors`. */
 export type StoreAppsErrorKey =
   | "invalidId"
+  | "tooManyPixels"
   | "notAvailable"
   | "readOnly"
   | "notFound"

@@ -356,6 +356,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 87  | F-116 | Marketing tools: the group renamed; Downsell (checkout exit offer), Cross-selling and Sales pop-up as App Center apps; Free shipping & minimum order link | P1 | yes (0185, not applied) | Owner request 2026-11-27; built 2026-11-27 (uncommitted); not tried in a browser |
 | 88  | F-118 | Tallaby Souq (`souq.tallaby.com`): full marketplace (categories, filters, search, product pages) of every published Egyptian store whose wallet was topped up; Buy now / Add to cart open the store's cart in a new tab; product canonicals point to the store; sellers choose which products are listed | P1 | yes (0193 reserves `souq` and `souk`, 0195 exclusions; both applied on production 2026-12-02) | Built 2026-12-01–02 (F-118a–h committed; F-118i final QA done, owner check and indexing pending) ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)) |
 | 89  | F-119 | Edit website in three options on one draft: Drag & Drop, UI Blocks (paste a ChatGPT page, My Blocks, replace header/footer/product card) and Code Editor (VS Code style files) | P1 | — | Owner request 2026-12-02 |
+| 90  | F-120 | Tracking tools in the sidebar: pixel settings (several Facebook, TikTok and Snapchat pixels), Google Analytics, Search Console | P1 | F-103 | Owner request 2026-12-02 |
 
 ---
 
@@ -1634,6 +1635,14 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-119g · P1 · deps: F-119d, F-119e** UI Blocks.
 - **F-119h · P1 · deps: all** Review, checks, browser test.
 
+### F-120 Tracking tools: pixels, Google Analytics, Search Console — P1 · Owner request 2026-12-02
+
+- **Status:** [Built, not deployed] 2026-12-02 (§7). No migration.
+- **What:** a sidebar group «أدوات التتبع» right above Marketing tools, with three pages under `/stores/[storeId]/tracking/`: `pixels` (Facebook, TikTok, Snapchat; up to 10 ids each), `google-analytics` and `search-console`. They use the same data as the App Center apps, which stay.
+- **F-120a · P1 · deps: —** Several pixels per platform: `config.pixelId` (main) + `config.extraPixelIds`, storefront scripts and events.
+- **F-120b · P1 · deps: F-120a** Sidebar group and pages.
+- **F-120c · P1 · deps: F-120b** Signed-in check on a real store after the deploy (Meta Pixel Helper, TikTok Pixel Helper, Snap Pixel Helper).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -1862,6 +1871,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
+| 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
@@ -2308,8 +2318,19 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-119f Chooser, top-bar switch and Code Editor (2026-12-02)
 - [x] F-119g UI Blocks (2026-12-02)
 - [ ] F-119h Review and fixes done 2026-12-02; left: one signed-in test on a real store, then the owner turns `code_blocks` on
+- [x] F-120a Several pixels per platform (2026-12-02)
+- [x] F-120b Tracking tools sidebar group and pages (2026-12-02)
+- [ ] F-120c Signed-in check with real pixels after the deploy
 
 ## 7. Log
+
+### 2026-12-02 — F-120 Tracking tools: pixels, Google Analytics, Search Console (owner request; no migration)
+
+- **Built:** sidebar group `trackingTools` above Marketing tools; pages `tracking/{pixels,google-analytics,search-console}` (store-less link `/tracking/…` too). The last two reuse the App Center screens. Pixel ids save as soon as they are added (`saveStorePixels` → `savePixelIds`; max 10 per platform; removing the last one disconnects the app).
+- **Storage:** the main id stays in `store_integrations.config.pixelId`, the others in `config.extraPixelIds`, so old rows, Admin and the Conversions API are unchanged. Cache name `storefront:tracking:v4`.
+- **Storefront:** `lib/store-pixel-snippets.lib.ts` writes every valid id into one fixed script per platform; one event reaches them all. Server events (CAPI) go to the main Meta pixel only, so with "Purchase when delivered" the extra Meta pixels get the browser Purchase at order.
+- **Checks:** lib integrations 150 pass, ecommerce event and snippet tests 11 pass, dashboard components/navigation/stores tests pass, typecheck clean in lib and dashboard (ecommerce has only the older `profile.chunks.tsx` errors). In Chromium with the vendors' real scripts and two ids per platform (hits recorded, not delivered): page view, in-store navigation, ViewContent and Purchase reached both ids with value, EGP and the order id. Meta logs "currency is invalid" for EGP in the console but still sends the event with it. DB integration tests skipped (no `TEST_DATABASE_URL`).
+- **Not done:** saving on a signed-in store, a real order with real pixels; not deployed. Deploy dashboard and ecommerce together: until the storefront is deployed it only runs the main pixel.
 
 ### 2026-12-02 — F-119 Edit website in three options: Drag & Drop, UI Blocks, Code Editor (owner request; no migration; switch off)
 

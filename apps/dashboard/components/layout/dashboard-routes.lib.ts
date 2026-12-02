@@ -3,6 +3,7 @@ import { STORE_PRODUCTS_PATTERN as PRODUCTS } from "@/lib/products/product-route
 import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
 import {
   AppWindow,
+  Activity,
   ArrowLeftRight,
   BellRing,
   Banknote,
@@ -16,6 +17,7 @@ import {
   LayoutDashboard,
   Bike,
   ChartLine,
+  ChartNoAxesCombined,
   CircleHelp,
   ClipboardList,
   CreditCard,
@@ -100,6 +102,11 @@ export type NavKey =
   | "blogCategories"
   | "forms"
   | "mediaLibrary"
+  // Tracking tools (F-120)
+  | "trackingTools"
+  | "pixelSettings"
+  | "googleAnalyticsSettings"
+  | "searchConsoleSettings"
   | "marketing"
   | "apps"
   | "finance"
@@ -204,6 +211,10 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/website/media", title: "mediaLibrary", parent: "websiteContent", icon: Images },
   { href: "/stores/[storeId]/website/blog", title: "blog", parent: "blogGroup", icon: Newspaper },
   { href: "/stores/[storeId]/website/blog/categories", title: "blogCategories", parent: "blogGroup", icon: FolderTree },
+  // Tracking tools (owner, 2026-12-02, F-120): the same store apps, on simple pages of their own.
+  { href: "/stores/[storeId]/tracking/pixels", title: "pixelSettings", parent: "trackingTools", icon: Activity },
+  { href: "/stores/[storeId]/tracking/google-analytics", title: "googleAnalyticsSettings", parent: "trackingTools", icon: ChartNoAxesCombined },
+  { href: "/stores/[storeId]/tracking/search-console", title: "searchConsoleSettings", parent: "trackingTools", icon: SearchCheck },
   { href: "/coupons", title: "coupons", parent: "marketing", icon: Gift },
   { href: "/marketing/discounts", title: "automaticDiscounts", parent: "marketing", icon: Percent },
   // Paid ads: reachable only by its URL for now (owner, 2026-11-04, F-65a).

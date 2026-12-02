@@ -59,8 +59,8 @@ export function IntegrationSettings({
   categories: AppCategoryOption[];
   readOnly: boolean;
   googleSheetsEnabled: boolean;
-  /** The app's overview: where Cancel goes. */
-  detailHref: string;
+  /** The app's overview: where Cancel goes. No Cancel without it (Tracking tools pages, F-120). */
+  detailHref?: string;
 }) {
   const t = useTranslations("storeApps");
   const router = useRouter();
@@ -123,7 +123,7 @@ export function IntegrationSettings({
           capiConnected={Boolean(items.find((item) => item.provider === "meta_capi")?.credentialsSaved)}
           store={store}
           readOnly={readOnly}
-          onCancel={() => router.push(detailHref)}
+          onCancel={detailHref ? () => router.push(detailHref) : undefined}
           onSaved={onSaved}
           onRemoved={onRemoved}
         />
@@ -149,7 +149,7 @@ function IdentifierPanel({
   capiConnected: boolean;
   store: IntegrationStoreInfo;
   readOnly: boolean;
-  onCancel: () => void;
+  onCancel?: () => void;
   onSaved: (summary: StoreIntegrationSummary) => void;
   onRemoved: () => void;
 }) {
@@ -250,11 +250,11 @@ function IdentifierPanel({
       <SheetFooter className={APP_DRAWER_FOOTER_CLASS}>
         {current ? (
           <DisconnectAppButton pending={isPending} onConfirm={remove} />
-        ) : (
+        ) : onCancel ? (
           <SellerButton variant="outline" disabled={isPending} onClick={onCancel}>
             {t("cancel")}
           </SellerButton>
-        )}
+        ) : null}
         <SellerButton disabled={isPending || !valid || readOnly} onClick={save}>
           {isPending ? <LoaderCircle className="animate-spin" aria-hidden /> : !current && <Plug aria-hidden />}
           {current ? t("save") : t("connect")}

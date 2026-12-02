@@ -81,7 +81,7 @@ describe("Meta tracking settings (F-30)", () => {
   });
 
   it("the Pixel's public details carry the settings", () => {
-    expect(readPublicDetails("meta_pixel", { pixelId: "123456789012345" })).toEqual({ tracking: DEFAULT_META_TRACKING });
+    expect(readPublicDetails("meta_pixel", { pixelId: "123456789012345" })).toEqual({ pixelIds: ["123456789012345"], tracking: DEFAULT_META_TRACKING });
   });
 });
 

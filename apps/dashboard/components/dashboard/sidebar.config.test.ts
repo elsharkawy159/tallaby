@@ -134,6 +134,7 @@ describe("SIDEBAR_CONFIG", () => {
       "|",
       "websiteContent",
       "blogGroup",
+      "trackingTools",
       "marketing",
       "apps",
       "|",
@@ -198,7 +199,7 @@ describe("SIDEBAR_CONFIG", () => {
       expect(group(key).items.map((i) => i.href), key).not.toContain(href);
     }
     // The other groups have no overview page.
-    for (const key of ["fulfillmentShipping", "finance", "blogGroup", "marketing", "accountHelp"]) {
+    for (const key of ["fulfillmentShipping", "finance", "blogGroup", "trackingTools", "marketing", "accountHelp"]) {
       expect(group(key).href, key).toBeUndefined();
     }
   });
@@ -297,6 +298,20 @@ describe("hidden campaign and store views pages (F-65)", () => {
     expect(findActiveHref(entries, "/marketing")).toBeNull();
     expect(findActiveHref(entries, `/stores/${STORE}/analytics`)).toBeNull();
     expect(findActiveHref(entries, "/marketing/emails")).toBe("/marketing/emails");
+  });
+});
+
+describe("Tracking tools (owner, 2026-12-02, F-120)", () => {
+  it("lists pixels, Google Analytics and Search Console, right above Marketing tools", () => {
+    const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: { storeBuilder: true } });
+    const index = entries.findIndex((e) => e.kind === "group" && e.key === "trackingTools");
+    expect((entries[index] as ResolvedGroup).items.map((i) => i.href)).toEqual([
+      `/stores/${STORE}/tracking/pixels`,
+      `/stores/${STORE}/tracking/google-analytics`,
+      `/stores/${STORE}/tracking/search-console`,
+    ]);
+    expect(entries[index + 1]).toMatchObject({ key: "marketing" });
+    expect(ar.nav).toMatchObject({ trackingTools: "أدوات التتبع", pixelSettings: "إعدادات البيكسل" });
   });
 });
 

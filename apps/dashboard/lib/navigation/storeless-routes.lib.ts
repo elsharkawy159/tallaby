@@ -31,12 +31,13 @@ export const STORE_SECTIONS = [
   "products",
   "settings",
   "shipping",
+  "tracking",
   "website",
   "welcome",
 ] as const;
 
 /** Store sections reachable as `/<section>/…`: no account route uses these names. */
-export const TOP_LEVEL_STORE_SECTIONS = ["analytics", "apps", "catalog", "earnings", "website"] as const;
+export const TOP_LEVEL_STORE_SECTIONS = ["analytics", "apps", "catalog", "earnings", "tracking", "website"] as const;
 
 /** The store settings sub-pages (`stores/[storeId]/settings/<page>`, guarded by a test). */
 export const STORE_SETTINGS_PAGES = [

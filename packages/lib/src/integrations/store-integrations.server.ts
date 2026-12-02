@@ -6,11 +6,15 @@ import {
   type IntegrationStatus,
   type StorefrontTrackingConfig,
 } from "./registry";
-import { browserBlockedMetaEvents, readMetaTrackingSettings } from "./meta-tracking.lib";
+import { browserBlockedMetaEvents, orderTimePurchaseDecision, readMetaTrackingSettings } from "./meta-tracking.lib";
 import {
+  isPixelProvider,
   readIntegrationId,
+  readPixelIds,
   readPublicDetails,
   validateIdentifierConfig,
+  validatePixelIds,
+  type PixelProvider,
   type IntegrationPublicDetails,
 } from "./validate";
 
@@ -161,6 +165,53 @@ export async function connectIdentifierIntegration(
 }
 
 /**
+ * Saves a store's whole pixel list for one platform (Tracking tools › Pixel
+ * settings, F-120). The first id is the main pixel, so every reader of
+ * `pixelId` (Conversions API, Admin, the app page) keeps working. An empty
+ * list is a disconnect (`disconnectStoreIntegration`), not a save.
+ */
+export async function savePixelIds(
+  sellerId: string,
+  actorId: string,
+  storeId: string,
+  provider: string,
+  rawIds: unknown,
+  q: Queryable = db,
+): Promise<IntegrationResult<StoreIntegrationSummary, ConnectIntegrationError | "too_many">> {
+  if (!UUID_RE.test(storeId)) return { success: false, error: "not_found" };
+  if (!isPixelProvider(provider)) return { success: false, error: "unsupported" };
+  const validated = validatePixelIds(provider, rawIds);
+  if (!validated.success) return { success: false, error: validated.error };
+  const [pixelId, ...extraPixelIds] = validated.ids;
+  const config = { pixelId, extraPixelIds };
+
+  return q.transaction(async (tx) => {
+    const store = await ownStoreStatus(tx, sellerId, storeId, true);
+    if (!store) return { success: false, error: "not_found" } as const;
+    if (store.status !== "active") return { success: false, error: "store_read_only" } as const;
+
+    const [row] = await tx
+      .insert(storeIntegrations)
+      .values({ storeId, sellerId, provider, status: "connected", config, connectedBy: actorId, connectedAt: sql`now()` })
+      .onConflictDoUpdate({
+        target: [storeIntegrations.storeId, storeIntegrations.provider],
+        set: {
+          status: "connected",
+          // Merged, so the row keeps its other settings (Meta `tracking`, F-30).
+          config: sql`coalesce(${storeIntegrations.config}, '{}'::jsonb) || ${JSON.stringify(config)}::jsonb`,
+          lastError: null,
+          connectedBy: actorId,
+          connectedAt: sql`now()`,
+          updatedAt: sql`now()`,
+        },
+      })
+      .returning(summaryColumns);
+
+    return { success: true, data: toIntegrationSummary(provider, row!) } as const;
+  });
+}
+
+/**
  * Connects (or updates) a `settings` app such as Wassalha: public settings
  * only, validated by the caller. The config replaces the stored one.
  */
@@ -275,11 +326,11 @@ export async function disconnectStoreIntegration(
  */
 export async function getStorefrontTracking(storeId: string, q: Queryable = db): Promise<StorefrontTrackingConfig> {
   const empty: StorefrontTrackingConfig = {
-    metaPixelId: null,
+    metaPixelIds: [],
     ga4MeasurementId: null,
     gtmContainerId: null,
-    tiktokPixelId: null,
-    snapPixelId: null,
+    tiktokPixelIds: [],
+    snapPixelIds: [],
   };
   if (!UUID_RE.test(storeId)) return empty;
 
@@ -307,23 +358,28 @@ export async function getStorefrontTracking(storeId: string, q: Queryable = db):
     return row ? readIntegrationId(provider, row.config) : null;
   };
 
-  const metaPixelId = idFor("meta_pixel");
+  const pixelIdsFor = (provider: PixelProvider) => {
+    if (INTEGRATIONS[provider].availability !== "available") return [];
+    return readPixelIds(provider, rows.find((r) => r.provider === provider)?.config);
+  };
+
+  const metaPixelIds = pixelIdsFor("meta_pixel");
   const config: StorefrontTrackingConfig = {
-    metaPixelId,
+    metaPixelIds,
     ga4MeasurementId: idFor("google_analytics"),
     gtmContainerId: idFor("google_tag_manager"),
-    tiktokPixelId: idFor("tiktok_pixel"),
-    snapPixelId: idFor("snapchat_pixel"),
+    tiktokPixelIds: pixelIdsFor("tiktok_pixel"),
+    snapPixelIds: pixelIdsFor("snapchat_pixel"),
   };
-  if (metaPixelId) {
+  if (metaPixelIds.length) {
     // F-30: the events this store's browser Pixel must not send. CAPI counts
     // as connected exactly as getStoreMetaCapiCredentials reads it, so the
     // browser and the server agree on when Purchase is sent.
     const pixel = rows.find((r) => r.provider === "meta_pixel");
-    config.metaBlockedEvents = browserBlockedMetaEvents(
-      readMetaTrackingSettings(pixel?.config),
-      isMetaCapiUsable(all),
-    );
+    const settings = readMetaTrackingSettings(pixel?.config);
+    const capiUsable = isMetaCapiUsable(all);
+    config.metaBlockedEvents = browserBlockedMetaEvents(settings, capiUsable);
+    if (orderTimePurchaseDecision(settings, capiUsable) === "defer") config.metaPurchaseOnDelivery = true;
   }
   return config;
 }

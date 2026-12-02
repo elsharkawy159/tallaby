@@ -70,6 +70,23 @@ describe("trackCommerceEvent (P7-04)", () => {
     expect(gtag).not.toHaveBeenCalledWith("event", "generate_lead", expect.anything());
   });
 
+  it("with Purchase on delivery, sends it to the extra Meta pixels only (F-120)", async () => {
+    const win = fakeWindow("faster.tallaby.com");
+    const { markStoreTrackingReady, setStoreMetaBlockedEvents, setStoreMetaPurchaseOnlyTo, trackCommerceEvent } = await import(
+      "./storefront-events.client"
+    );
+    const fbq = vi.fn();
+    Object.assign(win, { fbq });
+    setStoreMetaBlockedEvents(["Purchase", "ViewContent"]);
+    setStoreMetaPurchaseOnlyTo(["1234567890123456"]);
+    markStoreTrackingReady();
+    trackCommerceEvent("ViewContent", { content_ids: ["p1"] });
+    trackCommerceEvent("Purchase", { content_ids: ["p1"], value: 10, currency: "EGP" }, { eventId: "order-3" });
+    expect(fbq.mock.calls).toEqual([
+      ["trackSingle", "1234567890123456", "Purchase", { content_ids: ["p1"], value: 10, currency: "EGP" }, { eventID: "order-3" }],
+    ]);
+  });
+
   it("sends the commerce events to the store's TikTok and Snap pixels with the shared event id (F-103)", async () => {
     const win = fakeWindow("faster.tallaby.com");
     const { markStoreTrackingReady, setStoreMetaBlockedEvents, trackCommerceEvent } = await import(

@@ -10,6 +10,7 @@ import {
   disconnectStoreIntegration,
   getStorefrontTracking,
   listStoreIntegrations,
+  savePixelIds,
 } from "./store-integrations.server";
 
 /**
@@ -46,15 +47,15 @@ describe.skipIf(!TEST_DATABASE_URL)("store integrations (integration)", { timeou
   it("6. A2 and B1 storefronts never get A1's ids", async () => {
     await connectIdentifierIntegration(w.a.sellerId, w.a.sellerId, w.a.a1, "google_analytics", "G-AAAAAA1111", db);
     expect(await getStorefrontTracking(w.a.a1, db)).toEqual({
-      metaPixelId: "123456789012345",
+      metaPixelIds: ["123456789012345"],
       ga4MeasurementId: "G-AAAAAA1111",
       gtmContainerId: null,
-      tiktokPixelId: null,
-      snapPixelId: null,
+      tiktokPixelIds: [],
+      snapPixelIds: [],
       // F-30 defaults: Lead is off, everything else on, Purchase at order.
       metaBlockedEvents: ["Lead"],
     });
-    const none = { metaPixelId: null, ga4MeasurementId: null, gtmContainerId: null, tiktokPixelId: null, snapPixelId: null };
+    const none = { metaPixelIds: [], ga4MeasurementId: null, gtmContainerId: null, tiktokPixelIds: [], snapPixelIds: [] };
     expect(await getStorefrontTracking(w.a.a2, db)).toEqual(none);
     expect(await getStorefrontTracking(w.b.b1, db)).toEqual(none);
     expect(await getStorefrontTracking("not-a-uuid", db)).toEqual(none);
@@ -67,7 +68,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store integrations (integration)", { timeou
       .from(DB_SCHEMA.storeIntegrations)
       .where(eq(DB_SCHEMA.storeIntegrations.storeId, w.a.a1));
     expect(rows.filter((row) => row.provider === "meta_pixel")).toHaveLength(1);
-    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelId).toBe("9999999999999999");
+    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelIds).toEqual(["9999999999999999"]);
   });
 
   it("B cannot read, connect or disconnect A's apps", async () => {
@@ -77,7 +78,7 @@ describe.skipIf(!TEST_DATABASE_URL)("store integrations (integration)", { timeou
       error: "not_found",
     });
     expect(await disconnectStoreIntegration(w.b.sellerId, w.a.a1, "meta_pixel", db)).toEqual({ success: false, error: "not_found" });
-    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelId).toBe("9999999999999999");
+    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelIds).toEqual(["9999999999999999"]);
   });
 
   it("refuses bad ids and unknown providers", async () => {
@@ -100,14 +101,27 @@ describe.skipIf(!TEST_DATABASE_URL)("store integrations (integration)", { timeou
       await connectIdentifierIntegration(w.a.sellerId, w.a.sellerId, w.a.a2, "snapchat_pixel", "0F6C4C5A-1B2C-4D3E-8F90-123456789ABC", db),
     ).toMatchObject({ success: true, data: { provider: "snapchat_pixel", identifier: "0f6c4c5a-1b2c-4d3e-8f90-123456789abc" } });
     expect(await getStorefrontTracking(w.a.a2, db)).toMatchObject({
-      tiktokPixelId: "C4A1B2C3D4E5F6G7H8I9",
-      snapPixelId: "0f6c4c5a-1b2c-4d3e-8f90-123456789abc",
+      tiktokPixelIds: ["C4A1B2C3D4E5F6G7H8I9"],
+      snapPixelIds: ["0f6c4c5a-1b2c-4d3e-8f90-123456789abc"],
     });
-    expect(await getStorefrontTracking(w.a.a1, db)).toMatchObject({ tiktokPixelId: null, snapPixelId: null });
-    expect(await getStorefrontTracking(w.b.b1, db)).toMatchObject({ tiktokPixelId: null, snapPixelId: null });
+    expect(await getStorefrontTracking(w.a.a1, db)).toMatchObject({ tiktokPixelIds: [], snapPixelIds: [] });
+    expect(await getStorefrontTracking(w.b.b1, db)).toMatchObject({ tiktokPixelIds: [], snapPixelIds: [] });
     await disconnectStoreIntegration(w.a.sellerId, w.a.a2, "tiktok_pixel", db);
     await disconnectStoreIntegration(w.a.sellerId, w.a.a2, "snapchat_pixel", db);
-    expect(await getStorefrontTracking(w.a.a2, db)).toMatchObject({ tiktokPixelId: null, snapPixelId: null });
+    expect(await getStorefrontTracking(w.a.a2, db)).toMatchObject({ tiktokPixelIds: [], snapPixelIds: [] });
+  });
+
+  it("F-120: saves several pixels on one store, main one first, and only for its own seller", async () => {
+    const ids = ["9999999999999999", "123456789012345"];
+    expect(await savePixelIds(w.b.sellerId, w.b.sellerId, w.a.a1, "meta_pixel", ids, db)).toEqual({ success: false, error: "not_found" });
+    expect(await savePixelIds(w.a.sellerId, w.a.sellerId, w.a.a1, "meta_pixel", ids, db)).toMatchObject({
+      success: true,
+      data: { identifier: ids[0], details: { pixelIds: ids } },
+    });
+    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelIds).toEqual(ids);
+    expect((await getStorefrontTracking(w.a.a2, db)).metaPixelIds).toEqual([]);
+    await savePixelIds(w.a.sellerId, w.a.sellerId, w.a.a1, "meta_pixel", [ids[1]], db);
+    expect((await getStorefrontTracking(w.a.a1, db)).metaPixelIds).toEqual([ids[1]]);
   });
 
   it("disconnecting removes the id from the storefront", async () => {

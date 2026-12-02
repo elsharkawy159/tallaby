@@ -61,6 +61,7 @@ describe("storelessTarget", () => {
     ["/apps/size_chart/settings", `${S}/apps/size_chart/settings`],
     ["/catalog", `${S}/catalog`],
     ["/earnings", `${S}/earnings`],
+    ["/tracking/pixels", `${S}/tracking/pixels`],
     ["/settings/payments", `${S}/settings/payments`],
     ["/settings/sales-popup", `${S}/settings/sales-popup`],
     ["/settings/app", `${S}/settings/app`],
