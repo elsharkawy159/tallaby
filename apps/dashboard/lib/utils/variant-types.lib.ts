@@ -97,7 +97,9 @@ export function buildVariantLocalizedFromCombo(
 
     variantTypes.forEach((type, typeIndex) => {
       const valueIndex = valueIndexes[typeIndex];
-      const typeName = type.localized[locale].name.trim();
+      // A preset type (Size, Color…) left unnamed in this language takes its preset name, so a value
+      // written here still makes an option (complaint 2026-12-02: sizes named only in Arabic were lost in English).
+      const typeName = type.localized[locale].name.trim() || (VARIANT_TYPE_PRESETS.find((preset) => preset.kind === type.kind)?.[locale] ?? "");
       const withUnit = (text: string) => (type.kind === "weight" && text && type.unit ? `${text} ${type.unit}` : text);
       const value = withUnit(type.localized[locale].values[valueIndex]?.trim() ?? "");
       // The title names the variant on orders and buttons, so an untranslated value shows in the language it has.
