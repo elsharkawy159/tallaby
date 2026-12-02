@@ -69,6 +69,19 @@ export function buildSouqCategoryTree(
   return roots.sort(compareNodes);
 }
 
+/**
+ * The oldest of `photos` (a map by direct category id) over a node's whole
+ * subtree, or null. Used where the photos come from one store (store page).
+ */
+export function souqSubtreePhoto(
+  node: SouqCategoryNode,
+  photos: ReadonlyMap<string, SouqCategoryFirstPhoto>,
+): SouqCategoryFirstPhoto | null {
+  let best = photos.get(node.id) ?? null;
+  for (const child of node.children) best = olderPhoto(best, souqSubtreePhoto(child, photos));
+  return best;
+}
+
 /** Where a link to this category should point: skips empty single-child wrappers. */
 export function souqCategoryLinkTarget(node: SouqCategoryNode): SouqCategoryNode {
   let current = node;

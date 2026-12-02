@@ -9,6 +9,7 @@ import {
   souqListingSql,
   souqNormalizedSql,
   souqProductRefSql,
+  souqStoreCategoryPhotosSql,
   souqStoreShowcaseSql,
   souqStoresSql,
 } from "./souq-sql.server";
@@ -215,5 +216,24 @@ describe("souqCategoryStatsSql", () => {
   it("reads exclusions only once the table exists", () => {
     expect(text).not.toContain("souq_product_exclusions");
     expect(render(souqCategoryStatsSql({ exclusions: true })).sql).toContain("souq_product_exclusions");
+  });
+});
+
+describe("souqStoreCategoryPhotosSql", () => {
+  const storeId = "00000000-0000-4000-8000-000000000001";
+  const built = render(souqStoreCategoryPhotosSql({ exclusions: false, storeId }));
+
+  it("is one query for all the store's categories, oldest listed product first, store bound as a parameter", () => {
+    expect(built.sql).toContain("DISTINCT ON (x.category_id)");
+    expect(built.sql).toContain("ORDER BY x.category_id, x.created_at ASC NULLS LAST, x.id ASC");
+    expect(built.sql).toContain("r.store_id = $");
+    expect(built.sql).not.toContain(storeId);
+    expect(built.params).toContain(storeId);
+    expect(built.sql.match(/\bWITH\b/g)).toHaveLength(1);
+    expect(built.sql).toContain("souq_ranked");
+  });
+
+  it("skips unusable photo values", () => {
+    expect(built.sql).toContain(String.raw`~* '\.[a-z0-9]{2,5}$'`);
   });
 });

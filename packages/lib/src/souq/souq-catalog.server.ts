@@ -15,6 +15,7 @@ import {
   souqListingSql,
   souqProductRefSql,
   souqCategoryStatsSql,
+  souqStoreCategoryPhotosSql,
   souqStoreShowcaseSql,
   souqStoresSql,
   type SouqScope,
@@ -279,6 +280,37 @@ export async function getSouqCategoryTree(): Promise<SouqCategoryNode[]> {
   const counts = new Map(stats.map((s) => [s.id, s.count]));
   const photos = new Map(stats.flatMap((s) => (s.firstPhoto ? [[s.id, s.firstPhoto] as const] : [])));
   return buildSouqCategoryTree(taxonomy, counts, photos);
+}
+
+const cachedStoreCategoryPhotos = createCachedQuery<[string, boolean], ({ id: string } & SouqCategoryFirstPhoto)[]>({
+  name: "souq:store-category-photos:v1",
+  ttl: TTL,
+  tags: () => [souqTags.catalog()],
+  query: async (storeId: string, exclusions: boolean) =>
+    (await rows(souqStoreCategoryPhotosSql({ exclusions, storeId }))).flatMap((row) => {
+      const imageKey = str(row.first_image_key);
+      if (!imageKey || row.first_product_id == null) return [];
+      const createdAt = row.first_created_ms == null ? NaN : Number(row.first_created_ms);
+      return [
+        {
+          id: String(row.category_id),
+          imageKey,
+          createdAt: Number.isFinite(createdAt) ? createdAt : Number.MAX_SAFE_INTEGER,
+          productId: String(row.first_product_id),
+        },
+      ];
+    }),
+});
+
+/**
+ * A store's first-added listed product photo per direct category (one cached
+ * query for the store), for the store page's category circles. Combine with
+ * `souqSubtreePhoto`. Empty when the id is not a UUID.
+ */
+export async function getSouqStoreCategoryPhotos(storeId: string): Promise<Map<string, SouqCategoryFirstPhoto>> {
+  if (!/^[0-9a-f-]{36}$/i.test(storeId)) return new Map();
+  const found = await cachedStoreCategoryPhotos(storeId, await souqExclusionsReady());
+  return new Map(found.map(({ id, ...photo }) => [id, photo]));
 }
 
 function toStore(row: Row): SouqStore {

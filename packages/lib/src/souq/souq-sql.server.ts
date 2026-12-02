@@ -274,6 +274,26 @@ function souqUsablePhotoSql(key: SQL): SQL {
 }
 
 /**
+ * One store's first-added listed product with a usable photo per platform
+ * category (direct, one query for all of the store's categories): oldest
+ * `created_at`, then id. Scoped after the dedupe, like every Souq scope, and
+ * the store id is a bound parameter. Public fields only (F-118d, 2026-12-02).
+ */
+export function souqStoreCategoryPhotosSql(opts: { exclusions: boolean; storeId: string }): SQL {
+  return sql`WITH ${souqListedProductsCte(opts)}
+  SELECT DISTINCT ON (x.category_id) x.category_id, x.image_key AS first_image_key,
+    floor(extract(epoch FROM x.created_at) * 1000) AS first_created_ms, x.id AS first_product_id
+  FROM (
+    SELECT r.category_id, r.created_at, r.id,
+      btrim(CASE jsonb_typeof(r.images->0) WHEN 'string' THEN r.images->>0 WHEN 'object' THEN r.images->0->>'url' END) AS image_key
+    FROM souq_ranked r
+    WHERE r.store_id = ${opts.storeId}
+  ) x
+  WHERE ${souqUsablePhotoSql(sql.raw("x.image_key"))}
+  ORDER BY x.category_id, x.created_at ASC NULLS LAST, x.id ASC`;
+}
+
+/**
  * Per platform category, in one query for the whole tree: its listed products
  * (`n`, the tree's direct counts) and the first-added one with a usable photo
  * (oldest `created_at`, then id) in the listed, deduped set, so a category with

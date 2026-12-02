@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { SearchIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { parseSouqQuery } from "@workspace/lib/souq";
+import { findSouqCategory, parseSouqQuery, souqSubtreePhoto } from "@workspace/lib/souq";
 import {
   getSouqCategoryTree,
   getSouqFacets,
   getSouqListing,
+  getSouqStoreCategoryPhotos,
   getSouqStoreBySubdomain,
 } from "@workspace/lib/souq/server";
 import { storeLocalePrefix, storeUrl } from "@workspace/lib/storefront";
@@ -93,15 +94,23 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
   // The page is the store: a store filter from the URL is ignored.
   const query = { ...parseSouqQuery(raw), stores: [] };
   const scope = { storeId: store.id };
-  const [t, tree, listing, facets] = await Promise.all([
+  const [t, tree, listing, facets, storePhotos] = await Promise.all([
     getTranslations("souq"),
     getSouqCategoryTree(),
     getSouqListing(query, scope, locale),
     getSouqFacets(query, scope),
+    getSouqStoreCategoryPhotos(store.id),
   ]);
   // A page past the last one is not a page (no soft 404).
   if (query.page > 1 && query.page > listing.pageCount) notFound();
   const chips = souqFacetCategoryChips(tree, facets.categories, locale);
+  // Each circle shows this store's own first-added product of the category subtree, never another store's photo.
+  const circleImage = (chip: (typeof chips)[number]) => {
+    const node = findSouqCategory(tree, chip.slug)?.node;
+    const photo = node ? souqSubtreePhoto(node, storePhotos) : null;
+    const own = photo ? { key: photo.imageKey, bucket: "products" as const } : null;
+    return own ? souqImageSrc(own.key, own.bucket) : null;
+  };
   // A plain followed link to the store's home, with the Souq attribution (B4).
   const visitHref = souqStoreLink(`${storeUrl(store.subdomain, store.customDomain)}${storeLocalePrefix(locale, store.defaultLocale)}`);
   const storeParam = new URLSearchParams({ store: store.subdomain }).toString();
@@ -209,7 +218,7 @@ export async function SouqStorePageView({ subdomain, raw }: { subdomain: string;
                 href: `${souqCategoryHref(locale, chip.slug)}?${storeParam}`,
                 name: chip.label,
                 count: chip.count,
-                image: chip.image ? souqImageSrc(chip.image.key, chip.image.bucket) : null,
+                image: circleImage(chip),
               }))}
             />
           </nav>

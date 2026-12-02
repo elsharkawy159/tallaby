@@ -151,3 +151,17 @@ describe("category photos", () => {
     expect(find(tree, "fashion")?.image).toBeNull();
   });
 });
+
+describe("souqSubtreePhoto", () => {
+  it("is the oldest of the given photos over the node's subtree", async () => {
+    const { souqSubtreePhoto } = await import("./souq-categories.lib");
+    const leaf = { id: "b", children: [] } as never;
+    const root = { id: "a", children: [leaf] } as never;
+    const photos = new Map([
+      ["a", { imageKey: "a.jpg", createdAt: 9, productId: "1" }],
+      ["b", { imageKey: "b.jpg", createdAt: 2, productId: "2" }],
+    ]);
+    expect(souqSubtreePhoto(root, photos)?.imageKey).toBe("b.jpg");
+    expect(souqSubtreePhoto(leaf, new Map())).toBeNull();
+  });
+});
