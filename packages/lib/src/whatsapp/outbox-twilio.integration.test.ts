@@ -61,6 +61,8 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
   let savedTemplates: (typeof s.whatsappTemplates.$inferSelect)[] = []
   let wa: typeof import('./server')
   const fetchCalls: { url: string; body: string }[] = []
+  /** What Twilio's Content API answers about a template's review. */
+  let approvalStatus = 'pending'
   /** One-shot: runs inside the next Twilio send, before its response (and SID) is returned. */
   let onTwilioSend: ((form: URLSearchParams) => Promise<string>) | null = null
 
@@ -140,6 +142,9 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
         const href = String(url)
         const sent = typeof init?.body === 'string' ? init.body : ''
         fetchCalls.push({ url: href, body: sent })
+        if (href.startsWith('https://content.twilio.com/')) {
+          return new Response(JSON.stringify({ whatsapp: { status: approvalStatus, category: 'UTILITY' } }), { status: 200 })
+        }
         const hook = href.startsWith('https://api.twilio.com/') ? onTwilioSend : null
         if (hook) onTwilioSend = null
         const sid = hook ? await hook(new URLSearchParams(sent)) : `SM${hex32()}`
@@ -241,6 +246,39 @@ describe.skipIf(!TEST_DATABASE_URL)('WhatsApp outbox through Twilio (integration
     await wa.dispatchWhatsAppMessages({ ids: [row!.id] })
     expect(fetchCalls.length).toBe(before)
     expect(await messageById(row!.id)).toMatchObject({ status: 'failed', errorTitle: 'template_not_approved' })
+  })
+
+  it('keeps a message queued while its template is in review, then sends it once approved', async () => {
+    const where = and(eq(s.whatsappTemplates.provider, 'twilio'), eq(s.whatsappTemplates.name, TEMPLATE), eq(s.whatsappTemplates.language, 'ar'))
+    await db.insert(s.whatsappTemplates).values({ provider: 'twilio', name: TEMPLATE, language: 'ar', status: 'pending', contentSid: CONTENT_SID })
+    try {
+      const { orderId } = await placeOrder('ar')
+      expect((await wa.enqueueOrderWhatsApp(orderId, 'order_placed')).queued).toBe(true)
+      const [row] = await messagesOf(orderId)
+
+      approvalStatus = 'pending'
+      expect(await wa.dispatchWhatsAppMessages({ ids: [row!.id] })).toMatchObject({ retried: 1, sent: 0 })
+      expect(await messageById(row!.id)).toMatchObject({ status: 'queued', attempts: 0, errorTitle: 'template_pending' })
+
+      approvalStatus = 'approved'
+      await db.update(s.whatsappMessages).set({ nextAttemptAt: sql`now()` }).where(eq(s.whatsappMessages.id, row!.id))
+      expect(await wa.dispatchWhatsAppMessages({ ids: [row!.id] })).toMatchObject({ sent: 1 })
+      expect(await messageById(row!.id)).toMatchObject({ status: 'sent', attempts: 1, errorTitle: null })
+      expect((await db.select().from(s.whatsappTemplates).where(where))[0]).toMatchObject({ status: 'approved' })
+
+      // Still in review a day later: give up.
+      await db.update(s.whatsappTemplates).set({ status: 'pending' }).where(where)
+      approvalStatus = 'pending'
+      const late = await placeOrder('ar')
+      expect((await wa.enqueueOrderWhatsApp(late.orderId, 'order_placed')).queued).toBe(true)
+      const [old] = await messagesOf(late.orderId)
+      await db.update(s.whatsappMessages).set({ createdAt: sql`now() - interval '25 hours'` }).where(eq(s.whatsappMessages.id, old!.id))
+      await wa.dispatchWhatsAppMessages({ ids: [old!.id] })
+      expect(await messageById(old!.id)).toMatchObject({ status: 'failed', errorTitle: 'template_not_approved' })
+    } finally {
+      approvalStatus = 'pending'
+      await db.delete(s.whatsappTemplates).where(where)
+    }
   })
 
   it('skips the confirm template once the order has moved on', async () => {

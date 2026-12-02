@@ -4,7 +4,7 @@ import { getWhatsAppConfig, getWhatsAppPhoneInfo, listMetaTemplates, sendWhatsAp
 import { buildTwilioSendForm, buildWhatsAppSendBody, type ClaimedMessage } from "./dispatch.server";
 import { getTwilioConfig } from "./config.server";
 import { filterWebhookForNumber } from "./webhook.server";
-import { normalizeTemplateStatus, normalizeTwilioApprovalStatus, twilioSubmitStep } from "./templates-sync.server";
+import { normalizeTemplateStatus, normalizeTwilioApprovalStatus, twilioContentStep, twilioSubmitStep } from "./templates-sync.server";
 import { readWhatsAppTrackingToken, signWhatsAppTrackingToken } from "./tracking.server";
 import { verifyQuickReplyPayload } from "./payload.lib";
 import { sendErrorOutcome } from "./errors.lib";
@@ -34,6 +34,34 @@ describe("getWhatsAppConfig", () => {
     expect(getWhatsAppConfig({ ...ENV, WHATSAPP_PHONE_NUMBER_ID: "abc" })).toBeNull();
     expect(getWhatsAppConfig({ ...ENV, WHATSAPP_GRAPH_VERSION: "latest" })).toBeNull();
     expect(getWhatsAppConfig({})).toBeNull();
+  });
+});
+
+describe("twilioContentStep", () => {
+  const sid = `HX${"c".repeat(32)}`;
+
+  it("sends an approved template without asking Twilio", () => {
+    expect(twilioContentStep({ contentSid: sid, status: "approved" })).toBe("send");
+  });
+
+  it("asks Twilio about a pending template, then follows its answer", () => {
+    const row = { contentSid: sid, status: "pending" };
+    expect(twilioContentStep(row)).toBe("check");
+    expect(twilioContentStep(row, "approved")).toBe("send");
+    expect(twilioContentStep(row, "pending")).toBe("wait");
+    expect(twilioContentStep(row, "received")).toBe("wait");
+    // The approval could not be read: wait, never drop the message.
+    expect(twilioContentStep(row, null)).toBe("wait");
+    expect(twilioContentStep(row, "rejected")).toBe("fail");
+    expect(twilioContentStep(row, "paused")).toBe("fail");
+  });
+
+  it("fails a template that is missing, not submitted or refused", () => {
+    expect(twilioContentStep(null)).toBe("fail");
+    expect(twilioContentStep({ contentSid: null, status: "approved" })).toBe("fail");
+    for (const status of ["not_submitted", "rejected", "paused", "disabled"]) {
+      expect(twilioContentStep({ contentSid: sid, status })).toBe("fail");
+    }
   });
 });
 

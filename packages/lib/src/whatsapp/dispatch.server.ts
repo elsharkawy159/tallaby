@@ -14,7 +14,9 @@
  *    The gates are checked again; an opted-out phone (or a store or event
  *    switched off since, or an order that moved on past "pending" before its
  *    confirm template went out) makes the row `skipped`. A Twilio template
- *    with no approved content SID is `failed` (`template_not_approved`).
+ *    still in Meta's review goes back to `queued` (`template_pending`, no
+ *    attempt used) for up to 24 hours; one that is missing or refused is
+ *    `failed` (`template_not_approved`).
  * 4. Send with concurrency 10; the result is written with a `status =
  *    'sending'` guard, by sendErrorOutcome (errors.lib.ts) on failure, with
  *    the provider's own error classes.
@@ -22,7 +24,7 @@
  * Nothing runs (no claim, no sweep) while no provider has its env or Admin's
  * switch is off.
  */
-import { and, db, eq, orders, sql, whatsappContacts, whatsappTemplates } from "@workspace/db";
+import { db, eq, orders, sql, whatsappContacts } from "@workspace/db";
 import {
   getWhatsAppProviderConfigs,
   twilioStatusCallbackUrl,
@@ -41,6 +43,7 @@ import {
   getWhatsAppTemplate,
   type TemplateParams,
 } from "./templates.lib";
+import { resolveTwilioContent } from "./templates-sync.server";
 import { signWhatsAppTrackingToken } from "./tracking.server";
 import { sendTwilioMessage } from "./twilio.server";
 
@@ -48,6 +51,9 @@ export const DISPATCH_CONCURRENCY = 10;
 export const DISPATCH_MAX_BATCH = 50;
 export const STALE_SENDING_MINUTES = 10;
 export const RECIPIENT_SPACING_SECONDS = 10;
+/** A message whose Twilio template is still in review: how often it is tried, and for how long. */
+export const TEMPLATE_PENDING_RETRY_MINUTES = 10;
+export const TEMPLATE_PENDING_MAX_HOURS = 24;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface DispatchSummary {
@@ -227,23 +233,6 @@ export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, c
   return form;
 }
 
-/** The approved Twilio content SID of a template in one language, or null. */
-export async function getApprovedTwilioContentSid(name: string, language: string): Promise<string | null> {
-  const [row] = await db
-    .select({ contentSid: whatsappTemplates.contentSid })
-    .from(whatsappTemplates)
-    .where(
-      and(
-        eq(whatsappTemplates.provider, "twilio"),
-        eq(whatsappTemplates.name, name),
-        eq(whatsappTemplates.language, language),
-        eq(whatsappTemplates.status, "approved")
-      )
-    )
-    .limit(1);
-  return row?.contentSid ?? null;
-}
-
 /** The send gates again, at send time (§4 Gates). Null = send. */
 async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSettings): Promise<string | null> {
   if (row.kind !== "template") return null;
@@ -289,6 +278,22 @@ async function markFailed(row: ClaimedMessage, title: string, detail: string | n
   return "failed";
 }
 
+/** Back to the queue while the template is in review; nothing was sent, so no attempt is used. */
+async function waitForTemplate(row: ClaimedMessage): Promise<RowOutcome> {
+  const waiting = rowsOf<{ id: string }>(
+    await db.execute(sql`
+      UPDATE whatsapp_messages
+         SET status = 'queued', claimed_at = NULL, attempts = greatest(attempts - 1, 0),
+             next_attempt_at = now() + make_interval(mins => ${TEMPLATE_PENDING_RETRY_MINUTES}),
+             error_title = 'template_pending'
+       WHERE id = ${row.id}::uuid AND status = 'sending'
+         AND created_at > now() - make_interval(hours => ${TEMPLATE_PENDING_MAX_HOURS})
+      RETURNING id
+    `)
+  );
+  return waiting.length > 0 ? "retried" : markFailed(row, "template_not_approved", null);
+}
+
 type SendAttempt = { ok: true; wamid: string } | { ok: false; error: GraphError };
 
 const buildError = (error: unknown) => ((error as Error)?.message ?? "").slice(0, 500);
@@ -308,8 +313,10 @@ async function sendViaMeta(row: ClaimedMessage, config: WhatsAppConfig): Promise
 async function sendViaTwilio(row: ClaimedMessage, config: TwilioConfig): Promise<SendAttempt | RowOutcome> {
   let contentSid: string | null = null;
   if (row.kind === "template" && row.template_name && row.template_language) {
-    contentSid = await getApprovedTwilioContentSid(row.template_name, row.template_language);
-    if (!contentSid) return markFailed(row, "template_not_approved", null);
+    const content = await resolveTwilioContent(config, row.template_name, row.template_language);
+    if (content.step === "wait") return waitForTemplate(row);
+    if (content.step !== "send") return markFailed(row, "template_not_approved", null);
+    contentSid = content.contentSid;
   }
   let form: URLSearchParams;
   try {

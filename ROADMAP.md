@@ -2352,6 +2352,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Built:** `/products?brand=<seller_product_brands.id>` (checked against the store's brands with products, `storeBrandGroups` + `getStorefrontBrands`, cached with the store's catalog tags; unknown keys ignored); combines with category, search, sort and pages, with a removable brand chip. `/brands` is answered by `pages/[pageSlug]` when the seller has no builder page of that slug (a store without a builder site goes home). The product page links the store's own brand; a Tallaby platform brand stays plain text. SEO: a brand alone is an indexable landing page; brand + category is noindex. Store sitemap lists `/brands` and each brand.
 - **Checks:** ecommerce and store-sections typecheck (only the existing `profile.chunks.tsx` errors), eslint on the changed files, vitest for the changed files passed. Not tried in a browser.
 
+### 2026-12-02 — F-109f production check; messages wait for template approval (no migration)
+
+- **Checked on production (owner: is the confirmation message working?):** Twilio account active, sender ONLINE (250 customers a day, quality HIGH), inbound URL set, signed webhook calls accepted and wrong signatures refused (403), Admin switch on since 17:48Z, opt-in box shown at checkout (unticked). **All 14 templates are still pending at Meta**, so no message can go out yet; none was queued so far. The worker env (`WHATSAPP_WORKER=1`) can't be read from here.
+- **Fixed (not deployed):** a message whose Twilio template was in review failed for good (`template_not_approved`), and an approval only counted after Admin's Sync. Now it stays queued (`template_pending`), the dispatcher asks Twilio every 10 minutes, stores the approval and sends; after 24 hours it fails.
+- **Checks:** lib whatsapp unit tests 200 passed; lib and backend typecheck clean; the new DB integration test did not run (no `TEST_DATABASE_URL`).
+
 ### 2026-12-02 — F-109f deployed; 0180 + 0194 applied on production (owner: go live)
 
 - **Done:** pushed `main` (`6cb7a097`, 73 commits; the Twilio Account SID was scrubbed from the unpushed docs first, GitHub push protection) and deployed on Coolify; `0180` + `0194` applied on production after a rolled-back dry run (WhatsApp off, stores default on, `order_placed` only, provider Twilio); Twilio sender inbound URL set to `https://api.tallaby.com/api/webhooks/twilio/whatsapp` (POST). Webhook answers 503 until the env is set (expected).

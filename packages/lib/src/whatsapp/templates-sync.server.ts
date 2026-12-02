@@ -15,7 +15,7 @@
  * the content SID is kept in `content_sid`. Each provider only touches its own
  * rows.
  */
-import { db, eq, sql, whatsappTemplates } from "@workspace/db";
+import { and, db, eq, sql, whatsappTemplates } from "@workspace/db";
 import { getTwilioConfig, type TwilioConfig } from "./config.server";
 import { WHATSAPP_LOCALES, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
 import { createMetaTemplate, getWhatsAppConfig, listMetaTemplates, type MetaTemplateInfo } from "./graph.server";
@@ -46,6 +46,66 @@ export function twilioSubmitStep(
 ): "create" | "approve" | "skip" {
   if (!row?.contentSid) return "create";
   return row.status === "not_submitted" ? "approve" : "skip";
+}
+
+/**
+ * What a send does with a Twilio template, from its stored row and, for a
+ * pending one, Twilio's live answer (`undefined` = not asked yet, null = it
+ * could not be read): `check` = ask Twilio, `wait` = still in review.
+ */
+export function twilioContentStep(
+  row: { contentSid: string | null; status: string } | null | undefined,
+  live?: string | null
+): "send" | "check" | "wait" | "fail" {
+  if (!row?.contentSid) return "fail";
+  if (row.status === "approved") return "send";
+  if (row.status !== "pending") return "fail";
+  if (live === undefined) return "check";
+  if (live === null) return "wait";
+  const status = normalizeTwilioApprovalStatus(live);
+  if (status === "approved") return "send";
+  return status === "pending" ? "wait" : "fail";
+}
+
+/**
+ * The content SID a Twilio template is sent with. A pending template is
+ * checked with Twilio and its new state stored, so Meta's approval takes
+ * effect at the next send without Admin pressing Sync.
+ */
+export async function resolveTwilioContent(
+  config: TwilioConfig,
+  name: string,
+  language: string
+): Promise<{ step: "send"; contentSid: string } | { step: "wait" | "fail" }> {
+  const where = and(
+    eq(whatsappTemplates.provider, "twilio"),
+    eq(whatsappTemplates.name, name),
+    eq(whatsappTemplates.language, language)
+  );
+  const [row] = await db
+    .select({ contentSid: whatsappTemplates.contentSid, status: whatsappTemplates.status })
+    .from(whatsappTemplates)
+    .where(where)
+    .limit(1);
+  let step = twilioContentStep(row);
+  if (step === "check" && row?.contentSid) {
+    const approval = await getTwilioApproval(config, row.contentSid);
+    step = twilioContentStep(row, approval.ok ? approval.data.status : null);
+    if (approval.ok && step !== "wait") {
+      const status = normalizeTwilioApprovalStatus(approval.data.status);
+      await db
+        .update(whatsappTemplates)
+        .set({
+          status,
+          ...(approval.data.category ? { category: approval.data.category } : {}),
+          rejectedReason: status === "rejected" ? approval.data.rejectionReason : null,
+          syncedAt: sql`now()`,
+        })
+        .where(and(where, eq(whatsappTemplates.status, "pending")));
+    }
+  }
+  if (step === "send" && row?.contentSid) return { step, contentSid: row.contentSid };
+  return { step: step === "wait" ? "wait" : "fail" };
 }
 
 export type TemplateFailure = { ok: false; error: "not_configured" | "graph_error"; detail?: string | null };

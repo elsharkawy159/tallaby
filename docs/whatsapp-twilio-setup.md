@@ -87,6 +87,7 @@ Admin > WhatsApp:
 ## If something fails
 
 - `provider_not_configured`: the env above is missing or malformed on the backend.
-- `template_not_approved`: Submit and Sync that template again.
+- `template_pending` on a queued message: Meta is still reviewing the template. The message goes out by itself if the approval comes within 24 hours.
+- `template_not_approved`: the template is missing or refused, or was in review for over 24 hours. Submit and Sync it again, then Retry the message.
 - Webhooks answer `403`: `TWILIO_WEBHOOK_BASE_URL` or the Auth Token does not match what Twilio calls.
 - Switching back to Meta: the number cannot be on both. Use Meta's own number, see [`whatsapp-meta-setup.md`](whatsapp-meta-setup.md).
