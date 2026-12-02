@@ -1623,7 +1623,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** three ways to edit the same draft, always in sync. UI Blocks: paste HTML from ChatGPT and get normal builder sections with fields, real products and a working cart; save pieces as My Blocks; replace the header, footer and product card with code, with Back to original. Code Editor: every section, part and the theme as files, with tabs, search, problems and preview. No seller JavaScript (rule 9). Design: [`docs/superpowers/specs/2026-12-02-code-blocks-design.md`](docs/superpowers/specs/2026-12-02-code-blocks-design.md). F-117 (full theme system) stays planned.
 
-**Status:** [In progress] started 2026-12-02. Switch `code_blocks` (off); no migration.
+**Status:** [Built, not deployed] 2026-12-02 (§7). Behind the `code_blocks` switch (off; it needs `code_sections`, which is on). No migration.
 
 - **F-119a · P1** Design, roadmap, switch.
 - **F-119b · P1 · deps: F-119a** Cleaner (`button`, `data-tl-*`), Liquid `menu` and `shop` contact data, storefront runtime.
@@ -1861,7 +1861,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-29 | "Tallaby Theme Development System and Theme Code Editor … sellers can install, customize and modify the complete theme source code; developers can create themes and sections from scratch; import/export; publish without redeploying; later a Theme Marketplace" (planning only until approved) | F-117 | Planning 2026-11-29: plan [`docs/superpowers/specs/2026-11-29-theme-system-design.md`](docs/superpowers/specs/2026-11-29-theme-system-design.md); owner decisions D1–D12 recorded (hybrid theme package, no seller JS in the MVP, code for every seller, existing stores auto-wrapped, Postgres content-addressed storage, CodeMirror IDE, 1 live + 10 drafts, cart themable and checkout fixed, 3-way merge updates, per-theme Tailwind, browser-only MVP, Liquid conversion on demand); **approved 2026-11-29** with the §26 defaults; P0 spikes started (no migration, nothing user-facing) |
 | 2026-11-29 | "Make a plan for Tallaby marketplace where we will show all of our store's products, around 2,949 records … should we use a different domain for a better separated SEO? and make it like a partner Marketplace? … customers who place order on our marketplace the order will be from the store's checkout page and cart" | F-118 | Planned 2026-11-29 ([`docs/plans/souq-marketplace.md`](docs/plans/souq-marketplace.md)). Owner answers 2026-11-29: old marketplace cart/checkout may go (orders go through the store's cart and checkout); fee stays $0.03 per order; product pages canonical to the store's product page; every published store whose seller has topped up at least once (activated) is listed; host `souq.tallaby.com`; listed = wallet ever topped up; Egypt only; full marketplace, store cart opens in a new tab on Buy/Add to cart; per-product listing switch in store settings. |
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
-| 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Started 2026-12-02 |
+| 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-02 | "on storefront, if the category on homepage has a child category, and on clicking on the parent category, redirect to a page that shows the child categories, then on click on the child category should go to products" | F-95 | F-95e, built the same day. |
 | 2026-12-01 | Bring back the Free-plan order fee on every created order, whatever its later status, instead of only when delivered; charge the backlog of orders created while it was delivery-only (cancelled and returned included); held fake or duplicate parts still pay only if delivered | — (business model, `PLAN.md` §13.1, §13.3; no feature ID) | **Built** 2026-12-01, not committed; no migration; switch-off and backlog run with the owner (§7) |
@@ -2301,15 +2301,31 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-118h Admin hide from Souq; Souq order source
 - [ ] F-118i Souq QA and indexing on (final QA done 2026-12-02, `8b8fc18f`; owner check and indexing on pending)
 - [x] F-119a Design and switch (2026-12-02)
-- [ ] F-119b Cleaner, Liquid data, storefront runtime
-- [ ] F-119c HTML page converter
-- [ ] F-119d Saved blocks and store parts services
-- [ ] F-119e Drag & Drop editor: Paste code, Replace with code, My Blocks
-- [ ] F-119f Chooser, top-bar switch and Code Editor
-- [ ] F-119g UI Blocks
-- [ ] F-119h Review, checks, browser test
+- [x] F-119b Cleaner, Liquid data, storefront runtime (2026-12-02)
+- [x] F-119c HTML page converter (2026-12-02)
+- [x] F-119d Saved blocks and store parts services (2026-12-02)
+- [x] F-119e Drag & Drop editor: Paste code, Replace with code, My Blocks (2026-12-02)
+- [x] F-119f Chooser, top-bar switch and Code Editor (2026-12-02)
+- [x] F-119g UI Blocks (2026-12-02)
+- [ ] F-119h Review and fixes done 2026-12-02; left: one signed-in test on a real store, then the owner turns `code_blocks` on
 
 ## 7. Log
+
+### 2026-12-02 — F-119 Edit website in three options: Drag & Drop, UI Blocks, Code Editor (owner request; no migration; switch off)
+
+- **Owner:** a code editor with theme files; paste a page from ChatGPT; "UI Blocks" like a competitor; "3 options on edit website page … sync seller's store website with the 3 options".
+- **One draft:** all three read and save the same draft with the same checks and versions. Switching saves first; a change made in another tab loads or asks. Publish is unchanged.
+- **Built:**
+  - **Store (F-119b):** `<button type="button">` and four checked `data-tl-*` attributes in code sections; a first-party runtime for add to cart, buy now, menus, in-page links and the cart count; `menu.links` and the store's contact in Liquid; code product cards also draw on `/products`.
+  - **Converter (F-119c):** `@workspace/store-sections/code-import`: HTML (plain CSS or Tailwind 3/4) to code sections with fields, blocks, real products, FAQs and phone menus, and notes on what was left out. No AI, so no credits. It runs in a worker thread (`code-import-worker`): 256 MB, 4 s, one per seller, two per server.
+  - **Services (F-119d):** My Blocks, "Back to original" and the draft as files, in `saved_blocks` (0053, unused until now).
+  - **Screens (F-119e–g):** Paste code, Replace with code and My Blocks in Drag & Drop; `/editor/blocks`; `/editor/code`; the three-option chooser and the top-bar switch.
+- **Review:** an independent security review found no script injection, scope escape or tenant leak, and nine other problems (two could hang the dashboard). All nine are fixed.
+- **Changes with the switch off:** a live code section that already holds a `<button>` or `data-tl-*` now shows it; a code element inside a product list also draws on `/products`; the chooser's dark background in light mode is fixed; switching editors is a full page load.
+- **Checks:** unit tests and typecheck of every changed package; the dashboard standalone production build, with the worker run from it; the pages tried in a browser on an in-memory store (ar/en, light/dark, 390–1440 px).
+- **Not checked:** a signed-in seller on a real database (staging is unreachable and the local env is production); the storefront's full production build (it needs the database; the code compiles); the database integration tests; iOS Safari; the fallback header at checkout in a browser.
+- **To go live (owner):** push and deploy; test on one store with the switch on; keep it on with `INSERT INTO platform_switches (key, enabled, changed_at) VALUES ('code_blocks', true, now()) ON CONFLICT (key) DO UPDATE SET enabled = true, changed_at = now()`. The same statement with `false` turns it off at once; published code stays live. The switch is for every store: there is no per-store switch.
+- **Left for later:** pasted photos stay on their original links; a pasted header's menu links are fixed text; about 440 KB of nested bold tags in one text value takes 8 s in the shared draft cleaner (older than this work; Drag & Drop saves use it too); the light-mode background problem on `/roadmap`, the not-found pages and the old AI builder.
 
 ### 2026-12-02 — F-95e Main category page shows its sub-categories (owner request; no migration)
 

@@ -189,3 +189,14 @@ Owner: "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … 
 3. The buy box is not replaceable.
 4. Pasted photos stay on their original links; moving them into the media library is later work.
 5. No AI in the converter, so a paste is free and gives the same result every time.
+
+## 11. As built (2026-12-02)
+
+- The converter runs in a worker thread (`worker-client.server.ts`), never on the dashboard's main thread and with no fallback. The `new Worker(new URL("./worker.ts", import.meta.url), { … })` call must keep that literal form, or the production build starts the TypeScript source and fails.
+- About 100 common Lucide and Font Awesome icons are drawn as inline SVG; only unknown ones are removed (§4.12).
+- Buy buttons become links that also carry `data-tl-action`, so they work without JavaScript (§4.8).
+- In-page links match the exact id, in the same section first (§3.3).
+- A replaced header or footer has `props.codePart`. Only those are drawn without the injected logo, phone menu and tools; older all-code headers draw as before. Where code isn't drawn (checkout, orders, account, or `code_sections` off) the store's plain header and footer show.
+- The product card from a paste needs a list of at least two cards. A single card is refused, since it would show the same product everywhere.
+- UI Blocks saves fields with `saveCodeValues`, which can't change the code.
+- Code Editor files are at most 512 KB, and at most 50 problems are shown.
