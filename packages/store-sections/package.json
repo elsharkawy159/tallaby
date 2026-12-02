@@ -23,6 +23,10 @@
       "types": "./src/code/code-issues.ts",
       "default": "./src/code/code-issues.ts"
     },
+    "./code-vocabulary": {
+      "types": "./src/code/liquid-vocabulary.ts",
+      "default": "./src/code/liquid-vocabulary.ts"
+    },
     "./code-server": {
       "types": "./src/code/code-node.server.ts",
       "default": "./src/code/code-node.server.ts"
@@ -34,6 +38,14 @@
     "./code-preview": {
       "types": "./src/code/preview-code.server.ts",
       "default": "./src/code/preview-code.server.ts"
+    },
+    "./code-import": {
+      "types": "./src/code/import/convert.server.ts",
+      "default": "./src/code/import/convert.server.ts"
+    },
+    "./code-import-types": {
+      "types": "./src/code/import/types.ts",
+      "default": "./src/code/import/types.ts"
     },
     "./agent": {
       "types": "./src/agent/section-ops.ts",
@@ -134,11 +146,13 @@
   },
   "dependencies": {
     "@workspace/motion": "workspace:*",
+    "htmlparser2": "^12.0.0",
     "liquidjs": "^10.30.1",
     "lucide-react": "^0.562.0",
     "postcss": "^8.5.6",
     "postcss-selector-parser": "^7.2.1",
     "sanitize-html": "^2.17.0",
+    "tailwindcss": "4.1.18",
     "zod": "^4.2.1"
   },
   "devDependencies": {

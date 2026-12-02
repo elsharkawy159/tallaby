@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<title>NOVA — Wireless Earbuds</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+  @theme {
+    --color-neon: #7c5cff;
+    --color-ink: #07060f;
+    --font-grotesk: "Space Grotesk", sans-serif;
+  }
+  @custom-variant dark (&:where(.dark, .dark *));
+  @layer components {
+    .glass { @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl; }
+    .glow-btn { @apply inline-flex items-center rounded-full bg-neon px-8 py-3 font-semibold text-white; box-shadow: 0 0 40px rgb(124 92 255 / 0.6); }
+  }
+</style>
+<style>
+  .grid-bg { background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 40px 40px; }
+  .blob { filter: blur(90px); animation: drift 12s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(60px, 40px); } }
+</style>
+</head>
+<body class="bg-white dark:bg-ink text-zinc-900 dark:text-zinc-100 font-grotesk grid-bg">
+  <section class="relative overflow-hidden px-6 py-28 text-center">
+    <div class="blob absolute -top-20 left-1/4 size-96 rounded-full bg-neon/40" aria-hidden="true"></div>
+    <div class="relative mx-auto max-w-3xl">
+      <p class="text-sm uppercase tracking-[0.3em] text-neon">Nova One</p>
+      <h1 class="mt-4 bg-gradient-to-r from-white to-neon bg-clip-text text-5xl font-bold text-transparent md:text-7xl">Silence, redesigned</h1>
+      <p class="mx-auto mt-6 max-w-xl text-zinc-400">Adaptive noise cancelling, forty hours of battery, and a case that disappears in your pocket.</p>
+      <div class="mt-10 flex justify-center gap-4">
+        <button class="glow-btn">Pre-order now</button>
+        <button class="glass px-8 py-3">Watch the film</button>
+      </div>
+    </div>
+  </section>
+  <section class="mx-auto grid max-w-6xl gap-6 px-6 pb-24 md:grid-cols-3">
+    <div class="glass p-8 opacity-0 translate-y-10 transition-all duration-700 js-reveal">
+      <p class="text-4xl font-bold">40h</p>
+      <p class="mt-2 text-zinc-400">Battery with the case</p>
+    </div>
+    <div class="glass p-8 opacity-0 translate-y-10 transition-all duration-700 js-reveal">
+      <p class="text-4xl font-bold">-48dB</p>
+      <p class="mt-2 text-zinc-400">Noise cancelling</p>
+    </div>
+    <div class="glass p-8 opacity-0 translate-y-10 transition-all duration-700 js-reveal">
+      <p class="text-4xl font-bold">4.2g</p>
+      <p class="mt-2 text-zinc-400">Per earbud</p>
+    </div>
+  </section>
+  <section class="mx-auto max-w-4xl px-6 pb-24">
+    <div class="glass overflow-hidden">
+      <table class="w-full text-left text-sm">
+        <tr class="border-b border-white/10"><th class="p-4">Spec</th><th class="p-4">Nova One</th></tr>
+        <tr class="border-b border-white/10"><td class="p-4">Bluetooth</td><td class="p-4">5.4</td></tr>
+        <tr class="border-b border-white/10"><td class="p-4">Water resistance</td><td class="p-4">IPX5</td></tr>
+      </table>
+    </div>
+  </section>
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.remove('opacity-0', 'translate-y-10');
+          e.target.classList.add('opacity-100', 'translate-y-0');
+        }
+      });
+    });
+    document.querySelectorAll('.js-reveal').forEach((el) => io.observe(el));
+  </script>
+</body>
+</html>

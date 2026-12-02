@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>قريبًا</title>
+<style>
+html { font-size: 62.5%; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-family: 'Tajawal', sans-serif; background: linear-gradient(120deg, #1f1c2c, #928dab); color: #fff; text-align: center; }
+.box { padding: 4rem; max-width: 60rem; }
+h1 { font-size: 5.6rem; margin-bottom: 1.6rem; }
+.countdown { display: flex; gap: 2rem; justify-content: center; margin: 4rem 0; }
+.unit { background: rgba(255,255,255,.12); border-radius: 1.2rem; padding: 2rem; min-width: 9rem; }
+.unit b { display: block; font-size: 3.6rem; }
+.notify { display: flex; gap: 1rem; justify-content: center; }
+.notify input { padding: 1.2rem; border-radius: .8rem; border: 0; }
+.notify button { padding: 1.2rem 2.4rem; border-radius: .8rem; border: 0; background: #ff7a59; color: #fff; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>نفتح قريبًا</h1>
+  <p>نجهز لك متجرًا جديدًا للعطور. سيبدأ البيع بعد انتهاء العد.</p>
+  <div class="countdown">
+    <div class="unit"><b id="days">12</b>يوم</div>
+    <div class="unit"><b id="hours">08</b>ساعة</div>
+    <div class="unit"><b id="minutes">45</b>دقيقة</div>
+  </div>
+  <form class="notify"><input type="email" placeholder="بريدك"><button>أبلغني</button></form>
+</div>
+<script>
+const target = new Date("2027-01-01").getTime();
+setInterval(() => {
+  const left = target - Date.now();
+  document.getElementById("days").textContent = Math.floor(left / 864e5);
+}, 1000);
+</script>
+</body>
+</html>

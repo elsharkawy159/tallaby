@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Linea — Everyday Essentials</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-neutral-900">
+  <div id="app" class="min-h-screen flex flex-col">
+    <header class="border-b">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <a href="index.html" class="text-xl font-bold tracking-widest">LINEA</a>
+        <nav class="hidden md:flex gap-6 text-sm"><a href="shop.html">Shop</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+        <button class="relative" onclick="toggleCart()" aria-label="Cart">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="1.5" d="M3 3h2l2 12h11l2-8H6"/></svg>
+          <span id="cart-count" class="absolute -top-2 -right-2 bg-black text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="relative h-[70vh] bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1600')">
+      <div class="absolute inset-0 bg-black/40"></div>
+      <div class="relative h-full flex flex-col items-center justify-center text-center text-white px-6">
+        <h1 class="text-5xl font-bold">New season, same calm</h1>
+        <p class="mt-4 text-lg">Cotton basics cut to last.</p>
+        <a href="#products" class="mt-8 bg-white text-black px-8 py-3 text-sm font-semibold uppercase tracking-wider hover:bg-neutral-200">Shop now</a>
+      </div>
+    </section>
+
+    <section id="products" class="max-w-7xl mx-auto px-6 py-20 w-full">
+      <div class="flex items-end justify-between mb-10">
+        <h2 class="text-3xl font-bold">Best sellers</h2>
+        <a href="shop.html" class="text-sm underline">View all</a>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="group product-card" data-id="1">
+          <div class="relative overflow-hidden bg-neutral-100 aspect-square rounded-lg">
+            <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600" alt="White tee" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <span class="absolute top-3 left-3 bg-red-500 text-white text-xs px-2 py-1 rounded">-20%</span>
+            <button class="absolute top-3 right-3 bg-white p-2 rounded-full" aria-label="Wishlist">♡</button>
+          </div>
+          <h3 class="mt-4 font-medium">Classic White Tee</h3>
+          <div class="text-yellow-500 text-sm">★★★★★ <span class="text-neutral-400">(128)</span></div>
+          <p class="mt-1"><span class="font-bold">EGP 320</span> <span class="line-through text-neutral-400">EGP 400</span></p>
+          <button class="mt-3 w-full bg-black text-white py-2 rounded-lg text-sm hover:bg-neutral-800" onclick="addToCart(1)">Add to cart</button>
+        </div>
+        <div class="group product-card" data-id="2">
+          <div class="relative overflow-hidden bg-neutral-100 aspect-square rounded-lg">
+            <img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=600" alt="Jeans" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <button class="absolute top-3 right-3 bg-white p-2 rounded-full" aria-label="Wishlist">♡</button>
+          </div>
+          <h3 class="mt-4 font-medium">Straight Jeans</h3>
+          <div class="text-yellow-500 text-sm">★★★★☆ <span class="text-neutral-400">(64)</span></div>
+          <p class="mt-1"><span class="font-bold">EGP 890</span></p>
+          <button class="mt-3 w-full bg-black text-white py-2 rounded-lg text-sm hover:bg-neutral-800" onclick="addToCart(2)">Add to cart</button>
+        </div>
+        <div class="group product-card" data-id="3">
+          <div class="relative overflow-hidden bg-neutral-100 aspect-square rounded-lg">
+            <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600" alt="Hoodie" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <button class="absolute top-3 right-3 bg-white p-2 rounded-full" aria-label="Wishlist">♡</button>
+          </div>
+          <h3 class="mt-4 font-medium">Heavy Hoodie</h3>
+          <div class="text-yellow-500 text-sm">★★★★★ <span class="text-neutral-400">(91)</span></div>
+          <p class="mt-1"><span class="font-bold">EGP 1,150</span></p>
+          <button class="mt-3 w-full bg-black text-white py-2 rounded-lg text-sm hover:bg-neutral-800" onclick="addToCart(3)">Add to cart</button>
+        </div>
+        <div class="group product-card" data-id="4">
+          <div class="relative overflow-hidden bg-neutral-100 aspect-square rounded-lg">
+            <img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600" alt="Sneakers" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <button class="absolute top-3 right-3 bg-white p-2 rounded-full" aria-label="Wishlist">♡</button>
+          </div>
+          <h3 class="mt-4 font-medium">Court Sneakers</h3>
+          <div class="text-yellow-500 text-sm">★★★★★ <span class="text-neutral-400">(203)</span></div>
+          <p class="mt-1"><span class="font-bold">EGP 1,450</span></p>
+          <button class="mt-3 w-full bg-black text-white py-2 rounded-lg text-sm hover:bg-neutral-800" onclick="addToCart(4)">Add to cart</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-auto border-t py-8 text-center text-sm text-neutral-500">© 2026 Linea</footer>
+  </div>
+
+  <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-80 bg-white shadow-2xl translate-x-full transition-transform z-50 p-6">
+    <h3 class="text-lg font-bold">Your cart</h3>
+    <div id="cart-items"></div>
+    <button class="w-full bg-black text-white py-3 mt-6">Checkout</button>
+  </div>
+
+  <script>
+    let cart = [];
+    function addToCart(id) { cart.push(id); document.getElementById('cart-count').textContent = cart.length; }
+    function toggleCart() { document.getElementById('cart-sidebar').classList.toggle('translate-x-full'); }
+  </script>
+</body>
+</html>
