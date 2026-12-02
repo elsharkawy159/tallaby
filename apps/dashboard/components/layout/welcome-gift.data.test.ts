@@ -5,6 +5,7 @@ const { getWelcomeGiftWatch, getBillingState } = vi.hoisted(() => ({
   getBillingState: vi.fn(),
 }));
 
+vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@workspace/lib/store-wallet/server", () => ({ getWelcomeGiftWatch }));
 // The layout reads the 60 s display memo (getBillingStateForDisplay); the mock stands in for it.
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingStateForDisplay: getBillingState }));

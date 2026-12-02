@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { cache } from "react";
 import { getBillingStateForDisplay } from "@workspace/lib/billing/server";
 
@@ -10,5 +11,11 @@ import { getBillingStateForDisplay } from "@workspace/lib/billing/server";
  * rate, the display order lock and the welcome gift. A fee, a top-up, an order, a plan
  * or app charge, a ledger write or a cron calls `getBillingState` from
  * `@workspace/lib/billing/server` instead, which reads fresh.
+ *
+ * `connection()` first: the memo reads the clock, which fails `next build` in a
+ * prerender (Cache Components), and a remembered value must not be baked into one.
  */
-export const loadBillingState = cache(getBillingStateForDisplay);
+export const loadBillingState = cache(async () => {
+  await connection();
+  return getBillingStateForDisplay();
+});

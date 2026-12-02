@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { cache } from "react";
 import { isSwitchOn as readSwitch, isSwitchOnForRender } from "@workspace/lib/stores/switches/server";
 import type { PlatformSwitchKey } from "@workspace/lib/stores/switches";
@@ -10,7 +11,12 @@ import type { PlatformSwitchKey } from "@workspace/lib/stores/switches";
  * 2026-11-30). Transactions and writes read fresh: call `isSwitchOn(key, tx)`
  * from `@workspace/lib/stores/switches/server` there, so the read sees the
  * transaction's snapshot.
+ *
+ * `connection()` first, as in lib/billing/billing-state.server.ts.
  */
-export const readRenderSwitch = cache(isSwitchOnForRender);
+export const readRenderSwitch = cache(async (key: PlatformSwitchKey): Promise<boolean> => {
+  await connection();
+  return isSwitchOnForRender(key);
+});
 
 export const isSwitchOn = cache((key: PlatformSwitchKey): Promise<boolean> => readSwitch(key));

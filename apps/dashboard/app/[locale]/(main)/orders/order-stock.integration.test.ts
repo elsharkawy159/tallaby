@@ -27,7 +27,7 @@ vi.mock("@workspace/cache", async (importOriginal) => ({
   applyInvalidation: async () => {},
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {} }));
-vi.mock("next/server", () => ({ after: () => {} }));
+vi.mock("next/server", () => ({ after: () => {}, connection: async () => {} }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("@workspace/lib/orders", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@workspace/lib/orders")>()),
