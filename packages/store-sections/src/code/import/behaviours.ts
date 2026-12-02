@@ -418,7 +418,7 @@ function noteScriptContent(page: Page): void {
     const variable = [...scripts.variables].find(([, s]) => s === selector)?.[0];
     const at = scripts.text.indexOf(`"${selector.slice(1)}"`) >= 0 ? scripts.text.indexOf(`"${selector.slice(1)}"`) : scripts.text.indexOf(`'${selector.slice(1)}'`);
     const near = at < 0 ? "" : scripts.text.slice(at, at + 200);
-    const fills = (variable && new RegExp(`(?<![\\w$])${variable.replace(/\$/g, "\\$")}\\.(?:innerHTML|appendChild|insertAdjacentHTML|append)`).test(scripts.text)) || /^.{1,80}\)\s{0,5}\.(?:innerHTML|appendChild|insertAdjacentHTML|append)/s.test(near);
+    const fills = (variable && new RegExp(`(?<![\\w$])${variable.replace(/\$/g, "\\$")}\\.(?:innerHTML|appendChild|insertAdjacentHTML|append)`).test(scripts.text)) || /^[\s\S]{1,80}\)\s{0,5}\.(?:innerHTML|appendChild|insertAdjacentHTML|append)/.test(near);
     if (!fills) continue;
     for (const el of find(page, selector)) {
       if (!childEls(el).length && !el.children.some((c) => c.kind !== "text" || !isBlank(c.text))) note(page, "script_content_missing", el);
