@@ -1619,6 +1619,23 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-118h · P2 · deps: F-118e** Admin hide from Souq; "From Tallaby Souq" order source in the dashboard.
 - **F-118i · P1 · deps: all** QA, owner check, indexing on, Search Console.
 
+### F-119 Edit website: Drag & Drop, UI Blocks, Code Editor — P1 · Owner request 2026-12-02
+
+**What:** three ways to edit the same draft, always in sync. UI Blocks: paste HTML from ChatGPT and get normal builder sections with fields, real products and a working cart; save pieces as My Blocks; replace the header, footer and product card with code, with Back to original. Code Editor: every section, part and the theme as files, with tabs, search, problems and preview. No seller JavaScript (rule 9). Design: [`docs/superpowers/specs/2026-12-02-code-blocks-design.md`](docs/superpowers/specs/2026-12-02-code-blocks-design.md). F-117 (full theme system) stays planned.
+
+**Status:** [In progress] started 2026-12-02. Switch `code_blocks` (off); no migration.
+
+- **F-119a · P1** Design, roadmap, switch.
+- **F-119b · P1 · deps: F-119a** Cleaner (`button`, `data-tl-*`), Liquid `menu` and `shop` contact data, storefront runtime.
+- **F-119c · P1 · deps: F-119a** HTML page converter.
+- **F-119d · P1 · deps: F-119a** Saved blocks and store parts services (header, footer, product card).
+- **F-119e · P1 · deps: F-119c, F-119d** Drag & Drop editor: Paste code, Replace with code, My Blocks.
+- **F-119f · P1 · deps: F-119d** Chooser, top-bar switch and the Code Editor.
+- **F-119g · P1 · deps: F-119d, F-119e** UI Blocks.
+- **F-119h · P1 · deps: all** Review, checks, browser test.
+
+## 5. Owner feature requests (intake)
+
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -1852,21 +1869,6 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | A brands page on the seller's storefront; each brand opens its own product listing like the category filter (`/products?brand=<key>`); on the product page the brand (logo + name) links to that listing | Store brand pages (no ID) | **Built** 2026-12-02 (`75981aa1`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
-
-### F-119 Edit website: Drag & Drop, UI Blocks, Code Editor — P1 · Owner request 2026-12-02
-
-**What:** three ways to edit the same draft, always in sync. UI Blocks: paste HTML from ChatGPT and get normal builder sections with fields, real products and a working cart; save pieces as My Blocks; replace the header, footer and product card with code, with Back to original. Code Editor: every section, part and the theme as files, with tabs, search, problems and preview. No seller JavaScript (rule 9). Design: [`docs/superpowers/specs/2026-12-02-code-blocks-design.md`](docs/superpowers/specs/2026-12-02-code-blocks-design.md). F-117 (full theme system) stays planned.
-
-**Status:** [In progress] started 2026-12-02. Switch `code_blocks` (off); no migration.
-
-- **F-119a · P1** Design, roadmap, switch.
-- **F-119b · P1 · deps: F-119a** Cleaner (`button`, `data-tl-*`), Liquid `menu` and `shop` contact data, storefront runtime.
-- **F-119c · P1 · deps: F-119a** HTML page converter.
-- **F-119d · P1 · deps: F-119a** Saved blocks and store parts services (header, footer, product card).
-- **F-119e · P1 · deps: F-119c, F-119d** Drag & Drop editor: Paste code, Replace with code, My Blocks.
-- **F-119f · P1 · deps: F-119d** Chooser, top-bar switch and the Code Editor.
-- **F-119g · P1 · deps: F-119d, F-119e** UI Blocks.
-- **F-119h · P1 · deps: all** Review, checks, browser test.
 
 ---
 
