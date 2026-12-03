@@ -8,6 +8,7 @@ export * from "./library-order";
 export * from "./no-discounts";
 export * from "./catalog";
 export * from "./traits";
+export * from "./facts";
 export * from "./meta";
 export * from "./demo-catalog";
 export * from "./demo-product";
