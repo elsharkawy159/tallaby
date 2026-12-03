@@ -22,5 +22,8 @@
       "mcp__github"
     ]
   },
+  "worktree": {
+    "bgIsolation": "none"
+  },
   "skipDangerousModePermissionPrompt": true
 }
