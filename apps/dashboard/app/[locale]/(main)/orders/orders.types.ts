@@ -147,5 +147,4 @@ export type OrderSummary = Pick<
   "id" | "storeId" | "flow" | "bostaConnected" | "wassalhaConnected" | "wassalhaExported" | "wassalhaTracking"
 > & { bosta: Pick<SellerOrderBosta, "trackingNumber"> | null };
 
-/** An order line there isn't enough stock for. */
-export type StockShortage = { title: string; need: number; have: number };
+export type { StockShortage } from "@workspace/lib/store-api/order-actions/server";

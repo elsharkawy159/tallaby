@@ -1,0 +1,902 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`saveSellerCoupon > a coupon that is gone 1`] = `
+{
+  "result": {
+    "error": "not_found",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "update coupons",
+      "set": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "updatedAt": "<now>",
+        "usageLimit": 20,
+      },
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > a database error 1`] = `
+{
+  "result": {
+    "error": "unknown",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > a foreign store 1`] = `
+{
+  "result": {
+    "error": "invalid_store",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > a foreign store with products 1`] = `
+{
+  "result": {
+    "error": "invalid_products",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > a marketplace channel 1`] = `
+{
+  "result": {
+    "error": "invalid_input",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`saveSellerCoupon > a product outside the store 1`] = `
+{
+  "result": {
+    "error": "invalid_products",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "select products",
+      "where": {
+        "params": [
+          "11111111-1111-4111-8111-111111111111",
+          "55555555-5555-4555-8555-555555555555",
+        ],
+        "sql": "("products"."seller_id" = $1 and "products"."id" in ($2) and in_store)",
+      },
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > a taken code 1`] = `
+{
+  "result": {
+    "error": "code_taken",
+    "success": false,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > creates for all stores 1`] = `
+{
+  "result": {
+    "data": {
+      "channels": [
+        "storefront",
+      ],
+      "code": "SAVE-10",
+      "createdAt": "c",
+      "discountGiven": 0,
+      "discountType": "percentage",
+      "discountValue": 10,
+      "expiresAt": "b",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "isActive": true,
+      "maximumDiscount": 50.5,
+      "minimumPurchase": 100,
+      "name": "Save",
+      "perUserLimit": 1,
+      "popup": {
+        "durationMinutes": 30,
+        "trigger": "exit",
+      },
+      "productIds": null,
+      "showInCart": true,
+      "startsAt": "a",
+      "storeId": "44444444-4444-4444-8444-444444444444",
+      "usageCount": 3,
+      "usageLimit": 20,
+    },
+    "success": true,
+  },
+  "trace": [
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": null,
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > creates for one store 1`] = `
+{
+  "result": {
+    "data": {
+      "channels": [
+        "storefront",
+      ],
+      "code": "SAVE-10",
+      "createdAt": "c",
+      "discountGiven": 0,
+      "discountType": "percentage",
+      "discountValue": 10,
+      "expiresAt": "b",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "isActive": true,
+      "maximumDiscount": 50.5,
+      "minimumPurchase": 100,
+      "name": "Save",
+      "perUserLimit": 1,
+      "popup": {
+        "durationMinutes": 30,
+        "trigger": "exit",
+      },
+      "productIds": null,
+      "showInCart": true,
+      "startsAt": "a",
+      "storeId": "44444444-4444-4444-8444-444444444444",
+      "usageCount": 3,
+      "usageLimit": 20,
+    },
+    "success": true,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > dates the wrong way round 1`] = `
+{
+  "result": {
+    "error": "invalid_dates",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`saveSellerCoupon > drops the cap on a fixed amount 1`] = `
+{
+  "result": {
+    "data": {
+      "channels": [
+        "storefront",
+      ],
+      "code": "SAVE-10",
+      "createdAt": "c",
+      "discountGiven": 0,
+      "discountType": "percentage",
+      "discountValue": 10,
+      "expiresAt": "b",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "isActive": true,
+      "maximumDiscount": 50.5,
+      "minimumPurchase": 100,
+      "name": "Save",
+      "perUserLimit": 1,
+      "popup": {
+        "durationMinutes": 30,
+        "trigger": "exit",
+      },
+      "productIds": null,
+      "showInCart": true,
+      "startsAt": "a",
+      "storeId": "44444444-4444-4444-8444-444444444444",
+      "usageCount": 3,
+      "usageLimit": 20,
+    },
+    "success": true,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "fixed_amount",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": null,
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > keeps each product once 1`] = `
+{
+  "result": {
+    "data": {
+      "channels": [
+        "storefront",
+      ],
+      "code": "SAVE-10",
+      "createdAt": "c",
+      "discountGiven": 0,
+      "discountType": "percentage",
+      "discountValue": 10,
+      "expiresAt": "b",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "isActive": true,
+      "maximumDiscount": 50.5,
+      "minimumPurchase": 100,
+      "name": "Save",
+      "perUserLimit": 1,
+      "popup": {
+        "durationMinutes": 30,
+        "trigger": "exit",
+      },
+      "productIds": null,
+      "showInCart": true,
+      "startsAt": "a",
+      "storeId": "44444444-4444-4444-8444-444444444444",
+      "usageCount": 3,
+      "usageLimit": 20,
+    },
+    "success": true,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "select products",
+      "where": {
+        "params": [
+          "11111111-1111-4111-8111-111111111111",
+          "55555555-5555-4555-8555-555555555555",
+        ],
+        "sql": "("products"."seller_id" = $1 and "products"."id" in ($2) and in_store)",
+      },
+    },
+    {
+      "op": "insert coupons",
+      "values": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+          "productIds": [
+            "55555555-5555-4555-8555-555555555555",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "isActive": true,
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "usageCount": 0,
+        "usageLimit": 20,
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`saveSellerCoupon > more than 90 percent 1`] = `
+{
+  "result": {
+    "error": "invalid_input",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`saveSellerCoupon > no session 1`] = `
+{
+  "result": {
+    "error": "unauthorized",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`saveSellerCoupon > products with all stores 1`] = `
+{
+  "result": {
+    "error": "invalid_products",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`saveSellerCoupon > updates 1`] = `
+{
+  "result": {
+    "data": {
+      "channels": [
+        "storefront",
+      ],
+      "code": "SAVE-10",
+      "createdAt": "c",
+      "discountGiven": 0,
+      "discountType": "percentage",
+      "discountValue": 10,
+      "expiresAt": "b",
+      "id": "77777777-7777-4777-8777-777777777777",
+      "isActive": true,
+      "maximumDiscount": 50.5,
+      "minimumPurchase": 100,
+      "name": "Save",
+      "perUserLimit": 1,
+      "popup": {
+        "durationMinutes": 30,
+        "trigger": "exit",
+      },
+      "productIds": null,
+      "showInCart": true,
+      "startsAt": "a",
+      "storeId": "44444444-4444-4444-8444-444444444444",
+      "usageCount": 3,
+      "usageLimit": 20,
+    },
+    "success": true,
+  },
+  "trace": [
+    {
+      "options": undefined,
+      "requireProductStore": "44444444-4444-4444-8444-444444444444",
+    },
+    {
+      "op": "update coupons",
+      "set": {
+        "applicableTo": {
+          "channels": [
+            "storefront",
+          ],
+        },
+        "code": "SAVE-10",
+        "discountType": "percentage",
+        "discountValue": "10.00",
+        "expiresAt": "2099-02-01T00:00:00.000Z",
+        "maximumDiscount": "50.50",
+        "minimumPurchase": "100.00",
+        "name": "Save",
+        "perUserLimit": 1,
+        "popupDurationMinutes": 30,
+        "popupTrigger": "exit",
+        "showInCart": true,
+        "startsAt": "<now>",
+        "storeId": "44444444-4444-4444-8444-444444444444",
+        "updatedAt": "<now>",
+        "usageLimit": 20,
+      },
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`turning off and deleting > delete a foreign coupon 1`] = `
+{
+  "result": {
+    "success": false,
+  },
+  "trace": [
+    {
+      "find": "coupons",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+  ],
+}
+`;
+
+exports[`turning off and deleting > delete unused 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "find": "coupons",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+    {
+      "find": "couponUsage",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+        ],
+        "sql": ""coupon_usage"."coupon_id" = $1",
+      },
+    },
+    {
+      "op": "delete coupons",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+        ],
+        "sql": ""coupons"."id" = $1",
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`turning off and deleting > delete used keeps it off 1`] = `
+{
+  "result": {
+    "archived": true,
+    "success": true,
+  },
+  "trace": [
+    {
+      "find": "coupons",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+    {
+      "find": "couponUsage",
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+        ],
+        "sql": ""coupon_usage"."coupon_id" = $1",
+      },
+    },
+    {
+      "op": "update coupons",
+      "set": {
+        "isActive": false,
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+        ],
+        "sql": ""coupons"."id" = $1",
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`turning off and deleting > delete, no session 1`] = `
+{
+  "result": {
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`turning off and deleting > off 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "op": "update coupons",
+      "set": {
+        "isActive": false,
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`turning off and deleting > off, no session 1`] = `
+{
+  "result": {
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`turning off and deleting > off, not found 1`] = `
+{
+  "result": {
+    "success": false,
+  },
+  "trace": [
+    {
+      "op": "update coupons",
+      "set": {
+        "isActive": false,
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "77777777-7777-4777-8777-777777777777",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("coupons"."id" = $1 and "coupons"."seller_id" = $2)",
+      },
+    },
+    {
+      "purge": [
+        {
+          "coupons": "11111111-1111-4111-8111-111111111111",
+        },
+        {
+          "from": "dashboard",
+          "mode": "action",
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/coupons",
+      ],
+    },
+  ],
+}
+`;

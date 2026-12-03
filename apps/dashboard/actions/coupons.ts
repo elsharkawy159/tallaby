@@ -2,22 +2,16 @@
 
 import { applyInvalidation, invalidateSellerCoupons } from "@workspace/cache";
 import { db, coupons, couponUsage, productTranslations, products, sellers } from "@workspace/db";
-import { uniqueViolationConstraint } from "@workspace/lib/fulfillment/server";
 import { parsePriceJson } from "@workspace/lib";
 import {
-  SELLER_COUPON_DISCOUNT_TYPES,
-  getCouponChannels,
-  getCouponProductIds,
-  sellerCouponTargetError,
-  type CouponChannel,
-  type SellerCouponDiscountType,
-} from "@workspace/lib/orders/coupon-scope";
-import {
-  COUPON_POPUP_MAX_MINUTES,
-  COUPON_POPUP_TRIGGERS,
-  isCouponPopupTrigger,
-  type CouponPopupTrigger,
-} from "@workspace/lib/orders/coupon-popup";
+  deleteCoupon,
+  saveCoupon,
+  setCouponActive,
+  toSellerCouponRow,
+  type SaveCouponError,
+  type SellerCouponInput,
+  type SellerCouponRow,
+} from "@workspace/lib/store-api/coupon-rules/server";
 import { and, desc, eq, exists, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { getLocale } from "next-intl/server";
@@ -28,30 +22,8 @@ import { requireProductStore } from "@/lib/products/product-store.server";
 import { couponInStore } from "@workspace/lib/stores/scope/server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 
-export type SellerCouponRow = {
-  id: string;
-  code: string;
-  name: string;
-  discountType: SellerCouponDiscountType;
-  discountValue: number;
-  minimumPurchase: number | null;
-  maximumDiscount: number | null;
-  usageLimit: number | null;
-  usageCount: number;
-  perUserLimit: number | null;
-  productIds: string[] | null;
-  channels: CouponChannel[];
-  /** Store pop-up (0114): when it opens, and the visitor's minutes to use the code. */
-  popup: { trigger: CouponPopupTrigger; durationMinutes: number } | null;
-  showInCart: boolean;
-  /** "Apply on" (F-87k): the one store it works in, or null for all the seller's stores. */
-  storeId: string | null;
-  isActive: boolean;
-  startsAt: string;
-  expiresAt: string;
-  createdAt: string | null;
-  discountGiven: number;
-};
+// The coupon rules live in packages/lib, shared with the API and the assistants (ROADMAP.md F-17b).
+export type { SaveCouponError, SellerCouponInput, SellerCouponRow };
 
 export type CouponProductOption = {
   id: string;
@@ -74,59 +46,7 @@ export type SellerCouponsPage = {
   stores: { id: string; name: string }[];
 };
 
-/** Error codes the client maps to `coupons.errors.*` messages. */
-export type SaveCouponError =
-  | "unauthorized"
-  | "invalid_input"
-  | "code_taken"
-  | "invalid_dates"
-  | "invalid_products"
-  | "invalid_store"
-  | "not_found"
-  | "unknown";
-
 const STORE_ROOT_DOMAIN = "tallaby.com";
-
-const optionalAmount = z.number().positive().max(10_000_000).nullable();
-const optionalCount = z.number().int().positive().max(1_000_000).nullable();
-
-const couponInputSchema = z
-  .object({
-    code: z
-      .string()
-      .trim()
-      .toUpperCase()
-      .regex(/^[A-Z0-9_-]{3,24}$/),
-    name: z.string().trim().min(1).max(80),
-    discountType: z.enum(SELLER_COUPON_DISCOUNT_TYPES),
-    discountValue: z.number().positive(),
-    minimumPurchase: optionalAmount,
-    maximumDiscount: optionalAmount,
-    usageLimit: optionalCount,
-    perUserLimit: optionalCount,
-    productIds: z.array(z.string().uuid()).max(500).nullable(),
-    // Seller coupons work on the seller's own store(s) only (owner,
-    // 2026-10-21): a marketplace channel is refused, not silently kept.
-    channels: z.array(z.literal("storefront")).min(1),
-    showInCart: z.boolean().default(false),
-    popup: z
-      .object({
-        trigger: z.enum(COUPON_POPUP_TRIGGERS),
-        durationMinutes: z.number().int().min(1).max(COUPON_POPUP_MAX_MINUTES),
-      })
-      .nullable(),
-    startsAt: z.string().datetime({ offset: true }),
-    expiresAt: z.string().datetime({ offset: true }),
-  })
-  .refine(
-    (v) =>
-      v.discountType === "percentage"
-        ? v.discountValue <= 90
-        : v.discountValue <= 10_000_000,
-    { path: ["discountValue"] }
-  );
-
-export type SellerCouponInput = z.input<typeof couponInputSchema>;
 
 /** Store pages read the seller's coupons through the cache (the pop-up, coupon sections). */
 async function invalidateStoreCoupons(sellerId: string) {
@@ -140,40 +60,6 @@ async function invalidateStoreCoupons(sellerId: string) {
 async function getSellerId() {
   const session = await getUser().catch(() => null);
   return session?.user?.id ?? null;
-}
-
-function toRow(
-  coupon: typeof coupons.$inferSelect,
-  discountGiven: number
-): SellerCouponRow {
-  return {
-    id: coupon.id,
-    code: coupon.code,
-    name: coupon.name,
-    discountType:
-      coupon.discountType === "fixed_amount" ? "fixed_amount" : "percentage",
-    discountValue: Number(coupon.discountValue),
-    minimumPurchase:
-      coupon.minimumPurchase != null ? Number(coupon.minimumPurchase) : null,
-    maximumDiscount:
-      coupon.maximumDiscount != null ? Number(coupon.maximumDiscount) : null,
-    usageLimit: coupon.usageLimit,
-    usageCount: coupon.usageCount ?? 0,
-    perUserLimit: coupon.perUserLimit,
-    productIds: getCouponProductIds(coupon.applicableTo),
-    channels: getCouponChannels(coupon.applicableTo),
-    popup:
-      isCouponPopupTrigger(coupon.popupTrigger) && coupon.popupDurationMinutes
-        ? { trigger: coupon.popupTrigger, durationMinutes: coupon.popupDurationMinutes }
-        : null,
-    showInCart: coupon.showInCart,
-    storeId: coupon.storeId ?? null,
-    isActive: coupon.isActive ?? false,
-    startsAt: coupon.startsAt,
-    expiresAt: coupon.expiresAt,
-    createdAt: coupon.createdAt,
-    discountGiven,
-  };
 }
 
 /**
@@ -221,7 +107,7 @@ export async function getSellerCouponsPage(): Promise<SellerCouponsPage> {
 
   return {
     coupons: couponRows.map((c) => ({
-      ...toRow(c, discountByCoupon.get(c.id) ?? 0),
+      ...toSellerCouponRow(c, discountByCoupon.get(c.id) ?? 0),
       ...(locked && { usageCount: 0 }),
     })),
     storeHost: seller?.subdomain
@@ -337,87 +223,30 @@ export async function saveSellerCoupon(
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false, error: "unauthorized" };
 
-  const parsed = couponInputSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "invalid_input" };
-  const v = parsed.data;
-
-  if (new Date(v.expiresAt) <= new Date(v.startsAt)) {
-    return { success: false, error: "invalid_dates" };
-  }
-
-  const productIds = v.productIds?.length ? [...new Set(v.productIds)] : null;
-  const targetError = sellerCouponTargetError({ storeId, productIds });
-  if (targetError) return { success: false, error: targetError };
-
-  let targetStoreId: string | null = null;
-  if (storeId !== null) {
-    let scope: Awaited<ReturnType<typeof requireProductStore>>;
-    try {
-      scope = await requireProductStore(storeId);
-    } catch (error) {
-      // With products, shown as "pick them again": the store isn't this seller's, so neither are the products.
-      if (isAccessError(error)) return { success: false, error: productIds ? "invalid_products" : "invalid_store" };
-      throw error;
-    }
-    // The checked store, never the client's string.
-    targetStoreId = scope.store.id;
-    if (productIds) {
-      const owned = await db
-        .select({ id: products.id })
-        .from(products)
-        .where(and(eq(products.sellerId, sellerId), inArray(products.id, productIds), scope.inStore));
-      if (owned.length !== productIds.length) {
-        return { success: false, error: "invalid_products" };
+  const result = await saveCoupon({
+    sellerId,
+    storeId,
+    input,
+    couponId,
+    loadStore: async (id) => {
+      try {
+        const scope = await requireProductStore(id);
+        // The checked store, never the client's string.
+        return { storeId: scope.store.id, inStore: scope.inStore };
+      } catch (error) {
+        if (isAccessError(error)) return null;
+        throw error;
       }
-    }
-  }
-
-  const values = {
-    code: v.code,
-    name: v.name,
-    discountType: v.discountType,
-    discountValue: v.discountValue.toFixed(2),
-    minimumPurchase: v.minimumPurchase?.toFixed(2) ?? null,
-    // A cap only means something on a percentage off.
-    maximumDiscount:
-      v.discountType === "percentage" ? v.maximumDiscount?.toFixed(2) ?? null : null,
-    usageLimit: v.usageLimit,
-    perUserLimit: v.perUserLimit,
-    applicableTo: {
-      ...(productIds ? { productIds } : {}),
-      channels: [...new Set(v.channels)],
     },
-    popupTrigger: v.popup?.trigger ?? null,
-    popupDurationMinutes: v.popup?.durationMinutes ?? null,
-    showInCart: v.showInCart,
-    storeId: targetStoreId,
-    startsAt: new Date(v.startsAt).toISOString(),
-    expiresAt: new Date(v.expiresAt).toISOString(),
-  };
-
+  });
+  if (!result.success) return result;
   try {
-    const [saved] = couponId
-      ? await db
-          .update(coupons)
-          .set({ ...values, updatedAt: new Date().toISOString() })
-          .where(and(eq(coupons.id, couponId), eq(coupons.sellerId, sellerId)))
-          .returning()
-      : await db
-          .insert(coupons)
-          .values({ ...values, sellerId, isActive: true, usageCount: 0 })
-          .returning();
-
-    if (!saved) return { success: false, error: "not_found" };
-
     await invalidateStoreCoupons(sellerId);
-    return { success: true, data: toRow(saved, 0) };
   } catch (error) {
-    if (uniqueViolationConstraint(error) !== null) {
-      return { success: false, error: "code_taken" };
-    }
     console.error("Error saving coupon:", error);
     return { success: false, error: "unknown" };
   }
+  return result;
 }
 
 export async function setSellerCouponActive(
@@ -427,14 +256,9 @@ export async function setSellerCouponActive(
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false };
 
-  const updated = await db
-    .update(coupons)
-    .set({ isActive, updatedAt: new Date().toISOString() })
-    .where(and(eq(coupons.id, couponId), eq(coupons.sellerId, sellerId)))
-    .returning({ id: coupons.id });
-
+  const success = await setCouponActive({ sellerId, couponId, isActive });
   await invalidateStoreCoupons(sellerId);
-  return { success: updated.length > 0 };
+  return { success };
 }
 
 /**
@@ -447,27 +271,8 @@ export async function deleteSellerCoupon(
   const sellerId = await getSellerId();
   if (!sellerId) return { success: false };
 
-  const owned = await db.query.coupons.findFirst({
-    where: and(eq(coupons.id, couponId), eq(coupons.sellerId, sellerId)),
-    columns: { id: true },
-  });
-  if (!owned) return { success: false };
-
-  const used = await db.query.couponUsage.findFirst({
-    where: eq(couponUsage.couponId, couponId),
-    columns: { id: true },
-  });
-
-  if (used) {
-    await db
-      .update(coupons)
-      .set({ isActive: false, updatedAt: new Date().toISOString() })
-      .where(eq(coupons.id, couponId));
-    await invalidateStoreCoupons(sellerId);
-    return { success: true, archived: true };
-  }
-
-  await db.delete(coupons).where(eq(coupons.id, couponId));
+  const outcome = await deleteCoupon({ sellerId, couponId });
+  if (outcome === "not_found") return { success: false };
   await invalidateStoreCoupons(sellerId);
-  return { success: true };
+  return outcome === "archived" ? { success: true, archived: true } : { success: true };
 }

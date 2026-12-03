@@ -1,0 +1,1663 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`bulkUpdateSellerOrders > never reopens a closed order or asks for refunds 1`] = `
+{
+  "result": {
+    "done": 0,
+    "skipped": 1,
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`bulkUpdateSellerOrders > never reopens a closed order or asks for refunds 2`] = `
+{
+  "result": {
+    "done": 0,
+    "skipped": 1,
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`bulkUpdateSellerOrders > refuses bad input and a locked seller 1`] = `
+{
+  "result": {
+    "error": "orders.errors.invalid",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`bulkUpdateSellerOrders > refuses bad input and a locked seller 2`] = `
+{
+  "result": {
+    "error": "orders.errors.unauthorized",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`bulkUpdateSellerOrders > runs each order once and counts the skipped ones 1`] = `
+{
+  "result": {
+    "done": 1,
+    "skipped": 1,
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "processedAt": "<now>",
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+          "pending",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2 and "order_items"."status" = $3)",
+      },
+    },
+    "commit",
+    {
+      "after": [
+        {
+          "bosta": [
+            "44444444-4444-4444-8444-444444444444",
+            "33333333-3333-4333-8333-333333333333",
+            "11111111-1111-4111-8111-111111111111",
+          ],
+        },
+      ],
+    },
+    {
+      "after": [
+        {
+          "whatsapp": [
+            "33333333-3333-4333-8333-333333333333",
+            "order_confirmed",
+          ],
+        },
+      ],
+    },
+    {
+      "load": {
+        "params": [
+          "22222222-2222-4222-8222-222222222222",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "processedAt": "<now>",
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    "rollback",
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`restockReturnedOrder > already restocked 1`] = `
+{
+  "result": {
+    "error": "orders.errors.alreadyUpdated",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`restockReturnedOrder > not a return 1`] = `
+{
+  "result": {
+    "error": "orders.errors.alreadyUpdated",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`restockReturnedOrder > pressed twice at once 1`] = `
+{
+  "result": {
+    "error": "orders.errors.alreadyUpdated",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "metadata": {
+          "params": [
+            "{"returnRestockedAt":"<now>"}",
+          ],
+          "sql": "coalesce("orders"."metadata", '{}'::jsonb) || $1::jsonb",
+        },
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "returnRestockedAt",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."metadata"->>$2 IS NULL)",
+      },
+    },
+    "rollback",
+  ],
+}
+`;
+
+exports[`restockReturnedOrder > puts a return back once 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "metadata": {
+          "params": [
+            "{"returnRestockedAt":"<now>"}",
+          ],
+          "sql": "coalesce("orders"."metadata", '{}'::jsonb) || $1::jsonb",
+        },
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "returnRestockedAt",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."metadata"->>$2 IS NULL)",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "return",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > a bad action 1`] = `
+{
+  "result": {
+    "error": "orders.errors.invalid",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`updateSellerOrder > a carrier moves its own order 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notAllowed",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > a foreign order 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notFound",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > a locked seller 1`] = `
+{
+  "result": {
+    "error": "orders.errors.unauthorized",
+    "success": false,
+  },
+  "trace": [],
+}
+`;
+
+exports[`updateSellerOrder > a test order is view-only 1`] = `
+{
+  "result": {
+    "error": "orders.errors.readOnly.test",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > an order waiting for its deposit can't ship 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notAllowed",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > another seller's line makes it view-only 1`] = `
+{
+  "result": {
+    "error": "orders.errors.readOnly.multi_seller",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+          "confirmed",
+          "shipping_soon",
+          "shipped",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" in ($2, $3, $4, $5) and coalesce("orders"."payment_status"::text, 'pending') not in ('paid', 'collected'))",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "cancel",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "cancelCommission": "33333333-3333-4333-8333-333333333333",
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "email": [
+        "33333333-3333-4333-8333-333333333333",
+        "cancelled",
+        "seller",
+      ],
+    },
+    {
+      "whatsapp": [
+        "33333333-3333-4333-8333-333333333333",
+        "order_cancelled",
+      ],
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel a Tallaby Pay order asks for a refund 1`] = `
+{
+  "result": {
+    "success": true,
+    "tallabyPayRefundRequested": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+          "confirmed",
+          "shipping_soon",
+          "shipped",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" in ($2, $3, $4, $5))",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "refundRequest": {
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "seller_cancelled",
+        "requestedBy": "11111111-1111-4111-8111-111111111111",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "cancel",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "cancelCommission": "33333333-3333-4333-8333-333333333333",
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "email": [
+        "33333333-3333-4333-8333-333333333333",
+        "cancelled",
+        "seller",
+      ],
+    },
+    {
+      "whatsapp": [
+        "33333333-3333-4333-8333-333333333333",
+        "order_cancelled",
+      ],
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel a delivered order 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "delivered",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "cancelled",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "cancel",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "reverseCommission": "33333333-3333-4333-8333-333333333333",
+    },
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel a paid order is refused 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notAllowed",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel a shipped Tallaby Pay order is refused 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notAllowed",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel after a wallet payment is refused 1`] = `
+{
+  "result": {
+    "error": "orders.errors.notAllowed",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > cancel with a shipment 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+          "confirmed",
+          "shipping_soon",
+          "shipped",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" in ($2, $3, $4, $5) and coalesce("orders"."payment_status"::text, 'pending') not in ('paid', 'collected'))",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "cancelledAt": "<now>",
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "op": "update shipments",
+      "set": {
+        "status": "cancelled",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "shipment",
+          "11111111-1111-4111-8111-111111111111",
+          "pending",
+          "assigned",
+        ],
+        "sql": "("shipments"."id" = $1 and "shipments"."seller_id" = $2 and "shipments"."status" in ($3, $4))",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "cancel",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "cancelCommission": "33333333-3333-4333-8333-333333333333",
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "email": [
+        "33333333-3333-4333-8333-333333333333",
+        "cancelled",
+        "seller",
+      ],
+    },
+    {
+      "whatsapp": [
+        "33333333-3333-4333-8333-333333333333",
+        "order_cancelled",
+      ],
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > confirm 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "processedAt": "<now>",
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+          "pending",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2 and "order_items"."status" = $3)",
+      },
+    },
+    "commit",
+    {
+      "after": [
+        {
+          "bosta": [
+            "44444444-4444-4444-8444-444444444444",
+            "33333333-3333-4333-8333-333333333333",
+            "11111111-1111-4111-8111-111111111111",
+          ],
+        },
+      ],
+    },
+    {
+      "after": [
+        {
+          "whatsapp": [
+            "33333333-3333-4333-8333-333333333333",
+            "order_confirmed",
+          ],
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > confirm lost to another tab 1`] = `
+{
+  "result": {
+    "error": "orders.errors.alreadyUpdated",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "processedAt": "<now>",
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    "rollback",
+  ],
+}
+`;
+
+exports[`updateSellerOrder > confirm without a store 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "processedAt": "<now>",
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "pending",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+          "pending",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2 and "order_items"."status" = $3)",
+      },
+    },
+    "commit",
+    {
+      "after": [
+        {
+          "whatsapp": [
+            "33333333-3333-4333-8333-333333333333",
+            "order_confirmed",
+          ],
+        },
+      ],
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > deliver 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "delivered",
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > deliver seen in an old state 1`] = `
+{
+  "result": {
+    "error": "orders.errors.alreadyUpdated",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "delivered",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > deliver with a database error 1`] = `
+{
+  "result": {
+    "error": "orders.errors.generic",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "delivered",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > fail 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "failureReason": "No answer",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "failed",
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > fail needs a reason 1`] = `
+{
+  "result": {
+    "error": "orders.errors.reasonRequired",
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > reopen a cancelled order 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "cancelled",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "op": "update shipments",
+      "set": {
+        "failureReason": null,
+        "status": "pending",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "shipment",
+          "11111111-1111-4111-8111-111111111111",
+          "cancelled",
+        ],
+        "sql": "("shipments"."id" = $1 and "shipments"."seller_id" = $2 and "shipments"."status" = $3)",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "order",
+      },
+      "decrementStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > reopen with missing stock added 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "cancelled",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "edit",
+      },
+      "ensureStockAtLeast": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "order",
+      },
+      "decrementStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    "commit",
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > reopen without enough stock lists the shortage 1`] = `
+{
+  "result": {
+    "error": "orders.errors.outOfStock",
+    "shortage": [
+      {
+        "have": 1,
+        "need": 2,
+        "title": "Lamp (Red)",
+      },
+    ],
+    "success": false,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    "begin",
+    {
+      "op": "update orders",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "cancelled",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2)",
+      },
+    },
+    {
+      "op": "update order_items",
+      "set": {
+        "status": "confirmed",
+        "updatedAt": "<now>",
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+          "11111111-1111-4111-8111-111111111111",
+        ],
+        "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "order",
+      },
+      "decrementStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    "rollback",
+  ],
+}
+`;
+
+exports[`updateSellerOrder > return damaged 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "returned",
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > return to stock 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "out_for_delivery",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": "shipment",
+        "status": "returned",
+      },
+    },
+    {
+      "context": {
+        "actorId": "11111111-1111-4111-8111-111111111111",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "reason": "return",
+      },
+      "restoreStock": [
+        {
+          "id": "55555555-5555-4555-8555-555555555555",
+          "kind": "product",
+          "quantity": 2,
+        },
+      ],
+    },
+    {
+      "op": "update orders",
+      "set": {
+        "metadata": {
+          "params": [
+            "{"returnRestockedAt":"<now>"}",
+          ],
+          "sql": "coalesce("orders"."metadata", '{}'::jsonb) || $1::jsonb",
+        },
+      },
+      "where": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": ""orders"."id" = $1",
+      },
+    },
+    {
+      "options": {
+        "from": "dashboard",
+        "mode": "action",
+      },
+      "purge": {
+        "items": [
+          {
+            "snapshot": {
+              "brandId": null,
+              "categoryId": "category",
+              "id": "55555555-5555-4555-8555-555555555555",
+              "sellerId": "11111111-1111-4111-8111-111111111111",
+              "storeId": "44444444-4444-4444-8444-444444444444",
+            },
+            "stockBoundaryCrossed": true,
+          },
+        ],
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;
+
+exports[`updateSellerOrder > ship without a shipment 1`] = `
+{
+  "result": {
+    "success": true,
+  },
+  "trace": [
+    {
+      "load": {
+        "params": [
+          "33333333-3333-4333-8333-333333333333",
+        ],
+        "sql": "("orders"."id" = $1 and "orders"."id" in (select_of_own_lines))",
+      },
+    },
+    {
+      "shipment": {
+        "expectedFromStatus": "pending",
+        "orderId": "33333333-3333-4333-8333-333333333333",
+        "sellerId": "11111111-1111-4111-8111-111111111111",
+        "shipmentId": null,
+        "status": "out_for_delivery",
+      },
+    },
+    {
+      "refresh": [
+        "/orders",
+        "layout",
+      ],
+    },
+  ],
+}
+`;

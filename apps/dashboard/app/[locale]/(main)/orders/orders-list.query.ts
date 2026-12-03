@@ -1,7 +1,7 @@
-import { and, asc, db, desc, eq, ilike, inArray, isNull, or, orderItems, orders, shipments, sql, users, userAddresses } from "@workspace/db";
+import { and, asc, db, desc, eq, inArray, isNull, orders, shipments, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
-import { likePattern } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/products-view.lib";
-import { AWAITING_PREP_ORDER_STATUSES, AWAITING_PREP_STAGES, type SellerOrderStage } from "./order-flow.lib";
+import { orderSearchCondition, orderStageSql, ownOrders, stagesCondition } from "@workspace/lib/store-api/order-sql/server";
+import { AWAITING_PREP_ORDER_STATUSES, AWAITING_PREP_STAGES } from "./order-flow.lib";
 import {
   ORDERS_TABS,
   TAB_STAGES,
@@ -19,51 +19,10 @@ import {
  * holds the two equal, so change them together.
  */
 
+export { orderStageSql };
+
 export type OrdersScope = Pick<OrdersListFilters, "channel" | "q" | "attention">;
 type OrdersQuery = OrdersScope & Pick<OrdersListFilters, "tab" | "sort">;
-
-const ownOrders = (sellerId: string) =>
-  inArray(orders.id, db.select({ id: orderItems.orderId }).from(orderItems).where(eq(orderItems.sellerId, sellerId)));
-
-/**
- * resolveSellerOrderStage() as SQL. An order has at most one shipment
- * (shipments_order_id_unique), and the seller doesn't change the stage.
- */
-const stageCase = sql`CASE
-  WHEN ${orders.status} = 'cancelled' THEN 'cancelled'
-  WHEN ${orders.status} IN ('refund_requested', 'refunded') THEN 'refund'
-  ELSE COALESCE(
-    (SELECT CASE sh.status
-              WHEN 'pending' THEN 'to_ship'
-              WHEN 'assigned' THEN 'to_ship'
-              WHEN 'out_for_delivery' THEN 'out_for_delivery'
-              WHEN 'failed' THEN 'failed'
-              WHEN 'delivered' THEN 'delivered'
-              WHEN 'returned' THEN 'returned'
-              WHEN 'cancelled' THEN 'cancelled'
-            END
-       FROM ${shipments} sh WHERE sh.order_id = ${orders.id}),
-    CASE WHEN ${orders.depositStatus} IN ('awaiting', 'reported')
-              AND COALESCE(${orders.status}::text, 'pending') IN ('pending', 'confirmed') THEN 'awaiting_deposit'
-    ELSE CASE COALESCE(${orders.status}::text, 'pending')
-      WHEN 'delivered' THEN 'delivered'
-      WHEN 'returned' THEN 'returned'
-      WHEN 'out_for_delivery' THEN 'out_for_delivery'
-      WHEN 'payment_processing' THEN 'awaiting_payment'
-      WHEN 'pending' THEN CASE WHEN ${orders.paymentStatus} IN ('paid', 'collected') THEN 'to_ship' ELSE 'new' END
-      ELSE 'to_ship'
-    END END
-  )
-END`;
-// Nested on purpose: in a one-table select, drizzle strips the table name from a
-// field's top-level columns, and a bare "id" would mean the shipment's id in there.
-export const orderStageSql = sql<SellerOrderStage>`${stageCase}`;
-
-const stagesCondition = (stages: readonly SellerOrderStage[]): SQL =>
-  sql`${orderStageSql} IN (${sql.join(
-    stages.map((stage) => sql`${stage}`),
-    sql`, `,
-  )})`;
 
 /** A digital-only order (`orders.is_digital_only`) has nothing to ship: kept out of the to-prepare count and the carrier queues (F-108d). */
 const notDigitalOnly = sql`coalesce(${orders.isDigitalOnly}, false) = false`;
@@ -74,39 +33,6 @@ const needsAttentionSql = (sellerId: string) => sql`COALESCE((
     FROM ${shipments} sh WHERE sh.order_id = ${orders.id}
 ), false)`;
 
-const WS = sql.raw(String.raw`E' \t\n\r\f\u000B '`);
-const trimmed = (column: SQL | typeof userAddresses.phone) => sql`NULLIF(btrim(${column}, ${WS}), '')`;
-
-/** resolveCustomerName(): the shipping address, then the user's name, then a real email. */
-const customerNameSql = sql`COALESCE(
-  (SELECT ${trimmed(sql`a.full_name`)} FROM ${userAddresses} a WHERE a.id = ${orders.shippingAddressId}),
-  (SELECT COALESCE(
-            ${trimmed(sql`u.full_name`)},
-            CASE WHEN u.email LIKE '%@temp.local%' THEN NULL ELSE ${trimmed(sql`u.email`)} END
-          )
-     FROM ${users} u WHERE u.id = ${orders.userId}),
-  ''
-)`;
-
-/** resolveCustomerPhone(), digits only. */
-const customerPhoneDigitsSql = sql`regexp_replace(COALESCE(
-  (SELECT ${trimmed(sql`a.phone`)} FROM ${userAddresses} a WHERE a.id = ${orders.shippingAddressId}),
-  (SELECT ${trimmed(sql`u.phone`)} FROM ${users} u WHERE u.id = ${orders.userId}),
-  ''
-), '[^0-9]', '', 'g')`;
-
-/** matchesQuery(): order number, customer name or phone (digits only, from 3). */
-function searchCondition(text: string): SQL | undefined {
-  const q = text.trim();
-  if (!q) return undefined;
-  const digits = q.replace(/\D/g, "");
-  return or(
-    ilike(orders.orderNumber, likePattern(q.replace(/^#/, ""))),
-    sql`${customerNameSql} ILIKE ${likePattern(q)}`,
-    digits.length >= 3 ? sql`${customerPhoneDigitsSql} LIKE ${likePattern(digits)}` : undefined,
-  );
-}
-
 /** Store, search and the Bosta filter: what tab counts respect, as they always have. */
 function scopeConditions(sellerId: string, filters: OrdersScope): (SQL | undefined)[] {
   return [
@@ -116,7 +42,7 @@ function scopeConditions(sellerId: string, filters: OrdersScope): (SQL | undefin
       : filters.channel === "marketplace"
         ? isNull(orders.storeId)
         : eq(orders.storeId, filters.channel),
-    searchCondition(filters.q),
+    orderSearchCondition(filters.q),
     filters.attention ? needsAttentionSql(sellerId) : undefined,
   ];
 }

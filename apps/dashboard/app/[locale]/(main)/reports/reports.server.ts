@@ -1,6 +1,7 @@
 import { createCachedQuery, storeTags } from "@workspace/cache";
 import { db, products } from "@workspace/db";
 import { sql } from "drizzle-orm";
+import { loadBestSellers, productTitleSql, soldCte, toSoldProduct, type SoldProduct } from "@workspace/lib/analytics/store-sales/server";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { SOUQ_UTM_SOURCE } from "@workspace/lib/souq";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
@@ -126,52 +127,7 @@ async function abandonedCheckouts(sellerId: string, storeId: string, start: stri
   return toInt(rowsOf(result)[0]?.n);
 }
 
-/** Units and revenue per product sold on this store's website in the period. */
-const soldCte = (sellerId: string, storeId: string, start: string, currency: string) => sql`
-  sold AS (
-    SELECT oi.product_id,
-           sum(oi.quantity)::int AS units,
-           count(DISTINCT oi.order_id)::int AS orders,
-           sum((oi.total * 100)::bigint) AS piastres
-      FROM order_items oi
-      JOIN orders o ON o.id = oi.order_id
-     WHERE oi.seller_id = ${sellerId}
-       AND o.store_id = ${storeId}::uuid
-       AND NOT o.is_test
-       AND coalesce(o.currency, 'EGP') = ${currency}
-       AND oi.created_at >= ${start}::timestamptz
-       AND oi.status NOT IN ${NON_REVENUE}
-       AND coalesce(oi.is_refunded, false) = false
-     GROUP BY oi.product_id
-  )`;
-
-const productTitle = (locale: string) => sql`(SELECT t.title FROM product_translations t
-  WHERE t.product_id = p.id
-  ORDER BY (t.locale = ${locale}) DESC, (t.locale = 'ar') DESC
-  LIMIT 1)`;
-
-const toProduct = (r: Record<string, unknown>): ReportProduct => ({
-  productId: String(r.id),
-  title: r.title == null ? "" : String(r.title),
-  image: productImageUrl(r.image == null ? null : String(r.image)),
-  units: toInt(r.units),
-  orders: toInt(r.orders),
-  revenuePiastres: toInt(r.piastres),
-});
-
-async function bestProducts(sellerId: string, storeId: string, start: string, locale: string, currency: string): Promise<ReportProduct[]> {
-  // Trashed products (0123) are left out of every list.
-  const result = await db.execute(sql`
-    WITH ${soldCte(sellerId, storeId, start, currency)}
-    SELECT p.id, ${productTitle(locale)} AS title, p.images->>0 AS image,
-           s.units, s.orders, s.piastres::text AS piastres
-      FROM sold s
-      JOIN products p ON p.id = s.product_id AND p.seller_id = ${sellerId} AND p.deleted_at IS NULL
-     ORDER BY s.piastres DESC, s.units DESC
-     LIMIT ${REPORT_PRODUCTS_MAX}
-  `);
-  return rowsOf(result).map(toProduct);
-}
+const toProduct = (product: SoldProduct): ReportProduct => ({ ...product, image: productImageUrl(product.image) });
 
 async function worstCandidates(sellerId: string, storeId: string, start: string, locale: string, currency: string, catalogSplit: boolean): Promise<ReportProduct[]> {
   // Active, not trashed products this store shows, fewest sales first. "Shows" is the shared
@@ -179,8 +135,8 @@ async function worstCandidates(sellerId: string, storeId: string, start: string,
   // after it the store's own products. On the bare products table, as the query aliases it `p`.
   const shown = productInStore(storeId, { catalogSplit, scope: "shown" });
   const result = await db.execute(sql`
-    WITH ${soldCte(sellerId, storeId, start, currency)}
-    SELECT p.id, ${productTitle(locale)} AS title, p.images->>0 AS image,
+    WITH ${soldCte({ sellerId, storeId, start: sql`${start}::timestamptz`, currency })}
+    SELECT p.id, ${productTitleSql(locale)} AS title, p.images->>0 AS image,
            coalesce(s.units, 0) AS units, coalesce(s.orders, 0) AS orders, coalesce(s.piastres, 0)::text AS piastres
       FROM products p
       JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = ${sellerId}
@@ -192,7 +148,7 @@ async function worstCandidates(sellerId: string, storeId: string, start: string,
      ORDER BY coalesce(s.units, 0) ASC, coalesce(s.piastres, 0) ASC, p.created_at ASC
      LIMIT ${REPORT_PRODUCTS_MAX * 2}
   `);
-  return rowsOf(result).map(toProduct);
+  return rowsOf(result).map((row) => toProduct(toSoldProduct(row)));
 }
 
 async function loadStoreReport(
@@ -207,7 +163,7 @@ async function loadStoreReport(
     governorates(sellerId, storeId, start),
     sources(sellerId, storeId, start, currency),
     abandonedCheckouts(sellerId, storeId, start),
-    bestProducts(sellerId, storeId, start, locale, currency),
+    loadBestSellers({ sellerId, storeId, start: sql`${start}::timestamptz`, currency }, locale, REPORT_PRODUCTS_MAX).then((rows) => rows.map(toProduct)),
     worstCandidates(sellerId, storeId, start, locale, currency, catalogSplit),
   ]);
   return { governorates: govs, sources: srcs, abandonedCheckouts: abandoned, best, worstCandidates: worst };

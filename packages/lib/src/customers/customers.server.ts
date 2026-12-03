@@ -310,6 +310,33 @@ export async function listStoreCustomersPage(
 }
 
 /**
+ * Customers after a position in "most recent buyer first", for the API's cursor
+ * (ROADMAP.md F-17b): no page count and no stats, so one grouped query.
+ * `after.lastOrderAt` is the last row's own `lastOrderAt`, unrounded.
+ */
+export async function listStoreCustomersAfter(
+  sellerId: string,
+  storeId: string,
+  filters: Pick<CustomersListFilters, "q" | "filter"> & { limit: number; after: { lastOrderAt: string; key: string } | null },
+  q: Queryable = db,
+): Promise<StoreCustomer[]> {
+  if (!isListable(sellerId, storeId)) return [];
+  const { after } = filters;
+  const rows = rowsOf(
+    await q.execute(sql`
+      ${customersCte(sellerId, storeId)}
+      SELECT c.*
+      ${customersFrom(storeId)}
+      WHERE ${customersWhere({ q: filters.q, filter: filters.filter, sort: "recent", tag: "" })}
+        ${after ? sql`AND (c.last_ts < ${after.lastOrderAt}::timestamptz OR (c.last_ts = ${after.lastOrderAt}::timestamptz AND c.key > ${after.key}))` : sql``}
+      ORDER BY ${customersOrder("recent")}
+      LIMIT ${filters.limit}
+    `),
+  );
+  return rows.map((r) => toStoreCustomer(r, storeId));
+}
+
+/**
  * One row per customer of the seller's store, most recent buyer first. Reads
  * the newest CUSTOMER_ORDERS_MAX orders: audiences and email campaigns use it.
  * The Customers page uses listStoreCustomersPage.

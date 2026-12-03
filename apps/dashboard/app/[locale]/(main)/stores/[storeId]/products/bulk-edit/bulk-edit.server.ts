@@ -7,18 +7,18 @@ import {
   invalidateProductInventory,
   mergeInvalidations,
   type CacheInvalidation,
-  type ProductCacheSnapshot,
 } from "@workspace/cache";
-import { and, db, eq, inArray, isNull, productTranslations, productVariants, products } from "@workspace/db";
+import { and, db, eq, isNull, productVariants, products } from "@workspace/db";
 import { syncCategoryProductCountForProductChange } from "@workspace/db/categories";
 import { setStockContext } from "@workspace/db/inventory";
+import { bulkRowSnapshot as snapshot, loadBulkRows as loadRows, type LoadedBulkRow as LoadedRow } from "@workspace/lib/products/bulk-edit/server";
 import { parseIntegrationKey } from "@workspace/lib/integrations/server";
 import { getLocale } from "next-intl/server";
 import type { SQL } from "drizzle-orm";
 import { isAccessError, type SellerContext } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
 import { loadProductStoreRounding } from "@/lib/products/price-rounding.server";
-import { hasProductImage, type ProductStatus } from "@/lib/products/product-status.lib";
+import { hasProductImage } from "@/lib/products/product-status.lib";
 import { autoPublishStoreIfReady } from "@/lib/stores/auto-publish-store.server";
 import {
   bulkEditInputSchema,
@@ -28,13 +28,11 @@ import {
   type BulkUndoResult,
 } from "./bulk-edit.dto";
 import {
-  canonicalTime,
   currentValues,
   planBulkEdit,
   previewRows,
   sameValues,
   undoStatus,
-  type BulkProductRow,
   type ProductValues,
 } from "./bulk-edit.lib";
 import { deriveUndoKey, signUndoToken, verifyUndoToken, type UndoEntry } from "./bulk-edit-undo.lib";
@@ -50,23 +48,6 @@ import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
  */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Queryable = Tx | typeof db;
-
-type LoadedRow = BulkProductRow & {
-  title: string;
-  sellerId: string;
-  /** `products.store_id`: the store whose catalog cache a change purges (F-87c). */
-  storeId: string | null;
-  categoryId: string;
-  brandId: string | null;
-  isFeatured: boolean | null;
-  isTrending: boolean | null;
-  isSeasonal: boolean | null;
-  isMostSelling: boolean | null;
-  isPlatformChoice: boolean | null;
-  sponsored: boolean | null;
-  slugs: { locale: string; slug: string | null }[];
-};
 
 function failure(error: unknown, label: string): { success: false; error: BulkActionError } {
   if (isAccessError(error)) return { success: false, error: error.code === "seller_blocked" ? "readOnly" : "unauthorized" };
@@ -76,109 +57,6 @@ function failure(error: unknown, label: string): { success: false; error: BulkAc
 
 /** Same rule as the Publish switch and Trash restore: only approved sellers make products live. */
 const canPublishFor = (seller: SellerContext) => seller.status === "approved";
-
-async function loadRows(
-  q: Queryable,
-  sellerId: string,
-  inStore: SQL,
-  ids: string[],
-  lock: boolean,
-  locale: string,
-): Promise<LoadedRow[]> {
-  if (!ids.length) return [];
-  const base = q
-    .select({
-      id: products.id,
-      sellerId: products.sellerId,
-      storeId: products.storeId,
-      categoryId: products.categoryId,
-      brandId: products.brandId,
-      status: products.status,
-      images: products.images,
-      quantity: products.quantity,
-      trackStock: products.trackStock,
-      price: products.price,
-      isFeatured: products.isFeatured,
-      isTrending: products.isTrending,
-      isSeasonal: products.isSeasonal,
-      isMostSelling: products.isMostSelling,
-      isPlatformChoice: products.isPlatformChoice,
-      sponsored: products.sponsored,
-    })
-    .from(products)
-    .where(and(eq(products.sellerId, sellerId), inArray(products.id, ids), isNull(products.deletedAt), inStore));
-  const rows = lock ? await base.for("update") : await base;
-  if (!rows.length) return [];
-  const found = rows.map((r) => r.id);
-
-  // Sequential: inside a transaction both queries share one connection.
-  const variants = await q
-      .select({
-        id: productVariants.id,
-        productId: productVariants.productId,
-        title: productVariants.title,
-        price: productVariants.price,
-        stock: productVariants.stock,
-        discountEndsAt: productVariants.discountEndsAt,
-        position: productVariants.position,
-      })
-      .from(productVariants)
-      .where(inArray(productVariants.productId, found));
-  const translations = await q
-      .select({
-        productId: productTranslations.productId,
-        locale: productTranslations.locale,
-        slug: productTranslations.slug,
-        title: productTranslations.title,
-      })
-      .from(productTranslations)
-      .where(inArray(productTranslations.productId, found));
-
-  const order = new Map(ids.map((id, i) => [id, i]));
-  return rows
-    .map((row) => {
-      const own = translations.filter((t) => t.productId === row.id);
-      const title =
-        own.find((t) => t.locale === locale)?.title || own.find((t) => t.title)?.title || "";
-      return {
-        ...row,
-        status: row.status as ProductStatus,
-        quantity: Math.max(0, Math.trunc(Number(row.quantity) || 0)),
-        title,
-        slugs: own.map((t) => ({ locale: t.locale, slug: t.slug })),
-        variants: variants
-          .filter((v) => v.productId === row.id)
-          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-          .map((v) => ({
-            id: v.id,
-            title: v.title,
-            price: v.price,
-            stock: v.stock ?? 0,
-            discountEndsAt: canonicalTime(v.discountEndsAt),
-          })),
-      };
-    })
-    .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-}
-
-function snapshot(row: LoadedRow, values: ProductValues = {}): ProductCacheSnapshot {
-  return {
-    id: row.id,
-    sellerId: row.sellerId,
-    storeId: row.storeId,
-    categoryId: row.categoryId,
-    brandId: row.brandId,
-    slugs: row.slugs,
-    status: values.status ?? row.status,
-    isFeatured: row.isFeatured ?? false,
-    isTrending: row.isTrending ?? false,
-    isSeasonal: row.isSeasonal ?? false,
-    isMostSelling: row.isMostSelling ?? false,
-    isPlatformChoice: row.isPlatformChoice ?? false,
-    sponsored: row.sponsored ?? false,
-    priceKey: JSON.stringify(("price" in values ? values.price : row.price) ?? null),
-  };
-}
 
 /** Writes `values` to one product and its variants inside `tx`, scoped by seller and store. */
 async function writeValues(
