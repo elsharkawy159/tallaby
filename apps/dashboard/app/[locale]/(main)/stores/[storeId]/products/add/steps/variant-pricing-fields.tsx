@@ -101,7 +101,8 @@ export function VariantPricingFields({ index, sellerPricing }: VariantPricingFie
             <span className="font-semibold text-(--s-text)">
               <MoneyText locale={locale}>{tVariants("finalPrice", { amount: formatMoneyMarked(sellingPrice, locale, unit) })}</MoneyText>
             </span>
-            {sellerEarning > 0 && (
+            {/* The fee is worked out in pounds, so the line is only right for prices in pounds. */}
+            {sellerEarning > 0 && (unit.currency ?? "EGP") === "EGP" && (
               <> · <MoneyText locale={locale}>{t("youReceive", { amount: formatMoneyMarked(sellerEarning, locale, unit) })}</MoneyText></>
             )}
           </>

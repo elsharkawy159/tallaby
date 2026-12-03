@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { signupInputSchema } from "@workspace/lib/sellers";
+import { parseSellerPhone } from "@workspace/lib/sellers/phone";
 
 /**
  * Signup form payloads (PLAN.md §6.1). Error messages are i18n keys under
@@ -8,7 +9,18 @@ import { signupInputSchema } from "@workspace/lib/sellers";
 /** Where a seller goes right after signup when they came for it (the builder, or a hero intake, F-82d). Never a free redirect. */
 export { afterSignupPath, type AfterSignupPath } from "@/lib/auth/after-signup.lib";
 
-export const storeChoiceSchema = signupInputSchema;
+/** The phone may be from any country; it becomes its stored form. */
+export const storeChoiceSchema = signupInputSchema.extend({
+  phone: z
+    .string()
+    .max(40)
+    .transform((value, ctx) => {
+      const phone = parseSellerPhone(value);
+      if (phone) return phone.value;
+      ctx.addIssue({ code: "custom", message: "phone_invalid" });
+      return z.NEVER;
+    }),
+});
 export type StoreChoiceInput = z.input<typeof storeChoiceSchema>;
 
 /** The languages a store can open in. */

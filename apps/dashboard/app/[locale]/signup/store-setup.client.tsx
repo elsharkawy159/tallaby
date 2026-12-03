@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import type { PhoneCountry } from "@workspace/lib/sellers/phone";
 import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 
 import { logout } from "@/actions/auth";
@@ -17,12 +18,12 @@ import { AuthField } from "../login/auth-field.client";
 import { AuthShell } from "../login/auth-shell.client";
 import { AUTH_LINK, AuthHeading, PRIMARY_BUTTON } from "../login/auth-ui";
 import { IndustryPicker } from "./industry-picker.client";
+import { PhoneField } from "./phone-field.client";
 import { addressFromBrandName } from "./signup-address.lib";
 import type { SignupErrorKey, StoreLanguage } from "./signup.dto";
 import { SignupProgress } from "./signup-progress.client";
 import { checkSignupSubdomain, createStoreForCurrentUser } from "./signup.server";
 
-const EGYPT_MOBILE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 /** Each language in its own name, whatever the page's language. */
 const LANGUAGES: { id: StoreLanguage; label: string }[] = [
   { id: "ar", label: "العربية" },
@@ -60,6 +61,7 @@ export function StoreSetup({
   initialError,
   initialSubdomain = "",
   afterSignup = null,
+  phoneCountry = "EG",
 }: {
   signedInEmail: string;
   initialError: SignupErrorKey | null;
@@ -67,6 +69,8 @@ export function StoreSetup({
   initialSubdomain?: string;
   /** Where to go after signup, when the seller came for it. */
   afterSignup?: string | null;
+  /** The visitor's country, for the phone field. */
+  phoneCountry?: PhoneCountry;
 }) {
   const t = useTranslations("signup");
   const locale = useLocale();
@@ -87,7 +91,8 @@ export function StoreSetup({
         // Same limits as the server's storeNameSchema.
         brandName: z.string().trim().min(2, t("errors.brandNameInvalid")).max(80, t("errors.brandNameInvalid")),
         subdomain: z.string().trim().min(3, t("tooShort")).max(32, t("tooLong")),
-        phone: z.string().refine((v) => EGYPT_MOBILE.test(v.replace(/[\s-]/g, "")), t("errors.phoneInvalid")),
+        // PhoneField gives "" until the number is valid.
+        phone: z.string().min(1, t("errors.phoneInvalid")),
         industry: z.string().min(1, t("errors.industryRequired")),
         // The picker checks the typed words (length, blocklist); the server checks again.
         industryOther: z.string().max(60),
@@ -169,14 +174,12 @@ export function StoreSetup({
               inputClassName="px-3.5 text-[15px] text-(--s-text) placeholder:text-(--s-placeholder) md:text-[15px]"
               labelClassName="text-[13px] font-bold text-(--s-text)"
             />
-            <AuthField
+            <PhoneField
               form={form}
               name="phone"
-              type="tel"
               label={t("phone")}
-              placeholder={t("phonePlaceholder")}
               description={t("phoneHint")}
-              autoComplete="tel"
+              defaultCountry={phoneCountry}
               disabled={isPending}
             />
             <FormField

@@ -4369,6 +4369,7 @@
     "suggestions": "Try:",
     "phone": "Phone number",
     "phonePlaceholder": "01xxxxxxxxx",
+    "phoneCountry": "Country code",
     "phoneHint": "We may message you on WhatsApp to help you get started.",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
@@ -4384,7 +4385,7 @@
     "errors": {
       "invalidInput": "Please check the highlighted fields.",
       "invalidSubdomain": "Choose a valid store URL.",
-      "phoneInvalid": "Enter a valid Egyptian mobile number (01xxxxxxxxx).",
+      "phoneInvalid": "Enter a valid mobile number for the chosen country.",
       "brandNameInvalid": "Use a name of 2 to 80 characters.",
       "industryRequired": "Choose your store's industry.",
       "industryNotAllowed": "We can't host a store in this industry.",

@@ -23,12 +23,15 @@ export function normalizeEgyptianMobile(input: string): string {
   return digits;
 }
 
+/** A foreign number in its stored form. Signup checks it fully first (`parseSellerPhone`, seller-phone.lib). */
+const FOREIGN_PHONE = /^\+(?!20)[1-9]\d{7,14}$/;
+
 export const signupInputSchema = z.object({
   subdomain: z
     .string()
     .transform(normalizeSubdomain)
     .refine((s) => validateSubdomain(s) === null, { message: "invalid_subdomain" }),
   // Kept at signup for the WhatsApp ops rule (D6). No OTP.
-  phone: z.string().transform(normalizeEgyptianMobile).pipe(z.string().regex(EGYPT_MOBILE_REGEX, "phone_invalid")),
+  phone: z.string().transform(normalizeEgyptianMobile).refine((p) => EGYPT_MOBILE_REGEX.test(p) || FOREIGN_PHONE.test(p), "phone_invalid"),
 });
 export type SignupInput = z.input<typeof signupInputSchema>;

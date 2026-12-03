@@ -2405,6 +2405,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-03 — Sign-up with a phone from any country; a store starts in its seller's currency (owner request; no migration)
+
+- **Owner:** a seller with a +967 number could not sign up; detect the country code, and show dashboard prices in the seller's currency.
+- **Built:** `packages/lib/src/sellers/seller-phone.lib.ts` (`libphonenumber-js`, export `@workspace/lib/sellers/phone`) and `signup/phone-field.client.tsx`: the country comes from the visitor's IP country, follows a typed `+…`, or is picked. Egypt is still stored as `01XXXXXXXXX`, others as `+967…`. `ensureSellerAccount` sets the first store's currency from the phone's country (USD when stores don't have that currency yet, e.g. YER); `createStore` copies the main store's currency. Sellers whose stores aren't in EGP see Tallaby's own prices in dollars (`getSellerEgpPerUsd`); the product form's "You receive" line shows for EGP only (its fee is in EGP).
+- **Not done:** YER and other currencies need the 0150 currency checks widened (migration). Push alerts still show wallet amounts in EGP.
+- **Checks:** lib and dashboard typecheck; phone tests 23 pass; the form tried in a browser (390 px, Arabic). Integration tests skipped (no test database).
+
 ### 2026-12-03 — F-122a–c themes.tallaby.com, release 1 (owner request; migration 0197 not applied)
 
 - **Owner:** "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly"; then "no paid themes at all for now, keep themes.tallaby.com have free themes but good showcase and filtration". Paid themes (try free, pay to publish), Admin and reviews are designed, not built.

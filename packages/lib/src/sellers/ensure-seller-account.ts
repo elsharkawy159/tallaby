@@ -16,6 +16,8 @@
 import { and, db, eq, isNull, or, sellers, stores, sql, users } from "@workspace/db";
 import { resolveReferrerForSignup } from "../referrals/referrals.server";
 import { ensureStoreSiteScaffold, isStoreSubdomainTaken } from "../stores/server";
+import { STORE_CURRENCIES, DEFAULT_CURRENCY } from "../utils/formatPrice";
+import { currencyForSellerPhone } from "./seller-phone.lib";
 import { displayNameFromSubdomain, signupInputSchema } from "./signup.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -127,6 +129,15 @@ export async function ensureSellerAccount(
         .from(stores)
         .where(and(eq(stores.sellerId, input.userId), eq(stores.isPrimary, true)))
         .limit(1);
+      // A seller abroad starts in their own currency, not in pounds.
+      const currency = currencyForSellerPhone(phone);
+      if (primary && currency !== DEFAULT_CURRENCY) {
+        const settings = { currency, currencyLabel: STORE_CURRENCIES[currency][0] };
+        await tx
+          .update(stores)
+          .set({ settings: sql`coalesce(${stores.settings}, '{}'::jsonb) || ${JSON.stringify(settings)}::jsonb` })
+          .where(and(eq(stores.id, primary.id), eq(stores.sellerId, input.userId)));
+      }
       if (primary) {
         // Before the scaffold: the starter site is written in the store's default language.
         if (input.defaultLocale) await tx.update(stores).set({ defaultLocale: input.defaultLocale }).where(eq(stores.id, primary.id));

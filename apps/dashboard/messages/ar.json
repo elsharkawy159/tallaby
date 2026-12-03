@@ -4369,6 +4369,7 @@
     "suggestions": "جرّب:",
     "phone": "رقم الهاتف",
     "phonePlaceholder": "01xxxxxxxxx",
+    "phoneCountry": "رمز الدولة",
     "phoneHint": "قد نراسلك على واتساب لمساعدتك في البداية.",
     "email": "البريد الإلكتروني",
     "emailPlaceholder": "you@example.com",
@@ -4384,7 +4385,7 @@
     "errors": {
       "invalidInput": "يرجى مراجعة الحقول المحددة.",
       "invalidSubdomain": "اختر رابط متجر صحيحًا.",
-      "phoneInvalid": "أدخل رقم هاتف مصريًا صحيحًا (01xxxxxxxxx).",
+      "phoneInvalid": "أدخل رقم هاتف صحيحًا للدولة المختارة.",
       "brandNameInvalid": "اكتب اسمًا من حرفين إلى 80 حرفًا.",
       "industryRequired": "اختر مجال متجرك.",
       "industryNotAllowed": "لا يمكننا استضافة متجر في هذا المجال.",

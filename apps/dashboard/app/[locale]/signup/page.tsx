@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "@/i18n/navigation";
+import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { db, eq, sellers } from "@workspace/db";
+import { getClientCountry } from "@workspace/lib/http/client-ip";
+import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { createClient } from "@/supabase/server";
 import { SignupForm } from "./signup.client";
 import { StoreSetup } from "./store-setup.client";
@@ -54,5 +57,14 @@ export default async function SignupPage({
     afterSignup,
   };
   if (!user) return <SignupForm {...shared} />;
-  return <StoreSetup {...shared} signedInEmail={user.email ?? ""} />;
+  // The visitor's country by IP picks the phone code (Egypt: +20). Only a default they can change,
+  // so Cloudflare's header is fine here even where it isn't trusted.
+  const requestHeaders = await headers();
+  return (
+    <StoreSetup
+      {...shared}
+      signedInEmail={user.email ?? ""}
+      phoneCountry={toPhoneCountry(getClientCountry(requestHeaders) ?? requestHeaders.get("cf-ipcountry"))}
+    />
+  );
 }

@@ -36,7 +36,7 @@ Visitors can't see your store yet. It goes live once you choose a theme and publ
 
 - **No confirmation email:** check your spam folder, then press **Resend email**.
 - **The URL is taken:** choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.
-- **The number isn't accepted:** for now, sign-up takes an Egyptian mobile number that starts with 01. You can still sell to other countries.
+- **The number isn't accepted:** check the country code beside it. A mobile number from any country on the list works.
 
 ## What next
 

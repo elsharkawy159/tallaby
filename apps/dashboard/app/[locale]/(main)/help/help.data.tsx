@@ -1,3 +1,4 @@
+import { shellEgpRate } from "@/components/layout/shell.server";
 import { Link } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
@@ -18,7 +19,7 @@ import { ContactDesk, FaqBrowser, type FaqTopicView } from "./help.client";
  * The selected store only fills navigation links (never a write target).
  */
 export async function HelpData() {
-  const [seller, { selected }, t, tNav, billing, locale, feeOnDelivery] = await Promise.all([
+  const [seller, { selected }, t, tNav, billing, locale, feeOnDelivery, egpRate] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("help"),
@@ -26,9 +27,10 @@ export async function HelpData() {
     loadBillingState(),
     getLocale(),
     isSwitchOn("fee_on_delivery"),
+    shellEgpRate(),
   ]);
-  // Prices in the answers show in EGP at the live rate (owner, 2026-11-09).
-  const usdPrice = (cents: number) => formatUsdPrice(cents, locale, billing.marketRate);
+  // Prices in the answers show in EGP at the live rate (owner, 2026-11-09), in dollars for a seller abroad.
+  const usdPrice = (cents: number) => formatUsdPrice(cents, locale, egpRate);
   const prices = { fee: usdPrice(FREE_ORDER_FEE_USD_CENTS), pro: usdPrice(PRO_MONTHLY_USD_CENTS), min: usdPrice(TOP_UP_MIN_USD_CENTS), max: usdPrice(TOP_UP_MAX_USD_CENTS) };
   const ctx = { storeId: selected?.id ?? null, builder: storeBuilderEnabled(seller.sellerId) };
 
