@@ -1,6 +1,8 @@
 # themes.tallaby.com, the theme store — design (ROADMAP.md F-122, owner request 2026-12-03)
 
-**Status:** waiting for the owner's approval. Nothing is built.
+**Status:** release 1 approved 2026-12-03: **free themes only, with a good showcase and filters** (§1, §2). Plan: [`docs/superpowers/plans/2026-12-03-theme-store.md`](../plans/2026-12-03-theme-store.md).
+
+**Later, not now (owner, 2026-12-03):** paid themes (§3), Admin (its part in §3) and reviews (§4). The owner will make premium themes with Liquid and add them on top; every niche keeps its free theme. Until then no page mentions a price, "premium" or reviews; "Free" is the only label. §3 and §4 stay as the agreed starting point (try free, pay to publish) and are checked again before they are built, since Liquid themes may be stored differently.
 
 ## Why
 
@@ -52,17 +54,19 @@ Proposed to the owner with the approaches, approved together with this document:
 
 | Page | What it has, in order |
 |---|---|
-| `/` | Short headline and search; industries; **Top themes** (hand-picked list in code); **New**; **Premium** (hidden while there are none); **Free**; three short points (try free, pay only to publish, your content is kept); start-your-store button |
+| `/` | Short headline and search; industries with a theme picture each; **Top themes** (hand-picked list in code); **New**; one row per style; three short points (free, your products stay, change it any time); start-your-store button |
 | `/themes` | All themes with filters, sort and numbered pages (24 a page). The filter state is in the URL |
-| `/themes/<key>` | Name, designer, price, rating (when there is one), **Use this theme** and **View demo**; large desktop and phone screenshots; about; features; pages included; reviews; support and version; similar themes |
-| `/collections/<id>` | `free`, `premium`, `new`, and one per industry: indexable landing pages with their own title and text |
+| `/themes/<key>` | Name, "By Tallaby", Free, **Use this theme** and **View demo**; large desktop and phone screenshots; about; what it has; colours; pages included; similar themes |
+| `/collections/<id>` | `new`, one per industry and one per style: indexable landing pages with their own title and text |
 
-- **Filters:** price (free, premium), industry, niche, catalog size (one product, small, medium, large), style (the existing `style` values), features. Every option shows its count; options with no themes are hidden. **Sort:** featured, newest, name, price low to high and high to low.
-- **Features** are computed from the theme's own sections and settings (for example slider, countdown, video, before/after, reviews, newsletter form, dark look), never typed by hand, so a page can't promise what the theme doesn't have. **Catalog size** is computed from how many products and categories the home page shows (`templateNeeds`), with a hand-set override.
+- **Filters:** industry, trade (niche), style (the existing six `style` values), main colour, features, and a text search over names, trades and descriptions in both languages. Options in one group add up (any of them), groups narrow each other (all of them). Every option shows how many themes it would give with the other groups applied; an option with none is disabled, and a group with one option is hidden. **Sort:** featured, newest, name.
+- **Left out because they separate nothing** (measured on the 84 themes): light or dark look (83 are light) and catalog size (63 show 8 products).
+- **Features** are computed, never typed by hand, and from what the seller really gets: `templateEssentials`, not the full demo, because "Use" leaves out the demo's own copy sections. Today: image slider (11 themes), video (11), moving announcement bar (4), categories in the header (7), newsletter in the footer (22), countdown (2), shop the look (1). What every theme has (Arabic and English, phone layout, product reviews, wishlist, contact form) is listed on the theme page, not as a filter.
+- **Colour** is the family of the theme's main colour, computed from its design system.
 - **No style picker at launch.** The reference sells one theme in several styles; ours have at most one niche edition each, so there is nothing to pick. The screenshots, the demo and the "Use this theme" link all use the edition the screenshots show. Real style variants (colours and fonts) are a later feature.
 - **Demo** opens the existing full preview on `preview.<root>` in a new tab.
 - **Look:** Tallaby's own marketing design, dark mode included. Structure is taken from the reference, never its text, images or layout details. Copy follows the `content-writer` skill; the Arabic word is **ثيم / ثيمات**, as in the dashboard.
-- **SEO:** own robots, sitemap, canonical and `hreflang`, breadcrumb data, and product data with the price. Filtered URLs are `noindex, follow`.
+- **SEO:** own robots, sitemap, canonical and `hreflang`, breadcrumb data. Filtered URLs are `noindex, follow`.
 - **Old address:** `tallaby.com/templates`, `/templates/<key>` and their `/en` forms go to the new pages with a 308, keeping `edition`, `niche` and `category`. Menu, footer, home and industry links point to the new host. `template-preview` and `/template-previews/*` don't move. The `apps/ecommerce` copy of the gallery is not touched.
 
 ## 2. "Use this theme"
@@ -172,6 +176,7 @@ What is prepared: `designer` on the theme, `designer_id` on each purchase, desig
 
 | Task | What | Needs |
 |---|---|---|
+| F-122d–g are **later** (see Status) | | |
 | F-122a | Reserve `themes` and `theme`; host and routing in `apps/marketing` | F-123a committed (same files) |
 | F-122b | Site: home, list, filters, theme page, collections, SEO, redirects | a |
 | F-122c | "Use this theme": dashboard page, login and sign-up carry the theme | — |
@@ -181,7 +186,7 @@ What is prepared: `designer` on the theme, `designer_id` on each purchase, desig
 | F-122g | The first premium themes, each through the `store-templates` skill with the owner's approval of its look | d |
 | F-122h | Go live: migration on production, deploy, Coolify domain, Cloudflare record, Search Console (owner approval for each) | a–c at least |
 
-a, b and c can go live first with free themes only. d–g follow without changing the pages' structure.
+Release 1 is a, b, c and h.
 
 ## 8. Tests
 
@@ -194,7 +199,9 @@ a, b and c can go live first with free themes only. d–g follow without changin
 - **By hand before launch:** on one real store, use a free theme from the site; try, pay and publish a paid one; undo; refund.
 - The public docs (F-123) get a page for choosing a theme and one for paid themes, in the same change as the feature.
 
-## 9. Open for the owner
+## 9. Answered by the owner (2026-12-03)
+
+No paid themes for now, so no price and no premium themes at launch. Later ones are added on top of the free ones (3: yes). The questions as they were asked:
 
 1. **Price of premium themes.** Suggested: $29 for each, the same as one month of Pro.
 2. **How many premium themes at launch, and for which industries.** Suggested: three, for fashion, beauty and electronics.

@@ -1663,7 +1663,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** sellers find a theme and put it in their store directly; premium themes are new income.
 **Design:** [`docs/superpowers/specs/2026-12-03-theme-store-design.md`](docs/superpowers/specs/2026-12-03-theme-store-design.md).
-**Status:** [Planned] 2026-12-03: design written, waiting for the owner's approval.
+**Status:** [In progress] 2026-12-03: release 1 (free themes, showcase, filters: F-122a, b, c, h) approved. Paid themes, Admin and reviews (F-122d–g) are later: the owner will make premium themes with Liquid.
 
 - **F-122a · P1 · deps: F-123a** Reserve `themes` and `theme` (migration); host and routing in `apps/marketing`.
 - **F-122b · P1 · deps: F-122a** The site: home, list with filters, theme page, collections, SEO, redirects from `/templates`.
@@ -1921,7 +1921,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-03 | "1. we can wait till I test local dev server 2. order fee on any just created order (once order created disregarding the status) 3. okay fix any problem you find 4. yes build public apis and improve the MCP skills/apis" | F-17, F-29; docs go live after the owner's local test (F-123e) | Fee changed on production 2026-12-03 (§7); the rest in progress |
 | 2026-12-03 | "make the docs to be fully can be read by AI researches; always keep content simple to understand and short text; always update our docs with everything; ensure to make docs organized and categorized well; make docs have full info about our dashboard and themes so later we will use the docs links to the related section" | F-123 (F-123g, F-123h), `CLAUDE.md` rule 22 | In progress |
 | 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
-| 2026-12-03 | "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly; take themes.shopify.com as big reference" | F-122 | Owner chose: our own themes, some paid, outside designers later; try free, pay to publish. Design written, waiting for approval; nothing built |
+| 2026-12-03 | "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly; take themes.shopify.com as big reference" | F-122 | Owner chose: our own themes, some paid, outside designers later; try free, pay to publish. Then: "no paid themes at all for now, keep themes.tallaby.com have free themes but good showcase and filtration … later I will make premium themes with liquid". Release 1 in progress |
 | 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
@@ -2388,10 +2388,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-122a Reserved names, host and routing
 - [ ] F-122b Theme store pages
 - [ ] F-122c "Use this theme"
-- [ ] F-122d Prices, purchases, publish check
-- [ ] F-122e Admin: purchases, refund, gift
-- [ ] F-122f Reviews
-- [ ] F-122g First premium themes
+- [ ] F-122d Prices, purchases, publish check (later, owner)
+- [ ] F-122e Admin: purchases, refund, gift (later, owner)
+- [ ] F-122f Reviews (later, owner)
+- [ ] F-122g First premium themes, made with Liquid (later, owner)
 - [ ] F-122h Go live (owner approval)
 - [x] F-123a Docs host, layout, search, machine-readable files, tests (2026-12-03)
 - [x] F-123b Seller guides (2026-12-03)
