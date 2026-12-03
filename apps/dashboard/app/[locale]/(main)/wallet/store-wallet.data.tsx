@@ -101,21 +101,24 @@ export async function StoreWalletSection({
               })}
             </p>
           )}
-          <div className="mt-2.5 flex max-w-[520px] flex-col gap-2">
-            <div className="flex flex-wrap justify-between gap-x-4 text-[13px] text-white/75">
-              <span>{t("runway", orderCountValues(runway, locale))}</span>
-              <span>
-                {t("orderFee")}{" "}
-                <bdi className="font-montserrat font-bold text-white">{money(usd ? FEE_PER_ORDER_USD : FEE_PER_ORDER_EGP)}</bdi>
+          {/* "Enough for 0 orders" says nothing: only with a balance that covers an order (owner, 2026-12-03). */}
+          {runway > 0 && (
+            <div className="mt-2.5 flex max-w-[520px] flex-col gap-2">
+              <div className="flex flex-wrap justify-between gap-x-4 text-[13px] text-white/75">
+                <span>{t("runway", orderCountValues(runway, locale))}</span>
+                <span>
+                  {t("orderFee")}{" "}
+                  <bdi className="font-montserrat font-bold text-white">{money(usd ? FEE_PER_ORDER_USD : FEE_PER_ORDER_EGP)}</bdi>
+                </span>
+              </div>
+              <span className="h-2 overflow-hidden rounded-full bg-white/12" aria-hidden>
+                <span
+                  className="block h-full rounded-full bg-accent transition-[width] duration-500"
+                  style={{ width: `${Math.min(100, (runway / RUNWAY_FULL_ORDERS) * 100)}%` }}
+                />
               </span>
             </div>
-            <span className="h-2 overflow-hidden rounded-full bg-white/12" aria-hidden>
-              <span
-                className="block h-full rounded-full bg-accent transition-[width] duration-500"
-                style={{ width: `${Math.min(100, (runway / RUNWAY_FULL_ORDERS) * 100)}%` }}
-              />
-            </span>
-          </div>
+          )}
         </div>
       </section>
 
