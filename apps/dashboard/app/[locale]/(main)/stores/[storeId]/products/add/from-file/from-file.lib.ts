@@ -848,6 +848,7 @@ export function buildProductPayload(row: ValidRow, copy: ProductCopy, ctx: Produ
     metaKeywords: copy[locale].keywords,
   });
   return {
+    addedVia: "file" as const,
     sku: ctx.sku,
     categoryId: ctx.categoryId,
     sellerCategoryId: ctx.sellerCategoryId,

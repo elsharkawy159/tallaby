@@ -53,6 +53,7 @@ import {
 } from "@workspace/db";
 import { syncCategoryProductCountForProductChange, syncCategoryProductCountForProductMutation } from "@workspace/db/categories";
 import { setStockContext } from "@workspace/db/inventory";
+import type { ProductAddedVia } from "./added-via.lib";
 import { bundleAvailability } from "./bundles.lib";
 import { loadBundleItems } from "./bundles.server";
 import { syncProductVariants } from "@workspace/db/products";
@@ -459,6 +460,8 @@ export async function agentCreateProduct(
   ctx: AgentProductContext,
   input: AgentCreateProductInput,
   upload: ProductImageUploader,
+  /** Shown to Admin (0199). AI callers (MCP, in-app agent, AI builder) keep the default. */
+  addedVia: ProductAddedVia = "ai",
 ): Promise<AgentProductWriteResult> {
   const store = await loadStore(ctx, true);
   const variants = input.variants ?? [];
@@ -507,6 +510,7 @@ export async function agentCreateProduct(
         images,
         price,
         status,
+        addedVia,
         condition: input.condition ?? "new",
         freeDelivery: input.freeDelivery ?? false,
         maxOrderQuantity: input.maxOrderQuantity ?? null,

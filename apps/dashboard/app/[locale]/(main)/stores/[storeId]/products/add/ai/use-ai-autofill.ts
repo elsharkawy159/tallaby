@@ -321,10 +321,15 @@ export function useAiAutofill ({
       // rows first, else it rebuilds types from the generated rows.
       const undoPaths = changes.map(({ path }) => path)
       if (undoPaths.includes("variantTypes")) undoPaths.unshift("variants")
-      const undo = undoPaths.map((path) => ({
+      const undo: AutofillChange[] = undoPaths.map((path) => ({
         path,
         value: structuredClone(form.getValues(path as never)),
       }))
+      // A new product the AI filled was added with AI (0199); undo puts back what it was.
+      if (!isEdit && changes.length) {
+        undo.push({ path: "addedVia", value: form.getValues("addedVia") })
+        form.setValue("addedVia", "ai")
+      }
       for (const { path, value } of changes) {
         form.setValue(path as never, value as never, { shouldDirty: true, shouldValidate: true })
       }

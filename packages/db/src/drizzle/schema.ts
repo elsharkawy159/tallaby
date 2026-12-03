@@ -1595,6 +1595,8 @@ export const products = pgTable("products", {
 	aiSource: text("ai_source"),
 	/** The last save with AI changes (0112). */
 	aiAssistedAt: timestamp("ai_assisted_at", { withTimezone: true, mode: 'string' }),
+	/** How the product was added (0199), set once on create: @workspace/lib/products/added-via; null = before 0199. */
+	addedVia: text("added_via"),
 	dimensions: jsonb(),
 	price: jsonb(),
 	productType: productType("product_type").default('physical'),
@@ -1613,6 +1615,7 @@ export const products = pgTable("products", {
 	check("products_low_stock_threshold_check", sql`low_stock_threshold IS NULL OR low_stock_threshold BETWEEN 1 AND 99`),
 	check("products_min_order_quantity_check", sql`min_order_quantity BETWEEN 1 AND 10000`),
 	check("products_customer_fields_check", sql`customer_fields IS NULL OR jsonb_typeof(customer_fields) = 'array'`),
+	check("products_added_via_check", sql`added_via IS NULL OR added_via IN ('manual', 'url', 'ai', 'file', 'shopify', 'api')`),
 	check("products_ai_source_check", sql`ai_source IS NULL OR ai_source IN ('autofill_add', 'autofill_edit')`),
 	check("products_preorder_date_check", sql`NOT preorder_enabled OR preorder_ships_at IS NOT NULL`),
 	foreignKey({

@@ -6,7 +6,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   MoreHorizontal,
   Package,
-  Sparkles,
   Star,
   SquareArrowOutUpRight,
 } from "lucide-react";
@@ -24,9 +23,10 @@ import {
 import { DataTableColumnHeader } from "@/app/(dashboard)/_components/data-table/data-table-column-header";
 import type { DataTableFilter } from "@/app/(dashboard)/_components/data-table/data-table.types";
 import { getPublicUrl } from "@/lib/utils";
+import { PRODUCT_ADDED_VIA } from "@workspace/lib/products/added-via";
 import {
+  ADDED_VIA_LABELS,
   LOW_STOCK_THRESHOLD,
-  aiSourceLabel,
   canApproveProduct,
   canRejectProduct,
   formatProductPrice,
@@ -66,7 +66,8 @@ const FLAG_LABELS = [
 
 /** Server-side filters (URL params) for the products table. */
 export function getProductsFilters(
-  options: ProductFilterOptions
+  options: ProductFilterOptions,
+  showAiFilter: boolean
 ): DataTableFilter[] {
   return [
     {
@@ -104,15 +105,28 @@ export function getProductsFilters(
       ],
     },
     {
-      id: "ai",
-      title: "AI",
+      id: "via",
+      title: "Added via",
       options: [
-        { label: "Made with AI (any)", value: "ai" },
-        { label: "Added with AI", value: "autofill_add" },
-        { label: "Edited with AI", value: "autofill_edit" },
-        { label: "Not AI", value: "not-ai" },
+        ...PRODUCT_ADDED_VIA.map((value) => ({ label: ADDED_VIA_LABELS[value], value })),
+        { label: "Not recorded", value: "unknown" },
       ],
     },
+    // Only when opened from a "made with AI" link (AI usage, seller page), so that filter shows and can be cleared.
+    ...(showAiFilter
+      ? [
+          {
+            id: "ai",
+            title: "AI help",
+            options: [
+              { label: "Made with AI (any)", value: "ai" },
+              { label: "Added with AI", value: "autofill_add" },
+              { label: "Edited with AI", value: "autofill_edit" },
+              { label: "Not AI", value: "not-ai" },
+            ],
+          },
+        ]
+      : []),
     { id: "created", title: "Created", type: "dateRange" },
   ];
 }
@@ -335,25 +349,21 @@ export function getProductsColumns(
       },
     },
     {
-      id: "ai",
-      accessorFn: (product) => product.aiSource ?? "",
-      header: "AI",
+      id: "via",
+      accessorFn: (product) => product.addedVia ?? "",
+      header: "Added via",
       enableSorting: false,
-      meta: { label: "AI" },
+      meta: { label: "Added via" },
       cell: ({ row }) => {
-        const label = aiSourceLabel(row.original.aiSource);
-        if (!label) return <div className="text-sm text-muted-foreground">No</div>;
-        const at = row.original.aiAssistedAt;
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 whitespace-nowrap border-violet-300 text-violet-700"
-            title={at ? `Last AI save: ${new Date(at).toLocaleString("en-US")}` : undefined}
-          >
-            <Sparkles className="h-3 w-3" />
-            {label}
-          </Badge>
-        );
+        const via = row.original.addedVia;
+        if (!via) {
+          return (
+            <div className="text-sm text-muted-foreground" title="Not recorded">
+              —
+            </div>
+          );
+        }
+        return <Badge variant="outline">{ADDED_VIA_LABELS[via]}</Badge>;
       },
     },
     {

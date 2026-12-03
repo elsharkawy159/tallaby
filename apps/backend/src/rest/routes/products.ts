@@ -308,7 +308,7 @@ export const productRoutes = [
       response: { data: exampleProduct },
     },
     run: async (ctx, { body }) => {
-      const created = await importProductImages(ctx.sellerId, (upload) => agentCreateProduct(productContext(ctx), { ...body, storeId: ctx.storeId }, upload));
+      const created = await importProductImages(ctx.sellerId, (upload) => agentCreateProduct(productContext(ctx), { ...body, storeId: ctx.storeId }, upload, "api"));
       return {
         ref: { productId: created.productId },
         invalidation: created.wentLive ? await storeGoesLive(ctx, created.invalidation) : created.invalidation,

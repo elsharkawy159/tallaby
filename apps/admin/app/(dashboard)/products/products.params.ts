@@ -15,6 +15,7 @@ export const PRODUCTS_FILTER_KEYS = [
   "seller",
   "stock",
   "flags",
+  "via",
   "ai",
 ] as const;
 

@@ -370,7 +370,7 @@ function AddProductForm({
         const { payload, taxonomy } = toPayload(data);
         const result = await createProduct(
           productStoreId,
-          payload as Parameters<typeof createProduct>[1],
+          { ...payload, addedVia: data.addedVia } as Parameters<typeof createProduct>[1],
         );
 
         if (result.success) {

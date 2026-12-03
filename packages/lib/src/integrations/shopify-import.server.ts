@@ -308,6 +308,7 @@ async function insertDraftProduct(
         categoryId: mapped.categoryId,
         sku: mapped.sku,
         status: "draft",
+        addedVia: "shopify",
         quantity: String(mapped.quantity),
         price: roundPricePayload(mapped.price, rounding),
         images: images.length ? images : null,

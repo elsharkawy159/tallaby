@@ -134,8 +134,21 @@ describe("product columns a seller can write", () => {
 
   it("a new product gets the form's columns, its owner and its store", async () => {
     expect(await createProduct(STORE, { ...SENT, title: "Cup", slug: "cup" } as never)).toMatchObject({ success: true });
-    expect(fake.writes[0]).toEqual({ ...WRITTEN, sellerId: SELLER, storeId: STORE, status: "active" });
+    expect(fake.writes[0]).toEqual({ ...WRITTEN, sellerId: SELLER, storeId: STORE, status: "active", addedVia: "manual" });
     expect(fake.kinds[0]).toMatchObject({ categoryId: "c1", categoryKind: "digital" });
+  });
+
+  it("a new product records how it was added, and an unknown value saves as manual", async () => {
+    for (const [sent, saved] of [["url", "url"], ["ai", "ai"], ["file", "file"], ["hacked", "manual"], [null, "manual"], [{}, "manual"]]) {
+      fake.writes.length = 0;
+      await createProduct(STORE, { ...FORM, addedVia: sent, title: "Cup", slug: "cup" } as never);
+      expect(fake.writes[0]).toMatchObject({ addedVia: saved });
+    }
+  });
+
+  it("an edit never changes how it was added", async () => {
+    await updateProduct(STORE, PRODUCT, { ...FORM, addedVia: "url" } as never);
+    expect(fake.writes[0]).not.toHaveProperty("addedVia");
   });
 
   it("a product from a file keeps unlimited stock and its AI mark", async () => {

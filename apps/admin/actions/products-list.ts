@@ -21,6 +21,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { getAdminUser } from "./auth";
+import { addedViaCondition, productAddedVia } from "@/lib/products/added-via.query";
 import { LOW_STOCK_THRESHOLD } from "@/app/(dashboard)/products/products.lib";
 
 const PRODUCT_STATUSES = ["draft", "pending", "active", "rejected"] as const;
@@ -54,7 +55,9 @@ export interface AdminProductsQuery {
   seller?: string[];
   stock?: string[];
   flags?: string[];
-  /** AI marker (0112): "ai" (any), "autofill_add", "autofill_edit" or "not-ai". */
+  /** How it was added (0199): a method, or "unknown" for older products. */
+  via?: string[];
+  /** AI marker (0112), from the links on the AI usage and seller pages: "ai" (any), "autofill_add", "autofill_edit" or "not-ai". */
   ai?: string[];
   createdFrom?: string;
   createdTo?: string;
@@ -148,6 +151,9 @@ async function buildWhere(query: AdminProductsQuery): Promise<SQL | undefined> {
     .map((flag) => FLAG_COLUMNS[flag as ProductFlag])
     .filter(Boolean);
   if (flagConditions.length) conditions.push(or(...flagConditions)!);
+
+  const viaCondition = addedViaCondition(query.via ?? []);
+  if (viaCondition) conditions.push(viaCondition);
 
   const aiConditions = (query.ai ?? []).flatMap((value): SQL[] => {
     switch (value) {
@@ -245,11 +251,10 @@ export async function getAdminProducts(query: AdminProductsQuery = {}) {
         isPlatformChoice: true,
         isMostSelling: true,
         freeDelivery: true,
-        aiSource: true,
-        aiAssistedAt: true,
         createdAt: true,
         updatedAt: true,
       },
+      extras: { addedVia: productAddedVia.as("added_via_shown") },
       with: {
         brand: { columns: { id: true, name: true } },
         category: { columns: { id: true, name: true } },

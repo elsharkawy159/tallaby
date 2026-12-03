@@ -347,6 +347,7 @@ describe("reading the request", () => {
     }
     expect((await call("/products", { method: "POST", body: { ...example, price: "349.50" } })).status).toBe(201);
     expect(h.calls[0]!.args[1]).toMatchObject({ price: 349.5, compareAtPrice: 450, storeId: STORE });
+    expect(h.calls[0]!.args[3]).toBe("api"); // products.added_via (0199)
   });
 
   it("pages products by what the last row sorts by, not by position", async () => {

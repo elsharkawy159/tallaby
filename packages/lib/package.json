@@ -420,6 +420,10 @@
       "types": "./src/store-forms/subscribers.server.ts",
       "default": "./src/store-forms/subscribers.server.ts"
     },
+    "./products/added-via": {
+      "types": "./src/products/added-via.lib.ts",
+      "default": "./src/products/added-via.lib.ts"
+    },
     "./products/customer-fields": {
       "types": "./src/products/customer-fields.lib.ts",
       "default": "./src/products/customer-fields.lib.ts"
