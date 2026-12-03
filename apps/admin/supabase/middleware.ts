@@ -5,6 +5,7 @@ import {
   mergeAdminAuthCookieOptions,
 } from "./auth-cookie-options";
 import { createTimeoutFetch } from "./fetch-with-timeout";
+import { adminCache } from "../lib/auth/admin-cache.lib";
 import { canUseBuilder, isBuilderPath } from "../lib/auth/builder-paths.lib";
 
 export async function updateSession(request: NextRequest) {
@@ -94,26 +95,29 @@ export async function updateSession(request: NextRequest) {
   // (rather than imported) because middleware/proxy cannot use Drizzle —
   // it runs the lightweight supabase-js client only.
   if (userId && !isPublicPath) {
-    let isAdmin = false;
-    let role: string | null = null;
-    try {
-      // PostgREST queries the literal column name — the real column is
-      // is_verified (snake_case), not isVerified. The unaliased select
-      // matched nothing, so `profile.isVerified` was always undefined and
-      // every login (including a real admin) was redirected as forbidden.
-      const { data: profile } = await supabase
-        .from("users")
-        .select("role, isVerified:is_verified")
-        .eq("id", userId)
-        .single();
+    let role: string | null = adminCache.get(userId);
+    let isAdmin = role !== null;
+    if (!isAdmin) {
+      try {
+        // PostgREST queries the literal column name — the real column is
+        // is_verified (snake_case), not isVerified. The unaliased select
+        // matched nothing, so `profile.isVerified` was always undefined and
+        // every login (including a real admin) was redirected as forbidden.
+        const { data: profile } = await supabase
+          .from("users")
+          .select("role, isVerified:is_verified")
+          .eq("id", userId)
+          .single();
 
-      role = profile?.role ?? null;
-      const adminRoles = ["admin", "super_admin", "moderator"];
-      isAdmin = Boolean(
-        profile && adminRoles.includes(profile.role) && profile.isVerified,
-      );
-    } catch (error) {
-      console.error("[admin-auth] admin profile lookup failed:", error);
+        role = profile?.role ?? null;
+        const adminRoles = ["admin", "super_admin", "moderator"];
+        isAdmin = Boolean(
+          profile && adminRoles.includes(profile.role) && profile.isVerified,
+        );
+        if (isAdmin && role) adminCache.set(userId, role);
+      } catch (error) {
+        console.error("[admin-auth] admin profile lookup failed:", error);
+      }
     }
 
     if (!isAdmin) {

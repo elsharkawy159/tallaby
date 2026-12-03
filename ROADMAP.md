@@ -2406,6 +2406,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-03 — Fewer Supabase API requests (owner: "do"; no migration)
+
+- **Measured** (one day of edge logs): 42,000 requests, 12.6 GB of images. 23,400 were our image optimizer downloading 2,850 originals, once per width; 4,100 files over 1 MB made 70% of the data; 6,100 were the Admin proxy asking for one admin's role.
+- **Built, not deployed:** `images.deviceSizes`/`imageSizes` with 8 widths instead of 16 in all four apps; the Admin proxy remembers a "yes" for a minute (`apps/admin/lib/auth/admin-cache.lib.ts`), the admin layout and actions still check every time.
+- **In progress:** photos made smaller before they are stored, and a script for the old ones (backup first; run on production only with the owner's yes).
+- **Owner, in Coolify, after the deploy:** a persistent volume for the resized photos: `tallaby-dashboard` at `/app/apps/dashboard/.next/cache/images`, `tallaby-marketing` at `/app/apps/marketing/.next/cache/images` (the Dockerfiles create the folders; `tallaby-storefront` already has one).
+
 ### 2026-12-03 — Supabase Realtime errors (owner request; no migration)
 
 - **Cause:** about 3,800 "Unauthorized … admin:notifications" errors a day. The Admin session cookie is `httpOnly` in production, so the Admin bell joined its private topic with the anon key, was refused and asked again every ~20 s for as long as a tab was open.

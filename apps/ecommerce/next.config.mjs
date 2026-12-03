@@ -88,6 +88,10 @@ const nextConfig = {
     // Storage paths are unique (uploads never overwrite), so optimized sizes
     // stay cached 30 days instead of the 4 h default (docs/egress-audit.md §9).
     minimumCacheTTL: 2_592_000,
+    // Half of Next's 16 widths (owner, 2026-12-03): every width of a photo downloads its original again
+    // from Supabase, about 23,000 requests a day. 1920 is the largest a page shows.
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [64, 128, 256, 384],
     // Vercel Image Optimization returns 402 once the included quota is used.
     // unoptimized: true,
     remotePatterns: [

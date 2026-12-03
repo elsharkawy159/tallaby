@@ -101,6 +101,11 @@ COPY --from=builder --chown=node:node /repo/apps/marketing/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/marketing/.next/static ./apps/marketing/.next/static
 COPY --from=builder --chown=node:node /repo/apps/marketing/public ./apps/marketing/public
 
+# Resized photos. Mount a persistent Coolify volume at
+# /app/apps/marketing/.next/cache/images so they survive redeploys instead of being
+# downloaded again from Supabase. Created here owned by `node`, so a new volume is writable.
+RUN mkdir -p /app/apps/marketing/.next/cache/images && chown -R node:node /app/apps/marketing/.next/cache
+
 USER node
 EXPOSE 3000
 
