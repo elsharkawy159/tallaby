@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePage } from "@/lib/stores/store-page.server";
-import { codeModeGate } from "../editor-entry.lib";
+import { codeFileLink, codeModeGate } from "../editor-entry.lib";
 import { codeBlocksEnabled } from "../server/editor-entry.data";
 import { CodeEditor } from "./code-editor.client";
 import { CodeEditorSkeleton } from "./code-editor-skeleton";
@@ -24,18 +24,25 @@ export async function generateMetadata(): Promise<Metadata> {
  * The Code Editor (ROADMAP F-119f, code-blocks design §7.2): the website's
  * draft as files. The store is checked like the editor's (404 for a foreign or
  * missing store); with the `code_blocks` or `code_sections` switch off the
- * seller goes to the editor. Every action checks both again.
+ * seller goes to the editor. Every action checks both again. `?file=header`
+ * opens that file, `&convert=1` also asks to turn it into code (`codeFileHref`).
  */
-export default async function StoreCodeEditorPage({ params }: { params: Promise<{ storeId: string }> }) {
-  const { storeId } = await params;
+export default async function StoreCodeEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ storeId }, query] = await Promise.all([params, searchParams]);
   return (
     <Suspense fallback={<CodeEditorSkeleton />}>
-      <CodeEditorLoader storeId={storeId} />
+      <CodeEditorLoader storeId={storeId} link={codeFileLink(query)} />
     </Suspense>
   );
 }
 
-async function CodeEditorLoader({ storeId }: { storeId: string }) {
+async function CodeEditorLoader({ storeId, link }: { storeId: string; link: ReturnType<typeof codeFileLink> }) {
   const [store, codeBlocks] = await Promise.all([loadStorePage(storeId), codeBlocksEnabled()]);
   const gate = codeModeGate({ builderEnabled: storeBuilderEnabled(store.sellerId), codeBlocks });
   if (gate === "notFound") notFound();
@@ -43,5 +50,5 @@ async function CodeEditorLoader({ storeId }: { storeId: string }) {
 
   const initial = await loadCodeEditorInitial(store);
   if (!initial) notFound();
-  return <CodeEditor initial={initial} />;
+  return <CodeEditor initial={{ ...initial, ...link }} />;
 }

@@ -10,6 +10,7 @@
  * sheet exactly.
  */
 import type { ComponentNode, SectionInstance } from "./schema";
+import { TEXT_TYPES } from "./chrome-tree";
 
 export const MOBILE_MENU_PROP = "mobileMenu";
 export const MOBILE_MENU_MAX_ADDED = 12;
@@ -33,7 +34,6 @@ type Node = ComponentNode;
 const ID = /^[\w-]{1,160}$/;
 /** Store paths only: `/`, `/about`, `/profile/orders`. */
 const PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
-const TEXT_TYPES = new Set(["text", "heading", "paragraph", "span"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const cleanText = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 60) : "");
@@ -104,12 +104,14 @@ export function linkText(node: Node, locale: string): string {
 const pick = (label: MobileMenuLabel | undefined, locale: string) => (locale === "en" ? label?.en : label?.ar) || "";
 
 /** The link with its first text replaced (the other language's overlay goes too: the label is per language already). */
-function relabel(node: Node, text: string): Node {
+export function relabel(node: Node, text: string): Node {
   const setText = (n: Node): Node => {
     const { translations: _, ...props } = n.props;
     return { ...n, props: { ...props, text } };
   };
-  if (node.type === "textLink") return setText(node);
+  if (node.type === "textLink" || TEXT_TYPES.has(node.type)) return setText(node);
+  // A drop-down shows its own name over the store's.
+  if (node.type === "navItem") return { ...node, props: { ...node.props, label: text }, children: node.children.map((child, i) => (i === 0 ? relabel(child, text) : child)) };
   let done = false;
   const walk = (list: Node[]): Node[] =>
     list.map((child) => {
@@ -164,6 +166,12 @@ export function applyMobileMenu(links: readonly Node[], config: MobileMenuConfig
     });
 }
 
+/** Where a row leads: its own link, or the one in a drop-down's place. */
+const hrefOf = (node: Node): string => {
+  const { href } = node.type === "navItem" ? (node.children[0]?.props ?? {}) : node.props;
+  return typeof href === "string" ? href : "";
+};
+
 /** Every row of the sheet for the builder, hidden ones included, in the order the sheet shows them. */
 export function mobileMenuEntries(links: readonly Node[], config: MobileMenuConfig, locale: string, prefix: string): MobileMenuEntry[] {
   const hidden = new Set(config.hidden);
@@ -171,7 +179,7 @@ export function mobileMenuEntries(links: readonly Node[], config: MobileMenuConf
     const label = pick(config.labels[id], locale);
     return {
       id,
-      href: typeof node.props.href === "string" ? node.props.href : "",
+      href: hrefOf(node),
       label: label || linkText(node, locale),
       hidden: hidden.has(id),
       added,

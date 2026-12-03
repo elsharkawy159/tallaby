@@ -1,41 +1,59 @@
 ---
 title: Header and footer
-description: Change the top and bottom of your Tallaby store on every page: design, links, logo and announcement bar.
+description: Control the top and bottom of your Tallaby store: logo, menu, announcement bar, columns and colours, on computers and phones.
 order: 50
 updated: 2026-12-03
 sources:
-  - packages/store-editor/src/inspector/chrome-options.client.tsx
-  - packages/store-sections/src/library/categories.ts
-  - packages/store-editor/src/lib/top-bar.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/header-settings.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/footer-settings.client.tsx
+  - packages/store-sections/src/config/chrome-design.ts
 ---
 
-The header is the top of your Tallaby store and the footer is the bottom, and every page shares them. Edit them once in the [editor](/design/drag-and-drop), then publish.
+The header is the top of your Tallaby store and the footer is the bottom, and every page shares them. Open **Store design › Header & footer**, change what you want beside the live preview, press **Save**, then [publish](/design/publish-and-restore).
 
 ## Change the design
 
-1. Open **Add › Sections**, then the headers or footers category.
-2. Press the design you like to use it on every page.
+Press **Pick a ready-made design** and choose one. It shows your store's name and colours, and your settings stay. **Back to theme settings** removes your changes.
 
-## Edit the links
+## Header settings
 
-1. Press a link, and change its text and destination under **Content**.
-2. To add a link, select one that's there and press **Duplicate**, then edit it.
-3. Drag the links to reorder them.
+| Setting | What you control |
+| --- | --- |
+| **Logo** | The image, its height on computers and on phones, and your store's name beside it |
+| **Announcement bar** | Up to 5 messages, a link, moving text, colours, and the device it shows on |
+| **Menu** | Links, categories with their sub-categories, brands and drop-downs |
+| **Icons** | Search, wishlist and customer account on computers and on phones, plus the language switch and dark mode button |
+| **Colours and space** | Background, text, height and full screen width |
+| **When scrolling down** | The header hides and comes back, always stays, or isn't fixed |
+| **Phone menu** | All categories, all brands, and the order and names of the links |
+| **Bottom bar on phones** | The quick buttons at the bottom of the screen |
 
-## Header options
+### Build your menu
 
-Select the header to turn these on or off: **Store logo** and its size, **Language switcher**, **Light / dark mode**, **Sign in** and the phone's bottom bar. The footer has the same options, except the phone bar.
+1. Open **Menu** and choose **Your own menu**. It starts with your theme's links.
+2. Press **Add to the menu** and choose a link, a category, all categories, a brand or all brands.
+3. Drag the items to reorder them.
+4. Open an item to rename it, add drop-down links or make it stand out.
 
-## Add an announcement bar
+**All categories** and **All brands** update by themselves. On phones, each category opens its sub-categories in place.
 
-Choose a header that has one. Or add a small section at the top of the page, then choose **Move above header (all pages)**. This works for a section made of elements with no section background.
+## Footer settings
+
+- **Columns and links:** up to 5 columns of links, store categories, brands, contact details or text. Turn on **Columns open and close on phones** for a shorter footer.
+- **Logo and about text**, **Social links and payment methods**, **Extra buttons**, **Colours and space** and the **Copyright line**.
+
+## Edit the Liquid code
+
+Press **Edit Liquid code** to open the header or footer file in the Code Editor. A header or footer made of elements is turned into code first, after you confirm. Then this page keeps only what works around your code, and **Back to the original design** brings every setting back.
 
 ## If something goes wrong
 
-- **The logo doesn't show:** upload it in the [design system](/design/design-system), and turn on **Store logo**.
-- **The language switcher is off:** add a [second language](/design/languages).
+- **Visitors don't see the change:** save, then publish your website.
+- **A column or menu item is missing:** the store has no brands or categories to show in it.
+- **The language switch is off:** add a [second language](/design/languages).
 
 ## What next
 
+- [Add and manage pages](/content/pages)
 - [Edit the phone version](/design/phone-version)
 - [Sections and pages](/design/sections-and-pages)

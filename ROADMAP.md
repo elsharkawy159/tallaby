@@ -363,6 +363,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 | 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
 | 95  | F-126 | 3-day trial for new sellers, the emails around it, Google Search Console after the first top-up | P0 | — | Owner request 2026-12-03 |
+| 96  | F-127 | Header & footer page: menu with categories and brands, announcement bar, footer columns, per-device settings, Liquid previews and file link | P1 | F-119 | Owner request 2026-12-03 |
 
 ---
 
@@ -1726,12 +1727,23 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
 - **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
 
+### F-127 Header & footer page — P1 · Owner request 2026-12-03
+
+**What:** Store design › Header & footer (was "Pages", now above Domain): the header and the footer, each with all its settings beside a live computer/phone preview, and the store's pages as a third tab. The settings (`props.chromeDesign` on the header and footer, `config/chrome-design.ts`) are drawn over any theme by `drawChrome` (`config/chrome-draw.ts`), so the store, the editors and the previews agree and every theme has them. Nothing set = drawn exactly as before.
+**Status:** [Built, not deployed] 2026-12-03. No migration.
+
+- **F-127a · P1 · deps: —** The settings and their drawing: announcement bar, menu with drop-downs (links, categories with sub-categories, brands), icons per device, colours, height, width, sticky, phone menu groups, footer columns (accordion on phones), about, copyright.
+- **F-127b · P1 · deps: F-127a** The page: settings groups, live preview, ready-made designs, reset, save; sidebar name and place.
+- **F-127c · P1 · deps: F-119** Liquid is always drawn in the dashboard's previews (this page and Design); "Edit Liquid code" opens the header's or footer's file in the Code Editor.
+- **F-127d · P2** Next, if the owner wants: photos and a promo card in the columns drop-down, a newsletter form column, a transparent header over the home hero, a different header for one page, app store badges, scheduled announcement messages with a countdown, drop-downs kept when converting to code.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-03 | "update the "الصفحات" … in the side bar to be الهيدر و الفوتر and move it to be above Domain … improve the header and footer page … Make it advanced, scalable, extended, have whole options of header and footer … edit for mobile and desktop, put accordion for categories/subcategories, brands, manage pages, logo size, edit liquid code button that opens the .liquid file on code editor … suggest things … I see قسم بالكود، معاينته قريبًا please fix it and always preview code even if liquid … redesign the page" | F-127 | F-127a–c built 2026-12-03, not deployed; suggestions are F-127d |
 | 2026-12-03 | "please don't allow users connecting google search console before topping up wallet once … make the free trial for new stores who sign up after next deployment to be 3 days only, so make the stores emails to be like this: welcome … after 24 hours setup reminder … after 24 hours again: your store will be offline, top-up 5$ … after 24 hours again: store became offline … after a couple of days: reminder … Feel free to suggest things for our best reminders emails … we have 100 email per day, 3000 per month" | F-126 | F-126a–c built 2026-12-03, not deployed; suggestions are F-126d |
 | 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 applied on production 2026-12-03; not tried in a browser |
 | 2026-12-03 | "let's improve the categories and subcategories … make it more advanced, extend and make it more scale so seller can add more children to child of category, take amazon and big commerces as reference; suggest things to do" | F-125 | Owner chose A: one category per product. F-125a–c built 2026-12-03, not deployed |
@@ -2055,6 +2067,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-126b Trial emails and the shared daily cap — 2026-12-03, not deployed
 - [x] F-126c Search Console after the first top-up — 2026-12-03, not deployed; not tried in a browser
 - [ ] F-126d Bigger Resend plan, sending hours, WhatsApp, thank-you email (if wanted)
+- [x] F-127a Header and footer settings, drawn over any theme — 2026-12-03, not deployed
+- [x] F-127b The Header & footer page — 2026-12-03, not deployed; tried in a browser with test data, not on a real store
+- [x] F-127c Liquid in previews, "Edit Liquid code" — 2026-12-03, not deployed
+- [ ] F-127d Promo card, newsletter column, transparent header, per-page header, countdown (if wanted)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2461,6 +2477,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-127 Header & footer page (owner request; no migration)
+
+- **Where the settings live:** `props.chromeDesign` on the stored header and footer (draft until Publish), read and cleaned by `readHeaderDesign` / `readFooterDesign`, drawn by `drawChrome`. Two drawn-only element types, `navItem` and `navColumn`; categories and brands are read when the page is drawn, so renamed or deleted ones follow.
+- **Storefront:** `StickyStoreHeader` takes the seller's choice (hides and comes back, always, off). Phone menu accordions and drop-downs need no script.
+- **Code headers and footers:** only the announcement bar, scrolling and the phone bottom bar (header) and the extra buttons (footer) apply around them. "Convert to code" turns drop-downs and lists into plain links, and says so.
+- **Previews:** `StoreSitePreview` draws Liquid on this page and on Design through the editor's store-checked actions (they need the `code_sections` switch; 60 a minute per seller).
+- **Ready-made designs** keep every setting; the two sign-up footers aren't offered, because a footer with no form draws nothing.
+- **Left:** try it signed in on a real store, then push and deploy (owner). Deploy the storefront before or with the dashboard: an older storefront ignores the settings.
 
 ### 2026-12-03 — F-126 3-day trial, its emails, Search Console after a top-up (owner request; no migration)
 

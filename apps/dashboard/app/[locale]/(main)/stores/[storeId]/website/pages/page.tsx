@@ -8,7 +8,7 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { PageContainer } from "@/components/seller-ui";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { storeFontVariables } from "../_components/store-fonts";
-import { loadWebsitePagesScreen, loadWebsiteStore } from "../website.data";
+import { loadHeaderFooterScreen, loadWebsiteStore } from "../website.data";
 import { WebsitePages } from "./pages.client";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
@@ -20,35 +20,35 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** Website › Pages (PLAN.md P4-17): the pages and the header menu, plus the footer's preview and where to change it. */
+/** Website › Header & footer (ROADMAP.md F-127): the header, the footer and the store's pages (PLAN.md P4-17). */
 export default async function WebsitePagesPage({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadWebsiteStore(storeId);
-  const { pages, header, footer, designSystem } = await loadWebsitePagesScreen(store);
-  const contact = (store.contact ?? {}) as { phone?: string; email?: string };
+  const { pages, chrome } = await loadHeaderFooterScreen(store);
+  const contact = (store.contact ?? {}) as { phone?: string; email?: string; whatsapp?: string };
 
   return (
-    <PageContainer narrow>
+    // Full width: the settings and the live preview side by side.
+    <PageContainer className="max-w-[1536px]">
       <WebsitePages
         storeId={store.id}
         initial={pages}
         readOnly={store.status !== "active"}
-        header={header}
-        footer={footer}
-        designSystem={designSystem}
-        defaultLocale={store.defaultLocale === "en" ? "en" : "ar"}
-        fontClassName={storeFontVariables}
-        store={{
-          name: store.name,
-          description: store.description,
-          logoUrl: store.logoUrl,
-          bannerUrl: store.bannerUrl,
-          url: storeUrl(store.subdomain),
-          contact: { phone: contact.phone ?? null, email: contact.email ?? null },
-          social: publicStoreSocialLinks(store.contact),
-          paymentMethods: storeProfilePaymentMethods(store.settings, await getStorefrontGateway(store.id, store.sellerId).catch(() => null)),
-          currency: parseStoreCurrency(store.settings).currency,
-          policies: [],
+        chrome={{
+          ...chrome,
+          fontClassName: storeFontVariables,
+          store: {
+            name: store.name,
+            description: store.description,
+            logoUrl: store.logoUrl,
+            bannerUrl: store.bannerUrl,
+            url: storeUrl(store.subdomain),
+            contact: { phone: contact.phone ?? null, email: contact.email ?? null, whatsapp: contact.whatsapp ?? null },
+            social: publicStoreSocialLinks(store.contact),
+            paymentMethods: storeProfilePaymentMethods(store.settings, await getStorefrontGateway(store.id, store.sellerId).catch(() => null)),
+            currency: parseStoreCurrency(store.settings).currency,
+            policies: [],
+          },
         }}
       >
         <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />

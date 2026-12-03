@@ -1,5 +1,6 @@
 /** Palette and layer icons for elements, presets and section groups (editor only). */
 import {
+  ListTree,
   BadgePercent,
   Heart,
   Flame,
@@ -127,6 +128,8 @@ export const ELEMENT_ICONS: Record<ElementType, LucideIcon> = {
   themeToggle: SunMoon,
   accountLink: UserRound,
   appInstall: Smartphone,
+  navItem: ListTree,
+  navColumn: ListTree,
   mobileMenu: Menu,
   productBreadcrumbs: Signpost,
   productGallery: Images,

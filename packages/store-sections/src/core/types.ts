@@ -574,6 +574,8 @@ export interface RenderContext {
    * still burger is drawn in the editor and a plain dropdown publicly.
    */
   renderMobileMenu?: (menu: { links: ReactNode; title: string }) => ReactNode;
+  /** A read-only preview: the burger opens its sheet there (the editor canvas keeps it still, so a click selects it). */
+  openMenus?: boolean;
   /** The site's light/dark switch (`themeToggle` node); see `siteDarkCss`. */
   renderThemeToggle?: () => ReactNode;
   /** Editor only: the uploader a `storeLogo` node shows while the store has no logo (`drawChrome` `logoPlaceholder`). */

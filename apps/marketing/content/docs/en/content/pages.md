@@ -9,11 +9,11 @@ sources:
   - packages/store-sections/src/config/schema.ts
 ---
 
-To add a page to your Tallaby store, open **Store design › Pages** and press **New page**. Here you set the page's name, address and visibility. You add its content in the website editor.
+To add a page to your Tallaby store, open **Store design › Header & footer › Pages** and press **New page**. Here you set the page's name, address and visibility. You add its content in the website editor.
 
 ## Add a page
 
-1. Open **Store design › Pages** and press **New page**.
+1. Open **Store design › Header & footer › Pages** and press **New page**.
 2. Choose a **Suggested name**: About us, Return policy, Shipping policy, Size guide or Offers. For any other name, choose **Blank**.
 3. Write the name in Arabic, English or both.
 4. Check the **Address**. It uses lowercase English letters, numbers and dashes, such as `about-us`.
@@ -24,7 +24,7 @@ To add a page to your Tallaby store, open **Store design › Pages** and press *
 ## Change a page
 
 - **Edit page:** its name, address, search title and search description.
-- **In menu:** lists the page in the phone menu when your header has no links. Add header and footer links in the [editor](/design/header-and-footer).
+- **In menu:** lists the page in the phone menu when your header has no links. Add header and footer links on the [Header & footer page](/design/header-and-footer).
 - **Hide from search engines:** the page stays on your website, and Google is asked not to list it.
 - **Delete page:** it leaves your website the next time you publish.
 

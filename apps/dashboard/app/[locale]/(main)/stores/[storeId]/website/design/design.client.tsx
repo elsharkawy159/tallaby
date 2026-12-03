@@ -40,7 +40,7 @@ import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import { usePublishNeedsProductToast } from "@/lib/stores/publish-needs-product.client";
 import { saveStoreGeneral } from "../../settings/store-settings.server";
-import { SitePreview, type PreviewCatalog, type PreviewDevice } from "../_components/site-preview.client";
+import { StoreSitePreview, type PreviewCatalog, type PreviewDevice } from "../_components/site-preview.client";
 import {
   COLOR_FIELDS,
   PALETTE_PRESETS,
@@ -562,7 +562,8 @@ export function DesignSystemEditor({
               />
             </div>
           </div>
-          <SitePreview
+          <StoreSitePreview
+            storeId={storeId}
             className="h-[calc(100dvh-160px)] min-h-[520px] rounded-[24px] border border-(--s-line) bg-linear-[160deg,var(--s-fill),var(--s-surface-2)] p-3 max-[1180px]:h-[70vh] max-[720px]:p-2"
             store={previewStore}
             catalog={catalog}

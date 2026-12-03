@@ -23,9 +23,9 @@ import {
   type StoreProfile,
 } from "@workspace/store-sections/render";
 import { resolveCanvasCatalog } from "../lib/editor.lib";
-import type { EditorCategory, EditorProduct } from "../editor.dto";
+import type { EditorBrand, EditorCategory, EditorProduct } from "../editor.dto";
 
-export type PreviewCatalog = { products: EditorProduct[]; categories: EditorCategory[] };
+export type PreviewCatalog = { products: EditorProduct[]; categories: EditorCategory[]; brands?: EditorBrand[] | null };
 export type PreviewDevice = "desktop" | "mobile";
 
 /** Copies the dashboard's stylesheets (Tailwind, fonts) into the frame. */
@@ -68,6 +68,8 @@ export function previewRenderContext({
   const resolved = resolveCanvasCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product }), catalog, locale);
   return {
     mode: "edit",
+    // The phone menu opens, as on the store.
+    openMenus: true,
     // A preview shows the site as visitors see it, reveal on scroll included (the editor canvas doesn't).
     reveal: true,
     ...(product ? { product } : {}),
@@ -242,7 +244,12 @@ export function SitePreview({
             {/* Element styles of tree sections, as on the storefront. */}
             <PageStyles sections={[drawnHeader, ...sections, drawnFooter]} mode="public" />
             <style>{`.${SITE_ROOT_CLASS} :where(h1,h2,h3,h4){font-family:var(--sf-font-heading,var(--sf-font-body,var(--font-storefront))),system-ui,sans-serif}`}</style>
-            {drawnHeader && <SectionRenderer instance={drawnHeader} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />}
+            {drawnHeader && (
+              // Above the page, so the menu's drop-downs show over it.
+              <div className="relative z-40">
+                <SectionRenderer instance={drawnHeader} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={defaultLocale} />
+              </div>
+            )}
             <main className="flex-1">
               {sections.map((section, index) => (
                 <SectionRenderer key={section.id} instance={section} registry={storeSectionRegistry} ctx={ctx} defaultLocale={defaultLocale} aboveFold={index === 0} />

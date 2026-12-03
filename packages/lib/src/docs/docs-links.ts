@@ -67,7 +67,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/earn": "/settings/affiliate-program",
 
   // Content: pages, blog, forms, media and search.
-  "/stores/[storeId]/website/pages": "/content/pages",
+  "/stores/[storeId]/website/pages": "/design/header-and-footer",
   "/stores/[storeId]/website/forms": "/content/forms",
   "/stores/[storeId]/website/media": "/content/media-library",
   "/stores/[storeId]/website/social": "/content/social-links",

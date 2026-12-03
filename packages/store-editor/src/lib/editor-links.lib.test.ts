@@ -6,6 +6,7 @@ describe("resolveEditorLinks", () => {
     expect(resolveEditorLinks("s1")).toEqual({
       back: "/stores/s1/website",
       design: "/stores/s1/website/design",
+      headerFooter: "/stores/s1/website/pages",
       settings: "/stores/s1/settings",
       manageForms: "website/forms",
       formSubmissions: "/stores/s1/website/forms/submissions",

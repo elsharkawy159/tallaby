@@ -104,6 +104,8 @@ export type ElementType =
   | "accountLink"
   | "appInstall"
   | "mobileMenu"
+  | "navItem"
+  | "navColumn"
   | "productBreadcrumbs"
   | "productGallery"
   | "productPrice"
@@ -1145,6 +1147,25 @@ const DEFINITIONS: readonly ElementDefinition[] = [
     defaultProps: {},
     fields: [],
   },
+  // Menu drop-downs and footer columns of the Header & footer page (config/chrome-draw.ts): drawn, never placed by hand.
+  {
+    type: "navItem",
+    group: "data",
+    label: L("عنصر في القائمة", "Menu item"),
+    keywords: ["menu", "dropdown", "قائمة"],
+    container: true,
+    defaultProps: {},
+    fields: [],
+  },
+  {
+    type: "navColumn",
+    group: "data",
+    label: L("عمود في الفوتر", "Footer column"),
+    keywords: ["footer", "column", "فوتر", "عمود"],
+    container: true,
+    defaultProps: {},
+    fields: [],
+  },
   // Product page (template product page spec §5.3): parts of the page's product. The storefront
   // swaps the interactive ones for the host's components; the editor draws still renderings.
   {
@@ -1429,7 +1450,7 @@ export function getElementDefinition(type: string): ElementDefinition | undefine
  * is added to the header for translated stores (`withLanguageSwitcher`), never by hand, and so
  * are the store logo, theme toggle and sign-in (the header/footer options, `drawChrome`).
  */
-const NOT_IN_PALETTE: readonly ElementType[] = ["listItem", "videoItem", "section", "languageSwitcher", "storeLogo", "themeToggle", "accountLink", "appInstall", "mobileMenu", "code"];
+const NOT_IN_PALETTE: readonly ElementType[] = ["listItem", "videoItem", "section", "languageSwitcher", "storeLogo", "themeToggle", "accountLink", "appInstall", "mobileMenu", "navItem", "navColumn", "code"];
 
 /** Types shown in the palette. */
 export const PALETTE_TYPES: readonly ElementType[] = ELEMENT_DEFINITIONS.filter((d) => !NOT_IN_PALETTE.includes(d.type)).map((d) => d.type);

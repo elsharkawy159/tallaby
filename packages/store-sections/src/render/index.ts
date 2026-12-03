@@ -35,6 +35,9 @@ export {
 export * from "../config/bottom-nav";
 export * from "../config/mobile-menu";
 export * from "../config/logo-size";
+export * from "../config/chrome-design";
+export { drawnOn, footerColumnsOf, menuItemHref, menuItemLabel } from "../config/chrome-draw";
+export { isAccount as isAccountTool, isSearchIcon, isWideSearch, isWishlist as isWishlistTool } from "../config/chrome-tree";
 export * from "../core/catalog-resolve";
 export * from "../designs";
 export { isNotHeroDesign, withStoreHeroBanners } from "../elements/hero-banners-store";

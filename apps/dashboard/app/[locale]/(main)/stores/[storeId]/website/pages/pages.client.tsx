@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -17,12 +17,8 @@ import {
   PanelTop,
   Pencil,
   Plus,
-  Share2,
-  Store,
   Trash2,
 } from "lucide-react";
-import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
-import type { StoreProfile } from "@workspace/store-sections/render";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,8 +52,8 @@ import {
 import { cn } from "@/lib/utils";
 import { createPage, deletePage, reorderPages, updatePage } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.server";
 import type { EditorErrorKey } from "@workspace/store-editor/editor.dto";
-import { SitePreview } from "../_components/site-preview.client";
 import type { WebsitePageRow } from "../website.types";
+import { ChromeWorkspace, type ChromeInitial } from "./chrome/chrome-workspace.client";
 import { PAGE_PRESETS, checkSlug, cleanSeo, moveItem, pageName, slugFromName, type SlugProblem } from "./pages.lib";
 
 type FormState = {
@@ -101,38 +97,27 @@ function toForm(page: WebsitePageRow): FormState {
   };
 }
 
-const EMPTY_CATALOG = { products: [], categories: [] };
+const TABS = ["header", "footer", "pages"] as const;
+type Tab = (typeof TABS)[number];
 
 /**
- * Website › Pages (PLAN.md P4-17; Claude Design "Seller Pages" v3): the store's
- * pages and header menu, then its footer as it really draws. Every page change
- * goes through the editor actions (P4-04), which re-check the store and enforce
- * the slug rules. The header and footer are element trees, so changing them
- * happens in the website editor; this page leads there.
+ * Website › Header & footer (owner, 2026-12-03; ROADMAP.md F-127): the header
+ * and the footer, each with all its settings beside a live preview, and the
+ * store's pages (PLAN.md P4-17). Every change goes through the editor actions,
+ * which re-check the store, and is a draft until Publish.
  */
 export function WebsitePages({
   storeId,
   initial,
   readOnly,
-  header,
-  footer,
-  designSystem,
-  store,
-  defaultLocale,
-  fontClassName,
+  chrome,
   children,
 }: {
   storeId: string;
   initial: WebsitePageRow[];
   readOnly: boolean;
-  /** The store's draft header. Its links are nodes in its own tree, so only its real drawing shows them truthfully. */
-  header: SectionInstance | null;
-  /** The store's draft footer. */
-  footer: SectionInstance | null;
-  designSystem: DesignSystem;
-  store: StoreProfile;
-  defaultLocale: SiteLocale;
-  fontClassName: string;
+  /** The store's draft header and footer, and what their previews and lists need. */
+  chrome: ChromeInitial;
   /** Rendered under the title (the offline note). */
   children?: ReactNode;
 }) {
@@ -144,7 +129,7 @@ export function WebsitePages({
   const [pages, setPages] = useState(initial);
   const [editing, setEditing] = useState<WebsitePageRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<WebsitePageRow | null>(null);
-  const [section, setSection] = useState("pages-header");
+  const [tab, setTab] = useState<Tab>("header");
   const [pending, startTransition] = useTransition();
 
   const errorText = (error: string) => te(`errors.${error}` as "errors.generic");
@@ -193,9 +178,22 @@ export function WebsitePages({
     });
   };
 
-  const scrollTo = (key: string) => {
-    setSection(key);
-    document.getElementById(key)?.scrollIntoView({ block: "start" });
+  // `#footer` and `#pages` open their tab.
+  useEffect(() => {
+    const follow = () => {
+      const linked = TABS.find((key) => `#${key}` === window.location.hash);
+      if (linked) setTab(linked);
+    };
+    const frame = requestAnimationFrame(follow);
+    window.addEventListener("hashchange", follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", follow);
+    };
+  }, []);
+  const openTab = (key: string) => {
+    setTab(key as Tab);
+    window.history.replaceState(window.history.state, "", `#${key}`);
   };
 
   return (
@@ -205,7 +203,8 @@ export function WebsitePages({
         title={t("title")}
         description={tw("description")}
         actions={
-          !readOnly && (
+          !readOnly &&
+          tab === "pages" && (
             <SellerButton onClick={() => setEditing("new")}>
               <Plus aria-hidden />
               {t("new")}
@@ -218,37 +217,21 @@ export function WebsitePages({
       <PageTabs
         className="sui-rise"
         label={tw("sectionsLabel")}
-        value={section}
-        onChange={scrollTo}
+        value={tab}
+        onChange={openTab}
         tabs={[
-          { key: "pages-header", icon: PanelTop, label: tw("headerSection") },
-          { key: "pages-footer", icon: PanelBottom, label: tw("footerSection") },
+          { key: "header", icon: PanelTop, label: tw("headerSection") },
+          { key: "footer", icon: PanelBottom, label: tw("footerSection") },
+          { key: "pages", icon: Files, label: tw("allPages") },
         ]}
       />
 
-      <div id="pages-header" className="flex scroll-mt-[140px] flex-col gap-3.5">
-        <SectionHead icon={PanelTop} title={tw("headerSection")} action={<EditorLink href={editorHref}>{tw("changeHeader")}</EditorLink>} />
+      {/* Stays mounted on the Pages tab, so unsaved work in the header isn't lost. */}
+      <div hidden={tab === "pages"} className="[&:not([hidden])]:contents">
+        <ChromeWorkspace storeId={storeId} part={tab === "footer" ? "footer" : "header"} initial={chrome} pages={pages} readOnly={readOnly} />
+      </div>
 
-        <Field label={tw("headerPreview")} hint={tw("headerPreviewHint")}>
-          {header ? (
-            <SitePreview
-              // Under 768px of frame width the store draws its fixed bottom nav, which covered the header at 150px.
-              className={cn("h-[215px] overflow-hidden rounded-[22px] border border-(--s-line) bg-(--s-surface-2) min-[1180px]:h-[150px]", fontClassName)}
-              store={store}
-              catalog={EMPTY_CATALOG}
-              sections={[]}
-              header={header}
-              footer={null}
-              designSystem={designSystem}
-              locale={defaultLocale}
-              defaultLocale={defaultLocale}
-              fontClassName={fontClassName}
-            />
-          ) : (
-            <Note>{tw("noHeader")}</Note>
-          )}
-        </Field>
-
+      {tab === "pages" && (
         <SectionCard
           id="website-pages"
           icon={Files}
@@ -340,35 +323,7 @@ export function WebsitePages({
             </Link>
           </Note>
         </SectionCard>
-      </div>
-
-      <div id="pages-footer" className="mt-3 flex scroll-mt-[140px] flex-col gap-3.5">
-        <SectionHead icon={PanelBottom} title={tw("footerSection")} action={<EditorLink href={editorHref}>{tw("changeFooter")}</EditorLink>} />
-
-        <Field label={tw("footerPreview")} hint={tw("footerPreviewHint")}>
-          {footer ? (
-            <SitePreview
-              className={cn("h-[500px] overflow-hidden rounded-[22px] border border-(--s-line) bg-(--s-surface-2) max-[720px]:h-[560px]", fontClassName)}
-              store={store}
-              catalog={EMPTY_CATALOG}
-              sections={[]}
-              header={null}
-              footer={footer}
-              designSystem={designSystem}
-              locale={defaultLocale}
-              defaultLocale={defaultLocale}
-              fontClassName={fontClassName}
-            />
-          ) : (
-            <Note>{tw("noFooter")}</Note>
-          )}
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3.5 max-[720px]:grid-cols-1">
-          <FooterLink href={`/stores/${storeId}/website/social`} icon={Share2} title={tw("socialTitle")} body={tw("socialBody", { count: store.social?.length ?? 0 })} />
-          <FooterLink href={`/stores/${storeId}/settings`} icon={Store} title={tw("contactTitle")} body={tw("contactBody")} />
-        </div>
-      </div>
+      )}
 
       <Modal
         open={editing !== null}
@@ -409,44 +364,6 @@ export function WebsitePages({
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function SectionHead({ icon, title, action }: { icon: typeof File; title: string; action?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="flex items-center gap-2.5">
-        <IconTile icon={icon} tone="solid" />
-        <h2 className="text-lg font-bold text-(--s-ink)">{title}</h2>
-      </div>
-      {action}
-    </div>
-  );
-}
-
-function EditorLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <SellerButton asChild variant="mini" size="xs">
-      <Link href={href}>
-        <Pencil aria-hidden />
-        {children}
-      </Link>
-    </SellerButton>
-  );
-}
-
-function FooterLink({ href, icon, title, body }: { href: string; icon: typeof File; title: string; body: string }) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-3 rounded-[20px] border border-(--s-line) bg-(--s-glass) px-4 py-3.5 text-inherit no-underline shadow-(--s-shadow-card) transition-shadow duration-200 hover:shadow-(--s-shadow-hover)"
-    >
-      <IconTile icon={icon} />
-      <span className="min-w-0 flex-1">
-        <b className="block text-sm font-bold text-(--s-ink)">{title}</b>
-        <small className="block text-pretty text-xs text-(--s-subtle)">{body}</small>
-      </span>
-    </Link>
   );
 }
 

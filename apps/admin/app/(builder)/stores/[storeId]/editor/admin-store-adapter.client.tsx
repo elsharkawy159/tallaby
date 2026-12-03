@@ -59,6 +59,7 @@ function adminLinks(storeId: string): EditorLinkOverrides {
   return {
     back: `/stores/${storeId}`,
     design: null,
+    headerFooter: null,
     settings: null,
     manageForms: null,
     formSubmissions: null,

@@ -14,15 +14,18 @@ const JITTER = 8;
  * scroll, and for visitors who ask for reduced motion. Only `translate`
  * moves (Tailwind v4's `-translate-y-full` sets `translate`, not `transform`,
  * so that is the property to transition), so the page never jumps.
+ *
+ * `mode` (the seller's choice, ROADMAP.md F-127): `always` never slides away,
+ * `off` scrolls with the page.
  */
-export function StickyStoreHeader({ children }: { children: ReactNode }) {
+export function StickyStoreHeader({ children, mode = "auto" }: { children: ReactNode; mode?: "auto" | "always" | "off" }) {
   const ref = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || mode === "off") return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let last = Math.max(0, window.scrollY);
     let frame = 0;
@@ -30,7 +33,7 @@ export function StickyStoreHeader({ children }: { children: ReactNode }) {
       frame = 0;
       const y = Math.max(0, window.scrollY);
       setScrolled(y > 0);
-      const pinned = reduce.matches || y <= el.offsetHeight || el.matches(":focus-within") || document.body.hasAttribute("data-scroll-locked");
+      const pinned = mode === "always" || reduce.matches || y <= el.offsetHeight || el.matches(":focus-within") || document.body.hasAttribute("data-scroll-locked");
       if (pinned) {
         setHidden(false);
         last = y;
@@ -52,7 +55,7 @@ export function StickyStoreHeader({ children }: { children: ReactNode }) {
       el.removeEventListener("focusin", onFocus);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [mode]);
 
   return (
     <div
@@ -60,7 +63,8 @@ export function StickyStoreHeader({ children }: { children: ReactNode }) {
       data-header-hidden={hidden || undefined}
       className={cn(
         // Every section is its own stacking context (`relative isolate`); z-40 keeps the header's search results above the page.
-        "sticky top-0 z-40 bg-(--sf-paper) transition-[translate,box-shadow] duration-[350ms] ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none",
+        mode === "off" ? "relative" : "sticky top-0",
+        "z-40 bg-(--sf-paper) transition-[translate,box-shadow] duration-[350ms] ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none",
         // An open phone menu of a code header (`code-actions.client.ts`) covers the bottom navigation and the floating buttons, but never our own dialogs (z-50): sign-in and the cart open above it.
         "has-[.code-node_[data-tl-open]]:z-49",
         hidden && "-translate-y-full",
