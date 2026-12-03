@@ -12,7 +12,7 @@ import {
 } from "@workspace/db/affiliates";
 import { AFFILIATE_PROGRAM_ENABLED } from "@/lib/constants";
 import { getUser } from "./auth";
-import { createNotification } from "./notifications";
+import { createNotification } from "@/lib/create-notification.server";
 
 /**
  * Server actions for the Tallaby Affiliate Program.

@@ -1,5 +1,5 @@
 import type { ProductCacheSnapshot } from "@workspace/cache/invalidate";
-import { and, db, eq, inArray, isNull, productTranslations, productVariants, products } from "@workspace/db";
+import { and, asc, db, eq, inArray, isNull, productTranslations, productVariants, products } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import type { ProductStatusValue as ProductStatus } from "./agent-products.lib";
 import { canonicalTime, type BulkProductRow, type ProductValues } from "./bulk-edit.lib";
@@ -60,12 +60,14 @@ export async function loadBulkRows(
     })
     .from(products)
     .where(and(eq(products.sellerId, sellerId), inArray(products.id, ids), isNull(products.deletedAt), inStore));
-  const rows = lock ? await base.for("update") : await base;
+  // Products, then variants, each by id: the order checkout locks them in. NO KEY, because the stock history a
+  // checkout writes points at the product and must not wait for this.
+  const rows = lock ? await base.orderBy(asc(products.id)).for("no key update") : await base;
   if (!rows.length) return [];
   const found = rows.map((r) => r.id);
 
   // Sequential: inside a transaction both queries share one connection.
-  const variants = await q
+  const variantRows = q
       .select({
         id: productVariants.id,
         productId: productVariants.productId,
@@ -76,7 +78,9 @@ export async function loadBulkRows(
         position: productVariants.position,
       })
       .from(productVariants)
-      .where(inArray(productVariants.productId, found));
+      .where(inArray(productVariants.productId, found))
+      .orderBy(asc(productVariants.id));
+  const variants = lock ? await variantRows.for("no key update") : await variantRows;
   const translations = await q
       .select({
         productId: productTranslations.productId,

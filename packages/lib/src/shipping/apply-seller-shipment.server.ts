@@ -33,6 +33,11 @@ interface Input {
   status: ShippingStatus;
   /** Status the caller observed; guards against a double-submit re-applying. */
   expectedFromStatus: ShippingStatus;
+  /**
+   * The order's status the caller observed. Without a shipment nothing else
+   * says the order moved meanwhile (reopened or cancelled by someone else).
+   */
+  expectedOrderStatus?: (typeof orders.$inferSelect)["status"];
   failureReason?: string;
   /**
    * Extra writes that must commit with the status (e.g. taking stock again
@@ -57,12 +62,21 @@ export async function applySellerShipmentStatus({
   shipmentId,
   status,
   expectedFromStatus,
+  expectedOrderStatus,
   failureReason,
   inTransaction,
 }: Input): Promise<void> {
   const now = new Date().toISOString();
 
   await db.transaction(async (tx) => {
+    if (expectedOrderStatus !== undefined) {
+      // Order first, then shipment: the order cancel and reopen take them in.
+      const [order] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).for("no key update");
+      if (!order || order.status !== expectedOrderStatus) {
+        throw new Error("Shipment was already updated. Refresh and try again.");
+      }
+    }
+
     let id = shipmentId;
     if (!id) {
       if (expectedFromStatus !== "pending") {

@@ -27,6 +27,11 @@ describe("restoredStatus", () => {
     expect(restoredStatus(null, ok)).toBe("draft");
   });
 
+  it("keeps a takedown made while it was in Trash", () => {
+    expect(restoredStatus("active", { ...ok, current: "rejected" })).toBe("rejected");
+    expect(restoredStatus("active", { ...ok, current: "draft" })).toBe("active");
+  });
+
   it("brings a live product back as a draft when it can't go live now", () => {
     expect(restoredStatus("active", { canPublish: false, hasImage: true })).toBe("draft");
     expect(restoredStatus("active", { canPublish: true, hasImage: false })).toBe("draft");

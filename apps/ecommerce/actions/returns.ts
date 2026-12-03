@@ -12,7 +12,7 @@ import {
 } from "@workspace/db";
 import { RETURN_WINDOW_DAYS } from "@/lib/constants";
 import { getUser } from "./auth";
-import { createNotification } from "./notifications";
+import { createNotification } from "@/lib/create-notification.server";
 
 export async function getUserReturns(params?: {
   status?: string;
@@ -152,8 +152,15 @@ export async function initiateReturn(data: {
       return { success: false, error: `Return period has expired (${RETURN_WINDOW_DAYS} days)` };
     }
 
-    // Validate items
+    // Validate items: whole quantities, each line once
+    if (data.items.length === 0 || new Set(data.items.map((item) => item.orderItemId)).size !== data.items.length) {
+      return { success: false, error: "Invalid order item" };
+    }
     for (const item of data.items) {
+      if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+        return { success: false, error: "Invalid quantity" };
+      }
+
       const orderItem = order.orderItems.find(
         (oi) => oi.id === item.orderItemId
       );

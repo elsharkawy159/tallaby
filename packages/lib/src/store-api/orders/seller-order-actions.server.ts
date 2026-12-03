@@ -338,8 +338,11 @@ async function applyStockMove(
   action: SellerOrderAction,
   { restock, addMissingStock }: StockOptions,
 ): Promise<StockResult[]> {
+  // "Put back in stock" may have run since the order was read: look again, with the row held until this move commits.
+  const [current] = await tx.select({ metadata: orders.metadata }).from(orders).where(eq(orders.id, order.id)).for("no key update");
+  if (!current) throw new SellerOrderActionError("alreadyUpdated");
   const move = resolveStockMove({
-    stockOnShelf: isStockOnShelf(flow.stage, order.metadata),
+    stockOnShelf: isStockOnShelf(flow.stage, current.metadata),
     action,
     restock,
   });
@@ -354,7 +357,7 @@ async function applyStockMove(
     });
   }
   const restocked = action === "return" && Boolean(restock);
-  if (restocked !== isReturnRestocked(order.metadata)) {
+  if (restocked !== isReturnRestocked(current.metadata)) {
     await setReturnRestocked(tx, order.id, restocked, new Date().toISOString());
   }
   return results;
@@ -456,6 +459,7 @@ async function moveShipment(
       shipmentId: shipment?.id ?? null,
       status,
       expectedFromStatus: from,
+      expectedOrderStatus: order.status,
       failureReason: reason,
       inTransaction,
     });
@@ -658,7 +662,8 @@ export async function restockSellerReturn(sellerId: string, orderId: string, eff
         metadata: sql`coalesce(${orders.metadata}, '{}'::jsonb) || ${JSON.stringify({ [RETURN_RESTOCKED_KEY]: now })}::jsonb`,
         updatedAt: now,
       })
-      .where(and(eq(orders.id, order.id), sql`${orders.metadata}->>${RETURN_RESTOCKED_KEY} IS NULL`))
+      // Still the return that was read: an order reopened meanwhile needs its items, so they don't go back.
+      .where(and(eq(orders.id, order.id), eq(orders.status, order.status ?? "pending"), sql`${orders.metadata}->>${RETURN_RESTOCKED_KEY} IS NULL`))
       .returning({ id: orders.id });
     if (claimed.length === 0) throw new SellerOrderActionError("alreadyUpdated");
     return restoreStock(tx, orderStockLines(order), { reason: "return", orderId: order.id, actorId: sellerId });

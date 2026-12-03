@@ -34,6 +34,7 @@ import { resolveProductSlug } from "@workspace/lib/products/slug/server";
 import { getSellerAccess } from "@/lib/auth/seller-access";
 import { assertProductTaxonomyInStore, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
 import { assertCategoryKindForProduct } from "@/lib/products/category-kind.server";
+import { productCreateColumns, productUpdateColumns } from "@/lib/products/product-columns.lib";
 import { autoPublishStoreIfReady } from "@/lib/stores/auto-publish-store.server";
 import { loadProductStoreRounding, loadStorePriceRounding, resolveProductStoreRounding, roundPricePayload, roundVariantPriceRow, type PriceRoundingRule } from "@/lib/products/price-rounding.server";
 import {
@@ -1156,33 +1157,12 @@ async function createProductInStore(
       (typeof rest.sku === "string" && rest.sku.trim()) ||
       (await generateRandomSKU());
 
-    const {
-      localized: _localized,
-      variants: _variantsForm,
-      variantTypes: _variantTypes,
-      title: _t,
-      slug: _s,
-      description: _d,
-      bulletPoints: _b,
-      seo: _seo,
-      locale: _locale,
-      ...sharedOnly
-    } = rest as typeof rest & {
-      localized?: CreateProductNew["localized"];
-      variantTypes?: unknown;
-      title?: string;
-      slug?: string;
-      description?: string;
-      bulletPoints?: unknown;
-      seo?: unknown;
-      locale?: string;
-    };
-
-    // products table: shared data only (content lives in product_translations).
-    // Products go live without admin review; status comes from
-    // nextProductStatus, never from what `rest` carries.
+    // products table: shared data only (content lives in product_translations),
+    // and only the columns a seller may set. Products go live without admin
+    // review; status comes from nextProductStatus, never from what `rest` carries.
+    const columns = productCreateColumns(rest);
     const productPayload = {
-      ...sharedOnly,
+      ...columns,
       sku,
       sellerId: session.user.id,
       // Set after the spread, so the client never picks the store (rule 5). No
@@ -1190,7 +1170,7 @@ async function createProductInStore(
       storeId: store.id,
       status: nextProductStatus({
         previous: null,
-        hasImage: hasProductImage((sharedOnly as { images?: unknown }).images),
+        hasImage: hasProductImage(columns.images),
         canPublish: await canPublishProducts(session.user.id),
       }),
     } as any;
@@ -1202,7 +1182,7 @@ async function createProductInStore(
     }
     // The bulk imports send their own category and brand here: both must be this store's (F-87d).
     await assertProductTaxonomyInStore(productStore, productPayload);
-    await assertCategoryKindForProduct(productPayload); // F-108e
+    await assertCategoryKindForProduct(rest as { categoryId?: unknown; categoryKind?: unknown }); // F-108e
 
     const slugsForSnapshot: { locale: string; slug: string | null }[] = [];
 
@@ -1443,35 +1423,10 @@ export async function updateProduct(
     }
     const canPublish = await canPublishProducts(session.user.id);
 
-    // Extract variants, localized, notes and content columns (content lives in product_translations)
-    type FormOnly = {
-      title?: string;
-      slug?: string;
-      description?: string;
-      bulletPoints?: unknown;
-      seo?: unknown;
-      locale?: string;
-      productUrl?: string;
-      notes?: string;
-      variantTypes?: unknown;
-    };
-    const {
-      variants,
-      variantTypes: _variantTypes,
-      localized: localizedData,
-      title: _t,
-      slug: _s,
-      description: _d,
-      bulletPoints: _b,
-      seo: _seo,
-      locale: _locale,
-      productUrl: _productUrl,
-      notes: _notes,
-      // Never from the client: the owner and the store stay as they are (rule 5).
-      sellerId: _sellerId,
-      storeId: _storeId,
-      ...productData
-    } = data as typeof data & FormOnly;
+    // Only the columns a seller may set: the owner, the store, the status and
+    // Admin's flags stay as they are (rule 5). Content lives in product_translations.
+    const { variants, localized: localizedData } = data;
+    const productData = productUpdateColumns(data);
 
     // Only prices this save writes are rounded (F-112b): the product price and, when sent, the variants.
     const priceRounding = productData.price != null || variants ? await loadProductStoreRounding(productStore) : null;
@@ -1482,8 +1437,10 @@ export async function updateProduct(
     }
     // A category or brand in the payload must be this store's (F-87d).
     await assertProductTaxonomyInStore(productStore, productData as { sellerCategoryId?: unknown; sellerBrandId?: unknown });
-    await assertCategoryKindForProduct(productData as { categoryId?: unknown; categoryKind?: unknown }, { productId, sellerId: session.user.id }); // F-108e
+    await assertCategoryKindForProduct(data as { categoryId?: unknown; categoryKind?: unknown }, { productId, sellerId: session.user.id }); // F-108e
 
+    // The status this save set; null when it left the status alone.
+    let wrote: ProductStatus | null = null as ProductStatus | null;
     const updatedProduct = await db.transaction(async (tx) => {
       await setStockContext(tx, { reason: "edit", actorId: session.user.id });
       // Update the main product (shared fields only). Status comes from
@@ -1498,25 +1455,35 @@ export async function updateProduct(
                 columns: { images: true },
               })
             )?.images;
+      const nextStatus = nextProductStatus({
+        previous: before.status as ProductStatus,
+        hasImage: hasProductImage(images),
+        canPublish,
+      });
+      // An unchanged status isn't written, and a changed one only over the status read
+      // above, so a save never undoes an admin takedown made meanwhile.
+      const statusChanges = nextStatus !== before.status;
       const updated = await tx
         .update(products)
         .set({
           ...productData,
-          status: nextProductStatus({
-            previous: before.status as ProductStatus,
-            hasImage: hasProductImage(images),
-            canPublish,
-          }),
+          status: statusChanges ? nextStatus : undefined,
           updatedAt: new Date().toISOString(),
         })
         .where(
-          and(eq(products.id, productId), eq(products.sellerId, session.user.id), isNull(products.deletedAt))
+          and(
+            eq(products.id, productId),
+            eq(products.sellerId, session.user.id),
+            isNull(products.deletedAt),
+            statusChanges ? eq(products.status, before.status as ProductStatus) : undefined,
+          )
         )
         .returning();
 
       if (!updated.length) {
-        throw new Error("Product not found or unauthorized");
+        throw new Error(statusChanges ? "The product changed in the meantime. Reload the page and try again." : "Product not found or unauthorized");
       }
+      wrote = statusChanges ? nextStatus : null;
 
       // Update product_translations for en and ar when localized is provided
       if (localizedData) {
@@ -1651,8 +1618,9 @@ export async function updateProduct(
       await syncCategoryProductCountForProductMutation({
         previousCategoryId: before.categoryId,
         nextCategoryId: after.categoryId,
-        previousStatus: before.status,
-        nextStatus: after.status,
+        // Only this save's own status change: whoever else changed it meanwhile counted theirs.
+        previousStatus: wrote ? before.status : after.status,
+        nextStatus: wrote ?? after.status,
       });
     }
     await applyInvalidation(invalidateProduct(before, after), {
@@ -1660,7 +1628,7 @@ export async function updateProduct(
       mode: "action",
     });
     // A legacy "pending" product goes live on save: that can be a new store's first published product.
-    const live = before.status !== "active" && after?.status === "active" ? await autoPublishStoreIfReady(productStore.seller.sellerId, productStore.store.id, productStore.seller.userId) : null;
+    const live = wrote === "active" ? await autoPublishStoreIfReady(productStore.seller.sellerId, productStore.store.id, productStore.seller.userId) : null;
 
     return { success: true, data: updatedProduct[0], live: live ?? undefined };
   } catch (error) {
@@ -1761,13 +1729,17 @@ export async function setProductPublished(storeId: string, productId: string, pu
         status: nextStatus,
         updatedAt: new Date().toISOString(),
       })
-      .where(eq(products.id, productId))
+      // Only over the status checked above: an admin may have taken the product down meanwhile.
+      .where(and(eq(products.id, productId), eq(products.sellerId, session.user.id), isNull(products.deletedAt), eq(products.status, product.status)))
       .returning();
+    if (!updatedProduct.length) {
+      return { success: false, error: "The product changed in the meantime. Reload the page and try again." };
+    }
 
     if (before?.categoryId) {
       await syncCategoryProductCountForProductChange({
         categoryId: before.categoryId,
-        previousStatus: before.status,
+        previousStatus: product.status,
         nextStatus,
       });
     }

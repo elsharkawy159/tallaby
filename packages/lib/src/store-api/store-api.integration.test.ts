@@ -313,6 +313,101 @@ describe.skipIf(!TEST_DATABASE_URL)("store api (integration)", { timeout: 120_00
     });
   });
 
+  describe("two people at once", () => {
+    /** Runs `first` to the end after the next action has read its rows and before it writes. */
+    async function between(first: () => Promise<unknown>) {
+      const { db } = await load();
+      const transaction = db.transaction.bind(db);
+      const spy = vi.spyOn(db, "transaction").mockImplementationOnce((async (...args: Parameters<typeof transaction>) => {
+        spy.mockRestore();
+        await first();
+        return transaction(...args);
+      }) as never);
+    }
+
+    it("a return restocked and reopened ends with the right stock, whoever is first", async () => {
+      const { api } = await load();
+      const product = await newProduct(sellerA, storeA);
+      const restockFirst = await newOrder(storeA, sellerA, product, { order: { status: "returned" } });
+      await between(() => api.runOrderAction(ctx(), { orderId: restockFirst, action: "restock" }));
+      await api.runOrderAction(ctx(), { orderId: restockFirst, action: "reopen" });
+      // Back on the shelf (12), then taken again for the reopened order.
+      expect(await stockOf(product)).toBe(10);
+
+      const reopenFirst = await newOrder(storeA, sellerA, product, { order: { status: "returned" } });
+      await between(() => api.runOrderAction(ctx(), { orderId: reopenFirst, action: "reopen" }));
+      expect(await codeOf(() => api.runOrderAction(ctx(), { orderId: reopenFirst, action: "restock" }))).toBe("conflict");
+      expect(await stockOf(product)).toBe(10);
+
+      const cancelled = await newOrder(storeA, sellerA, product, { order: { status: "returned" } });
+      await between(() => api.runOrderAction(ctx(), { orderId: cancelled, action: "restock" }));
+      await api.runOrderAction(ctx(), { orderId: cancelled, action: "cancel" });
+      expect(await stockOf(product)).toBe(12);
+    });
+
+    it("an order without a shipment is shipped only from the status the seller saw", async () => {
+      const { api, db, eq, orders, shipments } = await load();
+      const product = await newProduct(sellerA, storeA);
+      const statusOf = async (id: string) => (await db.select({ status: orders.status }).from(orders).where(eq(orders.id, id)))[0]!.status;
+
+      // Reopening takes the stock again (12 → 10); the ship that read "cancelled" must not take it twice.
+      const reopened = await newOrder(storeA, sellerA, product, { order: { status: "cancelled" } });
+      await between(() => api.runOrderAction(ctx(), { orderId: reopened, action: "reopen" }));
+      expect(await codeOf(() => api.runOrderAction(ctx(), { orderId: reopened, action: "ship" }))).toBe("conflict");
+      expect([await stockOf(product), await statusOf(reopened)]).toEqual([8, "confirmed"]);
+
+      // Cancelling puts it back; the ship that read "confirmed" must not send the order out.
+      await between(() => api.runOrderAction(ctx(), { orderId: reopened, action: "cancel" }));
+      expect(await codeOf(() => api.runOrderAction(ctx(), { orderId: reopened, action: "ship" }))).toBe("conflict");
+      expect([await stockOf(product), await statusOf(reopened)]).toEqual([10, "cancelled"]);
+      expect(await db.select({ id: shipments.id }).from(shipments).where(eq(shipments.orderId, reopened))).toEqual([]);
+    });
+
+    it("restoring from Trash never brings back a product Tallaby took down there", async () => {
+      const { db, eq, products } = await load();
+      const { restoreProducts, trashProducts } = await import("../products/trash.server");
+      const productId = await newProduct(sellerA, storeA);
+      const takeDown = () => db.update(products).set({ status: "rejected" }).where(eq(products.id, productId));
+      const row = async () => (await db.select({ status: products.status, deletedAt: products.deletedAt }).from(products).where(eq(products.id, productId)))[0]!;
+
+      await trashProducts(sellerA, sellerA, [productId]);
+      await takeDown();
+      expect(await restoreProducts(sellerA, [productId], { canPublish: true })).toMatchObject({ restored: [productId], wentLive: false });
+      expect(await row()).toEqual({ status: "rejected", deletedAt: null });
+
+      // Taken down after Restore read it: it stays in Trash, and the next Restore brings it back rejected.
+      await db.update(products).set({ status: "active" }).where(eq(products.id, productId));
+      await trashProducts(sellerA, sellerA, [productId]);
+      const read = db.query.products.findMany.bind(db.query.products);
+      const spy = vi.spyOn(db.query.products, "findMany").mockImplementationOnce((async (...args: Parameters<typeof read>) => {
+        const rows = await read(...args);
+        await takeDown();
+        return rows;
+      }) as never);
+      expect((await restoreProducts(sellerA, [productId], { canPublish: true })).restored).toEqual([]);
+      spy.mockRestore();
+      expect((await row()).status).toBe("rejected");
+    });
+
+    it("an edit with a slow photo never brings back a product Tallaby took down", async () => {
+      const { db, eq, products } = await load();
+      const { agentUpdateProduct } = await import("../products/agent-products.server");
+      const productId = await newProduct(sellerA, storeA);
+      const takeDown = async () => {
+        await db.update(products).set({ status: "rejected" }).where(eq(products.id, productId));
+        return { ok: true as const, path: "b.jpg" };
+      };
+      const saved = await agentUpdateProduct(
+        { sellerId: sellerA, userId: sellerA, sellerStatus: "approved", storeId: storeA },
+        { storeId: storeA, productId, quantity: 3, images: ["https://example.com/b.jpg"] } as never,
+        takeDown,
+      );
+      expect(saved).toMatchObject({ status: "rejected", wentLive: false });
+      const [row] = await db.select({ status: products.status, images: products.images }).from(products).where(eq(products.id, productId));
+      expect(row).toEqual({ status: "rejected", images: ["b.jpg"] });
+    });
+  });
+
   describe("customers", () => {
     it("lists this store's customers only, page by page", async () => {
       const { api } = await load();

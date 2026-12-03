@@ -9,8 +9,6 @@ import {
   cartItems,
   orders,
   orderItems,
-  returns,
-  returnItems,
   reviews,
   deliveries,
   payments,
@@ -935,114 +933,6 @@ export async function cancelOrder(orderId: string, reason?: string, accessToken?
   } catch (error) {
     console.error("Error cancelling order:", error);
     return { success: false, error: "Failed to cancel order" };
-  }
-}
-
-export async function initiateReturn(data: {
-  orderId: string;
-  items: Array<{
-    orderItemId: string;
-    quantity: number;
-    reason: string;
-    condition: string;
-    details?: string;
-  }>;
-  returnType?: "refund" | "exchange";
-  additionalDetails?: string;
-}) {
-  try {
-    const user = await getUser();
-    if (!user) {
-      return { success: false, error: "Authentication required" };
-    }
-
-    const order = await db.query.orders.findFirst({
-      where: and(eq(orders.id, data.orderId), eq(orders.userId, user.user.id)),
-      with: {
-        orderItems: true,
-      },
-    });
-
-    if (!order) {
-      return { success: false, error: "Order not found" };
-    }
-
-    if (order.status !== "delivered") {
-      return {
-        success: false,
-        error: "Order must be delivered to initiate return",
-      };
-    }
-
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-    if (order.deliveredAt && new Date(order.deliveredAt) < thirtyDaysAgo) {
-      return { success: false, error: "Return period has expired" };
-    }
-
-    let totalAmount = 0;
-    for (const item of data.items) {
-      const orderItem = order.orderItems.find(
-        (oi) => oi.id === item.orderItemId
-      );
-      if (orderItem) {
-        totalAmount += Number(orderItem.price) * item.quantity;
-      }
-    }
-
-    const rmaNumber = `RMA${Date.now()}${Math.random().toString(36).substring(2, 5).toUpperCase()}`;
-
-    let newReturn: typeof returns.$inferSelect | undefined;
-
-    await db.transaction(async (tx) => {
-      [newReturn] = await tx
-        .insert(returns)
-        .values({
-          orderId: data.orderId,
-          userId: user.user.id,
-          rmaNumber,
-          status: "requested",
-          returnReason: data.items[0]?.reason as any,
-          returnType: data.returnType || "refund",
-          additionalDetails: data.additionalDetails,
-          totalAmount: formatDecimal(totalAmount),
-        })
-        .returning();
-
-      const returnItemsData = data.items.map((item) => ({
-        returnId: newReturn!.id,
-        orderItemId: item.orderItemId,
-        quantity: item.quantity,
-        reason: item.reason,
-        condition: item.condition,
-        details: item.details,
-        status: "pending",
-      }));
-
-      await tx.insert(returnItems).values(returnItemsData as any);
-
-      for (const item of data.items) {
-        await tx
-          .update(orderItems)
-          .set({
-            isReturned: true,
-            updatedAt: new Date().toISOString(),
-          })
-          .where(eq(orderItems.id, item.orderItemId));
-      }
-    });
-
-    return {
-      success: true,
-      data: {
-        return: newReturn,
-        rmaNumber,
-      },
-    };
-  } catch (error) {
-    console.error("Error initiating return:", error);
-    return { success: false, error: "Failed to initiate return" };
   }
 }
 

@@ -27,12 +27,14 @@ export function trashPurgeCutoff(now: Date = new Date()): Date {
 /**
  * The status Restore puts back: the one it had, except that it comes back as
  * a draft when it can't go live right now (no photo, or the seller may not
- * publish), like the Publish switch.
+ * publish), like the Publish switch. `current` is its status in Trash, always
+ * draft unless Admin took it down there: then it comes back rejected.
  */
 export function restoredStatus(
   trashedStatus: ProductStatusValue | null | undefined,
-  { canPublish, hasImage }: { canPublish: boolean; hasImage: boolean },
+  { canPublish, hasImage, current }: { canPublish: boolean; hasImage: boolean; current?: ProductStatusValue | null },
 ): ProductStatusValue {
+  if (current === "rejected") return "rejected";
   const status = trashedStatus ?? "draft";
   if (status === "active" && !(canPublish && hasImage)) return "draft";
   return status;

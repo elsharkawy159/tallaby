@@ -2,7 +2,7 @@
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateProduct, mergeInvalidations, type ProductCacheSnapshot } from "@workspace/cache";
-import { and, db, desc, eq, isNull, productTranslations, productVariants, products, sql, stores } from "@workspace/db";
+import { and, asc, db, desc, eq, isNull, productTranslations, productVariants, products, sql, stores } from "@workspace/db";
 import { parsePriceRounding, type PriceRoundingRule } from "@workspace/lib/products/price-rounding";
 import { getLocale } from "next-intl/server";
 import type { SQL } from "drizzle-orm";
@@ -80,6 +80,9 @@ const ownProducts = ({ sellerId, inStore }: Scope) => and(eq(products.sellerId, 
  * Query 1: the store's products (not in Trash), newest first, with what the
  * preview shows (title in `locale`, first image) or what the cache purge needs
  * (slugs, category, flags). Capped at MAX + 1 to detect a store that is too big.
+ * Locked, both queries go by id instead: products, then variants, the order
+ * checkout locks them in. NO KEY, because the stock history a checkout writes
+ * points at the product and must not wait for this.
  */
 async function loadProducts(q: Queryable, scope: Scope, locale: string, lock: boolean) {
   const base = q
@@ -108,16 +111,16 @@ async function loadProducts(q: Queryable, scope: Scope, locale: string, lock: bo
     })
     .from(products)
     .where(ownProducts(scope))
-    .orderBy(desc(products.createdAt), desc(products.id))
+    .orderBy(...(lock ? [asc(products.id)] : [desc(products.createdAt), desc(products.id)]))
     .limit(STORE_PRICE_ROUNDING_MAX_PRODUCTS + 1);
-  const rows = lock ? await base.for("update", { of: products }) : await base;
+  const rows = lock ? await base.for("no key update", { of: products }) : await base;
   if (rows.length > STORE_PRICE_ROUNDING_MAX_PRODUCTS) throw new ApplyError("tooMany");
   return rows;
 }
 
 /** Query 2: the variants of those products, joined on the same seller + store + not-in-Trash condition. */
-async function loadVariants(q: Queryable, scope: Scope) {
-  return q
+async function loadVariants(q: Queryable, scope: Scope, lock: boolean) {
+  const base = q
     .select({
       id: productVariants.id,
       productId: productVariants.productId,
@@ -127,7 +130,8 @@ async function loadVariants(q: Queryable, scope: Scope) {
     .from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))
     .where(ownProducts(scope))
-    .orderBy(productVariants.productId, productVariants.position);
+    .orderBy(...(lock ? [asc(productVariants.id)] : [productVariants.productId, productVariants.position]));
+  return lock ? base.for("no key update", { of: productVariants }) : base;
 }
 
 type LoadedProduct = Awaited<ReturnType<typeof loadProducts>>[number];
@@ -135,7 +139,7 @@ type LoadedProduct = Awaited<ReturnType<typeof loadProducts>>[number];
 async function planFor(q: Queryable, scope: Scope, rule: PriceRoundingRule, locale: string, lock: boolean) {
   // Sequential: inside a transaction both queries share one connection.
   const productRows = await loadProducts(q, scope, locale, lock);
-  const variantRows = productRows.length ? await loadVariants(q, scope) : [];
+  const variantRows = productRows.length ? await loadVariants(q, scope, lock) : [];
   return { productRows, ...planStoreRounding(productRows, variantRows, rule) };
 }
 

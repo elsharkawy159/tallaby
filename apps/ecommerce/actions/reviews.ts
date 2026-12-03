@@ -1,6 +1,6 @@
 "use server";
 
-import { db, eq, and, desc } from "@workspace/db";
+import { db, eq, and } from "@workspace/db";
 import { reviews, reviewVotes, reviewComments, orderItems, orders } from "@workspace/db";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import { revalidatePath } from "next/cache";
@@ -113,8 +113,9 @@ export async function createReview(data: z.infer<typeof createReviewSchema>) {
         userId,
         orderId: validatedData.orderId,
         orderItemId: validatedData.orderItemId,
-        productId: validatedData.productId,
-        sellerId: validatedData.sellerId,
+        // The product that was bought, not the one the client names.
+        productId: orderItem.productId,
+        sellerId: orderItem.sellerId,
         rating: validatedData.rating,
         title: validatedData.title || null,
         comment: validatedData.comment || null,
@@ -517,46 +518,6 @@ export async function createReviewComment(
     return {
       success: false,
       error: "Failed to create comment. Please try again.",
-    };
-  }
-}
-
-export async function getProductReviews(productId: string) {
-  try {
-    const reviewsList = await db.query.reviews.findMany({
-      where: and(
-        eq(reviews.productId, productId),
-        eq(reviews.status, "approved")
-      ),
-      orderBy: [desc(reviews.helpfulCount), desc(reviews.createdAt)],
-      with: {
-        user: {
-          columns: {
-            fullName: true,
-            avatarUrl: true,
-          },
-        },
-        reviewVotes: true,
-        reviewComments: {
-          orderBy: [desc(reviewComments.createdAt)],
-          with: {
-            user: {
-              columns: {
-                fullName: true,
-                avatarUrl: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    return { success: true, data: reviewsList };
-  } catch (error) {
-    console.error("Error fetching product reviews:", error);
-    return {
-      success: false,
-      error: "Failed to fetch reviews",
     };
   }
 }
