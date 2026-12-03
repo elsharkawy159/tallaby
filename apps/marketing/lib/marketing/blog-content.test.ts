@@ -12,7 +12,7 @@ describe("local marketing articles", () => {
   });
 
   it("keeps article bodies out of the shared client translations", () => {
-    const messages = pickMessages(en, MARKETING_CLIENT_NAMESPACES);
+    const messages = pickMessages(en as unknown as Parameters<typeof pickMessages>[0], MARKETING_CLIENT_NAMESPACES);
     expect(messages.blog).not.toHaveProperty("posts");
   });
 
