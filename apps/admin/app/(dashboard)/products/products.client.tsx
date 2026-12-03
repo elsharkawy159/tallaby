@@ -128,9 +128,10 @@ export function ProductsClient({
     [handleStatusChange, updatingIds]
   );
 
+  const showAiFilter = url.get("ai") !== "";
   const filters = useMemo(
-    () => getProductsFilters(filterOptions),
-    [filterOptions]
+    () => getProductsFilters(filterOptions, showAiFilter),
+    [filterOptions, showAiFilter]
   );
 
   // ?seller= may be an id or a slug (the sellers page links by slug).

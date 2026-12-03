@@ -99,6 +99,8 @@ export function useProductImport({
           sellerPricing,
           categories,
         });
+        // The import reset the form, so pasted data (below) stays "manual".
+        form.setValue("addedVia", "url");
 
         if (applyResult.imagesImported > 0) {
           toast.success(tToast("importedImagesToMedia", { count: applyResult.imagesImported }));

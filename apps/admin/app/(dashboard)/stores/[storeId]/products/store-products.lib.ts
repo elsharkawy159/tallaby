@@ -59,6 +59,8 @@ export type StoreProductFormValues = {
   /** Public URLs of photos uploaded for this store's seller. */
   images: string[];
   publish: boolean;
+  /** "Fill with AI" filled this form: the product is recorded as added with AI (0199). */
+  filledWithAi: boolean;
 };
 
 export const emptyStoreProductForm = (): StoreProductFormValues => ({
@@ -82,6 +84,7 @@ export const emptyStoreProductForm = (): StoreProductFormValues => ({
   storeCategoryName: "",
   images: [],
   publish: true,
+  filledWithAi: false,
 });
 
 const amount = (value: number | null | undefined) => (typeof value === "number" && value > 0 ? String(value) : "");

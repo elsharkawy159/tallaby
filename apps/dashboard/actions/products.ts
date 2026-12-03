@@ -30,6 +30,7 @@ import {
 import { syncProductVariants } from "@workspace/db/products";
 import { setStockContext } from "@workspace/db/inventory";
 import { normalizePrice } from "@workspace/lib";
+import { parseProductAddedVia, type ProductAddedVia } from "@workspace/lib/products/added-via";
 import { resolveProductSlug } from "@workspace/lib/products/slug/server";
 import { getSellerAccess } from "@/lib/auth/seller-access";
 import { assertProductTaxonomyInStore, requireProductStore, requireStoreProduct } from "@/lib/products/product-store.server";
@@ -783,6 +784,7 @@ export async function bulkInsertProductsAction(storeId: string, records: ParsedB
     for (const rec of records) {
       try {
         const res = await createProductInStore(storeId, {
+          addedVia: "file",
           title: rec.product.title,
           slug: rec.product.slug,
           description: rec.product.description,
@@ -907,7 +909,7 @@ export async function bulkCreateProductsAction(
       if (!product) continue;
 
       try {
-        const res = await createProductInStore(storeId, product as any, { stockReason: "import" }, priceRounding);
+        const res = await createProductInStore(storeId, { ...product, addedVia: "url" } as any, { stockReason: "import" }, priceRounding);
         if (!res.success || !res.data?.id) {
           results.failed++;
           results.errors.push({
@@ -1038,6 +1040,8 @@ export async function getProduct(storeId: string, productId: string) {
 }
 
 type CreateProductLegacy = {
+  /** How the product was added (0199); a missing or unknown value saves as "manual". */
+  addedVia?: ProductAddedVia;
   productUrl?: string;
   title: string;
   slug: string;
@@ -1164,6 +1168,8 @@ async function createProductInStore(
     const productPayload = {
       ...columns,
       sku,
+      // How it was added (0199), for Admin only. Set here, not in the picked columns, so a bad value never reaches the check.
+      addedVia: parseProductAddedVia(rest.addedVia) ?? "manual",
       sellerId: session.user.id,
       // Set after the spread, so the client never picks the store (rule 5). No
       // store_products row: today a new product shows in "all" stores only.

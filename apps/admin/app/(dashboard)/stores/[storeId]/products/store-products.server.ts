@@ -108,7 +108,7 @@ export async function createStoreProductAction(
     const access = await requireStoreProductsAccess(storeId, { forWrite: true });
     const built = buildCreateInput(values, access.store.id);
     if (!built.ok) return { success: false, error: built.error };
-    const created = await agentCreateProduct(access.ctx, built.input, sellerFolderImageUploader(access.store.sellerId));
+    const created = await agentCreateProduct(access.ctx, built.input, sellerFolderImageUploader(access.store.sellerId), values.filledWithAi === true ? "ai" : "manual");
     await applyInvalidation(created.invalidation, { from: "admin", mode: "action" });
     // This admin's unlinked "Fill with AI" prompts for the store (0181). Best-effort, never throws.
     await linkAutofillPrompts({

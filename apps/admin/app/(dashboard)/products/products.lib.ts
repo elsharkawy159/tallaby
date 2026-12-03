@@ -1,4 +1,5 @@
 import { formatCurrency, getPriceFinal, parsePriceJson } from "@workspace/lib";
+import type { ProductAddedVia } from "@workspace/lib/products/added-via";
 import type { z } from "zod";
 import { ecommerceBaseUrl } from "@/lib/site-urls";
 
@@ -385,6 +386,16 @@ export function transformProductForForm(product: ProductRaw): Partial<ProductFor
     locale: "en",
   };
 }
+
+/** How a product was added (0199) → admin label. */
+export const ADDED_VIA_LABELS: Record<ProductAddedVia, string> = {
+  manual: "Manual",
+  url: "URL",
+  ai: "AI",
+  file: "File",
+  shopify: "Shopify",
+  api: "API",
+};
 
 /** `products.ai_source` (0112) → admin label; null = not made with AI. */
 export const AI_SOURCE_LABELS: Record<string, string> = {

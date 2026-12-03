@@ -88,6 +88,9 @@ export const addProductFormSchema = z
       z.string().optional()
     ),
 
+    // What last filled a new product (0199); unset = typed by hand. Kept in the draft, sent only on create.
+    addedVia: z.enum(["url", "ai"]).optional().catch(undefined),
+
     // shared fields
     categoryId: z.string().min(1, "product.categoryRequired"),
     brandId: z.string().optional(),

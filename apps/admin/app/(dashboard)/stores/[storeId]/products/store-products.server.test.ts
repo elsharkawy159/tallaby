@@ -74,13 +74,20 @@ describe("Admin store product actions", () => {
     const result = await createStoreProductAction(STORE, form());
     expect(result).toMatchObject({ success: true, data: { productId: PRODUCT, status: "active" } });
     expect(requireStoreProductsAccess).toHaveBeenCalledWith(STORE, { forWrite: true });
-    const [ctx, input, uploader] = vi.mocked(agentCreateProduct).mock.calls[0]!;
+    const [ctx, input, uploader, addedVia] = vi.mocked(agentCreateProduct).mock.calls[0]!;
     expect(ctx).toBe(access.ctx);
     expect(input).toMatchObject({ storeId: STORE, title: { ar: "مج", en: "Mug" }, price: 120, quantity: 3, publish: true });
     expect(sellerFolderImageUploader).toHaveBeenCalledWith(SELLER);
     expect(uploader).toBe("uploader");
+    expect(addedVia).toBe("manual");
     expect(applyInvalidation).toHaveBeenCalledWith(invalidation, { from: "admin", mode: "action" });
     expect(auditStoreProducts).toHaveBeenCalledWith(access, "create_store_product", expect.objectContaining({ productId: PRODUCT }));
+  });
+
+  it("records a form filled with AI as added with AI", async () => {
+    vi.mocked(agentCreateProduct).mockResolvedValueOnce({ productId: PRODUCT, status: "active", slug: "mug", invalidation } as never);
+    await createStoreProductAction(STORE, { ...form(), filledWithAi: true });
+    expect(vi.mocked(agentCreateProduct).mock.calls[0]![3]).toBe("ai");
   });
 
   it("uses the route's store id, never one inside the form values", async () => {

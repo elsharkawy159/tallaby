@@ -274,6 +274,7 @@ function AddProductSheetBody({
           ? { categoryId: data.category.id, categoryLabel: [data.category.name, data.category.nameAr].filter(Boolean).join(" · ") }
           : {}),
       }));
+      set("filledWithAi", true);
       setAiState({ busy: false, filled: true, warnings: data.output.warnings, remaining: data.remainingToday });
       toast.success("Filled in. Check every field before adding.");
     } catch {

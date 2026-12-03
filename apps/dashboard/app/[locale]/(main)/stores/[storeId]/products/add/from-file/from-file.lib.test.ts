@@ -687,6 +687,7 @@ describe("buildProductPayload", () => {
     expect(payload.localized.en.metaTitle).toBe("Cotton Shirt");
     expect(payload.localized.en.metaDescription).toBe("A cotton shirt.");
     expect(payload.aiSource).toBe("autofill_add");
+    expect(payload.addedVia).toBe("file");
   });
   it("no sale means no discount", () => {
     const payload = buildProductPayload(valid({ name: "x y", price: "100" }), copy, base);
@@ -700,6 +701,7 @@ describe("buildProductPayload", () => {
     const payload = buildProductPayload(valid({ name: "x y", price: "100" }), copy, { ...base, aiWritten: false });
     expect(payload.quantity).toBe(0);
     expect(payload.aiSource).toBeUndefined();
+    expect(payload.addedVia).toBe("file");
     expect(payload.aiAssistedAt).toBeUndefined();
   });
   it("a product with variants takes its stock from them", () => {
