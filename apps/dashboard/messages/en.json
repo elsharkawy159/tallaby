@@ -6748,7 +6748,7 @@
       "ai_assistants": {
         "name": "AI assistants",
         "vendor": "Claude · ChatGPT · Cursor",
-        "description": "Manage your products, orders and website by chatting with Claude, ChatGPT or Cursor."
+        "description": "Manage your products, orders and stock by chatting with Claude, ChatGPT or Cursor."
       },
       "size_chart": {
         "name": "Size chart",
@@ -6984,7 +6984,7 @@
       "goToOrders": "Go to orders"
     },
     "aiAssistants": {
-      "back": "Apps",
+      "back": "App Center",
       "title": "AI assistants",
       "subtitle": "Manage {store} by chatting with Claude, ChatGPT and other AI assistants.",
       "soonTitle": "Opening soon",
@@ -7041,16 +7041,16 @@
       },
       "examplesTitle": "Try asking",
       "examples": {
-        "1": "Add these 5 products from the photos, write the descriptions in Arabic and English, and put them in Kitchen.",
-        "2": "What orders came in today?",
+        "1": "Add these 5 products. The photo links are below. Write the descriptions in Arabic and English, and put them in Kitchen.",
+        "2": "What new orders came in today? Confirm the ones I agree to.",
         "3": "Raise every price in Shoes by 10 %, but show me first.",
         "4": "Which products are about to sell out?"
       },
       "safetyTitle": "You stay in control",
       "safety": {
         "1": "You choose which stores the assistant can use and what it may do.",
-        "2": "It never sees your wallet, payouts, payment accounts or secret keys.",
-        "3": "Big changes (many products, publishing your website) always ask you to confirm first."
+        "2": "It never sees your wallet, payouts, payment accounts or secret keys, and it can't publish your website.",
+        "3": "Changing more than 10 items, many prices, or cancelling orders together never runs before it is shown to you."
       }
     }
   },
@@ -9776,7 +9776,7 @@
   },
   "agentConsent": {
     "title": "{client} wants to manage your store",
-    "subtitle": "Signed in as {name}. You can disconnect it at any time from Store settings › Apps.",
+    "subtitle": "Signed in as {name}. You can disconnect it at any time from App Center › AI assistants.",
     "redirectNote": "After you allow it, you'll go back to {host}.",
     "storesTitle": "Which stores?",
     "allStores": "All my stores (and new ones)",
@@ -9790,16 +9790,16 @@
     "failed": "We couldn't connect it. Try again.",
     "warning": "Only allow apps you trust. The assistant acts for you inside the stores and permissions you choose.",
     "scopes": {
-      "store_read": "See store data (products, orders, reports, website)",
-      "customers_read": "See customer details (phones and addresses)",
-      "products_write": "Manage products, stock and coupons",
-      "orders_write": "Manage orders and shipping",
-      "orders_refund": "Cancel paid orders and refund them",
-      "website_write": "Edit the website design (draft only)",
-      "website_publish": "Publish the website to visitors",
-      "settings_write": "Store and shipping settings",
-      "products_purge": "Delete products from the trash forever",
-      "stores_create": "Create new stores"
+      "store_read": "See store data (products, stock, orders, coupons, reports, settings)",
+      "customers_read": "See customer details (names, phones, addresses and notes)",
+      "products_write": "Add and edit products, change stock and prices, and manage coupons",
+      "orders_write": "Update orders (confirm, ship, deliver, return, and cancel unpaid ones)",
+      "orders_refund": "Cancel paid orders and refund them (not available yet)",
+      "website_write": "Change the website's colours and fonts (draft only)",
+      "website_publish": "Publish the website to visitors (not available yet)",
+      "settings_write": "Change delivery zones, contact details, social links, search texts and the return policy",
+      "products_purge": "Delete products from the trash forever (not available yet)",
+      "stores_create": "Create new stores (not available yet)"
     },
     "errors": {
       "title": "This connection link doesn't work",
@@ -10348,6 +10348,312 @@
       "title": "This theme is no longer available",
       "body": "Choose another one from the theme store.",
       "action": "See all themes"
+    }
+  },
+  "developerApi": {
+    "learnMore": "Learn more",
+    "retry": "Try again",
+    "readOnly": "This store is archived. You can stop its keys and webhooks, but not add new ones.",
+    "address": {
+      "title": "API address",
+      "description": "Your developer uses it with a key from the list below to read and change your store's data."
+    },
+    "limits": {
+      "title": "Limits for each key",
+      "perMinute": "API requests a minute",
+      "perDay": "API requests a day",
+      "changesPerMinute": "Changes a minute"
+    },
+    "oneTime": {
+      "key": {
+        "title": "Your key is ready",
+        "description": "Copy it now. We won't show it again.",
+        "warning": "Keep it somewhere safe and share it only with someone you trust. Anyone who has it can use its permissions on your store."
+      },
+      "secret": {
+        "title": "Webhook added",
+        "description": "This is its signing secret. Copy it now, we won't show it again.",
+        "warning": "Give it to your developer. Their program uses it to check that messages really come from Tallaby."
+      },
+      "done": "Done",
+      "closeAnyway": "Close without copying",
+      "notCopied": "You haven't copied it yet. If you close now, you won't see it again."
+    },
+    "permissions": {
+      "always": "Always on",
+      "personal": "Personal data",
+      "store_read": {
+        "name": "See store data",
+        "help": "Products, stock, orders, coupons and reports. Customer names, phones and addresses stay hidden."
+      },
+      "customers_read": {
+        "name": "See customer details",
+        "help": "Customer names, phone numbers and addresses. Turn it on only if the program needs them."
+      },
+      "products_write": {
+        "name": "Manage products and coupons",
+        "help": "Add, change and delete products and coupons, and change stock."
+      },
+      "orders_write": {
+        "name": "Manage orders",
+        "help": "Confirm orders, ship them and change their status."
+      },
+      "settings_write": {
+        "name": "Manage webhooks",
+        "help": "Add and delete webhooks from the program itself."
+      }
+    },
+    "keys": {
+      "title": "API keys",
+      "description": "Each key works on {store} only.",
+      "new": "New key",
+      "empty": {
+        "title": "No keys yet",
+        "body": "Make one key for each program, so you can stop one without touching the others."
+      },
+      "loadError": "We couldn't load your keys.",
+      "limit": "You have reached the limit of {max} keys. Stop one you don't use to make another.",
+      "permissionsLabel": "What the key can do",
+      "created": "Created {date}",
+      "lastUsed": "Last used <time></time>",
+      "neverUsed": "Not used yet",
+      "noExpiry": "Doesn't expire",
+      "expiresOn": "Expires {date}",
+      "expiredOn": "Expired {date}",
+      "expired": "Expired",
+      "stop": "Stop",
+      "stopLabel": "Stop the key {name}",
+      "remove": "Delete",
+      "removeLabel": "Delete the key {name}",
+      "stopped": "Key stopped.",
+      "stopConfirm": {
+        "title": "Stop this key?",
+        "body": "Any program that uses “{name}” stops working right away. The key can't be turned on again.",
+        "confirm": "Stop key"
+      },
+      "create": {
+        "title": "New API key",
+        "description": "Turn on only what the program needs.",
+        "name": "Key name",
+        "nameNote": "A name that tells you who uses it, such as “Reports dashboard”.",
+        "nameError": "Enter a name for the key.",
+        "permissions": "What can it do?",
+        "expiry": "When does it expire?",
+        "noExpiry": "Never",
+        "days": "After {days, plural, one {# day} other {# days}}",
+        "submit": "Create key"
+      }
+    },
+    "events": {
+      "order_created": "New order",
+      "order_updated": "Order changed",
+      "product_created": "New product",
+      "product_updated": "Product changed",
+      "product_deleted": "Product deleted",
+      "webhook_test": "Test"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "description": "We message your program as soon as something happens in your store, such as a new order.",
+      "add": "Add",
+      "empty": {
+        "title": "No webhooks yet",
+        "body": "Add the address your developer gave you and choose what it receives."
+      },
+      "notAvailable": {
+        "title": "Not available yet",
+        "body": "You'll be able to add webhooks here soon. API keys work now."
+      },
+      "loadError": "We couldn't load your webhooks.",
+      "limit": "You have reached the limit of {max} webhooks. Delete one to add another.",
+      "states": {
+        "waiting": "Waiting for the first message",
+        "working": "Working",
+        "failing": "Messages aren't arriving",
+        "off": "Off",
+        "turnedOff": "We turned it off"
+      },
+      "switchLabel": "Webhook on: {url}",
+      "switchedOn": "Webhook turned on.",
+      "switchedOff": "Webhook turned off.",
+      "eventsLabel": "What it receives",
+      "withCustomer": "With customer details",
+      "failingSince": "Messages haven't arrived since {date}.",
+      "willTurnOff": "If this goes on for {days, plural, one {# day} other {# days}}, we turn it off.",
+      "turnedOffSince": "We turned it off on {date}, because no message arrived for {days, plural, one {# day} other {# days}}.",
+      "turnOnAgain": "Fix the address, then turn it on again.",
+      "test": "Send a test",
+      "testing": "Sending…",
+      "testOk": "The test arrived. Your program answered {status}.",
+      "deliveries": "Messages",
+      "deleteLabel": "Delete the webhook {url}",
+      "deleted": "Webhook deleted.",
+      "deleteConfirm": {
+        "title": "Delete this webhook?",
+        "body": "We stop sending to it, and its message history is deleted.",
+        "confirm": "Delete"
+      },
+      "create": {
+        "title": "Add a webhook",
+        "description": "The address comes from your developer or the program you're connecting.",
+        "url": "Address",
+        "urlNote": "It starts with https://",
+        "events": "When do we message it?",
+        "eventsError": "Choose at least one.",
+        "customer": "Send customer details with orders",
+        "customerHelp": "Name, phone number and address. Turn it on only if the program needs them.",
+        "submit": "Add webhook",
+        "orderUpdatedHelp": "When its status, payment or delivery changes."
+      }
+    },
+    "deliveries": {
+      "loading": "Loading messages",
+      "loadError": "We couldn't load the messages.",
+      "kept": "We keep messages for {days, plural, one {# day} other {# days}}.",
+      "reload": "Refresh messages",
+      "empty": "Nothing sent yet. Try “Send a test”.",
+      "statuses": {
+        "pending": "Waiting to send",
+        "sending": "Sending",
+        "delivered": "Arrived",
+        "failed": "Didn't arrive",
+        "skipped": "Not sent"
+      },
+      "answer": "Answer {status}",
+      "tries": "{count, plural, one {# try} other {# tries}}",
+      "nextTry": "Next try <time></time>",
+      "resend": "Send again",
+      "resent": "We'll send it again in a few seconds."
+    },
+    "sendErrors": {
+      "invalid": "The address isn't valid.",
+      "https_only": "The address must start with https://",
+      "port": "We don't send to an address with a custom port.",
+      "credentials": "The address has a user name or password in it.",
+      "private_address": "The address points to a private network we can't reach.",
+      "not_found": "We couldn't find that site. Check the address.",
+      "timeout": "Your program didn't answer within {seconds} seconds.",
+      "connection_failed": "We couldn't connect to your program. It may be down.",
+      "certificate": "There is a problem with the site's security certificate (SSL).",
+      "redirect": "The address redirects to another one. Use the final address.",
+      "http_error": "Your program answered with error {status}.",
+      "webhook_off": "The webhook was off.",
+      "other": "Something went wrong while sending."
+    },
+    "urlProblems": {
+      "invalid": "Enter the full address, such as https://example.com/tallaby",
+      "https_only": "The address must start with https://",
+      "port": "Remove the port number from the address.",
+      "credentials": "Remove the user name and password from the address.",
+      "private_address": "That is a private network address. Use one on the internet.",
+      "not_found": "We couldn't find that site. Check the address."
+    },
+    "errors": {
+      "invalidInput": "Check the details and try again.",
+      "invalidUrl": "Check the address and try again.",
+      "limitReached": "You have reached the limit.",
+      "notAvailable": "Webhooks aren't available yet.",
+      "notFound": "We couldn't find it. It may be deleted already. Refresh the page.",
+      "readOnly": "This store is archived, so that can't be changed.",
+      "rateLimited": "Too many changes. Try again in a few minutes.",
+      "testLimit": "Too many tests. Wait a minute, then try again.",
+      "webhookOff": "Turn the webhook on first.",
+      "inProgress": "That message is being sent now.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "agentConnections": {
+    "title": "Connected assistants",
+    "description": "Every assistant connected to your account, in all your stores.",
+    "loadError": "We couldn't load your connected assistants.",
+    "empty": {
+      "title": "No assistant connected",
+      "body": "Follow the steps below to connect Claude or ChatGPT."
+    },
+    "allStores": "All your stores, new ones too",
+    "stores": "{count, plural, one {# store} other {# stores}}: {names}",
+    "noStores": "It can't use any store now",
+    "permissionsLabel": "What it can do",
+    "permissions": {
+      "store_read": "See store data",
+      "customers_read": "See customer details",
+      "products_write": "Manage products",
+      "orders_write": "Manage orders",
+      "orders_refund": "Refund orders",
+      "website_write": "Edit the design",
+      "website_publish": "Publish the website",
+      "settings_write": "Change settings",
+      "products_purge": "Delete forever",
+      "stores_create": "Create stores"
+    },
+    "connectedOn": "Connected {date}",
+    "lastUsed": "Last used <time></time>",
+    "neverUsed": "Not used yet",
+    "disconnect": "Disconnect",
+    "disconnectLabel": "Disconnect {name}",
+    "disconnected": "Disconnected.",
+    "confirm": {
+      "title": "Disconnect this assistant?",
+      "body": "{name} loses access to all your stores right away. You can connect it again at any time."
+    },
+    "activity": {
+      "title": "{count, plural, one {Last action} other {Last # actions}}",
+      "loadError": "We couldn't load the last actions."
+    },
+    "tools": {
+      "whoami": "Looked at your account",
+      "list_stores": "Looked at your stores",
+      "search_products": "Searched products",
+      "get_product": "Looked at a product",
+      "list_store_categories": "Looked at your categories",
+      "search_categories": "Searched for a category",
+      "create_product": "Added a product",
+      "update_product": "Changed a product",
+      "set_product_status": "Published or hid products",
+      "trash_products": "Moved products to the trash",
+      "restore_products": "Restored products from the trash",
+      "get_overview": "Looked at the store's numbers",
+      "list_orders": "Looked at orders",
+      "get_order": "Looked at an order",
+      "update_order": "Changed an order",
+      "update_orders": "Changed several orders",
+      "list_customers": "Looked at customers",
+      "list_coupons": "Looked at coupons",
+      "create_coupon": "Added a coupon",
+      "update_coupon": "Changed a coupon",
+      "delete_coupon": "Deleted a coupon",
+      "list_inventory": "Looked at stock",
+      "update_inventory": "Changed stock",
+      "change_prices": "Changed product prices",
+      "confirm_action": "Ran a change after showing it to you",
+      "list_shipping_zones": "Looked at shipping zones",
+      "save_shipping_zone": "Saved a shipping zone",
+      "apply_shipping_template": "Added ready-made shipping zones",
+      "get_store_settings": "Looked at the store's settings",
+      "update_store_contact": "Changed the contact details",
+      "update_store_seo": "Changed how the store shows in search",
+      "set_social_link": "Changed social links",
+      "set_return_policy": "Changed the return policy",
+      "get_design_system": "Looked at the store's colours and fonts",
+      "set_brand_colors": "Changed the store's colours",
+      "set_store_fonts": "Changed the store's fonts",
+      "otherRead": "Looked at store data",
+      "otherChange": "Did something in the store"
+    },
+    "results": {
+      "ok": "Done",
+      "error": "Didn't work",
+      "denied": "Not allowed",
+      "rate_limited": "Too many requests"
+    },
+    "reasons": {
+      "scope_missing": "It doesn't have this permission. Connect it again and turn it on if you want.",
+      "store_not_allowed": "That store isn't one you chose for it."
+    },
+    "errors": {
+      "notFound": "We couldn't find this connection. It may be disconnected already. Refresh the page.",
+      "rateLimited": "Too many tries. Wait a minute, then try again.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }

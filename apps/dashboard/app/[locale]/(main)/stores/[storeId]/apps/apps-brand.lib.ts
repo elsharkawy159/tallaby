@@ -131,8 +131,14 @@ const BOX_ICON = {
   path: "M3 7h18v4H3V7Zm1 6h7v8H5a1 1 0 0 1-1-1v-7Zm9 0h7v7a1 1 0 0 1-1 1h-6v-8ZM11 7h2v4h-2V7Zm1-.5C10.5 3.5 7 3 7 5s3 1.5 5 1.5Zm0 0C13.5 3.5 17 3 17 5s-3 1.5-5 1.5Z",
 };
 
+/** Code brackets: API and webhooks (F-17d). */
+const CODE_ICON = {
+  path: "M8.5 5.6 2.1 12l6.4 6.4 1.7-1.7L5.5 12l4.7-4.7-1.7-1.7Zm7 0-1.7 1.7 4.7 4.7-4.7 4.7 1.7 1.7 6.4-6.4-6.4-6.4Z",
+};
+
 const GLYPHS: Record<AppId, Pick<SimpleIcon, "path">> = {
   ai_assistants: SPARKLES_ICON,
+  developer_api: CODE_ICON,
   price_rounding: CALCULATOR_ICON,
   coupons: TICKET_ICON,
   automatic_discounts: PERCENT_ICON,

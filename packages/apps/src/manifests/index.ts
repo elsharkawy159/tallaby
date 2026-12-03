@@ -3,6 +3,7 @@
  * most often need them). A new app: one file here + its line below.
  */
 import aiAssistants from "./ai-assistants";
+import developerApi from "./developer-api";
 import coupons from "./coupons";
 import automaticDiscounts from "./automatic-discounts";
 import quantityOffers from "./quantity-offers";
@@ -54,6 +55,7 @@ import whatsappButton from "./whatsapp-button";
 
 export const MANIFESTS = [
   aiAssistants,
+  developerApi,
   sizeChart,
   qrCodes,
   removeBranding,

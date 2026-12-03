@@ -37,8 +37,10 @@ import { storeFeedUrls } from "../product-feeds.lib";
 import { SearchConsoleApp } from "../search-console.client";
 import { searchConsoleUrls } from "../search-console.lib";
 import { AiAssistantsApp } from "./ai-assistants/ai-assistants.client";
+import { ConnectedAssistantsSection } from "./ai-assistants/connections.data";
 import { BostaApp } from "./bosta/bosta.client";
 import { CrossSellApp } from "./cross-sell/cross-sell.client";
+import { DeveloperApiSettings } from "./developer-api/developer-api.data";
 import { DownsellApp } from "./downsell/downsell.client";
 import { IntegrationSettings } from "./integration-settings.client";
 import { PriceRoundingApp } from "./price-rounding/price-rounding.client";
@@ -173,9 +175,16 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
   },
 
   // F-29: connect Claude, ChatGPT, Claude Code and Cursor over MCP. `MCP_CONNECT_ENABLED=false` brings back "opening soon".
-  ai_assistants: async () => (
-    <AiAssistantsApp mcpUrl={process.env.MCP_SERVER_URL || DEFAULT_MCP_RESOURCE} live={process.env.MCP_CONNECT_ENABLED !== "false"} />
+  // F-29d: above the steps, what is connected to the account (every store) and its last actions.
+  ai_assistants: async ({ store }) => (
+    <>
+      <ConnectedAssistantsSection sellerId={store.sellerId} />
+      <AiAssistantsApp mcpUrl={process.env.MCP_SERVER_URL || DEFAULT_MCP_RESOURCE} live={process.env.MCP_CONNECT_ENABLED !== "false"} />
+    </>
   ),
+
+  // F-17d: this store's API keys and webhooks. Webhooks say "not available yet" while 0198 is missing.
+  developer_api: async ({ store, readOnly }) => <DeveloperApiSettings store={store} readOnly={readOnly} />,
 
   // F-11b: feed addresses on the store's own address (active custom domain, else subdomain).
   product_feeds: async ({ store }) => {

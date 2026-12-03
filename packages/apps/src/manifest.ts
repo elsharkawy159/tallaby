@@ -11,6 +11,7 @@ import { z } from "zod";
 /** Stable ids. They equal the old catalog keys and `store_integrations.provider` values, so installs keep working. */
 export const APP_IDS = [
   "ai_assistants",
+  "developer_api",
   "size_chart",
   "qr_codes",
   "cross_sell",
@@ -114,6 +115,7 @@ export const APP_SETTINGS_ROUTES = [
   "size_chart",
   "qr_codes",
   "ai_assistants",
+  "developer_api",
   "product_feeds",
   "google_search_console",
   "whatsapp",

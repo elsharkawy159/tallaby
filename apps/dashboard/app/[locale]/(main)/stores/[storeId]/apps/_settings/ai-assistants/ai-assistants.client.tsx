@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Check, Clock, Copy, Link2, MessageSquareText, ShieldCheck } from "lucide-react";
-import { Note, PageTabs, SectionCard, SellerButton, TwoColumns } from "@/components/seller-ui";
+import { Check, Clock, Link2, MessageSquareText, ShieldCheck } from "lucide-react";
+import { Note, PageTabs, SectionCard, TwoColumns } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
+import { CopyBox } from "../copy-box.client";
 import {
   ASSISTANT_BRANDS,
   ASSISTANT_STEP_COUNT,
@@ -30,37 +31,6 @@ function AssistantLogo({ assistant, className }: { assistant: AssistantKey; clas
         <path d={brand.path} />
       </svg>
     </span>
-  );
-}
-
-function CopyBox({ value, multiline }: { value: string; multiline?: boolean }) {
-  const t = useTranslations("storeApps.aiAssistants");
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard blocked (http, old browser): the text stays selectable.
-    }
-  };
-  return (
-    <div className="flex items-start gap-2 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface-2) p-1.5 ps-3">
-      <code
-        dir="ltr"
-        className={cn(
-          "min-w-0 flex-1 py-1.5 text-start font-mono text-[12.5px] text-(--s-body) select-all",
-          multiline ? "whitespace-pre-wrap break-all" : "truncate",
-        )}
-      >
-        {value}
-      </code>
-      <SellerButton variant="mini" size="xs" onClick={copy}>
-        {copied ? <Check className="text-success" aria-hidden /> : <Copy aria-hidden />}
-        {copied ? t("copied") : t("copy")}
-      </SellerButton>
-    </div>
   );
 }
 

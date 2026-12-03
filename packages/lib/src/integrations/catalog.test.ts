@@ -70,6 +70,8 @@ describe("store apps catalog", () => {
     // and Tallaby Pay (F-100b: live, with its own provider, moved first among the payment gateways).
     const before = [
       { key: "ai_assistants", group: "ai", kind: "agent", live: true, pricing: FREE, defaultInstalled: true },
+      // F-17d: API keys and webhooks of one store.
+      { key: "developer_api", group: "ai", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "size_chart", group: "storefront", kind: "widget", live: true, pricing: FREE },
       { key: "qr_codes", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "remove_branding", group: "storefront", kind: "widget", live: true, pricing: { model: "monthly", usdCents: 100 }, freeWithPro: true },
@@ -141,6 +143,7 @@ describe("store apps catalog", () => {
     const defaults = STORE_APPS.filter(isStoreAppDefaultInstalled);
     expect(defaults.map((a) => a.key)).toEqual([
       "ai_assistants",
+      "developer_api",
       "qr_codes",
       "store_app",
       "languages",
@@ -168,7 +171,7 @@ describe("store apps catalog", () => {
     const app = getStoreApp("ai_assistants")!;
     expect(isStoreAppLive(app)).toBe(true);
     expect("provider" in app).toBe(false);
-    expect(storeAppsInGroup("ai").map((a) => a.key)).toEqual(["ai_assistants"]);
+    expect(storeAppsInGroup("ai").map((a) => a.key)).toEqual(["ai_assistants", "developer_api"]);
   });
 
   it("lists the Size chart app as a free, live storefront app with its own page (F-92)", () => {
