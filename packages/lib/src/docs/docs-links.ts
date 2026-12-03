@@ -137,7 +137,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
 
 export type DocsPath = `/${string}/${string}`;
 
-/** A docs page's full address. Arabic has no language prefix, as on tallaby.com. */
+/** A docs page's full address. English has no language prefix, Arabic is under /ar. */
 export function docsUrl(path: DocsPath, locale: string): string {
-  return `${docsOrigin()}${locale === "en" ? "/en" : ""}${path}`;
+  return `${docsOrigin()}${locale === "ar" ? "/ar" : ""}${path}`;
 }

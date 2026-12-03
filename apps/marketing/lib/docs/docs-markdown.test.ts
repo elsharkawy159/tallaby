@@ -10,9 +10,9 @@ const render = (body: string, locale = "en", ids: string[] = []) => {
 describe("docs Markdown", () => {
   it("gives links to docs pages the language of the page", () => {
     const body = "[a](/sell/shipping#zones) [b](#here) [c](/)";
-    expect(render(body).html).toContain('href="/en/sell/shipping#zones"');
-    expect(render(body).html).toContain('<a href="/en">c</a>');
-    expect(render(body, "ar").html).toContain('href="/sell/shipping#zones"');
+    expect(render(body).html).toContain('href="/sell/shipping#zones"');
+    expect(render(body).html).toContain('<a href="/">c</a>');
+    expect(render(body, "ar").html).toContain('href="/ar/sell/shipping#zones"');
     expect(render(body, "ar").html).toContain('<a href="#here">b</a>');
   });
 

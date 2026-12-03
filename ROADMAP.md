@@ -2447,6 +2447,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 ### 2026-12-03 — F-123 docs.tallaby.com built (owner request; no migration)
 
 - **Built:** 108 pages in each language (93 public; the 15 of `code` are hidden until the Code Editor is on) in `apps/marketing/content/docs`.
+- **English by default** (owner, 2026-12-03): `docs.tallaby.com/…` is English, Arabic is under `/ar`, `/en/…` redirects. The opposite of tallaby.com.
 - **Dark by default** (owner, 2026-12-03): the docs open dark on every device; the header switch remembers light.
 - **Site:** `docs.<root>` is served by `apps/marketing` (`proxy.ts`, `lib/docs`, `app/[locale]/docs-site`): sections grouped like the dashboard, search, dark mode, a Markdown copy of every page, sitemap, robots.txt that names the AI crawlers, `llms.txt`, `llms-full.txt`, `llms-full-ar.txt`. `www.tallaby.com/docs` redirects there. New packages: `marked`, `shiki` (server only). No Google Analytics on this host.
 - **Dashboard links:** `packages/lib/src/docs/docs-links.ts`. Tests fail when a live sidebar link, settings page or app has no docs page, a link or heading is missing in either language, a Liquid name or MCP tool is undocumented, or an example section doesn't render.

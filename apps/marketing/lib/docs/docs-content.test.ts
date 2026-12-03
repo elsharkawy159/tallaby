@@ -184,16 +184,16 @@ describe("sections that aren't live", () => {
       expect(text).toContain("/orders/shipping");
       expect(text).not.toMatch(/liquid|Secret|Section code/i);
     }
-    expect(files[0]).toContain("- [Shipping](https://docs.tallaby.com/en/orders/shipping.md): What it answers.");
+    expect(files[0]).toContain("- [Shipping](https://docs.tallaby.com/orders/shipping.md): What it answers.");
     expect(files[2]).toContain('hreflang="x-default" href="https://docs.tallaby.com/orders/shipping"');
-    expect(files[2]).toContain("<loc>https://docs.tallaby.com/en/orders</loc>");
+    expect(files[2]).toContain("<loc>https://docs.tallaby.com/orders</loc>");
     expect(files[2]).not.toContain("https://docs.tallaby.com/apps<");
   });
 
   it("llms-full-ar.txt is the Arabic pages", () => {
     const text = docsLlmsFullTxt(readDocsPages("ar", { dir, includeDrafts: false }), "ar");
     expect(text).toMatch(/^# دليل طلبي\n/);
-    expect(text).toContain("Source: https://docs.tallaby.com/orders/shipping\n");
+    expect(text).toContain("Source: https://docs.tallaby.com/ar/orders/shipping\n");
   });
 
   it("robots.txt lets every crawler in, the AI ones by name", () => {
@@ -209,15 +209,15 @@ describe("sections that aren't live", () => {
   it("a section's Markdown lists its pages", () => {
     const [orders] = docsNavigation(readDocsPages("en", { dir, includeDrafts: false }));
     expect(docsSectionMarkdown(orders!, { title: "Orders", description: "All of it." }, "en")).toBe(
-      "# Orders\n\n> All of it.\n\nSource: https://docs.tallaby.com/en/orders\n\n- [Shipping](https://docs.tallaby.com/en/orders/shipping.md): What it answers.\n- [Coupons](https://docs.tallaby.com/en/orders/coupons.md): What it answers.\n",
+      "# Orders\n\n> All of it.\n\nSource: https://docs.tallaby.com/orders\n\n- [Shipping](https://docs.tallaby.com/orders/shipping.md): What it answers.\n- [Coupons](https://docs.tallaby.com/orders/coupons.md): What it answers.\n",
     );
   });
 
   it("the Markdown twin has the title, address and absolute links, but no front matter", () => {
     const [shipping, coupons] = readDocsPages("ar", { dir, includeDrafts: false });
     const text = docsPageMarkdown(shipping!, "ar");
-    expect(text).toMatch(/^# Shipping\n\n> What it answers\.\n\nSource: https:\/\/docs\.tallaby\.com\/orders\/shipping\n/);
-    expect(text).toContain("[coupons](https://docs.tallaby.com/orders/coupons.md#zones)");
+    expect(text).toMatch(/^# Shipping\n\n> What it answers\.\n\nSource: https:\/\/docs\.tallaby\.com\/ar\/orders\/shipping\n/);
+    expect(text).toContain("[coupons](https://docs.tallaby.com/ar/orders/coupons.md#zones)");
     expect(text).not.toContain("apps/x.ts");
     // Code stays as written.
     expect(docsPageMarkdown(coupons!, "ar")).toContain("`[a](/b/c)`\n\n```text\n[a](/orders/shipping)\n```");

@@ -63,8 +63,8 @@ describe("DOCS_LINKS", () => {
     expect(broken).toEqual([]);
   });
 
-  it("prefixes English only", () => {
-    expect(docsUrl("/orders/shipping", "en")).toMatch(/\/en\/orders\/shipping$/);
-    expect(docsUrl("/orders/shipping", "ar")).toMatch(/^https?:\/\/docs\.[^/]+\/orders\/shipping$/);
+  it("prefixes Arabic only", () => {
+    expect(docsUrl("/orders/shipping", "ar")).toMatch(/\/ar\/orders\/shipping$/);
+    expect(docsUrl("/orders/shipping", "en")).toMatch(/^https?:\/\/docs\.[^/]+\/orders\/shipping$/);
   });
 });

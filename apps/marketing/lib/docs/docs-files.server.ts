@@ -77,7 +77,7 @@ const INTRO: Record<string, string[]> = {
 export function docsLlmsTxt(pages: readonly DocsPage[], sectionTitle: DocsSectionTitle): string {
   return [
     ...INTRO.en!,
-    `Each page is also plain Markdown at its address plus \`.md\`. Everything in one file: ${docsOrigin()}/llms-full.txt (English) or ${docsOrigin()}/llms-full-ar.txt (Arabic). The same pages in Arabic are at the same path without /en.`,
+    `Each page is also plain Markdown at its address plus \`.md\`. Everything in one file: ${docsOrigin()}/llms-full.txt (English) or ${docsOrigin()}/llms-full-ar.txt (Arabic). The same pages in Arabic are at the same path under /ar.`,
     "",
     ...DOCS_SECTIONS.flatMap(({ id }) => {
       const own = pages.filter((page) => page.section === id);

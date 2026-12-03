@@ -1,15 +1,16 @@
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
-import { routing } from "@/i18n/routing";
+import { routing, type AppLocale } from "@/i18n/routing";
 
 /**
  * Addresses on the docs host. A docs path has no language: "/" or
- * "/sell/shipping", with an optional "#heading". Arabic is unprefixed and
- * English lives under /en, as on tallaby.com.
+ * "/sell/shipping", with an optional "#heading". English is unprefixed and
+ * Arabic lives under /ar (owner, 2026-12-03): the opposite of tallaby.com.
  */
+export const DOCS_DEFAULT_LOCALE = "en" satisfies AppLocale;
 
-/** Same-host link: "/sell/shipping", "/en/sell/shipping", "/en". */
+/** Same-host link: "/sell/shipping", "/ar/sell/shipping", "/ar". */
 export function docsPath(locale: string, path: string): string {
-  if (locale === routing.defaultLocale) return path;
+  if (locale === DOCS_DEFAULT_LOCALE) return path;
   return `/${locale}${path.replace(/^\/(?=#|$)/, "")}`;
 }
 
@@ -18,10 +19,10 @@ export function docsUrl(locale: string, path: string): string {
   return `${docsOrigin()}${docsPath(locale, path)}`.replace(/\/$/, "");
 }
 
-/** hreflang map; x-default is Arabic, as on tallaby.com. */
+/** hreflang map; x-default is English. */
 export function docsHreflang(path: string): Record<string, string> {
   return {
     ...Object.fromEntries(routing.locales.map((locale) => [locale, docsUrl(locale, path)])),
-    "x-default": docsUrl(routing.defaultLocale, path),
+    "x-default": docsUrl(DOCS_DEFAULT_LOCALE, path),
   };
 }

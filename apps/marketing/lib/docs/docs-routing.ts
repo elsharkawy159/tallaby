@@ -2,19 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
 import { isDocsSectionId } from "./docs-sections";
-import { docsPath } from "./docs-urls.lib";
+import { DOCS_DEFAULT_LOCALE, docsPath } from "./docs-urls.lib";
 
 /**
  * Request routing for docs.tallaby.com (ROADMAP.md F-123), used by proxy.ts.
  * The pages live under `app/[locale]/docs-site` and are only reachable through
  * the docs host:
  *
- *   docs.tallaby.com/                  → /ar/docs-site
- *   docs.tallaby.com/en/orders/shipping → /en/docs-site/orders/shipping
- *   docs.tallaby.com/orders            → /ar/docs-site/orders (the section's pages)
- *   docs.tallaby.com/orders/shipping.md → /ar/docs-site/orders/shipping/md
- *   docs.tallaby.com/ar/orders/shipping → 308 /orders/shipping
- *   www.tallaby.com/en/docs/...        → 308 docs.tallaby.com/en/...
+ *   docs.tallaby.com/                   → /en/docs-site
+ *   docs.tallaby.com/ar/orders/shipping → /ar/docs-site/orders/shipping
+ *   docs.tallaby.com/orders             → /en/docs-site/orders (the section's pages)
+ *   docs.tallaby.com/orders/shipping.md → /en/docs-site/orders/shipping/md
+ *   docs.tallaby.com/en/orders/shipping → 308 /orders/shipping
+ *   www.tallaby.com/docs/...            → 308 docs.tallaby.com/... (English; /ar/docs: Arabic)
  */
 const DOCS_SEGMENT = "docs-site";
 /** No page has this name, so it renders the docs 404. */
@@ -49,11 +49,11 @@ export function docsDecision(pathname: string): DocsDecision {
   // The readable sitemap page is the same file as tallaby.com's (app/sitemap.xsl).
   if (pathname === "/sitemap.xsl") return { action: "pass" };
   const { prefix, path } = splitLocale(pathname);
-  if (prefix === routing.defaultLocale) return { action: "redirect", path };
+  if (prefix === DOCS_DEFAULT_LOCALE) return { action: "redirect", path };
 
   const rewrite = (target: string): DocsDecision => ({
     action: "rewrite",
-    path: `/${prefix ?? routing.defaultLocale}/${DOCS_SEGMENT}${target}`,
+    path: `/${prefix ?? DOCS_DEFAULT_LOCALE}/${DOCS_SEGMENT}${target}`,
   });
   if (path === "/") return rewrite("");
   if (path === "/search.json") return rewrite("/files/search");
@@ -74,9 +74,9 @@ export function routeDocsRequest(request: NextRequest): NextResponse {
   return NextResponse.rewrite(new URL(`${decision.path}${search}`, request.url));
 }
 
-/** tallaby.com's `/docs[/...]` and `/en/docs[/...]` → the same page on the docs host, or null for any other path. */
+/** tallaby.com's `/docs[/...]`, `/en/docs[/...]` and `/ar/docs[/...]` → the same page on the docs host, or null for any other path. */
 export function docsHostRedirect(pathname: string, search: string): string | null {
   const { prefix, path } = splitLocale(pathname);
   if (path !== "/docs" && !path.startsWith("/docs/")) return null;
-  return `${docsOrigin()}${docsPath(prefix ?? routing.defaultLocale, path.slice("/docs".length) || "/")}${search}`;
+  return `${docsOrigin()}${docsPath(prefix ?? DOCS_DEFAULT_LOCALE, path.slice("/docs".length) || "/")}${search}`;
 }

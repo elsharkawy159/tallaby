@@ -15,7 +15,7 @@
 ## Routing
 
 - `docs.<root>` is a platform host (already reserved). `DOCS_SUBDOMAIN`, `docsOrigin()`, `isDocsHost()` join `platform-hosts.lib.ts`.
-- On the docs host `proxy.ts` rewrites `/<path>` → internal `/ar/docs-site/<path>` and `/en/<path>` → `/en/docs-site/<path>`; Arabic is unprefixed, as on tallaby.com. No session call, no IP-based language redirect. The internal path is a 404 on every other host.
+- On the docs host `proxy.ts` rewrites `/<path>` → internal `/en/docs-site/<path>` and `/ar/<path>` → `/ar/docs-site/<path>`; English is the default and unprefixed (owner, 2026-12-03), and `/en/<path>` redirects to it. No session call, no IP-based language redirect. The internal path is a 404 on every other host.
 - `www.tallaby.com/docs[/…]` and `/en/docs[/…]` → 308 to the docs host.
 - The docs host has its own `/robots.txt`, `/sitemap.xml`, `/llms.txt` (index), `/llms-full.txt` (everything, English), and every page has a Markdown twin at `<page>.md`. tallaby.com's `llms.txt` and footer link to the docs.
 

@@ -96,7 +96,7 @@ describe("the internal themes path", () => {
   });
 
   it("is not served by the docs host either", async () => {
-    expect((await ask("https://docs.tallaby.com/themes-site/themes")).rewrite).toBe("/ar/docs-site/_missing");
+    expect((await ask("https://docs.tallaby.com/themes-site/themes")).rewrite).toBe("/en/docs-site/_missing");
   });
 
   it.each(["/", "/themes", "/en/themes", "/themes-sites", "/templates"])("doesn't claim %s", (path) => {
