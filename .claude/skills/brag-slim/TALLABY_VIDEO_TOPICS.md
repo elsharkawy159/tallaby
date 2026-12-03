@@ -409,15 +409,15 @@ Every live seller-facing feature added since the last run gets a topic here, and
 
 ### E-01 · No monthly subscription: pay only when you sell ✅
 - **Pain:** monthly fees that eat the profit of a small seller.
-- **Hooks:** "مفيش اشتراك شهري." / "بتدفع بس لما الأوردر يتسلّم."
+- **Hooks:** "مفيش اشتراك شهري." / "بتدفع بس لما يجيلك أوردر."
 - **Show:** Plan & usage page; a delivered order with the fee line.
-- **Facts (use exactly):** a flat **EGP 5 per delivered order**, taken from the store wallet, with a **7-day free trial** from the first store's creation. The Free plan allows 3 stores. Say "5 جنيه بس على الأوردر اللي يتسلّم". Don't add other promises.
+- **Facts (use exactly):** **$0.03 per new order** on the Free plan (about جنيه ونصف), taken from the store wallet, no monthly fee, and **3 free days** from sign-up; then one wallet top-up from $5 keeps the store online. The Free plan allows 3 stores. Say "جنيه ونصف تقريبًا على كل أوردر جديد"; never "only delivered orders". Don't add other promises.
 - **Status:** ✅ (agreed business model, `PLAN.md` §13). Re-check §13 before each use.
 
-### E-02 · Try it free for 7 days ✅
+### E-02 · Try it free for 3 days ✅
 - **Pain:** "I don't want to pay before I try."
-- **Hooks:** "جرّب 7 أيام ببلاش." / "ابدأ النهارده… وادفع لما تبيع."
-- **Show:** the trial banner on the dashboard home.
+- **Hooks:** "جرّب 3 أيام ببلاش." / "ابدأ النهارده… وادفع لما تبيع."
+- **Show:** the sign-up's last page, which names the free days.
 - **Status:** ✅
 
 ### E-03 · Your store wallet: every pound in front of you ✅
