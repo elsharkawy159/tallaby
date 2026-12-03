@@ -1,0 +1,25 @@
+/**
+ * Our hand-picked themes, best first: they lead /themes and are the home
+ * page's "Top themes". Chosen by eye from the screenshots, each from a
+ * different trade, with colours and styles that vary along the row.
+ */
+export const THEME_PICKS: readonly string[] = [
+  "shanta",
+  "loaf",
+  "saat",
+  "sports-bold",
+  "pure",
+  "arena",
+  "fashion-luxe",
+  "qahwa",
+  "basecamp",
+  "jewelry-luxe",
+  "mafrash",
+  "kids-bold",
+];
+
+/** The picks first, in their order, then the rest as they were. */
+export function picksFirst<T extends { id: string }>(themes: readonly T[]): T[] {
+  const rank = (theme: T) => (THEME_PICKS.includes(theme.id) ? THEME_PICKS.indexOf(theme.id) : THEME_PICKS.length);
+  return [...themes].sort((a, b) => rank(a) - rank(b));
+}

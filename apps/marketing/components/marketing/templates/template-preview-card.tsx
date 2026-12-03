@@ -20,6 +20,7 @@ export function TemplatePreviewCard({
   sizes,
   hidden,
   thumbKey,
+  eager,
 }: {
   href: string;
   name: string;
@@ -35,6 +36,8 @@ export function TemplatePreviewCard({
   hidden?: boolean;
   /** Remounts the preview when the shown edition changes (the gallery's niche tabs). */
   thumbKey?: string;
+  /** Load the shot at once (the first cards of a page). */
+  eager?: boolean;
 }) {
   return (
     <article hidden={hidden} className="tpl-shot-trigger group/card min-w-0 [&[hidden]]:hidden">
@@ -48,12 +51,13 @@ export function TemplatePreviewCard({
           shot={shot}
           liveSrc={liveSrc}
           sizes={sizes}
+          eager={eager}
           // Phones (owner, 2026-11-16): 70% of the screen's height instead of 3:4, so the shot reads big.
           className="rounded-[18px] border border-line bg-tint shadow-soft transition-shadow duration-300 group-hover/card:shadow-raise max-[640px]:aspect-auto max-[640px]:h-[70svh]"
         />
         <div className="flex items-start justify-between gap-3 px-1 pt-4">
           <div className="min-w-0">
-            <h3 className="truncate font-latin text-[17px] leading-snug font-bold text-ink-900">{name}</h3>
+            <h3 className="truncate text-[17px] en:font-latin leading-snug font-bold text-ink-900">{name}</h3>
             <p className="mt-0.5 truncate text-sm text-ink-500">{tag}</p>
           </div>
           {badge ? <span className="flex-none pt-0.5 text-sm font-semibold text-ink-brand">{badge}</span> : null}

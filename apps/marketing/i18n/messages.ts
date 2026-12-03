@@ -27,6 +27,7 @@ const MARKETING_GROUPS = [
   "followUs",
   "stores",
   "docs",
+  "themes",
 ] as const;
 
 export async function loadBaseMessages(locale: string): Promise<Messages> {

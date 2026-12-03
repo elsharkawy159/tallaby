@@ -1,0 +1,74 @@
+import Image from "next/image";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { CtaButton } from "@/components/marketing/site/cta-button";
+import { Container } from "@/components/marketing/site/layout-primitives";
+import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { localizedUrl } from "@/lib/marketing/seo.lib";
+import { dashboardUrl, themesPath } from "@/lib/themes/themes-urls.lib";
+import { getThemeIndustries } from "@/lib/themes/themes.server";
+import { ThemesLocaleLink, ThemesMobileMenu, ThemesModeToggle, ThemesNav } from "./themes-header.client";
+
+/** The theme store's header. tallaby.com and the dashboard are other hosts, so their links are absolute. */
+export async function ThemesHeader() {
+  const locale = await getLocale();
+  const [t, tIndustries, used] = await Promise.all([getTranslations("themes.nav"), getTranslations("themes.industries"), getThemeIndustries(locale)]);
+  const links = [
+    { path: "/themes", label: t("all") },
+    { path: "/collections/new", label: t("new") },
+  ];
+  const industries = used.map(({ code, path }) => ({ path, label: tIndustries(code) }));
+  return (
+    <header data-print="hide" className="sticky top-0 z-50 border-b border-line bg-(--page)">
+      <Container className="flex h-[63px] items-center gap-3 min-[1081px]:gap-6">
+        <Link href={themesPath(locale, "/")} aria-label={t("home")} className="flex flex-none items-center gap-2.5 hover:no-underline">
+          <Image src="/logo-primary.png" alt="" width={102} height={26} priority className="block h-[26px] w-auto dark:hidden" />
+          <Image src="/logo-white.png" alt="" width={102} height={26} className="hidden h-[26px] w-auto dark:block" />
+          <span className="border-s border-line-strong ps-2.5 text-[15px] leading-[1.6] font-semibold text-ink-600">{t("brand")}</span>
+        </Link>
+        <ThemesNav links={links} industries={industries} />
+        <div className="ms-auto flex flex-none items-center gap-0.5">
+          <ThemesLocaleLink />
+          <ThemesModeToggle />
+          <a
+            href={dashboardUrl(locale, "login")}
+            className="hidden h-10 items-center rounded-lg px-3 text-[14.5px] font-semibold text-ink-600 hover:bg-tint hover:text-ink-900 hover:no-underline min-[1081px]:flex"
+          >
+            {t("login")}
+          </a>
+          <CtaButton asChild size="sm" className="ms-2 hidden min-[1081px]:inline-flex">
+            <a href={dashboardUrl(locale, "signup")}>{t("create")}</a>
+          </CtaButton>
+          <ThemesMobileMenu links={links} industries={industries} />
+        </div>
+      </Container>
+    </header>
+  );
+}
+
+/** One quiet row back to tallaby.com and the docs. */
+export async function ThemesFooter() {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("themes.footer")]);
+  const links = [
+    { href: localizedUrl(locale, "/"), label: t("site") },
+    { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
+    { href: docsUrl(locale, "/"), label: t("docs") },
+    { href: localizedUrl(locale, "/contact"), label: t("contact") },
+    { href: localizedUrl(locale, "/privacy"), label: t("privacy") },
+    { href: localizedUrl(locale, "/terms"), label: t("terms") },
+  ];
+  return (
+    <footer data-print="hide" className="border-t border-line text-sm text-ink-600">
+      <Container className="flex flex-col gap-3 py-7 md:flex-row md:items-center md:justify-between">
+        <span>{t("rights", { year: String(new Date().getFullYear()) })}</span>
+        <nav aria-label={t("label")} className="flex flex-wrap gap-x-5">
+          {links.map((link) => (
+            <a key={link.href} href={link.href} className="inline-flex min-h-10 items-center hover:text-ink-900">
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </Container>
+    </footer>
+  );
+}

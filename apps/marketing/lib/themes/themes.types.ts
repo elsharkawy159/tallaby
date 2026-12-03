@@ -1,0 +1,16 @@
+import type { ThemeFacts } from "@workspace/store-sections/templates";
+import type { GalleryEntry } from "@/lib/marketing/templates.lib";
+
+/** A theme on themes.tallaby.com. */
+export type ThemeEntry = GalleryEntry & {
+  facts: ThemeFacts;
+  /** The trades it is made for (one today; none for Tallaby Classic). */
+  niches: { id: string; name: string }[];
+  /** The niche edition its screenshot shows; the demo and "Use this theme" take the same one. Null: its own content. */
+  edition: string | null;
+  /** Its names, trades and descriptions in both languages, ready for searchIn (theme-filters.lib.ts). */
+  search: string;
+};
+
+/** What the list page sends to the browser for each theme: its card and what the filters read. */
+export type ThemeListItem = Pick<ThemeEntry, "id" | "name" | "category" | "sortOrder" | "shot" | "facts" | "niches" | "edition" | "search">;

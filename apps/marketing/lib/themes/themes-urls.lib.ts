@@ -1,5 +1,6 @@
 import { themesOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
+import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
 
 /**
  * Addresses on the themes host, with the rules of lib/docs/docs-urls.lib.ts.
@@ -24,4 +25,15 @@ export function themesHreflang(path: string): Record<string, string> {
     ...Object.fromEntries(routing.locales.map((locale) => [locale, themesUrl(locale, path)])),
     "x-default": themesUrl(routing.defaultLocale, path),
   };
+}
+
+/** A dashboard page in the visitor's language: "login", "signup", "themes/use?theme=vella". */
+export function dashboardUrl(locale: string, path: string): string {
+  return `${DASHBOARD_URL}${locale === routing.defaultLocale ? "" : `${locale}/`}${path}`;
+}
+
+/** "Use this theme": the dashboard page that puts the theme, as its screenshot shows it, in the seller's store. */
+export function useThemeHref(locale: string, entry: { id: string; edition: string | null }): string {
+  const params = new URLSearchParams({ theme: entry.id, ...(entry.edition && { edition: entry.edition }) });
+  return dashboardUrl(locale, `themes/use?${params}`);
 }

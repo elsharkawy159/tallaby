@@ -41,6 +41,17 @@ export const MARKETING_CLIENT_NAMESPACES = [
 /** docs.tallaby.com (app/[locale]/docs-site): its own client components only. */
 export const DOCS_CLIENT_NAMESPACES = ["docs.nav", "docs.search", "docs.copy"] as const;
 
+/** themes.tallaby.com (app/[locale]/themes-site): the header, the list page and its filters. */
+export const THEMES_CLIENT_NAMESPACES = [
+  "themes.nav",
+  "themes.list",
+  "themes.filters",
+  "themes.industries",
+  "themes.styles",
+  "themes.colors",
+  "themes.features",
+] as const;
+
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

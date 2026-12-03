@@ -1,0 +1,123 @@
+{
+  "themes": {
+    "meta": {
+      "siteName": "Tallaby Themes",
+      "titleTemplate": "%s | Tallaby Themes",
+      "title": "Free themes for your online store",
+      "description": "Free themes for every trade, in Arabic and English. See the whole theme, then add it to your Tallaby store."
+    },
+    "nav": {
+      "skip": "Skip to content",
+      "brand": "Themes",
+      "home": "Tallaby Themes home",
+      "label": "Main menu",
+      "all": "All themes",
+      "new": "New",
+      "industries": "Industries",
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "switchLabel": "عربي",
+      "switchAria": "عرض هذه الصفحة بالعربية",
+      "mode": "Switch between light and dark",
+      "login": "Log in",
+      "create": "Create your store"
+    },
+    "footer": {
+      "label": "Tallaby links",
+      "rights": "© {year} Tallaby",
+      "site": "tallaby.com",
+      "pricing": "Pricing",
+      "docs": "Docs",
+      "contact": "Contact us",
+      "privacy": "Privacy",
+      "terms": "Terms"
+    },
+    "notFound": {
+      "title": "This page doesn't exist",
+      "body": "The link may have changed, or the theme is no longer available.",
+      "cta": "See all themes"
+    },
+    "list": {
+      "metaTitle": "All free themes",
+      "metaDescription": "Choose your store's theme by industry, style, color and features. Every theme is free and works in Arabic and English.",
+      "title": "All themes",
+      "lead": "All of them free. Pick one that suits your products and make it yours.",
+      "searchLabel": "Search themes",
+      "searchPlaceholder": "Search by name or what you sell",
+      "searchClear": "Clear the search",
+      "count": "{count, plural, =0 {No results} one {{count} theme} other {{count} themes}}",
+      "sort": "Sort by",
+      "sorts": {
+        "featured": "Featured",
+        "newest": "Newest",
+        "name": "Name"
+      },
+      "more": "Show more",
+      "progress": "Showing {shown} of {total}",
+      "free": "Free",
+      "viewNamed": "View the {name} theme",
+      "emptyTitle": "No theme has all of these",
+      "emptyBody": "Remove one, or clear them all to see every theme."
+    },
+    "filters": {
+      "title": "Filters",
+      "close": "Close filters",
+      "clearAll": "Clear all",
+      "active": "Current choices",
+      "remove": "Remove {name}",
+      "apply": "{count, plural, =0 {No themes} one {Show {count} theme} other {Show {count} themes}}",
+      "industries": "Industry",
+      "niches": "Trade",
+      "styles": "Style",
+      "colors": "Main color",
+      "features": "Features",
+      "anyNiche": "All trades",
+      "nicheSearch": "Find a trade",
+      "nicheNone": "No trade with this name.",
+      "showAll": "Show all ({count})",
+      "showFewer": "Show fewer"
+    },
+    "industries": {
+      "fa": "Fashion",
+      "el": "Electronics",
+      "be": "Beauty",
+      "ho": "Home",
+      "fo": "Food and drinks",
+      "jw": "Jewelry and accessories",
+      "ki": "Kids",
+      "sp": "Sports",
+      "au": "Cars",
+      "ac": "Phone accessories",
+      "ge": "Other industries"
+    },
+    "styles": {
+      "luxe": "Luxury",
+      "bold": "Bold",
+      "warm": "Warm",
+      "minimal": "Minimal",
+      "playful": "Playful",
+      "classic": "Classic"
+    },
+    "colors": {
+      "black": "Black",
+      "brown": "Brown",
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink"
+    },
+    "features": {
+      "slider": "Image slider",
+      "video": "Video",
+      "movingBar": "Moving announcement bar",
+      "headerCategories": "Categories in the header",
+      "newsletter": "Newsletter sign-up",
+      "countdown": "Countdown",
+      "shopTheLook": "Shop the look"
+    }
+  }
+}
