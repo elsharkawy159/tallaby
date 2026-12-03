@@ -110,22 +110,27 @@
         }
       },
       "marquee": [
+        "Tallaby AI",
+        "Automatic order confirmation on WhatsApp",
+        "Automatic order confirmation by email",
+        "Fake order blocker",
+        "Downsell offers",
+        "Cross-selling",
+        "Quantity offers",
+        "Product bundles",
         "Drag & Drop builder",
-        "Tallaby AI writes your products",
-        "Run your store from Claude and ChatGPT",
+        "Code Editor",
         "100+ ready templates",
+        "Run your store from Claude and ChatGPT",
         "Cash on delivery",
         "Paymob and Kashier",
         "Ship with Bosta",
-        "Email campaigns",
-        "WhatsApp follow-up",
         "Unfinished orders",
-        "Fake order protection",
         "Discount codes",
+        "Email campaigns",
         "Meta Pixel and Conversions API",
         "Meta and Google catalogs",
         "Your own domain",
-        "Import from Shopify",
         "24-hour support"
       ]
     },
@@ -238,32 +243,10 @@
         "currency": "EGP"
       }
     },
-    "pay": {
-      "kicker": "New",
-      "title": "<em>Tallaby Pay</em>: online payments with no gateway account",
-      "lead": "Turn it on in your store in one step, with no payment company account or keys.",
-      "points": {
-        "methods": "Customers pay by card, mobile wallet or Meeza, in cash at Fawry and Aman, or in instalments.",
-        "release": "Your money is available once the order is delivered. Withdraw it to InstaPay, a bank account or a mobile wallet.",
-        "egp": "For stores selling in EGP. Verify your ID once before your first withdrawal."
-      },
-      "cta": "Create your store free",
-      "mock": {
-        "checkout": "Payment",
-        "card": "Card",
-        "wallet": "Mobile wallet",
-        "meeza": "Meeza",
-        "cash": "Cash at Fawry or Aman",
-        "pay": "Pay",
-        "currency": "EGP",
-        "delivered": "Order delivered",
-        "available": "Ready to withdraw"
-      }
-    },
     "builder": {
       "kicker": "Store design",
-      "title": "Design your store <em>with AI</em> or drag and drop",
-      "lead": "Start from a short description or a ready template, then edit any section yourself.",
+      "title": "Design your store <em>with AI</em>, drag and drop, or code",
+      "lead": "Start from a short description or a ready template, then edit any section the way that suits you.",
       "rows": {
         "ai": {
           "title": "Tallaby AI builds your store",
@@ -272,6 +255,10 @@
         "dnd": {
           "title": "Drag & Drop editor",
           "body": "Drag sections into order and change any text, photo or colour."
+        },
+        "code": {
+          "title": "Code Editor",
+          "body": "For developers: edit your store's files in HTML, Liquid and CSS, with a live preview."
         },
         "publish": {
           "title": "Publish when you're ready",

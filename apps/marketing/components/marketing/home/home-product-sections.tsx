@@ -2,7 +2,7 @@ import * as React from "react";
 import {
   Bell,
   CircleCheck,
-  CreditCard,
+  CodeXml,
   FileText,
   GripVertical,
   LayoutGrid,
@@ -11,9 +11,7 @@ import {
   MousePointerClick,
   QrCode,
   Ruler,
-  ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Sparkles,
   Star,
   UserRound,
@@ -30,7 +28,6 @@ import { CtaButton } from "@/components/marketing/site/cta-button";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Kicker, Ltr, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
-import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { storeBuilderEnabled } from "@/lib/store-build/intake-request.server";
 import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
@@ -49,107 +46,13 @@ async function NewBadge() {
   return <span className="rounded-full bg-tint px-2 py-0.5 text-[11px] font-bold text-ink-brand">{t("new")}</span>;
 }
 
-function PayMark({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  return (
-    <span className={cn("grid h-6 w-10 place-items-center rounded-md border border-line bg-surface px-1", className)}>
-      <Image src={src} alt={alt} width={36} height={20} unoptimized className="max-h-4 w-auto object-contain" />
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ Tallaby Pay */
-
-/**
- * Tallaby Pay (ROADMAP.md F-100, live since 2026-11-20). Shown only while the
- * `tallaby_pay_live` switch is on, with the fee read from the settings
- * checkout uses. Methods and payouts follow packages/apps/src/manifests/tallaby-pay.ts
- * and packages/lib/src/tallaby-pay/payouts.lib.ts. "Customer pays the fee"
- * waits for migration 0178, so it isn't claimed here.
- */
-export async function HomeTallabyPay() {
-  const facts = await getTallabyPayFacts();
-  if (!facts?.live) return null;
-  const t = await getTranslations("home.pay");
-  const points = ["methods", "release", "egp"] as const;
-  const methods = [
-    { key: "card", icon: CreditCard, marks: [{ src: "/icons/payments/visa.svg", alt: "Visa" }, { src: "/icons/payments/mastercard.svg", alt: "Mastercard" }] },
-    { key: "wallet", icon: Smartphone, marks: [{ src: "/icons/payments/vodafone-cash.png", alt: "Vodafone Cash" }] },
-    { key: "meeza", icon: CreditCard, marks: [{ src: "/icons/payments/meeza.svg", alt: "Meeza" }] },
-    { key: "cash", icon: Wallet, marks: [{ src: "/marketing/home/logos/fawry.svg", alt: "Fawry" }, { src: "/marketing/home/logos/aman.svg", alt: "Aman" }] },
-  ] as const;
-
-  return (
-    <Section id="tallaby-pay" aria-labelledby="tallaby-pay-title">
-      <Container>
-        <div className="cta-glow relative grid items-center gap-8 overflow-hidden rounded-band bg-teal-900 px-5 py-10 text-ink-on-dark min-[641px]:px-10 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] min-[1081px]:gap-14 min-[1081px]:px-14 min-[1081px]:py-14">
-          <Reveal className="relative flex flex-col items-start gap-4">
-            <span className="inline-flex items-center gap-2">
-              <Image src="/logo-mark.png" alt="" width={36} height={36} className="size-9 rounded-xl bg-surface p-1" />
-              <Kicker className="border-white/15 bg-white/10 text-amber-300">{t("kicker")}</Kicker>
-            </span>
-            <h2 id="tallaby-pay-title" className="text-[clamp(28px,4vw,44px)] leading-[1.3] font-bold text-balance text-white en:leading-[1.15] en:tracking-[-0.01em] [&_em]:text-amber-300 [&_em]:not-italic">
-              {t.rich("title", { em: (chunks) => <em>{chunks}</em> })}
-            </h2>
-            <p className="max-w-[560px] text-[17px] text-pretty text-white/75">{t("lead")}</p>
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {points.map((point) => (
-                <li key={point} className="flex items-start gap-2.5 text-[15px] text-white/90">
-                  <CircleCheck className="mt-1 size-[18px] flex-none text-amber-300" aria-hidden />
-                  <span>{t(`points.${point}`)}</span>
-                </li>
-              ))}
-            </ul>
-            <SignupTrigger className="mt-2">{t("cta")}</SignupTrigger>
-          </Reveal>
-
-          {/* A checkout's payment step and the seller's earnings, coded; sample figures. */}
-          <div aria-hidden className="relative mx-auto flex w-full max-w-[420px] flex-col gap-3">
-            <div className="flex flex-col gap-2 rounded-card bg-surface p-4 text-ink-700 shadow-stage">
-              <span className="flex items-center justify-between text-[13px] font-bold text-ink-900">
-                {t("mock.checkout")}
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#16a34a]">
-                  <ShieldCheck className="size-3.5" />
-                  Tallaby Pay
-                </span>
-              </span>
-              {methods.map((method, index) => (
-                <span key={method.key} className={cn("flex items-center gap-2.5 rounded-xl border px-3 py-2", index === 0 ? "border-amber-500 bg-amber-50" : "border-line")}>
-                  <span className={cn("grid size-4 place-items-center rounded-full border-2", index === 0 ? "border-amber-600" : "border-line-strong")}>
-                    {index === 0 ? <span className="size-1.5 rounded-full bg-amber-600" /> : null}
-                  </span>
-                  <method.icon className="size-4 text-ink-brand" />
-                  <span className="text-[12.5px] font-semibold">{t(`mock.${method.key}`)}</span>
-                  <span className="ms-auto flex gap-1">
-                    {method.marks.map((mark) => (
-                      <PayMark key={mark.alt} src={mark.src} alt="" />
-                    ))}
-                  </span>
-                </span>
-              ))}
-              <span className="mk-shimmer mt-1 flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-[13px] font-bold text-amber-ink">
-                {t("mock.pay")} <Num>1,340</Num> {t("mock.currency")}
-              </span>
-            </div>
-            <div style={loop(0.8, 6)} className="mk-toast flex items-center gap-3 rounded-card-sm bg-surface/95 p-3 text-ink-700 shadow-raise min-[641px]:ms-10">
-              <span className="grid size-9 place-items-center rounded-full bg-[#dcfce7] text-[#16a34a]">
-                <CircleCheck className="size-5" />
-              </span>
-              <span className="flex flex-col">
-                <span className="text-[12.5px] font-bold text-ink-900">{t("mock.delivered")}</span>
-                <span className="text-[11.5px] text-ink-500">{t("mock.available")}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </Container>
-    </Section>
-  );
-}
-
 /* ------------------------------------------------------------------ Builder */
 
+/** The hero section's file in the Code Editor picture. */
+const CODE_LINES = ['<section class="hero">', "  <h1>{{ section.settings.title }}</h1>", "  <p>{{ section.settings.text }}</p>", "</section>"];
+
 /**
- * Design with AI and Drag & Drop. The AI Store Builder is on unless
+ * Design with AI, Drag & Drop or the Code Editor (F-119, live 2026-12-03). The AI Store Builder is on unless
  * STORE_BUILDER_AI_ENABLED=0 (owner, 2026-11-09; builder-access.server.ts in
  * the dashboard reads the same variable); off, its row shows "Soon".
  * The editor is packages/store-editor; the live site changes only on Publish.
@@ -169,6 +72,7 @@ export async function HomeBuilder() {
             {[
               { key: "ai", icon: WandSparkles, badge: soon },
               { key: "dnd", icon: MousePointerClick, badge: null },
+              { key: "code", icon: CodeXml, badge: null },
               { key: "publish", icon: CircleCheck, badge: null },
             ].map((row) => (
               <li key={row.key} className="flex items-start gap-3 rounded-card-sm border border-line bg-surface p-3.5 shadow-soft">
@@ -187,7 +91,7 @@ export async function HomeBuilder() {
           </ul>
         </Reveal>
 
-        {/* The editor, coded: section list (one being dragged), the page, and the AI prompt. */}
+        {/* The editor, coded: section list (one being dragged), the page, the AI prompt, and a section's Liquid file. */}
         <div aria-hidden className="overflow-hidden rounded-card-lg border border-line bg-surface shadow-stage">
           <div className="flex items-center gap-2 border-b border-line-soft px-4 py-2.5">
             <span className="flex gap-1">
@@ -239,6 +143,17 @@ export async function HomeBuilder() {
                 <span className="animate-blink h-3.5 w-px flex-none bg-teal-900" />
               </span>
             </div>
+          </div>
+          <div dir="ltr" className="border-t border-line-soft bg-teal-900 px-4 py-3 text-left font-mono text-[11px] leading-[1.8] text-white/80">
+            <span className="mb-1 flex items-center gap-1.5 text-white/60">
+              <CodeXml className="size-3.5" />
+              hero.liquid
+            </span>
+            {CODE_LINES.map((line) => (
+              <span key={line} className="block truncate whitespace-pre">
+                {line}
+              </span>
+            ))}
           </div>
         </div>
       </Container>

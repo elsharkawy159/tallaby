@@ -3,19 +3,25 @@ import {
   Activity,
   Banknote,
   Bot,
+  Boxes,
   Check,
+  CodeXml,
   CreditCard,
   Globe,
-  Import,
+  Headset,
+  Layers,
   LayoutTemplate,
   Mail,
+  MailCheck,
   MessageCircle,
   MousePointerClick,
   PackageOpen,
   ShieldCheck,
   ShoppingCart,
+  Shuffle,
   Sparkles,
   TicketPercent,
+  TrendingDown,
   Truck,
   WandSparkles,
   type LucideIcon,
@@ -50,22 +56,28 @@ import { StoreLogoStrip } from "./store-logo-strip";
 
 /** One icon per `home.hero.marquee` item, by position (same order in ar and en; keep in step with the JSON). */
 const MARQUEE_ICONS: readonly LucideIcon[] = [
+  WandSparkles, // Tallaby AI
+  MessageCircle, // Order confirmation on WhatsApp
+  MailCheck, // Order confirmation by email
+  ShieldCheck, // Fake order blocker
+  TrendingDown, // Downsell
+  Shuffle, // Cross-selling
+  Layers, // Quantity offers
+  Boxes, // Product bundles
   MousePointerClick, // Drag & Drop builder
-  WandSparkles, // Tallaby AI writes your products
-  Bot, // Claude and ChatGPT
+  CodeXml, // Code Editor
   LayoutTemplate, // 100+ templates
+  Bot, // Claude and ChatGPT
   Banknote, // Cash on delivery
   CreditCard, // Paymob and Kashier
   Truck, // Bosta
-  Mail, // Email campaigns
-  MessageCircle, // WhatsApp follow-up
   ShoppingCart, // Unfinished orders
-  ShieldCheck, // Fake order protection
   TicketPercent, // Discount codes
+  Mail, // Email campaigns
   Activity, // Meta Pixel and Conversions API
   PackageOpen, // Meta and Google catalogs
   Globe, // Your own domain
-  Import, // Import from Shopify
+  Headset, // 24-hour support
 ];
 
 export async function HomeHero() {
@@ -132,12 +144,12 @@ export async function HomeHero() {
       </Container>
 
       {/* The first copy is a real list (visible text for readers and search engines); the second only closes the loop.
-          Arabic pages move right, English left (owner, F-73). 120s (was the 60s default) so each item is easy to read. */}
+          Arabic pages move right, English left (owner, F-73). 160s for 22 items (the default is 60s) so each item is easy to read. */}
       <div
         className="store-marquee mt-5 overflow-hidden min-[641px]:mt-7"
         dir="ltr"
         data-direction={locale === "ar" ? "rtl" : "ltr"}
-        style={{ "--marquee-duration": "120s" } as React.CSSProperties}
+        style={{ "--marquee-duration": "160s" } as React.CSSProperties}
       >
         <div className="store-marquee-track flex w-max">
           {[0, 1].map((copy) => (
