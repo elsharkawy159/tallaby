@@ -20,7 +20,7 @@ import { updatePage } from "@/app/[locale]/(builder)/stores/[storeId]/editor/ser
 import { cleanSeo, pageName } from "../pages/pages.lib";
 import type { WebsitePageRow } from "../website.types";
 import { writeSeoWithAi } from "./ai/ai-seo.server";
-import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
+import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { AiWriteButton, DefaultHint, KeywordsInput, LengthMeter, SearchPreview, SeoChecklist, aiSeoErrorKey } from "./seo-fields.client";
 
 const TITLE_MAX = 120;
@@ -190,7 +190,7 @@ function PageSeoForm({
     startAi(async () => {
       const result = await writeSeoWithAi(storeId, { kind: "page", pageId: page.id }).catch(() => null);
       if (!result?.ok) {
-        if (result?.error !== "noCredits" || !(await askToActivateForAi())) toast.error(tai(aiSeoErrorKey(result?.error ?? "failed")));
+        if (result?.error !== "noCredits" || !(await askForAiPoints())) toast.error(tai(aiSeoErrorKey(result?.error ?? "failed")));
         return;
       }
       setForm((f) => ({
@@ -201,7 +201,7 @@ function PageSeoForm({
       }));
       setAiUsed(true);
       toast.success(result.creditsRemaining === undefined ? tai("done") : tai("doneCredits", { count: result.creditsRemaining }));
-      if (result.creditsRemaining === 0) void askToActivateForAi();
+      if (result.creditsRemaining === 0) void askForAiPoints();
     });
 
   const submit = (event: React.FormEvent) => {

@@ -1,7 +1,7 @@
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { SellerAccessBlocked } from "@/components/layout/seller-access-blocked";
-import { ActivateForAiDialog } from "@/components/layout/activate-for-ai-dialog.client";
+import { AiPointsDialog } from "@/components/layout/ai-points-dialog.client";
 import { WelcomeGiftDialog } from "@/components/layout/welcome-gift-dialog.client";
 import { loadWelcomeGiftWatch } from "@/components/layout/welcome-gift.data";
 import { getSellerAccess } from "@/lib/auth/seller-access";
@@ -38,7 +38,7 @@ export default async function BuilderLayout({ children }: { children: React.Reac
     <div className="min-h-dvh bg-background">
       {children}
       <WelcomeGiftDialog initial={welcomeGift} />
-      <ActivateForAiDialog />
+      <AiPointsDialog />
       {clarityPlan && <ClarityIdentify sellerId={user.id} plan={clarityPlan} />}
     </div>
   );

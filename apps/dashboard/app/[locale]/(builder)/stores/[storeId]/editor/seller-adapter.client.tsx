@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useLocale } from "next-intl";
 import { getPathname, useRouter } from "@/i18n/navigation";
-import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
+import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
 import type { EditorAdapter, EditorCapabilities } from "@workspace/store-editor";
 import { sellerMediaAdapter } from "@/components/media/media-adapter.client";
@@ -99,15 +99,15 @@ export function useSellerEditorAdapter(
       previewProduct: (productId, locale) => previewProduct(storeId, productId, locale),
       fillTranslations: async () => {
         const result = await fillTranslations(storeId);
-        // The AI offer can't run without credits: a seller who never topped up is asked to activate, over it.
+        // The AI offer can't run without credits: the points pop-up opens over it.
         const ai = result.success ? result.data.ai : null;
-        if (ai && ai.credits !== null && ai.credits < ai.cost) void askToActivateForAi();
+        if (ai && ai.credits !== null && ai.credits < ai.cost) void askForAiPoints();
         return result;
       },
       ...(DRAG_DROP_AI_AVAILABLE && {
         translateWithAi: async () => {
           const result = await translateSiteWithAi(storeId);
-          if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
+          if (!result.success && result.error === "aiNoCredits") void askForAiPoints();
           return result;
         },
       }),
@@ -158,7 +158,7 @@ export function useSellerEditorAdapter(
         agent: {
           turn: async (input: Parameters<typeof editorAgentTurn>[1]) => {
             const result = await editorAgentTurn(storeId, input);
-            if (!result.success && result.error === "aiNoCredits") void askToActivateForAi();
+            if (!result.success && result.error === "aiNoCredits") void askForAiPoints();
             return result;
           },
         },

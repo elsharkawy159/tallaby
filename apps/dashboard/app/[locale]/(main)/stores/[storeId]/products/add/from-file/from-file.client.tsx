@@ -9,7 +9,7 @@ import { useDropzone } from "react-dropzone";
 import { ArrowLeft, ChevronDown, Download, FileSpreadsheet, HardDrive, RotateCcw, Sparkles, X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { cn } from "@workspace/ui/lib/utils";
-import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
+import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { formatNumber } from "@/lib/i18n/format";
 import { downloadXlsx, PRODUCT_EXCEL_COLUMNS, PRODUCT_EXCEL_TEMPLATE_ROW, todayStamp } from "@/lib/product-excel";
 import { IconButton, Note, SellerButton } from "@/components/seller-ui";
@@ -363,7 +363,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
       if (answer.stop) {
         setStop(answer.stop);
         setStage("done");
-        if (answer.stop === "noCredits") void askToActivateForAi();
+        if (answer.stop === "noCredits") void askForAiPoints();
         return;
       }
     }
