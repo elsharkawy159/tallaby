@@ -10817,7 +10817,7 @@
       }
     },
     "oneCustomer": "Don't want to message one of your customers? Open their name on the Customers page and turn order messages off.",
-    "customersLink": "Open Customers",
+    "customersLink": "Click here",
     "errors": {
       "notAvailable": "Not available right now.",
       "notInstalled": "Install the app first.",
