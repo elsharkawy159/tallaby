@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { isAccountHost, isTemplatePreviewHost } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
 
@@ -64,6 +65,29 @@ export function platformSiteRedirect(
 ): NextResponse | null {
   if (isPlatformSitePath(site, url.pathname)) return null;
   return NextResponse.redirect(`${marketingOrigin}${url.pathname}${url.search}`, 308);
+}
+
+/**
+ * Any other address of `<root>` that isn't a store: this app answers it only
+ * because it is the server's catch-all (docs/plans/hetzner-migration.md). A
+ * reserved name with no site (`shop.<root>`) goes to tallaby.com's home.
+ * tallaby.com itself lands here only while apps/marketing is down: 503, never
+ * a redirect to itself. Both are temporary, so nothing caches them once the
+ * address has a site of its own. Null for stores, other hosts (a health check
+ * by IP, a seller's domain) and local development.
+ */
+export function strayPlatformResponse(host: string | null | undefined, marketingOrigin: string): NextResponse | null {
+  const hostname = hostnameOf(host);
+  const root = hostnameOf(storefrontRootDomain());
+  if (isLocalStorefrontRoot() || (hostname !== root && !hostname.endsWith(`.${root}`)) || storeSubdomainFromHost(host)) return null;
+  const headers = { "Cache-Control": "no-store", "X-Robots-Tag": PLATFORM_SITE_ROBOTS };
+  if (hostname === new URL(marketingOrigin).hostname) {
+    return new NextResponse("طلبي يعود بعد لحظات. Tallaby will be back in a moment.", {
+      status: 503,
+      headers: { ...headers, "Content-Type": "text/plain; charset=utf-8", "Retry-After": "30" },
+    });
+  }
+  return NextResponse.redirect(`${marketingOrigin}/`, { status: 307, headers });
 }
 
 /** Adds the noindex header to a response from a reserved subdomain. */

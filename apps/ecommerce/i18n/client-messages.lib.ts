@@ -6,9 +6,6 @@ import type { Messages } from "./merge-messages.lib";
  * namespaces that client components pass to `useTranslations` go here.
  *
  * - Root layout (every page, store hosts included): only the cookie banner.
- * - tallaby.com ((marketing)/layout.tsx): the namespaces its client components
- *   use, picked from the base and marketing strings, instead of all of
- *   ar.json plus 17 marketing groups (~350 KB per page before).
  * - Tallaby Souq ((souq)/souq-site/layout.tsx): only its own `souq` strings
  *   (~3 KB instead of all of ar.json, ~200 KB).
  * - (shop), (dev-library), (template-preview): every base string, as before.
@@ -18,30 +15,6 @@ import type { Messages } from "./merge-messages.lib";
  * namespace (dotted paths pick a part of one) when it does.
  */
 export const ROOT_CLIENT_NAMESPACES = ["trackingConsent"] as const;
-
-export const MARKETING_CLIENT_NAMESPACES = [
-  "blog.article",
-  "blog.categories",
-  "blog.index",
-  "blog.post",
-  "careers",
-  "common",
-  "contact",
-  "faq",
-  "home.hero.live",
-  "legal",
-  "nav",
-  "pricing.estimate",
-  "pricing.plans.currency",
-  "product",
-  "signup",
-  "site",
-  "templates",
-  "toast",
-  "toolPages.profit-margin-calculator.calculator",
-  "toolPages.store-cost-calculator.calculator",
-  "trackingConsent",
-] as const;
 
 // All of `souq` (~3 KB): the test also counts server components that call useTranslations.
 export const SOUQ_CLIENT_NAMESPACES = ["souq", "trackingConsent"] as const;

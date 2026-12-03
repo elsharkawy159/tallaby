@@ -22,7 +22,7 @@ function isNotPageLoad(headers: LocalePreferenceRequest["headers"]): boolean {
   const purpose = `${headers.get("purpose") ?? ""} ${headers.get("sec-purpose") ?? ""} ${headers.get("x-purpose") ?? ""}`;
   if (/prefetch|prerender/i.test(purpose)) return true;
   // Next may strip the RSC headers before the proxy; Sec-Fetch-Dest is the
-  // reliable signal (as in apps/ecommerce/lib/marketing/locale-landing.lib.ts).
+  // reliable signal (as in apps/marketing/lib/marketing/locale-landing.lib.ts).
   const dest = headers.get("sec-fetch-dest");
   return dest != null && dest !== "document";
 }

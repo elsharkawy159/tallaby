@@ -121,14 +121,6 @@ describe("souk alias", () => {
 });
 
 describe("crawl files on other hosts", () => {
-  it("keeps tallaby.com's own robots.txt and sitemap.xml", async () => {
-    for (const path of ["/robots.txt", "/sitemap.xml"]) {
-      const result = await shape("tallaby.com", path);
-      expect(result.status).toBe(200);
-      expect(result.rewrite ?? "").not.toMatch(/souq-site/);
-    }
-  });
-
   it("keeps a store host's own crawl files", async () => {
     expect((await shape("ward.tallaby.com", "/robots.txt")).rewrite).toBe("/ar/storefront/ward/robots.txt");
     expect((await shape("ward.tallaby.com", "/sitemap.xml")).rewrite).toBe("/ar/storefront/ward/sitemap-index");
@@ -136,9 +128,8 @@ describe("crawl files on other hosts", () => {
 });
 
 describe("the internal route stays unreachable elsewhere", () => {
-  it("404s on tallaby.com", async () => {
-    expect((await shape("tallaby.com", "/souq-site")).status).toBe(404);
-    expect((await shape("tallaby.com", "/en/souq-site/c/x")).status).toBe(404);
+  it("serves nothing on tallaby.com (apps/marketing)", async () => {
+    for (const path of ["/souq-site", "/en/souq-site/c/x"]) expect(await shape("tallaby.com", path)).toMatchObject({ status: 307, rewrite: null });
   });
 
   it("does not expose it on a store host", async () => {
@@ -158,8 +149,8 @@ describe("the cart handoff (F-118e)", () => {
   it("serves /souq/add on a store host only, never on the Souq host or tallaby.com", async () => {
     expect((await shape("ward.tallaby.com", "/souq/add?t=a.b")).rewrite).toBe("/ar/storefront/ward/souq/add?t=a.b");
     expect((await shape("souq.tallaby.com", "/souq/add?t=a.b")).rewrite).toBe("/ar/souq-site/souq/add?t=a.b");
-    const platform = await shape("tallaby.com", "/souq/add?t=a.b");
-    expect(platform.rewrite ?? "").not.toContain("storefront");
-    expect((await shape("tallaby.com", "/ar/storefront/ward/souq/add?t=a.b")).status).toBe(404);
+    for (const path of ["/souq/add?t=a.b", "/ar/storefront/ward/souq/add?t=a.b"]) {
+      expect(await shape("tallaby.com", path)).toMatchObject({ status: 307, rewrite: null });
+    }
   });
 });

@@ -13,15 +13,11 @@
 #     --secret id=database_url,env=DATABASE_URL .
 #
 # Only NEXT_PUBLIC_* values are build args (they ship to the browser anyway).
-# `next build` prerenders the tallaby.com marketing pages that still live in
-# this app (home logo strip, store directory, compare/alternatives/templates/
-# features/industries/integrations/solutions/tools pages: they read stores,
-# blog posts, the USD/EGP rate and platform switches). That build-time
-# DATABASE_URL (and the optional EXCHANGE_RATE_API_KEY) come in as BuildKit
-# secret mounts, exported only for the build command: never ARG/ENV, so they
-# are in no image layer or history (CLAUDE.md rule 10). Every such read has a
-# timeout and a fallback, so the build also works without them (those pages
-# then bake the fallbacks until their revalidate time or the next deploy).
+# `next build` prerenders Tallaby Souq's home (categories, platform switches),
+# so it needs the database. That build-time DATABASE_URL (and the optional
+# EXCHANGE_RATE_API_KEY) come in as BuildKit secret mounts, exported only for
+# the build command: never ARG/ENV, so they are in no image layer or history
+# (CLAUDE.md rule 10).
 # Store pages are rendered per request and read nothing at build time.
 # Runtime server env lives in Coolify.
 

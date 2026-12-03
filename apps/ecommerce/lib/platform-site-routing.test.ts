@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
-import { accountOwnRoute, isPlatformSitePath, platformSiteOf } from "./platform-site-routing";
+import { accountOwnRoute, isPlatformSitePath, platformSiteOf, strayPlatformResponse } from "./platform-site-routing";
 
 // The proxy's database lookups and Supabase session refresh are not what these tests cover.
 vi.mock("@/lib/custom-domain-lookup", () => ({
@@ -76,10 +76,8 @@ describe("platformSiteOf / isPlatformSitePath", () => {
 });
 
 describe("proxy on the reserved subdomains", () => {
-  it("routes account pages as on tallaby.com, marked noindex", async () => {
-    const account = await shape("account.tallaby.com", "/auth");
-    const apex = await shape("tallaby.com", "/auth");
-    expect(account).toEqual({ ...apex, robots: "noindex, nofollow" });
+  it("serves the account pages, marked noindex", async () => {
+    expect(await shape("account.tallaby.com", "/auth")).toMatchObject({ status: 200, location: null, rewrite: "/ar/auth", robots: "noindex, nofollow" });
     expect((await shape("account.tallaby.com", "/en/profile/wallet")).robots).toBe("noindex, nofollow");
   });
 
@@ -103,23 +101,52 @@ describe("proxy on the reserved subdomains", () => {
     expect((await shape("preview.tallaby.com", `/d/${token}`)).status).toBe(308);
   });
   it("serves the template preview on preview.<root> and sends the rest to tallaby.com", async () => {
-    const preview = await shape("preview.tallaby.com", "/template-preview/sage?thumb=1");
-    expect(preview).toEqual({ ...(await shape("tallaby.com", "/template-preview/sage?thumb=1")), robots: "noindex, nofollow" });
+    expect(await shape("preview.tallaby.com", "/template-preview/sage?thumb=1")).toMatchObject({
+      status: 200,
+      location: null,
+      rewrite: "/ar/template-preview/sage?thumb=1",
+      robots: "noindex, nofollow",
+    });
     expect(await shape("preview.tallaby.com", "/")).toMatchObject({ status: 308, location: `${MARKETING}/`, robots: "noindex, nofollow" });
     expect(await shape("preview.tallaby.com", "/auth")).toMatchObject({ status: 308, location: `${MARKETING}/auth` });
   });
 });
 
-describe("proxy on every other host (unchanged)", () => {
-  it("adds no robots header and no redirect on tallaby.com", async () => {
-    for (const path of ["/", "/pricing", "/auth", "/template-preview/sage", "/robots.txt"]) {
-      const result = await shape("tallaby.com", path);
-      expect(result.robots).toBeNull();
-      expect(result.status).not.toBe(308);
+describe("tallaby.com addresses with no site here", () => {
+  const SITE = "https://www.tallaby.com";
+
+  it("sends a reserved name to tallaby.com's home, for now only (307, never cached)", () => {
+    for (const host of ["shop.tallaby.com", "help.tallaby.com", "themes.tallaby.com", "docs.tallaby.com", "apps.tallaby.com", "tallaby.com", "a.b.tallaby.com"]) {
+      const response = strayPlatformResponse(host, SITE);
+      expect(response?.status, host).toBe(307);
+      expect(response?.headers.get("location"), host).toBe(`${SITE}/`);
+      expect(response?.headers.get("cache-control"), host).toBe("no-store");
     }
-    expect((await shape("tallaby.com", "/storefront/x")).status).toBe(404);
   });
 
+  it("answers 503 on tallaby.com itself, so it can't redirect to itself", () => {
+    const response = strayPlatformResponse("www.tallaby.com", SITE);
+    expect(response?.status).toBe(503);
+    expect(response?.headers.get("retry-after")).toBe("30");
+    expect(response?.headers.get("location")).toBeNull();
+    expect(strayPlatformResponse("tallaby.com", "https://tallaby.com")?.status).toBe(503);
+  });
+
+  it("leaves stores, sellers' domains, IPs and local development alone", () => {
+    for (const host of ["sara.tallaby.com", "faster-eg.com", "nottallaby.com", "127.0.0.1:3000", "localhost:3000", null]) {
+      expect(strayPlatformResponse(host, SITE), String(host)).toBeNull();
+    }
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    for (const host of ["localhost:3000", "www.localhost:3000", "themes.localhost:3000"]) expect(strayPlatformResponse(host, SITE), host).toBeNull();
+  });
+
+  it("is what the proxy does", async () => {
+    expect(await shape("shop.tallaby.com", "/pricing")).toMatchObject({ status: 307, location: `${MARKETING}/`, rewrite: null });
+    expect((await shape("tallaby.com", "/storefront/x")).rewrite).toBeNull();
+  });
+});
+
+describe("proxy on every other host (unchanged)", () => {
   it("routes a store subdomain and a custom domain through the storefront", async () => {
     expect(await shape("sara.tallaby.com", "/")).toMatchObject({ robots: null });
     expect((await shape("sara.tallaby.com", "/")).rewrite).toContain("/ar/storefront/sara");

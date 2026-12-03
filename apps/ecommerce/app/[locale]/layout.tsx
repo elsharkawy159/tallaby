@@ -32,7 +32,7 @@ export function generateStaticParams() {
 
 // Resolves relative OG/Twitter image paths ("/og-image.jpg") against the real
 // origin instead of Next's localhost fallback. Titles and descriptions come
-// from the (marketing) and (shop) group layouts.
+// from the group layouts.
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL || "http://localhost:3000"),
 };
@@ -44,9 +44,10 @@ type RootLayoutProps = {
 
 /**
  * Shared shell only. Styles and providers live in the route groups:
- * (marketing) is the tallaby.com site, (shop) holds seller storefronts and
- * the customer pages they use (checkout, auth, orders, profile). Each group
- * imports its own CSS because the marketing palette overrides Tailwind colors.
+ * (shop) holds seller storefronts and the customer pages they use (checkout,
+ * auth, orders, profile), (souq) is Tallaby Souq, (template-preview) the
+ * template previews. tallaby.com itself is apps/marketing. Each group imports
+ * its own CSS.
  */
 export default async function RootLayout({
   children,
@@ -58,7 +59,7 @@ export default async function RootLayout({
   }
 
   // Only the cookie banner's strings: each route group sends its own
-  // (BaseMessagesProvider, or tallaby.com's pick), so no page carries all of them twice.
+  // (BaseMessagesProvider, or Souq's pick), so no page carries all of them twice.
   const messages = pickMessages(await loadBaseMessages(locale), ROOT_CLIENT_NAMESPACES);
   const direction = locale === "ar" ? "rtl" : "ltr";
 

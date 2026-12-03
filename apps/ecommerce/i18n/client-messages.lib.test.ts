@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  MARKETING_CLIENT_NAMESPACES,
   ROOT_CLIENT_NAMESPACES,
   SOUQ_CLIENT_NAMESPACES,
   namespaceCovered,
@@ -77,10 +76,6 @@ function expectCovered(entries: string[], list: readonly string[]) {
 }
 
 describe("client messages per route group", () => {
-  it("tallaby.com sends every namespace its client components use", () => {
-    expectCovered(routeFiles(path.join(LOCALE_DIR, "(marketing)")), MARKETING_CLIENT_NAMESPACES);
-  });
-
   it("Tallaby Souq sends every namespace its client components use", () => {
     expectCovered(routeFiles(path.join(LOCALE_DIR, "(souq)")), SOUQ_CLIENT_NAMESPACES);
   });

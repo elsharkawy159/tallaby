@@ -10,12 +10,9 @@ import {
 import { isSouqAliasHost, isSouqHost, souqOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { STORE_PREVIEW_COOKIE } from "@workspace/lib/store-sites/preview";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
-import { LOCALE_COOKIE, routing } from "@/i18n/routing";
-import { englishLandingRedirect, LOCALE_LANDING_REDIRECT_HEADERS } from "@/lib/marketing/locale-landing.lib";
-import { LLMS_TXT_PATH } from "@/lib/marketing/llms-txt-path.lib";
+import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
-import { accountOwnRoute, markPlatformSite, platformSiteOf, platformSiteRedirect } from "@/lib/platform-site-routing";
-import { geoServerTiming, requestCountry } from "@/lib/marketing/visitor-country.lib";
+import { accountOwnRoute, markPlatformSite, platformSiteOf, platformSiteRedirect, strayPlatformResponse } from "@/lib/platform-site-routing";
 import {
   isCrawlFilePath,
   isInternalStorefrontPath,
@@ -29,7 +26,6 @@ import {
   storeHostForSubdomain,
 } from "@/lib/custom-domain-lookup";
 import { updateSession } from "./supabase/middleware";
-import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { applyCsp, cspOriginOf, storefrontCsp } from "@workspace/lib/security/csp";
 
 const handleI18nRouting = createMiddleware(routing);
@@ -99,7 +95,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(`${souqOrigin()}${pathname}${search}`, 308);
   }
   if (isSouqHost(requestHost)) return routeSouqRequest(request);
-  const site = platformSiteOf(request.headers.get("host"));
+  const site = platformSiteOf(requestHost);
+  // tallaby.com is apps/marketing: no page of it is served here.
+  const stray = site ? null : strayPlatformResponse(requestHost, SITE_URL);
+  if (stray) return stray;
   if (!site) return withStorefrontCsp(request, await routeRequest(request));
   const own = accountOwnRoute(site, request.nextUrl.pathname);
   if (own === "download") return NextResponse.next();
@@ -149,55 +148,16 @@ async function routeRequest(request: NextRequest) {
     // Storefront pages only exist on their own subdomain, where the cart is
     // scoped to the store; on tallaby.com they would show the wrong cart.
     return new NextResponse(null, { status: 404 });
-  } else if (isCrawlFilePath(request.nextUrl.pathname) || request.nextUrl.pathname === LLMS_TXT_PATH) {
-    // The marketplace robots.txt / sitemap files, exactly as before this
-    // proxy started matching them (no locale routing, no session), and
-    // tallaby.com's /llms.txt (app/llms.txt). Store hosts never get here:
-    // their /llms.txt is the store's 404.
+  } else if (isCrawlFilePath(request.nextUrl.pathname)) {
+    // Crawl files outside a store host (local development): no locale routing, no session.
     return NextResponse.next();
-  }
-
-  // tallaby.com only (never a storefront host, even when a storefront path
-  // falls through to here): a visitor outside the Arab world (by IP country)
-  // or, with no country, a browser that doesn't prefer Arabic, landing on an
-  // Arabic marketing page with no language chosen yet, gets the English page.
-  // The full rule and its exclusions are in locale-landing.lib.ts.
-  const marketplace = isMarketplaceHost(host);
-  const country = marketplace
-    ? requestCountry({
-        header: getClientCountry(request.headers),
-        override: request.nextUrl.searchParams.get("country"),
-        production: process.env.NODE_ENV === "production",
-      })
-    : null;
-  if (marketplace) {
-    const english = englishLandingRedirect({
-      country,
-      method: request.method,
-      pathname: request.nextUrl.pathname,
-      search: request.nextUrl.search,
-      host,
-      headers: request.headers,
-      localeCookie: request.cookies.get(LOCALE_COOKIE)?.value ?? null,
-    });
-    if (english) {
-      const redirect = NextResponse.redirect(new URL(english, request.url), 307);
-      for (const [key, value] of Object.entries(LOCALE_LANDING_REDIRECT_HEADERS)) redirect.headers.set(key, value);
-      return redirect;
-    }
   }
 
   const response = handleI18nRouting(request);
   // Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins.
   const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
   if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
-  const final = await updateSession(request, response);
-  // The visitor's country for tallaby.com's prices, read by the page from its
-  // navigation entry (visitor-currency.client.ts), so the right currency shows
-  // at hydration with no /api/geo round trip. A response header added here
-  // per request: the page itself stays static and cached.
-  if (country) final.headers.append("Server-Timing", geoServerTiming(country));
-  return final;
+  return updateSession(request, response);
 }
 
 export const config = {
@@ -214,8 +174,7 @@ export const config = {
      *   (top-level files outside app/[locale]/ — locale routing must not
      *   intercept these or they 404 instead of returning their content)
      * robots.txt, sitemap.xml, sitemap.xsl and sitemaps/ DO run through the proxy: store
-     * hosts get their own (P5-04); tallaby.com passes straight through to the
-     * marketplace files (see isCrawlFilePath above).
+     * hosts get their own (P5-04, see isCrawlFilePath above).
      * Feel free to modify this pattern to include more paths.
      */
     "/((?!api/|_next/static|_next/image|favicon.ico|manifest.webmanifest|store-sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",

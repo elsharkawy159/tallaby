@@ -14,7 +14,7 @@ Before writing, read [`FACTS.md`](FACTS.md) in this folder. It holds the live pr
 ## 1. Voice
 
 - **Arabic first.** Write the Arabic, then the English. Arabic is the default locale (`CLAUDE.md` rule 13).
-- **Register: simple Modern Standard Arabic** on tallaby.com and in the dashboard. This is the owner's rule in `docs/marketing-site-rules.md` (Copy), and every `apps/ecommerce/messages/marketing/*.ar.json` and `apps/dashboard/messages/ar.json` string follows it. Simple means short words a seller uses every day, not newspaper Arabic. Egyptian dialect belongs to videos and social posts, which other skills cover.
+- **Register: simple Modern Standard Arabic** on tallaby.com and in the dashboard. This is the owner's rule in `docs/marketing-site-rules.md` (Copy), and every `apps/marketing/messages/marketing/*.ar.json` and `apps/dashboard/messages/ar.json` string follows it. Simple means short words a seller uses every day, not newspaper Arabic. Egyptian dialect belongs to videos and social posts, which other skills cover.
 - **Owner word choices (2026-11-06):** use الهاتف، التاجر، جنيه، البريد الإلكتروني، النطاق، العلامة التجارية، يمكنك، هل يمكنني. Never use الجوال، موبايل، البائع، إيميل، دومين، براند، إزاي، عشان، مفيش، بتاع, even if a design file does. Currency is "350 جنيه", never ج.م. The editor is "Drag & Drop" in Arabic too, never السحب والإفلات (owner, 2026-11-25).
 - **English mirrors the meaning, not the words.** Natural English, sentence case, plain verbs, no em dashes in body copy, no emoji. If the Arabic needs two clauses and the English needs one, that is fine.
 - **Short sentences, one idea each.** Lead with the benefit to the seller, then the how. "Take orders from day one" beats "A powerful order management system".
@@ -52,14 +52,14 @@ Why: the Pro sentence is a second message that the pricing section already makes
 
 ## 3. Where strings go
 
-- **tallaby.com:** `apps/ecommerce/messages/marketing/<group>.ar.json` and `<group>.en.json`, in the page's own group (`site`, `home`, `pricing`, `features`, `faq`, `compare`, `industries`, …; full list in `docs/marketing-site-rules.md`, Messages). Edit only your page's group. Both files always get the same keys. A component also used by the storefront `(shop)` keeps its strings in the base `apps/ecommerce/messages/ar.json`/`en.json`.
+- **tallaby.com:** `apps/marketing/messages/marketing/<group>.ar.json` and `<group>.en.json`, in the page's own group (`site`, `home`, `pricing`, `features`, `faq`, `compare`, `industries`, …; full list in `docs/marketing-site-rules.md`, Messages). Edit only your page's group. Both files always get the same keys. A component also used by the storefront `(shop)` keeps its strings in the base `apps/ecommerce/messages/ar.json`/`en.json`.
 - **Dashboard:** `apps/dashboard/messages/ar.json` and `en.json`, both, same keys (`CLAUDE.md` rule 13).
 - **Never hard-code copy in a component**, not even "temporarily". Numbers that come from code (fees, top-up minimum, grace days, template count) are passed in as placeholders, never typed into the string, so the copy can't drift from the product.
 - **Seller emails and notifications:** find the existing template or message keys first (grep the key or the current text) and edit them in place, in both locales.
 
 ## 4. Using a competitor as a reference
 
-When the owner points at a competitor (Shopify, EasyOrders, Zid, YouCan, …), study only its **structure, section count, density and tone**: how many sections, how long the headlines are, where the CTA sits, how it handles pricing questions. Then write Tallaby's page from Tallaby's facts. Never copy their wording, claims, numbers, layout or design, and never imply a feature Tallaby has just because they have it. Comparison pages follow `apps/ecommerce/lib/marketing/compare.lib.ts`, whose competitor facts expire after 90 days.
+When the owner points at a competitor (Shopify, EasyOrders, Zid, YouCan, …), study only its **structure, section count, density and tone**: how many sections, how long the headlines are, where the CTA sits, how it handles pricing questions. Then write Tallaby's page from Tallaby's facts. Never copy their wording, claims, numbers, layout or design, and never imply a feature Tallaby has just because they have it. Comparison pages follow `apps/marketing/lib/marketing/compare.lib.ts`, whose competitor facts expire after 90 days.
 
 ## 5. Workflow
 
@@ -76,5 +76,5 @@ When the owner points at a competitor (Shopify, EasyOrders, Zid, YouCan, …), s
 - [ ] Headlines ≤ ~8 words, sublines ≤ ~20, lists ≤ ~5 items; one primary CTA on the page.
 - [ ] Placeholders and plural forms intact; code-owned numbers come in as placeholders.
 - [ ] Removed a section? Delete its keys from both JSON files and check nothing else uses them (`grep -rn "<key>" apps/`).
-- [ ] Tests that read copy still pass: run `pnpm --filter ecommerce test` (or `dashboard`); marketing parity and copy tests live in `apps/ecommerce/lib/marketing/*.test.ts` and `apps/ecommerce/components/marketing/**/*.test.ts(x)`. Update a snapshot only when the copy change is intended.
+- [ ] Tests that read copy still pass: run `pnpm --filter marketing test` (or `dashboard`); marketing parity and copy tests live in `apps/marketing/lib/marketing/*.test.ts` and `apps/marketing/components/marketing/**/*.test.ts(x)`. Update a snapshot only when the copy change is intended.
 - [ ] Only your own files changed (`git status`); never touch others' uncommitted work (`CLAUDE.md` rule 16).
