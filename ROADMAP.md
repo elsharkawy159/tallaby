@@ -543,9 +543,13 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 ### F-17 Public API & webhooks — P2
 
 **What:** Per-store API keys (hashed) and webhooks (order created/updated) for sellers' own tools.
-**Status:** [Delayed] Owner, 2026-11-04: big task, later.
+**Status:** [In progress] Approved by the owner 2026-12-03. Design: [`docs/superpowers/specs/2026-12-03-public-api-design.md`](docs/superpowers/specs/2026-12-03-public-api-design.md). Migration `0198`.
 
-- **F-17a · P2 · deps: F-09a, F-29b** Key model, scopes, rate limits, signed webhooks; security review. Keys reuse F-29's `agent_tokens` (personal access tokens) and scopes (2026-10-30).
+- **F-17a · P1 · deps: F-29b** Keys, permissions, limits, log; REST `api.tallaby.com/v1`: store, products, stock, categories; OpenAPI.
+- **F-17b · P1 · deps: —** Store services in `packages/lib/src/store-api`: orders (moved out of the dashboard action), customers, coupons, stock, overview; their REST endpoints.
+- **F-17c · P1 · deps: F-17a** Webhooks: 0198, triggers, worker, signing.
+- **F-17d · P1 · deps: F-17a, F-17c** Dashboard: API and webhooks app; AI assistants list, Disconnect and activity (F-29d).
+- **F-17e · P1 · deps: F-17a–d** Docs section `api` (F-123f) and a security review.
 
 ### F-18 Store affiliates / marketers — P3 · Needs approval
 
@@ -794,7 +798,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** Sellers want to run the store from Claude, ChatGPT and other assistants (EasyOrders planned, 14 votes; owner, 2026-10-30).
 **What:** A remote MCP server at `mcp.tallaby.com/mcp` (apps/backend, Streamable HTTP) with a Tallaby OAuth 2.1 server in the dashboard (DCR + CIMD, PKCE, consent with store picker and scopes). About 45 tools: products, stock, categories, orders and shipping, customers (PII off by default), coupons, reports, website builder drafts, theme, pages, publish (with confirm), store settings. Agents edit builder drafts only; bulk, destructive and publish tools need a preview + confirm token. Owner-only areas (wallet, payouts, payment methods, secrets, domains, staff, store create/delete) are never exposed. Products, orders and coupons logic moves first into shared `packages/lib/src/commands/*` used by both the dashboard and MCP. Personal access tokens in the same table become the F-17 key model (F-17 now builds on F-29).
-**Status:** [Delayed] Owner, 2026-11-04: delay the rest of the MCP work for now. What's built stays as it is.
+**Status:** [In progress] Resumed by the owner 2026-12-03 ("improve the MCP skills/apis"): F-29d, F-29e, F-29g, F-29j and the server-side confirm, on the F-17 services. F-29h, F-29i and F-29l stay for later.
 
 - **F-29a · P1 · deps: —** Design note, owner answers, security review.
 - **F-29l · P1 · deps: F-29f** Store setup by AI: `create_store` (plan limit), theme selector + apply template, store info/contact/logo, social links and pixel IDs, shipping zones/templates/free delivery, Wassalha, carrier status (secret keys only via dashboard links), setup checklist.
@@ -1914,6 +1918,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
+| 2026-12-03 | "1. we can wait till I test local dev server 2. order fee on any just created order (once order created disregarding the status) 3. okay fix any problem you find 4. yes build public apis and improve the MCP skills/apis" | F-17, F-29; docs go live after the owner's local test (F-123e) | Fee changed on production 2026-12-03 (§7); the rest in progress |
 | 2026-12-03 | "make the docs to be fully can be read by AI researches; always keep content simple to understand and short text; always update our docs with everything; ensure to make docs organized and categorized well; make docs have full info about our dashboard and themes so later we will use the docs links to the related section" | F-123 (F-123g, F-123h), `CLAUDE.md` rule 22 | In progress |
 | 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
 | 2026-12-03 | "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly; take themes.shopify.com as big reference" | F-122 | Owner chose: our own themes, some paid, outside designers later; try free, pay to publish. Design written, waiting for approval; nothing built |
@@ -2093,7 +2098,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-16b Retargeting audiences (2026-10-30, uncommitted; Meta/TikTok upload test pending)
 - [ ] F-16c WhatsApp broadcasts (delayed by owner 2026-11-04)
 - [x] F-16d Subscribers list (2026-10-30, uncommitted; `/marketing/subscribers`; browser E2E pending)
-- [ ] F-17a Public API & webhooks (delayed by owner 2026-11-04)
+- [ ] F-17a Keys, REST products, stock and categories, OpenAPI
+- [ ] F-17b Store services and their REST endpoints
+- [ ] F-17c Webhooks (0198)
+- [ ] F-17d Dashboard: API and webhooks, AI assistants list and Disconnect
+- [ ] F-17e Docs and security review
 - [x] F-23a Back-in-stock alerts (2026-10-30, uncommitted; 0126 on staging; email E2E pending)
 - [~] F-23b Pre-orders (delayed by owner 2026-11-04; restarted by owner request 2026-11-25: first slice built, 0179 on production 2026-11-25, E2E pending)
 - [x] F-26a Campaign tracking (UTM) (2026-10-30, uncommitted; `orders.metadata.utm`, no migration; Reports › Campaigns)
@@ -2106,13 +2115,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-29l Store setup by AI (create store, theme, info, social, shipping) (delayed by owner 2026-11-04)
 - [x] F-29b MCP OAuth server + migration 0133 (2026-10-31, uncommitted; 0133 on staging; storage E2E on staging passed; real Claude/ChatGPT connect waits for F-29c)
 - [~] F-29c MCP endpoint + read-only tools (2026-11-01, `d215f7c1`: `/mcp` endpoint, protected-resource metadata, rate limits, activity log, idempotency, `whoami`/`list_stores`; read-only tools for orders, customers, coupons, reports, site outline and notifications left; confirm tokens left) (delayed by owner 2026-11-04)
-- [~] F-29d AI assistants page (2026-10-31: app card + "how to connect" tabs built; connections list, revoke, activity, personal tokens and the bell left) (delayed by owner 2026-11-04)
-- [ ] F-29e Order commands + tools (delayed by owner 2026-11-04)
+- [~] F-29d AI assistants page (2026-10-31: app card + "how to connect" tabs built; connections list, revoke, activity, personal tokens and the bell left) (resumed 2026-12-03)
+- [ ] F-29e Order commands + tools (resumed 2026-12-03)
 - [x] F-29f Product commands + tools (2026-11-01, uncommitted: 9 product tools, server-side zod, image import from URL; staging E2E passed; real Claude connect after deploy)
-- [ ] F-29g Coupons, bulk prices, Q&A tools (delayed by owner 2026-11-04)
+- [ ] F-29g Coupons, bulk prices, Q&A tools (resumed 2026-12-03)
 - [ ] F-29h Builder and theme tools (delayed by owner 2026-11-04)
 - [ ] F-29i Publish and revisions tools (delayed by owner 2026-11-04)
-- [ ] F-29j Settings tools + prompts (delayed by owner 2026-11-04)
+- [ ] F-29j Settings tools + prompts (resumed 2026-12-03)
 - [ ] F-29k MCP hardening and directory listings (delayed by owner 2026-11-04)
 - [x] F-04e Returns barcode scan (2026-10-30, uncommitted; `/orders/scan`; camera needs BarcodeDetector, typing elsewhere)
 - [x] F-36d Store service worker + offline page (2026-10-29, uncommitted)
@@ -2395,13 +2404,18 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-03 — The order fee is taken when the order is created (production data, owner)
+
+- `fee_on_delivery` turned off on production at 2026-12-03T00:29:49Z (owner: "once order created disregarding the status"; the decision of 2026-12-01). Card orders pay when the payment is confirmed, and parts held as fake or duplicate only if delivered, as decided then.
+- Backlog: `charge-fee-backlog.ts` dry run, then `--apply`: 5 orders, 5 fee entries, $0.15. A second dry run found 0.
+
 ### 2026-12-03 — F-123 docs.tallaby.com built (owner request; no migration)
 
 - **Built:** 108 pages in each language (93 public; the 15 of `code` are hidden until the Code Editor is on) in `apps/marketing/content/docs`.
 - **Site:** `docs.<root>` is served by `apps/marketing` (`proxy.ts`, `lib/docs`, `app/[locale]/docs-site`): sections grouped like the dashboard, search, dark mode, a Markdown copy of every page, sitemap, robots.txt that names the AI crawlers, `llms.txt`, `llms-full.txt`, `llms-full-ar.txt`. `www.tallaby.com/docs` redirects there. New packages: `marked`, `shiki` (server only). No Google Analytics on this host.
 - **Dashboard links:** `packages/lib/src/docs/docs-links.ts`. Tests fail when a live sidebar link, settings page or app has no docs page, a link or heading is missing in either language, a Liquid name or MCP tool is undocumented, or an example section doesn't render.
 - **Product problems found, not fixed:** no screen to disconnect an AI assistant (the consent page promises one; F-29d); the AI assistants app promises orders and website tools that don't exist; MCP says every price is EGP; the Code Editor accepts 512 KB files its preview refuses over 100 KB; `| escape` double-escapes; wrong Arabic on the SEO page, automatic discounts and three apps.
-- **Production differs from the decision:** `fee_on_delivery` is still on (read 2026-12-03), so the docs don't say when the order fee is taken.
+- **Order fee:** `fee_on_delivery` was still on when the docs were written, so they don't say yet when the fee is taken.
 - **Go live (F-123e, owner approval):** deploy `main`; add `https://docs.tallaby.com` to the marketing app's domains in Coolify; Cloudflare proxied A `docs` → the server; submit the sitemap in Search Console. The docs describe local `main`, so deploy all apps together.
 
 ### 2026-12-03 — F-121f New sellers start with Liquid templates (owner request; no migration)
