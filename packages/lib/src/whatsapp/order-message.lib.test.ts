@@ -131,7 +131,7 @@ describe("whatsAppGateFailure", () => {
 describe("whatsAppReplyText", () => {
   it("names the order and the store in both languages", () => {
     for (const locale of ["ar", "en"] as const) {
-      for (const kind of ["confirmed", "cancelled", "already_confirmed", "already_cancelled", "refused"] as const) {
+      for (const kind of ["confirmed", "cancelled", "already_confirmed", "already_cancelled", "deposit_due", "refused"] as const) {
         const text = whatsAppReplyText(kind, locale, { orderNumber: "TB-1", storeName: "Rose" });
         expect(text).toContain("TB-1");
         expect(text).toContain("Rose");

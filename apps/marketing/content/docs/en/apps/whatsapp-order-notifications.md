@@ -25,6 +25,8 @@ The message comes from Tallaby's official number, in your store's name. A line u
 
 When the customer presses **Confirm order** or **Cancel order**, the order's status changes by itself. They can cancel only while the order is waiting for confirmation.
 
+If your store asks for a deposit, the button confirms the order only after you receive the deposit.
+
 ## Turn on order status messages
 
 1. Open **App Center › WhatsApp customer order notifications**, then **Open settings**.

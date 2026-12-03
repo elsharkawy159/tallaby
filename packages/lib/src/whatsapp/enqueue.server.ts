@@ -11,7 +11,7 @@
  */
 import { asc, db, eq, orderItems, orders, shipments, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
 import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
-import { customerCanConfirm } from "../orders/customer-order-actions.lib";
+import { customerGetsConfirmButtons } from "../orders/customer-order-actions.lib";
 import { orderEventDedupeKey, type WhatsAppEvent } from "./events.lib";
 import { anyWhatsAppProviderConfigured, isWhatsAppProviderConfigured } from "./config.server";
 import {
@@ -140,7 +140,7 @@ export async function enqueueOrderWhatsApp(
     // The store's own lines of this order, for the confirmation template's item list.
     let ownLines: WhatsAppOrderLine[] = [];
     if (event === "order_placed" && order.status === "pending") {
-      // Confirm/cancel buttons only when a tap could confirm the order; else the plain receipt.
+      // Confirm/cancel buttons only when a tap could confirm the order, now or once its deposit is paid; else the plain receipt.
       // One read of the order's lines: the foreign-seller count and the store's own lines.
       const lines = await db
         .select({
@@ -153,7 +153,7 @@ export async function enqueueOrderWhatsApp(
         .where(eq(orderItems.orderId, order.id))
         .orderBy(asc(orderItems.createdAt), asc(orderItems.id));
       ownLines = lines.filter((line) => line.sellerId === store.sellerId);
-      const confirmable = customerCanConfirm({
+      const confirmable = customerGetsConfirmButtons({
         status: order.status,
         isTest: order.isTest,
         isDigitalOnly: order.isDigitalOnly,

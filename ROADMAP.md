@@ -2486,6 +2486,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **SMS:** `hidden: true` in its manifest takes it out of the App Center, the public catalog and apps.tallaby.com.
 - **Production, read only:** WhatsApp is on through Twilio with all six events enabled, and every template is approved in both languages.
 - **Checked:** unit tests; the settings, mutes, both charges, the grace and a missing 0202 against a throwaway local Postgres; `0202` applied twice there. Not tried in a browser; no message sent.
+- **Deposit orders (owner, same day, not deployed):** the owner's test order got the plain "received" message because the store asks for a 20% COD deposit. Those orders now get Confirm and Cancel too. Confirm before the deposit is paid changes nothing and the reply says so; Cancel is refused once the shopper reports the transfer.
+- **Admin:** its first image build on GitHub failed (`pnpm --filter admin build`, log not readable from here); the same commit builds locally.
 - **Deploy:** `0202` first (additive), then the backend before or with the dashboard and storefront. Without `0202` messages still go out, but the email switches and the per-customer switch can't be saved.
 
 ### 2026-12-03 — F-126 3-day trial, its emails, Search Console after a top-up (owner request; no migration)

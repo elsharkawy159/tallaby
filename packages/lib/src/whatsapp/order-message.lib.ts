@@ -270,6 +270,7 @@ export type WhatsAppReplyKind =
   | "cancelled"
   | "already_confirmed"
   | "already_cancelled"
+  | "deposit_due"
   | "refused"
   | "opted_out"
   | "opted_in";
@@ -297,6 +298,8 @@ export function whatsAppReplyText(
         return `طلبك رقم ${n} من متجر ${store} مؤكد بالفعل.`;
       case "already_cancelled":
         return `طلبك رقم ${n} من متجر ${store} ملغي بالفعل.`;
+      case "deposit_due":
+        return `شكرًا لك. سيُؤكَّد طلبك رقم ${n} من متجر ${store} بعد أن يستلم المتجر العربون.`;
       case "refused":
         return `لا يمكن تغيير طلبك رقم ${n} من هنا الآن، لأن حالته تغيّرت. من فضلك تواصل مع متجر ${store} مباشرة.`;
       case "opted_out":
@@ -314,6 +317,8 @@ export function whatsAppReplyText(
       return `Your order ${n} from ${store} is already confirmed.`;
     case "already_cancelled":
       return `Your order ${n} from ${store} is already cancelled.`;
+    case "deposit_due":
+      return `Thank you. Your order ${n} from ${store} will be confirmed once the store receives the deposit.`;
     case "refused":
       return `Your order ${n} can't be changed from here now, because its status has changed. Please contact ${store} directly.`;
     case "opted_out":

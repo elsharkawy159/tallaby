@@ -129,7 +129,8 @@ Meta webhook → backend GET/POST /api/webhooks/whatsapp
 - **Throughput**: the dispatcher sends with concurrency 10 per batch, far under Meta's 80 msg/s per number. Per-recipient spacing: a queued message for a phone that got a message in the last 10 s waits.
 - **Buttons**: the quick-reply payload is `TB1.<c|x>.<messageId>.<sig>`, where `sig` = first 16 hex chars of HMAC-SHA256(`WHATSAPP_PAYLOAD_SECRET`, `c|x:messageId`). An inbound tap is accepted only when the signature is valid, `context.id` equals that message's `wamid` (when present), and the sender phone or BSUID matches the message's recipient. The order is re-read and changed through the **same lib functions the dashboard and the store use**, with their status guards, restock, emails and Bosta auto-ship:
   - confirm: `pending` → `confirmed`
-  - cancel: only a `pending` order (owner 2026-12-02: a `confirmed` order is refused), with nothing paid or collected, no wallet payment, no paid deposit and no open shipment
+  - cancel: only a `pending` order (owner 2026-12-02: a `confirmed` order is refused), with nothing paid or collected, no wallet payment, no paid or reported deposit and no open shipment
+  - an order whose COD deposit is still due also gets the buttons (owner 2026-12-03); Confirm then changes nothing and the reply says the deposit comes first, and the same button confirms the order once it is paid
   - a repeated tap → `already`
   - an order that has moved on → `refused`, with a reply explaining why
 

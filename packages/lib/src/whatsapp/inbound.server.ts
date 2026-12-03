@@ -142,6 +142,8 @@ function replyKindFor(action: "confirm" | "cancel", result: CustomerOrderActionR
       return "confirmed";
     case "cancelled":
       return "cancelled";
+    case "deposit_due":
+      return "deposit_due";
     case "already":
       return action === "confirm" ? "already_confirmed" : "already_cancelled";
     default:
@@ -205,7 +207,8 @@ async function handleButton(
     tap.action === "confirm"
       ? await confirmOrderByCustomer(ref)
       : await cancelOrderByCustomer(ref, ctx.hooks.sendCancelledEmail ? { sendCancelledEmail: ctx.hooks.sendCancelledEmail } : {});
-  await recordInbound(inbound.wamid, { action: tap.action, result, orderId: message.orderId });
+  // The column has no "deposit_due": nothing changed, so it is a refusal there.
+  await recordInbound(inbound.wamid, { action: tap.action, result: result === "deposit_due" ? "refused" : result, orderId: message.orderId });
 
   const [order] = await db
     .select({ orderNumber: orders.orderNumber, storeName: stores.name })

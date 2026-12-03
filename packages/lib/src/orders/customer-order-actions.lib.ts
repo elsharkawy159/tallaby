@@ -7,9 +7,14 @@
  * digital-only or a test, has only the store's own lines and no carrier
  * shipment yet.
  *
+ * The message with the buttons also goes out while the deposit is still due
+ * (`customerGetsConfirmButtons`, owner 2026-12-03): Confirm then changes
+ * nothing and the reply says the deposit comes first; after it is paid the
+ * same button confirms the order.
+ *
  * Cancel follows the store's own customer cancel (apps/ecommerce
  * `cancelOrder`), narrowed to orders where no money was collected and no
- * parcel exists, so a button never has to refund anything or recall a
+ * parcel exists (nor a deposit the shopper says they sent), so a button never has to refund anything or recall a
  * shipment: only `pending` (a confirmed order is already being prepared;
  * owner 2026-12-02), not paid or collected, no wallet payment, no paid
  * deposit, no open shipment. Anything else is refused and the shopper is
@@ -38,6 +43,11 @@ export function customerCanConfirm(input: CustomerConfirmInput): boolean {
   return true;
 }
 
+/** Whether the order confirmation carries Confirm and Cancel: as above, but a deposit still due doesn't matter. */
+export function customerGetsConfirmButtons(input: CustomerConfirmInput): boolean {
+  return customerCanConfirm({ ...input, depositStatus: null });
+}
+
 export interface CustomerCancelInput {
   status: string | null;
   isTest: boolean;
@@ -53,9 +63,9 @@ export function customerCanCancel(input: CustomerCancelInput): boolean {
   if (!(BUTTON_CANCELLABLE_STATUSES as readonly string[]).includes(input.status ?? "")) return false;
   if (input.isTest) return false;
   if (input.paymentStatus === "paid" || input.paymentStatus === "collected") return false;
-  if (input.depositStatus === "paid") return false;
+  if (input.depositStatus === "paid" || input.depositStatus === "reported") return false;
   if (input.walletPaid || input.hasOpenShipment) return false;
   return true;
 }
 
-export type CustomerOrderActionResult = "confirmed" | "cancelled" | "already" | "refused" | "not_found";
+export type CustomerOrderActionResult = "confirmed" | "cancelled" | "already" | "deposit_due" | "refused" | "not_found";

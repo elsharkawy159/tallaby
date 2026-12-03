@@ -14,7 +14,8 @@
  *   "cancelled" email by the customer. Only for orders with no money taken
  *   and no shipment (customer-order-actions.lib.ts), so no refund path runs.
  *
- * A repeated tap answers `already`; an order that moved on answers `refused`.
+ * A repeated tap answers `already`; Confirm before the deposit is paid answers
+ * `deposit_due`; an order that moved on answers `refused`.
  */
 import { invalidateProductInventory } from "@workspace/cache/invalidate";
 import { broadcastInvalidation } from "@workspace/cache/broadcast";
@@ -38,6 +39,7 @@ import {
   BUTTON_CANCELLABLE_STATUSES,
   customerCanCancel,
   customerCanConfirm,
+  customerGetsConfirmButtons,
   type CustomerOrderActionResult,
 } from "./customer-order-actions.lib";
 import { sendOrderEventEmail } from "./notify";
@@ -85,15 +87,15 @@ export async function confirmOrderByCustomer(ref: CustomerOrderRef): Promise<Cus
   if (!order) return "not_found";
   if (order.status === "confirmed") return "already";
   const shipmentRows = await loadShipments(order.id);
-  const allowed = customerCanConfirm({
+  const input = {
     status: order.status,
     isTest: order.isTest,
     isDigitalOnly: order.isDigitalOnly,
     depositStatus: order.depositStatus,
     foreignLines: order.foreignLines,
     carrierManaged: shipmentRows.some((s) => Boolean(s.externalId)),
-  });
-  if (!allowed) return "refused";
+  };
+  if (!customerCanConfirm(input)) return customerGetsConfirmButtons(input) ? "deposit_due" : "refused";
 
   const now = new Date().toISOString();
   try {
@@ -179,7 +181,7 @@ export async function cancelOrderByCustomer(
             eq(orders.id, order.id),
             inArray(orders.status, [...BUTTON_CANCELLABLE_STATUSES]),
             sql`coalesce(${orders.paymentStatus}::text, 'pending') not in ('paid', 'collected')`,
-            sql`${orders.depositStatus} IS DISTINCT FROM 'paid'`,
+            sql`coalesce(${orders.depositStatus}, '') not in ('paid', 'reported')`,
           ),
         )
         .returning({ id: orders.id });
