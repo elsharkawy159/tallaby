@@ -1,4 +1,3 @@
-import { storeBuilderEnabled } from "@/lib/store-build/intake-request.server";
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,9 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
-import { isCompareHubPublic } from "@/lib/marketing/compare.lib";
-import { PRODUCT_AREAS, PRODUCT_MENU } from "@/lib/marketing/product-pages.lib";
-import { CONTACT, DASHBOARD_URL, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
+import { CONTACT, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { BrandIcon, type BrandIconName } from "./brand-icon";
 import { Container } from "./layout-primitives";
 import { PageLink } from "./page-link";
@@ -19,60 +16,39 @@ const PAYMENT_METHODS: PaymentMethod[] = ["visa", "mastercard", "meeza", "apple-
 type FooterLink = { href: string; label: string; external?: boolean };
 
 /**
- * Two tiers: the link grid, then a darker bar with the legal links, social
- * buttons and payment marks.
+ * One short link grid, then a darker bar with the legal links, social buttons
+ * and payment marks. Only the important links (owner, 2026-12-03): the product
+ * pages are in the header menu, and a new page is linked from its hub, not here.
+ * About, Stores and Affiliates have no other link on the site: keep them.
  */
 export async function SiteFooter() {
-  const [locale, t, menu] = await Promise.all([getLocale(), getTranslations("siteFooter"), getTranslations("nav.productMenu")]);
+  const [locale, t] = await Promise.all([getLocale(), getTranslations("siteFooter")]);
 
   const columns: { title: string; links: FooterLink[] }[] = [
     {
       title: t("product"),
       links: [
-        { href: "/themes", label: t("templates") },
-        { href: "/#builder", label: t("builder") },
-        { href: "/pricing", label: t("pricing") },
-        { href: "/integrations", label: t("integrations") },
-        // Off until the owner decides about naming competitors (lib/marketing/compare.lib.ts).
-        ...(isCompareHubPublic() ? [{ href: "/compare", label: t("compare") }] : []),
-        // The AI Store Builder's entry (F-54): signup, then the chat. Hidden behind its switch.
-        ...(storeBuilderEnabled() ? [{ href: `${DASHBOARD_URL}signup?next=/ai-builder`, label: t("aiBuilder"), external: true }] : []),
-        { href: "/affiliates", label: t("affiliates") },
-        { href: "/faq", label: t("faq") },
-      ],
-    },
-    // A short hand-picked list with short labels (owner, 2026-11-13); a new page is linked from its hub, not here.
-    {
-      title: t("solutions"),
-      links: [
-        { href: "/solutions/free-online-store", label: t("solutionFreeStore") },
-        { href: "/solutions/online-store-egypt", label: t("solutionEgypt") },
-        { href: "/solutions/cash-on-delivery-store", label: t("solutionCod") },
-        { href: "/industries/clothing-store", label: t("solutionClothing") },
-        { href: "/tools/store-cost-calculator", label: t("solutionCostTool") },
-        { href: "/solutions", label: t("allSolutions") },
-        { href: "/industries", label: t("allIndustries") },
         { href: "/features", label: t("allFeatures") },
+        { href: "/themes", label: t("templates") },
+        { href: "/integrations", label: t("integrations") },
+        { href: "/pricing", label: t("pricing") },
       ],
     },
     {
       title: t("company"),
       links: [
         { href: "/about", label: t("aboutUs") },
-        { href: "/blog", label: t("blog") },
         { href: "/stores", label: t("stores") },
-        { href: "/careers", label: t("careers") },
-        { href: "/contact", label: t("contactUs") },
+        { href: "/affiliates", label: t("affiliates") },
+        { href: "/blog", label: t("blog") },
       ],
     },
     {
       title: t("support"),
       links: [
         { href: docsUrl(locale, "/"), label: t("docs"), external: true },
-        { href: "/faq", label: t("helpCenter") },
-        { href: "/faq#payments", label: t("paymentMethods") },
-        { href: "/faq#shipping", label: t("shippingInfo") },
-        { href: "/faq#domain", label: t("connectDomain") },
+        { href: "/faq", label: t("faq") },
+        { href: "/contact", label: t("contactUs") },
       ],
     },
   ];
@@ -89,24 +65,7 @@ export async function SiteFooter() {
   return (
     <footer data-print="hide" className="text-sm text-ink-on-dark">
       <div className="bg-footer-top pt-14 pb-12">
-        {/* The four product groups of the header menu (product-pages.lib.ts). */}
-        <Container className="mb-11 grid grid-cols-2 gap-x-6 gap-y-8 border-b border-white/10 pb-11 min-[861px]:grid-cols-4 min-[861px]:gap-10">
-          {PRODUCT_AREAS.map((area) => (
-            <nav key={area} aria-label={menu(`areas.${area}.title`)}>
-              <h2 className="mb-4 text-base font-bold text-white">{menu(`areas.${area}.title`)}</h2>
-              <ul className="grid gap-2.5 max-[860px]:gap-0">
-                {PRODUCT_MENU[area].map((item) => (
-                  <li key={item.href}>
-                    <PageLink href={item.href} className={`${link} ${tap}`}>
-                      {menu(`items.${item.id}.title`)}
-                    </PageLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </Container>
-        <Container className="grid grid-cols-2 gap-x-6 gap-y-8 min-[861px]:grid-cols-[1.3fr_1fr_1.15fr_1fr_1fr] min-[861px]:gap-10">
+        <Container className="grid grid-cols-2 gap-x-6 gap-y-8 min-[861px]:grid-cols-[1.8fr_1fr_1fr_1fr] min-[861px]:gap-10">
           <div className="col-span-2 min-[861px]:col-span-1">
             <Image src="/logo-white.png" alt="طلبي" width={118} height={30} className="mb-[18px] block h-[30px] w-auto" />
             <p className="max-w-[330px] leading-[1.85] text-[#d5e2e5]">{t("about")}</p>
@@ -166,11 +125,8 @@ export async function SiteFooter() {
               <Link href="/refund-policy" className={`${link} ${tap}`}>
                 {t("refund")}
               </Link>
+              <CookieSettingsButton className={`${link} ${tap}`} />
             </div>
-            <Link href="/privacy#cookies" className={`w-fit ${link} ${tap}`}>
-              {t("cookies")}
-            </Link>
-            <CookieSettingsButton className={`${link} ${tap}`} />
             <div className="mt-2.5">
               <ThemeSwitch labels={{ group: t("theme"), system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") }} />
             </div>
