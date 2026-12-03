@@ -12,18 +12,21 @@ export type PhoneCountry = CountryCode;
 const EGYPT: PhoneCountry = "EG";
 const EGYPT_LOCAL_MOBILE = /^01[0125]\d{8}$/;
 
-export const PHONE_COUNTRIES: readonly PhoneCountry[] = getCountries();
+/** Not offered, detected or accepted at signup (owner, 2026-12-03). */
+const EXCLUDED_COUNTRY: PhoneCountry = "IL";
+
+export const PHONE_COUNTRIES: readonly PhoneCountry[] = getCountries().filter((country) => country !== EXCLUDED_COUNTRY);
 export const phoneCallingCode = (country: PhoneCountry) => `+${getCountryCallingCode(country)}`;
 
 /** A country code from the request (or anything else) as a phone country; Egypt when unknown. */
 export function toPhoneCountry(country: string | null | undefined): PhoneCountry {
-  return country && isSupportedCountry(country) ? country : EGYPT;
+  return country && isSupportedCountry(country) && country !== EXCLUDED_COUNTRY ? country : EGYPT;
 }
 
 const latinDigits = (text: string) => text.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf));
 
 function accepted(phone: PhoneNumber | undefined): PhoneNumber | null {
-  if (!phone?.isValid()) return null;
+  if (!phone?.isValid() || phone.country === EXCLUDED_COUNTRY) return null;
   // Egypt keeps its mobile-only rule: the number is used on WhatsApp.
   if (phone.countryCallingCode === "20" && !EGYPT_LOCAL_MOBILE.test(`0${phone.nationalNumber}`)) return null;
   return phone;
@@ -73,7 +76,8 @@ export function detectPhoneCountry(input: string): PhoneCountry | null {
   if (!text.startsWith("+")) return null;
   const typed = new AsYouType();
   typed.input(text);
-  return typed.getCountry() ?? null;
+  const country = typed.getCountry();
+  return country && country !== EXCLUDED_COUNTRY ? country : null;
 }
 
 const COUNTRY_CURRENCY: Readonly<Partial<Record<PhoneCountry, StoreCurrency>>> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyForSellerPhone, detectPhoneCountry, parseSellerPhone, toPhoneCountry } from "./seller-phone.lib";
+import { PHONE_COUNTRIES, currencyForSellerPhone, detectPhoneCountry, parseSellerPhone, toPhoneCountry } from "./seller-phone.lib";
 import { signupInputSchema } from "./signup.lib";
 
 describe("parseSellerPhone", () => {
@@ -41,6 +41,15 @@ it("detects the country while the number is typed", () => {
   expect(detectPhoneCountry("+967")).toBe("YE");
   expect(detectPhoneCountry("00966 5")).toBe("SA");
   expect(detectPhoneCountry("0101")).toBeNull();
+});
+
+it("leaves Israel out of the list, detection and accepted numbers", () => {
+  expect(PHONE_COUNTRIES).not.toContain("IL");
+  expect(PHONE_COUNTRIES).toContain("PS");
+  expect(toPhoneCountry("IL")).toBe("EG");
+  expect(detectPhoneCountry("+972")).toBeNull();
+  expect(parseSellerPhone("+972501234567")).toBeNull();
+  expect(parseSellerPhone("+970599123456")?.country).toBe("PS");
 });
 
 it("falls back to Egypt for an unknown country", () => {
