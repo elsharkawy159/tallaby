@@ -19,25 +19,41 @@ export class SafeFetchError extends Error {
   }
 }
 
-async function assertPublicHost(hostname: string): Promise<void> {
+export type ResolvedAddress = { address: string; family: number };
+export type HostLookup = (hostname: string) => Promise<ResolvedAddress[]>;
+
+const dnsLookup: HostLookup = (hostname) => lookup(hostname, { all: true, verbatim: true });
+
+/**
+ * The addresses of a host, all of them public, or SafeFetchError. A caller
+ * that then connects to one of these addresses (webhooks) can't be rebound;
+ * the fetch helpers below only check.
+ */
+export async function resolvePublicHost(hostname: string, resolve: HostLookup = dnsLookup): Promise<ResolvedAddress[]> {
   const host = hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host)) {
+  const ipFamily = isIP(host);
+  if (ipFamily) {
     if (!isPublicIp(host)) throw new SafeFetchError("private_address");
-    return;
+    return [{ address: host, family: ipFamily }];
   }
-  const lower = host.toLowerCase();
+  const lower = host.toLowerCase().replace(/\.$/, "");
   if (lower === "localhost" || lower.endsWith(".localhost") || lower.endsWith(".internal") || lower.endsWith(".local")) {
     throw new SafeFetchError("private_address");
   }
-  let addresses: { address: string }[];
+  let addresses: ResolvedAddress[];
   try {
-    addresses = await lookup(host, { all: true, verbatim: true });
+    addresses = await resolve(host);
   } catch {
     throw new SafeFetchError("bad_url");
   }
   if (addresses.length === 0 || addresses.some((a) => !isPublicIp(a.address))) {
     throw new SafeFetchError("private_address");
   }
+  return addresses;
+}
+
+async function assertPublicHost(hostname: string): Promise<void> {
+  await resolvePublicHost(hostname);
 }
 
 export type PublicImage = { bytes: Uint8Array; mime: "image/jpeg" | "image/png" | "image/webp"; ext: "jpg" | "png" | "webp" };

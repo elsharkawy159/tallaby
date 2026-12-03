@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { fetch as handle } from "./vercel-entry";
+import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 
 /**
@@ -25,7 +26,7 @@ function withForwardedProto(request: Request): Request {
 }
 
 const server = serve({ fetch: (request) => handle(withForwardedProto(request)), port, hostname }, (info) => {
-  console.log(`Backend listening on http://${hostname}:${info.port} (API at /api, MCP at /mcp)`);
+  console.log(`Backend listening on http://${hostname}:${info.port} (API at /api, public API at /v1, MCP at /mcp)`);
 });
 
 /**
@@ -51,9 +52,41 @@ if (process.env.WHATSAPP_WORKER === "1" && anyWhatsAppProviderConfigured()) {
   console.log("WhatsApp worker started");
 }
 
+/**
+ * Store webhooks (ROADMAP.md F-17c): every 5 s when WEBHOOKS_WORKER=1, one pass
+ * at a time, and an hourly purge of deliveries older than 30 days. A pass before
+ * migration 0198 does nothing. Two servers can run it: rows are claimed with
+ * SKIP LOCKED.
+ */
+const WEBHOOKS_TICK_MS = 5_000;
+const WEBHOOKS_PURGE_MS = 60 * 60 * 1000;
+let webhooksTimer: NodeJS.Timeout | null = null;
+if (process.env.WEBHOOKS_WORKER === "1") {
+  let inFlight = false;
+  let purgedAt = 0;
+  webhooksTimer = setInterval(() => {
+    if (inFlight) return;
+    inFlight = true;
+    void (async () => {
+      await dispatchWebhookEvents();
+      if (Date.now() - purgedAt >= WEBHOOKS_PURGE_MS) {
+        purgedAt = Date.now();
+        await purgeOldWebhookEvents();
+      }
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight = false;
+      });
+  }, WEBHOOKS_TICK_MS);
+  webhooksTimer.unref();
+  console.log("Webhooks worker started");
+}
+
 function shutdown(signal: NodeJS.Signals): void {
   console.log(`Backend received ${signal}, closing`);
   if (whatsAppTimer) clearInterval(whatsAppTimer);
+  if (webhooksTimer) clearInterval(webhooksTimer);
   server.close((error) => {
     if (error) {
       console.error("Backend close failed", error);

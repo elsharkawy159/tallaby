@@ -69,6 +69,14 @@ export type IssuedTokens = {
   grantId: string;
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_RE.test(value);
+
+/** The secret mixed into stored token hashes; every app that checks or makes tokens uses the same one. */
+export function agentTokenPepper(): string | null {
+  return pepper();
+}
+
 function pepper(): string | null {
   return process.env.MCP_TOKEN_PEPPER || null;
 }
@@ -449,6 +457,7 @@ export async function revokePresentedToken(input: { token: string; clientId?: st
 
 /** The seller disconnects an assistant (F-29d). Scoped by seller in SQL. */
 export async function revokeAgentGrant(sellerId: string, grantId: string, now = new Date()): Promise<boolean> {
+  if (!isUuid(sellerId) || !isUuid(grantId)) return false;
   const [grant] = await db
     .select({ id: agentGrants.id })
     .from(agentGrants)

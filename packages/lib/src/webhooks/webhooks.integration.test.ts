@@ -1,0 +1,223 @@
+import { and, eq, sql } from "drizzle-orm";
+import * as s from "@workspace/db/schema";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { WebhookTransport } from "./send.server";
+import { fakeReceiver } from "./send.testing";
+import { verifyWebhookSignature } from "./signature.lib";
+import type { ApiTenant } from "./webhooks.fixtures";
+import { WEBHOOK_EVENTS, WEBHOOK_MAX_ATTEMPTS } from "./webhooks.lib";
+
+/**
+ * Webhooks end to end against a real database (ROADMAP.md F-17c): the triggers
+ * of 0198, the claim, the payload, retries and tenant isolation. Nothing leaves
+ * the process: DNS and TLS are replaced. Needs 0198; runs only when
+ * TEST_DATABASE_URL is set.
+ */
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!TEST_DATABASE_URL)("store webhooks (integration)", { timeout: 60_000 }, () => {
+  let db: (typeof import("@workspace/db"))["db"];
+  let hooks: typeof import("./webhooks.server");
+  let worker: typeof import("./worker.server");
+  let fixtures: typeof import("./webhooks.fixtures");
+  let a: ApiTenant;
+  let b: ApiTenant;
+  let receiver: ReturnType<typeof fakeReceiver>;
+  const dispatch = (transport: WebhookTransport = receiver.transport) => worker.dispatchWebhookEvents(transport);
+  const owner = (t: ApiTenant) => ({ sellerId: t.sellerId, storeId: t.storeId });
+  const add = async (t: ApiTenant, input: Partial<Parameters<typeof hooks.createWebhook>[1]> = {}) => {
+    const made = await hooks.createWebhook(
+      { ...owner(t), userId: t.sellerId },
+      { url: "https://hooks.example.com/in?x=1", events: [...WEBHOOK_EVENTS], ...input },
+      receiver.transport,
+    );
+    if (!made.success) throw new Error(made.error);
+    return made.data;
+  };
+  const eventsOf = (webhookId: string) => db.select().from(s.storeWebhookEvents).where(eq(s.storeWebhookEvents.webhookId, webhookId));
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    process.env.INTEGRATIONS_ENCRYPTION_KEY = "ab".repeat(32);
+    ({ db } = await import("@workspace/db"));
+    hooks = await import("./webhooks.server");
+    worker = await import("./worker.server");
+    fixtures = await import("./webhooks.fixtures");
+    a = await fixtures.createApiTenant("a");
+    b = await fixtures.createApiTenant("b");
+  }, 120_000);
+
+  beforeEach(async () => {
+    receiver = fakeReceiver();
+    await db.delete(s.storeWebhooks).where(sql`${s.storeWebhooks.sellerId} IN (${a.sellerId}, ${b.sellerId})`);
+  });
+
+  it("sends a new order once, signed, masked, only to its own store", async () => {
+    const { webhook, secret } = await add(a);
+    const other = await add(b);
+    const orderId = await fixtures.insertOrder(a);
+    const pass = await dispatch();
+    expect(pass).toMatchObject({ available: true, claimed: 1, delivered: 1 });
+
+    const [request] = receiver.requests;
+    expect(receiver.requests).toHaveLength(1);
+    const body = JSON.parse(request!.body);
+    expect(body).toMatchObject({ type: "order.created", storeId: a.storeId, data: { id: orderId, currency: "SAR", total: "250.00", itemCount: 2 } });
+    expect(request!.headers["tallaby-event"]).toBe("order.created");
+    expect(request!.headers["tallaby-delivery"]).toBe(body.id);
+    expect(verifyWebhookSignature(request!.body, request!.headers["tallaby-signature"], secret)).toBe(true);
+    expect(request!.body).not.toContain(a.buyerPhone);
+    expect(request!.body).not.toContain("Secret St");
+    expect(await eventsOf(other.webhook.id)).toHaveLength(0);
+
+    const list = await hooks.listWebhookDeliveries(owner(a), webhook.id);
+    expect(list.success && list.data[0]).toMatchObject({ status: "delivered", attempts: 1, responseStatus: 200, resourceId: orderId });
+    // Nothing is left to send.
+    expect(await dispatch()).toMatchObject({ claimed: 0 });
+  });
+
+  it("sends the customer only when the webhook was made with that choice", async () => {
+    await add(a, { includeCustomer: true });
+    await fixtures.insertOrder(a);
+    await dispatch();
+    expect(receiver.requests[0]!.body).toContain(a.buyerPhone);
+  });
+
+  it("sends order and product changes through the API's shapes", async () => {
+    const { webhook } = await add(a);
+    await db.update(s.orders).set({ status: "confirmed", createdAt: sql`now() - interval '1 day'` }).where(eq(s.orders.id, a.orderId));
+    await db.update(s.productVariants).set({ stock: 4 }).where(eq(s.productVariants.id, a.variantId));
+    await dispatch();
+    const bodies = receiver.requests.map((r) => JSON.parse(r.body));
+    expect(bodies.map((x) => x.type).sort()).toEqual(["order.updated", "product.updated"]);
+    expect(bodies.find((x) => x.type === "product.updated").data).toMatchObject({ id: a.productId, currency: "SAR", price: "125.00", variants: [{ id: a.variantId, stock: 4 }] });
+    expect(await eventsOf(webhook.id)).toHaveLength(2);
+  });
+
+  it("retries on the schedule, brings a delivery back by hand, and fails for good after the last try", async () => {
+    const { webhook } = await add(a, { events: ["order.created"] });
+    await fixtures.insertOrder(a);
+    receiver.status = 500;
+    expect(await dispatch()).toMatchObject({ retried: 1 });
+    let [event] = await eventsOf(webhook.id);
+    expect(event).toMatchObject({ status: "pending", attempts: 1, responseStatus: 500, error: "http_error" });
+    const wait = new Date(event!.nextAttemptAt).getTime() - new Date(event!.lastAttemptAt!).getTime();
+    expect(Math.abs(wait - 60_000)).toBeLessThan(5_000);
+    expect(await dispatch()).toMatchObject({ claimed: 0 });
+
+    await db.update(s.storeWebhookEvents).set({ attempts: WEBHOOK_MAX_ATTEMPTS - 1, nextAttemptAt: sql`now()` }).where(eq(s.storeWebhookEvents.id, event!.id));
+    expect(await dispatch()).toMatchObject({ failed: 1 });
+    [event] = await eventsOf(webhook.id);
+    expect(event).toMatchObject({ status: "failed", attempts: WEBHOOK_MAX_ATTEMPTS });
+
+    receiver.status = 204;
+    expect((await hooks.resendWebhookDelivery(owner(b), webhook.id, event!.id)).success).toBe(false);
+    expect((await hooks.resendWebhookDelivery(owner(a), webhook.id, event!.id)).success).toBe(true);
+    expect(await dispatch()).toMatchObject({ delivered: 1 });
+    const state = await hooks.getWebhook(owner(a), webhook.id);
+    expect(state.success && state.data).toMatchObject({ failingSince: null, lastStatus: 204, lastError: null });
+  });
+
+  it("turns a webhook off after 3 days of only failures and drops what waits", async () => {
+    const { webhook } = await add(a, { events: ["order.created"] });
+    await fixtures.insertOrder(a);
+    await fixtures.insertOrder(a);
+    receiver.status = 503;
+    await db.update(s.storeWebhooks).set({ failingSince: sql`now() - interval '73 hours'` }).where(eq(s.storeWebhooks.id, webhook.id));
+    await dispatch();
+    const state = await hooks.getWebhook(owner(a), webhook.id);
+    expect(state.success && state.data).toMatchObject({ enabled: false, disabledReason: "failures" });
+    // Off: new orders write nothing.
+    await fixtures.insertOrder(a);
+    expect(await eventsOf(webhook.id)).toHaveLength(2);
+    const on = await hooks.setWebhookEnabled(owner(a), webhook.id, true);
+    expect(on.success && on.data).toMatchObject({ enabled: true, failingSince: null });
+    // What waited is not sent when it comes back.
+    expect((await eventsOf(webhook.id)).map((e) => e.status)).toEqual(["skipped", "skipped"]);
+    receiver.status = 200;
+    await fixtures.insertOrder(a);
+    expect(await dispatch()).toMatchObject({ claimed: 1, delivered: 1 });
+  });
+
+  it("gives a row back after its process died, and never takes one twice", async () => {
+    const { webhook } = await add(a, { events: ["order.created"] });
+    await fixtures.insertOrder(a);
+    const [first, second] = await Promise.all([worker.claimWebhookEvents(), worker.claimWebhookEvents()]);
+    expect(first.length + second.length).toBe(1);
+    expect(await dispatch()).toMatchObject({ requeued: 0, claimed: 0 });
+    await db.update(s.storeWebhookEvents).set({ claimedAt: sql`now() - interval '6 minutes'` }).where(eq(s.storeWebhookEvents.webhookId, webhook.id));
+    expect(await dispatch()).toMatchObject({ requeued: 1, claimed: 1, delivered: 1 });
+  });
+
+  it("skips an order that is gone and a store that was deleted", async () => {
+    const { webhook } = await add(a, { events: ["order.created"] });
+    const orderId = await fixtures.insertOrder(a);
+    await db.delete(s.orders).where(eq(s.orders.id, orderId));
+    await fixtures.insertOrder(a);
+    await db.update(s.stores).set({ deletedAt: sql`now()` }).where(eq(s.stores.id, a.storeId));
+    try {
+      expect(await dispatch()).toMatchObject({ skipped: 2 });
+    } finally {
+      await db.update(s.stores).set({ deletedAt: null }).where(eq(s.stores.id, a.storeId));
+    }
+    expect((await eventsOf(webhook.id)).map((e) => e.error)).toEqual(["store_unavailable", "store_unavailable"]);
+    expect(receiver.requests).toHaveLength(0);
+  });
+
+  it("keeps stores apart: another store can't read, test, change or delete a webhook", async () => {
+    const { webhook } = await add(a);
+    const crossed = [
+      { sellerId: b.sellerId, storeId: b.storeId },
+      { sellerId: b.sellerId, storeId: a.storeId },
+      { sellerId: a.sellerId, storeId: b.storeId },
+    ];
+    for (const who of crossed) {
+      const answers = [
+        await hooks.getWebhook(who, webhook.id),
+        await hooks.deleteWebhook(who, webhook.id),
+        await hooks.setWebhookEnabled(who, webhook.id, false),
+        await hooks.testWebhook(who, webhook.id, receiver.transport),
+        await hooks.listWebhookDeliveries(who, webhook.id),
+      ];
+      for (const answer of answers) expect(answer).toEqual({ success: false, error: "not_found" });
+      const list = await hooks.listWebhooks(who);
+      expect(list.success && list.data).toEqual([]);
+    }
+    const foreign = await hooks.createWebhook({ sellerId: b.sellerId, storeId: a.storeId, userId: b.sellerId }, { url: "https://hooks.example.com", events: ["order.created"] }, receiver.transport);
+    expect(foreign).toEqual({ success: false, error: "not_found" });
+    expect((await hooks.getWebhook(owner(a), webhook.id)).success).toBe(true);
+  });
+
+  it("allows 5 per store, tests with a limit, and never stores the secret in the clear", async () => {
+    const made = [];
+    for (let i = 0; i < 5; i++) made.push(await add(a));
+    const sixth = await hooks.createWebhook({ ...owner(a), userId: a.sellerId }, { url: "https://hooks.example.com", events: ["order.created"] }, receiver.transport);
+    expect(sixth).toEqual({ success: false, error: "limit_reached" });
+
+    const { webhook, secret } = made[0]!;
+    const [row] = await db.select().from(s.storeWebhooks).where(and(eq(s.storeWebhooks.id, webhook.id)));
+    expect(row!.secretEncrypted).not.toContain(secret);
+    expect(hooks.decryptWebhookSecret(row!.secretEncrypted, a.storeId, webhook.id)).toBe(secret);
+    expect(() => hooks.decryptWebhookSecret(row!.secretEncrypted, a.storeId, made[1]!.webhook.id)).toThrow();
+
+    receiver.status = 418;
+    const test = await hooks.testWebhook(owner(a), webhook.id, receiver.transport);
+    expect(test.success && test.data).toMatchObject({ type: "webhook.test", status: "failed", responseStatus: 418 });
+    // Not retried, and not held against the webhook.
+    expect(await dispatch()).toMatchObject({ claimed: 0 });
+    const state = await hooks.getWebhook(owner(a), webhook.id);
+    expect(state.success && state.data.failingSince).toBeNull();
+    for (let i = 0; i < 4; i++) expect((await hooks.testWebhook(owner(a), webhook.id, receiver.transport)).success).toBe(true);
+    expect(await hooks.testWebhook(owner(a), webhook.id, receiver.transport)).toEqual({ success: false, error: "rate_limited" });
+  });
+
+  it("deletes deliveries after 30 days", async () => {
+    const { webhook } = await add(a, { events: ["order.created"] });
+    await fixtures.insertOrder(a);
+    await dispatch();
+    expect(await worker.purgeOldWebhookEvents()).toBe(0);
+    await db.update(s.storeWebhookEvents).set({ createdAt: sql`now() - interval '31 days'` }).where(eq(s.storeWebhookEvents.webhookId, webhook.id));
+    expect(await worker.purgeOldWebhookEvents()).toBeGreaterThanOrEqual(1);
+    expect(await eventsOf(webhook.id)).toHaveLength(0);
+  });
+});

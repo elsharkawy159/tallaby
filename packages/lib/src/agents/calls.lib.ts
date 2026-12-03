@@ -4,13 +4,15 @@
  * calls.server.ts.
  */
 
-export type RateBucket = "minute" | "day" | "write_minute";
+export type RateBucket = "minute" | "day" | "write_minute" | "api_day";
 
 /** Per grant (design note §8): 120 calls/min, 2,000/day, 30 writes/min. */
 export const AGENT_RATE_LIMITS: Record<RateBucket, { windowSeconds: number; limit: number }> = {
   minute: { windowSeconds: 60, limit: 120 },
   day: { windowSeconds: 24 * 60 * 60, limit: 2000 },
   write_minute: { windowSeconds: 60, limit: 30 },
+  /** API keys (F-17a) instead of `day`: a dashboard that refreshes every few seconds. */
+  api_day: { windowSeconds: 24 * 60 * 60, limit: 20_000 },
 };
 
 /** Start of the fixed window that `now` falls in. */

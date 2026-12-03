@@ -88,6 +88,8 @@ function isPublicIpv6(ip: string): boolean {
   if ((first & 0xff00) === 0xff00) return false; // multicast
   if (first === 0x2001 && g[1] === 0x0db8) return false; // documentation
   if (first === 0x0100 && g.slice(1, 4).every((v) => v === 0)) return false; // discard-only
+  if (first === 0x2002) return isPublicIpv4(`${g[1]! >> 8}.${g[1]! & 0xff}.${g[2]! >> 8}.${g[2]! & 0xff}`); // 6to4: the embedded IPv4
+  if (first === 0x2001 && g[1] === 0) return false; // Teredo: tunnels to an embedded IPv4
   // Global unicast is 2000::/3; everything else is reserved.
   return (first & 0xe000) === 0x2000;
 }

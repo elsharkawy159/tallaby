@@ -6,6 +6,7 @@ import { productDownsells } from "./schema";
 import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
 import { productAiPrompts } from "./schema";
+import { storeWebhooks, storeWebhookEvents } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
@@ -1627,4 +1628,16 @@ export const souqProductExclusionsRelations = relations(souqProductExclusions, (
 export const souqStoreExclusionsRelations = relations(souqStoreExclusions, ({one}) => ({
 	store: one(stores, { fields: [souqStoreExclusions.storeId], references: [stores.id] }),
 	createdBy: one(users, { fields: [souqStoreExclusions.createdBy], references: [users.id] }),
+}));
+
+export const storeWebhooksRelations = relations(storeWebhooks, ({one, many}) => ({
+	seller: one(sellers, { fields: [storeWebhooks.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [storeWebhooks.storeId], references: [stores.id] }),
+	deliveries: many(storeWebhookEvents),
+}));
+
+export const storeWebhookEventsRelations = relations(storeWebhookEvents, ({one}) => ({
+	webhook: one(storeWebhooks, { fields: [storeWebhookEvents.webhookId], references: [storeWebhooks.id] }),
+	seller: one(sellers, { fields: [storeWebhookEvents.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [storeWebhookEvents.storeId], references: [stores.id] }),
 }));

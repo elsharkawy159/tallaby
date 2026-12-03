@@ -4480,7 +4480,7 @@ export const agentToolCalls = pgTable("agent_tool_calls", {
 	grantId: uuid("grant_id"),
 	sellerId: uuid("seller_id").notNull(),
 	storeId: uuid("store_id"),
-	/** 'mcp' | 'in_app' | 'builder' (0158) */
+	/** 'mcp' | 'in_app' | 'builder' (0158) | 'api' (0198) */
 	source: text().default("mcp").notNull(),
 	tool: text().notNull(),
 	argsSummary: jsonb("args_summary").$type<Record<string, unknown>>().default({}).notNull(),
@@ -4503,8 +4503,9 @@ export const agentToolCalls = pgTable("agent_tool_calls", {
 	check("agent_tool_calls_error_code_length", sql`error_code IS NULL OR char_length(error_code) <= 100`),
 	check("agent_tool_calls_idempotency_key_length", sql`idempotency_key IS NULL OR char_length(idempotency_key) BETWEEN 1 AND 200`),
 	check("agent_tool_calls_duration_check", sql`duration_ms IS NULL OR duration_ms >= 0`),
-	check("agent_tool_calls_source_check", sql`source IN ('mcp', 'in_app', 'builder')`),
+	check("agent_tool_calls_source_check", sql`source IN ('mcp', 'in_app', 'builder', 'api')`),
 	check("agent_tool_calls_mcp_grant_check", sql`source <> 'mcp' OR grant_id IS NOT NULL`),
+	check("agent_tool_calls_api_grant_check", sql`source <> 'api' OR grant_id IS NOT NULL`),
 ]);
 
 /** Durable per-grant MCP rate-limit counters (0133, F-29c). Server-only. */
@@ -5244,4 +5245,92 @@ export const souqStoreExclusions = pgTable("souq_store_exclusions", {
 	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "souq_store_exclusions_created_by_fkey" }).onDelete("set null"),
 	check("souq_store_exclusions_hidden_by_check", sql`hidden_by = 'admin'`),
 	check("souq_store_exclusions_reason_check", sql`reason IS NULL OR char_length(reason) <= 500`),
+]);
+
+/**
+ * A store's webhooks (0198, ROADMAP.md F-17c): addresses Tallaby posts order
+ * and product events to, up to 5 per store (in code). `secretEncrypted` is the
+ * signing secret under INTEGRATIONS_ENCRYPTION_KEY. Server-only: RLS on, no policies.
+ */
+export const storeWebhooks = pgTable("store_webhooks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	url: text().notNull(),
+	/** 'order.created' | 'order.updated' | 'product.created' | 'product.updated' | 'product.deleted' */
+	events: text().array().notNull(),
+	/** Orders are sent with the customer's name, phone and address. */
+	includeCustomer: boolean("include_customer").default(false).notNull(),
+	secretEncrypted: text("secret_encrypted").notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	/** Off since; null = on. */
+	disabledAt: timestamp("disabled_at", { withTimezone: true, mode: 'string' }),
+	/** 'seller' | 'failures' (3 days of only failures) */
+	disabledReason: text("disabled_reason"),
+	/** First failure since the last success. */
+	failingSince: timestamp("failing_since", { withTimezone: true, mode: 'string' }),
+	lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true, mode: 'string' }),
+	lastSuccessAt: timestamp("last_success_at", { withTimezone: true, mode: 'string' }),
+	lastStatus: integer("last_status"),
+	lastError: text("last_error"),
+}, (table) => [
+	index("store_webhooks_store_idx").using("btree", table.storeId, table.createdAt),
+	index("store_webhooks_seller_idx").using("btree", table.sellerId),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_webhooks_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_webhooks_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "store_webhooks_created_by_fkey" }).onDelete("set null"),
+	check("store_webhooks_url_check", sql`url LIKE 'https://%' AND char_length(url) <= 2000`),
+	check("store_webhooks_events_check", sql`cardinality(events) BETWEEN 1 AND 5 AND events <@ ARRAY['order.created', 'order.updated', 'product.created', 'product.updated', 'product.deleted']::text[]`),
+	check("store_webhooks_disabled_reason_check", sql`(disabled_at IS NULL AND disabled_reason IS NULL) OR (disabled_at IS NOT NULL AND disabled_reason IS NOT NULL AND disabled_reason IN ('seller', 'failures'))`),
+	check("store_webhooks_last_error_length", sql`last_error IS NULL OR char_length(last_error) <= 200`),
+]);
+
+/**
+ * Webhook outbox and delivery state (0198, F-17c): one row per webhook and
+ * event, written by triggers on orders, order_items, shipments, products and
+ * product_variants, sent by the backend's worker, kept 30 days. The payload is
+ * built when it is sent, never stored. Server-only: RLS on, no policies.
+ */
+export const storeWebhookEvents = pgTable("store_webhook_events", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	webhookId: uuid("webhook_id").notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	/** One of the webhook's events, or 'webhook.test'. */
+	type: text().notNull(),
+	/** The order or product; no foreign key (the row outlives a deleted product). */
+	resourceId: uuid("resource_id"),
+	/** Only for product.deleted: { id, sku }. */
+	data: jsonb().$type<Record<string, unknown>>(),
+	dedupeKey: text("dedupe_key").notNull(),
+	/** 'pending' | 'sending' | 'delivered' | 'failed' | 'skipped' */
+	status: text().default('pending').notNull(),
+	attempts: smallint().default(0).notNull(),
+	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true, mode: 'string' }),
+	deliveredAt: timestamp("delivered_at", { withTimezone: true, mode: 'string' }),
+	responseStatus: integer("response_status"),
+	/** First 1 KB of the last answer. */
+	responseBody: text("response_body"),
+	error: text(),
+	durationMs: integer("duration_ms"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("store_webhook_events_dedupe_key").using("btree", table.webhookId, table.dedupeKey),
+	index("store_webhook_events_due_idx").using("btree", table.webhookId, table.nextAttemptAt).where(sql`status = 'pending'`),
+	index("store_webhook_events_sending_idx").using("btree", table.claimedAt).where(sql`status = 'sending'`),
+	index("store_webhook_events_webhook_created_idx").using("btree", table.webhookId, table.createdAt.desc()),
+	index("store_webhook_events_created_idx").using("btree", table.createdAt),
+	index("store_webhook_events_store_idx").using("btree", table.storeId),
+	index("store_webhook_events_seller_idx").using("btree", table.sellerId),
+	foreignKey({ columns: [table.webhookId], foreignColumns: [storeWebhooks.id], name: "store_webhook_events_webhook_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_webhook_events_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_webhook_events_store_id_fkey" }).onDelete("cascade"),
+	check("store_webhook_events_type_check", sql`type IN ('order.created', 'order.updated', 'product.created', 'product.updated', 'product.deleted', 'webhook.test')`),
+	check("store_webhook_events_status_check", sql`status IN ('pending', 'sending', 'delivered', 'failed', 'skipped')`),
+	check("store_webhook_events_attempts_check", sql`attempts >= 0`),
+	check("store_webhook_events_text_length", sql`char_length(dedupe_key) BETWEEN 1 AND 200 AND (error IS NULL OR char_length(error) <= 200) AND (response_body IS NULL OR char_length(response_body) <= 1024)`),
 ]);
