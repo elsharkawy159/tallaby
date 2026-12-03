@@ -543,7 +543,7 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 ### F-17 Public API & webhooks — P2
 
 **What:** Per-store API keys (hashed) and webhooks (order created/updated) for sellers' own tools.
-**Status:** [In progress] Approved by the owner 2026-12-03. Design: [`docs/superpowers/specs/2026-12-03-public-api-design.md`](docs/superpowers/specs/2026-12-03-public-api-design.md). Migration `0198`.
+**Status:** [Built, not deployed] Approved and built 2026-12-03 (§7). Design: [`docs/superpowers/specs/2026-12-03-public-api-design.md`](docs/superpowers/specs/2026-12-03-public-api-design.md). Migration `0198`.
 
 - **F-17a · P1 · deps: F-29b** Keys, permissions, limits, log; REST `api.tallaby.com/v1`: store, products, stock, categories; OpenAPI.
 - **F-17b · P1 · deps: —** Store services in `packages/lib/src/store-api`: orders (moved out of the dashboard action), customers, coupons, stock, overview; their REST endpoints.
@@ -2099,11 +2099,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-16b Retargeting audiences (2026-10-30, uncommitted; Meta/TikTok upload test pending)
 - [ ] F-16c WhatsApp broadcasts (delayed by owner 2026-11-04)
 - [x] F-16d Subscribers list (2026-10-30, uncommitted; `/marketing/subscribers`; browser E2E pending)
-- [ ] F-17a Keys, REST products, stock and categories, OpenAPI
-- [ ] F-17b Store services and their REST endpoints
-- [ ] F-17c Webhooks (0198)
-- [ ] F-17d Dashboard: API and webhooks, AI assistants list and Disconnect
-- [ ] F-17e Docs and security review
+- [x] F-17a Keys, REST products, stock and categories, OpenAPI (2026-12-03)
+- [x] F-17b Store services and their REST endpoints (2026-12-03)
+- [x] F-17c Webhooks (2026-12-03; `0198` not applied anywhere)
+- [x] F-17d Dashboard: API and webhooks, AI assistants list and Disconnect (2026-12-03)
+- [x] F-17e Docs and security review (2026-12-03)
 - [x] F-23a Back-in-stock alerts (2026-10-30, uncommitted; 0126 on staging; email E2E pending)
 - [~] F-23b Pre-orders (delayed by owner 2026-11-04; restarted by owner request 2026-11-25: first slice built, 0179 on production 2026-11-25, E2E pending)
 - [x] F-26a Campaign tracking (UTM) (2026-10-30, uncommitted; `orders.metadata.utm`, no migration; Reports › Campaigns)
@@ -2116,13 +2116,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-29l Store setup by AI (create store, theme, info, social, shipping) (delayed by owner 2026-11-04)
 - [x] F-29b MCP OAuth server + migration 0133 (2026-10-31, uncommitted; 0133 on staging; storage E2E on staging passed; real Claude/ChatGPT connect waits for F-29c)
 - [~] F-29c MCP endpoint + read-only tools (2026-11-01, `d215f7c1`: `/mcp` endpoint, protected-resource metadata, rate limits, activity log, idempotency, `whoami`/`list_stores`; read-only tools for orders, customers, coupons, reports, site outline and notifications left; confirm tokens left) (delayed by owner 2026-11-04)
-- [~] F-29d AI assistants page (2026-10-31: app card + "how to connect" tabs built; connections list, revoke, activity, personal tokens and the bell left) (resumed 2026-12-03)
-- [ ] F-29e Order commands + tools (resumed 2026-12-03)
+- [~] F-29d AI assistants page (connections, Disconnect and activity built 2026-12-03; the `agent_connected` bell left)
+- [x] F-29e Order commands + tools (2026-12-03)
 - [x] F-29f Product commands + tools (2026-11-01, uncommitted: 9 product tools, server-side zod, image import from URL; staging E2E passed; real Claude connect after deploy)
-- [ ] F-29g Coupons, bulk prices, Q&A tools (resumed 2026-12-03)
+- [~] F-29g Coupons and bulk prices tools (2026-12-03); Q&A and review replies left
 - [ ] F-29h Builder and theme tools (delayed by owner 2026-11-04)
 - [ ] F-29i Publish and revisions tools (delayed by owner 2026-11-04)
-- [ ] F-29j Settings tools + prompts (resumed 2026-12-03)
+- [x] F-29j Settings tools + prompts (2026-12-03)
 - [ ] F-29k MCP hardening and directory listings (delayed by owner 2026-11-04)
 - [x] F-04e Returns barcode scan (2026-10-30, uncommitted; `/orders/scan`; camera needs BarcodeDetector, typing elsewhere)
 - [x] F-36d Store service worker + offline page (2026-10-29, uncommitted)
@@ -2399,11 +2399,28 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-123c Code section (2026-12-03; hidden: set `live: true` in `apps/marketing/lib/docs/docs-sections.ts` in the deploy that turns `code_blocks` on, F-121g)
 - [x] F-123d Connect section (2026-12-03)
 - [ ] F-123e Go live (owner approval)
-- [ ] F-123f Public API reference (with F-17)
+- [x] F-123f Public API reference (2026-12-03)
 - [x] F-123g Full coverage and docs links list (2026-12-03; WhatsApp waits for Meta's template approval)
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-17 Public API and webhooks, F-29 assistant tools, security fixes (owner request; migration 0198 not applied)
+
+- **API (F-17):** `api.tallaby.com/v1` (24 operations, OpenAPI at `/v1/openapi.json`): store, overview, products, stock, categories, orders, customers, coupons, webhooks. A key works for one store, with its permissions; customer details are masked without `customers.read`; 120 requests a minute, 20,000 a day, 30 changes a minute. One service layer, `packages/lib/src/store-api`, also runs the dashboard's order, coupon and bulk price actions (58 recorded cases behave as before, plus the new locks).
+- **Webhooks (F-17c):** five events, filled by triggers, sent by a worker in `apps/backend/src/server.ts`, signed, retried for about a day and a half, fair between sellers.
+- **Assistants (F-29):** 36 MCP tools; big changes, price changes, coupons, delivery prices and contact details answer with a preview and run only through `confirm_action`; five ready prompts; the store's own currency. API keys don't work at `/mcp`.
+- **Dashboard:** App Center › API and webhooks; AI assistants with Disconnect and the last 50 actions.
+- **Security review** (independent): 2 high, 7 medium, 5 low; all fixed.
+- **Live hole found on the way, fixed here, NOT YET DEPLOYED:** server actions that wrote the browser's whole object. `updatePreferences` (storefront) let any signed-in shopper set their own `role`; `updateSellerProfile`, `updateAddress`, `updateWishlist`, `updateProduct` and others took columns they shouldn't. Production read 2026-12-03: one admin (the owner's), the only actor in `admin_audit_log`; no seller on Pro. The owner chose to ship it with the big deployment; the same fix alone is on the local branch `hotfix/shopper-seller-fields` (from `origin/main` 12e7d4b9) if it should go first.
+- **Owner decision open:** should shoppers be able to comment on reviews (`createReviewComment`)? Today a comment takes the seller's reply place.
+- **Checks:** typecheck and unit tests of every changed package; the store API, webhooks and migration on a throwaway Postgres; production builds of the dashboard, marketing and backend. **Not done:** staging (unreachable); creating a real key, webhook or assistant connection; order buttons in a browser.
+- **Go live, in this order:**
+  1. Apply `0197` (F-122) and `0198` on production after a rolled-back dry run (owner approval). `0198` locks six busy tables for a moment (`lock_timeout` 5 s): a quiet hour. The code works before it, but nothing depends on deploying first.
+  2. Push `main`: admin, backend, dashboard, storefront and marketing build and deploy.
+  3. Backend env: `WEBHOOKS_WORKER=1`, and the same `INTEGRATIONS_ENCRYPTION_KEY` and `MCP_TOKEN_PEPPER` as the dashboard.
+  4. `docs.tallaby.com`: add it to the marketing app's domains in Coolify, a proxied Cloudflare A record `docs`, the sitemap in Search Console.
+  5. Check sign-in, a test order, the API with a test key, a test webhook, an assistant connection, the docs.
 
 ### 2026-12-03 — Sign-up with a phone from any country; a store starts in its seller's currency (owner request; no migration)
 
