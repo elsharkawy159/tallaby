@@ -79,11 +79,11 @@ export const categoryRoutes = [
     operationId: "searchPlatformCategories",
     tag: TAG,
     summary: "Search Tallaby's categories",
-    description: "Every product needs one of these as `categoryId`. The 15 best matches, in Arabic or English; pick the most exact one.",
+    // Physical only: the API makes no digital products, and refuses a digital category on the ones it makes.
+    description: "Every product needs one of these as `categoryId`. The 15 best matches, in Arabic or English; pick the most exact one. Only categories of physical products, the kind the API adds.",
     scope: "store.read",
     query: z.strictObject({
       search: z.string().trim().min(1).max(80).describe("Words in Arabic or English, such as mugs or أكواب."),
-      productKind: z.enum(["physical", "digital"]).default("physical").describe("The kind of product it is for."),
     }),
     response: dataOf(z.array(platformCategorySchema)),
     examples: {
@@ -91,6 +91,6 @@ export const categoryRoutes = [
         data: [{ id: "0d0a4d3c-9d15-4b8e-8f58-5b7a3f1f2c11", name: "Shirts", nameAr: "قمصان", parent: "Fashion", parentAr: "أزياء" }],
       },
     },
-    run: async (ctx, { query }) => ({ body: { data: await agentSearchCategories(contextFor(ctx), query.search, query.productKind) } }),
+    run: async (ctx, { query }) => ({ body: { data: await agentSearchCategories(contextFor(ctx), query.search, "physical") } }),
   }),
 ];

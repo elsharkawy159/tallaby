@@ -24,6 +24,8 @@ DECLARE
   var2 uuid;
   ord uuid;
   ord2 uuid;
+  addr uuid;
+  edit text;
   n integer;
   failed boolean;
 BEGIN
@@ -120,8 +122,9 @@ BEGIN
 
   -- 6. An older order: status + payment + delivery in one transaction = one order.updated; other columns = none.
   UPDATE orders SET created_at = now() - interval '2 days' WHERE id = ord;
-  UPDATE orders SET notes = 'x' WHERE id = ord;
-  IF EXISTS (SELECT 1 FROM store_webhook_events) THEN RAISE EXCEPTION '6: a note wrote an event'; END IF;
+  UPDATE orders SET metadata = '{"utm": 1}', updated_at = now() WHERE id = ord;
+  UPDATE orders SET notes = notes, total_amount = 20.00 WHERE id = ord;
+  IF EXISTS (SELECT 1 FROM store_webhook_events) THEN RAISE EXCEPTION '6: a save that changes nothing shown wrote an event'; END IF;
   UPDATE orders SET status = 'shipped' WHERE id = ord;
   UPDATE orders SET payment_status = 'collected' WHERE id = ord;
   INSERT INTO shipments (order_id, seller_id, status) VALUES (ord, u_a, 'assigned');
@@ -133,6 +136,42 @@ BEGIN
   UPDATE shipments SET status = 'failed' WHERE order_id = ord;
   IF (SELECT count(*) FROM store_webhook_events WHERE type = 'order.updated') <> 1 THEN RAISE EXCEPTION '6d: a failed delivery wrote no event'; END IF;
   DELETE FROM store_webhook_events;
+
+  -- 6e. What the API shows of an order: each edit alone is one order.updated.
+  INSERT INTO user_addresses (user_id, full_name, phone, address_line1, city, state, postal_code)
+  VALUES (u_a, 'Mona', '01000000000', '1 St', 'Nasr City', 'Cairo', '11765') RETURNING id INTO addr;
+  FOREACH edit IN ARRAY ARRAY[
+    'notes = ''ring twice''', 'shipping_address_id = ' || quote_literal(addr), 'coupon_code = ''X10''',
+    'subtotal = 30', 'shipping_cost = 5', 'discount_amount = 2', 'total_amount = 33',
+    'deposit_amount = 10, deposit_percent = 10, deposit_status = ''awaiting''', 'payment_method = ''bank_transfer'''
+  ] LOOP
+    EXECUTE 'UPDATE orders SET ' || edit || ' WHERE id = ' || quote_literal(ord);
+    SELECT count(*) INTO n FROM store_webhook_events WHERE resource_id = ord AND type = 'order.updated';
+    IF n <> 1 THEN RAISE EXCEPTION '6e: "%" wrote % events', edit, n; END IF;
+    DELETE FROM store_webhook_events;
+  END LOOP;
+  UPDATE order_items SET price = 12, subtotal = 12, total = 12 WHERE order_id = ord;
+  IF (SELECT count(*) FROM store_webhook_events WHERE type = 'order.updated') <> 1 THEN RAISE EXCEPTION '6f: new line prices wrote no event'; END IF;
+  DELETE FROM store_webhook_events;
+  UPDATE order_items SET status = 'shipped' WHERE order_id = ord;
+  IF EXISTS (SELECT 1 FROM store_webhook_events) THEN RAISE EXCEPTION '6f: a line status, which the API doesn''t show, wrote an event'; END IF;
+
+  -- 6g. The address is another row: an open order gets the event and the new time; one that is over, neither.
+  UPDATE orders SET status = 'shipped', updated_at = now() - interval '1 day' WHERE id = ord;
+  DELETE FROM store_webhook_events;
+  UPDATE user_addresses SET is_default = true WHERE id = addr;
+  IF EXISTS (SELECT 1 FROM store_webhook_events) THEN RAISE EXCEPTION '6g: a default address wrote an event'; END IF;
+  UPDATE user_addresses SET address_line1 = '2 St', phone = '01000000001' WHERE id = addr;
+  IF (SELECT count(*) FROM store_webhook_events WHERE resource_id = ord AND type = 'order.updated') <> 1
+     OR (SELECT updated_at FROM orders WHERE id = ord) <> now() THEN
+    RAISE EXCEPTION '6g: an edited address was missed';
+  END IF;
+  UPDATE orders SET status = 'delivered', updated_at = now() - interval '1 day' WHERE id = ord;
+  DELETE FROM store_webhook_events;
+  UPDATE user_addresses SET address_line1 = '3 St' WHERE id = addr;
+  IF EXISTS (SELECT 1 FROM store_webhook_events) OR (SELECT updated_at FROM orders WHERE id = ord) = now() THEN
+    RAISE EXCEPTION '6g: an edited address touched an order that is over';
+  END IF;
 
   -- 7. Online payment: silent while waiting, order.created when paid, silent when it never was.
   INSERT INTO orders (order_number, user_id, subtotal, total_amount, store_id, status)
@@ -175,9 +214,11 @@ BEGIN
   VALUES (ord, prod, u_a, 'hook-1', 'P', 10, 10, 10, 0, 0, 10);
   UPDATE products SET price = '{"final": 100}' WHERE id = prod;
   UPDATE orders SET created_at = now() - interval '1 day' WHERE id = ord;
-  UPDATE orders SET status = 'confirmed' WHERE id = ord;
+  UPDATE orders SET status = 'confirmed', shipping_address_id = addr WHERE id = ord;
+  UPDATE order_items SET price = 1 WHERE order_id = ord;
+  UPDATE user_addresses SET address_line1 = '4 St' WHERE id = addr;
   INSERT INTO shipments (order_id, seller_id, status) VALUES (ord, u_a, 'pending');
-  IF (SELECT status::text FROM orders WHERE id = ord) <> 'confirmed' OR EXISTS (SELECT 1 FROM store_webhook_events) THEN
+  IF (SELECT status::text FROM orders WHERE id = ord) <> 'confirmed' OR (SELECT address_line1 FROM user_addresses WHERE id = addr) <> '4 St' OR EXISTS (SELECT 1 FROM store_webhook_events) THEN
     RAISE EXCEPTION '10: a broken outbox changed the write';
   END IF;
 

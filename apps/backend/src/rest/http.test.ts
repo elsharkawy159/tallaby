@@ -72,7 +72,7 @@ vi.mock("@workspace/lib/products/agent/server", () => ({
     }
   },
   ...mockAll([
-    "agentSearchProducts",
+    "agentListProducts",
     "agentGetProduct",
     "agentCreateProduct",
     "agentUpdateProduct",
@@ -145,7 +145,7 @@ beforeEach(() => {
   h.begin = { kind: "run", callId: "call-1" };
   for (const list of [h.buckets, h.begun, h.finished, h.logs, h.calls, h.broadcasts, h.order]) list.length = 0;
   h.answers = {
-    agentSearchProducts: { items: [], nextCursor: 50, total: 60 },
+    agentListProducts: [],
     agentListStoreCategories: [],
     agentCreateProduct: { productId: ID, wentLive: false, invalidation: { tags: ["t"], paths: [] } },
     agentUpdateProduct: { productId: ID, wentLive: false, invalidation: { tags: ["t"], paths: [] } },
@@ -343,12 +343,39 @@ describe("reading the request", () => {
     expect(h.calls[0]!.args[1]).toMatchObject({ price: 349.5, compareAtPrice: 450, storeId: STORE });
   });
 
-  it("pages products with an opaque cursor", async () => {
-    const first = (await (await call("/products")).json()) as { nextCursor: string };
-    expect(first.nextCursor).not.toMatch(/^\d+$/);
-    await call(`/products?cursor=${first.nextCursor}`);
-    expect(h.calls.at(-1)!.args[1]).toMatchObject({ cursor: 50, limit: 50 });
+  it("pages products by what the last row sorts by, not by position", async () => {
+    const key = "2026-12-03 09:30:00.123456+00";
+    h.answers.agentListProducts = [{ row: { id: ID }, key }, { row: { id: OTHER_STORE }, key }];
+    const first = (await (await call("/products?limit=1")).json()) as { data: { id: string }[]; nextCursor: string };
+    expect(first.data.map((row) => row.id)).toEqual([ID]);
+    h.answers.agentListProducts = [];
+    const last = (await (await call(`/products?limit=1&cursor=${first.nextCursor}`)).json()) as { nextCursor: null };
+    expect(last.nextCursor).toBeNull();
+    expect(h.calls.at(-1)!.args[1]).toMatchObject({ after: { key, id: ID }, limit: 2 });
+    // A cursor belongs to its own order.
+    expect((await call(`/products?cursor=${first.nextCursor}&updatedSince=2026-12-01T00:00:00Z`)).status).toBe(422);
     expect((await call("/products?cursor=50")).status).toBe(422);
+    expect((await call("/products?updatedSince=2026-12-01")).status).toBe(422);
+  });
+
+  it("changes a product's fields and status in one call, never in two", async () => {
+    await call(`/products/${ID}`, { method: "PATCH", body: { price: "10.00", status: "active" } });
+    expect(h.calls.filter((c) => c.name !== "agentGetProduct").map((c) => c.name)).toEqual(["agentUpdateProduct"]);
+    expect(h.calls[0]!.args[3]).toEqual({ status: "active" });
+    h.calls.length = 0;
+    await call(`/products/${ID}`, { method: "PATCH", body: { status: "draft" } });
+    expect(h.calls[0]).toMatchObject({ name: "agentSetProductStatus", args: [expect.anything(), ID, "draft"] });
+    expect((await call(`/products/${ID}`, { method: "PATCH", body: {} })).status).toBe(422);
+  });
+
+  it("finds only categories the API can use", async () => {
+    await call("/platform-categories?search=mugs");
+    expect(h.calls[0]!.args.slice(1)).toEqual(["mugs", "physical"]);
+    expect((await call("/platform-categories?search=mugs&productKind=digital")).status).toBe(422);
+    h.answers.agentUpdateProduct = new AgentProductError("invalid_category", "That category is for digital products. Use search_categories with productKind.", { reason: "category_kind_mismatch" });
+    const { error } = await json(await call(`/products/${ID}`, { method: "PATCH", body: { categoryId: ID } }));
+    expect(error.message).toContain("in the dashboard");
+    expect(error.message).not.toMatch(/search_categories|productKind/);
   });
 });
 

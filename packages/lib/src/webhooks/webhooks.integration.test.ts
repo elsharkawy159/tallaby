@@ -94,6 +94,26 @@ describe.skipIf(!TEST_DATABASE_URL)("store webhooks (integration)", { timeout: 6
     expect(await eventsOf(webhook.id)).toHaveLength(2);
   });
 
+  it("tells about an edited note, amount and address, and `updatedAt` moves with the address", async () => {
+    const { webhook } = await add(a, { events: ["order.updated"], includeCustomer: true });
+    const orderId = await fixtures.insertOrder(a);
+    await db.update(s.orders).set({ notes: "Ring twice" }).where(eq(s.orders.id, orderId));
+    await db.transaction(async (tx) => {
+      await tx.update(s.orderItems).set({ price: "100.00", subtotal: "100.00", total: "100.00" }).where(eq(s.orderItems.orderId, orderId));
+      await tx.update(s.orders).set({ subtotal: "200.00", totalAmount: "200.00" }).where(eq(s.orders.id, orderId));
+    });
+    expect(await eventsOf(webhook.id)).toHaveLength(2);
+    await db.update(s.orders).set({ updatedAt: sql`now() - interval '1 day'` }).where(eq(s.orders.id, orderId));
+    const started = Date.now() - 1_000;
+    await db.update(s.userAddresses).set({ addressLine1: "9 New St" }).where(eq(s.userAddresses.userId, a.buyerId));
+    // The customer's other open orders got the event too: a few per pass.
+    while ((await dispatch()).claimed > 0);
+    const bodies = receiver.requests.map((r) => JSON.parse(r.body)).filter((b) => b.data.id === orderId);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[0].data).toMatchObject({ customerNote: "Ring twice", total: "200.00", address: { line: expect.stringContaining("9 New St") } });
+    expect(Date.parse(bodies[0].data.updatedAt)).toBeGreaterThan(started);
+  });
+
   it("retries on the schedule, brings a delivery back by hand, and fails for good after the last try", async () => {
     const { webhook } = await add(a, { events: ["order.created"] });
     await fixtures.insertOrder(a);

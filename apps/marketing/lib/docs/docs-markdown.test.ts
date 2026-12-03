@@ -60,6 +60,15 @@ describe("docs Markdown", () => {
     expect(html).toContain("<blockquote><p>Just a quote</p>");
   });
 
+  it.each([
+    ["js", 'const secret = "a";'],
+    ["php", "<?php $secret = 'a';"],
+  ])("colors %s", (lang, code) => {
+    const colors = (fence: string) => new Set(render(["```" + fence, code, "```"].join("\n")).html.match(/--code-token-[\w-]+/g)).size;
+    expect(colors(lang)).toBeGreaterThan(1);
+    expect(colors("text")).toBe(0);
+  });
+
   it("never lets raw HTML out", () => {
     const { html } = render("<script>alert(1)</script>\n\nText <img src=x onerror=alert(1)>");
     expect(html).not.toMatch(/<script|<img/);

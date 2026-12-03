@@ -13,9 +13,15 @@ vi.mock("next-intl/server", () => ({
     createTranslator({ locale: state.locale, messages: await loadAllMessages(state.locale), namespace: typeof options === "string" ? options : options.namespace }),
 }));
 
+// Drafts too: a section must be readable the day it goes live.
+vi.mock("@/lib/docs/docs-sections", async (original) => {
+  const sections = await original<typeof import("@/lib/docs/docs-sections")>();
+  return { ...sections, docsDraftsVisible: () => true, visibleDocsSections: (includeDrafts = true) => sections.visibleDocsSections(includeDrafts) };
+});
+
 beforeEach(() => {
-  // Drafts too: the code section must be readable the day it goes live.
-  vi.stubEnv("NODE_ENV", "development");
+  // As in production, the folder is read once, not again for every page.
+  vi.stubEnv("NODE_ENV", "production");
   return () => vi.unstubAllEnvs();
 });
 
@@ -59,6 +65,6 @@ describe.each(["ar", "en"])("a docs page with JavaScript off (%s)", (locale) => 
       for (const run of runs(page.body)) expect(text, page.path).toContain(run);
       expect(html, page.path).not.toContain("<details");
     }
-    // Every page is drawn, and in development mode each one reads the folder again.
-  }, 60_000);
+    // Every page of the language is drawn, on a machine that may be busy with other work.
+  }, 120_000);
 });

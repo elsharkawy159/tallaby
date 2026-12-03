@@ -14,7 +14,9 @@
 --    and event. Triggers write it in the order's or product's own transaction;
 --    the worker in apps/backend builds the payload when it sends, so no
 --    customer data is stored here. Kept 30 days (purged by the worker).
--- 4. Triggers on orders, order_items, shipments, products and product_variants.
+-- 4. Triggers on orders, order_items, shipments, user_addresses, products and
+--    product_variants, and an index on orders.shipping_address_id (an edited
+--    address finds its orders; deleting one did a full scan).
 --
 -- Rules of the triggers:
 --   * They never block a write: every function catches its own errors and only
@@ -30,12 +32,18 @@
 --     when it goes from there to `cancelled`.
 --   * Moving a product to Trash is `product.deleted`; bringing it back is
 --     `product.updated`; deleting it from Trash for good is no second event.
+--   * `order.updated` covers what the API shows of an order: status, payment,
+--     deposit, delivery, notes, address, coupon, amounts and the lines' quantity
+--     and price, whoever edits them (seller, admin, customer). An address lives in
+--     its own row, so editing it also stamps `orders.updated_at` of its open
+--     orders: `updatedSince` must find what the event told. Orders that are over
+--     are left alone.
 --   * Test orders (`orders.is_test`) are sent too; the payload says `isTest`.
 --
 -- Additive and idempotent, no row changes. Server-only tables: RLS on, no
 -- policies. The code works without it: webhooks answer "not available yet" and
 -- API calls are logged with the source 'mcp'. Creating the triggers takes a
--- short lock on five busy tables: lock_timeout makes it give up, not queue.
+-- short lock on six busy tables: lock_timeout makes it give up, not queue.
 
 BEGIN;
 
@@ -158,6 +166,9 @@ CREATE INDEX IF NOT EXISTS store_webhook_events_seller_idx ON public.store_webho
 ALTER TABLE public.store_webhook_events ENABLE ROW LEVEL SECURITY;
 
 -- 4 ────────────────────────────────────────────────────────────────────────
+CREATE INDEX IF NOT EXISTS orders_shipping_address_idx
+  ON public.orders (shipping_address_id) WHERE shipping_address_id IS NOT NULL;
+
 -- One outbox row per active webhook of the store that wants `p_type`.
 CREATE OR REPLACE FUNCTION public.enqueue_store_webhook_event(
   p_store_id uuid, p_type text, p_resource_id uuid, p_data jsonb DEFAULT NULL
@@ -246,7 +257,7 @@ CREATE TRIGGER order_items_webhook_event
   AFTER INSERT ON public.order_items
   FOR EACH ROW EXECUTE FUNCTION public.order_items_webhook_event();
 
--- ── order.updated (status or payment), and order.created after a payment ──
+-- ── order.updated (the order's own row), and order.created after a payment ──
 CREATE OR REPLACE FUNCTION public.orders_webhook_event()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -280,14 +291,108 @@ $fn$;
 
 DROP TRIGGER IF EXISTS orders_webhook_event ON public.orders;
 CREATE TRIGGER orders_webhook_event
-  AFTER UPDATE OF status, payment_status, deposit_status ON public.orders
+  AFTER UPDATE OF status, payment_status, payment_method, deposit_status, deposit_amount, notes, shipping_address_id,
+    coupon_code, subtotal, shipping_cost, discount_amount, payment_fee_amount, total_amount ON public.orders
   FOR EACH ROW
   WHEN (
     old.status IS DISTINCT FROM new.status
     OR old.payment_status IS DISTINCT FROM new.payment_status
+    OR old.payment_method IS DISTINCT FROM new.payment_method
     OR old.deposit_status IS DISTINCT FROM new.deposit_status
+    OR old.deposit_amount IS DISTINCT FROM new.deposit_amount
+    OR old.notes IS DISTINCT FROM new.notes
+    OR old.shipping_address_id IS DISTINCT FROM new.shipping_address_id
+    OR old.coupon_code IS DISTINCT FROM new.coupon_code
+    OR old.subtotal IS DISTINCT FROM new.subtotal
+    OR old.shipping_cost IS DISTINCT FROM new.shipping_cost
+    OR old.discount_amount IS DISTINCT FROM new.discount_amount
+    OR old.payment_fee_amount IS DISTINCT FROM new.payment_fee_amount
+    OR old.total_amount IS DISTINCT FROM new.total_amount
   )
   EXECUTE FUNCTION public.orders_webhook_event();
+
+-- ── order.updated (a line's quantity or price) ────────────────────────────
+CREATE OR REPLACE FUNCTION public.order_items_webhook_update_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_store_id uuid;
+BEGIN
+  BEGIN
+    SELECT o.store_id INTO v_store_id
+    FROM public.orders o
+    WHERE o.id = new.order_id
+      AND o.status IS DISTINCT FROM 'payment_processing'
+      AND o.created_at IS DISTINCT FROM now();
+    IF FOUND THEN
+      PERFORM public.enqueue_order_webhook_event(new.order_id, v_store_id, 'order.updated');
+    END IF;
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'order_items_webhook_update_event: %', sqlerrm;
+  END;
+  RETURN NULL;
+END;
+$fn$;
+
+DROP TRIGGER IF EXISTS order_items_webhook_update_event ON public.order_items;
+CREATE TRIGGER order_items_webhook_update_event
+  AFTER UPDATE OF quantity, price, total ON public.order_items
+  FOR EACH ROW
+  WHEN (
+    old.quantity IS DISTINCT FROM new.quantity
+    OR old.price IS DISTINCT FROM new.price
+    OR old.total IS DISTINCT FROM new.total
+  )
+  EXECUTE FUNCTION public.order_items_webhook_update_event();
+
+-- ── order.updated (the delivery address) ──────────────────────────────────
+CREATE OR REPLACE FUNCTION public.user_addresses_webhook_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_order record;
+BEGIN
+  BEGIN
+    FOR v_order IN
+      -- The address is saved before the order at checkout: nothing to find there.
+      UPDATE public.orders o
+      SET updated_at = now()
+      WHERE o.shipping_address_id = new.id
+        AND o.created_at IS DISTINCT FROM now()
+        AND coalesce(o.status::text, 'pending')
+          NOT IN ('payment_processing', 'delivered', 'cancelled', 'refund_requested', 'refunded', 'returned')
+      RETURNING o.id, o.store_id
+    LOOP
+      PERFORM public.enqueue_order_webhook_event(v_order.id, v_order.store_id, 'order.updated');
+    END LOOP;
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'user_addresses_webhook_event: %', sqlerrm;
+  END;
+  RETURN NULL;
+END;
+$fn$;
+
+DROP TRIGGER IF EXISTS user_addresses_webhook_event ON public.user_addresses;
+CREATE TRIGGER user_addresses_webhook_event
+  AFTER UPDATE OF full_name, phone, address_line1, address_line2, city, state, country, delivery_instructions ON public.user_addresses
+  FOR EACH ROW
+  WHEN (
+    old.full_name IS DISTINCT FROM new.full_name
+    OR old.phone IS DISTINCT FROM new.phone
+    OR old.address_line1 IS DISTINCT FROM new.address_line1
+    OR old.address_line2 IS DISTINCT FROM new.address_line2
+    OR old.city IS DISTINCT FROM new.city
+    OR old.state IS DISTINCT FROM new.state
+    OR old.country IS DISTINCT FROM new.country
+    OR old.delivery_instructions IS DISTINCT FROM new.delivery_instructions
+  )
+  EXECUTE FUNCTION public.user_addresses_webhook_event();
 
 -- ── order.updated (delivery) ──────────────────────────────────────────────
 -- A failed attempt or a new tracking number changes the shipment only.
@@ -423,11 +528,15 @@ COMMIT;
 --   DROP TRIGGER products_webhook_event_update ON products;
 --   DROP TRIGGER products_webhook_event_write ON products;
 --   DROP TRIGGER shipments_webhook_event ON shipments;
+--   DROP TRIGGER user_addresses_webhook_event ON user_addresses;
+--   DROP TRIGGER order_items_webhook_update_event ON order_items;
 --   DROP TRIGGER orders_webhook_event ON orders;
 --   DROP TRIGGER order_items_webhook_event ON order_items;
 --   DROP FUNCTION product_variants_webhook_event(), products_webhook_event(), shipments_webhook_event(),
+--     user_addresses_webhook_event(), order_items_webhook_update_event(),
 --     orders_webhook_event(), order_items_webhook_event(),
 --     enqueue_order_webhook_event(uuid, uuid, text), enqueue_store_webhook_event(uuid, text, uuid, jsonb);
+--   DROP INDEX orders_shipping_address_idx;
 --   DROP TABLE store_webhook_events, store_webhooks;
 --   DELETE FROM agent_tool_calls WHERE source = 'api';
 --   ALTER TABLE agent_tool_calls DROP CONSTRAINT agent_tool_calls_api_grant_check;

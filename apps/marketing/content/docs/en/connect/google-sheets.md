@@ -44,7 +44,8 @@ Tallaby can open only the spreadsheets it creates for you, and nothing else in y
 > Keep the tab's name, **Orders**, and keep the first 15 columns where they are. Tallaby writes to them by place, so moved columns get mixed values.
 
 - Add your own columns after the last one, or work in another tab with formulas that read from **Orders**.
-- To feed your own dashboard, read the sheet with the Google Sheets API, or connect it to a reporting tool that reads Google Sheets. The data is as fresh as the last update.
+- You can connect the sheet to a reporting tool that reads Google Sheets. The data is as fresh as the last update.
+- To feed a dashboard you build yourself, use the [Tallaby API](/api/build-a-dashboard). It gets each order at once.
 - The sheet has customers' names and phones. Share it only with people who need it.
 
 For an Excel file with more details of each order, use **Export** on the [orders page](/orders/manage-orders).

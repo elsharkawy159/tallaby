@@ -54,6 +54,10 @@
         "title": "Connect other tools",
         "description": "AI assistants, ads, analytics and moving your data."
       },
+      "api": {
+        "title": "Tallaby API",
+        "description": "Read and change your store from your own code, with webhooks."
+      },
       "code": {
         "title": "Store code",
         "description": "Write your own sections with Liquid, HTML and CSS."

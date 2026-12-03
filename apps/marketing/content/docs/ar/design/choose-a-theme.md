@@ -7,6 +7,8 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
+  - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
+  - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
 ---
 
 الثيم هو التصميم الجاهز لمتجرك على طلبي: صفحاته وألوانه وخطوطه. اختره من **تصميم المتجر › الثيمات**، وتبقى منتجاتك وطلباتك كما هي.
@@ -19,6 +21,14 @@ sources:
 4. اضغط **استخدام الثيم** وأكّد.
 
 نعرض الأنسب لمجالك أولًا. تغيّر المجال من [الإعدادات العامة](/settings/general).
+
+## من متجر الثيمات
+
+يمكنك أيضًا اختيار الثيم من [themes.tallaby.com](https://themes.tallaby.com).
+
+1. افتح ثيمًا واضغط **استخدم هذا الثيم**.
+2. سجّل الدخول، ثم اختر متجرك.
+3. اضغط **أضف إلى متجري**.
 
 ## ما الذي يتغير؟
 

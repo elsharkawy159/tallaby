@@ -5,16 +5,16 @@ import { agentCreateProductSchema, agentUpdateProductSchema } from "@workspace/l
 import {
   agentCreateProduct,
   agentGetProduct,
+  agentListProducts,
   type AgentProductContext,
   agentRestoreProducts,
-  agentSearchProducts,
   agentSetProductStatus,
   agentTrashProducts,
   agentUpdateProduct,
 } from "@workspace/lib/products/agent/server";
 import { currencySchema, cursorSchema, dateTimeSchema, limitSchema, listOf, moneyInputSchema, moneySchema } from "@workspace/lib/store-api/common";
 import { loadApiStore } from "@workspace/lib/store-api/context/server";
-import { decodeCursor, encodeCursor } from "@workspace/lib/store-api/cursor";
+import { decodeCursor, encodeCursor, pageOf } from "@workspace/lib/store-api/cursor";
 import { toApiProduct, toApiProductRow } from "@workspace/lib/webhooks/server";
 import { uploadProductImageFromUrl } from "../../mcp/images";
 import { RestError } from "../errors";
@@ -76,7 +76,13 @@ const listQuery = z.strictObject({
   search: z.string().trim().min(1).max(100).optional().describe("Words in the Arabic or English name, or part of a SKU."),
   status: z.enum(["active", "draft", "trash"]).optional().describe("Left out: every product that isn't in Trash."),
   storeCategoryId: z.guid().optional().describe("One of the store's categories; a main category includes its sub-categories."),
-  maxStock: z.coerce.number().int().min(0).max(1_000_000).optional().describe("Only products with this much stock or less. Products with unlimited stock are left out."),
+  maxStock: z.coerce.number().int().min(0).max(1_000_000).optional().describe("Only products whose `quantity` in this list (the sum of the variants, when there are any) is this much or less. Unlimited stock, pre-orders and bundles are left out."),
+  updatedSince: z.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "Only products changed at or after this time (ISO 8601 with a time zone), a variant's stock or price included, oldest change first, to keep a copy in sync. Without `status`, products in Trash come too, with `inTrash: true`. Start the next sync a minute before the last one.",
+    ),
   limit: limitSchema,
   cursor: cursorSchema,
 });
@@ -100,7 +106,7 @@ const productRowSchema = z.object({
   sku: z.string().nullable(),
   image: z.string().nullable().describe("The first photo."),
   storeCategoryId: z.string().nullable(),
-  updatedAt: dateTimeSchema.nullable(),
+  updatedAt: dateTimeSchema.nullable().describe("When the product or one of its variants last changed."),
 });
 
 const copySchema = z
@@ -168,7 +174,7 @@ export const productSchema = z.object({
     }),
   ),
   createdAt: dateTimeSchema.nullable(),
-  updatedAt: dateTimeSchema.nullable(),
+  updatedAt: dateTimeSchema.nullable().describe("When the product or one of its variants last changed."),
 });
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -196,8 +202,6 @@ async function storeGoesLive(ctx: RestContext, invalidation: CacheInvalidation):
 }
 
 const replayProduct = (ctx: RestContext, ref: Record<string, unknown>) => readProduct(ctx, String(ref.productId));
-
-const LIST = "products";
 
 const exampleRow = {
   id: ID,
@@ -254,32 +258,28 @@ export const productRoutes = [
     operationId: "listProducts",
     tag: TAG,
     summary: "List products",
-    description: "The store's products, last changed first.",
+    description: "The store's products, newest first. To keep a copy in sync, send `updatedSince`: then they come in the order they changed.",
     scope: "store.read",
     query: listQuery,
     response: listOf(productRowSchema),
     examples: { response: { data: [exampleRow], nextCursor: null } },
     run: async (ctx, { query }) => {
-      const offset = Number(decodeCursor(LIST, ["text"], query.cursor)?.[0] ?? 0);
-      if (!Number.isInteger(offset) || offset < 0 || offset > 1_000_000) throw new RestError(422, "validation_failed", "cursor: use the nextCursor of the previous page.");
-      const [page, store] = await Promise.all([
-        agentSearchProducts(productContext(ctx), {
-          storeId: ctx.storeId,
+      const list = query.updatedSince === undefined ? "products.created" : "products.changed";
+      const after = decodeCursor(list, ["timestamp", "uuid"], query.cursor);
+      const [found, store] = await Promise.all([
+        agentListProducts(productContext(ctx), {
           query: query.search,
           status: query.status,
           storeCategoryId: query.storeCategoryId,
           maxStock: query.maxStock,
-          limit: query.limit,
-          cursor: offset,
+          updatedSince: query.updatedSince,
+          after: after ? { key: after[0]!, id: after[1]! } : null,
+          limit: query.limit + 1,
         }),
         loadApiStore(ctx),
       ]);
-      return {
-        body: {
-          data: page.items.map((row) => toApiProductRow(row, store.currency)),
-          nextCursor: page.nextCursor === null ? null : encodeCursor(LIST, [String(page.nextCursor)]),
-        },
-      };
+      const { page, nextCursor } = pageOf(found, query.limit, ({ row, key }) => encodeCursor(list, [key, row.id]));
+      return { body: { data: page.map(({ row }) => toApiProductRow(row, store.currency)), nextCursor } };
     },
   }),
   defineRoute({
@@ -334,7 +334,7 @@ export const productRoutes = [
     operationId: "updateProduct",
     tag: TAG,
     summary: "Change a product",
-    description: "Send only the fields to change. `status` shows or hides the product; it is applied after the other fields are saved.",
+    description: "Send only the fields to change. `status` shows or hides the product. All of it is saved, or nothing: if the product can't be shown, the other fields don't change either.",
     scope: "products.write",
     body: updateBody,
     response: dataOf(productSchema),
@@ -344,19 +344,13 @@ export const productRoutes = [
       const changed = Object.values(fields).some((value) => value !== undefined);
       if (!changed && !status) throw new RestError(422, "validation_failed", "Send at least one field to change.");
 
-      let invalidation: CacheInvalidation = { tags: [], paths: [] };
-      let wentLive = false;
-      if (changed) {
-        const updated = await agentUpdateProduct(productContext(ctx), { ...fields, storeId: ctx.storeId, productId: id }, uploadProductImageFromUrl);
-        invalidation = updated.invalidation;
-        wentLive = updated.wentLive;
-      }
-      if (status) {
+      if (!changed && status) {
         const moved = await agentSetProductStatus(productContext(ctx), id, status);
-        invalidation = mergeInvalidations(invalidation, moved.invalidation);
-        wentLive = status === "active" && (wentLive || moved.changed);
+        const wentLive = status === "active" && moved.changed;
+        return { ref: { productId: id }, invalidation: wentLive ? await storeGoesLive(ctx, moved.invalidation) : moved.invalidation };
       }
-      return { ref: { productId: id }, invalidation: wentLive ? await storeGoesLive(ctx, invalidation) : invalidation };
+      const updated = await agentUpdateProduct(productContext(ctx), { ...fields, storeId: ctx.storeId, productId: id }, uploadProductImageFromUrl, { status });
+      return { ref: { productId: id }, invalidation: updated.wentLive ? await storeGoesLive(ctx, updated.invalidation) : updated.invalidation };
     },
     replay: replayProduct,
   }),

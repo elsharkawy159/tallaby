@@ -4,8 +4,10 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import bash from "shiki/langs/bash.mjs";
 import css from "shiki/langs/css.mjs";
 import html from "shiki/langs/html.mjs";
+import js from "shiki/langs/javascript.mjs";
 import json from "shiki/langs/json.mjs";
 import liquid from "shiki/langs/liquid.mjs";
+import php from "shiki/langs/php.mjs";
 import { docsPath } from "./docs-urls.lib";
 
 /**
@@ -14,7 +16,7 @@ import { docsPath } from "./docs-urls.lib";
  * it is shown as text (and docs-check.lib.ts fails on it).
  */
 
-export const DOCS_CODE_LANGUAGES: readonly string[] = ["liquid", "html", "css", "json", "bash", "text"];
+export const DOCS_CODE_LANGUAGES: readonly string[] = ["liquid", "html", "css", "json", "bash", "js", "php", "text"];
 
 /** Inline code up to this many letters fits a phone's line, so it isn't broken (docs.css). */
 const SHORT_CODE = 28;
@@ -32,7 +34,7 @@ const marked = new Marked({ gfm: true });
 // The theme only names CSS variables (docs.css), so one HTML works in light and dark.
 const highlighter = createHighlighterCoreSync({
   themes: [createCssVariablesTheme({ name: "docs", variablePrefix: "--code-" })],
-  langs: [liquid, html, css, json, bash],
+  langs: [liquid, html, css, json, bash, js, php],
   engine: createJavaScriptRegexEngine({ forgiving: true }),
 });
 

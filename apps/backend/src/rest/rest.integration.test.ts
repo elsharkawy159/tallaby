@@ -187,6 +187,109 @@ describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_00
     expect(back.json.data.status).toBe("active");
   });
 
+  it("saves a product's fields and status together, or nothing", async () => {
+    const { token } = await keyOf(a);
+    const patch = (body: object) => call(token, `/products/${a.productId}`, { method: "PATCH", body });
+    const state = async () => ({
+      product: (await db.select().from(s.products).where(eq(s.products.id, a.productId)))[0],
+      texts: await db.select().from(s.productTranslations).where(eq(s.productTranslations.productId, a.productId)).orderBy(s.productTranslations.locale),
+      categories: await db.select().from(s.sellerProductCategories).where(eq(s.sellerProductCategories.sellerId, a.sellerId)),
+    });
+    const fields = { price: "77.00", title: { ar: "جديد", en: "New" }, storeCategoryName: { en: "Half saved" } };
+    await db.update(s.products).set({ images: [], status: "draft" }).where(eq(s.products.id, a.productId));
+    let before = await state();
+    expect((await patch({ ...fields, status: "active" })).json.error.code).toBe("image_required");
+    expect(await state()).toEqual(before);
+
+    await db.update(s.products).set({ images: ["a/b.webp"] }).where(eq(s.products.id, a.productId));
+    await db.update(s.sellers).set({ status: "restricted" }).where(eq(s.sellers.id, a.sellerId));
+    before = await state();
+    expect((await patch({ ...fields, status: "active" })).json.error.code).toBe("cannot_publish");
+    expect(await state()).toEqual(before);
+    await db.update(s.sellers).set({ status: "approved" }).where(eq(s.sellers.id, a.sellerId));
+
+    // A digital product without its file; and one Tallaby took down.
+    await db.update(s.products).set({ productType: "digital" }).where(eq(s.products.id, a.productId));
+    before = await state();
+    expect((await patch({ ...fields, status: "active" })).json.error.code).toBe("cannot_publish");
+    expect(await state()).toEqual(before);
+    await db.update(s.products).set({ productType: "physical", status: "rejected" }).where(eq(s.products.id, a.productId));
+    before = await state();
+    expect((await patch({ ...fields, status: "draft" })).json.error.code).toBe("cannot_publish");
+    // Refused for another reason: the named category isn't left behind either.
+    const other = await call(token, "/products", {
+      method: "POST",
+      body: { title: fields.title, price: "5.00", images: ["https://example.com/x.jpg"], storeCategoryName: fields.storeCategoryName },
+    });
+    expect(other.json.error.code).toBe("category_required");
+    expect(await state()).toEqual(before);
+
+    await db.update(s.products).set({ status: "draft" }).where(eq(s.products.id, a.productId));
+    const saved = await patch({ ...fields, status: "active" });
+    expect(saved.json.data).toMatchObject({ status: "active", price: "77.00", copy: { en: { title: "New" } }, storeCategory: { name: "Half saved" } });
+  });
+
+  it("finds low stock by what can be sold, and syncs products by their last change", async () => {
+    const fixtures = await import("@workspace/lib/webhooks/testing");
+    const c = await fixtures.createApiTenant("rc");
+    const { token } = await keyOf(c);
+    const [{ categoryId }] = (await db.select({ categoryId: s.products.categoryId }).from(s.products).where(eq(s.products.id, c.productId))) as [{ categoryId: string }];
+    const add = async (sku: string, values: object, stocks: (number | null)[] = []) => {
+      const [row] = await db
+        .insert(s.products)
+        .values({ sellerId: c.sellerId, storeId: c.storeId, categoryId, status: "active", quantity: "0", sku, images: ["a/b.webp"], price: { list: 5, base: 5, final: 5 }, ...values })
+        .returning({ id: s.products.id });
+      if (stocks.length) await db.insert(s.productVariants).values(stocks.map((stock, i) => ({ productId: row!.id, title: String(i), stock, sku: `${sku}-${i}` })));
+      return row!.id;
+    };
+    const ids = {
+      fixture: c.productId, // 5 in its variant, 10 of its own
+      plain3: await add("plain3", { quantity: "3" }),
+      variants4: await add("variants4", { quantity: "50" }, [0, 4]),
+      variants9: await add("variants9", { quantity: "0" }, [0, 9]),
+      unlimited: await add("unlimited", { trackStock: false }),
+      unlimitedVariant: await add("unlimitedVariant", {}, [1, null]),
+      preorder: await add("preorder", { trackStock: false, preorderEnabled: true, preorderShipsAt: "2099-01-01" }),
+    };
+    const names = (rows: { id: string }[]) => rows.map((row) => Object.entries(ids).find(([, id]) => id === row.id)![0]).sort();
+    const low = await call(token, "/products?maxStock=5");
+    expect(names(low.json.data)).toEqual(["fixture", "plain3", "variants4"]);
+    for (const row of low.json.data) expect(row.quantity).toBeLessThanOrEqual(5);
+
+    // Every product once, newest first, though one is added and one changed while reading.
+    const seen: string[] = [];
+    let cursor: string | null = "";
+    while (cursor !== null) {
+      const page: { json: { data: { id: string }[]; nextCursor: string | null } } = await call(token, `/products?limit=2${cursor && `&cursor=${cursor}`}`);
+      seen.push(...page.json.data.map((row) => row.id));
+      if (cursor === "") {
+        await add("late", {});
+        await db.update(s.products).set({ updatedAt: sql`now()` }).where(eq(s.products.id, ids.fixture));
+      }
+      cursor = page.json.nextCursor;
+    }
+    expect(seen.slice().sort()).toEqual(Object.values(ids).sort());
+
+    await db.update(s.products).set({ updatedAt: sql`now() - interval '2 days'` }).where(eq(s.products.storeId, c.storeId));
+    await db.update(s.productVariants).set({ updatedAt: sql`(now() - interval '2 days') AT TIME ZONE 'UTC'` }).where(sql`${s.productVariants.productId} IN (SELECT id FROM products WHERE store_id = ${c.storeId})`);
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const changed = async (query = "") => names((await call(token, `/products?updatedSince=${encodeURIComponent(since)}${query}`)).json.data);
+    expect(await changed()).toEqual([]);
+    // A sale of a variant, a new price, and Trash.
+    await call(token, "/inventory", { method: "POST", body: { lines: [{ productId: c.productId, variantId: c.variantId, adjust: -1 }] } });
+    expect(await changed()).toEqual(["fixture"]);
+    await call(token, `/products/${ids.plain3}`, { method: "PATCH", body: { price: "6.00" } });
+    await call(token, `/products/${ids.variants9}`, { method: "DELETE" });
+    expect(await changed()).toEqual(["fixture", "plain3", "variants9"]);
+    expect(await changed("&status=active")).toEqual(["fixture", "plain3"]);
+    const rows = (await call(token, `/products?updatedSince=${since}&limit=1`)).json;
+    expect(rows.data[0].id).toBe(c.productId);
+    expect(Date.parse(rows.data[0].updatedAt)).toBeGreaterThan(Date.parse(since));
+    expect((await call(token, `/products/${c.productId}`)).json.data.updatedAt).toBe(rows.data[0].updatedAt);
+    const next = (await call(token, `/products?updatedSince=${since}&limit=5&cursor=${rows.nextCursor}`)).json;
+    expect(next.data.map((row: { id: string; inTrash: boolean }) => [row.id, row.inTrash])).toEqual([[ids.plain3, false], [ids.variants9, true]]);
+  });
+
   it("stops at once for a revoked or expired key, a blocked seller and a deleted store", async () => {
     const { token, key } = await keyOf(a);
     expect((await call(token, "/store")).status).toBe(200);

@@ -7,6 +7,8 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
   - packages/lib/src/store-sites/templates.server.ts
+  - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
+  - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
 ---
 
 A theme is the ready-made design of your Tallaby store: its pages, colors and fonts. Choose one under **Store design › Themes**, and your products and orders stay as they are.
@@ -19,6 +21,14 @@ A theme is the ready-made design of your Tallaby store: its pages, colors and fo
 4. Press **Use theme** and confirm.
 
 We show the best fit for your industry first. You can change the industry in the [general settings](/settings/general).
+
+## From the theme store
+
+You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/en).
+
+1. Open a theme and press **Use this theme**.
+2. Log in, then choose your store.
+3. Press **Add to my store**.
 
 ## What changes?
 

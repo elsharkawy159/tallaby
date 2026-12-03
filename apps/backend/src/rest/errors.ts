@@ -1,4 +1,5 @@
 import { AgentProductError, type AgentProductErrorCode } from "@workspace/lib/products/agent/server";
+import { CATEGORY_KIND_MISMATCH } from "@workspace/lib/products/category-kind";
 import { StoreApiError, storeApiErrorStatus } from "@workspace/lib/store-api";
 
 /**
@@ -58,6 +59,10 @@ export function toRestError(error: unknown): RestError | null {
     return new RestError(storeApiErrorStatus(error.code) as RestStatus, error.code, error.message, error.details);
   }
   if (error instanceof AgentProductError) {
+    if (error.details?.reason === CATEGORY_KIND_MISMATCH) {
+      const message = "categoryId: is for the other kind of product. The API has categories of physical products; the category of a digital product is changed in the dashboard.";
+      return new RestError(422, error.code, message, error.details);
+    }
     return new RestError(PRODUCT_STATUS[error.code] ?? 409, error.code, routeNames(error.message), error.details);
   }
   return null;

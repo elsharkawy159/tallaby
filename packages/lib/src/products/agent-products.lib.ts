@@ -233,6 +233,16 @@ export function buildVariantRows(
   });
 }
 
+/** The later of the product's own change and its variants': a sale or a price change of a variant touches only the variant. ISO 8601 UTC. */
+export function lastProductChange(productUpdatedAt: string | null, variants: readonly { updatedAt: string | null }[]): string | null {
+  // `product_variants.updated_at` has no time zone and holds UTC; `products.updated_at` has one.
+  const times = [
+    productUpdatedAt ? Date.parse(productUpdatedAt) : NaN,
+    ...variants.map(({ updatedAt }) => (updatedAt ? Date.parse(`${updatedAt.replace(" ", "T")}Z`) : NaN)),
+  ].filter((time) => !Number.isNaN(time));
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
+}
+
 /** Total stock of the variants (the product's quantity when it has variants and none was given). */
 export function variantStockTotal(variants: readonly { stock: number }[]): number {
   return variants.reduce((sum, v) => sum + (Number.isFinite(v.stock) ? v.stock : 0), 0);

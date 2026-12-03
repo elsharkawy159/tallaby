@@ -77,6 +77,7 @@ import {
   existingImagePath,
   htmlToText,
   imageList,
+  lastProductChange,
   nextAgentProductStatus,
   productImagePrefix,
   productImageUrl,
@@ -218,6 +219,11 @@ const taxonomyOf = (ctx: AgentProductContext, store: AgentStore): TaxonomyScope 
   catalogSplit: store.catalogSplit,
 });
 
+/**
+ * Checks the categories a write names. Writes nothing: a store category that is
+ * only named and doesn't exist yet comes back as `addStoreCategory`, which the
+ * caller runs last, when nothing can refuse the write any more.
+ */
 async function resolveCategories(
   ctx: AgentProductContext,
   store: AgentStore,
@@ -228,14 +234,21 @@ async function resolveCategories(
   },
   /** The product's type: its Tallaby category must be of that kind (F-108e). */
   productKind: ProductKind = "physical",
-): Promise<{ categoryId?: string; sellerCategoryId?: string | null; taxonomyChanged: boolean }> {
+): Promise<{ categoryId?: string; sellerCategoryId?: string | null; addStoreCategory?: () => Promise<string>; taxonomyChanged: boolean }> {
   let sellerCategoryId: string | null | undefined = input.storeCategoryId;
   let sourceCategoryId: string | null = null;
+  let addStoreCategory: (() => Promise<string>) | undefined;
 
   if (input.storeCategoryName) {
-    const found = await findOrAddStoreCategory(taxonomyOf(ctx, store), input.storeCategoryName);
-    sellerCategoryId = found.id;
-    sourceCategoryId = found.sourceCategoryId;
+    const scope = taxonomyOf(ctx, store);
+    const name = input.storeCategoryName;
+    const found = await findStoreCategory(scope, name);
+    if (found) {
+      sellerCategoryId = found.id;
+      sourceCategoryId = found.sourceCategoryId;
+    } else {
+      addStoreCategory = () => addStoreCategoryByName(scope, name);
+    }
   } else if (sellerCategoryId) {
     const [own] = await db
       .select({ id: sellerProductCategories.id, sourceCategoryId: sellerProductCategories.sourceCategoryId })
@@ -263,37 +276,35 @@ async function resolveCategories(
     const [source] = await db.select({ kind: categories.productKind }).from(categories).where(eq(categories.id, sourceCategoryId)).limit(1);
     if (source && categoryMatchesProductType(source.kind, productKind)) categoryId = sourceCategoryId;
   }
-  return { categoryId, sellerCategoryId, taxonomyChanged: sellerCategoryId !== undefined };
+  return { categoryId, sellerCategoryId, addStoreCategory, taxonomyChanged: sellerCategoryId !== undefined || addStoreCategory !== undefined };
 }
 
 const nameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 
-async function findOrAddStoreCategory(scope: TaxonomyScope, name: { ar?: string; en: string }) {
-  const { sellerId } = scope;
+async function findStoreCategory(scope: TaxonomyScope, name: { ar?: string; en: string }) {
   const keys = [name.en, name.ar].filter((n): n is string => Boolean(n?.trim())).map(nameKey);
-  const findExisting = async () => {
-    const [row] = await db
-      .select({ id: sellerProductCategories.id, sourceCategoryId: sellerProductCategories.sourceCategoryId })
-      .from(sellerProductCategories)
-      .where(
-        and(
-          taxonomyInStore(sellerProductCategories, scope),
-          or(
-            ...keys.flatMap((key) => [
-              sql`lower(btrim(${sellerProductCategories.name})) = ${key}`,
-              sql`lower(btrim(${sellerProductCategories.nameAr})) = ${key}`,
-            ]),
-          ),
+  const [row] = await db
+    .select({ id: sellerProductCategories.id, sourceCategoryId: sellerProductCategories.sourceCategoryId })
+    .from(sellerProductCategories)
+    .where(
+      and(
+        taxonomyInStore(sellerProductCategories, scope),
+        or(
+          ...keys.flatMap((key) => [
+            sql`lower(btrim(${sellerProductCategories.name})) = ${key}`,
+            sql`lower(btrim(${sellerProductCategories.nameAr})) = ${key}`,
+          ]),
         ),
-      )
-      // A main category first, then by position (0171, same as the dashboard's ensureTaxonomyItem).
-      .orderBy(sql`(${sellerProductCategories.parentId} IS NULL) DESC`, asc(sellerProductCategories.position))
-      .limit(1);
-    return row;
-  };
-  const existing = await findExisting();
-  if (existing) return existing;
+      ),
+    )
+    // A main category first, then by position (0171, same as the dashboard's ensureTaxonomyItem).
+    .orderBy(sql`(${sellerProductCategories.parentId} IS NULL) DESC`, asc(sellerProductCategories.position))
+    .limit(1);
+  return row;
+}
 
+async function addStoreCategoryByName(scope: TaxonomyScope, name: { ar?: string; en: string }): Promise<string> {
+  const { sellerId } = scope;
   const [counted] = await db.select({ total: count() }).from(sellerProductCategories).where(taxonomyInStore(sellerProductCategories, scope));
   if ((counted?.total ?? 0) >= SELLER_TAXONOMY_MAX_ITEMS) throw new AgentProductError("store_category_limit", "The store already has the maximum number of categories.");
   try {
@@ -307,12 +318,12 @@ async function findOrAddStoreCategory(scope: TaxonomyScope, name: { ar?: string;
         nameAr: name.ar?.trim().replace(/\s+/g, " ") || null,
         position: sql<number>`(SELECT coalesce(max(t.position), -1) + 1 FROM ${sellerProductCategories} t WHERE ${aliasedTaxonomyInStore("t", scope)})`,
       })
-      .returning({ id: sellerProductCategories.id, sourceCategoryId: sellerProductCategories.sourceCategoryId });
-    return row!;
+      .returning({ id: sellerProductCategories.id });
+    return row!.id;
   } catch (error) {
     // Added at the same moment by another call (the main-category name key, 0171): use that one.
-    const raced = await findExisting();
-    if (raced) return raced;
+    const raced = await findStoreCategory(scope, name);
+    if (raced) return raced.id;
     throw error;
   }
 }
@@ -478,6 +489,7 @@ export async function agentCreateProduct(
   // The store's price rounding rule (F-112b): product and variant prices are saved rounded.
   const rounding = await loadStorePriceRounding(ctx.sellerId, store.id);
   const price = roundPricePayload(buildAgentPrice(input.price, input.compareAtPrice, discountEndsAt), rounding);
+  const sellerCategoryId = taxonomy.addStoreCategory ? await taxonomy.addStoreCategory() : taxonomy.sellerCategoryId;
 
   const created = await db.transaction(async (tx) => {
     await setStockContext(tx, { reason: "edit", actorId: ctx.userId, storeId: store.id });
@@ -488,7 +500,7 @@ export async function agentCreateProduct(
         // The checked store, never a client value (F-87c): the product belongs to it after the split.
         storeId: store.id,
         categoryId: taxonomy.categoryId!,
-        sellerCategoryId: taxonomy.sellerCategoryId ?? null,
+        sellerCategoryId: sellerCategoryId ?? null,
         sku,
         quantity: String(quantity),
         ...(input.trackStock !== undefined && { trackStock: input.trackStock }),
@@ -558,10 +570,36 @@ export async function agentCreateProduct(
   };
 }
 
+/**
+ * Why a product can't be shown or hidden, with the dashboard's rules. `hasImage`
+ * is about the product as it will be once the write is done.
+ */
+async function assertStatusAllowed(
+  ctx: AgentProductContext,
+  product: { id: string; status: string },
+  wanted: "active" | "draft",
+  hasImage: boolean,
+): Promise<void> {
+  if (product.status === "rejected") throw new AgentProductError("cannot_publish", "Tallaby took this product down; it can't be published or hidden here.");
+  if (wanted === "draft") return;
+  if (!hasImage) throw new AgentProductError("image_required", "Add at least one photo before publishing.");
+  if (ctx.sellerStatus !== "approved") throw new AgentProductError("cannot_publish", "This account can't publish products right now.");
+  // A digital product is never live without a file (F-108b).
+  if ((await digitalProductsWithoutFiles(ctx.sellerId, [product.id])).size > 0) {
+    throw new AgentProductError("cannot_publish", "This digital product has no file yet. Add its file in the Tallaby dashboard before publishing.", { reason: DIGITAL_FILE_REQUIRED });
+  }
+}
+
+/**
+ * Changes a product, all or nothing: every refusal comes before the first
+ * write, and the writes are one transaction. With `options.status` the product
+ * is also shown or hidden in that transaction.
+ */
 export async function agentUpdateProduct(
   ctx: AgentProductContext,
   input: AgentUpdateProductInput,
   upload: ProductImageUploader,
+  options: { status?: "active" | "draft" } = {},
 ): Promise<AgentProductWriteResult> {
   const store = await loadStore(ctx, true);
   const current = await requireProduct(store, ctx.sellerId, input.productId);
@@ -576,6 +614,7 @@ export async function agentUpdateProduct(
     const problem = checkAgentVariants(input.variants);
     if (problem) throw new AgentProductError("variants_invalid", `Variants are not valid: ${problem}.`);
   }
+  if (options.status) await assertStatusAllowed(ctx, current, options.status, (input.images ?? imageList(current.images)).length > 0);
   const taxonomy = await resolveCategories(ctx, store, input, toProductKind(current.productType)); // F-108e
   if (input.sku && (await skuTaken(ctx.sellerId, input.sku.trim(), input.productId))) {
     throw new AgentProductError("sku_taken", `SKU "${input.sku}" is already used by another product.`);
@@ -594,11 +633,13 @@ export async function agentUpdateProduct(
   const resolved = refs.length ? await resolveImages(refs, knownImages, upload) : new Map<string, string>();
   const images = input.images ? pathsFor(input.images, resolved) : currentImages;
 
-  const status = nextAgentProductStatus({
-    previous: current.status as ProductStatusValue,
-    hasImage: images.length > 0,
-    canPublish: ctx.sellerStatus === "approved",
-  });
+  const status =
+    options.status ??
+    nextAgentProductStatus({
+      previous: current.status as ProductStatusValue,
+      hasImage: images.length > 0,
+      canPublish: ctx.sellerStatus === "approved",
+    });
 
   const [storedPrice] = await db.select({ price: products.price }).from(products).where(eq(products.id, input.productId)).limit(1);
   const priceNow = readAgentPrice(storedPrice?.price);
@@ -616,6 +657,7 @@ export async function agentUpdateProduct(
         rounding,
       )
     : null;
+  const sellerCategoryId = taxonomy.addStoreCategory ? await taxonomy.addStoreCategory() : taxonomy.sellerCategoryId;
 
   const slug = await db.transaction(async (tx) => {
     await setStockContext(tx, { reason: "edit", actorId: ctx.userId, storeId: store.id });
@@ -627,7 +669,7 @@ export async function agentUpdateProduct(
     else if (input.variants?.length) patch.quantity = String(variantStockTotal(input.variants));
     if (input.sku) patch.sku = input.sku.trim();
     if (taxonomy.categoryId) patch.categoryId = taxonomy.categoryId;
-    if (taxonomy.sellerCategoryId !== undefined) patch.sellerCategoryId = taxonomy.sellerCategoryId;
+    if (sellerCategoryId !== undefined) patch.sellerCategoryId = sellerCategoryId;
     if (input.condition) patch.condition = input.condition;
     if (input.freeDelivery !== undefined) patch.freeDelivery = input.freeDelivery;
     if (input.maxOrderQuantity !== undefined) patch.maxOrderQuantity = input.maxOrderQuantity;
@@ -636,9 +678,20 @@ export async function agentUpdateProduct(
     const updated = await tx
       .update(products)
       .set(patch)
-      .where(and(eq(products.id, input.productId), storeShowsProduct(store, ctx.sellerId), isNull(products.deletedAt)))
+      // With a status: only over the one that was checked (Tallaby may have taken the product down meanwhile).
+      .where(
+        and(
+          eq(products.id, input.productId),
+          storeShowsProduct(store, ctx.sellerId),
+          isNull(products.deletedAt),
+          options.status ? eq(products.status, current.status) : undefined,
+        ),
+      )
       .returning({ id: products.id, sku: products.sku });
-    if (!updated.length) throw new AgentProductError("not_found", "Product not found in this store.");
+    if (!updated.length) {
+      if (options.status) throw new AgentProductError("cannot_publish", "The product changed while you were saving it. Nothing was saved: read it and try again.");
+      throw new AgentProductError("not_found", "Product not found in this store.");
+    }
 
     const rows = await tx.select().from(productTranslations).where(eq(productTranslations.productId, input.productId));
     const enRow = rows.find((r) => r.locale === "en");
@@ -716,13 +769,7 @@ export async function agentSetProductStatus(
   const product = await requireProduct(store, ctx.sellerId, productId);
   const empty: CacheInvalidation = { tags: [], paths: [] };
   if (product.status === wanted) return { status: wanted, changed: false, invalidation: empty };
-  if (product.status === "rejected") throw new AgentProductError("cannot_publish", "Tallaby took this product down; it can't be published or hidden here.");
-  if (wanted === "active" && imageList(product.images).length === 0) throw new AgentProductError("image_required", "Add at least one photo before publishing.");
-  if (wanted === "active" && ctx.sellerStatus !== "approved") throw new AgentProductError("cannot_publish", "This account can't publish products right now.");
-  // A digital product is never live without a file (F-108b).
-  if (wanted === "active" && (await digitalProductsWithoutFiles(ctx.sellerId, [productId])).size > 0) {
-    throw new AgentProductError("cannot_publish", "This digital product has no file yet. Add its file in the Tallaby dashboard before publishing.", { reason: DIGITAL_FILE_REQUIRED });
-  }
+  await assertStatusAllowed(ctx, product, wanted, imageList(product.images).length > 0);
 
   const before = await loadSnapshot(db, ctx.sellerId, productId);
   const updated = await db
@@ -777,16 +824,24 @@ export type AgentProductRow = {
   updatedAt: string | null;
 };
 
-export async function agentSearchProducts(
-  ctx: AgentProductContext,
-  input: AgentSearchProductsInput,
-): Promise<{ items: AgentProductRow[]; nextCursor: number | null; total: number }> {
-  const store = await loadStore(ctx, false);
+/**
+ * What the store can still sell of a product: the sum of its variants, or its
+ * own quantity when it has none. The number `AgentProductRow.stock` shows.
+ */
+const sellableStock = sql`coalesce((SELECT sum(sv.stock) FROM ${productVariants} sv WHERE sv.product_id = ${products.id}), trunc(${products.quantity}), 0)`;
+
+/** Stock is counted: not unlimited, pre-order or a bundle (0179 and 0188 turn track_stock off), and no variant is unlimited. */
+const stockCounted = sql`(${products.trackStock} AND NOT EXISTS (SELECT 1 FROM ${productVariants} uv WHERE uv.product_id = ${products.id} AND uv.stock IS NULL))`;
+
+type ProductFilters = Pick<AgentSearchProductsInput, "query" | "status" | "storeCategoryId" | "maxStock">;
+
+/** The store's products that match; Trash only when asked for (`withTrash`: both). */
+function productFilters(store: AgentStore, sellerId: string, input: ProductFilters, { withTrash = false } = {}) {
   const term = input.query?.trim();
   const pattern = term ? `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
-  const where = and(
-    storeShowsProduct(store, ctx.sellerId),
-    input.status === "trash" ? isNotNull(products.deletedAt) : isNull(products.deletedAt),
+  return and(
+    storeShowsProduct(store, sellerId),
+    input.status === "trash" ? isNotNull(products.deletedAt) : withTrash && !input.status ? undefined : isNull(products.deletedAt),
     input.status === "active" || input.status === "draft" ? eq(products.status, input.status) : undefined,
     // A main category covers its sub-categories (0171).
     input.storeCategoryId
@@ -798,7 +853,7 @@ export async function agentSearchProducts(
           ),
         )
       : undefined,
-    input.maxStock !== undefined ? sql`${products.trackStock} AND ${products.quantity}::numeric <= ${input.maxStock}` : undefined,
+    input.maxStock !== undefined ? sql`${stockCounted} AND ${sellableStock} <= ${input.maxStock}` : undefined,
     pattern
       ? or(
           ilike(products.sku, pattern),
@@ -806,23 +861,20 @@ export async function agentSearchProducts(
         )
       : undefined,
   );
+}
 
-  const [rows, [counted]] = await Promise.all([
-    db.query.products.findMany({
-      where,
-      columns: { id: true, status: true, deletedAt: true, price: true, quantity: true, trackStock: true, sku: true, images: true, sellerCategoryId: true, updatedAt: true },
-      with: {
-        productTranslations: { columns: { locale: true, title: true } },
-        productVariants: { columns: { id: true, stock: true } },
-      },
-      orderBy: [desc(products.updatedAt), desc(products.id)],
-      limit: input.limit,
-      offset: input.cursor,
-    }),
-    db.select({ total: count() }).from(products).where(where),
-  ]);
+type ProductListQuery = Pick<NonNullable<Parameters<typeof db.query.products.findMany>[0]>, "where" | "orderBy" | "limit" | "offset">;
 
-  const items = rows.map((p) => {
+async function queryProductRows(query: ProductListQuery): Promise<AgentProductRow[]> {
+  const rows = await db.query.products.findMany({
+    ...query,
+    columns: { id: true, status: true, deletedAt: true, price: true, quantity: true, trackStock: true, sku: true, images: true, sellerCategoryId: true, updatedAt: true },
+    with: {
+      productTranslations: { columns: { locale: true, title: true } },
+      productVariants: { columns: { id: true, stock: true, updatedAt: true } },
+    },
+  });
+  return rows.map((p) => {
     const price = readAgentPrice(p.price);
     const first = imageList(p.images)[0];
     const variantStock = p.productVariants.length ? variantStockTotal(p.productVariants.map((v) => ({ stock: v.stock ?? 0 }))) : null;
@@ -842,11 +894,66 @@ export async function agentSearchProducts(
       sku: p.sku,
       image: first ? productImageUrl(first, supabaseUrl()) : null,
       storeCategoryId: p.sellerCategoryId,
-      updatedAt: p.updatedAt,
+      updatedAt: lastProductChange(p.updatedAt, p.productVariants),
     };
   });
-  const nextCursor = input.cursor + rows.length < (counted?.total ?? 0) ? input.cursor + rows.length : null;
+}
+
+export async function agentSearchProducts(
+  ctx: AgentProductContext,
+  input: AgentSearchProductsInput,
+): Promise<{ items: AgentProductRow[]; nextCursor: number | null; total: number }> {
+  const store = await loadStore(ctx, false);
+  const where = productFilters(store, ctx.sellerId, input);
+  const [items, [counted]] = await Promise.all([
+    queryProductRows({ where, orderBy: [desc(products.updatedAt), desc(products.id)], limit: input.limit, offset: input.cursor }),
+    db.select({ total: count() }).from(products).where(where),
+  ]);
+  const nextCursor = input.cursor + items.length < (counted?.total ?? 0) ? input.cursor + items.length : null;
   return { items, nextCursor, total: counted?.total ?? 0 };
+}
+
+/**
+ * When a product or one of its variants last changed, as the webhook counts it:
+ * a sale or a price change of a variant touches only the variant.
+ * `product_variants.updated_at` has no time zone and holds UTC.
+ */
+const productChangedAt = sql`GREATEST(coalesce(${products.updatedAt}, to_timestamp(0)), (SELECT max(cv.updated_at) AT TIME ZONE 'UTC' FROM ${productVariants} cv WHERE cv.product_id = ${products.id}))`;
+const productAddedAt = sql`coalesce(${products.createdAt}, to_timestamp(0))`;
+
+/**
+ * The store's products for the public API, by keyset: newest first, or with
+ * `updatedSince` oldest change first, products in Trash included (a copy must
+ * learn that they left). `key` is the sort value of a row, for the next page's
+ * `after`. Bounded by the store's own products, like every list here.
+ */
+export async function agentListProducts(
+  ctx: AgentProductContext,
+  input: ProductFilters & { updatedSince?: string; after?: { key: string; id: string } | null; limit: number },
+): Promise<{ row: AgentProductRow; key: string }[]> {
+  const store = await loadStore(ctx, false);
+  const bySync = input.updatedSince !== undefined;
+  const key = bySync ? productChangedAt : productAddedAt;
+  const found = await db
+    // Nested: a one-table select strips the table name from a field's top-level columns.
+    .select({ id: products.id, key: sql<string>`${sql`${key}`}::text` })
+    .from(products)
+    .where(
+      and(
+        productFilters(store, ctx.sellerId, input, { withTrash: bySync }),
+        bySync ? sql`${key} >= ${input.updatedSince}::timestamptz` : undefined,
+        input.after ? sql`(${key}, ${products.id}) ${bySync ? sql`>` : sql`<`} (${input.after.key}::timestamptz, ${input.after.id}::uuid)` : undefined,
+      ),
+    )
+    .orderBy(...(bySync ? [asc(key), asc(products.id)] : [desc(key), desc(products.id)]))
+    .limit(input.limit);
+  if (!found.length) return [];
+  const rows = await queryProductRows({ where: and(eq(products.sellerId, ctx.sellerId), inArray(products.id, found.map((r) => r.id))) });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return found.flatMap(({ id, key: sortKey }) => {
+    const row = byId.get(id);
+    return row ? [{ row, key: sortKey }] : [];
+  });
 }
 
 export async function agentGetProduct(ctx: AgentProductContext, productId: string) {
@@ -938,7 +1045,7 @@ export async function agentGetProduct(ctx: AgentProductContext, productId: strin
       };
     }),
     createdAt: product.createdAt,
-    updatedAt: product.updatedAt,
+    updatedAt: lastProductChange(product.updatedAt, product.productVariants),
   };
 }
 
