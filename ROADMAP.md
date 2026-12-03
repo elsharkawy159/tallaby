@@ -2406,6 +2406,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-03 — Google Tag Manager on Souq, themes and docs; a shorter tallaby.com footer (owner request; no migration)
+
+- **Tags:** `GTM-TVDJ5KL2` (GA4 `G-EJWRJFYSDR`) on souq, `GTM-TF6V4BFT` (`G-3PCYPGMJ4B`) on themes, `GTM-W3KC8LRM` (`G-RRV5ZGH13F`) on docs, in each app's `components/layout/google-analytics.tsx`. Souq keeps its first property too (`G-YHQTX2QZYF`): two properties, one page view each. Docs and themes got "Cookie settings" in their footers; a decline stops the tags. The privacy page names the three sites.
+- **Footer:** one tier, 11 links in three columns instead of two tiers with about 45. The product pages stay in the header menu. About, Stores and Affiliates have no other link on the site, so they stay.
+- **Checked in a browser:** one page view per site to its own id, none after a decline.
+
 ### 2026-12-03 — Fewer Supabase API requests (owner: "do"; no migration)
 
 - **Measured** (one day of edge logs): 42,000 requests, 12.6 GB of images. 23,400 were our image optimizer downloading 2,850 originals, once per width; 4,100 files over 1 MB made 70% of the data; 6,100 were the Admin proxy asking for one admin's role.

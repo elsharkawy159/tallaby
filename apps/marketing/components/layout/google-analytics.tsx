@@ -7,10 +7,27 @@ import { useIsMarketplaceHost } from '@/lib/marketplace/marketplace-host.client'
 import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.client'
 
 const MEASUREMENT_ID = 'G-ET1FTMXB9X'
-const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
+
+/** docs. and themes.tallaby.com: a Tag Manager container each, and the GA4 id inside it (owner, 2026-12-03). */
+export const DOCS_GTM = { container: 'GTM-W3KC8LRM', measurementId: 'G-RRV5ZGH13F' }
+export const THEMES_GTM = { container: 'GTM-TF6V4BFT', measurementId: 'G-3PCYPGMJ4B' }
+
+/** The container of this host, or null on tallaby.com, which loads its GA4 id directly. */
+export function gtmFor (host: string) {
+  if (isDocsHost(host)) return DOCS_GTM
+  return isThemesHost(host) ? THEMES_GTM : null
+}
 
 /**
- * Tallaby's GA4 tag. Marketplace only, never on seller storefronts (PLAN.md
+ * Google's Tag Manager snippet. The `gtm.start` event is what fires the
+ * container's page view tag; the container holds the GA4 id.
+ */
+export function gtmSnippet (containerId: string): string {
+  return `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');`
+}
+
+/**
+ * Tallaby's GA4 tag. tallaby.com, docs. and themes., each with its own property, never on seller storefronts (PLAN.md
  * P5-05), and only after the visitor accepts (F-70a). A loaded script can't be
  * unloaded, so a decline sets Google's own off switch: no more hits from this
  * page, and the tag doesn't load at all on the next one. Accepting again turns
@@ -19,19 +36,24 @@ const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
  * gtag.js stays off first paint and hydration (owner, 2026-11-15).
  */
 export function GoogleAnalytics () {
-  const onMarketplaceHost = useIsMarketplaceHost()
-  // Not on docs. or themes.tallaby.com: a decline on tallaby.com isn't stored there, and they have no cookie settings.
-  const isMarketplace = onMarketplaceHost && !isDocsHost(window.location.host) && !isThemesHost(window.location.host)
+  const isMarketplace = useIsMarketplaceHost()
+  // Only true in the browser, so `window` is there.
+  const gtm = isMarketplace ? gtmFor(window.location.host) : null
+  const measurementId = gtm?.measurementId ?? MEASUREMENT_ID
   const consent = useTrackingConsent()
 
   useEffect(() => {
     if (!isMarketplace || consent === 'pending') return
     const flags = window as unknown as Record<string, unknown>
-    flags[DISABLE_FLAG] = consent !== 'granted'
+    flags[`ga-disable-${measurementId}`] = consent !== 'granted'
     if (consent === 'denied') clearTagCookies()
-  }, [isMarketplace, consent])
+  }, [isMarketplace, measurementId, consent])
 
   if (!isMarketplace || consent !== 'granted') return null
+
+  if (gtm) {
+    return <Script id="gtm" strategy="lazyOnload" dangerouslySetInnerHTML={{ __html: gtmSnippet(gtm.container) }} />
+  }
 
   return (
     <>

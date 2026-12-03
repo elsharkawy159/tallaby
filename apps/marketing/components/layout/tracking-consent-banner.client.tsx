@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { useIsMarketplaceHost } from "@/lib/marketplace/marketplace-host.client";
 import {
   onOpenCookieSettings,
@@ -11,6 +11,7 @@ import {
   writeTrackingConsent,
 } from "@/lib/tracking-consent.client";
 import { shouldShowConsentBanner } from "@/lib/tracking-consent.lib";
+import { gtmFor } from "./google-analytics";
 
 /*
  * Lives in the root layout so it also covers tallaby.com's (shop) pages, whose
@@ -40,6 +41,10 @@ const BUTTON =
 export function TrackingConsentBanner() {
   const t = useTranslations("trackingConsent");
   const isMarketplace = useIsMarketplaceHost();
+  // docs. and themes.tallaby.com have no privacy page of their own, and no Meta Pixel.
+  const isSubsite = isMarketplace && gtmFor(window.location.host) !== null;
+  const locale = useLocale();
+  const privacyHref = `${localizedUrl(locale, "/privacy")}#cookies`;
   const consent = useTrackingConsent();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const firstButton = useRef<HTMLButtonElement>(null);
@@ -84,15 +89,15 @@ export function TrackingConsentBanner() {
     >
       <p className="flex items-center gap-2 min-[641px]:hidden">
         <span className="min-w-0 truncate">{t("textShort")}</span>
-        <Link href="/privacy#cookies" className="flex-none font-semibold whitespace-nowrap text-[#0d3743] underline underline-offset-2 dark:text-[#e3ebed]">
+        <a href={privacyHref} className="flex-none font-semibold whitespace-nowrap text-[#0d3743] underline underline-offset-2 dark:text-[#e3ebed]">
           {t("details")}
-        </Link>
+        </a>
       </p>
       <p className="text-pretty max-[640px]:hidden">
-        {t("text")}{" "}
-        <Link href="/privacy#cookies" className="font-semibold whitespace-nowrap text-[#0d3743] underline underline-offset-2 dark:text-[#e3ebed]">
+        {t(isSubsite ? "textSubsite" : "text")}{" "}
+        <a href={privacyHref} className="font-semibold whitespace-nowrap text-[#0d3743] underline underline-offset-2 dark:text-[#e3ebed]">
           {t("learnMore")}
-        </Link>
+        </a>
       </p>
       <div className="mt-3 flex gap-2 max-[640px]:mt-2">
         <button

@@ -252,7 +252,7 @@
           "id": "cookies",
           "title": "Cookies",
           "paragraphs": [
-            "We use essential cookies to keep you signed in and remember your cart and language. On tallaby.com, Google Analytics and the Meta Pixel load when you visit, and we may send your visit to Meta from our servers to measure our ads. You can turn them off at any time through the Cookie settings link in the footer: they then stop loading, the analytics and advertising cookies they set are removed, and we stop sending your visit to Meta. In the seller dashboard (dashboard.tallaby.com), Tallaby's Meta Pixel loads too. On seller stores, the tracking the seller connected (such as the Meta Pixel, Google Analytics or Google Tag Manager, and the seller's Meta events sent from our servers) runs when you visit, as does Tallaby's own page-view measurement."
+            "We use essential cookies to keep you signed in and remember your cart and language. On tallaby.com, Google Analytics and the Meta Pixel load when you visit, and we may send your visit to Meta from our servers to measure our ads. Google Analytics also loads on souq.tallaby.com, themes.tallaby.com and docs.tallaby.com. You can turn them off at any time through the Cookie settings link in the footer: they then stop loading, the analytics and advertising cookies they set are removed, and we stop sending your visit to Meta. In the seller dashboard (dashboard.tallaby.com), Tallaby's Meta Pixel loads too. On seller stores, the tracking the seller connected (such as the Meta Pixel, Google Analytics or Google Tag Manager, and the seller's Meta events sent from our servers) runs when you visit, as does Tallaby's own page-view measurement."
           ]
         },
         {

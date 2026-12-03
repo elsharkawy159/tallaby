@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CookieSettingsLink } from "@/components/layout/cookie-settings-link.client";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import type { DocsMenuArea } from "@/lib/docs/docs-page-data.server";
 import { docsPath } from "@/lib/docs/docs-urls.lib";
@@ -46,7 +47,7 @@ export async function DocsHeader({ menu }: { menu: DocsMenuArea[] }) {
 
 /** One quiet row back to tallaby.com. */
 export async function DocsFooter() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations("docs.footer")]);
+  const [locale, t, tCookies] = await Promise.all([getLocale(), getTranslations("docs.footer"), getTranslations("trackingConsent")]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
     { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
@@ -65,6 +66,7 @@ export async function DocsFooter() {
               {link.label}
             </a>
           ))}
+          <CookieSettingsLink label={tCookies("settings")} className="py-1 hover:text-ink-900" />
         </nav>
       </Container>
     </footer>

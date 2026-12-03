@@ -9,6 +9,16 @@ import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.clie
 export const MARKETPLACE_MEASUREMENT_ID = 'G-ET1FTMXB9X'
 /** Tallaby Souq's own GA4 stream (owner, 2026-12-02). */
 export const SOUQ_MEASUREMENT_ID = 'G-YHQTX2QZYF'
+/** Souq's Tag Manager container and the GA4 id inside it, a second property (owner, 2026-12-03). */
+export const SOUQ_GTM = { container: 'GTM-TVDJ5KL2', measurementId: 'G-EJWRJFYSDR' }
+
+/**
+ * Google's Tag Manager snippet. The `gtm.start` event is what fires the
+ * container's page view tag; the container holds the GA4 id.
+ */
+export function gtmSnippet (containerId: string): string {
+  return `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${containerId}');`
+}
 
 /** The GA4 id for this host, or null where Tallaby's GA never loads (seller storefronts, preview frames). */
 export function measurementIdFor (isMarketplace: boolean, isSouq: boolean): string | null {
@@ -36,8 +46,9 @@ export function GoogleAnalytics () {
     if (!MEASUREMENT_ID || consent === 'pending') return
     const flags = window as unknown as Record<string, unknown>
     flags[`ga-disable-${MEASUREMENT_ID}`] = consent !== 'granted'
+    if (isSouq) flags[`ga-disable-${SOUQ_GTM.measurementId}`] = consent !== 'granted'
     if (consent === 'denied') clearTagCookies()
-  }, [MEASUREMENT_ID, consent])
+  }, [MEASUREMENT_ID, isSouq, consent])
 
   if (!MEASUREMENT_ID || consent !== 'granted') return null
 
@@ -60,6 +71,13 @@ gtag('config', '${MEASUREMENT_ID}');
           `.trim(),
         }}
       />
+      {isSouq && (
+        <Script
+          id="souq-gtm"
+          strategy="lazyOnload"
+          dangerouslySetInnerHTML={{ __html: gtmSnippet(SOUQ_GTM.container) }}
+        />
+      )}
     </>
   )
 }

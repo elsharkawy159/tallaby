@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { CookieSettingsLink } from "@/components/layout/cookie-settings-link.client";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
@@ -48,7 +49,7 @@ export async function ThemesHeader() {
 
 /** One quiet row back to tallaby.com and the docs. */
 export async function ThemesFooter() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations("themes.footer")]);
+  const [locale, t, tCookies] = await Promise.all([getLocale(), getTranslations("themes.footer"), getTranslations("trackingConsent")]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
     { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
@@ -67,6 +68,7 @@ export async function ThemesFooter() {
               {link.label}
             </a>
           ))}
+          <CookieSettingsLink label={tCookies("settings")} className="inline-flex min-h-10 items-center hover:text-ink-900" />
         </nav>
       </Container>
     </footer>

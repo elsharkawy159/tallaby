@@ -43,6 +43,7 @@ describe("GoogleAnalytics", () => {
     const html = render();
     expect(html).toContain("id=G-ET1FTMXB9X");
     expect(html).not.toContain("G-YHQTX2QZYF");
+    expect(html).not.toContain("GTM-");
     expect(html).toContain('data-strategy="lazyOnload"');
   });
 
@@ -52,6 +53,8 @@ describe("GoogleAnalytics", () => {
     const html = render();
     expect(html).toContain("id=G-YHQTX2QZYF");
     expect(html).toContain("gtag('config', 'G-YHQTX2QZYF')");
+    expect(html).toContain("GTM-TVDJ5KL2");
+    expect(html).toContain("gtm.start");
     expect(html).not.toContain("G-ET1FTMXB9X");
   });
 
