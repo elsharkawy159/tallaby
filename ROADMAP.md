@@ -2452,6 +2452,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Cause:** the domains were added in Coolify after the last deploy of `tallaby-marketing`, and the proxy reads them on a deploy. Until then `tallaby-storefront`, the server's catch-all, answered with its stale copy of the marketing site (kept since the split of 2026-11-19). A redeploy at 15:29Z fixed the three hosts and `tallaby.com/templates`.
 - **Deleted from `apps/ecommerce`:** `app/[locale]/(marketing)`, `components/marketing`, `messages/marketing`, `public/{marketing,blog}`, tallaby.com's `llms.txt`, sitemap, `/api/{geo,store-build,auth/signup-callback}` and their helpers. `lib/marketing` keeps only what the template previews, Souq and the order page read. tallaby.com is `apps/marketing` only.
 - **Other Tallaby addresses:** a reserved name with no site (`shop.`, `help.` …) goes to tallaby.com's home (307, never cached). If `apps/marketing` is down, `www.tallaby.com` answers 503 instead of the old design (`strayPlatformResponse`). Stores, sellers' domains, `account.`, `preview.` and `souq.` are unchanged.
+- **Build:** the first image build failed on one dropped database connection while prerendering Souq; a page now gets 4 attempts (`staticGenerationRetryCount`).
 - **For the next new subdomain:** add it to the app's domains in Coolify, then redeploy that app.
 
 ### 2026-12-03 — Edit website: UI Blocks and Code Editor cards on, the AI card hidden (owner request; no migration)

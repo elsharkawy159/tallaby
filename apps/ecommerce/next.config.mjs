@@ -20,6 +20,9 @@ const nextConfig = {
   experimental: {
     // app/global-not-found.tsx: the root layout sits under [locale].
     globalNotFound: true,
+    // Attempts per prerendered page. Souq pages read the database, and one dropped
+    // connection (ECONNRESET) failed the whole image build (2026-12-03).
+    staticGenerationRetryCount: 4,
     // inlineCss stays off (2026-11-06). It put ~445 KB of CSS (341 KB Tailwind, 70 KB @font-face) in a
     // <style> before every <meta> (React writes styles first), so a store product page's og:image sat at
     // byte ~455,000, past where WhatsApp and other link previews stop reading; the same CSS was also
