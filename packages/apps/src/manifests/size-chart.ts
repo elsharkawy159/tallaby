@@ -10,11 +10,11 @@ export default defineApp({
   name: { ar: "جدول المقاسات", en: "Size chart" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: {
-    ar: "العميل يكتب طوله ووزنه أو طول قدمه في صفحة المنتج ويعرف المقاس المناسب ليه.",
+    ar: "يكتب العميل طوله ووزنه أو طول قدمه في صفحة المنتج، فيعرف المقاس المناسب له.",
     en: "Shoppers type their height, weight or foot length on the product page and see the size that fits them.",
   },
   description: {
-    ar: "اعمل جدول مقاسات من قوالب جاهزة للملابس والبناطيل والأحذية والفساتين، وعدّل كل رقم، وطبّقه على منتجات أو أقسام. في صفحة المنتج يظهر زر «اعرف مقاسك» ويقترح المقاس المناسب للعميل، فتقل المرتجعات.",
+    ar: "أنشئ جدول مقاسات من قوالب جاهزة للملابس والبناطيل والأحذية والفساتين، وعدّل كل رقم، وطبّقه على منتجات أو أقسام. في صفحة المنتج يظهر زر «اعرف مقاسك» ويقترح المقاس المناسب للعميل، فتقل المرتجعات.",
     en: "Build size charts from ready templates for tops, pants, shoes and dresses, edit every number, and apply each chart to products or categories. Product pages get a \"Find my size\" button that suggests the right size, so fewer orders come back.",
   },
   highlights: [

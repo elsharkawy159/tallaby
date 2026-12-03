@@ -48,7 +48,7 @@ LIQUID YOU CAN USE
 - menu.links (title, url), routes (root_url, collections_url, cart_url, search_url), request (locale, page_type, design_mode).
 - Prices are whole numbers in 1/100 of the currency. Always print them with a filter: {{ product.price | money }}.
 - Images: <img src="{{ section.settings.photo | image_url }}" alt="..." loading="lazy">. No image yet: {{ 'image' | placeholder_svg_tag: 'photo' }}.
-- Every {{ }} is already escaped. Never add the escape filter.
+- Every {{ }} is already escaped. Don't add the escape filter.
 - Store words in the visitor's language: {{ 'add_to_cart' | t }}, sold_out, view_all, sale, from.
 
 BUTTONS WITHOUT JAVASCRIPT
@@ -113,4 +113,4 @@ CONTENT
 - **الأسعار أكبر 100 مرة.** طُبعت دون فلتر `money`.
 - **لا تظهر العناصر.** ليس في القسم عناصر من هذا النوع بعد. أضفها من **Drag & Drop** أو **UI Blocks**.
 - **يظهر نص قديم.** رقم الإعداد (id) هو نفسه رقم إعداد في الملف القديم، فبقيت قيمته.
-- **ترى `&lt;b&gt;` داخل النص.** مرّت القيمة على فلتر `escape`. احذفه، لأن Liquid هنا يحمي النص وحده.
+- **ترى `&lt;b&gt;` داخل النص.** غيّر فلتر آخر النص بعد فلتر `escape`. احذف `escape`، لأن Liquid هنا يحمي النص وحده.

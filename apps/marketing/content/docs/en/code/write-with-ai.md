@@ -46,7 +46,7 @@ LIQUID YOU CAN USE
 - menu.links (title, url), routes (root_url, collections_url, cart_url, search_url), request (locale, page_type, design_mode).
 - Prices are whole numbers in 1/100 of the currency. Always print them with a filter: {{ product.price | money }}.
 - Images: <img src="{{ section.settings.photo | image_url }}" alt="..." loading="lazy">. No image yet: {{ 'image' | placeholder_svg_tag: 'photo' }}.
-- Every {{ }} is already escaped. Never add the escape filter.
+- Every {{ }} is already escaped. Don't add the escape filter.
 - Store words in the visitor's language: {{ 'add_to_cart' | t }}, sold_out, view_all, sale, from.
 
 BUTTONS WITHOUT JAVASCRIPT
@@ -111,4 +111,4 @@ The file has no problems but looks wrong? These are the usual reasons:
 - **Prices look 100 times too big.** They are printed without the `money` filter.
 - **There are no blocks.** The section has no blocks of that type yet. Add them in **Drag & Drop** or **UI Blocks**.
 - **Old text shows.** The setting has the same id as one from the old file, so its value stayed.
-- **You see `&lt;b&gt;` in the text.** The value went through the `escape` filter. Remove it, because Liquid here escapes by itself.
+- **You see `&lt;b&gt;` in the text.** Another filter changed the text after the `escape` filter. Remove `escape`, because Liquid here escapes by itself.

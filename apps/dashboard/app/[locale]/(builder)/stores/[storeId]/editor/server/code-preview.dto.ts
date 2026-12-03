@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 
-/** Caps on what the Code tab sends for one preview (ROADMAP F-101e). */
-export const CODE_PREVIEW_MAX_FILE_BYTES = 100 * 1024;
+/** Cap on the values sent for one preview (ROADMAP F-101e); the file's is the one it is saved with. */
 export const CODE_PREVIEW_MAX_VALUES_BYTES = 200 * 1024;
 
 const encoder = new TextEncoder();
@@ -23,7 +23,7 @@ function jsonBytes(value: unknown): number {
 export const codePreviewInputSchema = z
   .object({
     nodeId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
-    file: z.string().refine((file) => encoder.encode(file).length <= CODE_PREVIEW_MAX_FILE_BYTES),
+    file: z.string().refine((file) => !fileTooLarge(file)),
     settings: z.unknown(),
     blocks: z.unknown(),
     locale: z.enum(["ar", "en"]),

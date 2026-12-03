@@ -16,7 +16,7 @@ A theme is the ready-made design of your Tallaby store: its pages, colors and fo
 1. Open **Store design › Themes**.
 2. Choose a category, or search for a theme.
 3. Press **Preview** to see it on desktop and phone.
-4. Press **Use template** and confirm.
+4. Press **Use theme** and confirm.
 
 We show the best fit for your industry first. You can change the industry in the [general settings](/settings/general).
 
@@ -37,7 +37,7 @@ If your store is published, after you press **Publish changes**. If it was never
 
 ## Undo it
 
-On the Themes page, press **Undo template change**. The draft goes back to how it was, and the edits you made since then are replaced too.
+On the Themes page, press **Undo theme change**. The draft goes back to how it was, and the edits you made since then are replaced too.
 
 ## What next
 

@@ -9,6 +9,7 @@
  *   a missing field renders empty.
  * - Every `{{ }}`, `{% echo %}` and `{% cycle %}` value is HTML-escaped;
  *   `| raw` opts out (the output is still cleaned by `sanitize-code.ts`).
+ *   Text the `escape` filters already escaped isn't escaped again.
  * - Limits: 64 KB of source, 50 ms per render, 1e6 memory units, and the
  *   output limits of `checkCodeOutput` (128 KB, 4,000 tags, 128 levels).
  * - Dropped tags are a parse error that names the tag, never a silent no-op.
@@ -161,12 +162,34 @@ const NO_FS: FS = {
   containsSync: () => false,
 };
 
-/** Escapes every output value except `LiquidHtml`, charging the memory limit like liquidjs's own `escape`. */
+const ESCAPED_REGISTER = "tallaby:escaped";
+/** Filters whose result holds no `<`, `>`, `"`, `'` or bare `&`. */
+const ESCAPE_FILTERS = ["escape", "escape_once", "xml_escape"] as const;
+
+/**
+ * An escape filter that remembers what it returned in this render, so printing
+ * exactly that text, or escaping it again, changes nothing (code written for
+ * other engines escapes by hand). The value stays a plain string, and any other
+ * filter's result is a new text: it is escaped when printed, as always.
+ */
+function escapeFilter(impl: FilterImplOptions): FilterImplOptions {
+  const handler = typeof impl === "function" ? impl : impl.handler!;
+  return function (value: unknown) {
+    const escaped = this.context.getRegister<Set<unknown>>(ESCAPED_REGISTER);
+    if (escaped.has(value)) return value;
+    const text: unknown = handler.call(this, value);
+    escaped.add(text);
+    return text;
+  };
+}
+
+/** Escapes every output value except `LiquidHtml` and what an escape filter returned, charging the memory limit like liquidjs's own `escape`. */
 function escapeOutput(this: { context: Context }, value: unknown): string {
   if (value instanceof LiquidHtml) return value.html;
   capList(value);
   const text = stringify(value);
   this.context.memoryLimit.use(text.length);
+  if (this.context.getRegister<Set<unknown>>(ESCAPED_REGISTER).has(value)) return text;
   return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 }
 
@@ -395,6 +418,7 @@ function createEngine(): Liquid {
   engine.registerTag("for", CappedForTag);
   engine.registerTag("store_element", StoreElementTag);
   registerCodeFilters(engine);
+  for (const name of ESCAPE_FILTERS) engine.filters[name] = escapeFilter(engine.filters[name]!);
   for (const name of REMOVED_FILTER_NAMES) delete engine.filters[name];
   for (const [name, impl] of Object.entries(engine.filters)) engine.filters[name] = cappedFilter(impl);
   return engine;
@@ -574,6 +598,7 @@ export function renderLiquid(
     }
     const context = new Context(scope, liquidEngine.options, { sync: true }, { liquid: liquidEngine });
     context.setRegister(FILTER_CONTEXT_REGISTER, { locale: ctx.locale, currency: ctx.currency, currencyLabel: ctx.currencyLabel, currencyIcon: ctx.currencyIcon });
+    context.setRegister(ESCAPED_REGISTER, new Set<unknown>());
     // New for every render, so no text in the template or the store's data can hold a placeholder.
     const elements: CollectedElements = { token: `t${randomBytes(16).toString("hex")}`, calls: [] };
     context.setRegister(ELEMENTS_REGISTER, elements);

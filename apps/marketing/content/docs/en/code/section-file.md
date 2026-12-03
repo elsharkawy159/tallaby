@@ -61,7 +61,7 @@ A Tallaby code section is one text file: a template, then a stylesheet, then a s
 | Template | 1 | HTML and Liquid | 64 KB |
 | `{% stylesheet %}` … `{% endstylesheet %}` | 0 or 1 | CSS | 32 KB |
 | `{% schema %}` … `{% endschema %}` | 0 or 1 | JSON | No limit of its own |
-| The whole file | 1 | All three | 100 KB, or the editor can't check and preview it |
+| The whole file | 1 | All three | 512 KB |
 
 - Put the two blocks at the top level of the file, not inside an `if` or a `for`.
 - A second stylesheet or schema is a problem, and only the first is kept.

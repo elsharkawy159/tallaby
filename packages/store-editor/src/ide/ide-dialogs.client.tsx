@@ -4,13 +4,14 @@ import { Suspense, lazy, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle } from "lucide-react";
 import { MAX_BLOCK_NAME_LENGTH } from "@workspace/lib/store-sites/blocks";
-import { CODE_FILTER_NAMES, CODE_TL_ATTRS, LIQUID_OBJECT_FIELDS } from "@workspace/store-sections/code-vocabulary";
+import { CODE_FILTER_NAMES, CODE_TL_ATTRS, LIQUID_OBJECT_FIELDS, STORE_ELEMENT_TYPES, storeElementArgs } from "@workspace/store-sections/code-vocabulary";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
+import { ROOT_OBJECTS } from "./completion.lib";
 import { canKeepMine, type IdeBuffer } from "./ide-sync.lib";
 import { isMac, ltr } from "./ide-text.client";
 import { baseName } from "./site-tree.lib";
@@ -187,8 +188,6 @@ function HelpList({ title, rows }: { title: string; rows: { name: string; text: 
   );
 }
 
-const OBJECTS = ["product", "shop", "menu", "section", "block", "collection", "routes", "request", "settings", "localization"] as const;
-
 /** Shortcuts, then what the code can read and do, each in plain words. The names come from the engine. */
 export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }): ReactNode {
   const t = useTranslations("storeEditor.ide.helpPanel");
@@ -211,8 +210,9 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               ))}
             </ul>
           </section>
-          <HelpList title={t("objects")} rows={OBJECTS.map((name) => ({ name, text: t(`object.${name}`), more: LIQUID_OBJECT_FIELDS[name].join("  ") }))} />
+          <HelpList title={t("objects")} rows={ROOT_OBJECTS.map((name) => ({ name, text: t(`object.${name}`), more: LIQUID_OBJECT_FIELDS[name].join("  ") }))} />
           <HelpList title={t("filters")} rows={CODE_FILTER_NAMES.map((name) => ({ name, text: t(`filter.${name}`) }))} />
+          <HelpList title={t("elements")} rows={STORE_ELEMENT_TYPES.map((name) => ({ name, text: t(`element.${name}`), more: Object.keys(storeElementArgs(name)).join("  ") }))} />
           <HelpList title={t("attributes")} rows={CODE_TL_ATTRS.map((name) => ({ name, text: t(`attribute.${name}`) }))} />
         </div>
       </DialogContent>

@@ -22,7 +22,7 @@ The part after the line is a [filter](/code/filters). It changes the value befor
 
 ## Output is escaped for you
 
-Every value you print is made safe: `<b>` shows as the characters, not as bold text. So you never need the `escape` filter, and using it shows codes such as `&lt;` to visitors.
+Every value you print is made safe: `<b>` shows as the characters, not as bold text. So you never need the `escape` filter. Code that has it still works: the text is escaped once. Keep `escape` last, because text that another filter changes after it is escaped again.
 
 ```liquid
 {{ section.settings.heading }}            {% comment %} <b> prints as text {% endcomment %}

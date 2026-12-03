@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_SITE_FILE_LENGTH } from "@workspace/lib/store-sites/site-files";
+import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 import { EDITOR_ERRORS } from "@workspace/store-editor/editor.dto";
 import type { IdeErrorKey } from "@workspace/store-editor/ide/ide-adapter.types";
 import { codePreviewInputSchema } from "../../server/code-preview.dto";
@@ -17,7 +17,7 @@ export const partSchema = z.enum(["header", "footer", "card"]);
 
 export const saveFileSchema = z.object({
   fileId: z.string().min(1).max(300),
-  text: z.string().max(MAX_SITE_FILE_LENGTH),
+  text: z.string().refine((text) => !fileTooLarge(text)),
   baseVersion: z.union([version, z.string().min(1).max(100)]),
 });
 /** The seller's field values; the save cleans and caps them against the code's schema. */

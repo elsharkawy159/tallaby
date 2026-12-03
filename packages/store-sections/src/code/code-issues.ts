@@ -24,6 +24,8 @@ export type CodeIssue = { code: string; message: string; params?: CodeIssueParam
 
 /** Every `code` the core checks can give (Liquid, section file, schema, blocked constructs, CSS, preview). */
 export const CODE_ISSUE_CODES = [
+  // The whole file (`fileTooLarge` in @workspace/lib/store-sites/site-files)
+  "too_large",
   // liquid.server.ts
   "tag_not_allowed",
   "unknown_filter",

@@ -1275,8 +1275,8 @@
       "remaining": "{count, plural, one {# step left} other {# steps left}}",
       "tasks": {
         "template": {
-          "title": "Choose your template",
-          "description": "Pick a design for your website. Your store goes live once it has a template and one published product.",
+          "title": "Choose your theme",
+          "description": "Pick a design for your website. Your store goes live once it has a theme and one published product.",
           "cta": "Choose"
         },
         "brand": {
@@ -1323,8 +1323,8 @@
       "publish": {
         "cta": "Publish now",
         "locked": "Add your first product first",
-        "lockedTemplate": "Choose your store's template first",
-        "chooseTemplate": "Choose template",
+        "lockedTemplate": "Choose your store's theme first",
+        "chooseTemplate": "Choose theme",
         "successTitle": "Your store is live! 🎉",
         "successBody": "Congratulations! Customers can now visit your store and place orders. Share your link:",
         "copy": "Copy link",
@@ -3305,7 +3305,7 @@
         "unknown": "Updating…"
       },
       "errors": {
-        "not_connected": "Bosta isn't connected for this store. Connect it from Store › Apps › Bosta.",
+        "not_connected": "Bosta isn't connected for this store. Connect it from App Center › Bosta.",
         "not_found": "Order not found.",
         "not_shippable": "This order can't be shipped anymore.",
         "awaiting_payment": "This order isn't paid yet. It can go to Bosta once the payment lands.",
@@ -3323,7 +3323,7 @@
         "no_items": "The order has no items to ship.",
         "cod_too_high": "Bosta collects at most EGP 30,000 in cash per shipment.",
         "images_required": "Bosta needs product photos to let customers open the package. Add photos or turn that option off.",
-        "invalid_key": "Bosta stopped accepting your key. Replace it in Store › Apps › Bosta.",
+        "invalid_key": "Bosta stopped accepting your key. Replace it in App Center › Bosta.",
         "forbidden": "Your Bosta key isn't allowed to do this. Check its permission in Bosta.",
         "no_pickup_location": "Your Bosta account has no pickup location. Add one in Bosta.",
         "city_not_found": "Bosta didn't recognise the city. Choose the area and try again.",
@@ -3503,7 +3503,7 @@
         "foreign_order": "outside Egypt or not in EGP"
       },
       "errors": {
-        "notSetUp": "Set up Wassalha first: Store › Apps › Wassalha.",
+        "notSetUp": "Set up Wassalha first: App Center › Wassalha.",
         "noOrders": "No orders to export.",
         "tooMany": "Too many orders at once. Export at most 500.",
         "rateLimited": "Too many exports. Please wait a few minutes.",
@@ -4040,7 +4040,7 @@
         "question": "What does Tallaby charge?",
         "answerUsd": "On the Free plan, {fee} per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The Pro plan is {pro} a month with no order fee. See Plan & usage.",
         "answerOnDelivery": "On the Free plan, {fee} per order, taken from your store wallet when the order is delivered. An order that is still open 14 days after it was placed is charged then. A cancelled or returned order is never charged, and an order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. The Pro plan is {pro} a month with no order fee. See Plan & usage.",
-        "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a template, add a product and publish), valid for 30 days."
+        "answer": "A flat EGP 5 per new order, taken from your store wallet when the order is placed. An order that looks like a test or a duplicate (same customer and same products within 2 hours) is charged only if it is delivered. New sellers get EGP 100 in their wallet when they finish their store (choose a theme, add a product and publish), valid for 30 days."
       },
       "plan": {
         "question": "How many stores can I have?",
@@ -4048,11 +4048,11 @@
       },
       "addProduct": {
         "question": "How do I add a product?",
-        "answer": "Open Add products, enter the name, price, stock and photos, then save. Products go live on your store right away, with no review step."
+        "answer": "Open Add product, enter the name, price, stock and photos, then save. Products go live on your store right away, with no review step."
       },
       "categories": {
         "question": "Can I use my own categories?",
-        "answer": "Yes. Products › Categories holds your own list, and it comes first when you pick a product's category. Choose which products each store shows in Store settings › General."
+        "answer": "Yes. Products › Categories holds your own list, and it comes first when you pick a product's category. Choose which products each store shows in Settings › General."
       },
       "manageOrders": {
         "question": "Where do I see and follow up on orders?",
@@ -4060,7 +4060,7 @@
       },
       "delivery": {
         "question": "Who delivers my orders?",
-        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders or your own shipping company (you can connect your Bosta account from Apps & integrations), and set your store's shipping areas and rates in Shipping settings."
+        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders or your own shipping company (you can connect your Bosta account from the App Center), and set your store's shipping areas and rates in Shipping settings."
       },
       "fulfillment": {
         "question": "Can Tallaby store, pack or handle returns for me?",
@@ -4077,19 +4077,19 @@
       },
       "paymentMethods": {
         "question": "Which payment methods can my store offer?",
-        "answer": "Cash on delivery is on for every store. In Payment methods you can also save your Vodafone Cash, e& Cash, WE Pay, Orange Cash or InstaPay details, or connect your own Paymob or Kashier account to take card payments. Fawry and installments are coming soon."
+        "answer": "Cash on delivery is on for every store. In Payment methods you can also save your Vodafone Cash, e& Cash, WE Pay, Orange Cash or InstaPay details, or connect your own Paymob, Kashier or EasyKash account to take card payments."
       },
       "builder": {
         "question": "How do I design my store's website?",
-        "answer": "Open Website builder. Every new store starts with the Tallaby Classic template; edit its sections, colours and text, then press Publish. Visitors only see your changes after you publish."
+        "answer": "Open Store design › Edit store design. Every new store starts with the Tallaby Classic theme; edit its sections, colours and text, then press Publish. Visitors only see your changes after you publish."
       },
       "domain": {
         "question": "Can I use my own domain?",
-        "answer": "Yes. Connect it in Online Store › Domain. Until then, your store works on its free Tallaby address."
+        "answer": "Yes. Connect it in Store design › Domain. Until then, your store works on its free Tallaby address."
       },
       "seo": {
         "question": "How do I show up better on Google?",
-        "answer": "Open Online Store › SEO. Each field shows the default your store already uses. Add your own title, description and keywords for the store and each page, or let AI write them for 1 credit."
+        "answer": "Open Store design › SEO. Each field shows the default your store already uses. Add your own title, description and keywords for the store and each page, or let AI write them for 1 credit."
       }
     },
     "shortcutsTitle": "Go to",
@@ -4343,7 +4343,7 @@
     "industryUseTyped": "Use “{text}”",
     "industryNoResults": "No industry with this name. You can use what you typed.",
     "niche": "What do you sell most?",
-    "nicheHint": "Optional. We'll show the best-fitting templates first.",
+    "nicheHint": "Optional. We'll show the best-fitting themes first.",
     "nicheOther": "Something else",
     "signOut": "Sign out",
     "storeAddress": "Store address",
@@ -4539,7 +4539,7 @@
       "noStore": "The store wasn't created.",
       "productNotBuilt": "The product \"{name}\" wasn't created. Add it from the products page.",
       "productsWithoutPhoto": "{count} products have no photos. They stay drafts until you add some.",
-      "siteCopyMissing": "The website's text is still the template's. Edit it in the editor.",
+      "siteCopyMissing": "The website's text is still the theme's. Edit it in the editor.",
       "pagesInvalid": "{count} pages need a look in the editor.",
       "noLogo": "No logo. The store name shows in its place.",
       "placesNotRecognised": "We couldn't identify these areas: {places}. Add them on the delivery page.",
@@ -4828,10 +4828,10 @@
     "archiveDescription": "The store goes offline for customers and becomes read-only. You can restore it any time. It still counts toward your store limit.",
     "cancel": "Cancel",
     "createTitle": "Create a new store",
-    "createDescription": "The store starts as a draft. Pick a template and publish its website so customers can visit and order.",
+    "createDescription": "The store starts as a draft. Pick a theme and publish its website so customers can visit and order.",
     "name": "Store name",
     "namePlaceholder": "e.g. My second store",
-    "nicheHint": "We'll show the best-fitting templates first.",
+    "nicheHint": "We'll show the best-fitting themes first.",
     "createdToast": "{name} is live",
     "errors": {
       "industryRequired": "Choose your store's industry.",
@@ -4918,7 +4918,7 @@
     "identity": {
       "title": "Store identity",
       "description": "How your store appears to customers: name, logo, description and banner.",
-      "designLink": "Your logo, favicon, colors and fonts are managed in Website › Design"
+      "designLink": "Your logo, favicon, colors and fonts are managed in Store design › Design system"
     },
     "contact": {
       "title": "Contact",
@@ -4927,8 +4927,8 @@
       "social": "Social media",
       "socialHint": "Tap a platform's icon to turn it on, then add your page link.",
       "socialRemove": "Remove {platform}",
-      "socialHidden": "Hidden from your store. Show it from Website › Social media.",
-      "socialManage": "Order or hide accounts in Website › Social media"
+      "socialHidden": "Hidden from your store. Show it from Store design › Connect social media.",
+      "socialManage": "Order or hide accounts in Store design › Connect social media"
     },
     "languages": {
       "title": "Languages",
@@ -4956,7 +4956,7 @@
       "industryHint": "Pick the closest one; it fills the category fields below and suggests photos in the website editor.",
       "industryPlaceholder": "Choose your store industry",
       "niche": "What does your store sell most?",
-      "nicheHint": "We show the best-fitting templates first on the Templates page.",
+      "nicheHint": "We show the best-fitting themes first on the Themes page.",
       "nicheNone": "None of these"
     },
     "errors": {
@@ -5816,7 +5816,7 @@
     "howDescription": "You set offers per product, on the product's page.",
     "steps": {
       "one": "Open the product you want to offer something with.",
-      "two": "Under \"Bought with this product\", pick the product and its discount.",
+      "two": "Under \"Frequently bought with\", pick the product and its discount.",
       "three": "Save the product. The offer shows under it and in the cart while the switch above is on."
     },
     "openProducts": "Open products"
@@ -5835,7 +5835,7 @@
     "title": "WhatsApp button",
     "description": "A green WhatsApp button fixed at the bottom of your store website. Shoppers tap it and chat with you.",
     "noNumber": "Your store has no WhatsApp or phone number, so the button won't show. Add one in",
-    "noNumberLink": "Store settings › Contact",
+    "noNumberLink": "Settings › General",
     "number": {
       "label": "WhatsApp number",
       "store": "Store number",
@@ -6474,7 +6474,7 @@
       "hint": "Meta Business Manager asks you to add a meta tag to the head of your home page. Paste the whole tag, or only the code inside content=\"…\", and we add it to your store for you.",
       "label": "Meta tag from Meta",
       "invalid": "Paste the whole tag or the code inside content=\"…\" (letters and numbers only).",
-      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first in Website › Domain & SEO. A tallaby.com address can’t be verified by you.",
+      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first in Store design › Domain. A tallaby.com address can’t be verified by you.",
       "live": "The tag is on your store. Go back to Meta and press Verify.",
       "save": "Save tag",
       "saved": "Verification tag saved",
@@ -7339,11 +7339,11 @@
       "liveNote": "Links update on your store as soon as you save, with no publishing."
     },
     "templates": {
-      "currentLabel": "Your current template",
+      "currentLabel": "Your current theme",
       "applied": "Applied",
-      "search": "Search templates",
-      "noMatches": "No templates match your search.",
-      "showAll": "Show all templates",
+      "search": "Search themes",
+      "noMatches": "No themes match your search.",
+      "showAll": "Show all themes",
       "reapplyShort": "Apply again",
       "keepsYours": "Your products and text stay as they are",
       "editLater": "You can change colors and fonts after applying"
@@ -7402,8 +7402,8 @@
     "liveSwitchOn": "Shoppers can visit your store and place orders.",
     "liveSwitchOff": "Your website is offline. Turn it on to publish it.",
     "liveSwitchDraft": "Not published yet. Turn it on to publish your website.",
-    "liveSwitchNeedsTemplate": "Choose your store's template before going live.",
-    "chooseTemplate": "Choose template",
+    "liveSwitchNeedsTemplate": "Choose your store's theme before going live.",
+    "chooseTemplate": "Choose theme",
     "thumbnail": "Your live store",
     "manage": "Manage your website",
     "links": {
@@ -7436,7 +7436,7 @@
         "body": "Your images and files"
       },
       "templates": {
-        "title": "Templates",
+        "title": "Themes",
         "body": "Start from a ready-made design"
       },
       "seo": {
@@ -7457,7 +7457,7 @@
     "heading": "Your website",
     "visibility": "Website visibility",
     "readyTitle": "Your website is ready to go live",
-    "needsTemplateTitle": "Choose a template to start",
+    "needsTemplateTitle": "Choose a theme to start",
     "showAll": "Show all versions ({count})",
     "showLess": "Show less"
   },
@@ -8241,7 +8241,7 @@
       },
       "theme_request_updated": {
         "title": "Theme request update",
-        "body": "{status, select, in_progress {We started working on the theme you asked for.} ready {The theme you asked for is ready in the Templates gallery.} declined {We couldn't build the theme you asked for. Open it to see our reply.} other {Your theme request was updated.}}"
+        "body": "{status, select, in_progress {We started working on the theme you asked for.} ready {The theme you asked for is ready on the Themes page.} declined {We couldn't build the theme you asked for. Open it to see our reply.} other {Your theme request was updated.}}"
       },
       "admin_message": {
         "from": "From the Tallaby team",
@@ -8444,21 +8444,21 @@
     }
   },
   "websiteTemplates": {
-    "loading": "Loading templates…",
-    "loadFailed": "The templates couldn't be loaded.",
+    "loading": "Loading themes…",
+    "loadFailed": "The themes couldn't be loaded.",
     "retry": "Try again",
     "customTheme": {
-      "title": "Didn't find a suitable template?",
-      "body": "Request a custom template for your store now.",
+      "title": "Didn't find a suitable theme?",
+      "body": "Request a custom theme for your store now.",
       "button": "Contact us",
-      "message": "Hi, I'd like a custom template for my store \"{store}\" on Tallaby.",
-      "messageNoStore": "Hi, I'd like a custom template for my store on Tallaby."
+      "message": "Hi, I'd like a custom theme for my store \"{store}\" on Tallaby.",
+      "messageNoStore": "Hi, I'd like a custom theme for my store on Tallaby."
     }
   },
   "websiteDesign": {
     "publishConfirm": {
       "title": "Publish your website?",
-      "description": "This puts every draft change live, including pages and template changes made in the builder, not only the design."
+      "description": "This puts every draft change live, including pages and theme changes made in the editor, not only the design."
     },
     "sections": {
       "loading": {
@@ -8518,7 +8518,7 @@
     "chartDescription": "Views and visitors for each day",
     "emptyTitle": "No views yet",
     "emptyDescription": "Share your store link to bring your first visitors.",
-    "offline": "Your website isn't published, so visitors can't see it and no views are counted. Publish it from Website › Overview.",
+    "offline": "Your website isn't published, so visitors can't see it and no views are counted. Publish it from Store design › Overview.",
     "delayNote": "New visits can take a few hours to show up. The numbers update by themselves every few minutes.",
     "notConfiguredTitle": "Store views are coming soon",
     "notConfiguredDescription": "Visitor counts for your website aren't switched on yet.",
@@ -8805,7 +8805,7 @@
     "changeIcon": "Change icon",
     "nameHint": "The name is your store name; the short label under the icon is shortened automatically. Change the name in General settings.",
     "buttonTitle": "\"Download application\" button in the footer",
-    "buttonDescription": "Shows in your website footer on every template. If you hide it, customers can still install the app from the browser menu.",
+    "buttonDescription": "Shows in your website footer on every theme. If you hide it, customers can still install the app from the browser menu.",
     "viewStore": "Open store",
     "shown": "The download button shows in the footer.",
     "hidden": "Download button hidden.",
@@ -8900,11 +8900,11 @@
     "open": "Open",
     "pages": {
       "coupons": {
-        "where": "Marketing › Coupons",
+        "where": "Marketing tools › Coupons",
         "how": "Add a coupon, choose its discount, and turn on the pop-up or the cart display if you want."
       },
       "automatic_discounts": {
-        "where": "Marketing › Automatic discounts",
+        "where": "Marketing tools › Automatic discounts",
         "how": "Pick this store, add a discount, and choose what it applies to."
       },
       "quantity_offers": {
@@ -8916,35 +8916,35 @@
         "how": "Open the product you want as a bundle, turn on \"This product is a bundle\", add its products and how many of each, then save."
       },
       "email_campaigns": {
-        "where": "Marketing › Email campaigns",
+        "where": "Marketing tools › Email campaigns",
         "how": "Write your email, check the preview, and send it to your customers and subscribers."
       },
       "catalog_share": {
-        "where": "Marketing › Shareable catalog",
+        "where": "Marketing tools › Shareable catalog",
         "how": "Choose the store and the products, then copy the link or open the print page."
       },
       "order_protection": {
-        "where": "Store settings › Order protection",
+        "where": "Settings › Order protection",
         "how": "Add blocked numbers, set the order limits, edit the WhatsApp confirmation message, and choose whether to take orders from your countries only."
       },
       "missed_orders": {
-        "where": "Orders › Missed orders",
+        "where": "Orders › Not completed",
         "how": "Open the list and message each customer on WhatsApp or call them."
       },
       "store_app": {
-        "where": "Store settings › App",
+        "where": "Settings › Store app",
         "how": "Check the app name and icon, then share your store link: customers can install it from their phone's browser."
       },
       "languages": {
-        "where": "Store settings › General › Languages",
+        "where": "Settings › General › Languages",
         "how": "Choose the languages your store shows in and its main language, then save."
       },
       "shoppable_gallery": {
-        "where": "Website editor › Sections › Gallery",
+        "where": "Store design › Edit store design › Sections › Gallery",
         "how": "Add the Shoppable photo section, pick its photo and products, then publish your website."
       },
       "min_order": {
-        "where": "Store settings › Checkout › Minimum order",
+        "where": "Settings › Checkout & thank you › Minimum order",
         "how": "Turn on the minimum, set the amount, then save. For free delivery above an amount, open the Shipping page."
       }
     }
@@ -9042,7 +9042,7 @@
     "messageHint": "Plain text, {count}/{max} characters.",
     "whatsappLabel": "\"Confirm on WhatsApp\" button",
     "whatsappHint": "Opens a chat with your store's WhatsApp, with the order number already written. Shown while the order is new.",
-    "whatsappMissing": "Add your store's WhatsApp or phone number in Store settings › General first.",
+    "whatsappMissing": "Add your store's WhatsApp or phone number in Settings › General first.",
     "productsLabel": "Suggest products",
     "productsHint": "Shows up to 4 of your store's products in stock: best sellers first, then the newest.",
     "pixelsKept": "Your pixels and analytics still record the purchase on this page as before.",
@@ -10111,7 +10111,7 @@
       "T-01": "Add a product by hand",
       "T-02": "Add a product with AI",
       "T-03": "Add products from a file",
-      "T-04": "Choose a template",
+      "T-04": "Choose a theme",
       "T-05": "Edit and publish your website",
       "T-06": "Set shipping prices",
       "T-07": "Choose payment methods",

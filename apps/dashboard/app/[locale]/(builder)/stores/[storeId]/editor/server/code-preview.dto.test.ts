@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CODE_PREVIEW_MAX_FILE_BYTES, CODE_PREVIEW_MAX_VALUES_BYTES, codePreviewInputSchema } from "./code-preview.dto";
+import { MAX_SITE_FILE_BYTES } from "@workspace/lib/store-sites/site-files";
+import { saveFileSchema } from "../code/server/code-editor.dto";
+import { CODE_PREVIEW_MAX_VALUES_BYTES, codePreviewInputSchema } from "./code-preview.dto";
 
 const UUID = "3f2b8c1e-4a5d-4e6f-9a7b-1c2d3e4f5a6b";
 const valid = { nodeId: "code_1-A", file: "<p>{{ section.settings.title }}</p>", settings: { title: { ar: "أ", en: "A" } }, blocks: [], locale: "ar" };
@@ -26,11 +28,17 @@ describe("codePreviewInputSchema", () => {
     expect(ok({ productId: "1; drop table" })).toBe(false);
   });
 
-  it("caps the file in UTF-8 bytes", () => {
-    expect(ok({ file: "a".repeat(CODE_PREVIEW_MAX_FILE_BYTES) })).toBe(true);
-    expect(ok({ file: "a".repeat(CODE_PREVIEW_MAX_FILE_BYTES + 1) })).toBe(false);
+  it("caps the file in UTF-8 bytes, at the size a save takes", () => {
+    const saves = (text: string) => saveFileSchema.safeParse({ fileId: "theme", text, baseVersion: 1 }).success;
     // Arabic letters are 2 bytes each.
-    expect(ok({ file: "ب".repeat(CODE_PREVIEW_MAX_FILE_BYTES / 2 + 1) })).toBe(false);
+    for (const letter of ["a", "ب"]) {
+      const most = MAX_SITE_FILE_BYTES / Buffer.byteLength(letter);
+      for (const length of [most, most + 1]) {
+        const file = letter.repeat(length);
+        expect(ok({ file })).toBe(length === most);
+        expect(saves(file)).toBe(length === most);
+      }
+    }
     expect(ok({ file: 42 })).toBe(false);
   });
 

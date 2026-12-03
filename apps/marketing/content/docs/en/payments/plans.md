@@ -21,6 +21,8 @@ Tallaby has two plans: Free, with no subscription and a small fee per order, and
 | Campaign emails a month | 500 | 10,000 |
 | Stores | Up to 3 | Up to 10 |
 
+On Free, the fee is taken when the order is created, whatever happens to it later. For card orders, it is taken when the payment is confirmed.
+
 Everything else is the same. Neither plan takes a percentage of your sales, but [Tallaby Pay](/payments/tallaby-pay) has its own fee if you turn it on.
 
 ## Move to Pro

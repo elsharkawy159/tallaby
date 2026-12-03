@@ -40,7 +40,10 @@ const FIELD_TYPES: Record<string, string> = {
   "menu.links": "menu.links[][]",
 };
 const SETTING_VALUE_TYPES: Record<string, string> = { image_picker: "image", product: "product", product_list: "product[]", collection: "collection", collection_list: "collection[]", article_list: "article[]" };
-const ROOT_OBJECTS = Object.keys(LIQUID_OBJECT_FIELDS).filter((name) => !name.includes(".") && name !== "image");
+type ObjectName = keyof typeof LIQUID_OBJECT_FIELDS;
+type RootObject = Exclude<ObjectName, `${string}.${string}` | "image">;
+/** The names a template starts from (`image` is only ever a field). */
+export const ROOT_OBJECTS = (Object.keys(LIQUID_OBJECT_FIELDS) as ObjectName[]).filter((name): name is RootObject => !name.includes(".") && name !== "image");
 const FORLOOP = ["index", "index0", "first", "last", "length", "rindex", "rindex0"];
 
 type Def = { id: string; type: string };
@@ -71,7 +74,7 @@ function typeOf(path: string, names: ReturnType<typeof localNames>, defs: Return
   if (local && depth < 5) {
     type = local.path ? typeOf(local.path, names, defs, depth + 1) : null;
     if (local.item) type = type?.endsWith("[]") ? type.slice(0, -2) : null;
-  } else if (ROOT_OBJECTS.includes(root)) type = root;
+  } else if ((ROOT_OBJECTS as string[]).includes(root)) type = root;
   else if (root === "store") type = "shop";
   for (const field of fields) {
     if (!type) return null;

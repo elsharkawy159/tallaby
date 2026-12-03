@@ -82,8 +82,14 @@ export const SITE_FILE_ISSUE_CODES = [
   "more_issues",
 ] as const;
 
-/** One file's text, in characters. The biggest section of our templates is about 73,000, the biggest theme 500. */
-export const MAX_SITE_FILE_LENGTH = 512 * 1024;
+/**
+ * One file's text, in UTF-8 bytes: what can be typed, checked, drawn and saved,
+ * in the Code Editor and the Code tab. A preview sends it with up to 200 KB of
+ * values, which must fit a server action's 1 MB. The biggest section of our
+ * templates is about 73,000 characters, the biggest theme 500; a code section's
+ * template and stylesheet have their own, smaller limits (`code-node.ts`).
+ */
+export const MAX_SITE_FILE_BYTES = 512 * 1024;
 /** Problems shown (and placed in the text) for one file; the rest are only counted. */
 export const MAX_FILE_ISSUES = 50;
 /** Checked before the schema, which gives a problem per bad value: our biggest section has 1,190 values, 25 levels deep. */
@@ -506,11 +512,13 @@ export function draftWithChange(draft: SiteDraft, change: SiteFileChange, makeId
 // Issues
 // ---------------------------------------------------------------------------
 
-/** Why this text can't be a file at all: it is over `MAX_SITE_FILE_LENGTH`. Null when it isn't. */
+/** Why this text can't be a file at all: it is over `MAX_SITE_FILE_BYTES`. Null when it isn't. */
 export function fileTooLarge(text: string): CodeIssue | null {
-  if (text.length <= MAX_SITE_FILE_LENGTH) return null;
+  // A character is one byte at least: a huge text is refused without measuring it.
+  const size = text.length > MAX_SITE_FILE_BYTES ? text.length : new TextEncoder().encode(text).length;
+  if (size <= MAX_SITE_FILE_BYTES) return null;
   const kb = (length: number) => `${Math.ceil(length / 1024)} KB`;
-  const detail = `${kb(text.length)} > ${kb(MAX_SITE_FILE_LENGTH)}`;
+  const detail = `${kb(size)} > ${kb(MAX_SITE_FILE_BYTES)}`;
   return { code: "too_large", message: `This file is too big: ${detail}.`, params: { detail }, line: 1, column: 1 };
 }
 

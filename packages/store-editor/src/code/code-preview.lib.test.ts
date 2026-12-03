@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_SITE_FILE_BYTES } from "@workspace/lib/store-sites/site-files";
 import type { ComponentNode } from "@workspace/store-sections";
 import type { CodePreviewInput, CodePreviewView } from "../adapter.types";
 import type { EditorResult } from "../editor.dto";
@@ -132,6 +133,18 @@ describe("Code tab file checks", () => {
     expect(entry.key).toBe(previewKey(inputFor(returned)));
     runner.request(inputFor(returned));
     expect(host.preview).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a file is over the size limit without sending it", () => {
+    const host = fakeHost();
+    const store = createCodePreviewStore();
+    const apply = vi.fn();
+    const file = "x".repeat(MAX_SITE_FILE_BYTES + 1);
+    createCodePreviewRunner({ preview: host.preview, store }).editFile({ ...codePreviewInput(node(), target), file }, apply, () => codePreviewInput(node(), target));
+    vi.advanceTimersByTime(CODE_PREVIEW_DELAY);
+    expect(store.getState().files.n1).toMatchObject({ file, status: "issues", issues: [{ code: "too_large" }] });
+    expect(host.preview).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
   });
 
   it("keeps the props and shows the issues when the file has problems", async () => {

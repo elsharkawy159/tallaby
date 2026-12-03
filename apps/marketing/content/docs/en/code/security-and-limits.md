@@ -61,7 +61,7 @@ On the store's pages, the product page and the cards of the products page. Never
 | --- | --- |
 | Template | 64 KB |
 | Stylesheet | 32 KB |
-| The whole section file | 100 KB, or the editor can't check and preview it |
+| The whole section file | 512 KB |
 | Custom CSS of one element in Drag & Drop | 8 KB |
 | Settings | 40 in a section, 20 in a block type |
 | Block types | 10 |

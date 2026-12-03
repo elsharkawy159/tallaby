@@ -120,7 +120,7 @@ The words `t` knows. Any other text comes back as it is:
 | `number_of_words` | Counts the words |
 | `default` | Another value when this one is empty, missing or `false` |
 | `raw` | Prints HTML without escaping it |
-| `escape`, `escape_once`, `xml_escape` | Escapes HTML. Output is already escaped, so you don't need them |
+| `escape`, `escape_once`, `xml_escape` | Escapes HTML, once. Output is already escaped, so you don't need them |
 
 ## Standard filters: numbers
 

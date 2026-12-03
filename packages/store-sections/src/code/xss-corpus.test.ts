@@ -8,6 +8,8 @@
  * sanitizer's own final pass, so a bug in one is caught by the other.
  */
 import { describe, expect, it } from "vitest";
+import type { LiquidScope } from "./liquid-objects";
+import { renderLiquid } from "./liquid.server";
 import { sanitizeCodeHtml } from "./sanitize-code";
 
 const NUL = String.fromCharCode(0);
@@ -292,6 +294,36 @@ function assertNoExecutable(out: string) {
   // still, no scheme should survive even as text.
   expect(compact(decode(textOnly))).not.toMatch(/javascript:|vbscript:/);
 }
+
+describe("the escape filters on every vector", () => {
+  /** Ways pasted code escapes by hand, and ways to undo it; each must print the vector as text only. */
+  const TEMPLATES = [
+    "{{ v | escape }}",
+    "{{ v | escape_once }}",
+    "{{ v | xml_escape }}",
+    "{{ v | escape | escape }}",
+    "{{ v | escape_once | escape }}",
+    "{% assign t = v | escape %}{{ t }}",
+    "{% echo v | escape %}",
+    "{% assign t = v | escape %}{% cycle t %}",
+    "{{ v | escape }}{{ v }}",
+    "{{ v | escape }}{{ v | escape | append: v }}",
+    "{{ v | escape }}{{ v | escape | replace: '&lt;', '<' | replace: '&gt;', '>' }}",
+    "{{ v | escape | split: '&' | join: '<' }}",
+  ];
+
+  // `retry`: on a busy machine a render can go over its 50 ms.
+  it.each(VECTORS)("%s", { retry: 3 }, (_name, v) => {
+    for (const template of TEMPLATES) {
+      const { html, error } = renderLiquid(template, { v } as unknown as LiquidScope, { locale: "en", currency: "EGP" });
+      expect(error, template).toBeUndefined();
+      expect(html, template).not.toMatch(/[<>"']/);
+      // As text and in a quoted attribute, the page holds only the wrapper's own tags.
+      const page = sanitizeCodeHtml(`<p title="${html}">${html}</p>`, { nodeId: "xss" });
+      expect(page.match(/</g), template).toHaveLength(2);
+    }
+  });
+});
 
 describe("XSS corpus", () => {
   it("has at least 60 vectors with unique names", () => {

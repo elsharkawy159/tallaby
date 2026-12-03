@@ -30,19 +30,19 @@
     "reload": "Reload",
     "fillTranslations": {
       "action": "Fill missing translations",
-      "done": "{count, plural, one {Added # translation} other {Added # translations}} from Tallaby's templates.{missing, plural, =0 {} other { # texts you wrote yourself still need translating.}} Check your site, then publish.",
+      "done": "{count, plural, one {Added # translation} other {Added # translations}} from Tallaby's themes.{missing, plural, =0 {} other { # texts you wrote yourself still need translating.}} Check your site, then publish.",
       "nothingMissing": "Every text on your site is in both languages.",
-      "nothingFound": "{missing, plural, one {# text you wrote has} other {# texts you wrote have}} no translation and no match in the templates. Translate {missing, plural, one {it} other {them}} by switching the editing language.",
+      "nothingFound": "{missing, plural, one {# text you wrote has} other {# texts you wrote have}} no translation and no match in the themes. Translate {missing, plural, one {it} other {them}} by switching the editing language.",
       "aiTitle": "Translate the rest with AI?",
       "aiBody": "{count, plural, one {# text you wrote still has} other {# texts you wrote still have}} no translation. AI can translate {count, plural, one {it} other {them}} into your site's other language. Only empty translations are filled; nothing you wrote changes.",
       "aiCost": "This uses {cost, plural, one {# AI credit} other {# AI credits}}. You have {credits}.",
       "aiCostFree": "This doesn't use any credits.",
-      "aiNoCredits": "You're out of AI credits this month. Fill from templates only, or get more credits from the wallet.",
+      "aiNoCredits": "You're out of AI credits this month. Fill from themes only, or get more credits from the wallet.",
       "aiReview": "Check the AI translations on your site before you publish.",
       "aiRun": "Translate with AI",
       "aiRunning": "Translating…",
-      "templatesOnly": "Templates only",
-      "aiDone": "{templates, plural, =0 {} one {Added # translation from Tallaby's templates.} other {Added # translations from Tallaby's templates.}} {ai, plural, =0 {AI translated nothing.} one {AI translated # text.} other {AI translated # texts.}}{left, plural, =0 {} one { # text is left for another run.} other { # texts are left for another run.}}",
+      "templatesOnly": "Themes only",
+      "aiDone": "{templates, plural, =0 {} one {Added # translation from Tallaby's themes.} other {Added # translations from Tallaby's themes.}} {ai, plural, =0 {AI translated nothing.} one {AI translated # text.} other {AI translated # texts.}}{left, plural, =0 {} one { # text is left for another run.} other { # texts are left for another run.}}",
       "stopped": {
         "aiDailyLimit": "You reached today's AI translation limit.",
         "aiNoCredits": "You're out of AI credits."
@@ -203,11 +203,11 @@
       "saveFirst": "Wait for your changes to be saved, then try again.",
       "previewUnavailable": "Preview on your store isn't available right now.",
       "nothingToPublish": "Nothing to publish: there are no unpublished changes.",
-      "templateNotChosen": "Choose your store's template first (Website › Templates), then publish.",
+      "templateNotChosen": "Choose your store's theme first (Store design › Themes), then publish.",
       "topUpRequired": "Top up your wallet to bring your store back online.",
       "noActiveProduct": "Add your first product before you publish your store.",
       "cancelled": "Publishing was cancelled.",
-      "aiNoCredits": "You're out of AI credits. Get more from the wallet, or fill from templates only.",
+      "aiNoCredits": "You're out of AI credits. Get more from the wallet, or fill from themes only.",
       "aiDailyLimit": "You reached today's AI limit. Try again tomorrow.",
       "aiUnavailable": "AI isn't available right now.",
       "aiFailed": "AI couldn't translate right now. Try again in a moment."
@@ -223,7 +223,7 @@
       "media": "Media",
       "pages": "Pages",
       "brand": "Brand",
-      "templates": "Templates",
+      "templates": "Themes",
       "forms": "Forms",
       "shortcuts": "Keys"
     },
@@ -231,7 +231,7 @@
       "tabs": {
         "elements": "Elements",
         "sections": "Sections",
-        "templates": "Templates"
+        "templates": "Themes"
       },
       "elementsTitle": "Elements",
       "search": "Search elements…",
@@ -370,7 +370,7 @@
       "chrome": {
         "header": "Header options",
         "footer": "Footer options",
-        "openDesign": "Website › Design",
+        "openDesign": "Store design › Design system",
         "addLanguage": "Add a second language",
         "logoSize": {
           "title": "Logo size",
@@ -591,7 +591,7 @@
         "overlay": "Overlay",
         "backgroundHint": "Shows behind sections without their own background. The overlay darkens it so text stays readable.",
         "animate": "Animation",
-        "animateHint": "How the section’s content appears as visitors scroll to it. Same as site follows Theme › Motion.",
+        "animateHint": "How the section’s content appears as visitors scroll to it. Same as site follows Brand › Motion.",
         "animations": {
           "inherit": "Same as site",
           "none": "None",
@@ -685,7 +685,7 @@
       "title": "Brand",
       "description": "Colors, fonts and layout for your whole website.",
       "reset": "Back to Tallaby Classic",
-      "themes": "Themes",
+      "themes": "Ready looks",
       "sample": "Aa",
       "headingFont": "Heading font",
       "bodyFont": "Text font",
@@ -731,13 +731,13 @@
       "hoverZoomHint": "Product and category photos zoom in a little under the mouse."
     },
     "templates": {
-      "title": "Templates",
+      "title": "Themes",
       "description": "Ready-made websites. Click one to preview it with your products.",
-      "empty": "No templates yet.",
+      "empty": "No themes yet.",
       "current": "Current",
       "soon": "Soon",
       "pagesCount": "{count, plural, one {# page} other {# pages}}",
-      "pages": "Template pages",
+      "pages": "Theme pages",
       "desktop": "Desktop",
       "mobile": "Phone",
       "loading": "Loading preview",
@@ -749,7 +749,7 @@
       "pagesAndSections": "Pages and sections",
       "home": "Home",
       "sectionsCount": "{count, plural, one {# section} other {# sections}}",
-      "saveFirst": "Your latest changes couldn't be saved, so the template wasn't applied. Try again."
+      "saveFirst": "Your latest changes couldn't be saved, so the theme wasn't applied. Try again."
     },
     "explore": {
       "title": "Explore photos",
@@ -799,7 +799,7 @@
       "loadFailed": "Your forms couldn't be loaded. Try again.",
       "hint": "Edit a form's fields on the Forms page; this list refreshes when you come back.",
       "leads": "Leads",
-      "leadsHint": "Open the leads inbox (Website › Forms › Leads)",
+      "leadsHint": "Open the leads inbox (Store design › Forms › Leads)",
       "yourForms": "Your forms",
       "templates": "Ready-made forms",
       "templatesHint": "One click creates the form and adds it to this page.",
@@ -838,8 +838,8 @@
         "site": "Whole site"
       },
       "forPage": "Designs for “{name}”",
-      "emptyTitle": "No template has a design for this page yet",
-      "emptyBody": "Templates are matched by the page address. You can still pick any template page, or start from blank.",
+      "emptyTitle": "No theme has a design for this page yet",
+      "emptyBody": "Themes are matched by the page address. You can still pick any theme page, or start from blank.",
       "showAll": "Show all page designs",
       "showMatching": "Show only designs for this page",
       "startBlank": "Start from blank",
@@ -1060,6 +1060,7 @@
       },
       "issueUnknown": "There's a problem in the code.",
       "issues": {
+        "too_large": "This file is too big.",
         "tag_not_allowed": "The '{%' {tag} %'}' tag isn't allowed.",
         "unknown_filter": "Unknown filter \"{filter}\".",
         "liquid_syntax": "Liquid syntax error:",
@@ -1547,6 +1548,7 @@
           "block": "One block, inside a loop over section.blocks",
           "product": "The product of the card or the product page",
           "collection": "A category picked in a setting",
+          "article": "One blog post, inside a loop over a list of posts",
           "shop": "Your store: name, logo, contact and social accounts",
           "menu": "Your pages, in menu.links",
           "request": "The page's language and kind",
@@ -1559,6 +1561,9 @@
           "money": "Shows a price in your store's currency",
           "money_with_currency": "The price with the currency code",
           "money_without_trailing_zeros": "The price without extra zeros",
+          "money_without_currency": "The number of the price, without the currency",
+          "money_with_symbol": "The price as product cards show it, with the drawn currency symbol if there is one",
+          "format_number": "A count or a rating in the digits of the page's language",
           "image_url": "The link of an image",
           "image_tag": "An image, ready to show",
           "link_to": "Text as a link",
@@ -1566,10 +1571,22 @@
           "t": "Store words in the visitor's language, like Add to cart",
           "handleize": "Text in the form links use"
         },
+        "elements": "Ready store parts, with store_element",
+        "element": {
+          "form": "One of your store's forms",
+          "video": "A video from YouTube, TikTok or a link",
+          "video_playlist": "Several videos in one player",
+          "countdown": "The time left until a date",
+          "search": "Product search",
+          "account_button": "Sign in, or the customer's account",
+          "language_switch": "Switches the store's language",
+          "theme_switch": "Switches between light and dark",
+          "app_button": "The button that installs your store's app"
+        },
         "attributes": "Buttons without JavaScript",
         "attribute": {
-          "data-tl-action": "What a click does: add-to-cart, buy-now or toggle",
-          "data-tl-product": "The product to add, usually its id",
+          "data-tl-action": "What a click does: add-to-cart, buy-now, wishlist or toggle",
+          "data-tl-product": "The product the click is about, usually its id",
           "data-tl-target": "The id of the part that toggle opens and closes",
           "data-tl-cart-count": "Shows how many items are in the cart"
         }
@@ -1981,7 +1998,7 @@
       "invalidInput": "Check the details and try again.",
       "versionConflict": "The design was changed in another tab. Reload before continuing.",
       "invalidSite": "The website has a problem and couldn't be published. Open the editor to check it.",
-      "templateNotChosen": "Choose your store's template first (Website › Templates), then publish.",
+      "templateNotChosen": "Choose your store's theme first (Store design › Themes), then publish.",
       "topUpRequired": "Top up your wallet to bring your store back online.",
       "noActiveProduct": "Add your first product before you publish your store.",
       "rateLimited": "Too many changes at once. Wait a moment and try again.",
@@ -1989,29 +2006,29 @@
     }
   },
   "websiteTemplates": {
-    "title": "Templates",
+    "title": "Themes",
     "description": "Ready-made looks for your website. Your text, images and products stay.",
     "openEditor": "Open the website editor",
-    "readOnly": "This store is archived, so its template can't be changed.",
+    "readOnly": "This store is archived, so its theme can't be changed.",
     "current": "Current",
     "default": "Default",
     "soon": "Soon",
-    "use": "Use template",
-    "reapply": "Reset to this template",
+    "use": "Use theme",
+    "reapply": "Reset to this theme",
     "pagesCount": "{count, plural, one {# page} other {# pages}}",
     "version": "Version {number}",
-    "empty": "No templates in this category.",
-    "moreSoon": "More templates are on the way.",
+    "empty": "No themes in this category.",
+    "moreSoon": "More themes are on the way.",
     "cancel": "Cancel",
     "applied": "{name} applied to your draft. Publish to show it on your store.",
     "appliedPublished": "{name} applied and your store is published. Share its link with your customers.",
     "appliedNeedsProduct": "{name} applied. Your store goes live when you publish your first product.",
     "addProduct": "Add a product",
-    "undone": "Template change undone.",
+    "undone": "Theme change undone.",
     "lastApplied": "{name} was applied on {date}.",
-    "undo": "Undo template change",
+    "undo": "Undo theme change",
     "pagination": {
-      "label": "Template pages",
+      "label": "Theme pages",
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page} of {pageCount}"
@@ -2038,26 +2055,26 @@
     },
     "confirm": {
       "title": "Use {name}?",
-      "description": "Your website draft takes this template's layout and look.",
+      "description": "Your website draft takes this theme's layout and look.",
       "keeps": "Text and images you changed in matching sections are kept.",
       "draft": "Your live store doesn't change until you publish.",
       "untouched": "Products, orders, settings, domains and your other stores aren't touched.",
-      "action": "Use template",
-      "forms": "Its newsletter and contact forms are added to Website › Forms."
+      "action": "Use theme",
+      "forms": "Its newsletter and contact forms are added to Store design › Forms."
     },
     "undoConfirm": {
-      "title": "Undo the template change?",
-      "description": "Your website draft goes back to how it was just before the template was applied. Edits made since then are replaced too.",
+      "title": "Undo the theme change?",
+      "description": "Your website draft goes back to how it was just before the theme was applied. Edits made since then are replaced too.",
       "action": "Undo"
     },
     "errors": {
       "notFound": "This store wasn't found.",
       "readOnly": "This store is archived, so it can't be changed.",
-      "templateNotFound": "This template isn't available anymore. Reload the page.",
-      "premiumTemplate": "This template isn't available yet.",
-      "invalidTemplate": "This template has a problem and can't be used right now.",
-      "tooManyPages": "This template would add more pages than your website can have.",
-      "nothingToUndo": "There's no template change to undo.",
+      "templateNotFound": "This theme isn't available anymore. Reload the page.",
+      "premiumTemplate": "This theme isn't available yet.",
+      "invalidTemplate": "This theme has a problem and can't be used right now.",
+      "tooManyPages": "This theme would add more pages than your website can have.",
+      "nothingToUndo": "There's no theme change to undo.",
       "rateLimited": "Too many changes at once. Wait a moment and try again.",
       "generic": "Something went wrong. Try again."
     },

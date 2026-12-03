@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_SITE_FILE_LENGTH } from "@workspace/lib/store-sites/site-files";
+import { MAX_SITE_FILE_BYTES } from "@workspace/lib/store-sites/site-files";
 
 const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
@@ -109,7 +109,7 @@ describe("every Code Editor action", () => {
       expect(await actions.replacePart(STORE, { ...at, code } as never)).toEqual(bad);
       expect(await actions.restorePart(STORE, at as never)).toEqual(bad);
     }
-    expect(await actions.saveFile(STORE, { ...save, text: "x".repeat(MAX_SITE_FILE_LENGTH + 1) })).toEqual(bad);
+    expect(await actions.saveFile(STORE, { ...save, text: "x".repeat(MAX_SITE_FILE_BYTES + 1) })).toEqual(bad);
     expect(await actions.previewCard(STORE, { ...card, productIds: ["1"] })).toEqual(bad);
     expect(await actions.previewCard(STORE, { ...card, nodeId: 'x"]{}' })).toEqual(bad);
     for (const service of services()) expect(service).not.toHaveBeenCalled();

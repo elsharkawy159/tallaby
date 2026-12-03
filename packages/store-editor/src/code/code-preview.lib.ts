@@ -9,6 +9,7 @@
  * newest (a slow reply never overwrites a newer one).
  */
 import { createStore } from "zustand/vanilla";
+import { fileTooLarge } from "@workspace/lib/store-sites/site-files";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
 import type { CodeIssueView, CodePreviewInput, CodePreviewView, DrawnCodeView } from "../adapter.types";
 import type { EditorErrorKey, EditorResult } from "../editor.dto";
@@ -166,6 +167,9 @@ export function createCodePreviewRunner({
         nodeId,
         timers.set(() => {
           fileTimers.delete(nodeId);
+          // The host refuses such a file unread, without saying why.
+          const tooLarge = fileTooLarge(input.file);
+          if (tooLarge) return setFile(nodeId, { file: input.file, status: "issues", issues: [tooLarge] });
           void (async () => {
             const result = await call(preview, input);
             if (fileSeq.get(nodeId) !== seq) return;

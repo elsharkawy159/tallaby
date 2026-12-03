@@ -15,7 +15,8 @@ import {
   isSectionHidden,
   jsonPathOffsets,
   MAX_FILE_ISSUES,
-  MAX_SITE_FILE_LENGTH,
+  MAX_SITE_FILE_BYTES,
+  fileTooLarge,
   mergeVersions,
   pageFileId,
   parseFileId,
@@ -258,17 +259,20 @@ describe("problems in a file", () => {
   });
 
   it("refuses a text over the size limit, of any kind, unless the store wrote it", () => {
-    const big = json({ props: { pad: "x".repeat(MAX_SITE_FILE_LENGTH) }, componentTree: [] });
+    const big = json({ props: { pad: "x".repeat(MAX_SITE_FILE_BYTES) }, componentTree: [] });
     for (const id of [file.id, "theme", "header"]) expect(problems(big, id)).toEqual([expect.objectContaining({ code: "too_large", line: 1, column: 1 })]);
     expect(applyFile(draft, file.id, big, { stored: true }).success).toBe(true);
+    // In bytes: an Arabic letter is two.
+    expect(fileTooLarge("ب".repeat(MAX_SITE_FILE_BYTES / 2))).toBeNull();
+    expect(fileTooLarge("ب".repeat(MAX_SITE_FILE_BYTES / 2 + 1))).toMatchObject({ code: "too_large" });
     const code = withSections(codeInstance());
     const id = siteFiles(code).find((f) => f.kind === "liquid")!.id;
-    expect(applyFile(code, id, "x".repeat(MAX_SITE_FILE_LENGTH + 1), { codeFromFile: codeNodeFromFile })).toMatchObject({ issues: [{ code: "too_large" }] });
+    expect(applyFile(code, id, "x".repeat(MAX_SITE_FILE_BYTES + 1), { codeFromFile: codeNodeFromFile })).toMatchObject({ issues: [{ code: "too_large" }] });
   });
 
   it("leaves every template's files far from the limits", () => {
-    const longest = Math.max(...CODE_TEMPLATES.flatMap((t) => siteFiles(template(t.key)).map((f) => f.text.length)));
-    expect(longest * 5).toBeLessThan(MAX_SITE_FILE_LENGTH);
+    const longest = Math.max(...CODE_TEMPLATES.flatMap((t) => siteFiles(template(t.key)).map((f) => Buffer.byteLength(f.text))));
+    expect(longest * 5).toBeLessThan(MAX_SITE_FILE_BYTES);
   });
 
   it("is as quick with thousands of problems in a code file", () => {

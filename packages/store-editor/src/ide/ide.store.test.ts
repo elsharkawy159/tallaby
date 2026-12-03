@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SITE_FILE_LENGTH, codeNodeOfFile, pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
+import { MAX_SITE_FILE_BYTES, codeNodeOfFile, pageFileId, siteFiles } from "@workspace/lib/store-sites/site-files";
 import { chromeToCode } from "@workspace/store-sections/code-from-tree";
 import { ABOUT, BLOCK, HOME, fakeHost } from "./fake-host.test-utils";
 import { createIdeStore, type IdeStore } from "./ide.store";
@@ -78,7 +78,7 @@ describe("saving", () => {
   it("never sends a text over the size limit, and says so in the file", async () => {
     const { host, ide } = setup();
     ide.open(PROMO);
-    ide.setText(PROMO, "x".repeat(MAX_SITE_FILE_LENGTH + 1));
+    ide.setText(PROMO, "x".repeat(MAX_SITE_FILE_BYTES + 1));
     expect(await ide.save(PROMO)).toEqual({ ok: false, reason: "issues" });
     expect(ide.getState().buffers[PROMO]!.issues).toMatchObject([{ code: "too_large" }]);
     expect(host.calls).toEqual([]);

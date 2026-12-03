@@ -7,7 +7,7 @@ import type { SiteLocale } from "@workspace/store-sections";
 import { startCodeActions } from "@workspace/store-sections/client";
 import { DEMO_PRODUCT, collectCatalogQueries, storeSectionRegistry, type DataRecord, type NavPage, type ProductDetail, type RenderContext, type StoreProfile } from "@workspace/store-sections/render";
 import { findCodeCard, productLists } from "@workspace/lib/store-sites/blocks";
-import { limitIssues, type SiteDraft } from "@workspace/lib/store-sites/site-files";
+import { fileTooLarge, limitIssues, type SiteDraft } from "@workspace/lib/store-sites/site-files";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView, CodePreviewInput, DrawnCodeView } from "../adapter.types";
@@ -110,6 +110,13 @@ function useLiveCode(adapter: Pick<IdeAdapter, "previewCode" | "previewCard">, r
     }
     const sameNode = drawnFor.current === current.nodeId;
     drawnFor.current = current.nodeId;
+    // The host refuses such a file unread, without saying why.
+    const tooLarge = fileTooLarge(current.file);
+    if (tooLarge) {
+      latest.current.onChecked?.(current.file, [tooLarge]);
+      setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: false, error: null }));
+      return;
+    }
     setLive((prev) => ({ drawn: sameNode ? prev.drawn : null, loading: true, error: null }));
     let active = true;
     void (async () => {

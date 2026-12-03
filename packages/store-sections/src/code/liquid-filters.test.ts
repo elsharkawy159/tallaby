@@ -65,6 +65,31 @@ describe("money", () => {
   });
 });
 
+describe("escape", () => {
+  const v = `<b>"Tom" & 'Jo'</b>`;
+  const once = "&lt;b&gt;&#34;Tom&#34; &amp; &#39;Jo&#39;&lt;/b&gt;";
+
+  it("escapes once, however often it is used", () => {
+    for (const filter of ["escape", "escape_once", "xml_escape", "escape | escape", "escape | escape_once"]) expect(out(`{{ v | ${filter} }}`, { v }), filter).toBe(once);
+    expect(out(`{% assign t = v | escape %}<img alt="{{ t }}">{{ t }}`, { v })).toBe(`<img alt="${once}">${once}`);
+    expect(out("{% echo v | escape %}", { v })).toBe(once);
+    expect(out("{{ 5 | escape }}{{ nothing | escape }}")).toBe("5");
+  });
+
+  it("stays text for other filters and comparisons, and what they return is escaped", () => {
+    expect(out("{% assign t = v | escape %}{{ t | size }} {% if t contains 'Tom' %}yes{% endif %} {{ '' | escape | default: 'none' }}", { v })).toBe(`${once.length} yes none`);
+    expect(out("{{ v | escape | append: '<i>' }}", { v })).toBe(`${once.replace(/&/g, "&amp;")}&lt;i&gt;`);
+    expect(out("{{ v | escape | raw }}", { v })).toBe(once);
+  });
+
+  it("prints text that only looks escaped as it was written, and forgets between renders", () => {
+    expect(out("{{ w }}", { w: "&lt;b&gt;" })).toBe("&amp;lt;b&amp;gt;");
+    expect(out("{{ w | escape }}", { w: "&lt;b&gt;" })).toBe("&amp;lt;b&amp;gt;");
+    out("{{ v | escape }}", { v });
+    expect(out("{{ w }}", { w: once })).toBe(once.replace(/&/g, "&amp;"));
+  });
+});
+
 describe("t", () => {
   it("translates the built-in strings and renders unknown keys as the key", () => {
     expect(out("{{ 'add_to_cart' | t }}|{{ 'sold_out' | t }}")).toBe("Add to cart|Sold out");
