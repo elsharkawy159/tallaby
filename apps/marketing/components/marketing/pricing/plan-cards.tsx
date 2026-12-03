@@ -5,11 +5,10 @@ import { PLANS } from "@workspace/lib/plans";
 import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
+import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { PLAN_PRICES, PRICE_TOKENS, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
 import { PlanPrice } from "./plan-price.client";
 import { withPrices } from "./with-prices";
-
-type Feature = { text: string; /** Not live yet: shows the "Soon" tag (`home.common.soon`). */ soon?: boolean };
 
 /**
  * The Free and Pro cards, on the home page and /pricing. Every number comes
@@ -25,7 +24,7 @@ type Feature = { text: string; /** Not live yet: shows the "Soon" tag (`home.com
  */
 export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
   const Card = reveal ? Reveal : "article";
-  const [t, tCommon, locale] = await Promise.all([getTranslations("pricing.plans"), getTranslations("home.common"), getLocale()]);
+  const [t, locale, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getLocale(), getTallabyPayFacts()]);
   const { free, pro } = PLAN_PRICES;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
@@ -33,6 +32,9 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
   // top-up keeps the store online, and every store goes offline when the trial days end without one.
   // EGP at the live rate. `{days}` (ORDER_GRACE_DAYS_NEW) comes with PRICE_TOKENS.
   const activation = withPrices(t("freeActivation", PRICE_TOKENS));
+
+  // On both cards (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
+  const shared = [...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
 
   const cards = [
     {
@@ -51,12 +53,15 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       featured: true,
       ribbon: t("freeRibbon"),
       features: [
-        { text: t("featureUnlimited") },
-        { text: t("featureVisits") },
-        { text: t("featureCredits", { count: formatNumber(free.aiCredits) }) },
-        { text: t("featureEmails", { count: formatNumber(free.emails) }) },
-        { text: t("featureOrderEmail") },
-      ] as Feature[],
+        t("featureProducts"),
+        t("featureOrders"),
+        t("featureVisits"),
+        t("featureCredits", { count: formatNumber(free.aiCredits) }),
+        t("featureEmails", { count: formatNumber(free.emails) }),
+        t("featureOrderWhatsapp"),
+        t("featureOrderEmail"),
+        ...shared,
+      ],
     },
     {
       plan: "pro" as const,
@@ -73,16 +78,15 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       featured: false,
       ribbon: t("proRibbon"),
       features: [
-        { text: t("featureEverything") },
-        { text: t("featureSetup") },
-        { text: t("featureCredits", { count: formatNumber(pro.aiCredits) }) },
-        { text: t("featureEmails", { count: formatNumber(pro.emails) }) },
-        { text: t("featureStores", { count: formatNumber(PLANS.pro.maxStores), stores: PLANS.pro.maxStores }) },
-        { text: t("featureNoFee") },
-        // The optional order status packs (ROADMAP.md F-127), paid per order on every plan. The confirmation is free and on by default.
-        { text: t("featureStatusEmails") },
-        { text: t("featureWhatsapp") },
-      ] as Feature[],
+        t("featureEverything"),
+        t("featureOrdersNoFee"),
+        t("featureProducts"),
+        t("featureVisits"),
+        t("featureCredits", { count: formatNumber(pro.aiCredits) }),
+        t("featureEmails", { count: formatNumber(pro.emails) }),
+        t("featureStores", { count: formatNumber(PLANS.pro.maxStores), stores: PLANS.pro.maxStores }),
+        ...shared,
+      ],
     },
   ];
 
@@ -126,14 +130,9 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
               </SignupTrigger>
               <ul className={cn("m-0 mt-1 flex list-none flex-col gap-2.5 p-0 text-[14.5px]", card.featured ? "text-white/90" : "text-ink-700")}>
                 {card.features.map((feature) => (
-                  <li key={feature.text} className="flex items-start gap-2.5">
+                  <li key={feature} className="flex items-start gap-2.5">
                     <Check className={cn("mt-1 size-4 flex-none", card.featured ? "text-amber-500" : "text-[#16a34a]")} aria-hidden />
-                    <span>
-                      {feature.text}
-                      {feature.soon ? (
-                        <span className="ms-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[11px] font-bold text-amber-ink">{tCommon("soon")}</span>
-                      ) : null}
-                    </span>
+                    <span>{feature}</span>
                   </li>
                 ))}
               </ul>
