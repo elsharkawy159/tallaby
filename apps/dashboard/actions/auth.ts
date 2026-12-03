@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthResult } from "@/lib/auth/session.server";
+import { afterSignupPath } from "@/lib/auth/after-signup.lib";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 
@@ -80,7 +81,7 @@ export const resetPassword = async (email: string): Promise<AuthActionResult> =>
 };
 
 /** Sends the signup confirmation email again (signup "check your email" screen, and login when unconfirmed). */
-export const resendConfirmation = async (email: string): Promise<AuthActionResult> => {
+export const resendConfirmation = async (email: string, next?: string | null): Promise<AuthActionResult> => {
   const t = await getTranslations("auth.errors");
   if (!resendLimiter.check(await clientKey())) return { error: t("rateLimited") };
 
@@ -91,7 +92,7 @@ export const resendConfirmation = async (email: string): Promise<AuthActionResul
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: address,
-    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/api/auth/callback?next=/` },
+    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/api/auth/callback?next=${encodeURIComponent(afterSignupPath(next) ?? "/")}` },
   });
   if (error) return { error: /rate limit/i.test(error.message) ? t("rateLimited") : t("generic") };
   return { error: null };

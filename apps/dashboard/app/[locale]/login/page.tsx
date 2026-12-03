@@ -23,6 +23,7 @@ import { Note, SellerButton } from "@/components/seller-ui";
 import { AuthLegal, AuthShell, AuthTabs } from "./auth-shell.client";
 import { AuthField } from "./auth-field.client";
 import { AUTH_DIVIDER, AUTH_LINK, AuthHeading, OUTLINE_BUTTON, PRIMARY_BUTTON } from "./auth-ui";
+import { afterSignupPath, withQuery } from "@/lib/auth/after-signup.lib";
 import { safeNextPath } from "@/lib/auth/safe-next.lib";
 
 export default function AuthPage() {
@@ -38,6 +39,8 @@ export default function AuthPage() {
   const searchParams = useSearchParams();
   // Where to go after signing in (e.g. back to the public /roadmap); same-site paths only.
   const next = safeNextPath(searchParams.get("next"));
+  // The part of it a new account keeps through signup (the AI builder, Plans, a theme).
+  const afterSignup = afterSignupPath(next);
   const tToast = useTranslations("toast");
   const t = useTranslations("auth");
   const tValidation = useTranslations("validation");
@@ -94,7 +97,7 @@ export default function AuthPage() {
   const handleResend = () => {
     if (!unconfirmedEmail) return;
     startResending(async () => {
-      const result = await resendConfirmation(unconfirmedEmail);
+      const result = await resendConfirmation(unconfirmedEmail, afterSignup);
       if (result.error) toast.error(result.error);
       else toast.success(t("resendSent", { email: unconfirmedEmail }));
     });
@@ -205,7 +208,7 @@ export default function AuthPage() {
         title={t("welcomeBack")}
         subtitle={t("signInSubtitle")}
       />
-      <AuthTabs active="signin" />
+      <AuthTabs active="signin" next={afterSignup} />
       {/* OAuth is shared: only its shape changes here, to the design's field-like box. */}
       <div className="[&_button]:rounded-[14px] [&_button]:border-(--s-field) [&_button]:text-(--s-text)">
         <OAuth next={next} />
@@ -283,7 +286,7 @@ export default function AuthPage() {
 
       <p className="text-center text-[13.5px] text-(--s-muted)">
         {t("newToTallaby")}{" "}
-        <Link href="/signup" className={`${AUTH_LINK} inline-flex min-h-10 items-center`}>
+        <Link href={withQuery("/signup", { next: afterSignup ?? undefined })} className={`${AUTH_LINK} inline-flex min-h-10 items-center`}>
           {t("createSellerAccount")}
         </Link>
       </p>

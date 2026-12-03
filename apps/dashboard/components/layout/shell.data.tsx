@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { SidebarData } from "@/components/dashboard/sidebar.data";
@@ -9,6 +10,7 @@ import { loadSetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-
 import { StoreLiveCelebration } from "@/app/[locale]/(main)/_components/store-live-celebration.client";
 import { getStoreWalletBalance } from "@/app/[locale]/(main)/wallet/store-wallet.server";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
+import { AFTER_SIGNUP_HEADER, afterSignupPath, withQuery } from "@/lib/auth/after-signup.lib";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
@@ -40,7 +42,8 @@ import { loadShellAccess, shellAccountMoney, shellEgpRate, shellSiteData } from 
 export async function SellerGate() {
   const { user, access } = await loadShellAccess();
   if (user && !access.allowed && access.reason === "no_seller") {
-    redirect({ href: "/signup", locale: await getLocale() });
+    const next = afterSignupPath((await headers()).get(AFTER_SIGNUP_HEADER)) ?? undefined;
+    redirect({ href: withQuery("/signup", { next }), locale: await getLocale() });
   }
   if (access.allowed) return null;
   return (

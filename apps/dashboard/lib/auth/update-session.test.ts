@@ -58,6 +58,19 @@ describe("updateSession", () => {
     expect(builder.searchParams.get("next")).toBe("/ai-builder");
   });
 
+  it("keeps a theme's link through the login, without the rest of its query", async () => {
+    getClaims.mockResolvedValue({ data: null, error: null });
+    const next = async (path: string) => {
+      const url = new URL((await run(path)).location!);
+      return [url.pathname, url.searchParams.get("next")];
+    };
+    expect(await next("/themes/use?theme=vella&edition=abayas")).toEqual(["/login", "/themes/use?theme=vella&edition=abayas"]);
+    expect(await next("/en/themes/use?utm_source=x&theme=vella")).toEqual(["/en/login", "/themes/use?theme=vella"]);
+    expect(await next("/themes/use?theme=%2F%2Fevil.com")).toEqual(["/login", null]);
+    expect(await next("/themes/use")).toEqual(["/login", null]);
+    expect(await next("/themes/other?theme=vella")).toEqual(["/login", null]);
+  });
+
   it("leaves public paths open when signed out", async () => {
     getClaims.mockResolvedValue({ data: null, error: null });
     for (const path of ["/login", "/signup", "/signup/seller", "/roadmap", "/.well-known/oauth-authorization-server"]) {

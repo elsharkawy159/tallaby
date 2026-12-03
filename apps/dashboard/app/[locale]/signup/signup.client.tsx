@@ -13,6 +13,7 @@ import { Form } from "@workspace/ui/components/form";
 
 import { Note, SellerButton } from "@/components/seller-ui";
 import { resendConfirmation } from "@/actions/auth";
+import { withQuery } from "@/lib/auth/after-signup.lib";
 import { createClient } from "@/supabase/client";
 import { AuthField } from "../login/auth-field.client";
 import { AuthLegal, AuthShell, AuthTabs } from "../login/auth-shell.client";
@@ -48,6 +49,8 @@ export function SignupForm({
   const t = useTranslations("signup");
   const tAuth = useTranslations("auth");
   const router = useRouter();
+  // "Sign in" keeps where the seller was going.
+  const loginHref = withQuery("/login", { next: afterSignup ?? undefined });
   const [isPending, startTransition] = useTransition();
   const [isGooglePending, setGooglePending] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
@@ -146,7 +149,7 @@ export function SignupForm({
   const onResend = () => {
     if (!confirmEmail) return;
     startResending(async () => {
-      const result = await resendConfirmation(confirmEmail);
+      const result = await resendConfirmation(confirmEmail, afterSignup);
       if (result.error) {
         toast.error(result.error);
         return;
@@ -187,7 +190,7 @@ export function SignupForm({
             {t("useDifferentEmail")}
           </SellerButton>
           <Link
-            href="/login"
+            href={loginHref}
             className={`${AUTH_LINK} grid min-h-10 place-items-center text-[13.5px]`}
           >
             {t("signIn")}
@@ -201,7 +204,7 @@ export function SignupForm({
     <AuthShell>
       <SignupProgress step={1} />
       <AuthHeading title={t("title")} subtitle={t("subtitle")} />
-      <AuthTabs active="signup" />
+      <AuthTabs active="signup" next={afterSignup} />
       <SellerButton
         variant="outline"
         className={GOOGLE_BUTTON}
@@ -273,7 +276,7 @@ export function SignupForm({
 
       <p className="text-center text-[13.5px] text-(--s-muted)">
         {t("haveAccount")}{" "}
-        <Link href="/login" className={`${AUTH_LINK} inline-flex min-h-10 items-center`}>
+        <Link href={loginHref} className={`${AUTH_LINK} inline-flex min-h-10 items-center`}>
           {t("signIn")}
         </Link>
       </p>

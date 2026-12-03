@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+// Where the callback sends a seller who came for a theme (themes.tallaby.com, F-122c).
+const mocks = vi.hoisted(() => ({
+  exchange: vi.fn(),
+  getUser: vi.fn(),
+  sellerRows: vi.fn(),
+  completeSignup: vi.fn(),
+  intentFromMetadata: vi.fn(),
+}));
+vi.mock("@/supabase/server", () => ({
+  createClient: async () => ({ auth: { exchangeCodeForSession: mocks.exchange, getUser: mocks.getUser } }),
+}));
+vi.mock("@workspace/db", () => ({
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: mocks.sellerRows }) }) }) },
+  eq: vi.fn(),
+  sellers: {},
+}));
+vi.mock("@/app/[locale]/signup/signup-complete.server", () => ({
+  completeSignup: mocks.completeSignup,
+  signupIntentFromMetadata: mocks.intentFromMetadata,
+}));
+vi.mock("@/app/[locale]/signup/signup-intent.server", () => ({ readSignupIntentCookie: async () => null }));
+
+const { GET } = await import("./route");
+
+const THEME = "/themes/use?theme=vella&edition=abayas";
+
+async function land(query: Record<string, string>, locale?: string) {
+  const request = new NextRequest(`https://dashboard.example.com/api/auth/callback?${new URLSearchParams(query)}`, {
+    headers: { host: "dashboard.example.com", ...(locale && { cookie: `locale=${locale}` }) },
+  });
+  const url = new URL((await GET(request)).headers.get("location")!);
+  return { path: url.pathname, next: url.searchParams.get("next"), url: url.pathname + url.search };
+}
+
+describe("auth callback with a theme", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.exchange.mockResolvedValue({ error: null });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    mocks.sellerRows.mockResolvedValue([]);
+    mocks.intentFromMetadata.mockReturnValue(null);
+  });
+
+  it("takes an existing seller (Google sign-in) to the theme, in their language", async () => {
+    mocks.sellerRows.mockResolvedValue([{ id: "u1" }]);
+    expect((await land({ code: "c", next: THEME })).url).toBe(THEME);
+    expect((await land({ code: "c", next: THEME }, "en")).url).toBe(`/en${THEME}`);
+  });
+
+  it("takes a new account (Google or a confirmed email) to the store step, keeping the theme", async () => {
+    expect(await land({ code: "c", next: THEME })).toMatchObject({ path: "/signup", next: THEME });
+  });
+
+  it("opens the theme once a pending signup becomes a store", async () => {
+    mocks.intentFromMetadata.mockReturnValue({ subdomain: "a", phone: "1" });
+    mocks.completeSignup.mockResolvedValue({ success: true, signup: "email" });
+    expect((await land({ code: "c", next: THEME })).url).toBe(`${THEME}&welcome=1&signup=email`);
+    mocks.completeSignup.mockResolvedValue({ success: false, error: "taken" });
+    expect(await land({ code: "c", next: THEME })).toMatchObject({ path: "/signup", next: THEME });
+  });
+
+  it("keeps the theme on the login page when the link was opened in another browser", async () => {
+    mocks.exchange.mockResolvedValue({ error: new Error("no code verifier") });
+    expect(await land({ code: "c", next: THEME })).toMatchObject({ path: "/login", next: THEME });
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    expect((await land({ type: "signup", token_hash: "t", next: THEME })).url).toContain("/login?verified=true&next=");
+    expect(await land({ error: "access_denied", next: THEME })).toMatchObject({ path: "/login", next: THEME });
+  });
+
+  it("drops any other target on the way to login or signup", async () => {
+    expect((await land({ code: "c", next: "//evil.com" })).url).toBe("/signup");
+    expect((await land({ code: "c", next: "/themes/use?theme=vella&next=//evil.com" })).url).toBe("/signup");
+    mocks.exchange.mockResolvedValue({ error: new Error("x") });
+    expect((await land({ code: "c", next: "/orders" })).url).toBe("/login");
+  });
+});

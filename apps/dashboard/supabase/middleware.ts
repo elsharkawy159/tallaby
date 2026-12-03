@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { afterSignupPath } from "@/lib/auth/after-signup.lib";
+import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale]/(main)/themes/use/use-theme.lib";
 import { routing } from "@/i18n/routing";
 
 /** "/en/orders" → { prefix: "/en", path: "/orders" }; "/orders" → { prefix: "", path: "/orders" }.
@@ -17,6 +18,12 @@ function splitLocalePrefix(pathname: string): { prefix: string; path: string } {
     }
   }
   return { prefix: "", path: pathname };
+}
+
+/** The canonical "use this theme" link this URL asks for (F-122c), without the locale or the rest of its query, or null. */
+export function requestedThemeLink(url: { pathname: string; searchParams: URLSearchParams }): ThemeLinkPath | null {
+  if (splitLocalePrefix(url.pathname).path !== USE_THEME_PATH) return null;
+  return themeLinkPath({ theme: url.searchParams.get("theme"), edition: url.searchParams.get("edition") });
 }
 
 /**
@@ -106,6 +113,9 @@ export async function updateSession(request: NextRequest, response: NextResponse
     // The AI Store Builder's link (F-54): back to the chat after signing in.
     // A hero intake (F-82d) keeps its id; anything else in the query is dropped.
     if (path === "/ai-builder") login.searchParams.set("next", afterSignupPath(`${path}${url.search}`) ?? path);
+    // A theme picked on themes.tallaby.com (F-122c): back to it after signing in or signing up.
+    const themeLink = requestedThemeLink(url);
+    if (themeLink) login.searchParams.set("next", themeLink);
     return NextResponse.redirect(login);
   }
 

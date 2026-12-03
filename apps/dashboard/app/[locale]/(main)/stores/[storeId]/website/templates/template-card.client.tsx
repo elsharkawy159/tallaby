@@ -49,30 +49,12 @@ export function TemplateCard({
   const tw = useTranslations("sellerWebsite.templates");
   const locale = useLocale() === "en" ? "en" : "ar";
   const name = template.name[locale] || template.name.ar || template.name.en || "";
-  // Its home page screenshot, served by tallaby.com, when it shows this card's edition (owner, 2026-11-12): a tall card that scrolls the page on hover.
-  const shot = previewShot(template.preview, locale, edition);
 
   return (
     <li className="tpl-shot-trigger group flex min-w-0 flex-col gap-3">
       <div className={cn("relative overflow-hidden rounded-2xl border border-(--s-line) bg-(--s-surface) shadow-(--s-shadow-card) transition-shadow duration-200 group-hover:shadow-(--s-shadow-hover)", current && "outline-2 outline-offset-2 outline-(--s-primary)")}>
         <button type="button" className="block w-full cursor-pointer text-start" onClick={onPreview} aria-label={t("preview.open", { name })}>
-          {shot ? (
-            <TemplateShot
-              src={templatePreviewUrl(shot.src, TEMPLATE_PREVIEW_ORIGIN)}
-              width={shot.width}
-              height={shot.height}
-              mobile={shot.mobile && { ...shot.mobile, src: templatePreviewUrl(shot.mobile.src, TEMPLATE_PREVIEW_ORIGIN) }}
-              mobileMedia={TEMPLATE_PREVIEW_MOBILE_MEDIA}
-              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 92vw"
-              className="bg-(--s-fill)"
-            />
-          ) : template.thumbnailUrl ? (
-            <span className="relative block aspect-[3/4] w-full">
-              <RemoteImage src={template.thumbnailUrl} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw" className="object-cover object-top" />
-            </span>
-          ) : (
-            <TemplateLiveThumbnail storeId={storeId} templateKey={template.key} editionId={edition} fontClassName={fontClassName} fallback={<ThumbnailFallback tall />} tall />
-          )}
+          <TemplateTileImage storeId={storeId} template={template} edition={edition} fontClassName={fontClassName} />
         </button>
         {(current || template.isPremium) && (
           <span className="pointer-events-none absolute start-2.5 top-2.5 z-[2] flex gap-1.5">
@@ -124,6 +106,49 @@ export function TemplateCard({
       </div>
     </li>
   );
+}
+
+/**
+ * The tile's picture, also on "Use this theme" (/themes/use): the home page
+ * screenshot served by tallaby.com when it shows this edition (owner,
+ * 2026-11-12), a tall card that scrolls the page on hover; else the page drawn
+ * live, which needs one of the seller's stores.
+ */
+export function TemplateTileImage({
+  storeId,
+  template,
+  edition,
+  fontClassName,
+}: {
+  storeId: string | null;
+  template: Pick<TemplateCardView, "key" | "preview" | "thumbnailUrl">;
+  edition: string | null;
+  fontClassName: string;
+}) {
+  const locale = useLocale() === "en" ? "en" : "ar";
+  const shot = previewShot(template.preview, locale, edition);
+  if (shot) {
+    return (
+      <TemplateShot
+        src={templatePreviewUrl(shot.src, TEMPLATE_PREVIEW_ORIGIN)}
+        width={shot.width}
+        height={shot.height}
+        mobile={shot.mobile && { ...shot.mobile, src: templatePreviewUrl(shot.mobile.src, TEMPLATE_PREVIEW_ORIGIN) }}
+        mobileMedia={TEMPLATE_PREVIEW_MOBILE_MEDIA}
+        sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 92vw"
+        className="bg-(--s-fill)"
+      />
+    );
+  }
+  if (template.thumbnailUrl) {
+    return (
+      <span className="relative block aspect-[3/4] w-full">
+        <RemoteImage src={template.thumbnailUrl} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw" className="object-cover object-top" />
+      </span>
+    );
+  }
+  if (!storeId) return <ThumbnailFallback tall />;
+  return <TemplateLiveThumbnail storeId={storeId} templateKey={template.key} editionId={edition} fontClassName={fontClassName} fallback={<ThumbnailFallback tall />} tall />;
 }
 
 /** Colour swatches overlapping each other (`.sws`). */

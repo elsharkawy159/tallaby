@@ -16,6 +16,35 @@ describe("afterSignupPath", () => {
     expect(withQuery("/settings/plan", { welcome: "1", signup: "google" })).toBe("/settings/plan?welcome=1&signup=google");
   });
 
+  it("allows the link of a theme, only in its canonical form", () => {
+    expect(afterSignupPath("/themes/use?theme=vella")).toBe("/themes/use?theme=vella");
+    expect(afterSignupPath("/themes/use?theme=vella&edition=abayas")).toBe("/themes/use?theme=vella&edition=abayas");
+    expect(withQuery("/themes/use?theme=vella", { welcome: "1", signup: "email" })).toBe("/themes/use?theme=vella&welcome=1&signup=email");
+    for (const bad of [
+      "/themes/use",
+      "/themes/use?",
+      "/themes/use?theme=",
+      "/themes/use?theme=Vella",
+      "/themes/use?theme=../x",
+      "/themes/use?theme=%2F%2Fevil.com",
+      "/themes/use?theme=vella&edition=A",
+      "/themes/use?theme=vella&edition=",
+      "/themes/use?theme=vella&theme=x",
+      "/themes/use?theme=vella&next=//evil.com",
+      "/themes/use?edition=abayas&theme=vella",
+      "/themes/use?theme=vella#x",
+      "/themes/use?theme=vella\n",
+      "/themes/use/?theme=vella",
+      "/themes/use/x?theme=vella",
+      "/themes?theme=vella",
+      "/en/themes/use?theme=vella",
+      "//themes/use?theme=vella",
+      "https://evil.com/themes/use?theme=vella",
+    ]) {
+      expect(afterSignupPath(bad), bad).toBeNull();
+    }
+  });
+
   it("refuses everything else", () => {
     for (const bad of [
       undefined,
@@ -42,6 +71,9 @@ describe("afterSignupPath", () => {
     const next = encodeURIComponent(`/ai-builder?intake=${ID}`);
     const read = new URLSearchParams(`next=${next}`).get("next");
     expect(afterSignupPath(safeNextPath(read))).toBe(`/ai-builder?intake=${ID}`);
+    const theme = "/themes/use?theme=vella&edition=abayas";
+    const readTheme = new URLSearchParams(`next=${encodeURIComponent(theme)}`).get("next");
+    expect(afterSignupPath(safeNextPath(readTheme))).toBe(theme);
   });
 });
 

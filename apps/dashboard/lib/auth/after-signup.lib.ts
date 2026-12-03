@@ -1,18 +1,29 @@
+import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale]/(main)/themes/use/use-theme.lib";
+
 /**
  * Where a seller goes right after signup when they came for the AI Store
  * Builder (F-54): `/ai-builder`, or `/ai-builder?intake=<uuid>` for a hero
  * composer intake (F-82d); or for Pro (tallaby.com's Pro button): `/settings/plan`,
  * where the seller upgrades through the normal flow (a redirect hint only,
- * never a plan change). Never a free redirect: anything else is null.
+ * never a plan change); or for a theme (themes.tallaby.com, F-122c):
+ * `/themes/use?theme=<key>[&edition=<nicheId>]`, canonical form only. Never a free redirect: anything else is null.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type AfterSignupPath = "/ai-builder" | `/ai-builder?intake=${string}` | "/settings/plan";
+/** Request header set by proxy.ts: where the page asked for wants a new seller to land (read by `SellerGate`, checked again there). */
+export const AFTER_SIGNUP_HEADER = "x-tallaby-after-signup";
+
+export type AfterSignupPath = "/ai-builder" | `/ai-builder?intake=${string}` | "/settings/plan" | ThemeLinkPath;
 
 export function afterSignupPath(next: unknown): AfterSignupPath | null {
   if (typeof next !== "string") return null;
   if (next === "/ai-builder") return "/ai-builder";
   if (next === "/settings/plan") return "/settings/plan";
+  if (next.startsWith(`${USE_THEME_PATH}?`)) {
+    const query = new URLSearchParams(next.slice(USE_THEME_PATH.length + 1));
+    const path = themeLinkPath({ theme: query.get("theme"), edition: query.get("edition") });
+    return path === next ? path : null;
+  }
   const match = /^\/ai-builder\?intake=([^&#]+)$/.exec(next);
   return match && UUID.test(match[1]!) ? `/ai-builder?intake=${match[1]!.toLowerCase()}` : null;
 }

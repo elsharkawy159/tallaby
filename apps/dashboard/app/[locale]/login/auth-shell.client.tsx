@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Megaphone, ShoppingBag, Sparkles, Store, Truck } from "lucide-react";
 import { WhatsAppIcon } from "@/components/dashboard/support-chat-link.client";
 
+import { withQuery } from "@/lib/auth/after-signup.lib";
 import { cn } from "@/lib/utils";
 import { getSupportWhatsAppUrl } from "@/lib/constants";
 import { LanguageSwitcher } from "@/components/layout/language-switcher.client";
@@ -172,9 +173,10 @@ function BrandPanel() {
   );
 }
 
-/** Pill segmented control: "Sign in" is /login, "Create account" goes to /signup. */
-export function AuthTabs({ active }: { active: "signin" | "signup" }) {
+/** Pill segmented control: /login and /signup. `next`: where the seller goes afterwards (a checked path, `afterSignupPath`), kept when switching. */
+export function AuthTabs({ active, next }: { active: "signin" | "signup"; next?: string | null }) {
   const t = useTranslations("auth");
+  const href = (path: string) => withQuery(path, { next: next ?? undefined });
   const tab = (isOn: boolean) =>
     cn(
       "grid h-10 place-items-center rounded-full text-[13.5px] font-bold transition-colors duration-150",
@@ -183,10 +185,10 @@ export function AuthTabs({ active }: { active: "signin" | "signup" }) {
 
   return (
     <div className="grid grid-cols-2 rounded-full border border-(--s-field) bg-(--s-surface) p-1">
-      <Link href="/login" className={tab(active === "signin")} aria-current={active === "signin" ? "page" : undefined}>
+      <Link href={href("/login")} className={tab(active === "signin")} aria-current={active === "signin" ? "page" : undefined}>
         {t("tabSignIn")}
       </Link>
-      <Link href="/signup" className={tab(active === "signup")} aria-current={active === "signup" ? "page" : undefined}>
+      <Link href={href("/signup")} className={tab(active === "signup")} aria-current={active === "signup" ? "page" : undefined}>
         {t("tabCreateAccount")}
       </Link>
     </div>

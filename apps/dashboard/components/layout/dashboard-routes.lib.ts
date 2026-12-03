@@ -259,6 +259,9 @@ const EDIT_PRODUCT: DashboardRoute = {
   hiddenFromPalette: true,
 };
 
+/** The page a theme's link on themes.tallaby.com opens (F-122c): no sidebar link, only its header title. */
+const USE_THEME: DashboardRoute = { href: "/themes/use", title: "templates", parent: "websiteContent", icon: LayoutGrid, hiddenFromPalette: true };
+
 const LIST_PRODUCTS = DASHBOARD_ROUTES.find((route) => route.href === PRODUCTS)!;
 
 const UUID = "[0-9a-fA-F-]{36}";
@@ -307,6 +310,7 @@ export function resolveDashboardRoute(pathname: string): DashboardRoute {
 
 function matchDashboardRoute(pathname: string): DashboardRoute {
   if (EDIT_PRODUCT_PATH.test(pathname)) return EDIT_PRODUCT;
+  if (pathname === USE_THEME.href) return USE_THEME;
   // The old list, still shown to a seller with no store (app/(main)/products).
   if (pathname === "/products" || pathname === "/products/") return { ...LIST_PRODUCTS, href: "/products", parentHref: "/products" };
 

@@ -10311,5 +10311,34 @@
   "publishNeedsProduct": {
     "message": "Add your first product before you publish your store.",
     "action": "Add product"
+  },
+  "useTheme": {
+    "title": "Add this theme to your store",
+    "store": "Choose a store",
+    "readOnly": "Read-only",
+    "action": "Add to my store",
+    "openEditor": "Open the editor",
+    "keeps": "Your products, orders and settings stay as they are.",
+    "undo": "Changed your mind? Undo it from Store design › Themes.",
+    "status": {
+      "published": "Your live store doesn't change until you publish.",
+      "draft": "Your store isn't live yet. It goes live by itself once it has this theme and a published product.",
+      "unpublished": "Your store stays offline until you publish it."
+    },
+    "noStore": {
+      "title": "You don't have a store yet",
+      "body": "Create a store, then add the theme to it.",
+      "action": "Create a store"
+    },
+    "noWritableStore": {
+      "title": "None of your stores can be edited",
+      "body": "Restore an archived store or create a new one.",
+      "action": "My stores"
+    },
+    "unavailable": {
+      "title": "This theme is no longer available",
+      "body": "Choose another one from the theme store.",
+      "action": "See all themes"
+    }
   }
 }

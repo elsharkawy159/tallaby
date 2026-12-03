@@ -34,7 +34,7 @@ async function finish(go: (path: string) => NextResponse, next: string, user: Us
   const result = await completeSignup(user, intent);
   if (!result.success) {
     // e.g. the address was taken meanwhile: let them pick another one.
-    return go(`/signup?error=${result.error === "taken" ? "subdomainTaken" : "generic"}`);
+    return go(withQuery("/signup", { error: result.error === "taken" ? "subdomainTaken" : "generic", next: after ?? undefined }));
   }
   // `signup` only for a new account: the home fires Meta's CompleteRegistration once.
   return go(withQuery(after ?? "/", { welcome: "1", signup: result.signup }));
@@ -53,12 +53,16 @@ export async function GET(request: NextRequest) {
   const localeCookie = request.cookies.get(LOCALE_COOKIE)?.value;
   const go = (path: string) => NextResponse.redirect(`${origin}${savedLocaleHref(path, localeCookie)}`);
 
+  // Back to the login page (e.g. the email was confirmed in another browser): it keeps where the seller was going.
+  const afterLogin = afterSignupPath(next) ?? undefined;
+  const goLogin = (params: { verified?: string } = {}) => go(withQuery("/login", { ...params, next: afterLogin }));
+
   const supabase = await createClient();
 
   // OAuth (and PKCE email confirmation) callback with a code
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return go("/login");
+    if (error) return goLogin();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -73,13 +77,13 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (userError && userError.message.includes("Invalid")) {
-      return go("/login");
+      return goLogin();
     }
     if (user) return finish(go, next, user);
 
     // Verified, but no session in this browser: sign in to continue.
-    return go("/login?verified=true");
+    return goLogin({ verified: "true" });
   }
 
-  return go("/login");
+  return goLogin();
 }
