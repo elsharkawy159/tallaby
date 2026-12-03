@@ -1,8 +1,8 @@
 # Tallaby App Center: registry, manifests and the public catalog
 
 Owner request 2026-11-12 (ROADMAP.md F-93): one hub for every Tallaby app and
-integration, built so a separate apps.tallaby.com (and later third-party
-developers) can grow out of it.
+integration, built so apps.tallaby.com (F-124, built 2026-12-03) and later
+third-party developers can grow out of it.
 
 ## 1. Pieces
 
@@ -13,6 +13,8 @@ developers) can grow out of it.
 | Install state | DB: `store_app_installs` (0139), `store_integrations` (0056+), `store_app_requests` (0143), `agent_grants` (0133) | Per store. Read only through `@workspace/lib` server code that filters by seller and store. |
 | Secrets, connect and install logic | `packages/lib/src/integrations/*.server.ts`, `packages/lib/src/billing/` | Never in the registry. |
 | App Center UI | `apps/dashboard/app/(main)/stores/[storeId]/apps/` | List, app page `[slug]`, settings `[slug]/settings`. |
+| apps.tallaby.com | `apps/marketing`: `app/[locale]/apps-site`, `lib/apps-site`, `components/apps-site` | The public app store. Reads the registry directly and shows no prices. |
+| Install pop-up | `apps/dashboard/app/[locale]/apps/install/` | `/apps/install?app=<slug>`: picks the store, then uses the App Center's own actions. |
 | Public catalog API | `apps/ecommerce/app/api/apps/catalog/` | Read-only JSON for tallaby.com and apps.tallaby.com. |
 
 ## 2. Manifest format
@@ -28,7 +30,7 @@ Schema: `packages/apps/src/manifest.ts` (`appManifestSchema`, strict: unknown ke
 | `mechanism` | How it works (`script`, `server`, `carrier`, `gateway`, `widget`, `feed` …), shown as a tag. |
 | `name`, `vendor`, `summary`, `description`, `highlights[]` | `{ ar, en }`, both required. Summary is the card line; description and highlights fill the app page. |
 | `keywords[]` | Latin names and synonyms for search. |
-| `icon` | `background`, `foreground` (hex), `dark?`, `image?` (a path in the dashboard's `public/`, e.g. `/app-logos/bosta.png`). The SVG glyph is mapped in the dashboard (`apps-brand.lib.ts`). |
+| `icon` | `background`, `foreground` (hex), `dark?`, `image?` (a path in the dashboard's `public/`, e.g. `/app-logos/bosta.png`). The SVG glyph is in `packages/apps/src/glyphs.ts`. A logo file is kept in both `apps/dashboard/public` and `apps/marketing/public` (a test compares them). |
 | `screenshots[]` | `{ src, alt }`, may be empty. |
 | `pricing` | Same union as `AppPricing` (US cents): `free`, `one_time`, `monthly`, `per_order`, `usage`. The install engine charges from this. |
 | `providerFees` | The other company charges its own fees on the seller's account with them. |
@@ -60,7 +62,10 @@ with one click.
    loader in `apps/dashboard/.../apps/_settings/settings-routes.data.tsx`
    rendering the screen (`*.client.tsx` beside it, server actions that call
    `requireStore` and take an explicit `storeId`).
-4. Glyph: add the id to `GLYPHS` in `apps-brand.lib.ts` (TypeScript asks).
+4. Glyph: add the id to `APP_GLYPHS` in `packages/apps/src/glyphs.ts` (TypeScript
+   asks). The app then has its page on apps.tallaby.com with the next deploy; an
+   app that waits for something outside the code goes in `HIDDEN`
+   (`apps/marketing/lib/apps-site/apps-catalog.ts`).
 5. Storefront surface, if any: render it on that store's host only (rule 9),
    gated on its install row, cached with a tag that includes the seller id.
 6. Update `packages/lib/src/integrations/catalog.test.ts` (the pinned list)
@@ -101,13 +106,11 @@ CORS: `Access-Control-Allow-Origin` echoes `https://tallaby.com` or any
 `https://*.tallaby.com` origin (`Vary: Origin`); localhost outside
 production. A breaking change bumps `version` and keeps v1 for a while.
 
-## 6. Toward apps.tallaby.com and third-party apps (design notes only)
+## 6. Toward third-party apps (design notes only)
 
-Nothing below is built.
+Nothing below is built. apps.tallaby.com itself is: see
+`docs/superpowers/specs/2026-12-03-app-store-design.md`.
 
-- **apps.tallaby.com** reads the public API for listings and app pages, and
-  sends "Install" to `dashboard.tallaby.com/stores/<store>/apps/<slug>` after
-  the seller picks a store (installs stay in the dashboard, per store).
 - **Developer accounts:** a `developers` table (verified company, payout
   details); `APP_DEVELOPERS` becomes a lookup; manifests from developers live
   in the DB (same schema, `developer = <id>`, reviewed before `status` goes

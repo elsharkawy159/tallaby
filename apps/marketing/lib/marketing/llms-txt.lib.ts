@@ -3,6 +3,7 @@ import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
 import { PLANS } from "@workspace/lib/plans";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
@@ -147,6 +148,10 @@ export function buildLlmsTxt(
     "## Themes",
     "",
     `- [Tallaby Themes](${themesUrl("en", "/")}): every free theme, by industry, style and color, with a live demo and a button that adds it to a Tallaby store.`,
+    "",
+    "## Apps",
+    "",
+    `- [Tallaby Apps](${appsUrl("en", "/")}): every app and integration for Tallaby stores, by category, each with a button that adds it to a store.`,
     "",
     "## Docs",
     "",

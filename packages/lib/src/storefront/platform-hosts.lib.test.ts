@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   accountOrigin,
+  appsOrigin,
   docsOrigin,
   isAccountHost,
+  isAppsHost,
   isDocsHost,
   isSouqAliasHost,
   isSouqHost,
@@ -136,5 +138,26 @@ describe("themes host (F-122)", () => {
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
     expect(themesOrigin()).toBe("http://themes.localhost:3004");
     expect(isThemesHost("themes.localhost:3004")).toBe(true);
+  });
+});
+
+describe("apps host (F-124)", () => {
+  it("matches apps.<root> only, never a store", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+    expect(isAppsHost("apps.tallaby.com")).toBe(true);
+    expect(isAppsHost("Apps.Tallaby.com:443")).toBe(true);
+    for (const host of ["tallaby.com", "app.tallaby.com", "themes.tallaby.com", "x.apps.tallaby.com", "apps.evil.com", "", null, undefined]) {
+      expect(isAppsHost(host)).toBe(false);
+    }
+    expect(storeSubdomainFromHost("apps.tallaby.com")).toBeNull();
+    expect(isPlatformHost("apps.tallaby.com")).toBe(true);
+  });
+
+  it("builds the origin from the root, on the marketing app's port in development", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "https://www.tallaby.com/");
+    expect(appsOrigin()).toBe("https://apps.tallaby.com");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect(appsOrigin()).toBe("http://apps.localhost:3004");
+    expect(isAppsHost("apps.localhost:3004")).toBe(true);
   });
 });

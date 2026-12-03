@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { requestedThemeLink, updateSession } from "@/supabase/middleware";
+import { requestedLink, updateSession } from "@/supabase/middleware";
 import { AFTER_SIGNUP_HEADER } from "@/lib/auth/after-signup.lib";
 import { LOCALE_COOKIE, defaultLocale, resolveLocale } from "@/i18n/config";
 import { routing } from "@/i18n/routing";
@@ -41,9 +41,9 @@ async function route(request: NextRequest): Promise<NextResponse> {
     return redirect;
   }
 
-  // The (main) layout can't see the URL: its gate keeps the theme when it sends an account with no store to /signup.
-  const themeLink = requestedThemeLink(request.nextUrl);
-  if (themeLink) request.headers.set(AFTER_SIGNUP_HEADER, themeLink);
+  // The (main) layout can't see the URL: its gate keeps the theme (or the app) when it sends an account with no store to /signup.
+  const link = requestedLink(request.nextUrl);
+  if (link) request.headers.set(AFTER_SIGNUP_HEADER, link);
   else request.headers.delete(AFTER_SIGNUP_HEADER);
 
   return updateSession(request, handleI18nRouting(request));

@@ -15,14 +15,16 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  *   (docs/plans/souq-marketplace.md, F-118c).
  * - `souk.<root>`: an alias that only redirects (308) to `souq.<root>`.
  *
- * Two more are served by apps/marketing, not the storefront app:
+ * Three more are served by apps/marketing, not the storefront app:
  *
  * - `docs.<root>`: the public docs (ROADMAP.md F-123,
  *   docs/superpowers/specs/2026-12-03-docs-site-design.md).
  * - `themes.<root>`: the theme store (ROADMAP.md F-122,
  *   docs/superpowers/specs/2026-12-03-theme-store-design.md).
+ * - `apps.<root>`: the app store (ROADMAP.md F-124,
+ *   docs/superpowers/specs/2026-12-03-app-store-design.md).
  *
- * All six names are in RESERVED_SUBDOMAINS, so they are never a store.
+ * All these names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
  * development, where the origin is `http://account.localhost:3000`, like
  * `storeUrl`). Edge-safe: the ecommerce proxy and client code import it.
@@ -34,6 +36,7 @@ export const SOUQ_SUBDOMAIN = "souq";
 export const SOUQ_ALIAS_SUBDOMAIN = "souk";
 export const DOCS_SUBDOMAIN = "docs";
 export const THEMES_SUBDOMAIN = "themes";
+export const APPS_SUBDOMAIN = "apps";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
 const LOCAL_MARKETING_PORT = 3004;
@@ -109,4 +112,14 @@ export function themesOrigin(): string {
 /** True for a request to `themes.<root>` (any port). */
 export function isThemesHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, THEMES_SUBDOMAIN);
+}
+
+/** `https://apps.tallaby.com` (no trailing slash); `http://apps.localhost:3004` in development, as the docs. */
+export function appsOrigin(): string {
+  return marketingOrigin(APPS_SUBDOMAIN);
+}
+
+/** True for a request to `apps.<root>` (any port). */
+export function isAppsHost(host: string | null | undefined): boolean {
+  return isPlatformSubdomainHost(host, APPS_SUBDOMAIN);
 }

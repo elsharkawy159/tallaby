@@ -1,6 +1,6 @@
 # apps/marketing: the tallaby.com marketing site
 
-tallaby.com and www (pages, signup, sitemap, robots, llms.txt), and docs.tallaby.com (`lib/docs`, `app/[locale]/docs-site`, `content/docs`; CLAUDE.md rule 22), and themes.tallaby.com, the theme store (`lib/themes`, `components/themes`, `app/[locale]/themes-site`; tallaby.com links to it with `PageLink` or `themesUrl`, and `/templates` redirects there). Seller storefronts and custom domains are apps/ecommerce; never serve a store host here.
+tallaby.com and www (pages, signup, sitemap, robots, llms.txt), and docs.tallaby.com (`lib/docs`, `app/[locale]/docs-site`, `content/docs`; CLAUDE.md rule 22), and themes.tallaby.com, the theme store (`lib/themes`, `components/themes`, `app/[locale]/themes-site`; tallaby.com links to it with `PageLink` or `themesUrl`, and `/templates` redirects there), and apps.tallaby.com, the app store (`lib/apps-site`, `components/apps-site`, `app/[locale]/apps-site`; its apps are the manifests of `@workspace/apps`, and it never shows a price). Seller storefronts and custom domains are apps/ecommerce; never serve a store host here.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

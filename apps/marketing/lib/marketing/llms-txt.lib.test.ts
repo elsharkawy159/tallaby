@@ -5,6 +5,7 @@ import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS }
 import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { COMPETITORS, compareSlug, publicCompetitors } from "./compare.lib";
 import { buildLlmsTxt, llmsTxtSections } from "./llms-txt.lib";
@@ -28,9 +29,9 @@ describe("llms.txt", () => {
     expect(text).toContain(`(${SITE_URL}/en/faq)`);
     expect(text).toContain(`(${SITE_URL}/en/blog)`);
     expect(text).toContain("does not deliver");
-    // Every link is a tallaby.com page, except the ones to the theme store and the docs home.
+    // Every link is a tallaby.com page, except the ones to the theme store, the app store and the docs home.
     const external = [...text.matchAll(/\]\(([^)]+)\)/g)].map((link) => link[1]!).filter((url) => !url.startsWith(SITE_URL));
-    expect(external).toEqual([themesUrl("en", "/"), docsUrl("en", "/")]);
+    expect(external).toEqual([themesUrl("en", "/"), appsUrl("en", "/"), docsUrl("en", "/")]);
     expect(text).toContain(`${docsOrigin()}/llms.txt`);
   });
 
