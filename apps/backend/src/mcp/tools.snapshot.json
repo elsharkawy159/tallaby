@@ -1,0 +1,439 @@
+[
+  {
+    "name": "whoami",
+    "scope": "store.read",
+    "write": false,
+    "inputs": []
+  },
+  {
+    "name": "list_stores",
+    "scope": "store.read",
+    "write": false,
+    "inputs": []
+  },
+  {
+    "name": "get_overview",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "from",
+      "to"
+    ]
+  },
+  {
+    "name": "list_orders",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "status",
+      "paymentStatus",
+      "from",
+      "to",
+      "updatedSince",
+      "search",
+      "includeItems",
+      "includeTest",
+      "limit",
+      "cursor"
+    ]
+  },
+  {
+    "name": "get_order",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "orderId"
+    ]
+  },
+  {
+    "name": "update_order",
+    "scope": "orders.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "orderId",
+      "action",
+      "reason",
+      "restock",
+      "addMissingStock"
+    ]
+  },
+  {
+    "name": "update_orders",
+    "scope": "orders.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "orderIds",
+      "action"
+    ]
+  },
+  {
+    "name": "list_customers",
+    "scope": "customers.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "search",
+      "filter",
+      "limit",
+      "cursor"
+    ]
+  },
+  {
+    "name": "search_products",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "query",
+      "status",
+      "storeCategoryId",
+      "maxStock",
+      "limit",
+      "cursor"
+    ]
+  },
+  {
+    "name": "get_product",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "productId"
+    ]
+  },
+  {
+    "name": "list_store_categories",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId"
+    ]
+  },
+  {
+    "name": "search_categories",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "query",
+      "productKind"
+    ]
+  },
+  {
+    "name": "create_product",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "title",
+      "description",
+      "content",
+      "bulletPoints",
+      "seo",
+      "price",
+      "compareAtPrice",
+      "discountEndsAt",
+      "quantity",
+      "trackStock",
+      "sku",
+      "categoryId",
+      "storeCategoryId",
+      "storeCategoryName",
+      "images",
+      "variants",
+      "freeDelivery",
+      "maxOrderQuantity",
+      "condition",
+      "weightGrams",
+      "publish",
+      "idempotencyKey"
+    ]
+  },
+  {
+    "name": "update_product",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "productId",
+      "title",
+      "description",
+      "content",
+      "bulletPoints",
+      "seo",
+      "price",
+      "compareAtPrice",
+      "discountEndsAt",
+      "quantity",
+      "trackStock",
+      "sku",
+      "categoryId",
+      "storeCategoryId",
+      "storeCategoryName",
+      "images",
+      "variants",
+      "freeDelivery",
+      "maxOrderQuantity",
+      "condition",
+      "weightGrams"
+    ]
+  },
+  {
+    "name": "set_product_status",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "productId",
+      "status"
+    ]
+  },
+  {
+    "name": "trash_products",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "productIds"
+    ]
+  },
+  {
+    "name": "restore_products",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "productIds"
+    ]
+  },
+  {
+    "name": "list_inventory",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "lowStock",
+      "productId",
+      "search",
+      "limit",
+      "cursor"
+    ]
+  },
+  {
+    "name": "update_inventory",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "lines",
+      "reason"
+    ]
+  },
+  {
+    "name": "change_prices",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "productIds",
+      "storeCategoryId",
+      "all",
+      "direction",
+      "mode",
+      "value",
+      "roundWhole"
+    ]
+  },
+  {
+    "name": "list_coupons",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId",
+      "isActive",
+      "search",
+      "limit",
+      "cursor"
+    ]
+  },
+  {
+    "name": "create_coupon",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "code",
+      "name",
+      "discountType",
+      "discountValue",
+      "minimumPurchase",
+      "maximumDiscount",
+      "usageLimit",
+      "perUserLimit",
+      "productIds",
+      "showInCart",
+      "popup",
+      "startsAt",
+      "expiresAt"
+    ]
+  },
+  {
+    "name": "update_coupon",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "couponId",
+      "isActive",
+      "code",
+      "name",
+      "discountType",
+      "discountValue",
+      "minimumPurchase",
+      "maximumDiscount",
+      "usageLimit",
+      "perUserLimit",
+      "productIds",
+      "showInCart",
+      "popup",
+      "startsAt",
+      "expiresAt"
+    ]
+  },
+  {
+    "name": "delete_coupon",
+    "scope": "products.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "couponId"
+    ]
+  },
+  {
+    "name": "list_shipping_zones",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId"
+    ]
+  },
+  {
+    "name": "save_shipping_zone",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "zoneId",
+      "nameAr",
+      "nameEn",
+      "placeNames",
+      "price",
+      "freeOver",
+      "deliveryDaysMin",
+      "deliveryDaysMax",
+      "codEnabled",
+      "enabled"
+    ]
+  },
+  {
+    "name": "apply_shipping_template",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "template",
+      "price",
+      "replace"
+    ]
+  },
+  {
+    "name": "get_store_settings",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId"
+    ]
+  },
+  {
+    "name": "update_store_contact",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "phone",
+      "whatsapp",
+      "email"
+    ]
+  },
+  {
+    "name": "set_social_link",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "platform",
+      "value",
+      "enabled"
+    ]
+  },
+  {
+    "name": "update_store_seo",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "titleTemplate",
+      "description"
+    ]
+  },
+  {
+    "name": "set_return_policy",
+    "scope": "settings.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "returnPolicy"
+    ]
+  },
+  {
+    "name": "get_design_system",
+    "scope": "store.read",
+    "write": false,
+    "inputs": [
+      "storeId"
+    ]
+  },
+  {
+    "name": "set_brand_colors",
+    "scope": "website.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "primary"
+    ]
+  },
+  {
+    "name": "set_store_fonts",
+    "scope": "website.write",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "headingFont",
+      "bodyFont"
+    ]
+  },
+  {
+    "name": "confirm_action",
+    "scope": "store.read",
+    "write": true,
+    "inputs": [
+      "storeId",
+      "confirmationId"
+    ]
+  }
+]

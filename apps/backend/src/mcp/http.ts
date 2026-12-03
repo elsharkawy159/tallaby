@@ -47,7 +47,7 @@ function protectedResource(requestUrl: string) {
     scopes_supported: [...AGENT_SCOPES],
     bearer_methods_supported: ["header"],
     resource_name: "Tallaby",
-    resource_documentation: "https://tallaby.com",
+    resource_documentation: "https://docs.tallaby.com/connect/ai-access-and-security",
   };
 }
 

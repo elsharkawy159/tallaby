@@ -14,6 +14,10 @@
     "./router": {
       "types": "./src/router.ts",
       "default": "./src/router.ts"
+    },
+    "./skills": {
+      "types": "./src/skills.ts",
+      "default": "./src/skills.ts"
     }
   },
   "scripts": {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyStoreShippingTemplate, updateStoreSettings, updateStoreSocialLinks } from "@workspace/lib/stores/server";
 import { agentCreateProduct } from "@workspace/lib/products/agent/server";
+import { placeLabel } from "@workspace/lib/places";
 import { publishNewStoreIfReady } from "@workspace/lib/store-sites/auto-publish";
 import { saveStoreDesignSystem } from "@workspace/lib/store-sites/server";
 import { matchPlaceNames } from "./places.lib";
@@ -55,6 +56,14 @@ describe("places in code", () => {
     const m = matchPlaceNames(["القاهرة", "Giza", "الجيزة", "باقي المحافظات", "Narnia"]);
     expect(m.keys).toEqual(["EG/CAIRO", "EG/GIZA", "EG"]);
     expect(m.unmatched).toEqual(["Narnia"]);
+  });
+
+  it("matches other countries and labels with their parent only when asked to", () => {
+    const names = ["الجيزة", "Saudi Arabia", placeLabel("AE/DUBAI", "en"), "Giza · Narnia"];
+    expect(matchPlaceNames(names).keys).toEqual(["EG/GIZA"]);
+    const anywhere = matchPlaceNames(names, { anywhere: true });
+    expect(anywhere.keys).toEqual(["EG/GIZA", "SA", "AE/DUBAI"]);
+    expect(anywhere.unmatched).toEqual(["Giza · Narnia"]);
   });
 });
 

@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as agents from "@workspace/lib/agents";
-import * as productTools from "@workspace/lib/products/agent";
 import {
   codePreviewContentQueries,
   codePreviewQueries,
@@ -21,7 +20,8 @@ import * as vocabulary from "@workspace/store-sections/code-vocabulary";
  */
 
 const DOCS = path.resolve(__dirname, "../../content/docs");
-const MCP_TOOLS = path.resolve(__dirname, "../../../backend/src/mcp/tools");
+const MCP_TOOLS = path.resolve(__dirname, "../../../backend/src/mcp/tools.snapshot.json");
+const MCP_PROMPTS = path.resolve(__dirname, "../../../backend/src/mcp/prompts.ts");
 const LOCALES = ["ar", "en"] as const;
 type Locale = (typeof LOCALES)[number];
 
@@ -207,19 +207,12 @@ describe.each(codePages)("the examples of $locale/$page", ({ locale, page }) => 
 // AI assistants (MCP)
 // ---------------------------------------------------------------------------
 
-/** Every `registerTool(server, actor, { name, …, input, scope })` of the backend. */
-const tools = readdirSync(MCP_TOOLS)
-  .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-  .flatMap((file) =>
-    readFileSync(path.join(MCP_TOOLS, file), "utf8")
-      .split(/\bregisterTool\(\s*server,/)
-      .slice(1)
-      .map((call) => ({
-        name: /\bname:\s*"([a-z_]+)"/.exec(call)?.[1] ?? `(unnamed in ${file})`,
-        input: /\binput:\s*(\w+)/.exec(call)?.[1] ?? "",
-        scope: /\bscope:\s*"([a-z.]+)"/.exec(call)?.[1] ?? "",
-      })),
-  );
+/** Every tool with its inputs, written by the backend's own test (apps/backend/src/mcp/mcp.test.ts). */
+const tools = JSON.parse(readFileSync(MCP_TOOLS, "utf8")) as { name: string; scope: string; write: boolean; inputs: string[] }[];
+const prompts = [...readFileSync(MCP_PROMPTS, "utf8").matchAll(/^ {4}name: "([a-z_]+)",$/gm)].map((match) => match[1]!);
+
+/** These take the fields of another tool, and their part says so. */
+const SAME_INPUTS: Record<string, string> = { update_product: "create_product", update_coupon: "create_coupon" };
 
 describe.each(LOCALES)("the AI assistant reference in %s", (locale) => {
   const page = read(locale, "connect/ai-tools");
@@ -232,21 +225,27 @@ describe.each(LOCALES)("the AI assistant reference in %s", (locale) => {
     expect(rows.sort()).toEqual(tools.map((tool) => `${tool.name} ${tool.scope}`).sort());
   });
 
+  it("says which tools change data", () => {
+    const changes = [...prose(page).matchAll(/^\| `(\w+)` \| .+ \| `[a-z.]+` \| (\S+) \|$/gm)].flatMap((match) => (/^(Yes|نعم)$/.test(match[2]!) ? [match[1]!] : []));
+    expect(changes.sort()).toEqual(tools.filter((tool) => tool.write).map((tool) => tool.name).sort());
+  });
+
   it("documents every input", () => {
-    const schemas = productTools as unknown as Record<string, { shape?: Record<string, unknown> } | undefined>;
-    for (const { name, input } of tools) {
-      if (input === "z") continue; // `z.object({})`: no inputs.
-      const shape = schemas[input]?.shape;
-      expect(shape, `${input} of ${name} isn't exported by @workspace/lib/products/agent`).toBeDefined();
-      // update_product takes create_product's fields, and its part says so.
-      const text = part(page, name) + (name === "update_product" ? part(page, "create_product") : "");
-      expect(missing(text, Object.keys(shape!)), name).toEqual([]);
+    for (const { name, inputs } of tools) {
+      const text = part(page, name) + (SAME_INPUTS[name] ? part(page, SAME_INPUTS[name]) : "");
+      // The page says once that every tool takes `storeId`.
+      expect(missing(text, inputs.filter((input) => input !== "storeId")), name).toEqual([]);
     }
+  });
+
+  it("documents every ready-made task", () => {
+    expect(prompts).toHaveLength(5);
+    expect(missing(prose(page), prompts)).toEqual([]);
   });
 
   it("gives the real limits, permissions and addresses", () => {
     const numbers = page.match(/\d[\d,]*/g) ?? [];
-    for (const { limit } of Object.values(agents.AGENT_RATE_LIMITS)) expect(numbers).toContain(limit.toLocaleString("en-US"));
+    for (const { limit } of [agents.AGENT_RATE_LIMITS.minute, agents.AGENT_RATE_LIMITS.day, agents.AGENT_RATE_LIMITS.write_minute]) expect(numbers).toContain(limit.toLocaleString("en-US"));
     const access = read(locale, "connect/ai-access-and-security");
     expect(missing(access, agents.AGENT_SCOPES)).toEqual([]);
     const server = agents.authorizationServerMetadata(agents.normalizeIssuer(null));

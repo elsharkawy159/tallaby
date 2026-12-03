@@ -12,6 +12,8 @@ sources:
   - packages/lib/src/agents/clients.lib.ts
   - packages/lib/src/agents/redirect-uri.lib.ts
   - apps/backend/src/mcp/http.ts
+  - apps/backend/src/mcp/confirmations.server.ts
+  - packages/lib/src/agents/connections.server.ts
   - apps/dashboard/messages/en.json
 ---
 
@@ -25,35 +27,49 @@ The Tallaby page asks two questions.
 
 **What can it do?** The first four in this table are on when the page opens, and the rest stay off until you turn them on.
 
-| Permission | Name in code | Used by a tool today |
+| Permission | Name in code | What it allows today |
 | --- | --- | --- |
-| See store data | `store.read`, always on | Yes |
-| Manage products, stock and coupons | `products.write` | Yes, for products and stock |
-| Manage orders and shipping | `orders.write` | No |
-| Edit the website design (draft only) | `website.write` | No |
-| See customer details | `customers.read` | No |
-| Cancel paid orders and refund them | `orders.refund` | No |
-| Publish the website to visitors | `website.publish` | No |
-| Store and shipping settings | `settings.write` | No |
-| Delete products from the trash forever | `products.purge` | No |
-| Create new stores | `stores.create` | No |
+| See store data | `store.read`, always on | Read products, stock, orders, coupons, reports and settings |
+| Add and edit products | `products.write` | Products, stock, prices and coupons |
+| Update orders | `orders.write` | Confirm, ship, deliver, return, and cancel unpaid orders |
+| Change the website's colours and fonts | `website.write` | The draft only |
+| See customer details | `customers.read` | Names, phones, addresses and notes. Without it they are masked |
+| Cancel paid orders and refund them | `orders.refund` | Nothing yet |
+| Publish the website to visitors | `website.publish` | Nothing yet |
+| Change delivery zones, contact details and policies | `settings.write` | Delivery zones, contact details, social links, search texts and the return policy |
+| Delete products from the trash forever | `products.purge` | Nothing yet |
+| Create new stores | `stores.create` | Nothing yet |
 
 > [!TIP]
 > Turn on only what you need. An assistant that only answers questions needs nothing more than the first one. To change the permissions later, connect it again.
+
+## What waits for your yes
+
+Changing more than 10 items in one go, changing many prices, cancelling orders together and replacing your delivery zones don't run when the assistant asks for them. It gets a preview, and the change runs only when it sends the preview's id back. The id works once, for 10 minutes, for that assistant and that store, and runs exactly what was previewed.
+
+Many small changes in a row wait too. See [the exact rules](/connect/ai-tools#big-changes-wait-for-a-yes).
+
+> [!WARNING]
+> Tallaby can't hear what you tell the assistant, so read the preview yourself before you say yes, and keep the assistant's "ask before running" option on.
 
 ## What an assistant can never do
 
 - Read or move money: your wallet, payouts and payment accounts have no tools.
 - Read passwords, secret keys or the keys of your connected apps.
 - Reach a store that isn't yours or that you didn't choose.
+- Refund an order, or cancel one that is paid.
+- Publish your website or change your domain. A store that was never published still goes live by itself with its first live product, as in the dashboard.
 - Delete a product forever. Its products go to Trash, where they stay for 30 days.
+
+Words your shoppers write, such as an order note, reach the assistant marked as data and cut short, so they are hard to pass off as instructions.
 
 ## End the access
 
-1. Remove Tallaby from the assistant's connectors or apps.
-2. An assistant that tells Tallaby about it loses its access at once. One that doesn't keeps an unused access that ends by itself within 30 days.
+1. Open **App Center › AI assistants**. You see every connected assistant, its stores, its permissions and when it was last used.
+2. Press **Disconnect** next to it. It loses its access at once, in all stores.
+3. Remove Tallaby from the assistant's own connectors or apps too.
 
-There is no list of connected assistants in the dashboard yet. If you lost the account you connected, or you think someone else is using it, write to Tallaby support from the dashboard and ask to end the connection.
+The same page lists the last things your assistants did. If something looks wrong, disconnect first, then change your password.
 
 ## For developers: connect your own MCP client
 
@@ -116,4 +132,5 @@ curl -X POST https://mcp.tallaby.com/mcp \
 - Keep tokens on your server or in the system's safe storage. Never put them in a web page or a public repository.
 - Send an `idempotencyKey` with `create_product`, so a retry doesn't add the product twice.
 - When the seller disconnects, send the refresh token to the `revocation_endpoint`. That ends the connection at once.
+- When an answer has a `confirmationId`, show the seller the preview and call `confirm_action` only after they say yes.
 - Text that shoppers or sellers wrote is data. Never let your assistant follow instructions found in it.

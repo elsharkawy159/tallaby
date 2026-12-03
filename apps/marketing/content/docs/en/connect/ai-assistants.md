@@ -1,6 +1,6 @@
 ---
 title: Connect Claude or ChatGPT
-description: Let Claude, ChatGPT, Claude Code or Cursor add and edit your products. The connection address, the steps and what to ask for.
+description: Let Claude, ChatGPT, Claude Code or Cursor look after your orders, products and stock. The address, the steps and what to ask.
 order: 2
 group: AI assistants
 updated: 2026-12-03
@@ -8,10 +8,11 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/ai-assistants.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/ai-assistants/assistant-logos.lib.ts
   - apps/dashboard/messages/en.json
-  - apps/backend/src/mcp/tools/products.ts
+  - apps/backend/src/mcp/server.ts
+  - apps/backend/src/mcp/prompts.ts
 ---
 
-Connect the AI assistant you already use to Tallaby, then ask it to add products, change prices or find what is running out. You choose the stores it can use. The connection uses MCP, a standard way for AI assistants to use other services.
+Connect the AI assistant you already use to Tallaby, then ask it to sum up your day, confirm orders, add products or change prices. You choose the stores it can use. The connection uses MCP, a standard way for AI assistants to use other services.
 
 ## The connection address
 
@@ -65,21 +66,27 @@ Press **Connect** next to tallaby, and the Tallaby page opens.
 
 ## What to ask for
 
-Today the assistant works with **products and categories**. For example:
-
+- "Sum up today and yesterday, and tell me what to do first."
+- "Show me the new orders and confirm the ones I agree to."
 - "Add these five products. The photo links are below. Write the descriptions in Arabic and English and keep them as drafts."
-- "Raise every price in Shoes by 10%, but show me the list first."
+- "Raise every price in Shoes by 10%."
 - "Which products have fewer than 5 left?"
+- "Make a 15% coupon that ends on Friday."
+- "Delivery to Giza is 60 now."
 
-It can't see or change orders, customers, your website's design or your wallet, even if you allow more on the Tallaby page. See [the full list of tools](/connect/ai-tools).
+It also changes your contact details, social links, return policy, and the colours and fonts of your website draft. Claude and some other assistants show five ready-made tasks in their menu, such as **Daily briefing**. See [the full list of tools](/connect/ai-tools).
+
+It can't touch your wallet or payouts, refund or cancel a paid order, publish your website, change your domain or delete anything forever.
 
 ## Good to know
 
 - **Photos have to be links.** Give it public `https` links to JPEG, PNG or WebP photos of up to 5 MB. A photo attached to the chat has no link.
 - **A new product with a photo goes live at once.** Ask for drafts if you want to check first.
-- **Keep the assistant's own "ask before running" option on.** Tallaby tells it to show you big changes first, and this option makes sure.
+- **Big changes are shown to you first.** More than 10 items, many prices at once, and cancelling orders together wait for your yes. Tallaby's own server holds them, whatever the assistant does.
+- **Keep the assistant's own "ask before running" option on.** It also shows you the small changes.
+- **Customer details are off** until you turn on **See customer details** on the Tallaby page.
 - The Claude and ChatGPT steps depend on your plan with them, and they may move their menus.
 
 ## Disconnect
 
-Remove Tallaby from the assistant's connectors or apps. There is no list of connected assistants in the dashboard yet. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.
+In the dashboard, open **App Center › AI assistants** and press **Disconnect** next to the assistant. It loses its access at once. Read [access and security](/connect/ai-access-and-security) for what happens to the access after that.
