@@ -29,6 +29,10 @@ Duplicates: a `tb_reg_session_signup_<userId>` flag in sessionStorage (dashboard
 
 **No personal data in event parameters.** The browser pixel sends no email/phone (no advanced matching). To turn on advanced matching later, pass hashed `em`/`ph` to `fbq('init', id, userData)` in `tallabyPixel` (or rely on the CAPI copy, which already hashes them).
 
+## GA4 `sign_up`
+
+The same moment sends GA4's `sign_up` event (`method`: `google` | `email`) to tallaby.com's property (`G-ET1FTMXB9X`), so registrations can be tied to the channel that brought them. Code: `packages/lib/src/integrations/ga4-signup.lib.ts`. It runs only on the three hosts above and only when the visitor already has Google's `_ga` cookie from the public site: a decline on tallaby.com is respected, and a sign-up that never touched the public site is not counted. Once per account and browser (`tb_ga4_sent_signup_<userId>`). In GA4, `sign_up` is a key event. To check it: GA4 › Reports › Realtime after a real sign-up that started on www.tallaby.com.
+
 ## How to test
 
 - Unit: `pnpm --filter @workspace/lib exec vitest run src/integrations/meta-pixel.lib.test.ts`.

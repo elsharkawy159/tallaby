@@ -7,13 +7,13 @@ import { SignupPixel } from "./signup-pixel.client";
 const NEW_ACCOUNT_MS = 60 * 60_000;
 
 /**
- * Tallaby's Meta CompleteRegistration on the first dashboard visit after
+ * Tallaby's Meta CompleteRegistration and GA4 `sign_up` on the first dashboard visit after
  * signup (`/?welcome=1&signup=email|google`, set by the server only when the
  * account was just created). Renders nothing otherwise.
  */
 export async function SignupPixelData({ signup }: { signup: unknown }) {
   const method = parseSignupMethod(signup);
-  if (!method || !process.env.NEXT_PUBLIC_META_PIXEL_ID) return null;
+  if (!method) return null;
 
   const user = await getSessionUser();
   if (!user) return null;
