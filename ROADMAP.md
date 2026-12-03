@@ -1708,7 +1708,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** categories stopped at two levels (F-95), and moving one meant opening its edit window. On production 6 of 197 stores with categories use sub-categories, and about 10% of products have no category.
 **What:** up to five levels and 1,000 categories per store; a category covers everything inside it (store website, discounts, size charts, arrange products, feeds, API). One category per product, as before (owner chose A). Design: `docs/superpowers/specs/2026-12-03-deep-store-categories-design.md`.
-**Status:** [Built, not deployed] 2026-12-03. Migration `0201` is not applied anywhere.
+**Status:** [Built, not deployed] 2026-12-03. Migration `0201` is applied on production 2026-12-03.
 
 - **F-125a · P1 · deps: F-95** Migration 0201, `@workspace/lib/store-sites/category-tree` at any depth, SQL helpers, store category groups.
 - **F-125b · P1 · deps: F-125a** Discounts, size charts, arrange products, API, MCP, feeds, store website (path, tiles and chips at every level), builder lists.
@@ -1721,7 +1721,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 not applied; not tried in a browser |
+| 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 applied on production 2026-12-03; not tried in a browser |
 | 2026-12-03 | "let's improve the categories and subcategories … make it more advanced, extend and make it more scale so seller can add more children to child of category, take amazon and big commerces as reference; suggest things to do" | F-125 | Owner chose A: one category per product. F-125a–c built 2026-12-03, not deployed |
 | 2026-11-28 | "Regarding the Deposit feature on the seller dashboard … make the percentage in English numbers … make percentages 10 20 50 or custom … make settings so user can add when and where deposit is required, for example ask for deposit for everywhere except Cairo and Giza, or for specific countries, or for a specific order amount (+1000 EGP) … Deposit can't be activated if no online payment method is activated: ask the seller to activate one first … remove the Soon section … make the info to be with info icon and different color" | F-21d | **Built** 2026-11-28, not deployed; needs migration `0192` (§7) |
 | 2026-11-27 | "I need to improve our Settings page … tell me what we can add on settings page sub pages" (pasted Shopify settings list: General, Plan, Billing, Users, Payments, Checkout, Customer accounts, Shipping and delivery, Taxes and duties, Locations, Apps, Sales channels, Domains, Customer events, Notifications, Metafields and metaobjects, Languages, Customer privacy, Policies) "… make the sub pages list a bit wider and use font size … like the side bar"; then "do it" (step 1) | Store settings menu (no ID yet) | Step 1 built 2026-11-27: menu restyled like the sidebar, grouped Store · Selling · Account, 272px wide, links Domain, Shipping & delivery, App Center and Plan & usage. Later steps not planned yet: Billing page, Notifications (customer message templates), Customer accounts, Users & permissions (F-09), Taxes (with F-04), Locations, Custom fields, Privacy |
@@ -2035,7 +2035,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-95c Discounts, size charts, Arrange products, MCP, product feed cover sub-categories — 2026-11-14, not deployed
 - [x] F-95e Main category page shows its sub-categories, then products — 2026-12-02, not deployed
 - [ ] F-95d Two parents / menu editor / category route (only if asked; more levels: F-125)
-- [x] F-125a Migration 0201 and the shared tree rules — 2026-12-03, not applied, not deployed
+- [x] F-125a Migration 0201 and the shared tree rules — 2026-12-03, applied on production 2026-12-03, not deployed
 - [x] F-125b Every category scope covers all levels — 2026-12-03, not deployed
 - [x] F-125c Categories page as a tree — 2026-12-03, not deployed; not tried on a real store
 - [ ] F-125d Hide, SEO text, clean links, all-levels menu, automatic categories (if wanted)
@@ -2136,7 +2136,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-16d Subscribers list (2026-10-30, uncommitted; `/marketing/subscribers`; browser E2E pending)
 - [x] F-17a Keys, REST products, stock and categories, OpenAPI (2026-12-03)
 - [x] F-17b Store services and their REST endpoints (2026-12-03)
-- [x] F-17c Webhooks (2026-12-03; `0198` not applied anywhere)
+- [x] F-17c Webhooks (2026-12-03; `0198` applied on production 2026-12-03)
 - [x] F-17d Dashboard: API and webhooks, AI assistants list and Disconnect (2026-12-03)
 - [x] F-17e Docs and security review (2026-12-03)
 - [x] F-23a Back-in-stock alerts (2026-10-30, uncommitted; 0126 on staging; email E2E pending)
@@ -2422,7 +2422,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-121e Signed-in test on a real store: convert, publish, add to cart, wishlist, form, phone menu
 - [x] F-121f Templates are applied as Liquid for new sellers, behind the `liquid_templates` switch (owner: "yes new sellers start with liquid", 2026-12-02)
 - [ ] F-121g After F-121e: turn on `code_sections`, `code_blocks`, then `liquid_templates`
-- [x] F-122a Reserved names, host and routing (2026-12-03, `7e03e10d`; migration 0197 not applied)
+- [x] F-122a Reserved names, host and routing (2026-12-03, `7e03e10d`; migration 0197 applied on production 2026-12-03)
 - [x] F-122b Theme store pages, filters, redirects from tallaby.com/templates (2026-12-03)
 - [x] F-122c "Use this theme" (2026-12-03, `c0c97f11`)
 - [ ] F-122d Prices, purchases, publish check (later, owner)
@@ -2430,7 +2430,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-122f Reviews (later, owner)
 - [ ] F-122g First premium themes, made with Liquid (later, owner)
 - [ ] F-122h Go live (owner approval): 0197, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real "Use this theme"
-- [x] F-124a Reserved name, host and routing (2026-12-03; migration 0200 not applied)
+- [x] F-124a Reserved name, host and routing (2026-12-03; migration 0200 applied on production 2026-12-03)
 - [x] F-124b App store pages (2026-12-03)
 - [x] F-124c Install pop-up (2026-12-03)
 - [ ] F-124d Go live (owner approval): 0197 then 0200, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real install
@@ -2445,6 +2445,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — Migrations 0197–0201 applied on production (owner request)
+
+- **Owner:** "merge all to main now and ensure to update supabase if needed".
+- **Branches:** every worktree branch was already in `main`; `hotfix/shopper-seller-fields` is there too, as `f1242183` (same files).
+- **Production (`sakwqw`), 14:19Z, before the deploy:** 0197 → 0198 → 0199 → 0200 → 0201, each in its own transaction, after one rolled-back rehearsal of all five (an order edit and a product edit each queued one webhook event). Only these five of the recent ones (0191 on) were missing. Staging was not reachable.
+- **Checked after:** the new names are reserved, 9 webhook triggers, RLS on with no policies on the 3 new tables, `products.added_via` there and empty, the five-level guard in place. The older entries below that say "not applied" are history.
+- **Left:** push and deploy (owner), then the go-live steps of F-17, F-122h, F-124d and F-125.
 
 ### 2026-12-03 — F-57e Add AI points from the pop-up (owner request; no migration)
 
