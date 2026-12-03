@@ -13,6 +13,8 @@ const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."
 
 const nextConfig = {
   ...(standalone ? { output: "standalone", outputFileTracingRoot: repoRoot } : {}),
+  // The docs pages are static, but their 404 reads the folder at run time for its menu.
+  outputFileTracingIncludes: { "/*/docs-site/**": ["./content/docs/**/*"] },
   typescript: { ignoreBuildErrors: true },
   transpilePackages: ["@workspace/ui"],
   // Avoid serving stale homepage RSC payloads on client-side navigation.

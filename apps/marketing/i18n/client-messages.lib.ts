@@ -38,6 +38,9 @@ export const MARKETING_CLIENT_NAMESPACES = [
   "trackingConsent",
 ] as const;
 
+/** docs.tallaby.com (app/[locale]/docs-site): its own client components only. */
+export const DOCS_CLIENT_NAMESPACES = ["docs.nav", "docs.search", "docs.copy"] as const;
+
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

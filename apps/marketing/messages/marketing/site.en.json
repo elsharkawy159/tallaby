@@ -114,6 +114,7 @@
     }
   },
   "siteFooter": {
+    "docs": "Docs",
     "solutions": "Solutions",
     "integrations": "Integrations",
     "compare": "Compare",

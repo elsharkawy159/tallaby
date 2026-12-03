@@ -1,6 +1,6 @@
 # apps/marketing: the tallaby.com marketing site
 
-tallaby.com and www only (pages, signup, sitemap, robots, llms.txt). Seller storefronts and custom domains are apps/ecommerce; never serve a store host here.
+tallaby.com and www (pages, signup, sitemap, robots, llms.txt), and docs.tallaby.com (`lib/docs`, `app/[locale]/docs-site`, `content/docs`; CLAUDE.md rule 22). Seller storefronts and custom domains are apps/ecommerce; never serve a store host here.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

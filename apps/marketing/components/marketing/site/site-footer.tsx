@@ -1,10 +1,11 @@
 import { storeBuilderEnabled } from "@/lib/store-build/intake-request.server";
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
+import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { isCompareHubPublic } from "@/lib/marketing/compare.lib";
 import { PRODUCT_AREAS, PRODUCT_MENU } from "@/lib/marketing/product-pages.lib";
 import { CONTACT, DASHBOARD_URL, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
@@ -21,7 +22,7 @@ type FooterLink = { href: string; label: string; external?: boolean };
  * buttons and payment marks.
  */
 export async function SiteFooter() {
-  const [t, menu] = await Promise.all([getTranslations("siteFooter"), getTranslations("nav.productMenu")]);
+  const [locale, t, menu] = await Promise.all([getLocale(), getTranslations("siteFooter"), getTranslations("nav.productMenu")]);
 
   const columns: { title: string; links: FooterLink[] }[] = [
     {
@@ -66,6 +67,7 @@ export async function SiteFooter() {
     {
       title: t("support"),
       links: [
+        { href: docsUrl(locale, "/"), label: t("docs"), external: true },
         { href: "/faq", label: t("helpCenter") },
         { href: "/faq#payments", label: t("paymentMethods") },
         { href: "/faq#shipping", label: t("shippingInfo") },

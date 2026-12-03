@@ -127,6 +127,37 @@ export function faqSchema(items: readonly { q: string; a: string }[], prices: Re
   };
 }
 
+/** A docs page (docs.tallaby.com), written and published by Tallaby. */
+export function techArticleSchema({
+  url,
+  headline,
+  description,
+  inLanguage,
+  dateModified,
+  section,
+}: {
+  url: string;
+  headline: string;
+  description: string;
+  inLanguage: string;
+  dateModified: string;
+  section: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline,
+    description,
+    url,
+    mainEntityOfPage: url,
+    inLanguage,
+    dateModified,
+    articleSection: section,
+    author: organizationReference(),
+    publisher: organizationReference(),
+  };
+}
+
 export function breadcrumbSchema(items: { name: string; url: string }[]) {
   return {
     "@context": "https://schema.org",

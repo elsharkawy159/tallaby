@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import Script from 'next/script'
+import { isDocsHost } from '@workspace/lib/storefront/platform-hosts'
 import { useIsMarketplaceHost } from '@/lib/marketplace/marketplace-host.client'
 import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.client'
 
@@ -18,7 +19,9 @@ const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
  * gtag.js stays off first paint and hydration (owner, 2026-11-15).
  */
 export function GoogleAnalytics () {
-  const isMarketplace = useIsMarketplaceHost()
+  const onMarketplaceHost = useIsMarketplaceHost()
+  // Not on docs.tallaby.com: a decline on tallaby.com isn't stored there, and the docs have no cookie settings.
+  const isMarketplace = onMarketplaceHost && !isDocsHost(window.location.host)
   const consent = useTrackingConsent()
 
   useEffect(() => {

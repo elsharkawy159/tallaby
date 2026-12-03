@@ -3,6 +3,8 @@ import { loadAllMessages } from "@/i18n/messages";
 import enBase from "@/messages/en.json";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
+import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { COMPETITORS, compareSlug, publicCompetitors } from "./compare.lib";
 import { buildLlmsTxt, llmsTxtSections } from "./llms-txt.lib";
 import { formatUsd } from "./pricing.lib";
@@ -25,7 +27,10 @@ describe("llms.txt", () => {
     expect(text).toContain(`(${SITE_URL}/en/faq)`);
     expect(text).toContain(`(${SITE_URL}/en/blog)`);
     expect(text).toContain("does not deliver");
-    for (const link of text.matchAll(/\]\(([^)]+)\)/g)) expect(link[1]!.startsWith(SITE_URL), link[1]).toBe(true);
+    // Every link is a tallaby.com page, except the one to the docs home.
+    const external = [...text.matchAll(/\]\(([^)]+)\)/g)].map((link) => link[1]!).filter((url) => !url.startsWith(SITE_URL));
+    expect(external).toEqual([docsUrl("en", "/")]);
+    expect(text).toContain(`${docsOrigin()}/llms.txt`);
   });
 
   it("states the brand, the top-up window from code and only live integrations", () => {

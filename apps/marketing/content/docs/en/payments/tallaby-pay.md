@@ -1,0 +1,50 @@
+---
+title: Tallaby Pay
+description: Take online payments with no gateway account: turning on Tallaby Pay, the fee, when you get paid, withdrawals and refunds.
+order: 20
+updated: 2026-12-03
+sources:
+  - packages/lib/src/tallaby-pay/release.lib.ts
+  - packages/lib/src/tallaby-pay/payouts.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/earnings/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
+---
+
+Tallaby Pay lets your customers pay online without you opening a payment gateway account. Tallaby receives the payment, and you withdraw your share after the order is delivered.
+
+## Turn it on
+
+It works in stores that sell in Egyptian pounds and have no other gateway connected.
+
+1. Open **Settings › Payment methods**.
+2. Press **Turn on** next to **Tallaby Pay**.
+3. Read the terms. They show the fee, when the money becomes available and the minimum withdrawal.
+4. Agree and confirm.
+
+## Who pays the fee?
+
+Choose **You** to have it taken from each order, or **Your customer** to have it added to their total so you get the full amount. A change applies to new orders only.
+
+## Where is the money?
+
+Under **Wallet › Tallaby Pay earnings**, a separate balance for each store. Money stays **Waiting for delivery** until you mark the order **Delivered** and any waiting time in the terms has passed. Then it moves to **Available to withdraw**.
+
+## Withdraw your earnings
+
+1. Complete the **Identity check** once for all your stores.
+2. Choose InstaPay, a bank account or a mobile wallet in the same legal name.
+3. Enter the amount and press **Request withdrawal**.
+
+The Tallaby team reviews the request and sends the money by hand. You can have one open request at a time.
+
+## Refunds
+
+- **Before delivery:** Tallaby refunds the customer and takes the amount from your earnings. Contact support.
+- **After delivery:** you refund the customer yourself.
+
+If refunds are more than your earnings, new sales cover the difference first.
+
+## What next
+
+- [Payment methods](/payments/payment-methods)
+- [Manage orders](/orders/manage-orders)

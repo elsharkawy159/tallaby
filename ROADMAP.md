@@ -1674,7 +1674,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** one public docs site for sellers, their developers and AI assistants: getting started, selling, Drag & Drop, design system, Code Editor (Liquid) and connecting other tools. Arabic and English, search, a Markdown copy of every page, sitemap and llms.txt. Served by `apps/marketing` on its own host. Design: [`docs/superpowers/specs/2026-12-03-docs-site-design.md`](docs/superpowers/specs/2026-12-03-docs-site-design.md).
 
-**Status:** [In progress] 2026-12-03. No migration. The public API has no docs because it doesn't exist yet (F-17, delayed). This also covers the docs page of F-101h and F-29k.
+**Status:** [Built, not deployed] 2026-12-03 (§7). No migration. The public API has no docs because it doesn't exist yet (F-17, delayed). This also covers the docs page of F-101h and F-29k.
 
 - **F-123a · P1 · deps: —** Host, layout, navigation, search, Markdown twins, sitemap, llms files, content tests.
 - **F-123b · P1 · deps: F-123a** Start, Sell and Design guides.
@@ -2384,16 +2384,25 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-122f Reviews
 - [ ] F-122g First premium themes
 - [ ] F-122h Go live (owner approval)
-- [ ] F-123a Docs host, layout, search, machine-readable files, tests
-- [ ] F-123b Start, Sell and Design guides
-- [ ] F-123c Code section (hidden until `code_blocks` is on)
-- [ ] F-123d Connect section
+- [x] F-123a Docs host, layout, search, machine-readable files, tests (2026-12-03)
+- [x] F-123b Seller guides (2026-12-03)
+- [x] F-123c Code section (2026-12-03; hidden: set `live: true` in `apps/marketing/lib/docs/docs-sections.ts` in the deploy that turns `code_blocks` on, F-121g)
+- [x] F-123d Connect section (2026-12-03)
 - [ ] F-123e Go live (owner approval)
 - [ ] F-123f Public API reference (with F-17)
-- [ ] F-123g Full coverage and docs links list
+- [x] F-123g Full coverage and docs links list (2026-12-03; WhatsApp waits for Meta's template approval)
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-123 docs.tallaby.com built (owner request; no migration)
+
+- **Built:** 108 pages in each language (93 public; the 15 of `code` are hidden until the Code Editor is on) in `apps/marketing/content/docs`.
+- **Site:** `docs.<root>` is served by `apps/marketing` (`proxy.ts`, `lib/docs`, `app/[locale]/docs-site`): sections grouped like the dashboard, search, dark mode, a Markdown copy of every page, sitemap, robots.txt that names the AI crawlers, `llms.txt`, `llms-full.txt`, `llms-full-ar.txt`. `www.tallaby.com/docs` redirects there. New packages: `marked`, `shiki` (server only). No Google Analytics on this host.
+- **Dashboard links:** `packages/lib/src/docs/docs-links.ts`. Tests fail when a live sidebar link, settings page or app has no docs page, a link or heading is missing in either language, a Liquid name or MCP tool is undocumented, or an example section doesn't render.
+- **Product problems found, not fixed:** no screen to disconnect an AI assistant (the consent page promises one; F-29d); the AI assistants app promises orders and website tools that don't exist; MCP says every price is EGP; the Code Editor accepts 512 KB files its preview refuses over 100 KB; `| escape` double-escapes; wrong Arabic on the SEO page, automatic discounts and three apps.
+- **Production differs from the decision:** `fee_on_delivery` is still on (read 2026-12-03), so the docs don't say when the order fee is taken.
+- **Go live (F-123e, owner approval):** deploy `main`; add `https://docs.tallaby.com` to the marketing app's domains in Coolify; Cloudflare proxied A `docs` → the server; submit the sitemap in Search Console. The docs describe local `main`, so deploy all apps together.
 
 ### 2026-12-03 — F-121f New sellers start with Liquid templates (owner request; no migration)
 

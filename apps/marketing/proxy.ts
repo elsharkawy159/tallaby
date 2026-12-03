@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
+import { isDocsHost } from "@workspace/lib/storefront/platform-hosts";
 import { isMarketplaceHost, isPlatformHost, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { LOCALE_COOKIE, routing } from "@/i18n/routing";
+import { docsHostRedirect, isInternalDocsPath, routeDocsRequest } from "@/lib/docs/docs-routing";
 import { englishLandingRedirect, LOCALE_LANDING_REDIRECT_HEADERS } from "@/lib/marketing/locale-landing.lib";
 import { LLMS_TXT_PATH } from "@/lib/marketing/llms-txt-path.lib";
 import { geoServerTiming, requestCountry } from "@/lib/marketing/visitor-country.lib";
@@ -15,7 +17,8 @@ const handleI18nRouting = createMiddleware(routing);
 /**
  * tallaby.com and www only: the platform-host branch of apps/ecommerce/proxy.ts,
  * unchanged. Seller storefronts ({sub}.tallaby.com and custom domains) are
- * served by apps/ecommerce and must never be answered here.
+ * served by apps/ecommerce and must never be answered here. docs.tallaby.com
+ * is this app's other host: its requests go to lib/docs/docs-routing.ts.
  */
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host");
@@ -24,6 +27,13 @@ export async function proxy(request: NextRequest) {
     // A store host reached this app by mistake: show nothing.
     return new NextResponse(null, { status: 404 });
   }
+  if (isDocsHost(host)) return routeDocsRequest(request);
+  if (isInternalDocsPath(request.nextUrl.pathname)) {
+    // The docs pages only exist on their own host.
+    return new NextResponse(null, { status: 404 });
+  }
+  const docsRedirect = docsHostRedirect(request.nextUrl.pathname, request.nextUrl.search);
+  if (docsRedirect) return NextResponse.redirect(docsRedirect, 308);
   if (isInternalStorefrontPath(request.nextUrl.pathname)) {
     // Storefront pages only exist on their own subdomain, where the cart is
     // scoped to the store; on tallaby.com they would show the wrong cart.

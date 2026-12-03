@@ -1,6 +1,8 @@
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
 import { PLANS } from "@workspace/lib/plans";
+import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
+import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
 import { PRODUCT_PAGES } from "./product-pages.lib";
@@ -142,6 +144,10 @@ export function buildLlmsTxt(
       ...section.links.map((link) => `- [${title(link.metaKey)}](${localizedUrl("en", link.path)})`),
       "",
     ]),
+    "## Docs",
+    "",
+    `- [Tallaby Docs](${docsUrl("en", "/")}): step-by-step guides and reference. Its own index for AI assistants is ${docsOrigin()}/llms.txt.`,
+    "",
     "## Languages",
     "",
     `- The English pages above live under ${SITE_URL}/en; the same pages in Arabic are at the same path without /en (for example ${localizedUrl("ar", "/pricing")}).`,

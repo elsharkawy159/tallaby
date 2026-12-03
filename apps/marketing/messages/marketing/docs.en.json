@@ -1,0 +1,126 @@
+{
+  "docs": {
+    "meta": {
+      "siteName": "Tallaby Docs",
+      "titleTemplate": "%s | Tallaby Docs",
+      "title": "Tallaby Docs: guides and reference",
+      "description": "How to run your Tallaby store: products, orders, payments, design, marketing, apps and connecting other tools, step by step."
+    },
+    "areas": {
+      "new": "New to Tallaby",
+      "run": "Run your store",
+      "website": "Your website",
+      "grow": "Grow",
+      "tools": "Settings and tools"
+    },
+    "sections": {
+      "start": {
+        "title": "Get started",
+        "description": "Open your store, publish it and use your own domain."
+      },
+      "products": {
+        "title": "Products",
+        "description": "Add, import and organize products, options and stock."
+      },
+      "orders": {
+        "title": "Orders and shipping",
+        "description": "Follow orders, know your customers and deliver."
+      },
+      "payments": {
+        "title": "Payments and wallet",
+        "description": "Payment methods, Tallaby Pay, your wallet and plans."
+      },
+      "design": {
+        "title": "Store design",
+        "description": "Themes, the editor, colors, fonts and publishing."
+      },
+      "content": {
+        "title": "Content and SEO",
+        "description": "Pages, blog, forms, media and search engines."
+      },
+      "marketing": {
+        "title": "Marketing",
+        "description": "Coupons, offers and email campaigns."
+      },
+      "apps": {
+        "title": "Apps",
+        "description": "Extra features you turn on when you need them."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Your store's details, policies and account."
+      },
+      "connect": {
+        "title": "Connect other tools",
+        "description": "AI assistants, ads, analytics and moving your data."
+      },
+      "code": {
+        "title": "Store code",
+        "description": "Write your own sections with Liquid, HTML and CSS."
+      }
+    },
+    "nav": {
+      "brand": "Docs",
+      "home": "Docs home",
+      "label": "Docs pages",
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "switchLabel": "عربي",
+      "switchAria": "عرض هذه الصفحة بالعربية",
+      "theme": "Switch between light and dark",
+      "dashboard": "Dashboard",
+      "create": "Create your store",
+      "expand": "Show the pages of {section}"
+    },
+    "search": {
+      "label": "Search the docs",
+      "close": "Close search",
+      "loading": "Loading search…",
+      "failed": "Search didn't load. Check your connection and open it again.",
+      "hint": "Type a word, such as shipping or coupon.",
+      "none": "No pages match \"{query}\". Try a shorter word.",
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}"
+    },
+    "copy": {
+      "markdown": "Copy as Markdown",
+      "copied": "Copied",
+      "failed": "Couldn't copy"
+    },
+    "home": {
+      "title": "Tallaby Docs",
+      "intro": "Find out how to do anything in your Tallaby store.",
+      "all": "All {count} pages"
+    },
+    "page": {
+      "skip": "Skip to content",
+      "breadcrumb": "You are here",
+      "onThisPage": "On this page",
+      "updated": "Last updated {date}",
+      "viewMarkdown": "View Markdown",
+      "previous": "Previous",
+      "next": "Next",
+      "pager": "Previous and next page",
+      "note": "Note",
+      "tip": "Tip",
+      "warning": "Warning",
+      "copyCode": "Copy",
+      "table": "Table",
+      "external": "another site"
+    },
+    "notFound": {
+      "title": "This page isn't in the docs",
+      "body": "It may have moved. Search for it, or start from the docs home.",
+      "home": "Docs home"
+    },
+    "footer": {
+      "label": "More from Tallaby",
+      "rights": "© {year} Tallaby",
+      "site": "tallaby.com",
+      "pricing": "Pricing",
+      "contact": "Contact us",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "llms": "For AI assistants"
+    }
+  }
+}

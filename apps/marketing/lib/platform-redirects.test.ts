@@ -56,7 +56,16 @@ describe("platformRedirects", () => {
     expect(sources.filter((source) => existing.has(source))).toEqual([]);
   });
 
+  it("leaves docs.tallaby.com's own pages alone (its /orders section)", () => {
+    for (const row of rows.filter((row) => !row.source.startsWith("/api"))) {
+      const [host] = row.missing!;
+      expect(host!.type).toBe("host");
+      expect(new RegExp(`^${host!.value}$`).test("docs.tallaby.com"), row.source).toBe(true);
+      expect(new RegExp(`^${host!.value}$`).test("www.tallaby.com"), row.source).toBe(false);
+    }
+  });
+
   it("uses http *.localhost in development", () => {
-    expect(platformRedirects("localhost:3000")[0]).toEqual({ source: "/auth", destination: "http://account.localhost:3000/auth", permanent: true });
+    expect(platformRedirects("localhost:3000")[0]).toMatchObject({ source: "/auth", destination: "http://account.localhost:3000/auth", permanent: true });
   });
 });

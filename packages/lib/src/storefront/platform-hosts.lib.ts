@@ -15,7 +15,12 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  *   (docs/plans/souq-marketplace.md, F-118c).
  * - `souk.<root>`: an alias that only redirects (308) to `souq.<root>`.
  *
- * All four names are in RESERVED_SUBDOMAINS, so they are never a store.
+ * One more is served by apps/marketing, not the storefront app:
+ *
+ * - `docs.<root>`: the public docs (ROADMAP.md F-123,
+ *   docs/superpowers/specs/2026-12-03-docs-site-design.md).
+ *
+ * All five names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
  * development, where the origin is `http://account.localhost:3000`, like
  * `storeUrl`). Edge-safe: the ecommerce proxy and client code import it.
@@ -25,6 +30,10 @@ export const ACCOUNT_SUBDOMAIN = "account";
 export const TEMPLATE_PREVIEW_SUBDOMAIN = "preview";
 export const SOUQ_SUBDOMAIN = "souq";
 export const SOUQ_ALIAS_SUBDOMAIN = "souk";
+export const DOCS_SUBDOMAIN = "docs";
+
+/** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
+const LOCAL_DOCS_PORT = 3004;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
@@ -68,4 +77,18 @@ export function isSouqHost(host: string | null | undefined): boolean {
 /** True for a request to `souk.<root>` (any port), the alias that redirects to Souq. */
 export function isSouqAliasHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, SOUQ_ALIAS_SUBDOMAIN);
+}
+
+/**
+ * `https://docs.tallaby.com` (no trailing slash). In development it is
+ * `http://docs.localhost:3004`: the docs run in apps/marketing, whose port is
+ * not the one in NEXT_PUBLIC_ROOT_DOMAIN.
+ */
+export function docsOrigin(): string {
+  return isLocalStorefrontRoot() ? `http://${DOCS_SUBDOMAIN}.localhost:${LOCAL_DOCS_PORT}` : platformOrigin(DOCS_SUBDOMAIN);
+}
+
+/** True for a request to `docs.<root>` (any port). */
+export function isDocsHost(host: string | null | undefined): boolean {
+  return isPlatformSubdomainHost(host, DOCS_SUBDOMAIN);
 }

@@ -1,0 +1,64 @@
+---
+title: App Center
+description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
+order: 10
+updated: 2026-12-03
+sources:
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-install.client.tsx
+  - packages/apps/src/registry.ts
+  - packages/lib/src/billing/app-billing.server.ts
+---
+
+The **App Center** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.
+
+## Install an app
+
+1. Open **App Center** from the side menu.
+2. Search by name, or choose a category such as **Shipping** or **Payments**.
+3. Open the app and read **What it does** and its **Price**.
+4. Press its button, then **Open settings** if it has any.
+
+| What you see | What it means |
+| --- | --- |
+| **Install** | It works once it's installed |
+| **Connect** | It needs your account with another company, such as Bosta or Paymob |
+| **Open settings** | Your store already has it |
+| **Request it** or **Coming soon** | It isn't available yet. Press **Request it** to tell us you want it |
+
+The **Installed** tab shows what's running in your store.
+
+## What does an app cost?
+
+You see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your store wallet. Some apps are paid monthly, and some per order.
+
+Other companies, such as carriers and payment gateways, take their own fees from your account with them.
+
+## Remove an app
+
+Open the app's page and press **Remove**, or disconnect it in its settings.
+
+- A paid monthly app stays until the end of the month, with no refund.
+- An app paid per order stops right away.
+- Disconnecting deletes the saved connection. You can connect again.
+
+If your wallet can't pay for a renewal, you get a message in the dashboard and have 3 days to top up before the app stops.
+
+## Where is each app's guide?
+
+| App | Guide |
+| --- | --- |
+| Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |
+| Shipping companies | [Shipping](/orders/shipping) |
+| Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |
+| Google Sheets, product feeds and AI assistants | [What you can connect](/connect/overview) |
+| Coupons and offers | [Which offer should you use?](/marketing/offers-and-coupons) |
+
+Can't find what you need? Press **Request an app** at the bottom of the page.
+
+## What next
+
+- [Add a WhatsApp button](/apps/whatsapp-button)
+- [Add a size chart](/apps/size-chart)
+- [Top up your wallet](/payments/wallet)

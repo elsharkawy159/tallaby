@@ -1,0 +1,41 @@
+---
+title: Deposit
+description: Ask for part of the money upfront with cash on delivery in your Tallaby store, and set the share, places and order total.
+order: 70
+group: Orders and customers
+updated: 2026-12-03
+sources:
+  - packages/lib/src/orders/cod-deposit.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
+  - apps/dashboard/app/[locale]/(main)/orders/deposit.client.tsx
+---
+
+A deposit in Tallaby makes customers who choose cash on delivery pay a share first, and the rest when the order arrives. It cuts fake and refused orders.
+
+## Turn on the deposit
+
+1. Open **Settings › Payment methods** and scroll to **Deposit**.
+2. Turn on **Ask for a deposit on cash on delivery**.
+3. Choose the share, from 1% to 90%.
+4. Choose the places: everywhere, certain places, or everywhere except some.
+5. Choose every order, or orders from a certain total.
+6. Press **Save deposit settings**.
+
+You need cash on delivery on, and another payment method on so customers can pay the deposit.
+
+## When an order with a deposit arrives
+
+1. It shows as **Awaiting deposit**. Don't ship it yet.
+2. For a transfer, check your account, then press **Deposit received** or **Not received**. Card payments confirm by themselves.
+3. Confirm the order and ship it. The courier collects only the rest.
+
+The order is cancelled by itself if the deposit isn't paid within 48 hours.
+
+## How is it worked out?
+
+The deposit is rounded up to the nearest 5, and is never more than the order total.
+
+## What next
+
+- [Order protection](/orders/order-protection)
+- [Payment methods](/payments/payment-methods)

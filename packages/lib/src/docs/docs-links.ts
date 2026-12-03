@@ -1,0 +1,142 @@
+import { docsOrigin } from "../storefront/platform-hosts.lib";
+
+/**
+ * Which docs page explains each dashboard page and app
+ * (docs/superpowers/specs/2026-12-03-docs-site-design.md), for "Learn more" links.
+ *
+ * - Key: the dashboard route exactly as in `sidebar.config.ts` (with `[storeId]`
+ *   and any `#section`), a Store settings page's route, or `app:<id>` with the
+ *   app's key in the App Center catalog (`integrations/catalog.ts`).
+ * - Value: `/section/slug`, or `/section/slug#heading`. A heading's id is the
+ *   English heading's, in both languages, so one value works for both.
+ *
+ * Pure and edge-safe. Tests in apps/dashboard check that every live page has an
+ * entry and that every entry points at a page in both languages.
+ */
+export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
+  // Home, the store list and the website's address.
+  "/": "/start/dashboard-tour",
+  "/stores": "/start/several-stores",
+  "/stores/[storeId]/website": "/start/publish-your-store",
+  "/stores/[storeId]/website/domain": "/start/custom-domain",
+
+  // Products.
+  "/stores/[storeId]/products": "/products/edit-many-products",
+  "/stores/[storeId]/products/add": "/products/add-products",
+  "/stores/[storeId]/products/add/from-file": "/products/import-products",
+  "/stores/[storeId]/products/categories": "/products/categories",
+  "/stores/[storeId]/products/brands": "/products/brands",
+  "/stores/[storeId]/products/inventory": "/products/inventory",
+  "/reviews": "/products/reviews",
+
+  // Orders, customers and shipping.
+  "/orders": "/orders/manage-orders",
+  "/orders/new": "/orders/create-order",
+  "/orders/missed": "/orders/missed-orders",
+  "/orders/pending-carts": "/orders/missed-orders#pending-carts",
+  "/orders/customers": "/orders/customers",
+  "/orders/delivery": "/orders/delivery-tracking",
+  "/orders/riders": "/orders/riders",
+  "/stores/[storeId]/shipping": "/orders/shipping",
+  "/stores/[storeId]/shipping#free-shipping": "/marketing/free-shipping-and-minimum-order",
+
+  // Money.
+  "/wallet": "/payments/wallet",
+  "/wallet/transactions": "/payments/wallet#check-your-transactions",
+  "/stores/[storeId]/earnings": "/payments/tallaby-pay",
+  "/settings/plan": "/payments/plans",
+
+  // Store design.
+  "/stores/[storeId]/website/templates": "/design/choose-a-theme",
+  "/stores/[storeId]/website/design": "/design/design-system",
+  "/stores/[storeId]/editor": "/design/drag-and-drop",
+
+  // Store settings, the account and help.
+  "/stores/[storeId]/settings": "/settings/general",
+  "/stores/[storeId]/settings/contact": "/settings/business-and-contact",
+  "/stores/[storeId]/settings/policies": "/settings/policies",
+  "/stores/[storeId]/settings/app": "/settings/store-app",
+  "/stores/[storeId]/settings/payments": "/payments/payment-methods",
+  "/stores/[storeId]/settings/checkout": "/settings/checkout",
+  "/stores/[storeId]/settings/protection": "/orders/order-protection",
+  "/stores/[storeId]/settings/souq": "/settings/tallaby-souq",
+  "/stores/[storeId]/settings/notifications": "/settings/phone-alerts",
+  "/stores/[storeId]/settings/trash": "/products/trash",
+  "/help": "/settings/help-and-ideas",
+  "/roadmap": "/settings/help-and-ideas#suggest-a-feature",
+  "/earn": "/settings/affiliate-program",
+
+  // Content: pages, blog, forms, media and search.
+  "/stores/[storeId]/website/pages": "/content/pages",
+  "/stores/[storeId]/website/forms": "/content/forms",
+  "/stores/[storeId]/website/media": "/content/media-library",
+  "/stores/[storeId]/website/social": "/content/social-links",
+  "/stores/[storeId]/website/blog": "/content/blog-posts",
+  "/stores/[storeId]/website/blog/categories": "/content/blog-categories",
+  "/stores/[storeId]/website/seo": "/content/seo",
+
+  // Marketing tools.
+  "/coupons": "/marketing/coupons",
+  "/marketing/discounts": "/marketing/automatic-discounts",
+  "/marketing/subscribers": "/marketing/subscribers",
+  "/marketing/emails": "/marketing/email-campaigns",
+  "/marketing/catalog": "/marketing/shareable-catalog",
+  "/stores/[storeId]/apps/downsell": "/marketing/downsell",
+  "/stores/[storeId]/apps/cross-sell": "/marketing/cross-sell",
+  "/stores/[storeId]/apps/sales-popup": "/marketing/sales-popup",
+  "/stores/[storeId]/settings/sales-popup": "/marketing/sales-popup",
+
+  // Tracking tools.
+  "/stores/[storeId]/tracking/pixels": "/connect/tracking",
+  "/stores/[storeId]/tracking/google-analytics": "/connect/tracking",
+  "/stores/[storeId]/tracking/search-console": "/marketing/google-search-console",
+
+  // The App Center, then one line per live app. An app explained on another page points there.
+  "/stores/[storeId]/apps": "/apps/overview",
+  "app:size_chart": "/apps/size-chart",
+  "app:qr_codes": "/apps/qr-codes",
+  "app:remove_branding": "/apps/remove-tallaby-badge",
+  "app:shoppable_gallery": "/apps/shoppable-photo",
+  "app:top_loader": "/apps/top-loader",
+  "app:whatsapp_button": "/apps/whatsapp-button",
+  "app:price_rounding": "/apps/round-prices",
+  "app:customer_notifications": "/apps/order-notifications",
+  "app:store_app": "/settings/store-app",
+  "app:languages": "/design/languages",
+  "app:downsell": "/marketing/downsell",
+  "app:cross_sell": "/marketing/cross-sell",
+  "app:sales_popup": "/marketing/sales-popup",
+  "app:coupons": "/marketing/coupons",
+  "app:automatic_discounts": "/marketing/automatic-discounts",
+  "app:quantity_offers": "/marketing/quantity-offers",
+  "app:bundles": "/marketing/product-bundles",
+  "app:email_campaigns": "/marketing/email-campaigns",
+  "app:catalog_share": "/marketing/shareable-catalog",
+  "app:min_order": "/marketing/free-shipping-and-minimum-order#set-a-minimum-order",
+  "app:order_protection": "/orders/order-protection",
+  "app:missed_orders": "/orders/missed-orders",
+  "app:meta_pixel": "/connect/tracking",
+  "app:meta_capi": "/connect/tracking#more-for-meta",
+  "app:tiktok_pixel": "/connect/tracking",
+  "app:snapchat_pixel": "/connect/tracking",
+  "app:google_analytics": "/connect/tracking",
+  "app:google_tag_manager": "/connect/tracking#google-tag-manager",
+  "app:google_search_console": "/marketing/google-search-console",
+  "app:product_feeds": "/connect/product-feeds",
+  "app:bosta": "/orders/bosta",
+  "app:wassalha": "/orders/egypt-post",
+  "app:tallaby_pay": "/payments/tallaby-pay",
+  "app:paymob": "/payments/card-gateways",
+  "app:kashier": "/payments/card-gateways",
+  "app:easykash": "/payments/card-gateways#connect-easykash",
+  "app:ai_assistants": "/connect/ai-assistants",
+  "app:google_sheets": "/connect/google-sheets",
+  "app:shopify_import": "/products/import-products#move-your-products-from-another-store",
+};
+
+export type DocsPath = `/${string}/${string}`;
+
+/** A docs page's full address. Arabic has no language prefix, as on tallaby.com. */
+export function docsUrl(path: DocsPath, locale: string): string {
+  return `${docsOrigin()}${locale === "en" ? "/en" : ""}${path}`;
+}

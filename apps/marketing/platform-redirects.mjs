@@ -46,6 +46,9 @@ export const ACCOUNT_API_ROUTES = [
 /** Pages served on preview.<root>. The card screenshots (/template-previews) stay in this app's public/. */
 export const PREVIEW_PAGES = ["template-preview", "dev-library"];
 
+/** docs.tallaby.com has its own /orders pages (lib/docs/docs-sections.ts), so these rows skip it. */
+const DOCS_HOST = { type: "host", value: "docs\\..+" };
+
 /** `/page` and `/page/...`, Arabic (no prefix) and `/en`, each to the same path on `origin`. */
 function pageRedirects(pages, origin) {
   return pages.flatMap((page) =>
@@ -54,6 +57,7 @@ function pageRedirects(pages, origin) {
         source,
         destination: `${origin}${source}`,
         permanent: true,
+        missing: [DOCS_HOST],
       })),
     ),
   );

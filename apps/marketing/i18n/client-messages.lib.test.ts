@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MARKETING_CLIENT_NAMESPACES, ROOT_CLIENT_NAMESPACES, namespaceCovered, pickMessages } from "./client-messages.lib";
+import { DOCS_CLIENT_NAMESPACES, MARKETING_CLIENT_NAMESPACES, ROOT_CLIENT_NAMESPACES, namespaceCovered, pickMessages } from "./client-messages.lib";
 
 const APP = path.resolve(__dirname, "..");
 const REPO = path.resolve(APP, "../..");
@@ -72,6 +72,10 @@ function expectCovered(entries: string[], list: readonly string[]) {
 describe("client messages per route group", () => {
   it("tallaby.com sends every namespace its client components use", () => {
     expectCovered(routeFiles(path.join(LOCALE_DIR, "(marketing)")), MARKETING_CLIENT_NAMESPACES);
+  });
+
+  it("the docs send every namespace their client components use", () => {
+    expectCovered(routeFiles(path.join(LOCALE_DIR, "docs-site")), DOCS_CLIENT_NAMESPACES);
   });
 
   it("the root layout sends what the root layout, 404 and catch-all use", () => {
