@@ -7,6 +7,7 @@ import {
   storeQueryHref,
   type StoreQuery,
 } from "@/components/store-page/store-products";
+import { categoryTrail } from "@/lib/store-site/category-landing.lib";
 import type { StorefrontCategory } from "@/lib/storefront.server";
 import { CategoryCarousel } from "./category-carousel.client";
 import s from "../storefront.module.css";
@@ -14,9 +15,9 @@ import s from "../storefront.module.css";
 /**
  * The seller's categories as round thumbnails, each showing one of the
  * seller's own products from that category (as on the tallaby.com home).
- * Only main categories (F-95): a main category's circle counts its
- * sub-categories' products, stays current while one of them is open, and
- * opens on its sub-categories (`SubCategoryGrid`).
+ * Only main categories (F-95): a main category's circle counts the products
+ * of everything inside it, stays current while a category at any level below
+ * it is open, and opens on its sub-categories (`SubCategoryGrid`).
  */
 export async function CategoryCircles({
   categories,
@@ -34,7 +35,7 @@ export async function CategoryCircles({
   ]);
   const mains = categories.filter((c) => !c.parentKey);
   if (mains.length < 2) return null;
-  const activeKey = categories.find((c) => c.key === query.category)?.parentKey ?? query.category;
+  const activeKey = categoryTrail(query.category, categories)[0]?.key;
 
   const label = (c: StorefrontCategory) =>
     (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";

@@ -1,5 +1,6 @@
-import { and, cartItems, db, eq, inArray, productQuantityOffers, products, productVariants, sellerProductCategories, storeDiscountRules, stores } from "@workspace/db";
+import { and, cartItems, db, eq, inArray, productQuantityOffers, products, productVariants, storeDiscountRules, stores } from "@workspace/db";
 import type { OrderDiscountLine } from "@workspace/db";
+import { loadCategoryChains } from "../store-sites/category-tree.server";
 import { storeSellsProduct } from "../stores/catalog.server";
 import { applyDiscountRules, invalidGiftLineIndexes, type DiscountRule, type GiftSnapshot } from "./automatic-discounts.lib";
 import { crossSellForCart } from "./cross-sell.server";
@@ -128,19 +129,19 @@ export async function storeCartDiscounts(
   const sellerId = store?.sellerId ?? null;
   const rules = ruleRows.map(toDiscountRule);
 
-  // The seller's own category of each product and, for a sub-category, its main
-  // category (0171), only when a rule needs it. One query with a join.
+  // The seller's own category of each product and every category it sits in
+  // (0171, 0201), only when a rule needs it. Two queries, however many products.
   const categoryByProduct = new Map<string, string | null>();
   const categoryChainByProduct = new Map<string, string[]>();
   if (productIds.length > 0 && rules.some((rule) => rule.ruleType !== "free_gift" && rule.scope === "categories")) {
     const rows = await db
-      .select({ id: products.id, category: products.sellerCategoryId, parent: sellerProductCategories.parentId })
+      .select({ id: products.id, category: products.sellerCategoryId })
       .from(products)
-      .leftJoin(sellerProductCategories, eq(sellerProductCategories.id, products.sellerCategoryId))
       .where(inArray(products.id, productIds));
+    const chains = await loadCategoryChains(rows.flatMap((row) => (row.category ? [row.category] : [])));
     for (const row of rows) {
       categoryByProduct.set(row.id, row.category);
-      categoryChainByProduct.set(row.id, row.category ? (row.parent ? [row.category, row.parent] : [row.category]) : []);
+      categoryChainByProduct.set(row.id, row.category ? (chains.get(row.category) ?? [row.category]) : []);
     }
   }
 

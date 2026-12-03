@@ -130,7 +130,7 @@ export function productJsonLdInput(
 /**
  * Home › Category › Product on the store's own host. The category step is the
  * store category (its catalog filter `/products?category=<key>`), only when
- * the product sits in one.
+ * the product sits in one, after the categories that one sits in.
  */
 export function productBreadcrumb(input: {
   home: string;
@@ -138,16 +138,14 @@ export function productBreadcrumb(input: {
   productUrl: string;
   productTitle: string;
   category?: { key: string; name: string } | null;
-  /** The category's main category when it is a sub-category (F-95). */
-  parentCategory?: { key: string; name: string } | null;
+  /** The categories the category sits in, from the main one down (F-95, F-124). */
+  parentCategories?: { key: string; name: string }[];
 }): { name: string; url: string }[] {
-  const { home, homeLabel, productUrl, productTitle, category, parentCategory } = input;
+  const { home, homeLabel, productUrl, productTitle, category, parentCategories = [] } = input;
+  const steps = category?.name ? [...parentCategories.filter((c) => c.name), category] : [];
   return [
     { name: homeLabel, url: home },
-    ...(category?.name && parentCategory?.name
-      ? [{ name: parentCategory.name, url: `${home}/products?category=${encodeURIComponent(parentCategory.key)}` }]
-      : []),
-    ...(category?.name ? [{ name: category.name, url: `${home}/products?category=${encodeURIComponent(category.key)}` }] : []),
+    ...steps.map(({ key, name }) => ({ name, url: `${home}/products?category=${encodeURIComponent(key)}` })),
     { name: productTitle, url: productUrl },
   ];
 }

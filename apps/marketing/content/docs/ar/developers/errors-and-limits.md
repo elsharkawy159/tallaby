@@ -50,7 +50,7 @@ sources:
 | 409 | `insufficient_stock` | المخزون لا يكفي. في `details` ما ينقص |
 | 409 | `sku_taken` | منتج آخر يستخدم هذا الـ SKU. استخدم غيره |
 | 409 | `cannot_publish` | الحساب لا يستطيع النشر، أو أوقف طلبي المنتج، أو المنتج الرقمي بلا ملف. اقرأ `message` |
-| 409 | `store_category_limit` | في المتجر 300 فئة بالفعل. استخدم واحدة منها |
+| 409 | `store_category_limit` | في المتجر 1,000 فئة بالفعل. استخدم واحدة منها |
 | 409 | `limit_reached` | في المتجر 5 Webhooks بالفعل. احذف واحدًا أولًا |
 | 409 | `not_available` | Webhooks غير متاحة الآن. حاول لاحقًا |
 | 409 | `idempotency_key_reused` | استخدمت هذا الـ `Idempotency-Key` لطلب مختلف. أرسل مفتاحًا جديدًا |

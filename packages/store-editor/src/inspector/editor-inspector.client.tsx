@@ -35,7 +35,7 @@ import { useEditorLinks } from "../adapter.client";
 import { LayoutDiagram } from "./controls/layout-diagram.client";
 import type { EditorCategory, EditorForm, EditorProduct } from "../editor.dto";
 import { applyPresetDesign, currentPreset, distinctDesigns, fieldGroups } from "../lib/editor-library.lib";
-import { addItem, newId, readItemProp, readProp, removeItem, setItemProp, setSectionProp } from "../lib/editor.lib";
+import { addItem, categoryLabels, newId, readItemProp, readProp, removeItem, setItemProp, setSectionProp } from "../lib/editor.lib";
 import { placeItem } from "../lib/editor-slots.lib";
 import { partField, readNodeProp, readPart, setNodeProp, writePart } from "../lib/editor-selection.lib";
 import { recommendedImageSize } from "@workspace/store-sections/image-size";
@@ -55,13 +55,6 @@ const InspectorStore = createContext<{ storeId: string; readOnly: boolean } | nu
 export const InspectorStoreProvider = InspectorStore.Provider;
 
 const label = (value: Localized, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
-
-/** A category's picker label: "Main › Sub" for a sub-category (F-95), else its name. */
-function categoryLabel(category: EditorCategory, all: readonly EditorCategory[], locale: string): string {
-  const own = label(category.name, locale);
-  const parent = category.parentId ? all.find((c) => c.id === category.parentId) : undefined;
-  return parent ? `${label(parent.name, locale)} › ${own}` : own;
-}
 
 const SELECT_CLASS =
   "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -174,31 +167,35 @@ export function Field({
           <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
         </div>
       );
-    case "category":
+    case "category": {
+      const labels = categoryLabels(catalog.categories, uiLocale);
       return (
         <select id={id} className={SELECT_CLASS} value={text} onChange={(e) => onChange(e.target.value || null)}>
           <option value="">{t("chooseCategory")}</option>
           {catalog.categories.map((category) => (
             <option key={category.id} value={category.id}>
-              {categoryLabel(category, catalog.categories, uiLocale)} ({category.productCount})
+              {labels.get(category.id)} ({category.productCount})
             </option>
           ))}
         </select>
       );
-    case "mainCategory":
-      // Main categories with sub-categories (F-95): a category list's "Sub-categories of…".
+    }
+    case "mainCategory": {
+      // Every category that holds others, at any level (F-95, F-124): a category list's "Sub-categories of…".
+      const labels = categoryLabels(catalog.categories, uiLocale);
       return (
         <select id={id} className={SELECT_CLASS} value={text} onChange={(e) => onChange(e.target.value || null)}>
           <option value="">{t("chooseCategory")}</option>
           {catalog.categories
-            .filter((category) => !category.parentId && (category.childCount ?? 0) > 0)
+            .filter((category) => (category.childCount ?? 0) > 0)
             .map((category) => (
               <option key={category.id} value={category.id}>
-                {label(category.name, uiLocale)} ({category.childCount})
+                {labels.get(category.id)} ({category.childCount})
               </option>
             ))}
         </select>
       );
+    }
     case "product":
       return (
         <select id={id} className={SELECT_CLASS} value={text} onChange={(e) => onChange(e.target.value || null)}>
@@ -231,17 +228,19 @@ export function Field({
       );
     case "products":
       return <ProductsPicker id={id} value={Array.isArray(value) ? (value as string[]) : []} onChange={onChange} catalog={catalog} uiLocale={uiLocale} />;
-    case "categories":
+    case "categories": {
+      const labels = categoryLabels(catalog.categories, uiLocale);
       return (
         <OrderedPicker
           id={id}
           value={Array.isArray(value) ? (value as string[]) : []}
           onChange={onChange}
-          options={catalog.categories.map((c) => ({ id: c.id, label: categoryLabel(c, catalog.categories, uiLocale) }))}
+          options={catalog.categories.map((c) => ({ id: c.id, label: labels.get(c.id) ?? "" }))}
           placeholder={t("searchCategories")}
           missing={t("missingCategory")}
         />
       );
+    }
     case "coupon":
       // Only this seller's coupons; the storefront resolves the id for its own seller and hides inactive or expired ones.
       return (

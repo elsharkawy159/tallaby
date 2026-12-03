@@ -158,15 +158,26 @@ describe("breadcrumb category link", () => {
       { ...own("wires", null), name: "Wires", nameAr: "أسلاك", parentKey: "rough" },
     ];
     const ref = storeCategoryOf(product("wires", { id: "c-1", slug: "shirts", parentId: "root-1" }), tree);
-    expect(ref).toEqual({ key: "wires", name: "Wires", nameAr: "أسلاك", parent: { key: "rough", name: "Rough-in", nameAr: "تأسيس" } });
+    expect(ref).toEqual({ key: "wires", name: "Wires", nameAr: "أسلاك", parents: [{ key: "rough", name: "Rough-in", nameAr: "تأسيس" }] });
     expect(toProductDetail(base as unknown as Product, "ar", { storeCategory: ref }).category).toEqual({
       id: "c-1",
       name: "أسلاك",
       href: "/products?category=wires",
-      parent: { name: "تأسيس", href: "/products?category=rough" },
+      parents: [{ name: "تأسيس", href: "/products?category=rough" }],
     });
-    // A main category has no parent part.
+    // A main category has no parents part.
     expect(storeCategoryOf(product("rough", null), tree)).toEqual({ key: "rough", name: "Rough-in", nameAr: "تأسيس" });
+  });
+
+  it("carries every category above it, from the main one down (F-124)", () => {
+    const tree = ["l1", "l2", "l3", "l4"].map((id, i, all) => ({ ...own(id, null), name: id.toUpperCase(), nameAr: null, parentKey: all[i - 1] ?? null }));
+    const ref = storeCategoryOf(product("l4", null), tree);
+    expect(ref?.parents?.map((c) => c.key)).toEqual(["l1", "l2", "l3"]);
+    expect(toProductDetail(base as unknown as Product, "en", { storeCategory: ref }).category?.parents).toEqual([
+      { name: "L1", href: "/products?category=l1" },
+      { name: "L2", href: "/products?category=l2" },
+      { name: "L3", href: "/products?category=l3" },
+    ]);
   });
 
   it("has no link without a key", () => {

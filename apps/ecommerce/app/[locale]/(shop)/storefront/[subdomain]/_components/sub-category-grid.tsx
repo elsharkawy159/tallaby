@@ -4,21 +4,26 @@ import { Link } from "@/i18n/navigation";
 import { ImageWithFallback } from "@/components/shared/image-with-fallback";
 import { storeQueryHref } from "@/components/store-page/store-products";
 import type { StorefrontCategory } from "@/lib/storefront.server";
+import { CategoryBreadcrumb } from "./category-breadcrumb";
 import s from "../storefront.module.css";
 
 /**
- * A main category's page (F-95e, owner 2026-12-02): its sub-categories as
- * photo tiles, each opening its products, and a link to every product of the
- * main category (the only way to products that sit in it directly).
+ * The page of a category that holds others, at any level (F-95e, owner
+ * 2026-12-02; F-124): the ones directly in it as photo tiles, each opening its
+ * own page, and a link to every product of the category (the only way to
+ * products that sit in it directly), under the categories above it.
  */
 export async function SubCategoryGrid({
   category,
   subCategories,
+  categories,
   locale,
   basePath = "/",
 }: {
   category: StorefrontCategory;
   subCategories: StorefrontCategory[];
+  /** The store's whole list, for the categories above this one. */
+  categories: StorefrontCategory[];
   locale: string;
   /** The catalog's page (the classic home, or /products on builder sites). */
   basePath?: string;
@@ -31,6 +36,7 @@ export async function SubCategoryGrid({
 
   return (
     <section id="products" className="scroll-mt-20">
+      <CategoryBreadcrumb categoryKey={category.key} categories={categories} locale={locale} basePath={basePath} scroll={!onHome} className="mb-3" />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <Heading className={s.sectionTitle}>{name(category)}</Heading>
         <Link

@@ -102,7 +102,7 @@ sources:
 | الإعداد | `source` | مفاتيح أخرى |
 | --- | --- | --- |
 | `product_list` | `all`، `newest`، `featured`، `best-sellers`، `trending`، `discounted`، `category`، `related` | `sort`. ومع `category`: إما `category` (رقم الفئة) أو `category_index` (من 1 إلى 8، ترتيبها في المتجر) |
-| `collection_list` | `all`، `top` (الفئات الرئيسية)، `children` (الفئات الفرعية) | `parent` (رقم الفئة) مع `children` |
+| `collection_list` | `all`، `top` (الفئات الرئيسية)، `children` (الفئات الموجودة مباشرة داخل فئة) | `parent` (رقم الفئة) مع `children` |
 | `article_list` | `newest` | |
 
 - `limit` هو العدد المعروض. وبدونه: 8 منتجات أو 8 فئات أو 3 مقالات. و`limit` الإعداد نفسه هو أقصى ما يطلبه التاجر.

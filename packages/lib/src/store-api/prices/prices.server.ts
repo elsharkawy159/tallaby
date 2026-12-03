@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { invalidateProduct, mergeInvalidations } from "@workspace/cache/invalidate";
-import { and, db, desc, eq, inArray, isNull, or, products, productVariants, sellerProductCategories, sql } from "@workspace/db";
+import { and, db, desc, eq, inArray, isNull, products, productVariants, sellerProductCategories, sql } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { planBulkEdit, priceDisplay, stableStringify, type BulkChange, type PlannedEdit } from "../../products/bulk-edit.lib";
 import { bulkRowSnapshot, loadBulkRows, type LoadedBulkRow } from "../../products/bulk-edit.server";
 import { loadStorePriceRounding } from "../../products/price-rounding.server";
+import { categoryBranchIds } from "../../store-sites/category-tree.server";
 import { taxonomyInStore } from "../../stores/store-scope.server";
 import { apiProductScope, loadApiStore, requireScope, type StoreApiContext, type StoreApiOutcome } from "../context.server";
 import { parseStoreApiInput, StoreApiError } from "../errors.lib";
@@ -52,11 +53,8 @@ async function targetIds(q: Queryable, ctx: StoreApiContext, v: Change, scope: {
       )
       .limit(1);
     if (!own) throw new StoreApiError("not_found", "Store category not found.");
-    // A main category covers its sub-categories (0171).
-    category = or(
-      eq(products.sellerCategoryId, own.id),
-      inArray(products.sellerCategoryId, q.select({ id: sellerProductCategories.id }).from(sellerProductCategories).where(eq(sellerProductCategories.parentId, own.id))),
-    );
+    // A category covers everything inside it (0171, 0201).
+    category = inArray(products.sellerCategoryId, categoryBranchIds(own.id));
   }
   const rows = await q
     .select({ id: products.id })

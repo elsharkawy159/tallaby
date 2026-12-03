@@ -1020,7 +1020,7 @@
           },
           "category": "Category",
           "categoryPlace": "Or its place in your store (1 is the first)",
-          "parent": "Main category",
+          "parent": "Category",
           "order": "Order",
           "sort": {
             "default": "As they come",

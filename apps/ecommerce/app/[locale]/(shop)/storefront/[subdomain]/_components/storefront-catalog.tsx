@@ -20,9 +20,10 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { storeCategoryFilter, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { storefrontSortBy } from "@/lib/store-site/featured-sort.lib";
-import { CATEGORY_VIEW_ALL, subCategoriesOf } from "@/lib/store-site/category-landing.lib";
+import { CATEGORY_VIEW_ALL, categoryChips } from "@/lib/store-site/category-landing.lib";
 import { storeBrandName } from "@/lib/store-site/store-brands.lib";
 import type { StorefrontBrand } from "@/lib/store-site/store-data.server";
+import { CategoryBreadcrumb } from "./category-breadcrumb";
 import s from "../storefront.module.css";
 
 export async function StorefrontCatalog({
@@ -56,13 +57,13 @@ export async function StorefrontCatalog({
     ? ((locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) ?? "")
     : brandName || t("productsHeading");
   const Heading = basePath === "/" ? "h2" : "h1";
-  // A main category (F-95) lists its sub-categories; a sub-category, its main category and its siblings.
-  const main = active?.parentKey ? categories.find((c) => c.key === active.parentKey) : active;
-  const subCategories = subCategoriesOf(main, categories);
+  // A category that holds others lists those; any other, its siblings (F-95, F-124).
+  const chips = categoryChips(active?.key, categories);
   const name = (c: StorefrontCategory) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
 
   return (
     <section id="products" className="scroll-mt-20">
+      <CategoryBreadcrumb categoryKey={active?.key} categories={categories} locale={locale} basePath={basePath} scroll={basePath !== "/"} className="mb-3" />
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         {/* The catalog is the page's main heading on /products; on the classic home the hero has it. */}
         <Heading className={s.sectionTitle}>{heading}</Heading>
@@ -115,15 +116,18 @@ export async function StorefrontCatalog({
         </div>
       )}
 
-      {main && subCategories.length > 0 && (
+      {chips && (
         <nav aria-label={t("subCategoriesLabel")} className="-mt-2 mb-6">
           <ul className="flex flex-wrap gap-2">
-            {[main, ...subCategories].map((category) => {
+            {[chips.all, ...chips.categories].map((category) => {
               const current = category.key === active?.key;
+              const all = category.key === chips.all.key;
+              // One that holds others opens on them: a kept sort would list its products instead.
+              const sort = all || !category.childKeys.length ? query.sort : undefined;
               return (
                 <li key={category.key}>
                   <Link
-                    href={storeQueryHref(basePath, { sort: query.sort, brand: brand?.id, category: category.key, all: category.key === main.key })}
+                    href={storeQueryHref(basePath, { sort, brand: brand?.id, category: category.key, all })}
                     scroll={false}
                     aria-current={current ? "true" : undefined}
                     className={cn(
@@ -133,7 +137,7 @@ export async function StorefrontCatalog({
                         : "border-(--sf-line) bg-(--sf-paper) text-(--sf-ink) hover:border-(--sf-brand) hover:text-(--sf-brand)",
                     )}
                   >
-                    {category.key === main.key ? t("allInCategory", { category: name(main) }) : name(category)}
+                    {all ? t("allInCategory", { category: name(category) }) : name(category)}
                     <span className={cn("tabular-nums text-xs", current ? "opacity-80" : "text-(--sf-muted)")}>{category.productCount}</span>
                   </Link>
                 </li>

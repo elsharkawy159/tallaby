@@ -58,15 +58,15 @@ export function isDiscounted(product: Pick<ProductCandidate, "price" | "compareA
 /**
  * The products a query shows, in display order, at most `limit`.
  * `categoryOrder` is the store's category ids in display order, for a
- * `category` query by position (`categoryIndex`). `categoryParents` maps a
- * sub-category to its main category (F-95): a main category's query also
- * shows its sub-categories' products, as on the storefront.
+ * `category` query by position (`categoryIndex`). `categoryCovers` gives
+ * a category and everything inside it (F-95, F-124): its query shows all of
+ * their products, as on the storefront. Without it, only its own.
  */
 export function selectProducts<T extends ProductCandidate>(
   query: ProductQuery,
   candidates: readonly T[],
   categoryOrder: readonly string[] = [],
-  categoryParents?: ReadonlyMap<string, string>,
+  categoryCovers?: (categoryId: string) => readonly string[],
 ): T[] {
   let list: T[];
   switch (query.source) {
@@ -83,8 +83,8 @@ export function selectProducts<T extends ProductCandidate>(
       break;
     case "category": {
       const categoryId = query.categoryId ?? (query.categoryIndex ? categoryOrder[query.categoryIndex - 1] : undefined);
-      const inCategory = (key: string | null) => key === categoryId || (key != null && categoryParents?.get(key) === categoryId);
-      list = categoryId ? candidates.filter((p) => inCategory(p.categoryId)).sort(newestFirst) : [];
+      const covered = new Set(categoryId ? (categoryCovers?.(categoryId) ?? [categoryId]) : []);
+      list = candidates.filter((p) => p.categoryId !== null && covered.has(p.categoryId)).sort(newestFirst);
       break;
     }
     case "best-sellers":

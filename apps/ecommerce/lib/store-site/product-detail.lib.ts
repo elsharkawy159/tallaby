@@ -9,6 +9,7 @@ import { inSellerOrder } from "@/lib/product-variants";
 import { getVariantColor } from "@/lib/variant-colors";
 import { getVariantImageUrls } from "@/lib/variant-images";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
+import { categoryTrail } from "./category-landing.lib";
 import { storeBrandHref, storeBrandName } from "./store-brands.lib";
 
 /**
@@ -40,8 +41,8 @@ function variantDetail(product: Product, variant: NonNullable<Product["productVa
 }
 
 type CategoryName = { key: string; name: string | null; nameAr: string | null };
-/** A store category, with its main category when it is a sub-category (F-95). */
-type StoreCategoryRef = CategoryName & { parent?: CategoryName };
+/** A store category, with the categories it sits in, from the main one down (F-95, F-124); none for a main category. */
+type StoreCategoryRef = CategoryName & { parents?: CategoryName[] };
 
 /**
  * The store category (`StorefrontCategory`, its catalog filter
@@ -50,7 +51,7 @@ type StoreCategoryRef = CategoryName & { parent?: CategoryName };
  * picked from its Tallaby category, else the Tallaby root group holding it.
  * Without that list, a root category is its own key (slug, else id, no
  * name); a sub-category then has none, since its root is not known here.
- * A store sub-category (F-95) carries its main category as `parent`.
+ * One that sits in others carries them as `parents`, from the main one down.
  */
 export function storeCategoryOf(
   product: Pick<Product, "sellerCategoryId"> & { category: Pick<NonNullable<Product["category"]>, "id" | "slug" | "parentId"> | null | undefined },
@@ -68,8 +69,10 @@ export function storeCategoryOf(
       (storeCategories.find((c) => c.sellerCategoryId && c.sourceCategoryId === category.id) ??
         storeCategories.find((c) => !c.sellerCategoryId && c.categoryIds.includes(category.id)));
   if (own) {
-    const parent = own.parentKey ? storeCategories.find((c) => c.key === own.parentKey) : undefined;
-    return { key: own.key, name: own.name, nameAr: own.nameAr, ...(parent && { parent: { key: parent.key, name: parent.name, nameAr: parent.nameAr } }) };
+    const parents = categoryTrail(own.key, storeCategories)
+      .slice(0, -1)
+      .map(({ key, name, nameAr }) => ({ key, name, nameAr }));
+    return { key: own.key, name: own.name, nameAr: own.nameAr, ...(parents.length > 0 && { parents }) };
   }
   if (!category || category.parentId) return null;
   return { key: category.slug || category.id, name: null, nameAr: null };
@@ -121,15 +124,15 @@ export function toProductDetail(
   // The store category's own name when it has one, else the Tallaby category's.
   const named = storeCategory?.name || storeCategory?.nameAr ? storeCategory : product.category;
   const pick = (c: CategoryName) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
-  const parent = storeCategory?.parent && pick(storeCategory.parent) ? storeCategory.parent : null;
+  const parents = (storeCategory?.parents ?? []).filter((c) => pick(c));
   const category = product.category
     ? {
         id: product.category.id,
         name: (named ? (locale === "ar" ? named.nameAr || named.name : named.name || named.nameAr) : null) ?? "",
         // The storefront catalog filtered to it, as the store's category lists link (catalog.server.ts).
         ...(storeCategory && { href: `/products?category=${encodeURIComponent(storeCategory.key)}` }),
-        // Store › main category › sub-category (F-95).
-        ...(parent && { parent: { name: pick(parent), href: `/products?category=${encodeURIComponent(parent.key)}` } }),
+        // Store › main category › … › its own category (F-95, F-124).
+        ...(parents.length > 0 && { parents: parents.map((c) => ({ name: pick(c), href: `/products?category=${encodeURIComponent(c.key)}` })) }),
       }
     : null;
 

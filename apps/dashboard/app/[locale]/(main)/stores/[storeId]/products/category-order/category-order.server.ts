@@ -17,6 +17,7 @@ import {
   sql,
 } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
+import { categoryBranchIds } from "@workspace/lib/store-sites/category-tree/server";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { taxonomyInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
 import { requireProductStore, taxonomyScopeOf, type ProductStoreContext } from "@/lib/products/product-store.server";
@@ -42,8 +43,8 @@ import { STORE_PRODUCTS_PATTERN } from "@/lib/products/product-routes.lib";
  * the split that is every product of the seller, as before). The
  * products are the ones the store's category page shows: linked to the
  * category, plus unlinked ones of the Tallaby category it was picked from
- * (same rule as `storeCategoryGroups`), and for a main category the same for
- * each of its sub-categories (0171). Positions stay keyed by the category the
+ * (same rule as `storeCategoryGroups`), and the same for every category inside
+ * it, at any level (0171, 0201). Positions stay keyed by the category the
  * seller arranges. Saving clears the seller's storefront
  * product caches (seller-scoped tags).
  */
@@ -58,29 +59,22 @@ function failure(error: unknown, label: string): { success: false; error: Catego
 }
 
 type ScopeCategory = { id: string; sourceId: string | null };
-/** The arranged category and, for a main category, its sub-categories (0171): their products show on its page too. */
+/** The arranged category and every category inside it (0171, 0201): their products show on its page too. */
 type OwnedCategory = ScopeCategory & { covers: ScopeCategory[] };
 
 async function ownedCategory(ctx: ProductStoreContext, categoryId: string): Promise<OwnedCategory | null> {
   const scope: TaxonomyScope = taxonomyScopeOf(ctx);
-  // One query: the category and its sub-categories, both from the page's store list.
+  // One query: the category and everything inside it, all from the page's store list.
   const rows = await db
-    .select({ id: sellerProductCategories.id, sourceId: sellerProductCategories.sourceCategoryId, parentId: sellerProductCategories.parentId })
+    .select({ id: sellerProductCategories.id, sourceId: sellerProductCategories.sourceCategoryId })
     .from(sellerProductCategories)
-    .where(
-      and(
-        or(eq(sellerProductCategories.id, categoryId), eq(sellerProductCategories.parentId, categoryId)),
-        taxonomyInStore(sellerProductCategories, scope),
-      ),
-    );
-  const row = rows.find((r) => r.id === categoryId);
-  if (!row) return null;
-  const self = { id: row.id, sourceId: row.sourceId };
-  const children = row.parentId ? [] : rows.filter((r) => r.id !== categoryId).map((r) => ({ id: r.id, sourceId: r.sourceId }));
-  return { ...self, covers: [self, ...children] };
+    .where(and(inArray(sellerProductCategories.id, categoryBranchIds(categoryId)), taxonomyInStore(sellerProductCategories, scope)));
+  const self = rows.find((r) => r.id === categoryId.toLowerCase());
+  return self ? { ...self, covers: rows } : null;
 }
 
 function inCategory(sellerId: string, inStore: SQL, category: OwnedCategory) {
+  const sources = category.covers.flatMap((c) => (c.sourceId ? [c.sourceId] : []));
   return and(
     eq(products.sellerId, sellerId),
     inStore,
@@ -88,12 +82,8 @@ function inCategory(sellerId: string, inStore: SQL, category: OwnedCategory) {
     isNull(products.purgedAt),
     // Each covered category by today's rule: linked to it, or unlinked from the Tallaby category it was picked from.
     or(
-      ...category.covers.map((c) =>
-        or(
-          eq(products.sellerCategoryId, c.id),
-          c.sourceId ? and(isNull(products.sellerCategoryId), eq(products.categoryId, c.sourceId)) : undefined,
-        ),
-      ),
+      inArray(products.sellerCategoryId, category.covers.map((c) => c.id)),
+      sources.length ? and(isNull(products.sellerCategoryId), inArray(products.categoryId, sources)) : undefined,
     ),
   );
 }

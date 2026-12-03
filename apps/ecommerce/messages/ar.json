@@ -2092,6 +2092,7 @@
     "menuNote": "روابط متجر {store}",
     "categoriesLabel": "تسوق حسب القسم",
     "subCategoriesLabel": "الأقسام الفرعية",
+    "categoryPathLabel": "مسار القسم",
     "allInCategory": "كل {category}",
     "allProducts": "كل المنتجات",
     "productsHeading": "المنتجات",

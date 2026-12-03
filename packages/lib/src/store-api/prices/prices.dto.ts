@@ -9,7 +9,7 @@ export const PRICE_CHANGE_MAX_PRODUCTS = 2000;
 
 const changeFields = {
   productIds: z.array(z.guid()).min(1).max(500).optional().describe("Change these products. Send exactly one of productIds, storeCategoryId and all."),
-  storeCategoryId: z.guid().optional().describe("Change every product of this store category and its sub-categories."),
+  storeCategoryId: z.guid().optional().describe("Change every product of this store category and of every category inside it."),
   all: z.literal(true).optional().describe("Change every product of the store."),
   direction: z.enum(["increase", "decrease"]).describe("Raise or lower the prices."),
   mode: z.enum(["percent", "amount"]).describe("percent of each price, or a fixed amount."),

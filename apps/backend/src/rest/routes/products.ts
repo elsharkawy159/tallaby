@@ -75,7 +75,7 @@ const updateBody = agentUpdateProductSchema.omit({ storeId: true, productId: tru
 const listQuery = z.strictObject({
   search: z.string().trim().min(1).max(100).optional().describe("Words in the Arabic or English name, or part of a SKU."),
   status: z.enum(["active", "draft", "trash"]).optional().describe("Left out: every product that isn't in Trash."),
-  storeCategoryId: z.guid().optional().describe("One of the store's categories; a main category includes its sub-categories."),
+  storeCategoryId: z.guid().optional().describe("One of the store's categories; a category includes every category inside it."),
   maxStock: z.coerce.number().int().min(0).max(1_000_000).optional().describe("Only products whose `quantity` in this list (the sum of the variants, when there are any) is this much or less. Unlimited stock, pre-orders and bundles are left out."),
   updatedSince: z.iso
     .datetime({ offset: true })

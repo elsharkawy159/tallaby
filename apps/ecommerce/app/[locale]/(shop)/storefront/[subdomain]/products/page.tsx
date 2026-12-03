@@ -95,13 +95,13 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
     // The classic storefront's home is its catalog.
     redirect(`${storeQueryHref(storeLocalePath(locale, "/", store.defaultLocale), query)}#products`);
   }
-  // A main category shows its sub-categories; each of those, its products (F-95e).
-  const mainCategory = categories.find((c) => c.key === query.category);
+  // A category that holds others shows those; any other, its products (F-95e, F-124).
+  const openCategory = categories.find((c) => c.key === query.category);
   const subCategories = landingSubCategories(categories, query);
-  if (mainCategory && subCategories.length > 0) {
+  if (openCategory && subCategories.length > 0) {
     return (
       <div className={cn(s.wrap, "py-10 md:py-14")}>
-        <SubCategoryGrid category={mainCategory} subCategories={subCategories} locale={locale} basePath="/products" />
+        <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} basePath="/products" />
       </div>
     );
   }

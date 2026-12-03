@@ -109,7 +109,7 @@ export function StoreProductRowActions({
 
 // ── Add product ─────────────────────────────────────────────────────────────
 
-type StoreCategoryOption = { id: string; name: string; nameAr: string | null; products: number };
+type StoreCategoryOption = { id: string; name: string; nameAr: string | null; label: string; products: number };
 
 const AI_ERRORS: Record<AutofillErrorCode, string> = {
   unauthorized: "Only admins can use this. Sign in again.",
@@ -514,7 +514,7 @@ function ProductFields({
               <option value="">{storeCategories.length ? "None or a new one" : "No store categories yet"}</option>
               {storeCategories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nameAr ? `${c.nameAr} · ${c.name}` : c.name}
+                  {c.label}
                 </option>
               ))}
             </select>

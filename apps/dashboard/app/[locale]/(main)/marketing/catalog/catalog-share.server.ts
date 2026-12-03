@@ -5,6 +5,7 @@ import { products, stores } from "@workspace/db/schema";
 import { CATALOG_SHARE_MAX_PRODUCTS, catalogShareUrls, normalizeCatalogTitle, signCatalogShare } from "@workspace/lib/catalog-share";
 import { catalogShareKey } from "@workspace/lib/catalog-share/server";
 import { storeCategoryGroups } from "@workspace/lib/store-sites/catalog-data";
+import { categoryPathLabels } from "@/lib/stores/category-labels.lib";
 import { productInStore } from "@workspace/lib/stores/scope/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
@@ -60,9 +61,11 @@ export async function listCatalogShareCategoriesAction(storeId: string): Promise
     if (!store) return [];
     const locale = await getLocale();
     const groups = await storeCategoryGroups(sellerId, { storeId: store.id, catalogSplit: await isSwitchOn("stores_catalog_split") });
+    // The full path, "Main › Sub › Sub" (0171, 0201).
+    const labels = categoryPathLabels(groups.map((g) => ({ id: g.key, parentId: g.parentKey, name: g.name, nameAr: g.nameAr })), locale);
     return groups.map((group) => ({
       key: group.key,
-      name: (locale === "ar" ? group.nameAr || group.name : group.name || group.nameAr) ?? group.key,
+      name: labels.get(group.key) || group.key,
       productCount: group.productCount,
     }));
   } catch (error) {

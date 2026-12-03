@@ -65,13 +65,20 @@ describe("productBreadcrumb", () => {
 
   it("is Home › Main › Sub › Product for a sub-category (F-95)", () => {
     expect(
-      productBreadcrumb({ ...base, category: { key: "wires", name: "Wires" }, parentCategory: { key: "rough", name: "Rough-in" } }),
+      productBreadcrumb({ ...base, category: { key: "wires", name: "Wires" }, parentCategories: [{ key: "rough", name: "Rough-in" }] }),
     ).toEqual([
       { name: "Home", url: "https://shop.com/en" },
       { name: "Rough-in", url: "https://shop.com/en/products?category=rough" },
       { name: "Wires", url: "https://shop.com/en/products?category=wires" },
       { name: "Mug", url: "https://shop.com/en/products/mug" },
     ]);
+  });
+
+  it("names every category above it, from the main one down (F-124)", () => {
+    const parentCategories = ["l1", "l2", "l3", "l4"].map((key) => ({ key, name: key.toUpperCase() }));
+    const trail = productBreadcrumb({ ...base, category: { key: "l5", name: "L5" }, parentCategories });
+    expect(trail.map((c) => c.name)).toEqual(["Home", "L1", "L2", "L3", "L4", "L5", "Mug"]);
+    expect(trail[3]!.url).toBe("https://shop.com/en/products?category=l3");
   });
 
   it("is Home › Product without one", () => {

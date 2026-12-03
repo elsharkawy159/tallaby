@@ -101,10 +101,10 @@ describe("selectProducts", () => {
 
 describe("selectProducts main categories (F-95)", () => {
   it("shows a main category's own and its sub-categories' products; a sub-category only its own", () => {
-    const parents = new Map([["c2", "c1"]]);
-    expect(ids(selectProducts(q("category", { categoryId: "c1" }), all, ["c1", "c2"], parents))).toEqual(["e", "d", "c", "b", "a"]);
-    expect(ids(selectProducts(q("category", { categoryId: "c2" }), all, ["c1", "c2"], parents))).toEqual(["c"]);
-    // Without the map (a store with no main categories), as before.
+    const covers = (id: string) => (id === "c1" ? ["c1", "c2"] : [id]);
+    expect(ids(selectProducts(q("category", { categoryId: "c1" }), all, ["c1", "c2"], covers))).toEqual(["e", "d", "c", "b", "a"]);
+    expect(ids(selectProducts(q("category", { categoryId: "c2" }), all, ["c1", "c2"], covers))).toEqual(["c"]);
+    // Without it (a flat store), as before.
     expect(ids(selectProducts(q("category", { categoryId: "c1" }), all, ["c1", "c2"]))).toEqual(["e", "d", "b", "a"]);
   });
 });

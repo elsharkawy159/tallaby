@@ -58,7 +58,7 @@ https://YOUR-STORE/api/feeds/products.xml
 | `availability` | `in stock` أو `out of stock` |
 | `price`، `sale_price` | مثل `1250.00 EGP` بعملة المتجر |
 | `brand` | علامة المنتج التجارية، أو اسم المتجر |
-| `product_type`، `google_product_category` | فئة المتجر، وفئة جوجل إذا عُرفت |
+| `product_type`، `google_product_category` | فئة المتجر والفئات التي فوقها، مثل `رجالي > أحذية > بوت`، وفئة جوجل إذا عُرفت |
 | `color`، `size` | من الخيارات |
 
 ## معلومات تهمك

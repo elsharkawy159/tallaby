@@ -18,7 +18,7 @@ export const isListSettingType = (type: string): type is ListSettingType => (LIS
 
 /** `selected` is the array of ids. */
 export const PRODUCT_LIST_SOURCES = PRODUCT_SOURCES.filter((s): s is Exclude<ProductSource, "selected"> => s !== "selected");
-/** `all` in the store's order, `top` the main categories, `children` the sub-categories of `parent` (F-95). */
+/** `all` in the store's order, `top` the main categories, `children` the ones directly in `parent`, at any level (F-95, F-124). */
 export const COLLECTION_LIST_SOURCES = ["all", "top", "children"] as const;
 export const ARTICLE_LIST_SOURCES = ["newest"] as const;
 

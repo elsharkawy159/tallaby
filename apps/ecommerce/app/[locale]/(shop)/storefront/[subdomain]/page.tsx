@@ -71,8 +71,8 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
     );
   }
 
-  // A main category shows its sub-categories; each of those, its products (F-95e).
-  const mainCategory = categories.find((c) => c.key === query.category);
+  // A category that holds others shows those; any other, its products (F-95e, F-124).
+  const openCategory = categories.find((c) => c.key === query.category);
   const subCategories = landingSubCategories(categories, query);
 
   return (
@@ -81,8 +81,8 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
       <StorefrontHero store={store} />
       <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-14 md:py-14")}>
         <CategoryCircles categories={categories} query={query} />
-        {mainCategory && subCategories.length > 0 ? (
-          <SubCategoryGrid category={mainCategory} subCategories={subCategories} locale={locale} />
+        {openCategory && subCategories.length > 0 ? (
+          <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} />
         ) : (
           <StorefrontCatalog
             sellerId={store.id}

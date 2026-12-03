@@ -158,22 +158,32 @@ describe("resolveSizeChartTarget", () => {
   ];
 
   it("lets a product assignment beat its category's", () => {
-    expect(resolveSizeChartTarget(targets, { id: "p-1", categoryId: "cat-1" })).toBe("c-prod");
+    expect(resolveSizeChartTarget(targets, { id: "p-1", categoryChain: ["cat-1"] })).toBe("c-prod");
   });
 
   it("falls back to the category, then to nothing", () => {
-    expect(resolveSizeChartTarget(targets, { id: "p-2", categoryId: "cat-1" })).toBe("c-cat");
-    expect(resolveSizeChartTarget(targets, { id: "p-2", categoryId: null })).toBeNull();
-    expect(resolveSizeChartTarget([], { id: "p-1", categoryId: "cat-1" })).toBeNull();
+    expect(resolveSizeChartTarget(targets, { id: "p-2", categoryChain: ["cat-1"] })).toBe("c-cat");
+    expect(resolveSizeChartTarget(targets, { id: "p-2", categoryChain: [] })).toBeNull();
+    expect(resolveSizeChartTarget([], { id: "p-1", categoryChain: ["cat-1"] })).toBeNull();
   });
 
   it("then falls back to the main category of a sub-category (0171)", () => {
     const withMain = [...targets, { chartId: "c-main", productId: null, categoryId: "main" }];
-    expect(resolveSizeChartTarget(withMain, { id: "p-1", categoryId: "sub", parentCategoryId: "main" })).toBe("c-prod");
-    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryId: "cat-1", parentCategoryId: "main" })).toBe("c-cat");
-    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryId: "sub", parentCategoryId: "main" })).toBe("c-main");
-    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryId: "sub" })).toBeNull();
-    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryId: "sub", parentCategoryId: "other" })).toBeNull();
+    expect(resolveSizeChartTarget(withMain, { id: "p-1", categoryChain: ["sub", "main"] })).toBe("c-prod");
+    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryChain: ["cat-1", "main"] })).toBe("c-cat");
+    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryChain: ["sub", "main"] })).toBe("c-main");
+    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryChain: ["sub"] })).toBeNull();
+    expect(resolveSizeChartTarget(withMain, { id: "p-2", categoryChain: ["sub", "other"] })).toBeNull();
+  });
+
+  it("the nearest category with a chart wins, at any level (0201)", () => {
+    const deep = [
+      { chartId: "c-main", productId: null, categoryId: "main" },
+      { chartId: "c-l3", productId: null, categoryId: "l3" },
+    ];
+    expect(resolveSizeChartTarget(deep, { id: "p", categoryChain: ["l5", "l4", "l3", "l2", "main"] })).toBe("c-l3");
+    expect(resolveSizeChartTarget(deep, { id: "p", categoryChain: ["l2", "main"] })).toBe("c-main");
+    expect(resolveSizeChartTarget(deep, { id: "p", categoryChain: ["other"] })).toBeNull();
   });
 });
 

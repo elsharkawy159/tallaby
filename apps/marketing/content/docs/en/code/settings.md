@@ -102,7 +102,7 @@ A list setting holds either picked items or a **source**. Give it a source as it
 | Setting | `source` | Other keys |
 | --- | --- | --- |
 | `product_list` | `all`, `newest`, `featured`, `best-sellers`, `trending`, `discounted`, `category`, `related` | `sort`, and for `category`: `category` (an id) or `category_index` (1 to 8, its place in the store) |
-| `collection_list` | `all`, `top` (main categories), `children` (sub-categories) | `parent` (an id) for `children` |
+| `collection_list` | `all`, `top` (main categories), `children` (the ones directly inside a category) | `parent` (an id) for `children` |
 | `article_list` | `newest` | |
 
 - `limit` is how many to show. Without it: 8 products, 8 categories or 3 posts. The setting's own `limit` is the most the seller can ask for.

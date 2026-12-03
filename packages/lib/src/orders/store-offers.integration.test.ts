@@ -351,6 +351,28 @@ describe.skipIf(!isStaging)("store offers at checkout (integration)", { timeout:
       expect(Number(placed.line(outside).discountAmount)).toBe(0);
     });
 
+    it("covers products further down the rule's category, not above it (0201)", async () => {
+      const { db, sellerProductCategories } = await load();
+      const ids: string[] = [];
+      for (const level of [1, 2, 3, 4]) {
+        const [row] = await db
+          .insert(sellerProductCategories)
+          .values({ sellerId, storeId, name: `deep-${level}-${tag}`, parentId: ids.at(-1) ?? null })
+          .returning({ id: sellerProductCategories.id });
+        ids.push(row!.id);
+      }
+      const top = await addProduct("rule-deep-top", 100, { sellerCategoryId: ids[0] });
+      const bottom = await addProduct("rule-deep-bottom", 100, { sellerCategoryId: ids[3] });
+      const lines = [
+        { productId: top, price: "100.00", quantity: 1 },
+        { productId: bottom, price: "100.00", quantity: 1 },
+      ];
+      await addRule({ scope: "categories", categoryIds: [ids[1]!] });
+      const placed = await place(lines);
+      expect(Number(placed.line(top).discountAmount)).toBe(0);
+      expect(Number(placed.line(bottom).discountAmount)).toBe(10);
+    });
+
     it("keeps to its time window and its on switch", async () => {
       const { db, storeDiscountRules, eq } = await load();
       const productId = await addProduct("rule-time", 100);

@@ -24,7 +24,14 @@ export async function loadStoreProducts(storeId: string, params: { query: string
     store: access.store,
     canWrite: access.canWrite,
     sellerCanPublish: access.ctx.sellerStatus === "approved",
-    storeCategories: storeCategories.map((c) => ({ id: c.id, name: c.name, nameAr: c.nameAr, products: c.products })),
+    storeCategories: storeCategories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      nameAr: c.nameAr,
+      // Its full path, up to five levels (0201).
+      label: c.nameAr ? `${c.pathAr.join(" › ")} · ${c.path.join(" › ")}` : c.path.join(" › "),
+      products: c.products,
+    })),
     ...list,
   };
 }
