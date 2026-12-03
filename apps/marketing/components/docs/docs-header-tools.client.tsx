@@ -19,19 +19,16 @@ export function DocsLocaleLink() {
   );
 }
 
-/** Light or dark. Picking what the device already uses goes back to following the device. */
+/** Dark by default; the choice is remembered, whatever the device uses. */
 export function DocsThemeToggle() {
   const t = useTranslations("docs.nav");
-  const { resolvedTheme, systemTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   return (
     <button
       type="button"
       aria-label={t("theme")}
       title={t("theme")}
-      onClick={() => {
-        const next = resolvedTheme === "dark" ? "light" : "dark";
-        setTheme(next === systemTheme ? "system" : next);
-      }}
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       className={BUTTON}
     >
       {/* CSS picks the icon, so the server and the browser render the same thing. */}

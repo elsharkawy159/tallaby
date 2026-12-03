@@ -7,11 +7,11 @@ import { ThemeProvider } from "next-themes";
  * default; the footer switch stores the visitor's choice in localStorage.
  * next-themes renders a small inline script that sets the `dark` class on
  * <html> before the page paints, so there is no flash of the wrong theme.
- * Mounted only in (marketing)/layout.tsx: other routes never get the class.
+ * The docs (docs-site/layout.tsx) start dark instead (owner, 2026-12-03).
  */
-export function MarketingThemeProvider({ children }: { children: React.ReactNode }) {
+export function MarketingThemeProvider({ children, defaultTheme = "system" }: { children: React.ReactNode; defaultTheme?: "system" | "dark" }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange storageKey="tallaby-theme">
+    <ThemeProvider attribute="class" defaultTheme={defaultTheme} enableSystem disableTransitionOnChange storageKey="tallaby-theme">
       {children}
     </ThemeProvider>
   );

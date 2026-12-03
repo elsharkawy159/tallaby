@@ -28,13 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// The browser bar follows the theme, as on tallaby.com.
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e171a" },
-  ],
-};
+// The docs are dark unless the visitor picks light (owner, 2026-12-03), whatever the device says.
+export const viewport: Viewport = { themeColor: "#0e171a" };
 
 /** No signup dialog, visitor prices, Meta Pixel or WhatsApp button here: the docs are for reading. */
 export default async function DocsLayout({ children, params }: Props) {
@@ -42,7 +37,7 @@ export default async function DocsLayout({ children, params }: Props) {
   const [t, menu, messages] = await Promise.all([getTranslations("docs.page"), getDocsMenu(locale), loadAllMessages(locale)]);
   return (
     <NextIntlClientProvider messages={pickMessages(messages, DOCS_CLIENT_NAMESPACES)}>
-      <MarketingThemeProvider>
+      <MarketingThemeProvider defaultTheme="dark">
         <DocsSearchProvider>
           <a href="#main" className="absolute -top-[60px] start-3 z-[200] rounded-[10px] bg-teal-900 px-3.5 py-2 text-white focus:top-3">
             {t("skip")}
