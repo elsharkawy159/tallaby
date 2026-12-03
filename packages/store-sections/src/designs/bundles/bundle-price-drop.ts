@@ -63,7 +63,7 @@ export const bundlePriceDrop = defineDesign({
               ),
               pillButton(t, L("اشترِ الطقم", "Get the kit"), BUNDLE_LINK, { mobile: { width: "100%" } }),
             ],
-            { label: L("التذييل", "Footer"), style: { justifyContent: "between", gap: 24 }, mobile: { gap: 16, direction: "column", alignItems: "stretch" } },
+            { label: L("الفوتر", "Footer"), style: { justifyContent: "between", gap: 24 }, mobile: { gap: 16, direction: "column", alignItems: "stretch" } },
           ),
         ],
         { label: L("الحاوية", "Container") },
