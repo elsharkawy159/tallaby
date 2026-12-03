@@ -15,12 +15,14 @@ import { hostnameOf, isLocalStorefrontRoot, storefrontRootDomain } from "./index
  *   (docs/plans/souq-marketplace.md, F-118c).
  * - `souk.<root>`: an alias that only redirects (308) to `souq.<root>`.
  *
- * One more is served by apps/marketing, not the storefront app:
+ * Two more are served by apps/marketing, not the storefront app:
  *
  * - `docs.<root>`: the public docs (ROADMAP.md F-123,
  *   docs/superpowers/specs/2026-12-03-docs-site-design.md).
+ * - `themes.<root>`: the theme store (ROADMAP.md F-122,
+ *   docs/superpowers/specs/2026-12-03-theme-store-design.md).
  *
- * All five names are in RESERVED_SUBDOMAINS, so they are never a store.
+ * All six names are in RESERVED_SUBDOMAINS, so they are never a store.
  * `<root>` is NEXT_PUBLIC_ROOT_DOMAIN (`tallaby.com`; `localhost:3000` in
  * development, where the origin is `http://account.localhost:3000`, like
  * `storeUrl`). Edge-safe: the ecommerce proxy and client code import it.
@@ -31,12 +33,18 @@ export const TEMPLATE_PREVIEW_SUBDOMAIN = "preview";
 export const SOUQ_SUBDOMAIN = "souq";
 export const SOUQ_ALIAS_SUBDOMAIN = "souk";
 export const DOCS_SUBDOMAIN = "docs";
+export const THEMES_SUBDOMAIN = "themes";
 
 /** apps/marketing's `next dev` port: the local root (`localhost:3000`) is the storefront app. */
-const LOCAL_DOCS_PORT = 3004;
+const LOCAL_MARKETING_PORT = 3004;
 
 function platformOrigin(subdomain: string): string {
   return `${isLocalStorefrontRoot() ? "http" : "https"}://${subdomain}.${storefrontRootDomain()}`;
+}
+
+/** Origin of a subdomain apps/marketing serves. */
+function marketingOrigin(subdomain: string): string {
+  return isLocalStorefrontRoot() ? `http://${subdomain}.localhost:${LOCAL_MARKETING_PORT}` : platformOrigin(subdomain);
 }
 
 function isPlatformSubdomainHost(host: string | null | undefined, subdomain: string): boolean {
@@ -85,10 +93,20 @@ export function isSouqAliasHost(host: string | null | undefined): boolean {
  * not the one in NEXT_PUBLIC_ROOT_DOMAIN.
  */
 export function docsOrigin(): string {
-  return isLocalStorefrontRoot() ? `http://${DOCS_SUBDOMAIN}.localhost:${LOCAL_DOCS_PORT}` : platformOrigin(DOCS_SUBDOMAIN);
+  return marketingOrigin(DOCS_SUBDOMAIN);
 }
 
 /** True for a request to `docs.<root>` (any port). */
 export function isDocsHost(host: string | null | undefined): boolean {
   return isPlatformSubdomainHost(host, DOCS_SUBDOMAIN);
+}
+
+/** `https://themes.tallaby.com` (no trailing slash); `http://themes.localhost:3004` in development, as the docs. */
+export function themesOrigin(): string {
+  return marketingOrigin(THEMES_SUBDOMAIN);
+}
+
+/** True for a request to `themes.<root>` (any port). */
+export function isThemesHost(host: string | null | undefined): boolean {
+  return isPlatformSubdomainHost(host, THEMES_SUBDOMAIN);
 }

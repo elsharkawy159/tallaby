@@ -7,8 +7,10 @@ import {
   isSouqAliasHost,
   isSouqHost,
   isTemplatePreviewHost,
+  isThemesHost,
   souqOrigin,
   templatePreviewOrigin,
+  themesOrigin,
 } from "./platform-hosts.lib";
 import { isMarketplaceHost, isPlatformHost, storeSubdomainFromHost } from "./index";
 
@@ -111,5 +113,28 @@ describe("docs host (F-123)", () => {
     vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
     expect(docsOrigin()).toBe("http://docs.localhost:3004");
     expect(isDocsHost("docs.localhost:3004")).toBe(true);
+  });
+});
+
+describe("themes host (F-122)", () => {
+  it("matches themes.<root> only, never a store", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "tallaby.com");
+    expect(isThemesHost("themes.tallaby.com")).toBe(true);
+    expect(isThemesHost("Themes.Tallaby.com:443")).toBe(true);
+    for (const host of ["tallaby.com", "www.tallaby.com", "theme.tallaby.com", "docs.tallaby.com", "x.themes.tallaby.com", "themes.evil.com", "themes.localhost:3004", "", null, undefined]) {
+      expect(isThemesHost(host)).toBe(false);
+    }
+    for (const host of ["themes.tallaby.com", "theme.tallaby.com"]) {
+      expect(storeSubdomainFromHost(host)).toBeNull();
+      expect(isPlatformHost(host)).toBe(true);
+    }
+  });
+
+  it("builds the origin from the root, on the marketing app's port in development", () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "https://www.tallaby.com/");
+    expect(themesOrigin()).toBe("https://themes.tallaby.com");
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect(themesOrigin()).toBe("http://themes.localhost:3004");
+    expect(isThemesHost("themes.localhost:3004")).toBe(true);
   });
 });

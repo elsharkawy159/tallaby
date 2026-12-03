@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import Script from 'next/script'
-import { isDocsHost } from '@workspace/lib/storefront/platform-hosts'
+import { isDocsHost, isThemesHost } from '@workspace/lib/storefront/platform-hosts'
 import { useIsMarketplaceHost } from '@/lib/marketplace/marketplace-host.client'
 import { clearTagCookies, useTrackingConsent } from '@/lib/tracking-consent.client'
 
@@ -20,8 +20,8 @@ const DISABLE_FLAG = `ga-disable-${MEASUREMENT_ID}`
  */
 export function GoogleAnalytics () {
   const onMarketplaceHost = useIsMarketplaceHost()
-  // Not on docs.tallaby.com: a decline on tallaby.com isn't stored there, and the docs have no cookie settings.
-  const isMarketplace = onMarketplaceHost && !isDocsHost(window.location.host)
+  // Not on docs. or themes.tallaby.com: a decline on tallaby.com isn't stored there, and they have no cookie settings.
+  const isMarketplace = onMarketplaceHost && !isDocsHost(window.location.host) && !isThemesHost(window.location.host)
   const consent = useTrackingConsent()
 
   useEffect(() => {

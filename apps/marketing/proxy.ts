@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { isDocsHost } from "@workspace/lib/storefront/platform-hosts";
+import { isDocsHost, isThemesHost } from "@workspace/lib/storefront/platform-hosts";
 import { isMarketplaceHost, isPlatformHost, storeSubdomainFromHost } from "@workspace/lib/storefront";
 import { REFERRAL_COOKIE, referralCookieOptions, referralCookieToSet } from "@workspace/lib/referrals";
 import { LOCALE_COOKIE, routing } from "@/i18n/routing";
@@ -9,6 +9,7 @@ import { englishLandingRedirect, LOCALE_LANDING_REDIRECT_HEADERS } from "@/lib/m
 import { LLMS_TXT_PATH } from "@/lib/marketing/llms-txt-path.lib";
 import { geoServerTiming, requestCountry } from "@/lib/marketing/visitor-country.lib";
 import { isCrawlFilePath, isInternalStorefrontPath } from "@/lib/storefront-routing";
+import { isInternalThemesPath, routeThemesRequest } from "@/lib/themes/themes-routing";
 import { updateSession } from "./supabase/middleware";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 
@@ -17,8 +18,9 @@ const handleI18nRouting = createMiddleware(routing);
 /**
  * tallaby.com and www only: the platform-host branch of apps/ecommerce/proxy.ts,
  * unchanged. Seller storefronts ({sub}.tallaby.com and custom domains) are
- * served by apps/ecommerce and must never be answered here. docs.tallaby.com
- * is this app's other host: its requests go to lib/docs/docs-routing.ts.
+ * served by apps/ecommerce and must never be answered here. This app's other
+ * hosts are docs.tallaby.com (lib/docs/docs-routing.ts) and themes.tallaby.com
+ * (lib/themes/themes-routing.ts).
  */
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host");
@@ -28,8 +30,9 @@ export async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
   if (isDocsHost(host)) return routeDocsRequest(request);
-  if (isInternalDocsPath(request.nextUrl.pathname)) {
-    // The docs pages only exist on their own host.
+  if (isThemesHost(host)) return routeThemesRequest(request);
+  if (isInternalDocsPath(request.nextUrl.pathname) || isInternalThemesPath(request.nextUrl.pathname)) {
+    // The docs and theme store pages only exist on their own hosts.
     return new NextResponse(null, { status: 404 });
   }
   const docsRedirect = docsHostRedirect(request.nextUrl.pathname, request.nextUrl.search);

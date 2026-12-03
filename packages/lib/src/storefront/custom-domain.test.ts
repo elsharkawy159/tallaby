@@ -30,7 +30,11 @@ describe("validateSubdomain reserved names", () => {
     expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
   });
 
-  it.each(["glow-beauty", "myglow", "souq-beauty", "mysouk"])(
+  it.each(["theme", "themes", " THEMES "])("rejects %j as reserved", (input) => {
+    expect(validateSubdomain(normalizeSubdomain(input))).toBe("reserved");
+  });
+
+  it.each(["glow-beauty", "myglow", "souq-beauty", "mysouk", "mythemes"])(
     "accepts %j when it only contains a reserved name",
     (input) => expect(validateSubdomain(input)).toBeNull(),
   );

@@ -87,7 +87,7 @@ BEGIN
   BEGIN INSERT INTO stores (seller_id, name, subdomain) VALUES (u_a, 'x', 'glow');
   EXCEPTION WHEN check_violation THEN failed := true; END;
   IF NOT failed THEN RAISE EXCEPTION '6: reserved subdomain glow accepted (is 0154 applied?)'; END IF;
-  FOREACH reserved_subdomain IN ARRAY ARRAY['souq', 'souk'] LOOP
+  FOREACH reserved_subdomain IN ARRAY ARRAY['souq', 'souk', 'theme', 'themes'] LOOP
     failed := false;
     BEGIN
       INSERT INTO stores (seller_id, name, subdomain) VALUES (u_a, 'x', reserved_subdomain);
