@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { trackTallabySignup, type SignupMethod } from "@workspace/lib/integrations";
+import { trackTallabyGa4Signup, trackTallabySignup, type SignupMethod } from "@workspace/lib/integrations";
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
@@ -12,7 +12,7 @@ const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
  * drop `signup` from the URL. A refresh never fires again: the sessionStorage
  * flag below, the helper's localStorage flag and the stripped URL each stop it.
  * The event id matches the server CAPI event, so Meta counts one signup. No
- * personal data.
+ * personal data. The same visit sends GA4's `sign_up` (ga4-signup.lib.ts).
  */
 export function SignupPixel({ eventId, method }: { eventId: string; method: SignupMethod }) {
   useEffect(() => {
@@ -30,6 +30,7 @@ export function SignupPixel({ eventId, method }: { eventId: string; method: Sign
         // Same as above.
       }
     }
+    trackTallabyGa4Signup(eventId, method);
     const url = new URL(window.location.href);
     url.searchParams.delete("signup");
     window.history.replaceState(window.history.state, "", url);
