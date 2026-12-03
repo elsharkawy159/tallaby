@@ -90,10 +90,6 @@ export const getTemplateNicheTabs = cache(async (locale: string): Promise<Galler
   return buildNicheTabs(niches, (await getTemplateGallery(locale)).map((entry) => entry.id), locale);
 });
 
-export async function findGalleryEntry(locale: string, id: string): Promise<GalleryEntry | null> {
-  return (await getTemplateGallery(locale)).find((entry) => entry.id === id) ?? null;
-}
-
 const getCachedTemplatePreview = createCachedQuery({
   name: "marketing:template-preview:v4",
   ttl: cacheProfiles.taxonomy,

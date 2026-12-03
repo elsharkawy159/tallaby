@@ -47,7 +47,7 @@ describe("platformRedirects", () => {
     expect(rows).toHaveLength(47);
     expect(rows.every((row) => row.permanent === true)).toBe(true);
     const sources = rows.map((row) => row.source);
-    for (const own of ["/api/auth/signup-callback", "/templates", "/template-previews/:path*", "/pricing", "/"]) {
+    for (const own of ["/api/auth/signup-callback", "/template-previews/:path*", "/pricing", "/"]) {
       expect(sources).not.toContain(own);
     }
     expect(sources.some((source) => source.startsWith("/template-previews"))).toBe(false);

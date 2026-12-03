@@ -1,14 +1,13 @@
-import { Link } from "@/i18n/navigation";
 import { TemplateFrame } from "@/components/marketing/templates/template-card";
 import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { cn } from "@workspace/ui/lib/utils";
 
-/** A template card from the real catalog: its home page (screenshot, else live) in a tall frame, its real name and blurb. A screenshot shows its niche edition, so the card links to that. */
+/** A template card from the real catalog: its home page (screenshot, else live) in a tall frame, its real name and blurb. Links to its page on themes.tallaby.com. */
 export function TemplateRailCard({ entry, locale, previewLabel, className }: { entry: GalleryEntry; locale: string; previewLabel: string; className?: string }) {
-  const href = entry.shot?.edition ? `/templates/${entry.id}?edition=${encodeURIComponent(entry.shot.edition)}` : `/templates/${entry.id}`;
   return (
-    <Link
-      href={href}
+    <a
+      href={themesUrl(locale, `/themes/${entry.id}`)}
       className={cn(
         "group flex snap-center flex-col overflow-hidden rounded-card border border-line bg-surface p-2.5 text-inherit transition-shadow duration-200 hover:no-underline hover:shadow-[0_16px_36px_rgba(13,55,67,0.1)]",
         className,
@@ -22,6 +21,6 @@ export function TemplateRailCard({ entry, locale, previewLabel, className }: { e
         </div>
         <span className="text-[13px] font-bold whitespace-nowrap text-ink-brand">{previewLabel}</span>
       </div>
-    </Link>
+    </a>
   );
 }

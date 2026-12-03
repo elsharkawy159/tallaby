@@ -18,7 +18,7 @@
       "areas": {
         "build": {
           "title": "Build your store",
-          "body": "Design, templates, domain and store app."
+          "body": "Design, themes, domain and store app."
         },
         "run": {
           "title": "Run your business",
@@ -39,7 +39,7 @@
           "body": "Edit every element with drag and drop."
         },
         "templates": {
-          "title": "Templates",
+          "title": "Themes",
           "body": "Ready designs for each kind of store."
         },
         "custom-domain": {

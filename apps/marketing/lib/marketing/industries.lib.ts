@@ -26,7 +26,7 @@ import {
   Timer,
   Truck,
 } from "lucide-react";
-import type { TemplateCategory } from "./templates.data";
+import type { IndustryCode } from "./templates.data";
 
 /**
  * /industries and /industries/[slug]. One entry here plus one
@@ -66,8 +66,8 @@ export type Industry = {
   group: IndustryGroup;
   /** One of the hub's three featured cards. */
   featured?: boolean;
-  /** Gallery filter code for the "All templates" link. */
-  templateCategory: Exclude<TemplateCategory, "all">;
+  /** Whose collection on themes.tallaby.com the "All themes" link opens. */
+  templateCategory: IndustryCode;
   /** The niche's own templates, in order. Unset: the first of `templateCategory`. */
   templateKeys?: readonly string[];
   /** The store mock's banner photo. No people, no body parts. */

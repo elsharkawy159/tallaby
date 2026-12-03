@@ -19,6 +19,9 @@ export function themesUrl(locale: string, path: string): string {
   return `${themesOrigin()}${themesPath(locale, path)}`.replace(/\/$/, "");
 }
 
+/** Is a path that tallaby.com's own lists link to ("/themes", "/collections/fashion") a page of the themes host? tallaby.com has none with these names. */
+export const isThemesPath = (path: string): boolean => /^\/(themes|collections)(\/|\?|$)/.test(path);
+
 /** hreflang map; x-default is Arabic, as on tallaby.com. */
 export function themesHreflang(path: string): Record<string, string> {
   return {

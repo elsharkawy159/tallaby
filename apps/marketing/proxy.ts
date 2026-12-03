@@ -9,11 +9,18 @@ import { englishLandingRedirect, LOCALE_LANDING_REDIRECT_HEADERS } from "@/lib/m
 import { LLMS_TXT_PATH } from "@/lib/marketing/llms-txt-path.lib";
 import { geoServerTiming, requestCountry } from "@/lib/marketing/visitor-country.lib";
 import { isCrawlFilePath, isInternalStorefrontPath } from "@/lib/storefront-routing";
-import { isInternalThemesPath, routeThemesRequest } from "@/lib/themes/themes-routing";
+import { isInternalThemesPath, routeThemesRequest, templatesRedirect } from "@/lib/themes/themes-routing";
 import { updateSession } from "./supabase/middleware";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 
 const handleI18nRouting = createMiddleware(routing);
+
+/** Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins. */
+function rememberReferral(request: NextRequest, response: NextResponse): NextResponse {
+  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
+  if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
+  return response;
+}
 
 /**
  * tallaby.com and www only: the platform-host branch of apps/ecommerce/proxy.ts,
@@ -37,6 +44,8 @@ export async function proxy(request: NextRequest) {
   }
   const docsRedirect = docsHostRedirect(request.nextUrl.pathname, request.nextUrl.search);
   if (docsRedirect) return NextResponse.redirect(docsRedirect, 308);
+  const themesRedirect = templatesRedirect(request.nextUrl.pathname, request.nextUrl.search);
+  if (themesRedirect) return rememberReferral(request, NextResponse.redirect(themesRedirect, 308));
   if (isInternalStorefrontPath(request.nextUrl.pathname)) {
     // Storefront pages only exist on their own subdomain, where the cart is
     // scoped to the store; on tallaby.com they would show the wrong cart.
@@ -81,10 +90,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const response = handleI18nRouting(request);
-  // Affiliate link on tallaby.com (F-37): remember ?ref= for 60 days; the first link wins.
-  const referral = referralCookieToSet(request.nextUrl.searchParams.get("ref"), request.cookies.get(REFERRAL_COOKIE)?.value);
-  if (referral) response.cookies.set(REFERRAL_COOKIE, referral, referralCookieOptions(process.env.REFERRAL_COOKIE_DOMAIN));
+  const response = rememberReferral(request, handleI18nRouting(request));
   const final = await updateSession(request, response);
   // The visitor's country for tallaby.com's prices, read by the page from its
   // navigation entry (visitor-currency.client.ts), so the right currency shows

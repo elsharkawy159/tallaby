@@ -1,4 +1,4 @@
-import type { IndustryCode } from "@/lib/marketing/template-filters.lib";
+import type { IndustryCode } from "@/lib/marketing/templates.data";
 
 /**
  * Our hand-picked themes, best first: they lead /themes and are the home

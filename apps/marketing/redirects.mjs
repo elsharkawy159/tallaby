@@ -38,30 +38,7 @@ export const redirects = [
   { source: "/affiliate", destination: "/affiliates", permanent: true, has: [PLATFORM_HOST] },
   { source: "/en/affiliate", destination: "/en/affiliates", permanent: true, has: [PLATFORM_HOST] },
 
-  // Templates deleted when accessories switched to one template per niche
-  // (ROADMAP F-90, 2026-11-12): their pages go to the accessories gallery.
-  ...["lulu", "mahr", "jewelry-bold"].flatMap((id) => [
-    { source: `/templates/${id}`, destination: "/templates?category=jw", permanent: false, has: [PLATFORM_HOST] },
-    { source: `/en/templates/${id}`, destination: "/en/templates?category=jw", permanent: false, has: [PLATFORM_HOST] },
-  ]),
-  // Templates deleted when every other industry switched to one template per
-  // niche (ROADMAP F-90, 2026-11-12): each page goes to its old category's gallery.
-  ...Object.entries({
-    fa: ["kettan", "nasig", "mawsem"],
-    el: ["arcade", "tany", "electronics-bold", "electronics-warm"],
-    be: ["bashra", "kohl", "perfumes-luxe", "perfumes-warm"],
-    ho: ["sakan", "dar", "mobilia", "nour", "salon", "furniture-bold", "furniture-warm", "daily"],
-    fo: ["harvest", "sabaho", "grocery-bold"],
-    ki: ["mama"],
-    sp: ["pace", "rep", "boxing", "nashat", "sports-warm"],
-    au: ["drive", "pitstop", "tarik"],
-    ge: ["gifts-bold"],
-  }).flatMap(([category, ids]) =>
-    ids.flatMap((id) => [
-      { source: `/templates/${id}`, destination: `/templates?category=${category}`, permanent: false, has: [PLATFORM_HOST] },
-      { source: `/en/templates/${id}`, destination: `/en/templates?category=${category}`, permanent: false, has: [PLATFORM_HOST] },
-    ]),
-  ),
+  // /templates moved to themes.tallaby.com: templatesRedirect in lib/themes/themes-routing.ts, called by proxy.ts.
 
   // Seller onboarding lives in the dashboard.
   {

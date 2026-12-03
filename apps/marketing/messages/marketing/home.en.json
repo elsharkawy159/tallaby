@@ -399,15 +399,15 @@
       }
     },
     "templates": {
-      "kicker": "Store templates",
+      "kicker": "Store themes",
       "title": "Start from a design made for what you sell",
-      "body": "{count, plural, one {{count} ready template} other {{count} ready templates}}. Edit any section with Drag & Drop, and switch templates any time without losing your products.",
-      "more": "See more templates",
-      "moreCount": "See all {count} templates",
-      "carousel": "Featured templates",
-      "slide": "Template {index} of {total}",
-      "prev": "Previous template",
-      "next": "Next template"
+      "body": "{count, plural, one {{count} ready theme} other {{count} ready themes}}. Edit any section with Drag & Drop, and switch themes any time without losing your products.",
+      "more": "See more themes",
+      "moreCount": "See all {count} themes",
+      "carousel": "Featured themes",
+      "slide": "Theme {index} of {total}",
+      "prev": "Previous theme",
+      "next": "Next theme"
     },
     "pricing": {
       "kicker": "Pricing",

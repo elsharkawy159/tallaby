@@ -69,7 +69,7 @@
       "browseTemplates": "تصفّح الثيمات",
       "needsKicker": "يناسب مجالك",
       "templatesKicker": "الثيمات",
-      "templatesLead": "كل الثيمات تدعم العربية والإنجليزية، ويمكنك تغيير القالب في أي وقت دون فقدان منتجاتك.",
+      "templatesLead": "كل الثيمات تدعم العربية والإنجليزية، ويمكنك تغيير الثيم في أي وقت دون فقدان منتجاتك.",
       "preview": "معاينة",
       "allTemplates": "كل الثيمات",
       "showKicker": "مثال توضيحي",
@@ -83,7 +83,7 @@
       "related": {
         "hub": "كل المجالات",
         "create": "خطوات إنشاء متجر إلكتروني",
-        "templates": "قوالب المتاجر",
+        "templates": "ثيمات المتاجر",
         "pricing": "أسعار طلبي"
       }
     },
@@ -170,7 +170,7 @@
           "viewProducts": "View products"
         }
       ],
-      "templatesTitle": "قوالب مناسبة لمتاجر الملابس",
+      "templatesTitle": "ثيمات مناسبة لمتاجر الملابس",
       "showTitle": "كيف يبدو متجر ملابس على طلبي",
       "showUrl": "nomad.tallaby.com",
       "callouts": [
@@ -337,7 +337,7 @@
           ]
         }
       ],
-      "templatesTitle": "قوالب لمتاجر التجميل والعناية",
+      "templatesTitle": "ثيمات لمتاجر التجميل والعناية",
       "showTitle": "كيف يبدو متجر مستحضرات تجميل على طلبي",
       "showUrl": "safa.tallaby.com",
       "callouts": [
@@ -516,7 +516,7 @@
           ]
         }
       ],
-      "templatesTitle": "قوالب لمتاجر العطور",
+      "templatesTitle": "ثيمات لمتاجر العطور",
       "showTitle": "كيف يبدو متجر عطور على طلبي",
       "showUrl": "nafha.tallaby.com",
       "callouts": [
@@ -692,7 +692,7 @@
           "note": "الدفع عند الاستلام متاح في كل المناطق"
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الإلكترونيات",
+      "templatesTitle": "ثيمات لمتاجر الإلكترونيات",
       "showTitle": "كيف يبدو متجر إلكترونيات على طلبي",
       "showUrl": "atheer.tallaby.com",
       "callouts": [
@@ -865,7 +865,7 @@
           "text": "الدور الرابع بدون أسانسير، التوصيل بعد الساعة 5 مساءً."
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الأثاث والمنزل",
+      "templatesTitle": "ثيمات لمتاجر الأثاث والمنزل",
       "showTitle": "كيف يبدو متجر أثاث على طلبي",
       "showUrl": "marmar.tallaby.com",
       "callouts": [
@@ -1012,7 +1012,7 @@
           "text": "هدية عيد ميلاد، من فضلك اكتبوا «كل سنة وانتِ طيبة»."
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الإكسسوارات والمجوهرات",
+      "templatesTitle": "ثيمات لمتاجر الإكسسوارات والمجوهرات",
       "showTitle": "كيف يبدو متجر إكسسوارات على طلبي",
       "showUrl": "masa.tallaby.com",
       "callouts": [
@@ -1191,7 +1191,7 @@
           "text": "من فضلك التوصيل قبل الساعة 7، وبدون مكسرات في علبة منهم."
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الأكل والحلويات",
+      "templatesTitle": "ثيمات لمتاجر الأكل والحلويات",
       "showTitle": "كيف يبدو متجر حلويات على طلبي",
       "showUrl": "halawa.tallaby.com",
       "callouts": [
@@ -1372,7 +1372,7 @@
           "note": "الدفع عند الاستلام في كل المحافظات"
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الأطفال",
+      "templatesTitle": "ثيمات لمتاجر الأطفال",
       "showTitle": "كيف يبدو متجر أطفال على طلبي",
       "showUrl": "toot.tallaby.com",
       "callouts": [
@@ -1551,7 +1551,7 @@
           ]
         }
       ],
-      "templatesTitle": "قوالب لمتاجر السيارات",
+      "templatesTitle": "ثيمات لمتاجر السيارات",
       "showTitle": "كيف يبدو متجر إكسسوارات سيارات على طلبي",
       "showUrl": "garage.tallaby.com",
       "callouts": [
@@ -1710,7 +1710,7 @@
           "note": "الدفع عند الاستلام أو بالبطاقة"
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الهاند ميد والهدايا",
+      "templatesTitle": "ثيمات لمتاجر الهاند ميد والهدايا",
       "showTitle": "كيف يبدو متجر هاند ميد على طلبي",
       "showUrl": "fokhar.tallaby.com",
       "callouts": [
@@ -1871,7 +1871,7 @@
           "lead": "ينتهي العرض خلال"
         }
       ],
-      "templatesTitle": "قوالب لمتاجر الرياضة",
+      "templatesTitle": "ثيمات لمتاجر الرياضة",
       "showTitle": "كيف يبدو متجر رياضي على طلبي",
       "showUrl": "madar.tallaby.com",
       "callouts": [

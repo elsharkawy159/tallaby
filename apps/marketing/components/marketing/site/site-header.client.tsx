@@ -11,6 +11,7 @@ import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.clie
 import { Container } from "./layout-primitives";
 import { LocaleSwitch } from "./locale-switch.client";
 import { NAV_ITEMS, activeNavKey } from "./nav.lib";
+import { PageLink } from "./page-link";
 import { ProductMenuDesktop, ProductMenuMobile } from "./product-menu.client";
 
 const MENU_ID = "site-mobile-menu";
@@ -64,14 +65,14 @@ export function SiteHeader() {
             item.key === "features" ? (
               <ProductMenuDesktop key={item.key} label={t(item.key)} />
             ) : (
-              <Link
+              <PageLink
                 key={item.key}
                 href={item.href}
                 aria-current={active === item.key ? "page" : undefined}
                 className="rounded-[10px] px-3 py-2 text-[14.5px] font-semibold whitespace-nowrap text-ink-600 hover:bg-tint hover:text-ink-900 hover:no-underline aria-[current=page]:bg-tint aria-[current=page]:text-ink-900"
               >
                 {t(item.key)}
-              </Link>
+              </PageLink>
             ),
           )}
         </nav>
@@ -109,9 +110,9 @@ export function SiteHeader() {
             item.key === "features" ? (
               <ProductMenuMobile key={item.key} label={t(item.key)} onNavigate={() => setMenuOpen(false)} />
             ) : (
-              <Link key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+              <PageLink key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined} onClick={() => setMenuOpen(false)}>
                 {t(item.key)}
-              </Link>
+              </PageLink>
             ),
           )}
           <a href={LOGIN_URL}>{t("login")}</a>

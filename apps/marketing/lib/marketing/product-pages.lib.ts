@@ -93,12 +93,12 @@ export const PRODUCT_PAGES: readonly ProductPage[] = [
     hero: { kind: "screens", templates: ["vella", "furniture-luxe"] },
     rows: [
       { icon: MousePointerClick, visual: { kind: "dash", active: "website" } },
-      { icon: LayoutTemplate, visual: { kind: "screens", templates: ["zahra", "volt"] }, href: "/templates" },
+      { icon: LayoutTemplate, visual: { kind: "screens", templates: ["zahra", "volt"] }, href: "/themes" },
       { icon: MonitorSmartphone, visual: { kind: "dash", active: "website" } },
     ],
     grid: [Languages, Layers, ShoppingBag, ClipboardList, Search, Globe],
     related: [
-      { href: "/templates", icon: LayoutTemplate },
+      { href: "/themes", icon: LayoutTemplate },
       { href: "/features/custom-domain", icon: Globe },
       { href: "/features/store-app", icon: Smartphone },
       { href: "/features/ai-online-store", icon: Sparkles },
@@ -265,7 +265,7 @@ export const findProductPage = (slug: string) => PRODUCT_PAGES.find((page) => pa
 export const PRODUCT_MENU: Record<ProductArea, readonly { id: string; href: string; icon: LucideIcon }[]> = {
   build: [
     { id: "store-design", href: "/features/store-design", icon: Brush },
-    { id: "templates", href: "/templates", icon: LayoutTemplate },
+    { id: "templates", href: "/themes", icon: LayoutTemplate },
     { id: "custom-domain", href: "/features/custom-domain", icon: Globe },
     { id: "store-app", href: "/features/store-app", icon: Smartphone },
     { id: "ai-online-store", href: "/features/ai-online-store", icon: Sparkles },

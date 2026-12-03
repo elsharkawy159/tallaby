@@ -36,10 +36,10 @@ const amp = (s: string) => s.replace(/&/g, "&amp;");
 
 const GROUPS = [
   {
-    id: "templates",
-    title: "Templates",
+    id: "themes",
+    title: "Themes",
     ar: "الثيمات",
-    test: has("/templates/"),
+    test: has("/themes/"),
   },
   { id: "blog", title: "Blog", ar: "المدونة", test: has("/blog/") },
   {

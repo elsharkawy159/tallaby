@@ -99,7 +99,7 @@ describe("isBotUserAgent", () => {
 });
 
 describe("isArabicMarketingPath", () => {
-  it.each(["/", "/pricing", "/blog", "/blog/some-post", "/features/coupons", "/follow-us", "/templates/x"])("%s is a marketing page", (p) => {
+  it.each(["/", "/pricing", "/blog", "/blog/some-post", "/features/coupons", "/follow-us", "/industries/x"])("%s is a marketing page", (p) => {
     expect(isArabicMarketingPath(p)).toBe(true);
   });
 

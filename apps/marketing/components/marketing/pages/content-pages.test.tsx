@@ -26,6 +26,7 @@ import { INDUSTRIES } from "@/lib/marketing/industries.lib";
 import { PRODUCT_MENU, PRODUCT_PAGES } from "@/lib/marketing/product-pages.lib";
 import { SOLUTIONS } from "@/lib/marketing/solutions.lib";
 import type { RankingArticle } from "@/lib/marketing/ranking.lib";
+import { isThemesPath, themesUrl } from "@/lib/themes/themes-urls.lib";
 
 const state = vi.hoisted(() => ({ locale: "ar", messages: {} as Record<string, unknown> }));
 
@@ -63,6 +64,9 @@ vi.mock("@/lib/marketing/templates.server", () => ({
     { id: "beauty-one", category: "be", name: "Beauty one", description: null, thumbnailUrl: null, previewUrl: null, price: null, palette: [], pages: [], sortOrder: 2 },
   ],
 }));
+
+/** The address a link to a listed page has: /themes and /collections are on the themes host, in the page's language. */
+const hrefOf = (path: string) => `href="${isThemesPath(path) ? themesUrl(state.locale, path) : path}"`;
 
 /** Stands in for the RSC renderer: awaits server components, and leaves hook users to the real renderer. */
 async function resolve(node: React.ReactNode): Promise<React.ReactNode> {
@@ -126,8 +130,8 @@ describe.each(["ar", "en"])("content pages render (%s)", (locale) => {
       expect(out.match(/<h1/g), page.slug).toHaveLength(1);
       expect(out, page.slug).toContain('"@type":"FAQPage"');
       expect(out, page.slug).toContain('"@type":"BreadcrumbList"');
-      for (const item of PRODUCT_MENU[page.area]) expect(out, `${page.slug} → ${item.href}`).toContain(`href="${item.href}"`);
-      for (const { href } of page.related) expect(out, page.slug).toContain(`href="${href}"`);
+      for (const item of PRODUCT_MENU[page.area]) expect(out, `${page.slug} → ${item.href}`).toContain(hrefOf(item.href));
+      for (const { href } of page.related) expect(out, page.slug).toContain(hrefOf(href));
       expect(out, page.slug).toContain('href="/pricing"');
     }
   });
@@ -182,8 +186,10 @@ describe.each(["ar", "en"])("content pages render (%s)", (locale) => {
       const out = await html(<IndustryPageView industry={industry} />);
       check(out);
       // Only the industry's own templates: the category for clothing, the niche's keys elsewhere.
-      if (industry.slug === "clothing-store") expect(out).toContain("Fashion one");
-      else expect(out, industry.slug).not.toContain("Fashion one");
+      if (industry.slug === "clothing-store") {
+        expect(out).toContain("Fashion one");
+        for (const path of ["/themes", "/themes/fashion-one", "/collections/fashion"]) expect(out).toContain(`href="${themesUrl(state.locale, path)}"`);
+      } else expect(out, industry.slug).not.toContain("Fashion one");
       expect(out).not.toContain("Beauty one");
       // Home › Industries › page, in the trail and in BreadcrumbList.
       expect(out, industry.slug).toContain('href="/industries"');
@@ -219,7 +225,7 @@ describe.each(["ar", "en"])("content pages render (%s)", (locale) => {
       check(out);
       // {days} is filled on the server; price tokens go to the visitor-currency <Price> (raw here, with no provider).
       expect(out, solution.slug).not.toContain("{days}");
-      for (const href of solution.featureHrefs ?? []) if (href) expect(out, solution.slug).toContain(`href="${href}"`);
+      for (const href of solution.featureHrefs ?? []) if (href) expect(out, solution.slug).toContain(hrefOf(href));
     }
   });
 

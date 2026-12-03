@@ -1,4 +1,4 @@
-import type { IndustryCode } from "@/lib/marketing/template-filters.lib";
+import type { IndustryCode } from "@/lib/marketing/templates.data";
 
 /** Each industry's collection page: /collections/<id>. Permanent once live. */
 export const INDUSTRY_COLLECTIONS: Record<IndustryCode, string> = {

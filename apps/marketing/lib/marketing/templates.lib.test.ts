@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CODE_TEMPLATES, NICHES, getEdition, isRetiredTemplate, readyNicheTemplate } from "@workspace/store-sections/templates";
-import { buildGallery, buildNicheTabs, categoryCode, galleryCards, localized, nicheEntries, pickEdition, tabEdition, templateFrameSrc, type CatalogTemplate, type GalleryNicheTab } from "./templates.lib";
+import { buildGallery, buildNicheTabs, categoryCode, localized, templateFrameSrc, type CatalogTemplate } from "./templates.lib";
 
 const row = (over: Partial<CatalogTemplate>): CatalogTemplate => ({
   key: "x",
@@ -113,19 +113,6 @@ describe("niche tabs", () => {
   it("keeps only listed looks, and drops a niche left with none", () => {
     expect(buildNicheTabs([dresses, watches], ["kasr", "vella"], "en")).toEqual([{ id: "dresses", category: "fa", name: "Dresses", looks: ["vella", "kasr"] }]);
   });
-
-  it("lists only a niche tab's templates, best look first; every card without a tab", () => {
-    const entries = [{ id: "kasr" }, { id: "mode" }, { id: "vella" }];
-    expect(nicheEntries(entries, { looks: ["vella", "kasr"] }).map((e) => e.id)).toEqual(["vella", "kasr"]);
-    expect(nicheEntries(entries, null).map((e) => e.id)).toEqual(["kasr", "mode", "vella"]);
-  });
-
-  it("reads ?edition= only as one of the template's editions", () => {
-    const editions = [{ id: "dresses" }];
-    expect(pickEdition(editions, "dresses")).toBe("dresses");
-    for (const value of [null, "", "tshirts", "<script>"]) expect(pickEdition(editions, value)).toBeNull();
-    expect(pickEdition([], "dresses")).toBeNull();
-  });
 });
 
 describe("one template per niche (ROADMAP F-90)", () => {
@@ -154,53 +141,6 @@ describe("one template per niche (ROADMAP F-90)", () => {
       { id: "phone-cases", category: "ac", name: "Cases", looks: ["volt"], switched: true, edition: "phone-cases" },
       { id: "wearables", category: "ac", name: "Watches", looks: ["saa"], switched: true, edition: null },
     ]);
-    expect(tabs.map(tabEdition)).toEqual(["phone-cases", null]);
-    expect(tabEdition({ id: "dresses" })).toBe("dresses");
-  });
-
-  const entries = [
-    { id: "kabl", category: "ac" },
-    { id: "glow", category: "ac" },
-    { id: "volt", category: "ac" },
-    { id: "kasr", category: "fa" },
-    { id: "vella", category: "fa" },
-  ];
-  const switchedTabs: GalleryNicheTab[] = [
-    { id: "phone-cases", category: "ac", name: "Cases", looks: ["volt"], switched: true, edition: "phone-cases" },
-    { id: "chargers-cables", category: "ac", name: "Chargers", looks: ["kabl"], switched: true, edition: "chargers-cables" },
-  ];
-  const dresses: GalleryNicheTab = { id: "dresses", category: "fa", name: "Dresses", looks: ["vella", "kasr"] };
-  const tabs = [...switchedTabs, dresses];
-  const ids = (cards: { entry: { id: string } }[]) => cards.map((c) => c.entry.id);
-
-  it("a switched category lists its niche cards first, in niche order, each with its niche", () => {
-    const all = galleryCards(entries, tabs, "ac", null);
-    expect(ids(all)).toEqual(["volt", "kabl", "glow"]);
-    expect(all.map((c) => [c.edition, c.tag])).toEqual([
-      ["phone-cases", "Cases"],
-      ["chargers-cables", "Chargers"],
-      [null, null],
-    ]);
-    const one = galleryCards(entries, tabs, "ac", "chargers-cables");
-    expect(one).toEqual([{ entry: entries[0], edition: "chargers-cables", tag: "Chargers" }]);
-    // The "all" tab keeps its order; a switched niche's template still shows its niche.
-    const everything = galleryCards(entries, tabs, "all", null);
-    expect(ids(everything)).toEqual(entries.map((e) => e.id));
-    expect(everything.find((c) => c.entry.id === "volt")).toMatchObject({ edition: "phone-cases", tag: "Cases" });
-  });
-
-  it("an unswitched category behaves as before", () => {
-    expect(galleryCards(entries, tabs, "fa", null).map((c) => [c.entry.id, c.edition, c.tag])).toEqual([
-      ["kasr", null, null],
-      ["vella", null, null],
-    ]);
-    expect(galleryCards(entries, tabs, "fa", "dresses").map((c) => [c.entry.id, c.edition, c.tag])).toEqual([
-      ["vella", "dresses", "Dresses"],
-      ["kasr", "dresses", "Dresses"],
-    ]);
-    // Without switched tabs nothing changes anywhere.
-    expect(ids(galleryCards(entries, [dresses], "ac", null))).toEqual(["kabl", "glow", "volt"]);
-    expect(galleryCards(entries, [dresses], "all", null).every((c) => c.edition === null && c.tag === null)).toBe(true);
   });
 });
 
@@ -217,9 +157,8 @@ describe("accessories gallery, one template per niche (ROADMAP F-90)", () => {
   });
   const tabs = buildNicheTabs(niches, gallery.map((e) => e.id), "en");
 
-  it("shows seven niche cards on ?category=jw, each with its niche tag and edition; fadda native", () => {
-    const cards = galleryCards(gallery, tabs, "jw", null);
-    expect(cards.map((c) => [c.entry.id, c.edition])).toEqual([
+  it("has seven niches, each with its one template and edition; fadda native", () => {
+    expect(tabs.map((tab) => [tab.looks[0], tab.edition])).toEqual([
       ["karat", "glasses"],
       ["saat", "watches"],
       ["jewelry-luxe", "gold-jewelry"],
@@ -228,12 +167,10 @@ describe("accessories gallery, one template per niche (ROADMAP F-90)", () => {
       ["kholkhal", "hair-accessories"],
       ["jewelry-warm", "belts-wallets"],
     ]);
-    expect(cards.map((c) => c.tag)).toEqual(niches.map((n) => n.name.en));
-    for (const card of cards) if (card.edition) expect(getEdition(card.edition)?.looks, card.entry.id).toEqual([card.entry.id]);
+    for (const tab of tabs) if (tab.edition) expect(getEdition(tab.edition)?.looks, tab.id).toEqual(tab.looks);
   });
 
-  it("a niche tab holds its one card; the deleted templates are gone", () => {
-    expect(galleryCards(gallery, tabs, "jw", "watches").map((c) => [c.entry.id, c.edition, c.tag])).toEqual([["saat", "watches", tabs.find((t) => t.id === "watches")!.name]]);
+  it("doesn't list the deleted templates", () => {
     for (const key of ["lulu", "mahr", "jewelry-bold"]) expect(gallery.some((e) => e.id === key), key).toBe(false);
   });
 });
@@ -257,10 +194,7 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(gallery.some((e) => e.id === key), key).toBe(false);
   });
 
-  it("every niche tab holds its one card, tagged with the niche", () => {
-    for (const tab of tabs) {
-      const cards = galleryCards(gallery, tabs, tab.category, tab.id);
-      expect(cards.map((c) => [c.entry.id, c.tag]), tab.id).toEqual([[tab.looks[0], tab.name]]);
-    }
+  it("every niche has its one template", () => {
+    for (const tab of tabs) expect(tab.looks, tab.id).toHaveLength(1);
   });
 });

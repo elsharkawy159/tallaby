@@ -7,6 +7,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import { PRODUCT_AREAS, PRODUCT_MENU } from "@/lib/marketing/product-pages.lib";
 import { Container } from "./layout-primitives";
+import { PageLink } from "./page-link";
 
 const PANEL_ID = "site-product-menu";
 const CLOSE_DELAY_MS = 140;
@@ -87,7 +88,7 @@ export function ProductMenuDesktop({ label, className }: { label: string; classN
                 <ul className="grid gap-0.5">
                   {PRODUCT_MENU[area].map((item) => (
                     <li key={item.href}>
-                      <Link
+                      <PageLink
                         href={item.href}
                         aria-current={pathname === item.href ? "page" : undefined}
                         className="group grid grid-cols-[32px_minmax(0,1fr)] items-start gap-2.5 rounded-xl p-2 hover:bg-tint hover:no-underline aria-[current=page]:bg-tint"
@@ -99,7 +100,7 @@ export function ProductMenuDesktop({ label, className }: { label: string; classN
                           <b className="block text-[14px] leading-snug text-ink-900">{t(`items.${item.id}.title`)}</b>
                           <span className="block text-[12.5px] leading-snug text-ink-500">{t(`items.${item.id}.body`)}</span>
                         </span>
-                      </Link>
+                      </PageLink>
                     </li>
                   ))}
                 </ul>
@@ -135,7 +136,7 @@ export function ProductMenuMobile({ label, onNavigate }: { label: string; onNavi
             <ul className="grid grid-cols-2 gap-x-3">
               {PRODUCT_MENU[area].map((item) => (
                 <li key={item.href}>
-                  <Link
+                  <PageLink
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
                     onClick={onNavigate}
@@ -143,7 +144,7 @@ export function ProductMenuMobile({ label, onNavigate }: { label: string; onNavi
                   >
                     <item.icon className="size-4 flex-none text-ink-brand" aria-hidden />
                     <span className="min-w-0">{t(`items.${item.id}.title`)}</span>
-                  </Link>
+                  </PageLink>
                 </li>
               ))}
             </ul>

@@ -7,6 +7,7 @@ import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.clie
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
+import { PageLink } from "@/components/marketing/site/page-link";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { IconTile, SiteCard } from "@/components/marketing/site/site-card";
 import type { DetailPage } from "@/lib/marketing/detail-pages.lib";
@@ -205,7 +206,7 @@ export async function DetailPageView({ page }: { page: DetailPage }) {
             {related.map((item, i) => {
               const { href, icon: Icon } = page.related[i]!;
               return (
-                <Link
+                <PageLink
                   key={href}
                   href={href}
                   className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5 text-inherit transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-[3px] hover:border-teal-300 hover:no-underline hover:shadow-[0_14px_32px_rgba(13,55,67,0.08)] motion-reduce:hover:translate-y-0"
@@ -222,7 +223,7 @@ export async function DetailPageView({ page }: { page: DetailPage }) {
                   <p className="text-sm text-ink-500">
                     <BidiText text={item.body} />
                   </p>
-                </Link>
+                </PageLink>
               );
             })}
           </div>

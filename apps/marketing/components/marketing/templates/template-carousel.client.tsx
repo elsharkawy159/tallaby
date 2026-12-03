@@ -4,12 +4,12 @@ import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
-import { Link } from "@/i18n/navigation";
 import { Chip, ChipRow } from "@/components/marketing/site/chips";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { carouselCardStyle, carouselOffset, wrapIndex } from "@/components/marketing/home/home-demo.lib";
 import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { TemplateThumb } from "./template-thumb";
 
 /** A 44px tap area centred on a smaller control, drawn by an invisible pseudo-element; the control looks the same. */
@@ -186,9 +186,9 @@ export function TemplateCarousel({ entries }: { entries: GalleryEntry[] }) {
                   {t("use")}
                 </SignupTrigger>
                 <CtaButton asChild tone="outline" size="sm" className="h-11">
-                  <Link href={entry.shot?.edition ? `/templates/${entry.id}?edition=${encodeURIComponent(entry.shot.edition)}` : `/templates/${entry.id}`} tabIndex={on ? 0 : -1}>
+                  <a href={themesUrl(locale, `/themes/${entry.id}`)} tabIndex={on ? 0 : -1}>
                     {t("preview")}
-                  </Link>
+                  </a>
                 </CtaButton>
               </div>
             </article>

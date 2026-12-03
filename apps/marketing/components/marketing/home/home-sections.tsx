@@ -23,7 +23,6 @@ import {
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { FREE_ORDER_FEE_USD_CENTS } from "@workspace/lib/billing";
-import { Link } from "@/i18n/navigation";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { FaqAccordion, type FaqEntry } from "@/components/marketing/site/faq-accordion";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
@@ -42,6 +41,7 @@ import { selectLogoStrip } from "@/lib/marketing/store-directory.lib";
 import { getDirectoryStores, getRecentStores } from "@/lib/marketing/stores.server";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.lib";
+import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { HeroDemo } from "./hero-demo";
 import { HomeTemplateCarousel, type HomeCarouselCard } from "./home-template-carousel.client";
 import { pickHomeTemplates } from "./home-templates.lib";
@@ -186,12 +186,12 @@ export async function TrustedStoresSection() {
 const HOME_TEMPLATE_CARD_SIZES = "(min-width: 1081px) calc((min(100vw, 1400px) - 144px) / 3), (min-width: 641px) calc(50vw - 36px), 80vw";
 
 /**
- * The home page's templates (2026-11-16): the /templates gallery's tall full-page cards
+ * The home page's templates (2026-11-16): themes.tallaby.com's tall full-page cards
  * (TemplatePreviewCard). Phones get a centred carousel (HomeTemplateCarousel); from 641 px a grid,
  * 2 across up to 1080 px and 3 on desktop, so the 6 cards fill whole rows. Both are in the HTML and
  * CSS shows one; both use the same `sizes`, so the hidden copy's images resolve to the files the
  * visible copy loads (one download each), and its live frames never mount.
- * Each card is one link to its template page, with the name and category under it and no buttons.
+ * Each card is one link to its theme's page there, with the name and category under it and no buttons.
  */
 async function TemplateGrid({ entries, locale }: { entries: GalleryEntry[]; locale: string }) {
   const [t, th] = await Promise.all([getTranslations("templates"), getTranslations("home.templates")]);
@@ -200,7 +200,7 @@ async function TemplateGrid({ entries, locale }: { entries: GalleryEntry[]; loca
     const edition = entry.shot?.edition ?? null;
     return {
       id: entry.id,
-      href: edition ? `/templates/${entry.id}?edition=${encodeURIComponent(edition)}` : `/templates/${entry.id}`,
+      href: themesUrl(locale, `/themes/${entry.id}`),
       name: entry.name,
       tag: t(`categories.${entry.category}`),
       linkLabel: t("previewNamed", { name: entry.name }),
@@ -261,13 +261,13 @@ export async function TemplatesSection() {
         <TemplateGrid entries={pickHomeTemplates(entries)} locale={locale} />
         <div className="mt-10 flex justify-center min-[641px]:mt-12">
           <CtaButton asChild tone="outline">
-            <Link href="/templates" aria-label={t("moreCount", { count: entries.length })}>
+            <a href={themesUrl(locale, "/themes")} aria-label={t("moreCount", { count: entries.length })}>
               {t("more")}
               {/* The whole gallery's size, as a small badge (owner, 2026-11-16). Numbers stay LTR in Arabic. */}
               <span aria-hidden dir="ltr" className="ms-2 inline-flex min-w-9 items-center justify-center rounded-full bg-teal-600 px-2 py-0.5 text-xs font-bold leading-5 text-white tabular-nums">
                 +{entries.length}
               </span>
-            </Link>
+            </a>
           </CtaButton>
         </div>
       </Container>

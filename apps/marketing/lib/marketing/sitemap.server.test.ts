@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SITE_URL } from "./site.lib";
 
-vi.mock("@/lib/marketing/templates.server", () => ({ getTemplateGallery: async () => [{ id: "sage" }] }));
 vi.mock("@/lib/marketing/blog.server", () => ({
   getMarketingPosts: async () => [{ id: "first-post", hasArticle: true, date: "2026-11-01" }],
 }));
@@ -36,6 +35,6 @@ describe("getMarketingSitemapEntries", () => {
       const { pathname } = new URL(entry.url);
       expect(redirected(pathname), pathname).toBe(false);
     }
-    expect(entries.some((e) => /^(\/en)?\/(shipping|returns|products|categories|wishlist)(\/|$)/.test(new URL(e.url).pathname))).toBe(false);
+    expect(entries.some((e) => /^(\/en)?\/(shipping|returns|products|categories|wishlist|templates|themes)(\/|$)/.test(new URL(e.url).pathname))).toBe(false);
   });
 });

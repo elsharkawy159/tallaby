@@ -2123,14 +2123,6 @@
     "home": {
       "title": "Tallaby | Create your online store in Egypt for free"
     },
-    "templates": {
-      "title": "Free online store templates",
-      "description": "Pick a store template made for what you sell. Every template is free, fully editable and mobile-ready."
-    },
-    "template": {
-      "title": "{name} store template: {category}",
-      "description": "{desc}. Free, fully editable and mobile-ready."
-    },
     "pricing": {
       "title": "Online store pricing: free plan, no commission"
     },
@@ -2179,7 +2171,7 @@
     "skip": "Skip to content",
     "main": "Main",
     "howItWorks": "How it works",
-    "templates": "Templates",
+    "templates": "Themes",
     "pricing": "Pricing",
     "blog": "Blog",
     "about": "About",
@@ -2201,7 +2193,7 @@
     "contactUs": "Contact us",
     "blog": "Blog",
     "careers": "Careers",
-    "templates": "Templates",
+    "templates": "Themes",
     "builder": "Store builder",
     "pricing": "Pricing",
     "affiliates": "Affiliate program",
@@ -2588,66 +2580,6 @@
       "b1": "Free. No card needed.",
       "b2": "Unlimited products, orders and visitors.",
       "b3": "Support from real people, not bots."
-    }
-  },
-  "templates": {
-    "categories": {
-      "all": "All",
-      "ge": "General",
-      "el": "Electronics",
-      "fa": "Fashion",
-      "be": "Beauty",
-      "ho": "Home",
-      "fo": "Food",
-      "jw": "Jewelry",
-      "ki": "Kids",
-      "sp": "Sports",
-      "au": "Cars",
-      "ac": "Accessories"
-    },
-    "hero": {
-      "eyebrow": "Store templates",
-      "title": "Pick a look. <em>Make it yours.</em>",
-      "lead": "Every template comes with a home page, product pages, cart and checkout. Change colors, fonts and sections anytime, without losing your products.",
-      "statTemplates": "Templates",
-      "statFree": "EGP to use any of them",
-      "statMobile": "Mobile-ready"
-    },
-    "count": "{count, plural, one {# template} other {# templates}}",
-    "showMore": "Show more ({count} left)",
-    "previewTemplate": "Preview template",
-    "blankTitle": "Not sure which one yet?",
-    "blankBody": "Start with Tallaby Classic and switch templates any time from your dashboard.",
-    "blankCta": "Create my store",
-    "why": {
-      "switchTitle": "Switch anytime",
-      "switchBody": "Change templates later. Products, orders and settings stay put.",
-      "phoneTitle": "Built for phones",
-      "phoneBody": "Layouts are designed mobile-first, where most orders happen.",
-      "fastTitle": "Fast by default",
-      "fastBody": "Images are optimized automatically so pages load quickly.",
-      "langTitle": "Arabic and English",
-      "langBody": "Every template supports right-to-left and left-to-right."
-    },
-    "band": "Not sure which one? Start with any. You can switch later.",
-    "detail": {
-      "use": "Create your free store",
-      "useHint": "Your store starts with Tallaby Classic. Apply {name} any time from the Templates page in your dashboard.",
-      "breadcrumb": "Breadcrumb",
-      "metaFallback": "{name}, a store template by Tallaby",
-      "demo": "Live demo",
-      "device": "Device",
-      "desktop": "Desktop",
-      "mobile": "Mobile",
-      "about": "About this template",
-      "pages": "Pages included",
-      "details": "Details",
-      "bestFor": "Best for",
-      "price": "Price",
-      "free": "Free",
-      "more": "More templates",
-      "pageCount": "Pages",
-      "colors": "Colors"
     }
   },
   "pricing": {

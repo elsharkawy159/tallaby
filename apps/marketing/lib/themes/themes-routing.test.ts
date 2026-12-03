@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "@/proxy";
-import { isInternalThemesPath, themesDecision } from "./themes-routing";
+import { offeredTemplates } from "@workspace/lib/store-sites/server";
+import { platformRedirects } from "../../platform-redirects.mjs";
+import { redirects } from "../../redirects.mjs";
+import { DELETED_TEMPLATES, isInternalThemesPath, templatesRedirect, themesDecision } from "./themes-routing";
 import { themesHreflang, themesPath, themesUrl } from "./themes-urls.lib";
 
 vi.mock("@/supabase/middleware", () => ({ updateSession: vi.fn(async (_request: unknown, response: Response) => response) }));
@@ -119,5 +122,66 @@ describe("themes addresses", () => {
       en: "https://themes.tallaby.com/en/themes",
       "x-default": "https://themes.tallaby.com/themes",
     });
+  });
+});
+
+describe("tallaby.com/templates moved here (F-122)", () => {
+  it.each([
+    ["/templates", "/themes"],
+    ["/en/templates", "/en/themes"],
+    ["/ar/templates", "/themes"],
+    ["/templates/vella", "/themes/vella"],
+    ["/en/templates/vella", "/en/themes/vella"],
+    // The theme page always shows the theme's own edition.
+    ["/templates/vella?edition=dresses&utm_source=x", "/themes/vella?utm_source=x"],
+    ["/templates?category=fa&niche=dresses&utm_source=x", "/themes?industry=fa&niche=dresses&utm_source=x"],
+    ["/en/templates?category=fa", "/en/themes?industry=fa"],
+    ["/templates?industry=be,fa", "/themes?industry=fa%2Cbe"],
+    ["/templates?industry=be&category=fa", "/themes?industry=fa%2Cbe"],
+    ["/templates?category=all", "/themes"],
+    ["/templates?industry=all&sort=newest", "/themes?sort=newest"],
+    ["/templates?category=nope&sort=price", "/themes"],
+    ["/templates?sort=featured", "/themes"],
+    ["/templates?niche=", "/themes"],
+    ["/templates?utm_source=a&utm_campaign=b%20c&ref=omar&fbclid=1", "/themes?utm_source=a&utm_campaign=b+c&ref=omar&fbclid=1"],
+    // Never a theme: the themes 404.
+    ["/templates/no-such-theme", "/themes/no-such-theme"],
+    ["/templates/a/b", "/themes/a/b"],
+    // Deleted templates went to their industry's list.
+    ["/templates/lulu", "/themes?industry=jw"],
+    ["/en/templates/sakan?utm_source=x", "/en/themes?industry=ho&utm_source=x"],
+  ])("%s → %s", async (from, to) => {
+    for (const origin of ["https://www.tallaby.com", "https://tallaby.com"]) {
+      expect(await ask(`${origin}${from}`)).toMatchObject({ status: 308, location: `https://themes.tallaby.com${to}` });
+    }
+  });
+
+  it("sends an English browser to the language of the address, in one step", async () => {
+    const english = { "cf-ipcountry": "US", "accept-language": "en-US", "sec-fetch-dest": "document" };
+    expect((await ask("https://www.tallaby.com/templates", english)).location).toBe("https://themes.tallaby.com/themes");
+  });
+
+  it("remembers an affiliate link before leaving tallaby.com", async () => {
+    const response = await proxy(new NextRequest("https://www.tallaby.com/templates?ref=AB3CDEF", { headers: { host: "www.tallaby.com" } }));
+    expect(response.headers.get("location")).toBe("https://themes.tallaby.com/themes?ref=AB3CDEF");
+    expect(response.headers.get("set-cookie")).toContain("AB3CDEF");
+  });
+
+  it.each(["/template-preview/vella", "/template-previews/vella.ar.webp", "/templates-x", "/pricing", "/themes", "/docs/templates"])("leaves %s alone", (path) => {
+    expect(templatesRedirect(path, "")).toBeNull();
+  });
+
+  it("is the only redirect those addresses have", () => {
+    const rows = [...redirects, ...platformRedirects("tallaby.com")] as { source: string; destination: string }[];
+    expect(rows.filter((row) => row.source.includes("/templates") || row.destination.includes("/templates"))).toEqual([]);
+  });
+
+  it("has no deleted template that is a theme again", () => {
+    expect(Object.values(DELETED_TEMPLATES).flat().filter((key) => offeredTemplates().some((template) => template.key === key))).toEqual([]);
+  });
+
+  it("works in development", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ROOT_DOMAIN", "localhost:3000");
+    expect((await ask("http://localhost:3004/en/templates/vella")).location).toBe("http://themes.localhost:3004/en/themes/vella");
   });
 });

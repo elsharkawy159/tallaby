@@ -67,13 +67,13 @@ export const SOLUTIONS: readonly Solution[] = [
     stepVisuals: ["link", "template", "product", "publish"],
     trustIcons: [CalendarX, Receipt, ShoppingCart, Wallet],
     featureIcons: [Sparkles, LayoutTemplate, Banknote, Globe],
-    featureHrefs: ["/features/ai-online-store", "/templates", "/solutions/cash-on-delivery-store", "/features/custom-domain"],
+    featureHrefs: ["/features/ai-online-store", "/themes", "/solutions/cash-on-delivery-store", "/features/custom-domain"],
     cost: true,
     related: [
       { href: "/pricing", icon: Receipt },
       { href: "/solutions/online-store-egypt", icon: MapPin },
       { href: "/tools/store-cost-calculator", icon: Calculator },
-      { href: "/templates", icon: LayoutTemplate },
+      { href: "/themes", icon: LayoutTemplate },
     ],
   },
   {
@@ -99,7 +99,7 @@ export const SOLUTIONS: readonly Solution[] = [
     stepVisuals: ["link", "template", "product", "publish"],
     trustIcons: [CalendarX, Receipt, CodeXml, Languages],
     featureIcons: [Sparkles, LayoutTemplate, MousePointerClick, Globe, CreditCard, Truck, ChartNoAxesCombined, Search],
-    featureHrefs: ["/features/ai-online-store", "/templates", null, "/features/custom-domain", "/integrations/paymob", "/features/shipping", "/integrations/meta-pixel", null],
+    featureHrefs: ["/features/ai-online-store", "/themes", null, "/features/custom-domain", "/integrations/paymob", "/features/shipping", "/integrations/meta-pixel", null],
     cost: true,
     related: [
       { href: "/solutions/free-online-store", icon: Wallet },

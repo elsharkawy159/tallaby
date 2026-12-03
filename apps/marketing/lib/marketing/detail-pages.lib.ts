@@ -119,7 +119,7 @@ export const FEATURE_PAGES: readonly DetailPage[] = [
     related: [
       { href: "/solutions/create-online-store", icon: MousePointerClick },
       { href: "/solutions/free-online-store", icon: Wallet },
-      { href: "/templates", icon: LayoutTemplate },
+      { href: "/themes", icon: LayoutTemplate },
       { href: "/pricing", icon: Receipt },
     ],
   },
@@ -179,7 +179,7 @@ export const FEATURE_PAGES: readonly DetailPage[] = [
     benefits: [BadgeCheck, Megaphone, Search],
     steps: ["registrar", "connect", "dns", "status"],
     related: [
-      { href: "/templates", icon: LayoutTemplate },
+      { href: "/themes", icon: LayoutTemplate },
       { href: "/#builder", icon: MousePointerClick },
       { href: "/#ai", icon: Sparkles },
       { href: "/integrations/meta-pixel", icon: Activity },

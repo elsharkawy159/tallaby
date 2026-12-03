@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { BidiText, ClosingCta, FaqBlock, PageTrail, type FaqItem } from "@/components/marketing/pages/content-blocks";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { chipClassName, ChipRow } from "@/components/marketing/site/chips";
+import { PageLink } from "@/components/marketing/site/page-link";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
@@ -90,10 +91,10 @@ export async function ProductPageView({ page }: { page: ProductPage }) {
           <span className="flex-none text-[13.5px] font-bold text-ink-600">{shared("moreIn", { area: nav(`areas.${page.area}.title`) })}</span>
           <ChipRow className="-mx-0.5">
             {siblings.map((item) => (
-              <Link key={item.href} href={item.href} aria-current={item.href === path ? "page" : undefined} className={cn(chipClassName, "h-9 gap-1.5 px-3.5 text-[13.5px]")}>
+              <PageLink key={item.href} href={item.href} aria-current={item.href === path ? "page" : undefined} className={cn(chipClassName, "h-9 gap-1.5 px-3.5 text-[13.5px]")}>
                 <item.icon className="size-4" aria-hidden />
                 {nav(`items.${item.id}.title`)}
-              </Link>
+              </PageLink>
             ))}
           </ChipRow>
         </Container>
@@ -138,10 +139,10 @@ export async function ProductPageView({ page }: { page: ProductPage }) {
                     ))}
                   </ul>
                   {entry.href && row.link ? (
-                    <Link href={entry.href} className="inline-flex items-center gap-1.5 text-[15px] font-bold text-ink-brand hover:text-ink-900">
+                    <PageLink href={entry.href} className="inline-flex items-center gap-1.5 text-[15px] font-bold text-ink-brand hover:text-ink-900">
                       <BidiText text={row.link} />
                       <ForwardArrow className="size-4" />
-                    </Link>
+                    </PageLink>
                   ) : null}
                 </div>
                 <Reveal className="min-w-0">
@@ -184,7 +185,7 @@ export async function ProductPageView({ page }: { page: ProductPage }) {
             {related.map((item, i) => {
               const { href, icon: Icon } = page.related[i]!;
               return (
-                <Link
+                <PageLink
                   key={href}
                   href={href}
                   className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5 text-inherit transition-[border-color,box-shadow] duration-200 hover:border-teal-300 hover:no-underline hover:shadow-[0_14px_32px_rgba(13,55,67,0.08)]"
@@ -199,7 +200,7 @@ export async function ProductPageView({ page }: { page: ProductPage }) {
                   <p className="text-sm text-ink-500">
                     <BidiText text={item.body} />
                   </p>
-                </Link>
+                </PageLink>
               );
             })}
           </div>

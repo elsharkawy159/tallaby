@@ -24,7 +24,7 @@
   "solutionPages": {
     "shared": {
       "createStore": "Create your store for free",
-      "browseTemplates": "Browse templates",
+      "browseTemplates": "Browse themes",
       "illustration": "An illustration, with made-up numbers and names.",
       "stepsKicker": "4 steps",
       "linkAvailable": "Type the link you want",
@@ -33,11 +33,11 @@
       "publish": "Publish store",
       "featuresKicker": "Features",
       "featuresTitle": "Everything your store needs, in one place",
-      "templatesKicker": "Store templates",
+      "templatesKicker": "Store themes",
       "templatesTitle": "Start with a design made for what you sell",
-      "templatesLead": "Browse templates by category, and change template at any time without losing your products.",
+      "templatesLead": "Browse themes by category, and change theme at any time without losing your products.",
       "preview": "Preview",
-      "allTemplates": "All templates",
+      "allTemplates": "All themes",
       "categories": {
         "fa": "Fashion",
         "be": "Beauty and perfume",
@@ -102,7 +102,7 @@
       ],
       "features": [
         { "title": "AI for product copy", "body": "Titles and descriptions in Arabic and English, for you to review before publishing." },
-        { "title": "Templates for each category", "body": "Templates for fashion, beauty, electronics and the home, and you can change at any time." },
+        { "title": "Themes for each category", "body": "Themes for fashion, beauty, electronics and the home, and you can change at any time." },
         { "title": "Drag and drop editor", "body": "Edit any text or photo with a click, and preview your store on a phone before publishing." },
         { "title": "Your own domain", "body": "Start on a free yourbrand.tallaby.com link, and connect your domain whenever you like." },
         { "title": "Online payment and cash on delivery", "body": "Cards and wallets through your own Paymob or Kashier account, and InstaPay straight to your account." },
@@ -179,7 +179,7 @@
       ],
       "features": [
         { "title": "AI that writes your products", "body": "Names, descriptions and search fields in two languages, with monthly credits included on Free." },
-        { "title": "Ready-made templates", "body": "Templates for every kind of business, edited without code and changed whenever you like." },
+        { "title": "Ready-made themes", "body": "Themes for every kind of business, edited without code and changed whenever you like." },
         { "title": "Cash on delivery", "body": "On in every store, with number blocking and WhatsApp order confirmation." },
         { "title": "A free link or your own domain", "body": "Start on a tallaby.com link, and connect your domain whenever you like." }
       ],
@@ -219,7 +219,7 @@
         { "title": "Tallaby pricing", "body": "Both plans and their fees in detail." },
         { "title": "An online store in Egypt", "body": "Payments and shipping with local tools." },
         { "title": "Store cost calculator", "body": "Compare Free and Pro for your order count." },
-        { "title": "Store templates", "body": "Browse templates by kind of business." }
+        { "title": "Store themes", "body": "Browse themes by kind of business." }
       ],
       "closingTitle": "Create your free store now"
     },

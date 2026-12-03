@@ -35,7 +35,6 @@ export const MARKETING_SEGMENTS: ReadonlySet<string> = new Set([
   "refund-policy",
   "solutions",
   "stores",
-  "templates",
   "terms",
   "tools",
 ]);

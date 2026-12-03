@@ -13,7 +13,7 @@ describe("sitemap lastModified", () => {
       expect(Number.isNaN(Date.parse(date)), path).toBe(false);
       expect(Date.parse(date) <= Date.now(), path).toBe(true);
     }
-    expect(Object.keys(STATIC_PAGE_LASTMOD)).toEqual(expect.arrayContaining(["/", "/pricing", "/templates", "/privacy"]));
+    expect(Object.keys(STATIC_PAGE_LASTMOD)).toEqual(expect.arrayContaining(["/", "/pricing", "/privacy"]));
   });
 
   it("keeps the noindex link-in-bio page /follow-us out of the sitemap", () => {
@@ -33,7 +33,7 @@ describe("serializeMarketingSitemap", () => {
   const entries: MarketingSitemapEntry[] = [
     ...sitemapEntries("/", undefined, "2026-11-09"),
     ...sitemapEntries("/pricing", undefined, pageLastModified("/pricing")),
-    ...sitemapEntries("/templates/sage"),
+    ...sitemapEntries("/industries/clothing-store"),
     ...sitemapEntries("/blog/only-ar", ["ar"], "2026-10-01T10:20:30.000Z"),
   ];
 

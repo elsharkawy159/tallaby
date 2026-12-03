@@ -12,7 +12,7 @@ const menuWords = (locale: string): Menu =>
 
 /** Every page the menu or a product page may link to. */
 const REAL_PATHS = new Set([
-  "/templates",
+  "/themes",
   "/pricing",
   "/integrations",
   "/blog",

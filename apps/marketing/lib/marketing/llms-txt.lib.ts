@@ -3,6 +3,7 @@ import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
 import { PLANS } from "@workspace/lib/plans";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { COMPARE_PUBLIC, compareSlug, publicCompetitors } from "./compare.lib";
 import { FEATURE_PAGES, INTEGRATION_PAGES } from "./detail-pages.lib";
 import { PRODUCT_PAGES } from "./product-pages.lib";
@@ -43,7 +44,6 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
         { path: "/features", metaKey: "features" },
         ...FEATURE_PAGES.map((page) => ({ path: `/features/${page.slug}`, metaKey: `feature-${page.slug}` })),
         ...PRODUCT_PAGES.map((page) => ({ path: `/features/${page.slug}`, metaKey: `feature-${page.slug}` })),
-        { path: "/templates", metaKey: "templates" },
       ],
     },
     {
@@ -144,6 +144,10 @@ export function buildLlmsTxt(
       ...section.links.map((link) => `- [${title(link.metaKey)}](${localizedUrl("en", link.path)})`),
       "",
     ]),
+    "## Themes",
+    "",
+    `- [Tallaby Themes](${themesUrl("en", "/")}): every free theme, by industry, style and color, with a live demo and a button that adds it to a Tallaby store.`,
+    "",
     "## Docs",
     "",
     `- [Tallaby Docs](${docsUrl("en", "/")}): step-by-step guides and reference. Its own index for AI assistants is ${docsOrigin()}/llms.txt.`,

@@ -5,9 +5,9 @@ import { TemplateThumb } from "./template-thumb";
 /**
  * A tall template card in the style of themes.shopify.com (2026-11-16): the
  * home page shot, panned on hover or keyboard focus (`.tpl-shot-trigger`), then
- * the name and the niche. The whole card is one link to the template page;
- * "Use" and the live demo live there. Used by the /templates gallery and the
- * home page. Strings come in resolved, so it renders on the server or the client.
+ * the name and the niche. The whole card is one link to the theme's page;
+ * "Use" and the live demo live there. Used by themes.tallaby.com and, with a
+ * full address there, by tallaby.com's home page. Strings come in resolved, so it renders on the server or the client.
  */
 export function TemplatePreviewCard({
   href,
@@ -34,14 +34,16 @@ export function TemplatePreviewCard({
   liveSrc: string;
   sizes: string;
   hidden?: boolean;
-  /** Remounts the preview when the shown edition changes (the gallery's niche tabs). */
+  /** Remounts the preview when the shown edition changes. */
   thumbKey?: string;
   /** Load the shot at once (the first cards of a page). */
   eager?: boolean;
 }) {
+  // Another host: a plain link.
+  const Anchor = href.startsWith("http") ? "a" : Link;
   return (
     <article hidden={hidden} className="tpl-shot-trigger group/card min-w-0 [&[hidden]]:hidden">
-      <Link
+      <Anchor
         href={href}
         aria-label={linkLabel}
         className="block rounded-[18px] outline-none hover:no-underline focus-visible:ring-[3px] focus-visible:ring-teal-500 focus-visible:ring-offset-4"
@@ -62,7 +64,7 @@ export function TemplatePreviewCard({
           </div>
           {badge ? <span className="flex-none pt-0.5 text-sm font-semibold text-ink-brand">{badge}</span> : null}
         </div>
-      </Link>
+      </Anchor>
     </article>
   );
 }

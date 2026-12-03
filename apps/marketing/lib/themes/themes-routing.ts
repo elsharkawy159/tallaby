@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { themesOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
+import type { IndustryCode } from "@/lib/marketing/templates.data";
+import { THEME_INDUSTRIES, THEME_SORTS } from "./theme-filters.lib";
+import { themesUrl } from "./themes-urls.lib";
 
 /**
  * Request routing for themes.tallaby.com (ROADMAP.md F-122), used by proxy.ts
@@ -12,6 +15,7 @@ import { routing } from "@/i18n/routing";
  *   themes.tallaby.com/themes/vella    → /ar/themes-site/themes/vella
  *   themes.tallaby.com/collections/new → /ar/themes-site/collections/new
  *   themes.tallaby.com/ar/themes       → 308 /themes
+ *   www.tallaby.com/en/templates/vella → 308 themes.tallaby.com/en/themes/vella
  */
 const THEMES_SEGMENT = "themes-site";
 /** No page has this name, so it renders the themes 404. */
@@ -64,4 +68,53 @@ export function routeThemesRequest(request: NextRequest): NextResponse {
   if (decision.action === "pass") return NextResponse.next();
   if (decision.action === "redirect") return NextResponse.redirect(`${themesOrigin()}${decision.path}${search}`, 308);
   return NextResponse.rewrite(new URL(`${decision.path}${search}`, request.url));
+}
+
+/**
+ * Templates deleted when each industry switched to one template per niche
+ * (ROADMAP.md F-90, 2026-11-12). Their old pages go to their industry's themes.
+ */
+export const DELETED_TEMPLATES: Partial<Record<IndustryCode, readonly string[]>> = {
+  fa: ["kettan", "nasig", "mawsem"],
+  el: ["arcade", "tany", "electronics-bold", "electronics-warm"],
+  be: ["bashra", "kohl", "perfumes-luxe", "perfumes-warm"],
+  ho: ["sakan", "dar", "mobilia", "nour", "salon", "furniture-bold", "furniture-warm", "daily"],
+  fo: ["harvest", "sabaho", "grocery-bold"],
+  jw: ["lulu", "mahr", "jewelry-bold"],
+  ki: ["mama"],
+  sp: ["pace", "rep", "boxing", "nashat", "sports-warm"],
+  au: ["drive", "pitstop", "tarik"],
+  ge: ["gifts-bold"],
+};
+
+/** What the old gallery's address chose. The rest of its query (utm_*, ref) goes along. */
+const GALLERY_PARAMS = ["category", "industry", "niche", "sort", "edition"];
+
+/**
+ * tallaby.com's old gallery, `/templates[/<key>]` and `/en/templates[/<key>]` →
+ * the same theme or filtered list on the themes host, or null for any other
+ * path. An unknown key goes to that theme's address, which is the themes 404.
+ */
+export function templatesRedirect(pathname: string, search: string): string | null {
+  const { prefix, path } = splitLocale(pathname);
+  if (path !== "/templates" && !path.startsWith("/templates/")) return null;
+
+  const key = path.slice("/templates/".length);
+  const old = new URLSearchParams(search);
+  const query = new URLSearchParams();
+  const deletedFrom = THEME_INDUSTRIES.find((code) => DELETED_TEMPLATES[code]?.includes(key));
+  if (deletedFrom) query.set("industry", deletedFrom);
+  if (!key) {
+    const asked = [old.get("category"), ...(old.get("industry")?.split(",") ?? [])];
+    const industries = THEME_INDUSTRIES.filter((code) => asked.includes(code));
+    const niche = old.get("niche");
+    const sort = THEME_SORTS.find((value) => value === old.get("sort"));
+    if (industries.length) query.set("industry", industries.join(","));
+    if (niche) query.set("niche", niche);
+    if (sort && sort !== "featured") query.set("sort", sort);
+  }
+  for (const [name, value] of old) if (!GALLERY_PARAMS.includes(name)) query.append(name, value);
+
+  const target = key && !deletedFrom ? `/themes/${key}` : "/themes";
+  return themesUrl(prefix ?? routing.defaultLocale, query.size ? `${target}?${query}` : target);
 }

@@ -1,7 +1,6 @@
 import type { TemplateStyle, ThemeColor, ThemeFeature } from "@workspace/store-sections/templates";
 import { normalizeDocsSearch } from "@/lib/docs/docs-search.lib";
-import type { IndustryCode } from "@/lib/marketing/template-filters.lib";
-import { TEMPLATE_CATEGORIES } from "@/lib/marketing/templates.data";
+import { INDUSTRY_CODES, type IndustryCode } from "@/lib/marketing/templates.data";
 import type { ThemeListItem } from "./themes.types";
 
 /**
@@ -21,7 +20,7 @@ import type { ThemeListItem } from "./themes.types";
 export const THEME_STYLES: readonly TemplateStyle[] = ["luxe", "bold", "warm", "minimal", "playful", "classic"];
 export const THEME_COLORS: readonly ThemeColor[] = ["black", "brown", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
 export const THEME_FEATURES: readonly ThemeFeature[] = ["slider", "video", "movingBar", "headerCategories", "newsletter", "countdown", "shopTheLook"];
-export const THEME_INDUSTRIES: readonly IndustryCode[] = TEMPLATE_CATEGORIES.filter((code) => code !== "all");
+export const THEME_INDUSTRIES: readonly IndustryCode[] = INDUSTRY_CODES;
 export const THEME_SORTS = ["featured", "newest", "name"] as const;
 export type ThemeSort = (typeof THEME_SORTS)[number];
 

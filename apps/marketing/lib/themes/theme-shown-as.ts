@@ -1,4 +1,4 @@
-import type { IndustryCode } from "@/lib/marketing/template-filters.lib";
+import type { IndustryCode } from "@/lib/marketing/templates.data";
 
 /**
  * Themes whose trade has no photos and texts of its own yet (NICHE_TEMPLATES

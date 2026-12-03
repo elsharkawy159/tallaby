@@ -11,6 +11,7 @@ import { PRODUCT_AREAS, PRODUCT_MENU } from "@/lib/marketing/product-pages.lib";
 import { CONTACT, DASHBOARD_URL, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { BrandIcon, type BrandIconName } from "./brand-icon";
 import { Container } from "./layout-primitives";
+import { PageLink } from "./page-link";
 import { ThemeSwitch } from "./theme-switch.client";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["visa", "mastercard", "meeza", "apple-pay", "google-pay"];
@@ -28,7 +29,7 @@ export async function SiteFooter() {
     {
       title: t("product"),
       links: [
-        { href: "/templates", label: t("templates") },
+        { href: "/themes", label: t("templates") },
         { href: "/#builder", label: t("builder") },
         { href: "/pricing", label: t("pricing") },
         { href: "/integrations", label: t("integrations") },
@@ -96,9 +97,9 @@ export async function SiteFooter() {
               <ul className="grid gap-2.5 max-[860px]:gap-0">
                 {PRODUCT_MENU[area].map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} className={`${link} ${tap}`}>
+                    <PageLink href={item.href} className={`${link} ${tap}`}>
                       {menu(`items.${item.id}.title`)}
-                    </Link>
+                    </PageLink>
                   </li>
                 ))}
               </ul>
@@ -139,9 +140,9 @@ export async function SiteFooter() {
                         {item.label}
                       </a>
                     ) : (
-                      <Link href={item.href} className={`${link} ${tap}`}>
+                      <PageLink href={item.href} className={`${link} ${tap}`}>
                         {item.label}
-                      </Link>
+                      </PageLink>
                     )}
                   </li>
                 ))}

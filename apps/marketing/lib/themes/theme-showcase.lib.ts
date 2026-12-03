@@ -1,5 +1,5 @@
 import type { TemplateStyle } from "@workspace/store-sections/templates";
-import type { IndustryCode } from "@/lib/marketing/template-filters.lib";
+import type { IndustryCode } from "@/lib/marketing/templates.data";
 import { collectionThemes, themeCollections } from "./theme-collections";
 import { HERO_THEMES, INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
 import type { ThemeListItem } from "./themes.types";

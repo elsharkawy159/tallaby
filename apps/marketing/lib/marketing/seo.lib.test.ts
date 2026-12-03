@@ -3,7 +3,7 @@ import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
 import { loadAllMessages } from "@/i18n/messages";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
-import { hreflangMap, localizedUrl, sitemapEntries, templateMetaDesc } from "./seo.lib";
+import { hreflangMap, localizedUrl, sitemapEntries } from "./seo.lib";
 import { SITE_URL } from "./site.lib";
 import { breadcrumbSchema, faqSchema, organizationReference, serializeJsonLd, siteGraph, softwareApplicationSchema } from "./structured-data.lib";
 import { metaUsdPriceVars } from "./pricing.lib";
@@ -48,19 +48,6 @@ describe("sitemap entries", () => {
   });
 });
 
-describe("templateMetaDesc", () => {
-  it("drops closing punctuation so the message never renders two periods", () => {
-    expect(templateMetaDesc("Four ready pages.")).toBe("Four ready pages");
-    expect(templateMetaDesc("أربع صفحات جاهزة. ")).toBe("أربع صفحات جاهزة");
-  });
-
-  it("cuts a long blurb on a word boundary", () => {
-    const out = templateMetaDesc(`${"word ".repeat(40)}end.`);
-    expect(out.length).toBeLessThanOrEqual(115);
-    expect(out.endsWith("word")).toBe(true);
-  });
-});
-
 describe("meta messages", () => {
   const pages = (meta: Record<string, unknown>) =>
     Object.entries(meta).filter((e): e is [string, { title: string; description: string }] => typeof e[1] === "object");
@@ -73,7 +60,6 @@ describe("meta messages", () => {
       // What tallaby.com really renders: the marketing groups win over the base strings.
       const meta = { ...base, ...((await loadAllMessages(locale)).meta as Record<string, unknown>) };
       for (const [page, { title, description }] of pages(meta)) {
-        if (page === "template") continue; // Filled in per template.
         if (page.startsWith("compare")) continue; // "Tallaby vs X" names the brand on purpose (not public yet).
         const full = page === "home" ? title : `${title} | ${brand}`;
         expect(full.length, `${page} title`).toBeLessThanOrEqual(62);

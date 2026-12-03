@@ -11,6 +11,7 @@ import { SlugClaimForm } from "@/components/marketing/signup/signup-trigger.clie
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
+import { PageLink } from "@/components/marketing/site/page-link";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { IconTile, SiteCard } from "@/components/marketing/site/site-card";
@@ -312,9 +313,9 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
                     </IconTile>
                     <h3 className="mb-1.5 text-[17px] font-bold text-ink-900">
                       {href ? (
-                        <Link href={href} className="text-inherit underline decoration-teal-300 underline-offset-4 hover:decoration-ink-brand">
+                        <PageLink href={href} className="text-inherit underline decoration-teal-300 underline-offset-4 hover:decoration-ink-brand">
                           <BidiText text={item.title} />
-                        </Link>
+                        </PageLink>
                       ) : (
                         <BidiText text={item.title} />
                       )}
@@ -342,10 +343,10 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
           />
           <div className="mt-7 flex justify-center">
             <CtaButton asChild tone="outline">
-              <Link href="/templates">
+              <PageLink href="/themes">
                 {shared("allTemplates")}
                 <ForwardArrow />
-              </Link>
+              </PageLink>
             </CtaButton>
           </div>
         </Container>
@@ -413,7 +414,7 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
             {related.map((item, i) => {
               const { href, icon: Icon } = solution.related[i]!;
               return (
-                <Link
+                <PageLink
                   key={href}
                   href={href}
                   className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5 text-inherit transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-[3px] hover:border-teal-300 hover:no-underline hover:shadow-[0_14px_32px_rgba(13,55,67,0.08)] motion-reduce:hover:translate-y-0"
@@ -426,7 +427,7 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
                     <ForwardArrow className="flex-none text-teal-500" />
                   </b>
                   <p className="text-sm text-ink-500">{item.body}</p>
-                </Link>
+                </PageLink>
               );
             })}
           </div>

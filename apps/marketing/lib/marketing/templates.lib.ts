@@ -1,6 +1,6 @@
 import { routing } from "@/i18n/routing";
 import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
-import type { TemplateCategory } from "./templates.data";
+import type { IndustryCode } from "./templates.data";
 import { previewShot, type PreviewShot } from "@workspace/store-sections/template-preview";
 import type { TemplatePreview } from "@workspace/store-sections/templates";
 
@@ -38,7 +38,7 @@ export type GalleryPage = { slug: string; isHome: boolean; name: string };
 export type GalleryEntry = {
   /** Route id: the template key. */
   id: string;
-  category: Exclude<TemplateCategory, "all">;
+  category: IndustryCode;
   name: string;
   description: string | null;
   thumbnailUrl: string | null;
@@ -57,7 +57,7 @@ export type GalleryEntry = {
 };
 
 /** Template categories (store industry ids) → gallery filter codes; anything else is "ge". */
-const CATEGORY_CODES: Record<string, Exclude<TemplateCategory, "all">> = {
+const CATEGORY_CODES: Record<string, IndustryCode> = {
   general: "ge",
   electronics: "el",
   fashion: "fa",
@@ -75,7 +75,7 @@ const CATEGORY_CODES: Record<string, Exclude<TemplateCategory, "all">> = {
   "mobile-accessories": "ac",
 };
 
-export function categoryCode(category: string): Exclude<TemplateCategory, "all"> {
+export function categoryCode(category: string): IndustryCode {
   return CATEGORY_CODES[category] ?? "ge";
 }
 
@@ -153,15 +153,10 @@ export function buildGallery(rows: readonly CatalogTemplate[], locale: string, r
  * card shows `edition` (null: the template's own content is the niche) on
  * every tab, and "All <category>" lists the switched niches' cards first.
  */
-export type GalleryNicheTab = { id: string; category: Exclude<TemplateCategory, "all">; name: string; looks: string[]; switched?: true; edition?: string | null };
+export type GalleryNicheTab = { id: string; category: IndustryCode; name: string; looks: string[]; switched?: true; edition?: string | null };
 
 /** A niche with an edition, as the catalog gives it (`offeredNiches` + `editionsForNiche`), or a switched niche's one template. */
 export type CatalogNiche = { id: string; industry: string; name: { ar: string; en: string }; looks: readonly string[]; switched?: true; edition?: string | null };
-
-/** The edition a niche tab's cards show: the niche's own, or a switched niche's (maybe none). */
-export function tabEdition(tab: Pick<GalleryNicheTab, "id" | "switched" | "edition">): string | null {
-  return tab.switched ? (tab.edition ?? null) : tab.id;
-}
 
 /**
  * The niche tabs for a locale: each niche under its industry's category
@@ -176,37 +171,4 @@ export function buildNicheTabs(niches: readonly CatalogNiche[], entryIds: Iterab
     const tab: GalleryNicheTab = { id: niche.id, category: categoryCode(niche.industry), name: localized(niche.name, locale) ?? niche.id, looks };
     return [niche.switched ? { ...tab, switched: true as const, edition: niche.edition ?? null } : tab];
   });
-}
-
-/** The cards of a niche tab, in its order (best look first); every card of a category without a niche. */
-export function nicheEntries<T extends { id: string }>(entries: readonly T[], tab: Pick<GalleryNicheTab, "looks"> | null | undefined): T[] {
-  if (!tab) return [...entries];
-  return tab.looks.flatMap((look) => entries.filter((entry) => entry.id === look));
-}
-
-/** A gallery card: the template, the edition it is drawn and linked with, and its niche tag (null: its category). */
-export type GalleryCard<T> = { entry: T; edition: string | null; tag: string | null };
-
-/**
- * The cards a tab lists, in order. A niche tab: its looks with its edition.
- * A category tab: the switched niches' cards of that category first (niche
- * order), then the category's other templates. "all": every entry. On every
- * tab a switched niche's template shows its niche (tag and edition).
- */
-export function galleryCards<T extends { id: string; category: string }>(entries: readonly T[], tabs: readonly GalleryNicheTab[], category: string, nicheId: string | null): GalleryCard<T>[] {
-  const switchedOf = new Map<string, GalleryNicheTab>();
-  for (const tab of tabs) if (tab.switched) for (const look of tab.looks) if (!switchedOf.has(look)) switchedOf.set(look, tab);
-  const card = (entry: T, tab: GalleryNicheTab | undefined): GalleryCard<T> => (tab ? { entry, edition: tabEdition(tab), tag: tab.name } : { entry, edition: null, tag: null });
-  const own = (entry: T) => card(entry, switchedOf.get(entry.id));
-  if (category === "all") return entries.map(own);
-  const niche = tabs.find((tab) => tab.category === category && tab.id === nicheId);
-  if (niche) return nicheEntries(entries, niche).map((entry) => card(entry, niche));
-  const leadLooks = [...new Set(tabs.filter((tab) => tab.category === category && tab.switched).flatMap((tab) => tab.looks))];
-  const lead = nicheEntries(entries, { looks: leadLooks });
-  return [...lead, ...entries.filter((entry) => entry.category === category && !lead.includes(entry))].map(own);
-}
-
-/** `?edition=` on a template page → one of its niche editions, else null (the template's own content). */
-export function pickEdition(editions: readonly { id: string }[], value: string | null | undefined): string | null {
-  return value && editions.some((edition) => edition.id === value) ? value : null;
 }

@@ -11,11 +11,14 @@ import { BrandIcon } from "@/components/marketing/site/brand-icon";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
+import { PageLink } from "@/components/marketing/site/page-link";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
 import { IconTile } from "@/components/marketing/site/site-card";
 import { industryTemplates, STORE_KIND_LINKS, type Industry, type IndustryNeedVisual } from "@/lib/marketing/industries.lib";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
+import { collectionPath } from "@/lib/themes/theme-collections";
+import { INDUSTRY_COLLECTIONS } from "@/lib/themes/theme-industries";
 import { cn } from "@workspace/ui/lib/utils";
 import { CountdownBoxes, IndustryShowcase } from "./industry-showcase.client";
 
@@ -265,7 +268,7 @@ function NeedVisual({ visual, need, store, labels }: { visual: IndustryNeedVisua
 const RELATED_LINKS = [
   { key: "hub", href: "/industries" },
   { key: "create", href: "/solutions/create-online-store" },
-  { key: "templates", href: "/templates" },
+  { key: "templates", href: "/themes" },
   { key: "pricing", href: "/pricing" },
 ] as const;
 
@@ -309,7 +312,7 @@ export async function IndustryPageView({ industry }: { industry: Industry }) {
             <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
               <SignupTrigger size="lg">{shared("createStore")}</SignupTrigger>
               <CtaButton asChild tone="outline" size="lg">
-                <Link href="/templates">{shared("browseTemplates")}</Link>
+                <PageLink href="/themes">{shared("browseTemplates")}</PageLink>
               </CtaButton>
             </div>
             <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink-500 min-[1081px]:justify-start">
@@ -384,10 +387,10 @@ export async function IndustryPageView({ industry }: { industry: Industry }) {
             </div>
             <div className="mt-5 flex justify-center">
               <CtaButton asChild tone="outline">
-                <Link href={`/templates?category=${industry.templateCategory}`}>
+                <PageLink href={collectionPath(INDUSTRY_COLLECTIONS[industry.templateCategory])}>
                   {shared("allTemplates")}
                   <ForwardArrow />
-                </Link>
+                </PageLink>
               </CtaButton>
             </div>
           </Container>
@@ -441,9 +444,9 @@ export async function IndustryPageView({ industry }: { industry: Industry }) {
           </div>
           <nav aria-label={shared("relatedLabel")} className="mx-auto mt-8 flex max-w-[900px] flex-wrap justify-center gap-x-6 gap-y-1 text-[15px] font-semibold">
             {RELATED_LINKS.map(({ key, href }) => (
-              <Link key={key} href={href} className="inline-flex min-h-11 items-center text-ink-brand underline-offset-4 hover:underline">
+              <PageLink key={key} href={href} className="inline-flex min-h-11 items-center text-ink-brand underline-offset-4 hover:underline">
                 {shared(`related.${key}`)}
-              </Link>
+              </PageLink>
             ))}
           </nav>
         </Container>

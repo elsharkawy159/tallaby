@@ -40,19 +40,3 @@ export function sitemapEntries(
     alternates: { languages },
   }));
 }
-
-/** Room for a template blurb so "{desc}. Free, fully editable and mobile-ready." stays near 160 characters. */
-const TEMPLATE_DESC_MAX = 115;
-
-/**
- * A template blurb ready for the "{desc}. ..." message: no closing punctuation
- * (blurbs end in "." and would render ".."), cut on a word when too long.
- */
-export function templateMetaDesc(desc: string): string {
-  const trimmed = desc.trim();
-  const cut =
-    trimmed.length > TEMPLATE_DESC_MAX
-      ? trimmed.slice(0, TEMPLATE_DESC_MAX).replace(/\s+\S*$/, "")
-      : trimmed;
-  return cut.replace(/[\s.,،؛;:!?؟…]+$/u, "");
-}

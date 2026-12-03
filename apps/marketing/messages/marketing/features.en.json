@@ -110,7 +110,7 @@
       ],
       "relatedTitle": "Related pages",
       "related": [
-        { "title": "Templates", "body": "Ready-made designs for what you sell." },
+        { "title": "Themes", "body": "Ready-made designs for what you sell." },
         { "title": "Drag & Drop editor", "body": "Design your store's pages without code." },
         { "title": "Tallaby AI", "body": "Product titles and descriptions in Arabic and English." },
         { "title": "Meta Pixel", "body": "Measure your Facebook and Instagram ads." }
@@ -179,7 +179,7 @@
       "related": [
         { "title": "Create an online store step by step", "body": "From claiming your link to publishing." },
         { "title": "Free online store", "body": "No monthly fee and no credit card." },
-        { "title": "Store templates", "body": "Start with a design made for what you sell." },
+        { "title": "Store themes", "body": "Start with a design made for what you sell." },
         { "title": "Pricing and AI credits", "body": "The monthly credits on each plan." }
       ],
       "faq": [
@@ -510,14 +510,14 @@
           }
         },
         {
-          "title": "Start from a template for your business",
-          "body": "Templates for clothing, beauty, perfume, furniture, electronics and more, each with its pages and sections ready.",
+          "title": "Start from a theme for your business",
+          "body": "Themes for clothing, beauty, perfume, furniture, electronics and more, each with its pages and sections ready.",
           "points": [
-            "Preview a template with sample products before you choose",
-            "Switch templates any time; your products stay as they are",
-            "Every template works on phones and computers"
+            "Preview a theme with sample products before you choose",
+            "Switch themes any time; your products stay as they are",
+            "Every theme works on phones and computers"
           ],
-          "link": "Browse templates"
+          "link": "Browse themes"
         },
         {
           "title": "Your brand's colours and fonts on every page",
@@ -595,7 +595,7 @@
       ],
       "related": [
         {
-          "title": "Templates",
+          "title": "Themes",
           "body": "Designs for each kind of store."
         },
         {

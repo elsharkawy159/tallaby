@@ -66,12 +66,12 @@
     "shared": {
       "crumbHub": "Industries",
       "createStore": "Create your store for free",
-      "browseTemplates": "Browse templates",
+      "browseTemplates": "Browse themes",
       "needsKicker": "Made for your business",
-      "templatesKicker": "Templates",
-      "templatesLead": "Every template works in Arabic and English, and you can change template at any time without losing your products.",
+      "templatesKicker": "Themes",
+      "templatesLead": "Every theme works in Arabic and English, and you can change theme at any time without losing your products.",
       "preview": "Preview",
-      "allTemplates": "All templates",
+      "allTemplates": "All themes",
       "showKicker": "An illustration",
       "showLead": "A made-up store to show the idea, not a real one.",
       "stepsKicker": "4 steps",
@@ -83,7 +83,7 @@
       "related": {
         "hub": "All industries",
         "create": "How to create an online store",
-        "templates": "Store templates",
+        "templates": "Store themes",
         "pricing": "Tallaby pricing"
       }
     },
@@ -170,7 +170,7 @@
           "viewProducts": "View products"
         }
       ],
-      "templatesTitle": "Templates for clothing stores",
+      "templatesTitle": "Themes for clothing stores",
       "showTitle": "What a clothing store on Tallaby can look like",
       "showUrl": "nomad.tallaby.com",
       "callouts": [
@@ -348,7 +348,7 @@
           ]
         }
       ],
-      "templatesTitle": "Templates for beauty and skincare stores",
+      "templatesTitle": "Themes for beauty and skincare stores",
       "showTitle": "What a beauty store on Tallaby can look like",
       "showUrl": "safa.tallaby.com",
       "callouts": [
@@ -538,7 +538,7 @@
           ]
         }
       ],
-      "templatesTitle": "Templates for perfume stores",
+      "templatesTitle": "Themes for perfume stores",
       "showTitle": "What a perfume store on Tallaby can look like",
       "showUrl": "nafha.tallaby.com",
       "callouts": [
@@ -721,7 +721,7 @@
           "note": "Cash on delivery in every area"
         }
       ],
-      "templatesTitle": "Templates for electronics stores",
+      "templatesTitle": "Themes for electronics stores",
       "showTitle": "What an electronics store on Tallaby can look like",
       "showUrl": "atheer.tallaby.com",
       "callouts": [
@@ -901,7 +901,7 @@
           "text": "Fourth floor, no lift. Please deliver after 5 pm."
         }
       ],
-      "templatesTitle": "Templates for furniture and home stores",
+      "templatesTitle": "Themes for furniture and home stores",
       "showTitle": "What a furniture store on Tallaby can look like",
       "showUrl": "marmar.tallaby.com",
       "callouts": [
@@ -1055,7 +1055,7 @@
           "text": "It's a birthday gift. Please write \"Happy birthday\"."
         }
       ],
-      "templatesTitle": "Templates for jewelry and accessories stores",
+      "templatesTitle": "Themes for jewelry and accessories stores",
       "showTitle": "What an accessories store on Tallaby can look like",
       "showUrl": "masa.tallaby.com",
       "callouts": [
@@ -1241,7 +1241,7 @@
           "text": "Please deliver before 7, and no nuts in one of the boxes."
         }
       ],
-      "templatesTitle": "Templates for food and sweets stores",
+      "templatesTitle": "Themes for food and sweets stores",
       "showTitle": "What a sweets store on Tallaby can look like",
       "showUrl": "halawa.tallaby.com",
       "callouts": [
@@ -1422,7 +1422,7 @@
           "note": "Cash on delivery in every governorate"
         }
       ],
-      "templatesTitle": "Templates for kids' stores",
+      "templatesTitle": "Themes for kids' stores",
       "showTitle": "What a kids' store on Tallaby can look like",
       "showUrl": "toot.tallaby.com",
       "callouts": [
@@ -1608,7 +1608,7 @@
           ]
         }
       ],
-      "templatesTitle": "Templates for car stores",
+      "templatesTitle": "Themes for car stores",
       "showTitle": "What a car accessories store on Tallaby can look like",
       "showUrl": "garage.tallaby.com",
       "callouts": [
@@ -1771,7 +1771,7 @@
           "note": "Cash on delivery or card"
         }
       ],
-      "templatesTitle": "Templates for handmade and gift stores",
+      "templatesTitle": "Themes for handmade and gift stores",
       "showTitle": "What a handmade store on Tallaby can look like",
       "showUrl": "fokhar.tallaby.com",
       "callouts": [
@@ -1936,7 +1936,7 @@
           "lead": "Offer ends in"
         }
       ],
-      "templatesTitle": "Templates for sports stores",
+      "templatesTitle": "Themes for sports stores",
       "showTitle": "What a sports store on Tallaby can look like",
       "showUrl": "madar.tallaby.com",
       "callouts": [
