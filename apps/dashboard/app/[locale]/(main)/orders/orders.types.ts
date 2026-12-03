@@ -17,8 +17,10 @@ export interface SellerOrderLine {
   productUrl: string | null;
   /** What the customer filled for the product's requirements (0167, F-91); null = none. */
   customerInputs: unknown;
-  /** Pre-order line (0179, F-23b): the expected delivery date promised at checkout, YYYY-MM-DD; null = not a pre-order. */
+  /** Pre-order line (0179, F-23b): the expected delivery date promised at checkout, YYYY-MM-DD; null = no date. */
   preorderShipsAt: string | null;
+  /** Sold as a pre-order, with or without a date (0203). */
+  isPreorder?: boolean;
   /** A bundle line's items as sold (`order_items.bundle_items`, 0188, F-07f); null = not a bundle. */
   bundleItems?: BundleSnapshotItem[] | null;
 }

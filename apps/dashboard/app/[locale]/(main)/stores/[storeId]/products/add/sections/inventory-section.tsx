@@ -5,7 +5,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate, formatNumber } from "@/lib/i18n/format";
 import { Boxes, Wand2 } from "lucide-react";
-import { Switch } from "@workspace/ui/components/switch";
+
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import {
   FieldError,
@@ -18,13 +18,13 @@ import {
   ToggleRow,
 } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { MIN_ORDER_QUANTITY_MAX } from "@workspace/lib/orders/min-order-quantity";
-import { cairoToday, isPreorderDay, latestPreorderDay, preorderDayToDate } from "@workspace/lib/products/preorder";
+import { PREORDER_DAYS_MAX, cairoToday, isPreorderDay, isPreorderDays, latestPreorderDay, preorderDayToDate } from "@workspace/lib/products/preorder";
 import { generateSku } from "../add-product.lib";
 import { useFieldError } from "./fields";
 import { VariantsEditor } from "./variants-editor";
 import { CollapsibleSection } from "./collapsible-section";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
-import { defaultValues, type AddProductFormData, type SupportedLocale } from "../add-product.schema";
+import type { AddProductFormData, SupportedLocale } from "../add-product.schema";
 
 export function InventorySection({
   id = "sec-stock",
@@ -42,9 +42,9 @@ export function InventorySection({
   const quantityError = useFieldError("quantity");
   const variantsError = useFieldError("variants");
   const preorderDateError = useFieldError("preorderShipsAt");
-  const [variants, quantity, sku, trackStockValue, minOrderQuantity, preorderEnabled, preorderShipsAt, productType] = useWatch({
+  const [variants, quantity, sku, trackStockValue, minOrderQuantity, preorderEnabled, preorderShipsAt, preorderShipsInDays, productType] = useWatch({
     control: form.control,
-    name: ["variants", "quantity", "sku", "trackStock", "minOrderQuantity", "preorderEnabled", "preorderShipsAt", "productType"],
+    name: ["variants", "quantity", "sku", "trackStock", "minOrderQuantity", "preorderEnabled", "preorderShipsAt", "preorderShipsInDays", "productType"],
   });
   // A digital product (F-108a): no stock count, no pre-order and no options.
   const digital = productType === "digital";
@@ -64,7 +64,11 @@ export function InventorySection({
   const summary = digital
     ? t("summaryDigital")
     : preorder
-    ? t("summaryPreorder", { date: isPreorderDay(preorderShipsAt) ? formatDate(preorderDayToDate(preorderShipsAt), locale, { dateStyle: "medium", timeZone: "UTC" }) : "—" })
+    ? isPreorderDay(preorderShipsAt)
+      ? t("summaryPreorder", { date: formatDate(preorderDayToDate(preorderShipsAt), locale, { dateStyle: "medium", timeZone: "UTC" }) })
+      : isPreorderDays(preorderShipsInDays)
+        ? t("summaryPreorderDays", { days: preorderShipsInDays })
+        : t("preorder")
     : !trackStock
     ? t("summaryUnlimited")
     : hasVariants
@@ -79,29 +83,48 @@ export function InventorySection({
       icon={Boxes}
       title={t("title")}
       help={<TutorialVideoButton video="T-11" compact />}
-      description={t("description")}
       summary={summary}
       summaryTone={digital ? "ok" : preorder ? (preorderDateError ? "bad" : "ok") : !trackStock || stock > 0 ? "ok" : "need"}
       invalid={Boolean(quantityError || variantsError || preorderDateError)}
-      filled={hasVariants || !trackStock || preorder || Boolean(sku?.trim()) || quantity !== defaultValues.quantity || (minOrderQuantity ?? 1) > 1}
+      filled={hasVariants || trackStock || preorder || Boolean(sku?.trim()) || (minOrderQuantity ?? 1) > 1}
     >
       {digital && <FieldHint>{t("digitalHint")}</FieldHint>}
 
-      {!digital && <Controller
+      {!digital && <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <Controller
         control={form.control}
         name="trackStock"
         render={({ field }) => (
-          <label htmlFor="track-stock" className="flex cursor-pointer items-start justify-between gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5">
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[13.5px] font-bold text-(--s-ink)">{t("trackStock")}</span>
-              <span className="text-xs text-(--s-subtle)">{t(preorder ? "trackStockPreorder" : field.value === false ? "trackStockOff" : "trackStockOn")}</span>
-            </span>
-            <Switch id="track-stock" checked={field.value !== false} onCheckedChange={field.onChange} disabled={preorder} />
-          </label>
+          <ToggleRow
+            id="track-stock"
+            boxed
+            checked={field.value !== false}
+            onCheckedChange={field.onChange}
+            disabled={preorder}
+            title={t("trackStock")}
+            description={t(preorder ? "trackStockPreorder" : "trackStockHint")}
+          />
         )}
-      />}
+      />
 
-      {!digital && <Controller
+      {trackStock && (
+        <Controller
+          control={form.control}
+          name="hideWhenOutOfStock"
+          render={({ field }) => (
+            <ToggleRow
+              id="hide-when-out-of-stock"
+              boxed
+              checked={field.value === true}
+              onCheckedChange={field.onChange}
+              title={t("hideWhenOut")}
+              description={t("hideWhenOutHint")}
+            />
+          )}
+        />
+      )}
+
+      <Controller
         control={form.control}
         name="preorderEnabled"
         render={({ field }) => (
@@ -116,6 +139,7 @@ export function InventorySection({
               } else {
                 form.setValue("trackStock", trackStockBeforePreorder.current ?? false, { shouldDirty: true });
                 form.setValue("preorderShipsAt", null, { shouldDirty: true });
+                form.setValue("preorderShipsInDays", null, { shouldDirty: true });
                 trackStockBeforePreorder.current = null;
               }
               field.onChange(on);
@@ -124,18 +148,21 @@ export function InventorySection({
             description={t("preorderHint")}
           />
         )}
-      />}
+      />
+      </div>}
 
+      {/* Both optional, one at a time: a fixed date, or days counted from each order. */}
       {preorder && (
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="preorder-ships-at" required>
+          <FieldLabel htmlFor="preorder-ships-at" note={tPage("optional")}>
             {t("preorderDate")}
           </FieldLabel>
           <Controller
             control={form.control}
             name="preorderShipsAt"
             render={({ field }) => (
-              <InputGroup invalid={Boolean(preorderDateError)} className="sm:max-w-xs">
+              <InputGroup invalid={Boolean(preorderDateError)}>
                 <GroupInput
                   id="preorder-ships-at"
                   type="date"
@@ -143,15 +170,43 @@ export function InventorySection({
                   min={today}
                   max={latestPreorderDay(today)}
                   value={field.value ?? ""}
-                  onChange={(event) => field.onChange(event.target.value || null)}
+                  onChange={(event) => {
+                    field.onChange(event.target.value || null);
+                    if (event.target.value) form.setValue("preorderShipsInDays", null, { shouldDirty: true });
+                  }}
                   onBlur={field.onBlur}
                   className="font-montserrat rtl:text-right"
                 />
               </InputGroup>
             )}
           />
-          <FieldHint>{t("preorderDateHint")}</FieldHint>
           <FieldError>{preorderDateError}</FieldError>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="preorder-days" note={tPage("optional")}>
+            {t("preorderDays")}
+          </FieldLabel>
+          <Controller
+            control={form.control}
+            name="preorderShipsInDays"
+            render={({ field }) => (
+              <NumberStepper
+                id="preorder-days"
+                min={1}
+                max={PREORDER_DAYS_MAX}
+                value={field.value ?? undefined}
+                onChange={(value) => {
+                  field.onChange(value ?? null);
+                  if (value) form.setValue("preorderShipsAt", null, { shouldDirty: true, shouldValidate: form.formState.submitCount > 0 });
+                }}
+                onBlur={field.onBlur}
+                suffix={t("preorderDaysUnit")}
+                decrementLabel={t("decrease")}
+                incrementLabel={t("increase")}
+              />
+            )}
+          />
+        </div>
         </div>
       )}
 
@@ -240,7 +295,7 @@ export function InventorySection({
               />
             )}
           />
-          <FieldHint>{t("minOrderHint")}</FieldHint>
+
           {trackStock && (minOrderQuantity ?? 1) > stock && stock > 0 && <p className="text-xs text-(--s-subtle)">{t("minOrderAboveStock")}</p>}
         </div>
       </div>

@@ -56,7 +56,7 @@ export function SectionCard({
   id: string;
   icon: SectionIconProp;
   title: React.ReactNode;
-  description: React.ReactNode;
+  description?: React.ReactNode;
   tag?: React.ReactNode;
   action?: React.ReactNode;
   divided?: boolean;
@@ -73,11 +73,13 @@ export function SectionCard({
         className,
       )}
     >
-      <header className="flex flex-wrap items-start gap-3 max-[600px]:gap-2.5">
+      <header className={cn("flex flex-wrap gap-3 max-[600px]:gap-2.5", description ? "items-start" : "items-center")}>
         <SectionIcon icon={icon} />
         <div className="min-w-0 flex-1 basis-40">
           <h2 className="text-[16.5px] font-bold leading-normal text-(--s-ink) max-[600px]:text-[15px]">{title}</h2>
-          <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:text-[12.5px] max-[600px]:leading-normal">{description}</p>
+          {description && (
+            <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:text-[12.5px] max-[600px]:leading-normal">{description}</p>
+          )}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </header>
@@ -257,7 +259,7 @@ export function NumberStepper({
   );
 }
 
-/** A switch with a title and one line of explanation; `boxed` is the option tile. */
+/** A switch with a title and one line of explanation; `boxed` is the option tile, its switch at the end. */
 export function ToggleRow({
   id,
   checked,
@@ -282,7 +284,7 @@ export function ToggleRow({
       htmlFor={id}
       className={cn(
         "flex cursor-pointer items-center gap-3",
-        boxed && "rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5",
+        boxed && "flex-row-reverse justify-between rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5",
         disabled && "cursor-not-allowed opacity-60",
         className,
       )}

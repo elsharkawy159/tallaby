@@ -455,7 +455,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
   const stageShell = (children: React.ReactNode, running = true) => (
     <FlowStage
       back={
-        <Link href={productsHref("/add?method=choose")} className={backClassName}>
+        <Link href={productsHref()} className={backClassName}>
           <BackIcon />
           {t("stage.back")}
         </Link>

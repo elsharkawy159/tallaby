@@ -285,7 +285,7 @@
     },
     "title": "Add many products from a file",
     "subtitle": "Upload your product sheet in any layout. AI reads it, and every product is added at once.",
-    "back": "Back to add product",
+    "back": "Back to products",
     "entryTitle": "Have many products in a file?",
     "entryBody": "Excel, CSV or a PDF catalogue, in any layout and language.",
     "aiOff": "AI is not available right now. A file that already has names and descriptions in both Arabic and English can still be added.",
@@ -837,7 +837,7 @@
     "failedToSubmitAnswer": "Failed to submit answer",
     "imageFormatInvalid": "Use a JPG, PNG, WebP, GIF, AVIF or HEIC photo.",
     "imageUnreadable": "Couldn't read this photo. Use JPG, PNG or WebP, or set your iPhone camera to Most Compatible.",
-    "imageTooLarge": "File size must not exceed 20 MB"
+    "imageTooLarge": "A photo can be up to 10 MB"
   },
   "fulfillment": {
     "title": "Fulfillment setup",
@@ -1172,7 +1172,8 @@
       "titleRequired": "Enter the product name (in Arabic or English)",
       "reviewerNameRequired": "Enter the customer's name",
       "preorderDateRequired": "Pick a delivery date from today on",
-      "digitalFilesRequired": "Add at least one file for the customer to download"
+      "digitalFilesRequired": "Add at least one file for the customer to download",
+      "liveViewsRange": "The maximum can't be below the minimum"
     },
     "seller": {
       "businessNameRequired": "Business name is required",
@@ -1850,7 +1851,7 @@
       "selectedPreview": "Selected image preview",
       "noImageSelected": "No image selected",
       "maxReached": "Maximum {max} images reached",
-      "dropHere": "Drop images here",
+      "dropHere": "Drop files here",
       "clickOrDrag": "Click to upload or drag and drop",
       "formats": "PNG, JPG or WebP (MAX. 2MB per file)",
       "dragDrop": "Drag & drop",
@@ -1859,9 +1860,16 @@
       "chooseFromGallery": "Choose an image from the gallery",
       "removeImage": "Remove image",
       "dropTitle": "Drag images here or click to upload",
-      "dropSubtitle": "Up to {max} images",
       "add": "Add",
-      "cover": "Cover"
+      "cover": "Cover",
+      "dropMediaTitle": "Drag photos or a video here, or click to choose",
+      "mediaSizes": "Max size: {photo} MB (photos), {video} MB (video)",
+      "photoSize": "Max size: {photo} MB",
+      "allowedTypes": "Allowed types:",
+      "removeVideo": "Remove video",
+      "videoType": "Use an MP4 video.",
+      "videoTooLarge": "A video can be up to {max} MB.",
+      "tooManyVideos": "{max, plural, one {You can add # video.} other {You can add up to # videos.}}"
     },
     "sellerImage": {
       "notAnImage": "Please select an image file (PNG, JPG, or WebP)",
@@ -1877,32 +1885,6 @@
     }
   },
   "productForm": {
-    "method": {
-      "label": "Ways to add a product",
-      "description": "Choose the way that suits you best.",
-      "aiTitle": "Add with AI",
-      "aiBody": "Describe your product and upload a photo, and we write the title, description, highlights and search details for you.",
-      "aiOffTag": "Not available now",
-      "aiOffBody": "AI is not available right now. You can add the product manually or from a file.",
-      "fileTitle": "Upload a products file",
-      "fileBody": "Upload your product file in one go. AI reads the columns and fills in what is missing.",
-      "manualTitle": "Add manually",
-      "manualBody": "Open a blank product form and fill in every field yourself.",
-      "change": "Ways to add",
-      "draftNote": "You have a saved product draft. Adding manually opens it to finish or clear, and adding with AI fills its empty fields.",
-      "draftContinue": "Continue draft",
-      "draftDelete": "Delete draft",
-      "draftDeleteTitle": "Delete this draft?",
-      "draftDeleteBody": "Everything you entered for this product will be removed from this device. This can’t be undone.",
-      "title": "How do you want to add your product?",
-      "aiBadge": "Fastest",
-      "aiMeta": "One product in under a minute",
-      "fileMeta": "Up to {products} products per file",
-      "manualMeta": "Full control over every field",
-      "urlTitle": "Product link",
-      "urlBody": "Paste a link to a product page, or several links, and we fetch the name, photos and price for you.",
-      "urlMeta": "One link, or up to {max} at once"
-    },
     "urlStage": {
       "back": "Back",
       "mode": "Add from product links",
@@ -2365,7 +2347,6 @@
       "fixRequired": "Complete the required fields marked in red",
       "readiness": "Publish readiness",
       "ready": "Ready to publish",
-      "startBasics": "Start with the basics",
       "remaining": "{count, plural, one {# required field left} other {# required fields left}}",
       "allDone": "All required fields are complete",
       "optional": "Optional",
@@ -2382,12 +2363,13 @@
         "stock": "Inventory",
         "shipping": "Shipping",
         "visibility": "Visibility"
-      }
+      },
+      "backToProducts": "Back to products",
+      "fillWithAi": "Add with AI"
     },
     "sections": {
       "basic": {
         "title": "Basic information",
-        "description": "A name, short description, photos and category are all you need to publish.",
         "importFromLink": "Import from link",
         "name": "Product name",
         "namePlaceholderEn": "e.g. Short sleeve cotton t-shirt",
@@ -2399,37 +2381,27 @@
         "optional": "Optional",
         "shortDescription": "Short description",
         "shortDescriptionPlaceholder": "A sentence or short paragraph that sums up the product: material, sizes, what makes it stand out…",
-        "photos": "Photos",
-        "shortDescriptionHint": "Shows in the “Description” section of the product page.",
+        "photos": "Photos and video",
         "slugLabel": "Product link",
         "cancelSlug": "Cancel",
         "slugRule": "Lowercase English letters, numbers and dashes only.",
         "slugFromName": "Use product name",
         "slugFromNameHint": "Make the link from the product name again"
       },
-      "media": {
-        "title": "Images & media",
-        "description": "The first image is the cover. Drag images to reorder them.",
-        "hint": "JPG, PNG, WebP, GIF, AVIF or HEIC · max 20 MB · 1000×1000 on a light background works best"
-      },
       "content": {
         "title": "Detailed description & highlights",
-        "description": "Highlights show as short bullet points; the detailed description shows lower on the product page.",
         "highlights": "Key highlights",
         "addHighlight": "Add highlight",
         "removeHighlight": "Remove highlight",
         "highlightPlaceholderEn": "e.g. 100% Egyptian cotton",
         "highlightPlaceholderAr": "مثال: قطن مصري 100%",
-        "pasteTip": "Tip: paste a whole list into the first field and we'll split it for you.",
         "body": "Detailed description",
         "bodyPlaceholder": "Write a detailed product description. You can add headings and photos…",
         "summaryHighlights": "{count, plural, one {# highlight} other {# highlights}}",
-        "bodyHint": "Shows on the product page below the buying details.",
         "summaryDetailed": "Detailed description"
       },
       "pricing": {
         "title": "Price",
-        "description": "Turn on a discount to show a sale price with the original price struck through.",
         "productPrice": "Product price",
         "discount": "Discount",
         "currency": "EGP",
@@ -2452,7 +2424,6 @@
       },
       "stock": {
         "title": "Inventory & variants",
-        "description": "Add variants like color and size to set a quantity and price for each.",
         "sku": "SKU",
         "generate": "Generate",
         "quantity": "Available quantity",
@@ -2461,12 +2432,9 @@
         "totalStock": "Total stock",
         "totalStockHint": "The sum of {count, plural, one {# combination} other {# combinations}}. Edit each one's quantity below.",
         "minOrder": "Minimum order",
-        "minOrderHint": "The fewest units of this product a customer can buy in one order, across all its options. 1 means no minimum.",
         "minOrderAboveStock": "Current stock is below the minimum, so customers can't order this product until you add stock.",
         "defaultVariantStock": "This is the stock of the default variant",
         "trackStock": "Track stock",
-        "trackStockOn": "Orders take from the quantity, and the product sells out when it reaches zero.",
-        "trackStockOff": "Unlimited stock: for digital products, services and made-to-order items. Orders take nothing and it never sells out.",
         "summaryUnlimited": "Unlimited stock",
         "summaryDigital": "No stock needed",
         "digitalHint": "A digital product never runs out, so there is no stock to count, no pre-order and no options.",
@@ -2475,15 +2443,19 @@
         "summaryStock": "{stock} in stock",
         "summaryOutOfStock": "Out of stock",
         "preorder": "Pre-order",
-        "preorderHint": "Take orders before the product arrives and set the expected delivery date. Stock isn't counted while pre-order is on.",
+        "preorderHint": "Take orders before it arrives.",
         "preorderDate": "Expected delivery date",
-        "preorderDateHint": "Customers see it on the product page, and it's saved with each order.",
         "trackStockPreorder": "Off while pre-order is on.",
-        "summaryPreorder": "Pre-order · delivery {date}"
+        "summaryPreorder": "Pre-order · delivery {date}",
+        "trackStockHint": "Each order takes from the quantity.",
+        "hideWhenOut": "Hide when out of stock",
+        "hideWhenOutHint": "It comes back when you add stock.",
+        "preorderDays": "Or delivery after the order",
+        "preorderDaysUnit": "days",
+        "summaryPreorderDays": "Pre-order · within {days, plural, one {# day} other {# days}}"
       },
       "shipping": {
         "title": "Shipping & handling",
-        "description": "Weight and dimensions are used to calculate the customer's shipping cost.",
         "method": "Fulfillment method",
         "sellerTitle": "Fulfilled by you",
         "sellerDescription": "You pack the order and hand it to the courier from your own stock",
@@ -2491,7 +2463,6 @@
         "platformDescription": "We store your product, then pack and ship orders for you",
         "handling": "Handling time",
         "days": "days",
-        "handlingHint": "From receiving the order until it's handed to the courier",
         "weight": "Packed weight",
         "dimensions": "Packed dimensions",
         "dimensionsNote": "Length × width × height",
@@ -2508,7 +2479,6 @@
       },
       "visibility": {
         "title": "Promotion & search visibility",
-        "description": "We fill the title and description from the product name and description. You can edit them.",
         "trending": "Trending now",
         "trendingDescription": "Shows in the trending section",
         "seasonal": "Seasonal",
@@ -2532,13 +2502,9 @@
         "restoreAuto": "Restore automatic"
       },
       "socialProof": {
-        "title": "Reviews, live views and stock alert",
-        "description": "Add reviews you really received, and show how many people are viewing the product.",
+        "title": "Reviews and low-stock alert",
         "summaryNone": "Optional",
         "summaryReviews": "{count, plural, one {# review} other {# reviews}}",
-        "summaryLiveViews": "Live views on",
-        "liveViews": "Show live views on the product page",
-        "liveViewsDescription": "Shows \"N people are viewing this now\" under the price, with a number that changes every few seconds. Off by default.",
         "reviewsHeading": "Customer reviews",
         "reviewsHint": "Add reviews customers sent you elsewhere (WhatsApp, Facebook, Instagram, your old store). They show on the product page and count toward its rating. Only add real reviews.",
         "addReview": "Add a review",
@@ -2560,7 +2526,6 @@
       },
       "digital": {
         "title": "Product type",
-        "description": "Is this something you ship, or files the customer downloads?",
         "physical": "Physical",
         "physicalHint": "You ship it to the customer.",
         "digital": "Digital",
@@ -2584,7 +2549,6 @@
       },
       "customerFields": {
         "title": "Customer requirements",
-        "description": "Ask the customer for what you need to make this product: a name to print, a photo, or a choice. Shown above “Add to cart”.",
         "hint": "Good for handmade and print products, such as a photo printed on a T-shirt. Any field can add an extra price to the unit price when the customer fills it.",
         "summary": "{count, plural, one {1 field} other {# fields}} · {required, plural, =0 {all optional} one {1 required} other {# required}}",
         "summaryNone": "None",
@@ -2641,6 +2605,34 @@
         "addOption": "Add an option",
         "removeOption": "Remove option",
         "saveFailed": "The product was saved, but its customer requirements weren’t. Open the product and save again."
+      },
+      "advanced": {
+        "title": "Advanced settings",
+        "summaryOff": "Optional",
+        "summaryOn": "{count, plural, one {# setting on} other {# settings on}}",
+        "buyLabel": "Buy button text",
+        "buyLabelPlaceholderAr": "اطلب الآن",
+        "buyLabelPlaceholderEn": "Order now",
+        "skipCart": "Skip the cart",
+        "skipCartHint": "The buy button opens the checkout.",
+        "buyOnPage": "Buy from the same page",
+        "buyOnPageHint": "The order form opens on the product page. Good for landing pages.",
+        "stickyBuy": "Buy button fixed at the bottom",
+        "hideFromListings": "Hide from listings",
+        "hideFromListingsHint": "Opens only from its link.",
+        "hideHeader": "Hide the header on the product page",
+        "hideStock": "Hide stock",
+        "fakeVisitors": "Show a fake visitors counter",
+        "visitorsMin": "Minimum",
+        "visitorsMax": "Maximum",
+        "fakeStock": "Show fake low stock",
+        "fakeStockHint": "Such as: only 5 left.",
+        "fakeStockCount": "Fake stock count",
+        "countdown": "Fake countdown",
+        "countdownHint": "Counts down to the end of the discount. Shows when the product is on sale.",
+        "countdownHours": "Hours",
+        "decrease": "Decrease",
+        "increase": "Increase"
       }
     },
     "import": {
@@ -2667,25 +2659,20 @@
     },
     "categoryField": {
       "label": "Category",
-      "placeholder": "Search or type a new category",
+      "placeholder": "Search your categories or type a new one",
       "placeholderTallaby": "Search Tallaby categories",
       "sheetTitle": "Choose a category",
       "close": "Close",
       "clear": "Clear",
       "storeGroup": "Your store's categories",
       "tallabyGroup": "Tallaby categories",
-      "suggestedGroup": "Suggested for your product",
       "addNew": "Add “{name}”",
       "addNewHint": "A new category, added to your store's categories",
       "empty": "No categories found",
-      "hint": "Search your store's categories and Tallaby's, or type a new one.",
-      "hintTallaby": "Search Tallaby categories and pick the closest one.",
-      "fromStore": "From your store's categories",
-      "fromTallaby": "Tallaby category · {path}",
-      "newCategory": "New category · added to your store's categories when you save",
       "kindClearedDigital": "Pick a category for digital products. The one you chose is for physical products.",
       "kindClearedPhysical": "Pick a category for physical products. The one you chose is for digital products.",
-      "kindMismatch": "This category doesn't match the product type. Pick another category and save again."
+      "kindMismatch": "This category doesn't match the product type. Pick another category and save again.",
+      "placeholderEmpty": "Type the category name"
     },
     "brandField": {
       "label": "Brand",
@@ -2695,10 +2682,7 @@
       "clear": "Clear",
       "addNew": "Add “{name}”",
       "addNewHint": "A new brand, added to your store's brands",
-      "empty": "No brands found",
-      "hint": "Pick one of your store's brands, or type a new one.",
-      "manage": "Manage brands",
-      "newBrand": "New brand · added to your store's brands when you save"
+      "empty": "No brands found"
     }
   },
   "settings": {
@@ -3238,7 +3222,8 @@
         "net": "Your share",
         "hint": "Your share becomes available to withdraw once the order is delivered.",
         "viewEarnings": "View earnings"
-      }
+      },
+      "preorderLineNoDate": "Pre-order"
     },
     "channel": {
       "label": "Sales channel",

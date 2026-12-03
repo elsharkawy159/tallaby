@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { normalizePrice } from "@/lib/utils/product-pricing.lib";
 import { META_KEYWORD_MAX_LENGTH, META_KEYWORDS_MAX } from "./meta-keywords.lib";
-import { lowStockThresholdSchema, minOrderQuantitySchema, SELLER_REVIEWS_MAX, sellerReviewSchema } from "../social-proof/social-proof.dto";
+import { PAGE_OPTIONS_DEFAULTS, productPageOptionsSchema } from "@workspace/lib/products/page-options";
+import { PRODUCT_VIDEOS_MAX } from "@workspace/lib/products/product-videos";
+import { lowStockThresholdSchema, minOrderQuantitySchema, preorderDaysSchema, SELLER_REVIEWS_MAX, sellerReviewSchema } from "../social-proof/social-proof.dto";
 import { customerFieldsSchema } from "@workspace/lib/products/customer-fields";
 import { isAllowedPreorderDay } from "@workspace/lib/products/preorder";
 import { digitalFormFileSchema, PRODUCT_TYPES } from "../_digital/digital-files.dto";
@@ -199,9 +201,18 @@ export const addProductFormSchema = z
     lowStockThreshold: lowStockThresholdSchema.default(null),
     /** Empty means no minimum: it saves as 1. */
     minOrderQuantity: minOrderQuantitySchema,
-    /** Pre-order (0179, F-23b): stock isn't counted while it is on; the date is YYYY-MM-DD (Cairo day). */
+    /** A tracked product at zero stock is hidden until stock comes back (0203). */
+    hideWhenOutOfStock: z.boolean().default(false),
+    /** Pre-order (0179, F-23b): stock isn't counted while it is on; the delivery is a date (YYYY-MM-DD, Cairo day), days after the order (0203) or neither. */
     preorderEnabled: z.boolean().default(false),
     preorderShipsAt: z.string().nullable().default(null),
+    preorderShipsInDays: preorderDaysSchema.default(null),
+    /** Product videos (0203): storage paths, shown after the photos. */
+    videos: z.array(z.string()).max(PRODUCT_VIDEOS_MAX).default([]),
+    /** Advanced settings (0203): the product page's own options, skip the cart, and hide from listings. */
+    pageOptions: productPageOptionsSchema.default(PAGE_OPTIONS_DEFAULTS),
+    directCheckout: z.boolean().default(false),
+    hideFromListings: z.boolean().default(false),
     sellerReviews: z.array(sellerReviewSchema).max(SELLER_REVIEWS_MAX).default([]),
     // Saved by saveProductCustomerFields (0167, F-91), not createProduct / updateProduct.
     customerFields: customerFieldsSchema.default([]),
@@ -243,8 +254,8 @@ export const addProductFormSchema = z
     }
     // The packed weight is optional (owner, 2026-10-26): shipping counts a missing weight as no extra weight.
 
-    // Pre-order (F-23b): a delivery date from today (Cairo); saveProductSocialProof checks it again.
-    if (data.preorderEnabled && !isAllowedPreorderDay(data.preorderShipsAt)) {
+    // Pre-order (F-23b): a delivery date, when set, is from today (Cairo); saveProductSocialProof checks it again.
+    if (data.preorderEnabled && data.preorderShipsAt && !isAllowedPreorderDay(data.preorderShipsAt)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "product.preorderDateRequired",
@@ -273,7 +284,7 @@ export const defaultLocalizedFields = (): LocalizedFields => ({
   metaKeywords: [],
 })
 
-/** A new product's stock until the seller (or the AI, from the seller's own words) sets one; new variants start from the product's stock (owner, 2026-12-02). */
+/** A new product's stock, once stock is tracked, until the seller (or the AI, from the seller's own words) sets one; new variants start from the product's stock (owner, 2026-12-02). */
 export const DEFAULT_PRODUCT_STOCK = 12;
 
 /** The stock a new variant starts with: the product's own stock when it is a whole number ≥ 0, else DEFAULT_PRODUCT_STOCK. */
@@ -318,12 +329,19 @@ export const defaultValues = {
   taxClass: "standard" as const,
   notes: "",
   showLiveViews: false,
-  trackStock: true,
+  // Off until the seller turns it on (owner, 2026-12-04): stock is unlimited.
+  trackStock: false,
+  hideWhenOutOfStock: false,
   showLowStockBadge: false,
   lowStockThreshold: null,
   minOrderQuantity: 1,
   preorderEnabled: false,
   preorderShipsAt: null,
+  preorderShipsInDays: null,
+  videos: [],
+  pageOptions: PAGE_OPTIONS_DEFAULTS,
+  directCheckout: false,
+  hideFromListings: false,
   sellerReviews: [],
   customerFields: [],
   productType: "physical" as const,

@@ -51,6 +51,8 @@ export const AddToCartButton = ({
   // On its own product page, the customer requirements (F-91) go with the add.
   const page = useOptionalProductPage();
   const customer = page && page.product.id === productId && page.customer.fields.length ? page.customer : null;
+  // "Buy from the same page" (F-128b): the checkout opens here instead of its own page.
+  const openCheckout = page && page.product.id === productId ? page.openCheckout : null;
 
   const handleAddToCart = async () => {
     const customerInputs = customer ? customer.collect() : undefined;
@@ -76,7 +78,8 @@ export const AddToCartButton = ({
         result.metaEventId ? { eventId: result.metaEventId } : undefined
       );
 
-      if (buyNow) router.push("/cart/checkout");
+      if (buyNow && openCheckout) openCheckout();
+      else if (buyNow) router.push("/cart/checkout");
       else notifyCartItemAdded();
     }
   };

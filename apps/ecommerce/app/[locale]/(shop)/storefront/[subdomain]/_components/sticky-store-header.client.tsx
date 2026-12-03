@@ -57,6 +57,7 @@ export function StickyStoreHeader({ children }: { children: ReactNode }) {
   return (
     <div
       ref={ref}
+      data-sf-header=""
       data-header-hidden={hidden || undefined}
       className={cn(
         // Every section is its own stacking context (`relative isolate`); z-40 keeps the header's search results above the page.

@@ -3,12 +3,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronsUpDown, LayoutGrid, Plus, Search, Sparkles, Store, X } from "lucide-react";
+import { Check, ChevronsUpDown, LayoutGrid, Plus, Search, Store, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { FieldError, FieldHint, FieldLabel } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
-import { suggestCategories } from "./add-product.lib";
+import { FieldError, FieldLabel } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+
 import {
   fallbackTallabyCategoryId,
   highlightMatch,
@@ -95,12 +95,6 @@ export function CategoryField({ categories }: CategoryFieldProps) {
   }, [selectedLabel]);
 
   const debouncedTitles = useDebounce(`${enTitle ?? ""}\u0000${arTitle ?? ""}`, 250);
-  const suggested = useMemo(() => {
-    const [en, ar] = debouncedTitles.split("\u0000");
-    return suggestCategories(categories, { titles: [en, ar] }, 4)
-      .map((m) => byId.get(m.category.id))
-      .filter((c): c is NonNullable<typeof c> => Boolean(c));
-  }, [categories, debouncedTitles, byId]);
 
   const fallbackId = useMemo(() => fallbackTallabyCategoryId(tallaby), [tallaby]);
 
@@ -118,8 +112,9 @@ export function CategoryField({ categories }: CategoryFieldProps) {
 
   const query = text.trim() === selectedLabel ? "" : text;
   const rows = useMemo(
-    () => searchCategoryChoices({ query, store, tallaby, suggested, locale, allowNew: Boolean(taxonomy) }),
-    [query, store, tallaby, suggested, locale, taxonomy]
+    // The store's own list only, like brands (owner, 2026-12-04); Tallaby's list is for a form with no store list.
+    () => searchCategoryChoices({ query, store, tallaby: taxonomy ? [] : tallaby, locale, allowNew: Boolean(taxonomy) }),
+    [query, store, tallaby, locale, taxonomy]
   );
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
 
@@ -215,7 +210,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
   const optionId = (index: number) => `${listId}-${index}`;
   const groupTitle: Record<CategoryChoice["kind"], string> = {
     store: t("storeGroup"),
-    tallaby: query.trim() || !suggested.length ? t("tallabyGroup") : t("suggestedGroup"),
+    tallaby: t("tallabyGroup"),
     new: "",
   };
 
@@ -267,7 +262,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
               aria-activedescendant={open && rows[activeIndex] ? optionId(activeIndex) : undefined}
               autoComplete="off"
               value={text}
-              placeholder={taxonomy ? t("placeholder") : t("placeholderTallaby")}
+              placeholder={!taxonomy ? t("placeholderTallaby") : store.length ? t("placeholder") : t("placeholderEmpty")}
               onFocus={(e) => {
                 e.currentTarget.select();
                 setActive(0);
@@ -372,7 +367,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
                         {row.kind === "store" ? (
                           <Store className="size-[15px]" />
                         ) : row.kind === "tallaby" ? (
-                          query.trim() || !suggested.length ? <LayoutGrid className="size-[15px]" /> : <Sparkles className="size-[15px] text-accent-ink" />
+                          <LayoutGrid className="size-[15px]" />
                         ) : (
                           <Plus className="size-[15px]" />
                         )}
@@ -408,21 +403,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
       </div>
       {sheet && <div className="fixed inset-0 z-[94] bg-black/50" onClick={commit} aria-hidden />}
 
-      <FieldHint className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-faint">
-        {!selection ? (
-          taxonomy ? t("hint") : t("hintTallaby")
-        ) : selection.kind === "tallaby" ? (
-          <>
-            <LayoutGrid className="size-[13px] shrink-0" aria-hidden />
-            {t("fromTallaby", { path: selection.path })}
-          </>
-        ) : (
-          <>
-            {selection.kind === "store" ? <Store className="size-[13px] shrink-0" aria-hidden /> : <Plus className="size-[13px] shrink-0" aria-hidden />}
-            {selection.kind === "store" ? t("fromStore") : t("newCategory")}
-          </>
-        )}
-      </FieldHint>
+
       <FieldError>{error}</FieldError>
     </div>
   );

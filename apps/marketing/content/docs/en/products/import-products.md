@@ -1,8 +1,8 @@
 ---
 title: Import products
-description: Add many products to your Tallaby store from an Excel, CSV or PDF file, from product links, or from another store.
+description: Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.
 order: 20
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts
@@ -13,7 +13,7 @@ To add many products to your Tallaby store at once, upload your file as it is. T
 
 ## Upload a file
 
-1. Open **Products › Add product** and choose **Upload a products file**.
+1. Open **Products** and press **Import / Export**, then **Import Products**.
 2. Upload the file and check **Which column holds what**.
 3. Check the products that are ready, and the rows that won't be added and why.
 4. Press **Add all products**.
@@ -31,13 +31,6 @@ Every row needs a name and a price. No file? Press **Download the file template*
 - **Products saved as drafts:** they lack a photo or stock, or their category or name needs checking. Complete them, then publish.
 - **Adding stopped:** upload the same file again, and we skip what was added.
 
-## Add from product links
-
-1. Open **Products › Add product** and choose **Product link**.
-2. Paste one link, or several with one per line, up to 25.
-3. One link opens the product form filled in. Several open a list where you check them, then save them together.
-
-Check the name, photos and price before you publish, and only use photos and text you have the right to use. Some websites don't let their pages be read. If you see that you fetched many links, try again after 10 minutes.
 
 ## Move your products from another store
 

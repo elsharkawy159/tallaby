@@ -1348,8 +1348,10 @@ export const orderItems = pgTable("order_items", {
 	metadata: jsonb(),
 	/** Snapshot of the customer requirements (0167, F-91): both labels, value, extra, image storage paths. */
 	customerInputs: jsonb("customer_inputs"),
-	/** Pre-order snapshot (0179, F-23b): the product's expected delivery date when the order was placed; null = not a pre-order line. */
+	/** Pre-order snapshot (0179, F-23b): the product's expected delivery date when the order was placed; null = no date (or not a pre-order line). */
 	preorderShipsAt: date("preorder_ships_at", { mode: "string" }),
+	/** The line was sold as a pre-order, with or without a date (0203). */
+	isPreorder: boolean("is_preorder").default(false).notNull(),
 	/** Bundle snapshot (0188, F-07f): `[{productId, variantId, sku, name, variantName, quantity}]` of the bundle's items when the order was placed; null = not a bundle line. */
 	bundleItems: jsonb("bundle_items"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
@@ -1552,6 +1554,8 @@ export const products = pgTable("products", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	images: jsonb(),
+	/** Product videos (0203): storage paths in the `products` bucket, shown after the photos; `images` holds photos only. */
+	videos: jsonb(),
 	sellerId: uuid("seller_id").notNull(),
 	/** The store that owns the product (0160; set on every row by 0163, F-87m; a CHECK until 0165 makes it NOT NULL). Read once `stores_catalog_split` is on. */
 	storeId: uuid("store_id"),
@@ -1577,8 +1581,18 @@ export const products = pgTable("products", {
 	trackStock: boolean("track_stock").default(true).notNull(),
 	/** Pre-order (0179, F-23b): orders are taken without stock; a trigger forces `track_stock` false while it is on. */
 	preorderEnabled: boolean("preorder_enabled").default(false).notNull(),
-	/** Pre-order expected delivery date (0179), YYYY-MM-DD; required while `preorder_enabled`. */
+	/** Pre-order expected delivery date (0179), YYYY-MM-DD; optional since 0203. */
 	preorderShipsAt: date("preorder_ships_at", { mode: "string" }),
+	/** Pre-order delivery as days after each order (0203), 1-365; never set together with the date. */
+	preorderShipsInDays: integer("preorder_ships_in_days"),
+	/** A tracked product becomes a draft at zero stock and active again when stock comes back (0203, trigger `products_stock_visibility`). */
+	hideWhenOutOfStock: boolean("hide_when_out_of_stock").default(false).notNull(),
+	/** Set by that trigger while the product is hidden (0203); a status the seller sets clears it. */
+	outOfStockHiddenAt: timestamp("out_of_stock_hidden_at", { withTimezone: true, mode: 'string' }),
+	/** The product page's advanced settings (0203), validated by @workspace/lib/products/page-options; null = none. */
+	pageOptions: jsonb("page_options"),
+	/** Left out of the store's lists, search, sitemap and Tallaby Souq (0203); its own link still sells it. */
+	hideFromListings: boolean("hide_from_listings").default(false).notNull(),
 	/** Bundle (0188, F-07f): sold as one product, stock from `product_bundle_items`; a trigger forces `track_stock` false while it is on. */
 	isBundle: boolean("is_bundle").default(false).notNull(),
 	/** Store product page urgency badge and card tag at low real stock (0122, F-34; off by default). */
@@ -1617,7 +1631,9 @@ export const products = pgTable("products", {
 	check("products_customer_fields_check", sql`customer_fields IS NULL OR jsonb_typeof(customer_fields) = 'array'`),
 	check("products_added_via_check", sql`added_via IS NULL OR added_via IN ('manual', 'url', 'ai', 'file', 'shopify', 'api')`),
 	check("products_ai_source_check", sql`ai_source IS NULL OR ai_source IN ('autofill_add', 'autofill_edit')`),
-	check("products_preorder_date_check", sql`NOT preorder_enabled OR preorder_ships_at IS NOT NULL`),
+	check("products_preorder_days_check", sql`preorder_ships_in_days IS NULL OR (preorder_ships_in_days BETWEEN 1 AND 365 AND preorder_ships_at IS NULL)`),
+	check("products_videos_check", sql`videos IS NULL OR jsonb_typeof(videos) = 'array'`),
+	check("products_page_options_check", sql`page_options IS NULL OR jsonb_typeof(page_options) = 'object'`),
 	foreignKey({
 			columns: [table.sellerCategoryId],
 			foreignColumns: [sellerProductCategories.id],

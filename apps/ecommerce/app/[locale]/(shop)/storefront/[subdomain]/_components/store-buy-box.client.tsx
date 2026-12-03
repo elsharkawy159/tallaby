@@ -3,7 +3,9 @@
 import { ChevronRight, Minus, Plus, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@workspace/ui/components/button";
+import { buysWithoutCart } from "@workspace/lib/products/page-options";
 import { AddToCartButton } from "@/components/product";
+import { useProductPage } from "@/components/product-page/product-page-provider.client";
 import type { Product } from "@/components/product-page/product-page.types";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -70,7 +72,8 @@ export function StoreBuyBox({
   const t = useTranslations("storeProduct");
   const tCommon = useTranslations("common");
   const hasStock = product.status === "active" && stock > 0 && !belowMinimum;
-  const directCheckout = product.directCheckout === true;
+  const directCheckout = buysWithoutCart(product);
+  const { openCheckout } = useProductPage();
   const dock = layout === "dock";
   const size = dock ? "h-12 text-[15px]" : "h-[54px] text-base";
   const button = cn("min-w-0 flex-1 gap-2 overflow-hidden rounded-full px-4 font-bold", size);
@@ -89,7 +92,12 @@ export function StoreBuyBox({
     );
   }
 
-  const primary = isInCart ? (
+  const primary = isInCart && directCheckout && openCheckout ? (
+    <Button type="button" size="lg" className={cn(button, outline ? OUTLINE : SOLID)} onClick={openCheckout}>
+      <Zap className="size-[18px] shrink-0" aria-hidden />
+      <span className="truncate">{buyLabel || t("buyNow")}</span>
+    </Button>
+  ) : isInCart ? (
     <Button asChild size="lg" className={cn(button, outline ? OUTLINE : SOLID)}>
       <Link href={directCheckout ? "/cart/checkout" : "/cart"}>
         {directCheckout ? <Zap className="size-[18px] shrink-0" aria-hidden /> : <ChevronRight className="size-[18px] shrink-0 rtl:rotate-180" aria-hidden />}

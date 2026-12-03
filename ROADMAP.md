@@ -364,6 +364,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
 | 95  | F-126 | 3-day trial for new sellers, the emails around it, Google Search Console after the first top-up | P0 | — | Owner request 2026-12-03 |
 | 96  | F-127 | Order confirmation on WhatsApp and by email for every store by default; paid order status packs | P0 | yes (0202) | Owner request 2026-12-03 |
+| 97  | F-128 | Simpler "Add product" form, product videos, hide when out of stock, and Advanced settings for the product page | P0 | yes (0203) | Owner request 2026-12-04 |
 
 ---
 
@@ -1736,12 +1737,24 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-127a · P0 · deps: F-109, F-63** Defaults, settings, the packs and their charge, customers with messages stopped, SMS hidden, docs and tallaby.com.
 - **F-127b · P1 · deps: F-127a, owner** A price per country (or no pack) for customers outside Egypt.
 
+### F-128 Simpler "Add product" form — P0 · Owner request 2026-12-04
+
+**What:** adding a product opens the form at once (no choice of method, no sidebar link), with one column, few descriptions and every optional part folded. New: product videos, a pre-order with an optional date or days after the order, "hide when out of stock", and **Advanced settings** for the product's own page.
+**Rules:** `packages/lib/src/products/{page-options,product-videos,preorder}.lib.ts`. Videos are a list of their own (`products.videos`), so every reader of `images` still gets photos. The visitors, stock and countdown numbers are display only: never the real stock, the cart, the structured data or the feeds, and the shown stock is never above the real one. "Buy from the same page" mounts the real checkout (`CheckoutData`, `createOrder`) under the buy button; no order or price logic changed.
+**Status:** [Built] 2026-12-04, not deployed; `0203` first.
+
+- **F-128a · P0** The form, the sidebar, store categories only, videos, pre-order days, hide when out of stock.
+- **F-128b · P0 · deps: F-128a** Advanced settings: buy button text, skip the cart, buy on the page, fixed buy button, fake visitors (20–70), fake stock (5), fake countdown (1 hour), hide the header, hide stock, hide from listings.
+- **F-128c · P1 · needs the owner** A special currency for one product. Not built: a cart, its delivery price, payment methods and order all have one currency, the store's, so it needs a decision first (show another currency's price only, or sell that product alone in its own order).
+- **F-128d · P2** The checkout open on the page before the buy button is pressed (if wanted).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-04 | "remove «إضافة منتج» page from sidebar … just open add product page manually directly … improve adding new product form UI/UX and simplify it … allow uploading video or image … متابعة المخزون off by default … حجز مسبق: date optional, and days after the order"; then "beside متابعة المخزون add تعطيل المنتج عند نفاد المخزون"; then "إعدادات متقدمة: buy button label, skip cart, static buy button, buy from same page, fake visitors, fake stock, fake countdown, hide header, hide stock, hide from listing, special currency" | F-128 | F-128a–b built 2026-12-04, not deployed; the currency (F-128c) waits for the owner |
 | 2026-12-03 | "always show prices in $ on apps please as seller wallet is in $" | F-47 (`useAppPriceLabel`) | Live 2026-12-03 |
 | 2026-12-03 | Pricing cards: WhatsApp and email order confirmation as two points; Pro drops the status messages and "we set up your whole store"; both cards get 24/7 fast support and Tallaby Pay; unlimited orders, products and visits listed one by one (Pro: no commission); Free button «ابدأ متجرك مجانًا» | Copy (`plan-cards.tsx`, `pricing.{ar,en}.json`) | Live 2026-12-03 |
 | 2026-12-03 | "make order confirmation message send by default and app installed to all new users, without a checkmark on the storefront … until the seller uninstalls the app or controls not to send messages to a specific user, order confirmation message is for free, order statuses messages (as a pack to enable/disable) is for cost per order (check the Twilio per message cost and sum them and add small margin) … hide the SMS app for now … change the names … do the same with the Email notification app" | F-127 | Live 2026-12-03 |
@@ -2070,6 +2083,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-126d Bigger Resend plan, sending hours, WhatsApp, thank-you email (if wanted)
 - [x] F-127a Order messages on by default, paid status packs, stop one customer, SMS hidden — 2026-12-03, deployed with 0202; not tried in a browser
 - [ ] F-127b WhatsApp pack price outside Egypt (owner)
+- [x] F-128a Simpler product form, videos, pre-order days, hide when out of stock — 2026-12-04, not deployed; 0203 not applied
+- [x] F-128b Advanced settings of the product page — 2026-12-04, not deployed; a real order on the page not tried
+- [ ] F-128c Special currency for one product (owner decision)
+- [ ] F-128d Checkout open on the page from the start (if wanted)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2476,6 +2493,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-04 — F-128 Simpler "Add product" form and Advanced settings (owner request; migration 0203, not applied)
+
+- **Form:** `/products/add` opens the form; `?method=choose` and unknown methods do too. The stored draft is restored into it, with "Start over" and "Clear". The readiness card, the method chooser and most descriptions are gone; "Import product" is hidden behind `IMPORT_VISIBLE` in `add-product.tsx`, so product links (`?method=url`) have no button for now. AI stays, as "Add with AI" in the basics card; a file opens from Products › Import / Export.
+- **Category:** the store's own list only, or a new name. The Tallaby category (`products.category_id`) is still matched without asking.
+- **Stock:** tracking is off on a new product. The AI turns it on when the seller's text gives a quantity; links and files keep counting, as before.
+- **Hide when out of stock:** DB triggers (0203), because stock is written in many places. The seller's own publish or unpublish always wins.
+- **Photos:** the limit after shrinking is 10 MB (was 20).
+- **Checked:** unit tests; 0203 twice and 20 behaviours on a throwaway local Postgres; the form, the gallery with a video, the advanced options and the one-column checkout in a browser with sample data (desktop and 390 px). Not tried: a real upload, a real save and a real order.
+- **Deploy:** `0203` first, then the dashboard, storefront and backend together.
 
 ### 2026-12-03 — F-127 Order messages on by default, paid status packs (owner request; migration 0202 applied on production)
 

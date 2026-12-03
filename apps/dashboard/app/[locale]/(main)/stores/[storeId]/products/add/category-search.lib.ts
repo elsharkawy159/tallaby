@@ -101,21 +101,19 @@ const TALLABY_BROWSE = 6;
 /**
  * Picker rows for what the seller typed: their store's categories first, then
  * Tallaby's (leaf names that start with the query first), then "Add «…»" when
- * nothing has that exact name. With no query, `suggested` (matches for the
- * product name) or the top-level Tallaby categories stand in.
+ * nothing has that exact name. With no query, the top-level Tallaby categories
+ * stand in. The form passes no `tallaby` when the store has its own list.
  */
 export function searchCategoryChoices({
   query,
   store,
   tallaby,
-  suggested,
   locale,
   allowNew,
 }: {
   query: string;
   store: SellerTaxonomyOption[];
   tallaby: TallabyCategory[];
-  suggested: TallabyCategory[];
   locale: string;
   allowNew: boolean;
 }): CategoryChoice[] {
@@ -150,7 +148,7 @@ export function searchCategoryChoices({
     // One top-level category (the digital tree's "Digital products", F-108e): browse its main categories instead.
     const tops = tallaby.filter((c) => c.path.length === 1);
     const browse = tops.length === 1 ? tallaby.filter((c) => c.path.length === 2) : tops;
-    const base = suggested.length ? suggested : browse.length ? browse : tops;
+    const base = browse.length ? browse : tops;
     tallabyRows = base.filter((c) => !copied.has(c.category.id)).slice(0, TALLABY_BROWSE);
   }
 

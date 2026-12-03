@@ -648,6 +648,7 @@ export async function placeOrderFromCart(
       customerInputs: customerInputsByLine.get(item.id) ?? null,
       // Pre-order (0179, F-23b): the product's expected delivery date, read from the row here, never from the client.
       preorderShipsAt: preorderSnapshotDate(item.product),
+      isPreorder: item.product.preorderEnabled === true,
       // Bundle (0188, F-07f): the items this line took stock from; cancel and return restore them.
       bundleItems: item.product.isBundle ? (bundleSnapshotById.get(item.productId) ?? null) : null,
       currency: orderCurrency,

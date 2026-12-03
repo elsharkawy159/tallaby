@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Download, FileText, LoaderCircle, Package, Plus, Shapes, Truck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChoiceCheck, SellerButton } from "@/components/seller-ui";
+import { putToSignedUrl } from "@/lib/uploads/put-signed.client";
 import { FieldError, FieldHint, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { useFieldError } from "../add/sections/fields";
 import type { AddProductFormData } from "../add/add-product.schema";
@@ -26,32 +27,6 @@ export const PRODUCT_TYPE_SECTION_ID = "sec-product-type";
 
 type Uploading = { key: string; name: string; size: number; progress: number };
 
-/**
- * Sends one file to the signed upload URL with progress. The same request
- * `uploadToSignedUrl` makes (PUT, multipart, no overwrite), done with XHR
- * because fetch can't report upload progress. The anon key is public.
- */
-function putToSignedUrl(path: string, token: string, file: File, onProgress: (ratio: number) => void): Promise<void> {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-  const url = `${base}/storage/v1/object/upload/sign/${DIGITAL_FILES_BUCKET}/${path}?token=${encodeURIComponent(token)}`;
-  const body = new FormData();
-  body.append("cacheControl", "3600");
-  body.append("", file);
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("x-upsert", "false");
-    xhr.setRequestHeader("apikey", anon);
-    xhr.setRequestHeader("authorization", `Bearer ${anon}`);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`upload failed: ${xhr.status}`)));
-    xhr.onerror = () => reject(new Error("upload failed"));
-    xhr.send(body);
-  });
-}
 
 /**
  * The product form's first card (ROADMAP.md F-108a): Physical (the default)
@@ -70,7 +45,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
   const [uploading, setUploading] = useState<Uploading[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   // What Physical had before Digital took it away; given back on the way back.
-  const stash = useRef<Pick<AddProductFormData, "trackStock" | "preorderEnabled" | "preorderShipsAt" | "variants" | "variantTypes"> | null>(null);
+  const stash = useRef<Pick<AddProductFormData, "trackStock" | "preorderEnabled" | "preorderShipsAt" | "preorderShipsInDays" | "variants" | "variantTypes"> | null>(null);
   const [removedOptions, setRemovedOptions] = useState(false);
 
   const setType = (next: ProductTypeValue) => {
@@ -83,6 +58,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
         trackStock: values.trackStock,
         preorderEnabled: values.preorderEnabled,
         preorderShipsAt: values.preorderShipsAt,
+        preorderShipsInDays: values.preorderShipsInDays,
         variants: values.variants ?? [],
         variantTypes: values.variantTypes ?? [],
       };
@@ -90,6 +66,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
       set("trackStock", false);
       set("preorderEnabled", false);
       set("preorderShipsAt", null);
+      set("preorderShipsInDays", null);
       set("variants", []);
       set("variantTypes", []);
     } else if (stash.current) {
@@ -97,6 +74,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
       set("trackStock", saved.trackStock);
       set("preorderEnabled", saved.preorderEnabled);
       set("preorderShipsAt", saved.preorderShipsAt);
+      set("preorderShipsInDays", saved.preorderShipsInDays);
       set("variants", saved.variants);
       set("variantTypes", saved.variantTypes);
       stash.current = null;
@@ -116,7 +94,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
     try {
       const signed = await createDigitalFileUploadUrl(storeId, { name: file.name, size: file.size });
       if (!signed.success) throw new Error(signed.error);
-      await putToSignedUrl(signed.path, signed.token, file, (ratio) =>
+      await putToSignedUrl({ bucket: DIGITAL_FILES_BUCKET, path: signed.path, token: signed.token, file }, (ratio) =>
         setUploading((list) => list.map((item) => (item.key === key ? { ...item, progress: ratio } : item))),
       );
       append({ path: signed.path, name: file.name, size: file.size, type: file.type || "" });
@@ -154,7 +132,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
   const full = fields.length + uploading.length >= DIGITAL_FILES_MAX;
 
   return (
-    <SectionCard id={PRODUCT_TYPE_SECTION_ID} icon={Shapes} title={t("title")} description={t("description")} invalid={Boolean(digital && filesError)}>
+    <SectionCard id={PRODUCT_TYPE_SECTION_ID} icon={Shapes} title={t("title")} invalid={Boolean(digital && filesError)}>
       <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <TypeChoice icon={Truck} title={t("physical")} description={t("physicalHint")} selected={!digital} onSelect={() => setType("physical")} />
         <TypeChoice icon={Download} title={t("digital")} description={t("digitalHint")} selected={digital} onSelect={() => setType("digital")} />

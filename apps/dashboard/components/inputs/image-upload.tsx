@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { ImagePlus, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ImagePlus, LoaderCircle, Play, Plus, Trash2 } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 import { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
-import { uploadProductImage } from "@/components/inputs/use-seller-upload";
+import { PRODUCT_VIDEO_MAX_MB, isVideoFile, productVideoProblem } from "@workspace/lib/products/product-videos";
+import { uploadProductImage, uploadProductVideo } from "@/components/inputs/use-seller-upload";
 import { cn, getPublicUrl } from "@/lib/utils";
 import { PRODUCT_IMAGE_ACCEPT } from "@/lib/images/image-format.lib";
 import { prepareImageForUpload } from "@/lib/images/prepare-image.client";
@@ -30,9 +31,20 @@ interface ImageUploadProps {
   maxImages?: number;
   /** Compact square layout for tight spaces (e.g. a table cell). */
   compact?: boolean;
-  /** Left side of the footer row (format hints); the counter sits opposite. */
-  footer?: React.ReactNode;
+  /** Takes MP4 videos too; they are a list of their own, shown after the photos. */
+  videos?: {
+    value: string[];
+    onChange: (value: string[]) => void;
+    max: number;
+    /** True while a video uploads: the form waits before saving. */
+    onBusyChange?: (busy: boolean) => void;
+  };
 }
+
+type UploadingVideo = { key: string; name: string; progress: number };
+
+/** The photo size the uploader checks (validateImage), for the hint. */
+const PHOTO_MAX_MB = 10;
 
 const keyOf = (file: FileToUpload) => file.liveSource || file.preview || "";
 
@@ -46,7 +58,7 @@ export function ImageUpload({
   bucket,
   maxImages = 5,
   compact = false,
-  footer,
+  videos,
 }: ImageUploadProps) {
   const tToast = useTranslations("toast");
   const t = useTranslations("inputs.imageUpload");
@@ -56,6 +68,16 @@ export function ImageUpload({
   );
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [uploadingVideos, setUploadingVideos] = useState<UploadingVideo[]>([]);
+  // Uploads end one by one, after other changes: they add to the latest list.
+  const videosRef = useRef(videos);
+  useEffect(() => {
+    videosRef.current = videos;
+  });
+  const videoBusy = uploadingVideos.length > 0;
+  useEffect(() => {
+    videosRef.current?.onBusyChange?.(videoBusy);
+  }, [videoBusy]);
 
   // Keep local state in sync when the form value changes externally (import, draft restore).
   useEffect(() => {
@@ -111,8 +133,50 @@ export function ImageUpload({
     [tToast]
   );
 
+  const uploadVideo = async (file: File) => {
+    const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
+    setUploadingVideos((list) => [...list, { key, name: file.name, progress: 0 }]);
+    try {
+      const path = await uploadProductVideo(file, (progress) =>
+        setUploadingVideos((list) => list.map((item) => (item.key === key ? { ...item, progress } : item)))
+      );
+      const current = videosRef.current;
+      if (current) {
+        const next = [...current.value, path];
+        videosRef.current = { ...current, value: next };
+        current.onChange(next);
+      }
+    } catch (error) {
+      console.error("Product video upload failed:", error);
+      toast.error(tToast("uploadError", { fileName: file.name }));
+    } finally {
+      setUploadingVideos((list) => list.filter((item) => item.key !== key));
+    }
+  };
+
+  const addVideos = (picked: File[]) => {
+    if (!videos) return;
+    let room = videos.max - videos.value.length - uploadingVideos.length;
+    for (const file of picked) {
+      const problem = productVideoProblem(file);
+      if (problem) {
+        toast.error(t(problem === "type" ? "videoType" : "videoTooLarge", { max: PRODUCT_VIDEO_MAX_MB }));
+        continue;
+      }
+      if (room <= 0) {
+        toast.error(t("tooManyVideos", { max: videos.max }));
+        break;
+      }
+      room -= 1;
+      void uploadVideo(file);
+    }
+  };
+
   const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
+    async (dropped: File[]) => {
+      const acceptedFiles = videos ? dropped.filter((file) => !isVideoFile(file)) : dropped;
+      addVideos(dropped.filter((file) => !acceptedFiles.includes(file)));
+      if (acceptedFiles.length === 0) return;
       const availableSlots = maxImages - files.length;
       if (availableSlots <= 0) {
         toast.error(tToast("maxImagesAllowed", { max: maxImages }));
@@ -158,16 +222,19 @@ export function ImageUpload({
       const uploaded = await Promise.all(validFiles.map(uploadFile));
       onChange([...value, ...uploaded.filter((path): path is string => path !== null)]);
     },
-    [files.length, maxImages, onChange, t, tToast, uploadFile, value]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [files.length, maxImages, onChange, t, tToast, uploadFile, value, videos, uploadingVideos.length]
   );
 
-  const isMaxReached = files.length >= maxImages;
+  const videoCount = (videos?.value.length ?? 0) + uploadingVideos.length;
+  const isMaxReached = files.length >= maxImages && (!videos || videoCount >= videos.max);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    accept: PRODUCT_IMAGE_ACCEPT,
+    // "video/*" so another video format gets a clear message instead of vanishing.
+    accept: videos ? { ...PRODUCT_IMAGE_ACCEPT, "video/*": [".mp4"] } : PRODUCT_IMAGE_ACCEPT,
     onDrop,
     disabled: isMaxReached,
-    maxFiles: maxImages,
+    maxFiles: maxImages + (videos?.max ?? 0),
     // Tile reordering uses native drag events too; don't treat those as file drops.
     noDragEventsBubbling: true,
   });
@@ -225,10 +292,14 @@ export function ImageUpload({
           <span className="mb-1 grid size-11 place-items-center rounded-xl border bg-card text-primary-ink">
             <ImagePlus className="size-[18px]" />
           </span>
-          <b className="text-[15px] font-semibold text-foreground">
-            {isDragActive ? t("dropHere") : t("dropTitle")}
+          <b className="text-[15px] font-semibold text-balance text-foreground">
+            {isDragActive ? t("dropHere") : t(videos ? "dropMediaTitle" : "dropTitle")}
           </b>
-          <span>{t("dropSubtitle", { max: maxImages })}</span>
+          <span className="text-pretty">
+            {videos ? t("mediaSizes", { photo: PHOTO_MAX_MB, video: PRODUCT_VIDEO_MAX_MB }) : t("photoSize", { photo: PHOTO_MAX_MB })}
+            {" | "}
+            {t("allowedTypes")} <bdi dir="ltr">{videos ? ".png, .jpg, .mp4" : ".png, .jpg"}</bdi>
+          </span>
         </>
       ) : (
         <>
@@ -262,7 +333,7 @@ export function ImageUpload({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-        {files.length === 0
+        {files.length === 0 && videoCount === 0
           ? dropzone("big")
           : files.map((file, index) => (
               <Tile
@@ -278,14 +349,55 @@ export function ImageUpload({
                 {...tileDragProps(index)}
               />
             ))}
-        {files.length > 0 && !isMaxReached && dropzone("tile")}
+        {videos?.value.map((path) => (
+          <VideoTile
+            key={path}
+            src={getPublicUrl(path, bucket)}
+            removeLabel={t("removeVideo")}
+            onRemove={() => videos.onChange(videos.value.filter((item) => item !== path))}
+          />
+        ))}
+        {uploadingVideos.map((item) => (
+          <div
+            key={item.key}
+            role="progressbar"
+            aria-label={item.name}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(item.progress * 100)}
+            className="grid aspect-square place-items-center rounded-xl border bg-muted"
+          >
+            <span className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
+              <LoaderCircle className="size-5 animate-spin" aria-hidden />
+              <bdi dir="ltr" className="font-sans tabular-nums">{Math.round(item.progress * 100)}%</bdi>
+            </span>
+          </div>
+        ))}
+        {files.length + videoCount > 0 && !isMaxReached && dropzone("tile")}
       </div>
-      <div className="flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
-        <span>{footer}</span>
-        <span className="font-sans tabular-nums">
-          {files.length} / {maxImages}
+    </div>
+  );
+}
+
+/** A saved video: its first frame with a play mark. */
+function VideoTile({ src, removeLabel, onRemove }: { src: string; removeLabel: string; onRemove: () => void }) {
+  return (
+    <div className="group relative aspect-square overflow-hidden rounded-xl border bg-black">
+      {/* #t=0.1: Safari shows no first frame without a start time. */}
+      <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="size-full object-cover" />
+      <span className="pointer-events-none absolute inset-0 grid place-items-center">
+        <span className="grid size-9 place-items-center rounded-full bg-black/55 text-white">
+          <Play className="size-4 fill-current" aria-hidden />
         </span>
-      </div>
+      </span>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={removeLabel}
+        className="absolute top-1.5 end-1.5 grid size-7 place-items-center rounded-lg bg-black/55 text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+      >
+        <Trash2 className="size-3.5" />
+      </button>
     </div>
   );
 }

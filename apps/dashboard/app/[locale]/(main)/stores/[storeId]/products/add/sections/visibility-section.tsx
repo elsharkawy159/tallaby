@@ -104,7 +104,6 @@ export function VisibilitySection({
       id={id}
       icon={Sparkles}
       title={t("title")}
-      description={t("description")}
       summary={edited ? t("summaryEdited") : t("summaryAuto")}
       summaryTone={current.metaTitle ? "ok" : "muted"}
       filled={edited}

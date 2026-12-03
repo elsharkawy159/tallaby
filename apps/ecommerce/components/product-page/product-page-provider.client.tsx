@@ -25,6 +25,7 @@ import {
   type CustomerInputError,
   type CustomerInputValue,
 } from "@workspace/lib/products/customer-fields";
+import { parseProductPageOptions } from "@workspace/lib/products/page-options";
 import type { Product } from "./product-page.types";
 
 type ProductPageState = {
@@ -42,6 +43,11 @@ type ProductPageState = {
   applyVariantToken: (token: string) => void;
   /** The product's "Customer requirements" (F-91) and what the shopper filled. */
   customer: CustomerInputsState;
+  /** The checkout open on the page ("Buy from the same page", F-128b): 0 closed, else a number that grows each time it opens. */
+  checkout: number;
+  /** Null when the product buys the usual way (the cart or the checkout page). */
+  openCheckout: (() => void) | null;
+  closeCheckout: () => void;
 };
 
 export type CustomerInputsState = {
@@ -182,6 +188,11 @@ export function ProductPageProvider({ product, children }: { product: Product; c
     [cartItems, product.id, selectedVariantId, customerFields.length]
   );
 
+  const buyOnPage = useMemo(() => parseProductPageOptions(product.pageOptions)?.buyOnPage === true, [product.pageOptions]);
+  const [checkout, setCheckout] = useState({ open: false, count: 0 });
+  const openCheckout = useCallback(() => setCheckout(({ count }) => ({ open: true, count: count + 1 })), []);
+  const closeCheckout = useCallback(() => setCheckout(({ count }) => ({ open: false, count })), []);
+
   const value = useMemo<ProductPageState>(
     () => ({
       product,
@@ -192,8 +203,11 @@ export function ProductPageProvider({ product, children }: { product: Product; c
       cartQuantity: cartStatus.quantity,
       applyVariantToken,
       customer,
+      checkout: checkout.open ? checkout.count : 0,
+      openCheckout: buyOnPage ? openCheckout : null,
+      closeCheckout,
     }),
-    [product, selectedVariantId, variant, selectVariant, cartStatus, applyVariantToken, customer]
+    [product, selectedVariantId, variant, selectVariant, cartStatus, applyVariantToken, customer, checkout, buyOnPage, openCheckout, closeCheckout]
   );
 
   return <ProductPageContext value={value}>{children}</ProductPageContext>;

@@ -72,6 +72,7 @@ async function loadTranslationPage(
       .where(
         and(
           eq(products.status, "active"),
+          eq(products.hideFromListings, false),
           isNotNull(productTranslations.slug),
           productScopeFilter(scope),
           cursor ? gt(productTranslations.id, cursor) : undefined

@@ -66,7 +66,7 @@ export function CustomerFieldsSection({ id = "sec-customer-fields" }: { id?: str
       icon={ClipboardList}
       title={t("title")}
       help={<TutorialVideoButton video="T-15" compact />}
-      description={t("description")}
+
       summary={fields.length ? t("summary", { count: fields.length, required }) : t("summaryNone")}
       summaryTone={fields.length ? "ok" : "muted"}
       filled={fields.length > 0}

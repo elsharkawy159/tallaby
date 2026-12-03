@@ -9,6 +9,7 @@ import { generateImageName, getPublicUrl } from '@/lib/utils'
 import type { PhotoKind } from '@workspace/lib/images'
 import { shrinkPhoto } from '@workspace/lib/images/client'
 import { THEME_REQUEST_BUCKET } from '@workspace/lib/theme-requests'
+import { putToSignedUrl } from '@/lib/uploads/put-signed.client'
 import { createProductImageUploadUrl, createSellerUploadUrl, createSellersBucketUploadUrl, createThemeRequestImageUploadUrl } from './seller-upload.server'
 
 const MAX_SIZE = 5 * 1024 * 1024
@@ -52,6 +53,20 @@ export async function uploadProductImage (file: File): Promise<string> {
     .uploadToSignedUrl(signed.path, signed.token, file, { cacheControl: '31536000', contentType: file.type || undefined })
   if (error) throw error
   return data.path
+}
+
+/**
+ * Uploads one product video (0203) the same way, into the same folder, with
+ * progress. Check it with `productVideoProblem` first. Resolves to the stored
+ * path (what `products.videos` holds); throws on failure.
+ */
+export async function uploadProductVideo (file: File, onProgress: (ratio: number) => void): Promise<string> {
+  const signed = await createProductImageUploadUrl(generateImageName(file).split('/').pop() ?? '')
+  if (!signed.success) throw new Error(`upload not signed: ${signed.error}`)
+  // Some systems give an MP4 no type; stored without one, a browser would download it instead of playing it.
+  const typed = file.type === 'video/mp4' ? file : new File([file], file.name, { type: 'video/mp4' })
+  await putToSignedUrl({ bucket: 'products', path: signed.path, token: signed.token, file: typed, cacheControl: '31536000' }, onProgress)
+  return signed.path
 }
 
 /**

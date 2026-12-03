@@ -11,16 +11,17 @@ import {
 } from "@workspace/cache";
 import { and, db, eq, inArray, notInArray, products, reviews } from "@workspace/db";
 import { syncProductRating } from "@workspace/db/reviews";
+import { isOwnProductVideoPath, parseProductVideos } from "@workspace/lib/products/product-videos";
 import { isAccessError } from "@/lib/auth/require-seller.server";
 import { requireProductStore } from "@/lib/products/product-store.server";
 import { productSocialProofSchema, type SocialProofResult } from "./social-proof.dto";
 
 /**
  * The product page caches (marketplace: by slug; store sites: by seller) and
- * the store review sections. Same before and after: nothing a listing sorts
- * or filters on changed, so only the product's own tags are purged.
+ * the store review sections. Same before and after, so only the product's own
+ * tags are purged, unless "hide when out of stock" (0203) changed its status.
  */
-async function productPageInvalidation(productId: string, sellerId: string): Promise<CacheInvalidation> {
+async function productPageInvalidation(productId: string, sellerId: string, statusBefore: ProductCacheSnapshot["status"]): Promise<CacheInvalidation> {
   const row = await db.query.products.findFirst({
     where: and(eq(products.id, productId), eq(products.sellerId, sellerId)),
     columns: { id: true, sellerId: true, storeId: true, categoryId: true, brandId: true, status: true },
@@ -44,7 +45,7 @@ async function productPageInvalidation(productId: string, sellerId: string): Pro
     sponsored: false,
     priceKey: "",
   };
-  return mergeInvalidations(invalidateProduct(snapshot, snapshot), invalidateSellerProducts(sellerId), reviewsInvalidation);
+  return mergeInvalidations(invalidateProduct({ ...snapshot, status: statusBefore }, snapshot), invalidateSellerProducts(sellerId), reviewsInvalidation);
 }
 
 /**
@@ -61,30 +62,33 @@ export async function saveProductSocialProof(storeId: string, productId: string,
     const { seller, inStore } = await requireProductStore(storeId);
     const parsed = productSocialProofSchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
-    const { showLiveViews, trackStock, showLowStockBadge, lowStockThreshold, minOrderQuantity, preorderEnabled, preorderShipsAt, reviews: list } = parsed.data;
+    const { showLiveViews, trackStock, showLowStockBadge, lowStockThreshold, minOrderQuantity, hideWhenOutOfStock, preorderEnabled, preorderShipsAt, preorderShipsInDays, videos, pageOptions, directCheckout, hideFromListings, reviews: list } = parsed.data;
     // Pre-order (0179, F-23b): on, the stock is never counted (the DB trigger
-    // enforces it for every writer too); off, the date is cleared.
+    // enforces it for every writer too); off, the date and the days are cleared.
     const preorder =
       preorderEnabled === undefined
         ? {}
         : preorderEnabled
-          ? { preorderEnabled: true, preorderShipsAt: preorderShipsAt ?? null, trackStock: false }
-          : { preorderEnabled: false, preorderShipsAt: null };
+          ? { preorderEnabled: true, preorderShipsAt: preorderShipsAt || null, preorderShipsInDays: preorderShipsAt ? null : (preorderShipsInDays ?? null), trackStock: false }
+          : { preorderEnabled: false, preorderShipsAt: null, preorderShipsInDays: null };
 
     const owned = await db.transaction(async (tx) => {
       // A digital product (F-108a) has no stock and no pre-order: its stock is never counted.
       const [current] = await tx
-        .select({ productType: products.productType })
+        .select({ productType: products.productType, status: products.status, videos: products.videos, hideFromListings: products.hideFromListings })
         .from(products)
         .where(and(eq(products.id, productId), eq(products.sellerId, seller.sellerId), inStore))
         .limit(1)
         .for("update");
       if (!current) return false;
       const digital = current.productType === "digital";
-      if (digital && preorderEnabled === true) return "digital" as const;
+      if (digital && preorderEnabled === true) return "invalid" as const;
+      // Only files this seller uploaded, or ones the product already has.
+      const savedVideos = new Set(parseProductVideos(current.videos));
+      if (videos?.some((path) => !savedVideos.has(path) && !isOwnProductVideoPath(seller.sellerId, path))) return "invalid" as const;
       const updated = await tx
         .update(products)
-        .set({ showLiveViews, trackStock: digital ? false : trackStock, showLowStockBadge, lowStockThreshold, ...(minOrderQuantity !== undefined && { minOrderQuantity }), ...preorder })
+        .set({ showLiveViews, trackStock: digital ? false : trackStock, showLowStockBadge, lowStockThreshold, ...(minOrderQuantity !== undefined && { minOrderQuantity }), ...(hideWhenOutOfStock !== undefined && { hideWhenOutOfStock }), ...(videos && { videos }), ...(pageOptions && { pageOptions }), ...(directCheckout !== undefined && { directCheckout }), ...(hideFromListings !== undefined && { hideFromListings }), ...preorder })
         .where(and(eq(products.id, productId), eq(products.sellerId, seller.sellerId), inStore))
         .returning({ id: products.id });
       if (!updated.length) return false;
@@ -114,13 +118,15 @@ export async function saveProductSocialProof(storeId: string, productId: string,
           });
         }
       }
-      return true;
+      // Hidden from listings or back in them: for the lists that is the same as leaving or joining the catalog.
+      const listed = hideFromListings ?? current.hideFromListings;
+      return { statusBefore: listed !== current.hideFromListings ? ("draft" as const) : current.status };
     });
-    if (owned === "digital") return { success: false, error: "invalidInput" };
+    if (owned === "invalid") return { success: false, error: "invalidInput" };
     if (!owned) return { success: false, error: "notFound" };
 
     await syncProductRating(productId);
-    await applyInvalidation(await productPageInvalidation(productId, seller.sellerId), { from: "dashboard", mode: "action" });
+    await applyInvalidation(await productPageInvalidation(productId, seller.sellerId, owned.statusBefore), { from: "dashboard", mode: "action" });
     return { success: true };
   } catch (error) {
     if (isAccessError(error)) {

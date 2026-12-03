@@ -1,22 +1,23 @@
 ---
 title: Pre-order
-description: Take orders for a product in your Tallaby store before it arrives, and set the delivery date customers see.
+description: Take orders for a product in your Tallaby store before it arrives, and set the delivery date customers see if you want.
 order: 100
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - packages/lib/src/products/preorder.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/inventory-section.tsx
 ---
 
-Pre-order in Tallaby lets you sell a product before it reaches you. Customers see the expected delivery date before they order.
+Pre-order in Tallaby lets you sell a product before it reaches you. Customers see that it's a pre-order, and when it arrives if you set that.
 
 ## Turn on pre-order
 
 1. Open the product and scroll to **Inventory & variants**.
 2. Turn on **Pre-order**.
-3. Choose the **Expected delivery date**, then save the product.
+3. Set the delivery if you want: the **Expected delivery date** for a fixed day, or a number of days after the order, such as 15.
+4. Save the product.
 
-The date shows on the product page and is saved with each order.
+It shows on the product page and is saved with each order. With days, each order's date is counted from the day it was placed.
 
 ## Stock during pre-order
 

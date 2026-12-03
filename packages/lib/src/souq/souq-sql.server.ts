@@ -142,6 +142,7 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
     LEFT JOIN product_store_split split ON split.entity = 'product' AND split.new_id = p.id
     WHERE p.status = 'active'
       AND p.deleted_at IS NULL
+      AND NOT p.hide_from_listings
       AND jsonb_typeof(p.images) = 'array'
       AND jsonb_array_length(p.images) > 0
       AND p.category_id IS NOT NULL

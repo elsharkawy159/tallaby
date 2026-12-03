@@ -27,7 +27,7 @@ const store = [
 ]
 
 const search = (query: string, allowNew = true) =>
-  searchCategoryChoices({ query, store, tallaby, suggested: [], locale: "ar", allowNew })
+  searchCategoryChoices({ query, store, tallaby, locale: "ar", allowNew })
 
 describe("searchCategoryChoices", () => {
   it("lists the store's categories before Tallaby's", () => {
@@ -74,7 +74,7 @@ describe("store sub-categories (0171)", () => {
     { id: "c", name: "Wires", nameAr: "أسلاك", sourceId: null, parentId: "m", parentName: "Rough-in", parentNameAr: "تأسيس" },
   ]
   const run = (query: string, locale: string) =>
-    searchCategoryChoices({ query, store: nested, tallaby: [], suggested: [], locale, allowNew: false })
+    searchCategoryChoices({ query, store: nested, tallaby: [], locale, allowNew: false })
 
   it("labels a sub-category Main › Sub in the shown language", () => {
     expect(run("", "ar").map((r) => r.label)).toEqual(["تأسيس", "تأسيس › أسلاك"])
@@ -89,7 +89,7 @@ describe("store sub-categories (0171)", () => {
     ]
     const store = [...nested, { id: "d", name: "Copper", nameAr: null, sourceId: null, parentId: "c", parentName: "Wires", parentNameAr: "أسلاك", path }]
     const find = (query: string, locale: string) =>
-      searchCategoryChoices({ query, store, tallaby: [], suggested: [], locale, allowNew: false }).map((r) => r.label)
+      searchCategoryChoices({ query, store, tallaby: [], locale, allowNew: false }).map((r) => r.label)
     expect(find("copper", "ar")).toEqual(["تأسيس › أسلاك › Copper"])
     expect(find("rough copper", "en")).toEqual(["Rough-in › Wires › Copper"])
   })

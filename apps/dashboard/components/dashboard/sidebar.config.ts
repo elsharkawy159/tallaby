@@ -91,7 +91,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     exact: true,
     countKey: "products",
     items: [
-      { key: "addProducts", href: "/stores/[storeId]/products/add", status: "live" },
+      // Adding a product opens from All products, so it has no link here (owner, 2026-12-04).
       // The store's own category and brand lists (0068, per store since 0163). Which products a store shows is in Store settings › General.
       { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live" },
       { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live" },

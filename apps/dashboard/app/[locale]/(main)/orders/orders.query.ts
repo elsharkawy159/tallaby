@@ -243,6 +243,7 @@ export async function loadSellerOrders(
           fulfillmentType: true,
           customerInputs: true,
           preorderShipsAt: true,
+          isPreorder: true,
           bundleItems: true,
         },
         with: {
@@ -438,6 +439,7 @@ export async function loadSellerOrders(
         productUrl: productUrl(o.storeId, i.productId),
         customerInputs: i.customerInputs ?? null,
         preorderShipsAt: i.preorderShipsAt ?? null,
+        isPreorder: i.isPreorder,
         bundleItems: parseBundleSnapshot(i.bundleItems),
       })),
       itemCount: mine.reduce((n, i) => n + (i.quantity ?? 1), 0),

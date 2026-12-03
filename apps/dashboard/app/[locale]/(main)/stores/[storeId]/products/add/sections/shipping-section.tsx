@@ -1,14 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
-import { Info, Truck } from "lucide-react";
+import { Info, Plus, Truck } from "lucide-react";
+import { SellerButton } from "@/components/seller-ui";
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import { cn } from "@/lib/utils";
 import {
   FIELD_CLASS,
   FieldError,
-  FieldHint,
   FieldLabel,
   GROUP_SELECT_CLASS,
   InputAddon,
@@ -33,10 +34,13 @@ export function ShippingSection({
   const form = useFormContext<AddProductFormData>();
   const weightError = useFieldError("dimensions.weight");
   const handlingError = useFieldError("handlingTime");
-  const [weight, weightUnit, freeDelivery, handlingTime] = useWatch({
+  const [weight, weightUnit, freeDelivery, handlingTime, length, width, height] = useWatch({
     control: form.control,
-    name: ["dimensions.weight", "dimensions.weightUnit", "freeDelivery", "handlingTime"],
+    name: ["dimensions.weight", "dimensions.weightUnit", "freeDelivery", "handlingTime", "dimensions.length", "dimensions.width", "dimensions.height"],
   });
+  // Few products need them: behind a button until one is filled (owner, 2026-12-04).
+  const [dimensionsOpen, setDimensionsOpen] = useState(false);
+  const showDimensions = dimensionsOpen || [length, width, height].some((value) => typeof value === "number" && value > 0);
   const hasWeight = typeof weight === "number" && weight > 0;
   const hasHandling = typeof handlingTime === "number" && handlingTime > 0;
   const summary =
@@ -53,7 +57,6 @@ export function ShippingSection({
       id={id}
       icon={Truck}
       title={t("title")}
-      description={t("description")}
       summary={summary}
       summaryTone={hasHandling ? "ok" : "need"}
       invalid={Boolean(weightError || handlingError)}
@@ -116,7 +119,7 @@ export function ShippingSection({
               />
             )}
           />
-          <FieldHint className="text-faint">{t("handlingHint")}</FieldHint>
+
           <FieldError>{handlingError}</FieldError>
         </div>
 
@@ -147,7 +150,13 @@ export function ShippingSection({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      {!showDimensions && (
+        <SellerButton type="button" variant="outline" size="sm" className="self-start" onClick={() => setDimensionsOpen(true)}>
+          <Plus aria-hidden />
+          {t("dimensions")}
+        </SellerButton>
+      )}
+      {showDimensions && <div className="flex flex-col gap-1.5">
         <FieldLabel note={t("dimensionsNote")}>{t("dimensions")}</FieldLabel>
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_96px]">
           {(
@@ -178,7 +187,7 @@ export function ShippingSection({
             )}
           />
         </div>
-      </div>
+      </div>}
 
       {sellerPricing.sellerFreeDelivery ? (
         <p className="flex items-center gap-2 rounded-2xl border border-(--s-line) bg-(--s-tint) px-4 py-3 text-xs text-(--s-muted)">

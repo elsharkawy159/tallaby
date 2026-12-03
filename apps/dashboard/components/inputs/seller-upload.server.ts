@@ -67,7 +67,7 @@ export async function createSellersBucketUploadUrl(folder: string, fileName: str
 }
 
 /**
- * Signs an upload of one product photo into the session seller's own folder
+ * Signs an upload of one product photo or video (0203) into the session seller's own folder
  * of the public `products` bucket: `<sellerId>/<YYYY-MM-DD>/<file>`. The bucket
  * has no write policies (0153), so the browser can only write the exact path
  * the server signed here. Older flat `<YYYY-MM-DD>/<file>` paths stay readable.

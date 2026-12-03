@@ -46,7 +46,7 @@ describe("category picker by product type (F-108e)", () => {
 
   it("search and suggestions follow the type", () => {
     const search = (t: Node[], query: string) =>
-      searchCategoryChoices({ query, store: [], tallaby: indexTallabyCategories(t, "en"), suggested: [], locale: "en", allowNew: false })
+      searchCategoryChoices({ query, store: [], tallaby: indexTallabyCategories(t, "en"), locale: "en", allowNew: false })
         .filter((row) => row.kind === "tallaby")
         .map((row) => (row.kind === "tallaby" ? row.entry.category.id : ""));
     expect(search(physical, "novels")).toEqual(["novels-print"]);
@@ -56,13 +56,13 @@ describe("category picker by product type (F-108e)", () => {
   });
 
   it("browsing the digital tree lists its main categories, not the one root", () => {
-    const rows = searchCategoryChoices({ query: "", store: [], tallaby: indexTallabyCategories(digital, "en"), suggested: [], locale: "en", allowNew: false });
+    const rows = searchCategoryChoices({ query: "", store: [], tallaby: indexTallabyCategories(digital, "en"), locale: "en", allowNew: false });
     expect(rows.map((row) => (row.kind === "tallaby" ? row.entry.category.id : ""))).toEqual([
       "digital-ebooks",
       "digital-cutting-files",
       "digital-other",
     ]);
-    const physicalRows = searchCategoryChoices({ query: "", store: [], tallaby: indexTallabyCategories(physical, "en"), suggested: [], locale: "en", allowNew: false });
+    const physicalRows = searchCategoryChoices({ query: "", store: [], tallaby: indexTallabyCategories(physical, "en"), locale: "en", allowNew: false });
     expect(physicalRows.map((row) => (row.kind === "tallaby" ? row.entry.category.id : ""))).toEqual(["books", "home"]);
   });
 });

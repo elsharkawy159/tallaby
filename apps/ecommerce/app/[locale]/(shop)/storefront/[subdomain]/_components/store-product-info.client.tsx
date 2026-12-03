@@ -126,10 +126,11 @@ export function StoreLowStockAlert({ left }: { left: number }) {
 
 /**
  * Pre-order (0179, F-23b): "Pre-order · expected delivery 10 December 2026",
- * or just "Pre-order" once the seller's date has passed. In the store accent
- * mixed toward ink, so it reads on light and dark templates.
+ * "Pre-order · arrives within 15 days of your order" (0203), or just
+ * "Pre-order" with neither (or once the seller's date has passed). In the
+ * store accent mixed toward ink, so it reads on light and dark templates.
  */
-export function StorePreorderNote({ shipsAt, locale }: { shipsAt: string | null; locale: ProductLocale }) {
+export function StorePreorderNote({ shipsAt, shipsInDays, locale }: { shipsAt: string | null; shipsInDays: number | null; locale: ProductLocale }) {
   const t = useTranslations("storeProduct");
   const date = shipsAt
     ? new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
@@ -142,7 +143,7 @@ export function StorePreorderNote({ shipsAt, locale }: { shipsAt: string | null;
       style={{ background: "color-mix(in srgb, var(--sf-brand,#2563eb) 12%, transparent)", color: "color-mix(in srgb, var(--sf-brand,#2563eb) 70%, var(--sf-ink))" }}
     >
       <CalendarClock aria-hidden className="size-4 shrink-0" />
-      {date ? t("preorderShipsAt", { date }) : t("preorder")}
+      {date ? t("preorderShipsAt", { date }) : shipsInDays ? t("preorderShipsInDays", { days: shipsInDays }) : t("preorder")}
     </p>
   );
 }
@@ -153,16 +154,17 @@ export function StorePreorderNote({ shipsAt, locale }: { shipsAt: string | null;
  * `LiveViews`': drawn after mount (it is random), announced to screen
  * readers once, not on every tick.
  */
-export function StoreLiveViews({ productId }: { productId: string }) {
+export function StoreLiveViews({ productId, min, max }: { productId: string; /** The seller's range (F-128b). */ min?: number; max?: number }) {
   const t = useTranslations("storeProduct");
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
-    const base = liveViewsBase(productId);
+    const range = min !== undefined && max !== undefined ? { min, max } : null;
+    const base = liveViewsBase(productId, range);
     setCount(base);
-    const timer = window.setInterval(() => setCount((current) => nextLiveViews(current ?? base, base, Math.random())), LIVE_VIEWS_TICK_MS);
+    const timer = window.setInterval(() => setCount((current) => nextLiveViews(current ?? base, base, Math.random(), range)), LIVE_VIEWS_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [productId]);
+  }, [productId, min, max]);
 
   if (count == null) return null;
   return (

@@ -93,6 +93,7 @@ export async function storeBrandGroups(sellerId: string, catalog: StoreCatalogSc
         eq(products.sellerBrandId, sellerProductBrands.id),
         eq(products.sellerId, sellerId),
         eq(products.status, "active"),
+        eq(products.hideFromListings, false),
         productShownInStore(catalog),
       ),
     )
@@ -145,7 +146,7 @@ export async function storeCategoryGroups(
         AND (spc.id = p.seller_category_id OR (p.seller_category_id IS NULL AND spc.source_category_id = p.category_id))
       LEFT JOIN ancestry a ON spc.id IS NULL AND a.id = p.category_id AND a.parent_id IS NULL
       LEFT JOIN categories r ON r.id = a.root_id
-      WHERE p.seller_id = ${sellerId} AND p.status = 'active' AND (spc.id IS NOT NULL OR r.id IS NOT NULL) ${selected}
+      WHERE p.seller_id = ${sellerId} AND p.status = 'active' AND NOT p.hide_from_listings AND (spc.id IS NOT NULL OR r.id IS NOT NULL) ${selected}
     )
     SELECT coalesce(spc_id::text, root_slug, root_id::text) AS key,
            spc_id AS "sellerCategoryId",

@@ -1,5 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { and, asc, db, eq, products, reviews } from "@workspace/db";
+import { PAGE_OPTIONS_DEFAULTS, parseProductPageOptions } from "@workspace/lib/products/page-options";
+import { parseProductVideos } from "@workspace/lib/products/product-videos";
 import type { ProductSocialProofInput } from "./social-proof.dto";
 
 /**
@@ -18,12 +20,18 @@ export async function loadProductSocialProof(sellerId: string, productId: string
       minOrderQuantity: products.minOrderQuantity,
       preorderEnabled: products.preorderEnabled,
       preorderShipsAt: products.preorderShipsAt,
+      preorderShipsInDays: products.preorderShipsInDays,
+      hideWhenOutOfStock: products.hideWhenOutOfStock,
+      videos: products.videos,
+      pageOptions: products.pageOptions,
+      directCheckout: products.directCheckout,
+      hideFromListings: products.hideFromListings,
     })
     .from(products)
     .where(and(eq(products.id, productId), eq(products.sellerId, sellerId), inStore))
     .limit(1);
   if (!product)
-    return { showLiveViews: false, trackStock: true, showLowStockBadge: false, lowStockThreshold: null, minOrderQuantity: 1, preorderEnabled: false, preorderShipsAt: null, reviews: [] };
+    return { showLiveViews: false, trackStock: true, showLowStockBadge: false, lowStockThreshold: null, minOrderQuantity: 1, preorderEnabled: false, preorderShipsAt: null, preorderShipsInDays: null, hideWhenOutOfStock: false, videos: [], pageOptions: PAGE_OPTIONS_DEFAULTS, directCheckout: false, hideFromListings: false, reviews: [] };
 
   const rows = await db
     .select({ id: reviews.id, reviewerName: reviews.reviewerName, rating: reviews.rating, comment: reviews.comment })
@@ -39,6 +47,12 @@ export async function loadProductSocialProof(sellerId: string, productId: string
     minOrderQuantity: product.minOrderQuantity,
     preorderEnabled: product.preorderEnabled,
     preorderShipsAt: product.preorderShipsAt,
+    preorderShipsInDays: product.preorderShipsInDays,
+    hideWhenOutOfStock: product.hideWhenOutOfStock,
+    videos: parseProductVideos(product.videos),
+    pageOptions: parseProductPageOptions(product.pageOptions) ?? PAGE_OPTIONS_DEFAULTS,
+    directCheckout: product.directCheckout,
+    hideFromListings: product.hideFromListings,
     reviews: rows.map((row) => ({ id: row.id, reviewerName: row.reviewerName ?? "", rating: row.rating, comment: row.comment ?? "" })),
   };
 }

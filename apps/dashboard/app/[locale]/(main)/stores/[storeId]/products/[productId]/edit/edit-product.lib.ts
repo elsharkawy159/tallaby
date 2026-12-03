@@ -10,6 +10,7 @@ import {
 } from "@/lib/utils/variant-types.lib";
 import { parsePriceJson } from "@workspace/lib";
 import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
+import { PAGE_OPTIONS_DEFAULTS } from "@workspace/lib/products/page-options";
 
 type ProductForEdit = {
   id: string;
@@ -230,6 +231,12 @@ export function buildEditDefaultValues(
     minOrderQuantity: 1,
     preorderEnabled: false,
     preorderShipsAt: null,
+    preorderShipsInDays: null,
+    hideWhenOutOfStock: false,
+    videos: [],
+    pageOptions: PAGE_OPTIONS_DEFAULTS,
+    directCheckout: false,
+    hideFromListings: false,
     sellerReviews: [],
     // Filled from products.customer_fields by the edit page (F-91).
     customerFields: [],

@@ -12,6 +12,19 @@ describe("live views", () => {
     }
   });
 
+  it("stays inside the seller's range", () => {
+    const range = { min: 20, max: 70 };
+    for (const id of ["a", "b", "another-product-id"]) {
+      const base = liveViewsBase(id, range);
+      expect(base).toBeGreaterThanOrEqual(20);
+      expect(base).toBeLessThanOrEqual(70);
+    }
+    expect(liveViewsBase("a", { min: 5, max: 5 })).toBe(5);
+    expect(nextLiveViews(70, 50, 0.99, range)).toBe(70);
+    expect(nextLiveViews(20, 50, 0, range)).toBe(20);
+    expect(nextLiveViews(40, 50, 0.99, range)).toBe(42);
+  });
+
   it("drifts by at most 2 and stays in the band around the base", () => {
     expect(nextLiveViews(10, 10, 0)).toBe(8);
     expect(nextLiveViews(10, 10, 0.99)).toBe(12);

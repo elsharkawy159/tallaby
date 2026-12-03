@@ -53,7 +53,7 @@ export const generateSlug = (text: any) => {
     .replace(/\-\-+/g, "-"); // Replace multiple - with single -
 };
 
-const MAX_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_SIZE = 10 * 1024 * 1024; // 10 MB, after the photo is made smaller
 
 /**
  * Checks a photo's format and size. JPEG, PNG, WebP, GIF and AVIF pass, and so

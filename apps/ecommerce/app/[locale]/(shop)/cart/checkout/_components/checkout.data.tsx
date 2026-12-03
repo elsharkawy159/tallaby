@@ -46,6 +46,7 @@ import { customerTallabyPayFee } from "@workspace/lib/tallaby-pay";
 import { Button } from "@workspace/ui/components/button";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { cn } from "@workspace/ui/lib/utils";
 import type { CheckoutSummary } from "@/lib/coupon-utils";
 import { useCart } from "@/providers/cart-provider";
 import { formatPriceMarked, formatPricePlain } from "@workspace/lib";
@@ -92,8 +93,11 @@ export const CheckoutData = ({
   addresses: initialAddresses = [],
   defaultAddress: initialDefaultAddress = null,
   isLoggedIn = false,
+  onPage,
 }: {
   checkoutData: any;
+  /** Drawn on a product page (F-128b): one column, no way back to the cart, and `onEmpty` when the last item is removed. */
+  onPage?: { onEmpty: () => void };
   addresses?: any[];
   defaultAddress?: any;
   isLoggedIn?: boolean;
@@ -654,7 +658,8 @@ export const CheckoutData = ({
           : cartLines.map((line) => (line.id === item.id ? { ...line, quantity } : line))
       ).filter((line) => !removedGifts.includes(line.id));
       if (next.length === 0) {
-        router.push("/cart");
+        if (onPage) onPage.onEmpty();
+        else router.push("/cart");
         return;
       }
       setCartLines(next);
@@ -720,9 +725,9 @@ export const CheckoutData = ({
         {/* Two halves on desktop: the form, payment and Buy button, then the
             summary beside them. On phones the summary sits before the button,
             so the total is seen before buying. */}
-        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-10">
+        <div className={cn("grid grid-cols-1 gap-4 md:gap-6", !onPage && "lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-10")}>
           {/* Shipping Information */}
-          <div className="space-y-4 md:space-y-6 lg:col-start-1 lg:row-start-1">
+          <div className={cn("min-w-0 space-y-4 md:space-y-6", !onPage && "lg:col-start-1 lg:row-start-1")}>
             <SimpleCheckoutForm
               address={address}
               saved={savedAddresses}
@@ -953,7 +958,7 @@ export const CheckoutData = ({
           </div>
 
           {/* Order Summary Sidebar */}
-          <div className="h-fit lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className={cn("h-fit min-w-0", !onPage && "lg:sticky lg:top-8 lg:col-start-2 lg:row-span-2 lg:row-start-1")}>
             <OrderSummary
               items={cartLines}
               onQuantityChange={handleQuantityChange}
@@ -982,7 +987,7 @@ export const CheckoutData = ({
           </div>
 
           {/* Buy now */}
-          <div className="space-y-3 self-start md:space-y-4 lg:col-start-1 lg:row-start-2">
+          <div className={cn("space-y-3 self-start md:space-y-4", !onPage && "lg:col-start-1 lg:row-start-2")}>
             {shippingRefusal && (
               <p role="alert" className="text-xs md:text-sm text-orange-600">
                 {shippingRefusal}
@@ -1029,7 +1034,7 @@ export const CheckoutData = ({
               {isPending ? t("placingOrder") : t("placeOrder")}
             </Button>
 
-            <Link href="/cart">
+            {!onPage && <Link href="/cart">
               <Button
                 variant="outline"
                 className="w-full h-9 md:h-11 text-xs md:text-sm border-2 hover:bg-gray-50 transition-colors"
@@ -1037,7 +1042,7 @@ export const CheckoutData = ({
                 <ArrowLeft className="h-3 w-3 md:h-4 md:w-4 mr-2" />
                 {t("backToCart")}
               </Button>
-            </Link>
+            </Link>}
           </div>
         </div>
       </form>

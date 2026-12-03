@@ -53,7 +53,6 @@ export function ContentSection({
       id={id}
       icon={AlignRight}
       title={t("title")}
-      description={t("description")}
       summary={summary || tPage("optional")}
       summaryTone={summary ? "ok" : "muted"}
       filled={Boolean(summary)}
@@ -75,9 +74,7 @@ export function ContentSection({
           />
 
           <div className="flex flex-col gap-1.5">
-            <FieldLabel locale={loc} note={tPage("optional")}>
-              {t("body")}
-            </FieldLabel>
+            <FieldLabel locale={loc}>{t("body")}</FieldLabel>
             <Controller
               control={form.control}
               name={`localized.${loc}.content`}
@@ -95,7 +92,7 @@ export function ContentSection({
                 />
               )}
             />
-            <FieldHint className="text-faint">{t("bodyHint")}</FieldHint>
+
           </div>
         </div>
       ))}
@@ -198,7 +195,7 @@ function HighlightsInput({
         <Plus />
         {t("addHighlight")}
       </Button>
-      <FieldHint className="text-faint">{t("pasteTip")}</FieldHint>
+
     </div>
   );
 }

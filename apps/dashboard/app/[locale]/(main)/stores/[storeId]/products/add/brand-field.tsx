@@ -4,12 +4,11 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Plus, Search, Tag, X } from "lucide-react";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { FieldHint, FieldLabel } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+import { FieldLabel } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { useSellerTaxonomy } from "../categories-brands/seller-taxonomy-fields.client";
 import { cleanTaxonomyName, matchTaxonomyOptionByName, taxonomyLabel, taxonomyMatchKey } from "../categories-brands/categories-brands.lib";
-import { useProductsHref } from "../_components/product-store.client";
+
 import type { AddProductFormData } from "./add-product.schema";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
 
@@ -35,7 +34,7 @@ function BrandBox({ brands }: { brands: SellerTaxonomyOption[] }) {
   const form = useFormContext<AddProductFormData>();
   const t = useTranslations("productForm.brandField");
   const locale = useLocale();
-  const productsHref = useProductsHref();
+
   const listId = useId();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -251,22 +250,6 @@ function BrandBox({ brands }: { brands: SellerTaxonomyOption[] }) {
           </div>
         )}
       </div>
-
-      <FieldHint className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-faint">
-        {selection?.kind === "new" ? (
-          <>
-            <Plus className="size-[13px] shrink-0" aria-hidden />
-            {t("newBrand")}
-          </>
-        ) : (
-          <>
-            {t("hint")}{" "}
-            <Link href={productsHref("/brands")} target="_blank" className="font-semibold text-primary-ink hover:underline">
-              {t("manage")}
-            </Link>
-          </>
-        )}
-      </FieldHint>
     </div>
   );
 }

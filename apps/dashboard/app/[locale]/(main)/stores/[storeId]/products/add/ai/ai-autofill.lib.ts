@@ -207,7 +207,11 @@ export function planAutofillChanges(
     take("price.discountEndsAt", new Date(`${output.price.discountEndsAt}T23:59:00`))
   }
   if (output.showLiveViews !== null && output.showLiveViews !== undefined) take("showLiveViews", output.showLiveViews)
-  if (output.quantity !== null) take("quantity", filled.quantity)
+  if (output.quantity !== null) {
+    take("quantity", filled.quantity)
+    // The seller said how many there are: count them (the switch is off on a new product).
+    if (!current.preorderEnabled && current.productType !== "digital") take("trackStock", true)
+  }
   if (output.sku) take("sku", filled.sku)
   if (output.condition) take("condition", filled.condition)
 
@@ -236,9 +240,10 @@ export function sectionForPath(path: string): string {
   if (/^localized\.\w+\.(bulletPoints|content)$/.test(path)) return "sec-content"
   if (/^localized\.\w+\.meta/.test(path)) return "sec-visibility"
   if (path.startsWith("price.")) return "sec-price"
-  if (path === "quantity" || path === "sku" || path.startsWith("variant")) return "sec-stock"
+  if (path === "quantity" || path === "trackStock" || path === "sku" || path.startsWith("variant")) return "sec-stock"
   if (path.startsWith("dimensions.")) return "sec-shipping"
-  if (path === "sellerReviews" || path === "showLiveViews") return "sec-social-proof"
+  if (path === "sellerReviews") return "sec-social-proof"
+  if (path === "showLiveViews") return "sec-advanced"
   return "sec-basic"
 }
 

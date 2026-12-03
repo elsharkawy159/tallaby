@@ -366,6 +366,8 @@ export async function buildFormValuesFromImport (
     values.sku = data.sku
   }
 
+  // Imported products keep counting their stock, as before the form's switch was off by default (2026-12-04).
+  values.trackStock = true
   values.quantity =
     data.quantity !== undefined &&
     typeof data.quantity === "number" &&

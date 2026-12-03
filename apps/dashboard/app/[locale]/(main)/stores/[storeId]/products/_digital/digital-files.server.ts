@@ -270,7 +270,7 @@ export async function saveProductDigital(storeId: string, productId: string, inp
       const nextStatus = unpublished ? "draft" : product.status;
       await tx
         .update(products)
-        .set({ productType: "digital", trackStock: false, preorderEnabled: false, preorderShipsAt: null, ...(unpublished && { status: "draft" as const }), updatedAt: now })
+        .set({ productType: "digital", trackStock: false, preorderEnabled: false, preorderShipsAt: null, preorderShipsInDays: null, ...(unpublished && { status: "draft" as const }), updatedAt: now })
         .where(eq(products.id, productId));
 
       const mirror = { price: priceText(product.price), status: nextStatus ?? "draft", updatedAt: now };

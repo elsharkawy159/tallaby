@@ -44,13 +44,12 @@ function hasContent(values: Partial<AddProductFormData> | undefined) {
 }
 
 /** A restorable draft is stored. Browser only. */
-export function hasStoredDraft() {
+function hasStoredDraft() {
   const draft = readDraft();
   return Boolean(draft && hasContent(draft.values));
 }
 
-/** Forget the stored draft without the form (the choice step's "Delete draft"). Browser only. */
-export function clearStoredDraft() {
+function clearStoredDraft() {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {

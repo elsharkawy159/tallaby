@@ -21,7 +21,7 @@ Three ways, from **Products**:
 
 | Way | Best for | Limits |
 | --- | --- | --- |
-| **Upload a products file**, from **Add product** | Any price list or catalog. The columns are matched for you, and missing texts can be written with AI | CSV, XLSX, TSV or PDF, 5 MB, 500 products, 20 PDF pages |
+| **Import Products**, from **Import / Export** | Any price list or catalog. The columns are matched for you, and missing texts can be written with AI | CSV, XLSX, TSV or PDF, 5 MB, 500 products, 20 PDF pages |
 | **Import / Export › Import Products** | A file with the template's columns | Excel or CSV |
 | The import app in **App Center › Import & export** | Products of a store you have on another platform | It copies photos, prices and variants |
 

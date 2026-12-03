@@ -144,7 +144,8 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
     try {
       const locale = (filters.locale ?? "en") as ProductLocale
       // Storefront visibility: an admin-approved product the seller has left on.
-      const conditions = [eq(products.status, "active")];
+      // A product hidden from listings (0203) is found only through its own link.
+      const conditions = [eq(products.status, "active"), eq(products.hideFromListings, false)];
 
       if (filters.categoryId) {
         conditions.push(eq(products.categoryId, filters.categoryId));

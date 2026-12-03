@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Link } from "@/i18n/navigation";
 import {
   useForm,
   useFormContext,
@@ -12,7 +13,7 @@ import { toast } from "sonner";
 import { announceStoreLive, queueStoreLive } from "@/app/[locale]/(main)/_components/store-live.lib";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname, useRouter } from "@/i18n/navigation";
-import { ArrowRight, FileDown, LoaderCircle, Rocket, Save, Trash2 } from "lucide-react";
+import { ArrowRight, FileDown, LoaderCircle, Rocket, Save, Sparkles, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +43,6 @@ import {
   PRODUCT_SECTIONS,
   getFirstInvalidSection,
   getSectionProgress,
-  getStickyOffset,
   scrollToSection,
 } from "./add-product.lib";
 import { BasicSection } from "./sections/basic-section";
@@ -51,17 +51,14 @@ import { PricingSection } from "./sections/pricing-section";
 import { InventorySection } from "./sections/inventory-section";
 import { ShippingSection } from "./sections/shipping-section";
 import { VisibilitySection } from "./sections/visibility-section";
+import { ADVANCED_SECTION_ID, AdvancedSection } from "./sections/advanced-section";
 import { SocialProofSection } from "../social-proof/social-proof-section.client";
 import { saveProductSocialProof } from "../social-proof/social-proof.server";
 import { CustomerFieldsSection } from "../customer-fields/customer-fields-section.client";
 import { saveProductCustomerFields } from "../customer-fields/customer-fields.server";
 import { DigitalProductSection, PRODUCT_TYPE_SECTION_ID } from "../_digital/digital-product-section.client";
 import { saveProductDigital } from "../_digital/digital-files.server";
-import {
-  MobilePublishBar,
-  PublishChecklist,
-  SectionChips,
-} from "./publish-progress";
+import { MobilePublishBar, SectionChips } from "./publish-progress";
 import { ImportDialog } from "./import-dialog";
 import { BulkUrlImport } from "./bulk-url-import.client";
 import { useProductDraft, type DraftStatus } from "./use-product-draft";
@@ -82,7 +79,7 @@ import { AiAddStage } from "./ai/ai-add-stage.client";
 import { AiFillBanner } from "./ai/ai-fill-banner.client";
 import { undoAutofill, type AutofillReview } from "./ai/use-ai-autofill";
 import { markProductAiAssisted } from "./ai/ai-source.server";
-import { AddMethodChooser } from "./add-method-chooser.client";
+
 import { UrlAddStage } from "./url-add-stage.client";
 import { useAddMethod } from "./use-add-method";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
@@ -111,7 +108,10 @@ interface AddProductProps {
 }
 
 /** The page's padding and width, shared by the sticky header and the form so they line up. */
-const COLUMN = "mx-auto w-full max-w-[1360px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
+const COLUMN = "mx-auto w-full max-w-[1040px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
+
+/** "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works. */
+const IMPORT_VISIBLE = false;
 
 const LOCALE_LABELS: Record<SupportedLocale, string> = {
   ar: "العربية",
@@ -127,21 +127,10 @@ export default function AddProduct(props: AddProductProps) {
   );
 }
 
-/** A new product starts at the choice of method; a stored draft waits there for Continue or Delete. */
+/** A new product opens on the form, with its stored draft in it; AI and product links are screens over it. */
 function NewProduct(props: AddProductProps) {
-  const { view, formOpened, pick, deleteDraft, draftStored } = useAddMethod(props.aiEnabled ?? false);
-  return (
-    <>
-      {view === "choose" && (
-        <AddMethodChooser aiEnabled={props.aiEnabled ?? false} draftStored={draftStored} onPick={pick} onDeleteDraft={deleteDraft} />
-      )}
-      {formOpened && (
-        <div className={cn(view === "choose" && "hidden")}>
-          <AddProductForm {...props} aiStageOpen={view === "ai"} urlStageOpen={view === "url"} onPickMethod={pick} />
-        </div>
-      )}
-    </>
-  );
+  const { view, pick } = useAddMethod(props.aiEnabled ?? false);
+  return <AddProductForm {...props} aiStageOpen={view === "ai"} urlStageOpen={view === "url"} onPickMethod={pick} />;
 }
 
 function AddProductForm({
@@ -160,8 +149,8 @@ function AddProductForm({
   aiStageOpen?: boolean;
   /** The product-link screen (?method=url) shows instead of the form. */
   urlStageOpen?: boolean;
-  /** Back to the choice, or on to the form, for a new product. */
-  onPickMethod?: (method: "choose" | "manual") => void;
+  /** To the AI screen or back to the form, for a new product. */
+  onPickMethod?: (method: "ai" | "manual") => void;
 }) {
   const isEdit = Boolean(edit);
   const router = useRouter();
@@ -177,7 +166,7 @@ function AddProductForm({
   const tToast = useTranslations("toast");
   const t = useTranslations("productForm.page");
   const tForm = useTranslations("productForm");
-  const tMethod = useTranslations("productForm.method");
+
   const tAi = useTranslations("productForm.ai");
   const tBasic = useTranslations("productForm.sections.basic");
   const tTaxonomy = useTranslations("categoriesBrands.productForm");
@@ -194,10 +183,14 @@ function AddProductForm({
   // AI fills still in the form (applied minus undone): the saved product is marked for the admin.
   const aiFills = useRef(0);
   const [aiReview, setAiReview] = useState<AutofillReview | null>(null);
-  // A digital file still uploading (F-108a): saving waits for it.
+  // A digital file (F-108a) or a product video (0203) still uploading: saving waits for it.
   const digitalBusy = useRef(false);
+  const videoBusy = useRef(false);
   const onDigitalBusy = useCallback((busy: boolean) => {
     digitalBusy.current = busy;
+  }, []);
+  const onVideoBusy = useCallback((busy: boolean) => {
+    videoBusy.current = busy;
   }, []);
 
   const form = useForm<AddProductFormData>({
@@ -304,11 +297,17 @@ function AddProductForm({
     const saved = await saveProductSocialProof(productStoreId, productId, {
       showLiveViews: data.showLiveViews ?? false,
       trackStock: data.trackStock ?? true,
+      hideWhenOutOfStock: Boolean(data.trackStock && data.hideWhenOutOfStock),
       showLowStockBadge: data.showLowStockBadge ?? false,
       lowStockThreshold: data.lowStockThreshold ?? null,
       minOrderQuantity: data.minOrderQuantity ?? 1,
       preorderEnabled: data.preorderEnabled ?? false,
       preorderShipsAt: data.preorderEnabled ? (data.preorderShipsAt ?? null) : null,
+      preorderShipsInDays: data.preorderEnabled ? (data.preorderShipsInDays ?? null) : null,
+      videos: data.videos ?? [],
+      pageOptions: data.pageOptions,
+      directCheckout: data.directCheckout ?? false,
+      hideFromListings: data.hideFromListings ?? false,
       reviews: data.sellerReviews ?? [],
     });
     if (!saved.success) toast.warning(tSocialProof("saveFailed"));
@@ -444,7 +443,7 @@ function AddProductForm({
   const validateAndSubmit = form.handleSubmit(handleSubmit, (errors) => {
     toast.error(t("fixRequired"));
     // The product type card (F-108a) is the first on the page.
-    const first = (errors.digitalFiles ? PRODUCT_TYPE_SECTION_ID : null) ?? getFirstInvalidSection(errors) ?? (errors.customerFields ? "sec-customer-fields" : null);
+    const first = (errors.digitalFiles ? PRODUCT_TYPE_SECTION_ID : null) ?? getFirstInvalidSection(errors) ?? (errors.customerFields ? "sec-customer-fields" : null) ?? (errors.pageOptions ? ADVANCED_SECTION_ID : null);
     if (first) {
       // Errors in the other language are invisible until we switch to it.
       const en = errors.localized?.en;
@@ -464,7 +463,7 @@ function AddProductForm({
   const validating = useRef(false);
   const publish = async () => {
     if (validating.current || isPending) return;
-    if (digitalBusy.current) {
+    if (digitalBusy.current || videoBusy.current) {
       toast.message(tDigital("waitForUploads"));
       return;
     }
@@ -580,7 +579,7 @@ function AddProductForm({
               onAppliedChange={(delta) => {
                 aiFills.current = Math.max(0, aiFills.current + delta);
               }}
-              onBack={() => onPickMethod?.("choose")}
+              onBack={() => onPickMethod?.("manual")}
               onFilled={setAiReview}
               onReview={reviewAiFill}
             />
@@ -591,7 +590,7 @@ function AddProductForm({
             categories={physicalCategories}
             sellerPricing={sellerPricing}
             initialText={bulkUrls.join("\n")}
-            onBack={() => onPickMethod?.("choose")}
+            onBack={() => onPickMethod?.("manual")}
             onSingleImported={() => onPickMethod?.("manual")}
             onBulk={(urls) => {
               setBulkUrls(urls);
@@ -606,19 +605,11 @@ function AddProductForm({
             className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[1020px]:top-0"
           >
             <div className={cn(COLUMN, "flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5 max-[600px]:gap-x-3 max-[600px]:gap-y-2 max-[600px]:py-2")}>
-              {onPickMethod && (
-                <IconButton
-                  type="button"
-                  className="-me-1.5 max-[600px]:size-9"
-                  aria-label={tMethod("change")}
-                  title={tMethod("change")}
-                  onClick={() => {
-                    draft.saveNow();
-                    toast.dismiss(); // "Start over" on the restored-draft toast would act on a hidden form.
-                    onPickMethod("choose");
-                  }}
-                >
-                  <ArrowRight className="ltr:rotate-180" aria-hidden />
+              {!isEdit && (
+                <IconButton asChild className="-me-1.5 max-[600px]:size-9">
+                  <Link href={productsHref()} aria-label={t("backToProducts")} title={t("backToProducts")} onClick={draft.saveNow}>
+                    <ArrowRight className="ltr:rotate-180" aria-hidden />
+                  </Link>
                 </IconButton>
               )}
               <h1
@@ -630,8 +621,8 @@ function AddProductForm({
               </h1>
               {!isEdit && <SaveStatus status={draft.status} />}
               <div className="ms-auto flex flex-wrap items-center gap-2 max-[600px]:contents">
-                <LocaleSwitch value={activeLocale} onChange={setActiveLocale} className={cn(!isEdit && "max-[600px]:order-1 max-[600px]:basis-[calc(100%-56px)]")} />
-                {!isEdit && (
+                <LocaleSwitch value={activeLocale} onChange={setActiveLocale} className={cn(!isEdit && "max-[600px]:order-1 max-[600px]:basis-full")} />
+                {!isEdit && IMPORT_VISIBLE && (
                   <IconButton
                     type="button"
                     className="max-[600px]:order-1 max-[600px]:size-9"
@@ -668,7 +659,7 @@ function AddProductForm({
             <ProgressChips activeSection={activeSection} />
           </div>
 
-          <div className={cn(COLUMN, "grid grid-cols-1 items-start gap-6 pt-6 max-[600px]:pt-3 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]")}>
+          <div className={cn(COLUMN, "pt-6 max-[600px]:pt-3")}>
             <div className="flex min-w-0 flex-col gap-4 max-[600px]:gap-3">
               <form
                 id={isEdit ? "edit-product-form" : "add-product-form"}
@@ -699,12 +690,23 @@ function AddProductForm({
                 <BasicSection
                   categories={categories}
                   activeLocale={activeLocale}
+                  onVideoBusyChange={onVideoBusy}
                   action={
                     isEdit ? undefined : (
-                      <SellerButton type="button" variant="mini" size="xs" onClick={() => setImportOpen(true)}>
-                        <FileDown aria-hidden />
-                        {tBasic("importFromLink")}
-                      </SellerButton>
+                      <div className="flex flex-wrap gap-2">
+                        {aiEnabled && (
+                          <SellerButton type="button" variant="mini" size="xs" onClick={() => onPickMethod?.("ai")}>
+                            <Sparkles aria-hidden />
+                            {t("fillWithAi")}
+                          </SellerButton>
+                        )}
+                        {IMPORT_VISIBLE && (
+                          <SellerButton type="button" variant="mini" size="xs" onClick={() => setImportOpen(true)}>
+                            <FileDown aria-hidden />
+                            {tBasic("importFromLink")}
+                          </SellerButton>
+                        )}
+                      </div>
                     )
                   }
                 />
@@ -715,16 +717,10 @@ function AddProductForm({
                 <CustomerFieldsSection />
                 <SocialProofSection />
                 <VisibilitySection activeLocale={activeLocale} />
+                <AdvancedSection activeLocale={activeLocale} />
               </form>
               {afterForm}
             </div>
-
-            <aside
-              className="sticky hidden flex-col gap-3.5 lg:flex"
-              style={{ top: "var(--product-aside-top, 150px)" }}
-            >
-              <ProgressAside activeSection={activeSection} />
-            </aside>
           </div>
 
           <ProgressMobileBar
@@ -759,32 +755,13 @@ function AddProductForm({
               }}
             />
           )}
-          <StickyOffsetVar />
+
         </div>
       </Form>
     </ProductLinkHostProvider>
   );
 }
 
-/** Exposes the sticky header's height to CSS so the aside parks just below it. */
-function StickyOffsetVar() {
-  useEffect(() => {
-    const update = () =>
-      document.documentElement.style.setProperty(
-        "--product-aside-top",
-        `${getStickyOffset()}px`,
-      );
-    update();
-    const head = document.querySelector<HTMLElement>("[data-sticky-head]");
-    const observer = head ? new ResizeObserver(update) : null;
-    if (head) observer?.observe(head);
-    return () => {
-      observer?.disconnect();
-      document.documentElement.style.removeProperty("--product-aside-top");
-    };
-  }, []);
-  return null;
-}
 
 /*
  * The readiness widgets watch the whole form. Keeping them in their own
@@ -801,14 +778,6 @@ function useSectionProgress() {
   );
 }
 
-function ProgressAside({ activeSection }: { activeSection: string }) {
-  return (
-    <PublishChecklist
-      sections={useSectionProgress()}
-      activeId={activeSection}
-    />
-  );
-}
 
 function ProgressChips({ activeSection }: { activeSection: string }) {
   return (
@@ -914,7 +883,7 @@ function LocaleSwitch({
       role="radiogroup"
       aria-label={t("contentLanguage")}
     >
-      <span className="hidden px-1 ps-2 text-xs whitespace-nowrap text-(--s-muted) md:inline">
+      <span className="hidden px-1 ps-2 text-xs whitespace-nowrap text-(--s-muted) xl:inline">
         {t("contentLanguage")}
       </span>
       {(["ar", "en"] as const).map((locale) => (

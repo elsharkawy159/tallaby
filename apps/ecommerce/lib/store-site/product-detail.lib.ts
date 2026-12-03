@@ -8,6 +8,7 @@ import type { ProductLocale } from "@/lib/product-translations";
 import { inSellerOrder } from "@/lib/product-variants";
 import { getVariantColor } from "@/lib/variant-colors";
 import { getVariantImageUrls } from "@/lib/variant-images";
+import { buysWithoutCart } from "@workspace/lib/products/page-options";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
 import { categoryTrail } from "./category-landing.lib";
 import { storeBrandHref, storeBrandName } from "./store-brands.lib";
@@ -159,7 +160,7 @@ export function toProductDetail(
     discountPercent: pricingDiscountPercent(product, null, pricing),
     discountEndsAt: pricing.listPrice != null ? pricing.discountEndsAt : null,
     quantity,
-    directCheckout: product.directCheckout === true,
+    directCheckout: buysWithoutCart(product),
     liveViews: product.showLiveViews === true,
     lowStockAlert: product.showLowStockBadge === true ? { show: true, threshold: product.lowStockThreshold ?? null } : null,
     // A digital product (F-108b): no stock, delivery or shipping parts.

@@ -71,7 +71,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every existing page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
-    for (const href of ["/", "/orders", "/orders/delivery", P, `${P}/add`, `${P}/categories`, `${P}/brands`, "/reviews", "/coupons", "/marketing/subscribers", "/marketing/emails", "/marketing/catalog", "/wallet", "/wallet/transactions", "/settings/plan", "/help", "/earn", "/roadmap"]) {
+    for (const href of ["/", "/orders", "/orders/delivery", P, `${P}/categories`, `${P}/brands`, "/reviews", "/coupons", "/marketing/subscribers", "/marketing/emails", "/marketing/catalog", "/wallet", "/wallet/transactions", "/settings/plan", "/help", "/earn", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -110,7 +110,8 @@ describe("SIDEBAR_CONFIG", () => {
     // Hidden from the sidebar, still open by URL (F-65a, F-65c; /financial and /reports since 2026-11-27, owner).
     // My stores (/stores) opens from the store switcher at the top of the sidebar, and the store
     // settings pages from the settings page's own menu (owner, 2026-11-27).
-    const hidden = new Set(["/marketing", "/stores/[storeId]/analytics", "/financial", "/reports", "/stores"]);
+    // Adding a product opens from All products (owner, 2026-12-04).
+    const hidden = new Set(["/marketing", "/stores/[storeId]/analytics", "/financial", "/reports", "/stores", "/stores/[storeId]/products/add"]);
     const settingsPages = (href: string) => href.startsWith("/stores/[storeId]/settings/");
     for (const route of DASHBOARD_ROUTES) {
       if (hidden.has(route.href) || settingsPages(route.href)) continue;
@@ -522,10 +523,8 @@ describe("findActiveHref", () => {
     expect(isGroupActive(products, active(P))).toBe(true);
     expect(group("ordersGroup").items[0]?.href).toBe(active("/orders"));
     expect(isGroupActive(group("ordersGroup"), active("/orders"))).toBe(true);
-    // /products/add: the Add products item; the group stays open.
-    expect(active(`${P}/add`)).toBe(`${P}/add`);
-    expect(isGroupActive(products, active(`${P}/add`))).toBe(true);
-    expect(isGroupActive(group("ordersGroup"), active(`${P}/add`))).toBe(false);
+    // /products/add has no link of its own (owner, 2026-12-04), like the edit page.
+    expect(active(`${P}/add`)).toBeNull();
     expect(active(`/stores/${STORE}/website`)).toBe(`/stores/${STORE}/website`);
     expect(isGroupActive(group("websiteContent"), active(`/stores/${STORE}/website`))).toBe(true);
     expect(active(`/stores/${STORE}/settings`)).toBe(`/stores/${STORE}/settings`);

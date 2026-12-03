@@ -456,6 +456,14 @@
       "types": "./src/products/category-kind.server.ts",
       "default": "./src/products/category-kind.server.ts"
     },
+    "./products/page-options": {
+      "types": "./src/products/page-options.lib.ts",
+      "default": "./src/products/page-options.lib.ts"
+    },
+    "./products/product-videos": {
+      "types": "./src/products/product-videos.lib.ts",
+      "default": "./src/products/product-videos.lib.ts"
+    },
     "./products/preorder": {
       "types": "./src/products/preorder.lib.ts",
       "default": "./src/products/preorder.lib.ts"

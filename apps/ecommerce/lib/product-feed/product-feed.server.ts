@@ -31,6 +31,7 @@ import {
   type Storefront,
 } from "@/lib/storefront.server";
 import { googleCategoryFor, type FeedCategoryNode } from "./google-category.lib";
+import { parseProductVideos } from "@workspace/lib/products/product-videos";
 import { FEED_ITEM_LIMIT, feedSellerCategory, isVideoPath, type FeedProductRow, type FeedStoreInfo, type FeedTranslation } from "./product-feed.lib";
 import { applyBundleAvailability } from "@workspace/lib/products/bundles/server";
 
@@ -142,6 +143,7 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
       isBundle: products.isBundle,
       condition: products.condition,
       images: products.images,
+      videos: products.videos,
       categoryId: products.categoryId,
       brandName: brands.name,
       sellerBrandName: sellerProductBrands.name,
@@ -227,7 +229,7 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
       isBundle: row.isBundle,
       condition: row.condition,
       images: urls(gallery.filter((path) => !isVideoPath(path))),
-      videos: urls(gallery.filter(isVideoPath)),
+      videos: urls([...parseProductVideos(row.videos), ...gallery.filter(isVideoPath)]),
       brand: brandAr || brandEn ? { ar: brandAr ?? null, en: brandEn ?? null } : null,
       categoryId: row.categoryId,
       sellerCategory: feedSellerCategory((row.sellerCategoryId && paths.get(row.sellerCategoryId)) || []),
@@ -254,7 +256,7 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
 
 /** Keyed by seller, store, switch and page, so an entry never mixes stores or catalog modes. */
 export const getCachedFeedPage = createCachedQuery({
-  name: "store-feed:page:v4",
+  name: "store-feed:page:v5",
   ttl: cacheProfiles.seller,
   tags: (sellerId: string, storeId: string, _catalogSplit: boolean, _page: number) => storefrontCatalogTags(sellerId, storeId),
   query: (sellerId: string, storeId: string, catalogSplit: boolean, page: number) => loadFeedPage(sellerId, { storeId, catalogSplit }, page),

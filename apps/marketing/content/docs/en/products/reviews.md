@@ -19,7 +19,7 @@ Questions you haven't answered come first, and show on your home page too.
 
 ## Add reviews you received elsewhere
 
-1. Open the product and scroll to **Reviews, live views and stock alert**.
+1. Open the product and scroll to **Reviews and low-stock alert**.
 2. Press **Add a review** and enter the customer's name, rating and comment.
 3. Save the product.
 

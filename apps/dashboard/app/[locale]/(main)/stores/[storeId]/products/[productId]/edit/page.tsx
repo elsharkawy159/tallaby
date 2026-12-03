@@ -24,6 +24,7 @@ import { loadProductStoreLinks } from "../../_components/product-store-links.dat
 import { loadProductViewStats } from "../../_components/product-views.data";
 import { loadProductSocialProof } from "../../social-proof/social-proof.data";
 import { parseCustomerFields } from "@workspace/lib/products/customer-fields";
+import { PAGE_OPTIONS_DEFAULTS } from "@workspace/lib/products/page-options";
 import { loadProductDigital } from "../../_digital/digital-files.data";
 import type { EditProductStatus } from "./edit-product-actions.client";
 import type { CategoryOption } from "../../add/add-product.schema";
@@ -98,6 +99,12 @@ export default async function EditProductPage({
     minOrderQuantity: socialProof.minOrderQuantity,
     preorderEnabled: socialProof.preorderEnabled ?? false,
     preorderShipsAt: socialProof.preorderShipsAt ?? null,
+    preorderShipsInDays: socialProof.preorderShipsInDays ?? null,
+    hideWhenOutOfStock: socialProof.hideWhenOutOfStock ?? false,
+    videos: socialProof.videos ?? [],
+    pageOptions: socialProof.pageOptions ?? PAGE_OPTIONS_DEFAULTS,
+    directCheckout: socialProof.directCheckout ?? false,
+    hideFromListings: socialProof.hideFromListings ?? false,
     sellerReviews: socialProof.reviews,
     customerFields: parseCustomerFields((product as { customerFields?: unknown }).customerFields),
     productType: digital.productType,

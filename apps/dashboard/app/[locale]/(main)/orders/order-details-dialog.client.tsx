@@ -277,9 +277,11 @@ export function OrderDetailsDialog({
                                 </ul>
                               </div>
                             ) : null}
-                            {line.preorderShipsAt && (
+                            {(line.preorderShipsAt || line.isPreorder) && (
                               <div className="w-fit rounded-full bg-(--s-fill) px-2 py-0.5 text-[11.5px] font-semibold text-(--s-ink)">
-                                {t("preorderLine", { date: formatDate(preorderDayToDate(line.preorderShipsAt), locale, { dateStyle: "medium", timeZone: "UTC" }) })}
+                                {line.preorderShipsAt
+                                  ? t("preorderLine", { date: formatDate(preorderDayToDate(line.preorderShipsAt), locale, { dateStyle: "medium", timeZone: "UTC" }) })
+                                  : t("preorderLineNoDate")}
                               </div>
                             )}
                             <div className="break-words text-xs text-(--s-subtle)" dir="auto">

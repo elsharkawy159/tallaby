@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useCart } from "@/providers/cart-provider";
@@ -23,6 +24,10 @@ import { StoreBuyBox, StoreQuantity } from "./store-buy-box.client";
 import { StoreGallery } from "./store-product-gallery.client";
 import { StoreLiveViews, StoreLowStockAlert, StorePreorderNote, StorePriceBlock, StoreStockLine } from "./store-product-info.client";
 import { storefrontPreorder } from "@workspace/lib/products/preorder";
+import { parseProductVideos } from "@workspace/lib/products/product-videos";
+import { buyButtonLabel, buysWithoutCart, countdownDeadline, parseProductPageOptions, shownStock } from "@workspace/lib/products/page-options";
+import { DealCountdown } from "@/components/storefront/deal-countdown.client";
+import { cn } from "@/lib/utils";
 import { StoreVariantPicker } from "./store-variant-picker.client";
 import { StorePieceChoices } from "./store-piece-choices.client";
 import { countPieces, resolvePieces } from "@/components/product-page/variant-options.lib";
@@ -40,6 +45,15 @@ import { unitPriceWithExtras } from "@workspace/lib/products/customer-fields";
  * the Product Section design); the marketplace page keeps its own
  * components. Layout and spacing come from the element's own box.
  */
+
+// The whole checkout: loaded only when "Buy from the same page" opens it.
+const StorePageCheckout = dynamic(() => import("./store-page-checkout.client").then((m) => m.StorePageCheckout), { ssr: false });
+
+/** The product's advanced settings (F-128b), or null when it has none. */
+function usePageOptions() {
+  const { product } = useProductPage();
+  return useMemo(() => parseProductPageOptions(product.pageOptions), [product.pageOptions]);
+}
 
 /** The selected variant's price and stock, else the base product's. */
 function useSelectedPricing() {
@@ -70,6 +84,7 @@ export function StoreProductGallery({ thumbs, zoom }: { thumbs: "side" | "bottom
       key={images.join("|")}
       productId={product.id}
       images={images}
+      videos={parseProductVideos(product.videos)}
       productName={product.title}
       description={product.description}
       bulletPoints={bulletPoints}
@@ -86,8 +101,12 @@ export function StoreProductPrice({ showDiscount, showCountdown }: { showDiscoun
   const pricing = useSelectedPricing();
   const expiry = useMemo(() => (showCountdown ? discountExpiryDate(pricing.discountEndsAt) : null), [showCountdown, pricing.discountEndsAt]);
   const percent = showDiscount ? pricingDiscountPercent(product, variant, pricing) : null;
+  // The seller's own countdown, for a product on sale with no real end date (F-128b).
+  const options = usePageOptions();
+  const onSale = pricing.listPrice != null && pricing.listPrice > pricing.price;
+  const ownCountdown = options?.countdown && onSale && !expiry;
 
-  return (
+  const block = (
     <StorePriceBlock
       // The customer requirements' extras (F-91) follow what is filled.
       price={unitPriceWithExtras(pricing.price, customer.extrasPiastres)}
@@ -98,15 +117,53 @@ export function StoreProductPrice({ showDiscount, showCountdown }: { showDiscoun
       locale={locale}
     />
   );
+  if (!ownCountdown) return block;
+  return (
+    <div className="grid gap-4">
+      {block}
+      <VisitorCountdown productId={product.id} hours={options.countdownHours} />
+    </div>
+  );
 }
 
-/** Units left for the seller's low-stock alert (F-34), following the selected variant; null when none applies. */
+/** A countdown per visitor: it starts on their first visit and starts again once it ends. */
+function VisitorCountdown({ productId, hours }: { productId: string; hours: number }) {
+  const [deadline, setDeadline] = useState<number | null>(null);
+  useEffect(() => {
+    const key = `tallaby:countdown:${productId}`;
+    let timer = 0;
+    const start = () => {
+      const now = Date.now();
+      let next = now + hours * 3_600_000;
+      try {
+        next = countdownDeadline(window.localStorage.getItem(key), hours, now);
+        window.localStorage.setItem(key, String(next));
+      } catch {
+        // Storage blocked: a fresh countdown on each visit.
+      }
+      setDeadline(next);
+      timer = window.setTimeout(start, next - now + 50);
+    };
+    start();
+    return () => window.clearTimeout(timer);
+  }, [productId, hours]);
+  // Read after mount, so the block keeps its place until then.
+  return <DealCountdown deadline={deadline ?? Number.MAX_SAFE_INTEGER} placeholder key={deadline ?? "wait"} />;
+}
+
+/**
+ * Units left for the seller's low-stock alert (F-34), following the selected
+ * variant, or the number they chose to show (F-128b); null when none applies.
+ */
 function useLowStockLeft() {
   const { product } = useProductPage();
   const { stock } = useSelectedPricing();
+  const options = usePageOptions();
   const hasStock = product.status === "active" && stock > 0 && !productBelowMinimum(product);
-  const left = hasStock ? lowStockLeft(stock, { show: product.showLowStockBadge === true, threshold: product.lowStockThreshold }) : null;
-  return { hasStock, stock, left };
+  const chosen = hasStock && !storefrontPreorder(product) ? shownStock(options, stock) : null;
+  const left =
+    chosen ?? (hasStock && !options?.hideStock ? lowStockLeft(stock, { show: product.showLowStockBadge === true, threshold: product.lowStockThreshold }) : null);
+  return { hasStock, stock, left, hideStock: options?.hideStock === true };
 }
 
 /**
@@ -115,11 +172,12 @@ function useLowStockLeft() {
  */
 export function StoreProductStock({ alertElsewhere = false }: { alertElsewhere?: boolean }) {
   const { product } = useProductPage();
-  const { hasStock, stock, left } = useLowStockLeft();
+  const { hasStock, stock, left, hideStock } = useLowStockLeft();
   // A pre-order (F-23b) has no stock to tell: the buy box says "Pre-order" instead.
   if (storefrontPreorder(product)) return null;
   // The seller's low-stock alert (F-34) follows the selected variant and replaces the pill, so it isn't said twice.
   if (left != null) return alertElsewhere ? null : <StoreLowStockAlert left={left} />;
+  if (hideStock) return null;
   return <StoreStockLine hasStock={hasStock} isLowStock={hasStock && stock <= LOW_STOCK_THRESHOLD} stock={stock} />;
 }
 
@@ -137,15 +195,16 @@ export function StoreProductVariants() {
 
 /** Live viewers (the renderer only asks for it when the seller ticked it). */
 export function StoreProductLiveViews({ productId }: { productId: string }) {
-  return <StoreLiveViews productId={productId} />;
+  const options = usePageOptions();
+  return <StoreLiveViews productId={productId} min={options?.liveViewsMin} max={options?.liveViewsMax} />;
 }
 
 export function StoreProductBuyBox({
   buyNow,
-  stickyMobile,
+  stickyMobile: stickyOnPhones,
   variant: buttonStyle,
-  addLabel,
-  buyLabel,
+  addLabel: pageAddLabel,
+  buyLabel: pageBuyLabel,
 }: {
   buyNow: boolean;
   stickyMobile: boolean;
@@ -153,10 +212,20 @@ export function StoreProductBuyBox({
   addLabel?: string;
   buyLabel?: string;
 }) {
-  const { product, variantId, inCart, cartQuantity, customer } = useProductPage();
+  const { product, variantId, inCart, cartQuantity, customer, checkout, closeCheckout } = useProductPage();
   const { stock, price } = useSelectedPricing();
+  const options = usePageOptions();
+  const direct = buysWithoutCart(product);
+  // The checkout on the page has its own button, so the bar steps aside for it.
+  const stickyEverywhere = options?.stickyBuy === true;
+  const stickyMobile = (stickyOnPhones || stickyEverywhere) && !checkout;
+  const pageCheckout = checkout ? <StorePageCheckout key={checkout} onClose={closeCheckout} /> : null;
   const tCommon = useTranslations("common");
   const locale = useLocale() as ProductLocale;
+  // The seller's text goes on the page's main button: "Buy now" when there is one, else "Add to cart".
+  const ownLabel = buyButtonLabel(options, locale);
+  const buyLabel = ownLabel ?? pageBuyLabel;
+  const addLabel = buyNow || direct ? pageAddLabel : (ownLabel ?? pageAddLabel);
   // Pre-order (0179, F-23b): bought with no stock (it is never stock-counted); the note sits above the buttons.
   const preorder = storefrontPreorder(product);
   const { cartItems } = useCart();
@@ -166,7 +235,7 @@ export function StoreProductBuyBox({
   const minOrder = productMinOrder(product, cartItems, variantId, stock);
   const quantity = Math.max(minOrder.floor, picked);
   const hasStock = product.status === "active" && stock > 0 && !minOrder.unavailable;
-  const twoButtons = buyNow && product.directCheckout !== true && hasStock;
+  const twoButtons = buyNow && !direct && hasStock;
 
   // Pieces 2…N of a product with variants each get their own choice (2 black, 1 red).
   // Not for a seller minimum (0151): each line would be checked against it alone.
@@ -236,7 +305,7 @@ export function StoreProductBuyBox({
   // Customer requirements (F-91): right above the add buttons, wherever the box is.
   const requirements = hasStock ? <CustomerFieldsForm className="mb-5" /> : null;
   // Sets the same quantity as the stepper (F-07c), so it lives with the box.
-  const preorderNote = preorder && hasStock ? <StorePreorderNote shipsAt={preorder.shipsAt} locale={locale} /> : null;
+  const preorderNote = preorder && hasStock ? <StorePreorderNote shipsAt={preorder.shipsAt} shipsInDays={preorder.shipsInDays} locale={locale} /> : null;
   const tiers = hasStock ? (
     <>
       {preorderNote && <div className="mb-4">{preorderNote}</div>}
@@ -255,6 +324,7 @@ export function StoreProductBuyBox({
           {tiers}
           {box("inline")}
           {choices && <div className="mt-4">{choices}</div>}
+          {pageCheckout}
         </>
       );
     }
@@ -284,18 +354,19 @@ export function StoreProductBuyBox({
       )}
       {choices && <div className="mt-4">{choices}</div>}
       <SiteDock>
-        <DockBar>{box("dock", twoButtons)}</DockBar>
+        <DockBar everywhere={stickyEverywhere}>{box("dock", twoButtons)}</DockBar>
       </SiteDock>
     </>
   );
 }
 
 /**
- * The phone buy bar: fixed on the bottom edge in the store's paper colour,
- * padded for the safe area, with a spacer of its own height at the end of
- * the site so it never covers the footer.
+ * The buy bar: fixed on the bottom edge in the store's paper colour, padded
+ * for the safe area, with a spacer of its own height at the end of the site so
+ * it never covers the footer. Phones only, unless the seller keeps it on every
+ * screen (`everywhere`, F-128b).
  */
-function DockBar({ children }: { children: ReactNode }) {
+function DockBar({ everywhere = false, children }: { everywhere?: boolean; children: ReactNode }) {
   const bar = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
   useEffect(() => {
@@ -309,14 +380,17 @@ function DockBar({ children }: { children: ReactNode }) {
   }, []);
   return (
     <>
-      <div aria-hidden className="shrink-0 md:hidden" style={{ height }} />
+      <div aria-hidden className={cn("shrink-0", !everywhere && "md:hidden")} style={{ height }} />
       {/* data-sf-buy-bar: the site's phone bottom navigation and floating cart bar step aside for it. */}
       <div
         ref={bar}
         data-sf-buy-bar=""
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-(--sf-line) bg-(--sf-paper) px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-(--sf-ink) shadow-[0_-6px_20px_rgba(0,0,0,0.08)] md:hidden"
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-50 border-t border-(--sf-line) bg-(--sf-paper) px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-(--sf-ink) shadow-[0_-6px_20px_rgba(0,0,0,0.08)]",
+          !everywhere && "md:hidden",
+        )}
       >
-        {children}
+        <div className={cn(everywhere && "mx-auto max-w-2xl")}>{children}</div>
       </div>
     </>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
-import { Check, Info, Link2, Pencil, RotateCcw, Tag, X } from "lucide-react";
+import { Check, Link2, Pencil, RotateCcw, Tag, X } from "lucide-react";
 import { Input } from "@workspace/ui/components/input";
 import { RichTextEditor } from "@workspace/tiptap/editor";
 import { plainTextToRichText } from "@workspace/tiptap/plain-text";
@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { contentDirClass } from "@/lib/i18n/content-dir";
 import { ImageUpload } from "@/components/inputs/image-upload";
 import { useProductLinkHost } from "../product-link-host.client";
-import { FIELD_CLASS, FieldError, FieldHint, FieldLabel, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+import { PRODUCT_VIDEOS_MAX } from "@workspace/lib/products/product-videos";
+import { FIELD_CLASS, FieldError, FieldLabel, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { CategoryField } from "../category-field";
 import { BrandField } from "../brand-field";
 import { isEmptyHtml, slugFromNames, toSlug } from "../prepare-product-submit.lib";
@@ -31,19 +32,20 @@ interface BasicSectionProps {
   activeLocale: SupportedLocale;
   /** Header action, e.g. "Import from link". */
   action?: React.ReactNode;
+  /** True while a video uploads: the form waits before saving. */
+  onVideoBusyChange?: (busy: boolean) => void;
 }
 
-/** Name, photos and category, which a product needs to go live, and the optional short description. */
-export function BasicSection({ id = "sec-basic", categories, activeLocale, action }: BasicSectionProps) {
+/** Name, photos (and videos) and category, which a product needs to go live, and the short description. */
+export function BasicSection({ id = "sec-basic", categories, activeLocale, action, onVideoBusyChange }: BasicSectionProps) {
   const t = useTranslations("productForm.sections.basic");
-  const tMedia = useTranslations("productForm.sections.media");
-  const tPage = useTranslations("productForm.page");
   const form = useFormContext<AddProductFormData>();
   const enTitleError = useFieldError("localized.en.title");
   const arTitleError = useFieldError("localized.ar.title");
   const categoryError = useFieldError("categoryId");
   const imagesError = useFieldError("images");
   const uploadContentImage = useContentImageUpload();
+  const videos = useWatch({ control: form.control, name: "videos" });
 
   // The name is needed in one language only, so filling one
   // clears the other language's error too (RHF re-checks only the edited field).
@@ -65,7 +67,6 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
       id={id}
       icon={Tag}
       title={t("title")}
-      description={t("description")}
       action={action}
       divided={false}
       invalid={Boolean(
@@ -128,9 +129,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <FieldLabel locale={loc} note={tPage("optional")}>
-              {t("shortDescription")}
-            </FieldLabel>
+            <FieldLabel locale={loc}>{t("shortDescription")}</FieldLabel>
             <Controller
               control={form.control}
               name={`localized.${loc}.description`}
@@ -148,7 +147,7 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
                 />
               )}
             />
-            <FieldHint className="text-faint">{t("shortDescriptionHint")}</FieldHint>
+
           </div>
         </div>
       ))}
@@ -168,12 +167,12 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
               }}
               form={form}
               maxImages={MAX_PRODUCT_IMAGES}
-              footer={
-                <span className="inline-flex items-center gap-1.5">
-                  <Info className="size-3.5 shrink-0" aria-hidden />
-                  {tMedia("hint")}
-                </span>
-              }
+              videos={{
+                value: videos ?? [],
+                onChange: (next) => form.setValue("videos", next, { shouldDirty: true }),
+                max: PRODUCT_VIDEOS_MAX,
+                onBusyChange: onVideoBusyChange,
+              }}
             />
           )}
         />

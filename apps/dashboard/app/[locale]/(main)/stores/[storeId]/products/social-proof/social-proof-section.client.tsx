@@ -2,7 +2,7 @@
 
 import { Controller, useFieldArray, useFormContext, useFormState, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
-import { Eye, Flame, MessageSquareQuote, Plus, Star, Trash2 } from "lucide-react";
+import { Flame, MessageSquareQuote, Plus, Star, Trash2 } from "lucide-react";
 import { LOW_STOCK_THRESHOLD_DEFAULT, LOW_STOCK_THRESHOLD_MAX, LOW_STOCK_THRESHOLD_MIN } from "@workspace/store-sections/low-stock";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
@@ -19,20 +19,20 @@ import { REVIEW_COMMENT_MAX, REVIEWER_NAME_MAX, SELLER_REVIEWS_MAX } from "./soc
 
 /**
  * Reviews the seller really received elsewhere (typed in, never generated),
- * the product page's live views counter, and the low-stock alert (F-34),
- * both off until the seller ticks them.
+ * and the low-stock alert (F-34), off until the seller ticks it. The visitors
+ * counter is in Advanced settings (F-128b).
  */
 export function SocialProofSection({ id = "sec-social-proof" }: { id?: string }) {
   const t = useTranslations("productForm.sections.socialProof");
   const form = useFormContext<AddProductFormData>();
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "sellerReviews", keyName: "key" });
-  const showLiveViews = useWatch({ control: form.control, name: "showLiveViews" });
+
   const showLowStockBadge = useWatch({ control: form.control, name: "showLowStockBadge" });
   const trackStock = useWatch({ control: form.control, name: "trackStock" });
   const { errors } = useFormState({ control: form.control, name: ["sellerReviews", "lowStockThreshold"] });
   const parts = [
     fields.length ? t("summaryReviews", { count: fields.length }) : null,
-    showLiveViews ? t("summaryLiveViews") : null,
+
     showLowStockBadge && trackStock !== false ? t("summaryLowStock") : null,
   ].filter(Boolean);
 
@@ -41,28 +41,11 @@ export function SocialProofSection({ id = "sec-social-proof" }: { id?: string })
       id={id}
       icon={MessageSquareQuote}
       title={t("title")}
-      description={t("description")}
       summary={parts.length ? parts.join(" · ") : t("summaryNone")}
       summaryTone={parts.length ? "ok" : "muted"}
       filled={parts.length > 0}
       invalid={Boolean(errors.sellerReviews || errors.lowStockThreshold)}
     >
-      <Controller
-        control={form.control}
-        name="showLiveViews"
-        render={({ field }) => (
-          <label htmlFor="show-live-views" className="flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5">
-            <Checkbox id="show-live-views" checked={!!field.value} onCheckedChange={(checked) => field.onChange(checked === true)} className="mt-0.5" />
-            <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <Eye className="size-4 text-muted-foreground" aria-hidden />
-                {t("liveViews")}
-              </span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{t("liveViewsDescription")}</span>
-            </span>
-          </label>
-        )}
-      />
 
       <LowStockAlert />
 

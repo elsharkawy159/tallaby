@@ -164,6 +164,7 @@ const loadProductBySlug = createCachedQuery({
             eq(products.categoryId, product.categoryId),
             eq(products.sellerId, sellerId),
             eq(products.status, "active"),
+            eq(products.hideFromListings, false),
             // Only what this store shows (this used to list every product of the seller).
             shown,
             sql`${products.id} != ${product.id}`

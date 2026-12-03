@@ -11,7 +11,7 @@ export async function StorefrontHeader({ store }: { store: Storefront }) {
   const t = await getTranslations("storefront");
 
   return (
-    <header className={s.header}>
+    <header className={s.header} data-sf-header="">
       <div className={cn(s.wrap, s.headerRow)}>
         <Link
           href="/"

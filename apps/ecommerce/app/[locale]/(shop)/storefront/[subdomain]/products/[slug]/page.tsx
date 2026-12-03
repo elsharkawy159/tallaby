@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { parseProductPageOptions } from "@workspace/lib/products/page-options";
 import { cacheProfiles, createCachedQuery, productTags, storeTags } from "@workspace/cache";
 import { redirect } from "next/navigation";
 import { storeLocalePath, storeUrl } from "@workspace/lib/storefront";
@@ -139,6 +140,8 @@ export default async function StorefrontProductPage({ params }: StorefrontProduc
         />
         <MetaViewContent productId={product.id} value={price} />
         <ProductPageDeepLink />
+        {/* "Hide the header on the product page" (F-128b): the header is the layout's, so the page hides it. */}
+        {parseProductPageOptions(product.pageOptions)?.hideHeader && <style>{"[data-sf-header]{display:none}"}</style>}
         <StoreProductPage store={store} site={site} locale={locale} product={product} />
       </ProductPageProvider>
     );

@@ -39,7 +39,7 @@ export function CollapsibleSection({
   id: string;
   icon: SectionIconProp;
   title: React.ReactNode;
-  description: React.ReactNode;
+  description?: React.ReactNode;
   summary?: React.ReactNode;
   summaryTone?: SectionSummaryTone;
   invalid?: boolean;
@@ -94,7 +94,7 @@ export function CollapsibleSection({
             <h2 className="text-[16.5px] font-bold leading-normal text-(--s-ink) transition-colors group-hover:text-(--s-link) max-[600px]:text-[15px]">
               {title}
             </h2>
-            <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:hidden">{description}</p>
+            {description && <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:hidden">{description}</p>}
           </div>
           {summary ? (
             <span

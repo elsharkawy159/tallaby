@@ -2,20 +2,24 @@
 title: Inventory
 description: Keep track of stock in your Tallaby store, restock quickly, see the reason for every change, and set a minimum order.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/inventory/inventory.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/inventory-section.tsx
   - packages/lib/src/orders/min-order-quantity.lib.ts
 ---
 
-Tallaby tracks each product's stock by itself: every order takes from the quantity, a cancelled order puts it back, and the product shows as sold out at zero.
+A new product in Tallaby starts with unlimited stock. Turn on stock tracking and Tallaby counts for you: every order takes from the quantity, a cancelled order puts it back, and the product shows as sold out at zero.
 
-## Set the quantity
+## Track the quantity
 
-Enter the **Available quantity** in the product's **Inventory & variants** section. A new product starts with 12, so enter the real number before you publish.
+1. Open the product and scroll to **Inventory & variants**.
+2. Turn on **Track stock** and enter the **Available quantity**.
+3. Save the product.
 
-For made-to-order items, turn **Track stock** off and stock becomes unlimited.
+## Hide a product when it sells out
+
+With stock tracking on, you can turn on **Hide when out of stock**. The product leaves your store when the last unit sells, and comes back by itself when you add stock or an order is cancelled. A product you hid yourself stays hidden until you publish it.
 
 ## Restock
 

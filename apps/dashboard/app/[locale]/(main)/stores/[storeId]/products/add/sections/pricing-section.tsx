@@ -95,7 +95,6 @@ export function PricingSection({
       id={id}
       icon={Banknote}
       title={t("title")}
-      description={t("description")}
       divided={false}
       invalid={Boolean(listError || finalError)}
     >
