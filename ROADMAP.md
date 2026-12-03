@@ -358,6 +358,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 89  | F-119 | Edit website in three options on one draft: Drag & Drop, UI Blocks (paste a ChatGPT page, My Blocks, replace header/footer/product card) and Code Editor (VS Code style files) | P1 | — | Owner request 2026-12-02 |
 | 90  | F-120 | Tracking tools in the sidebar: pixel settings (several Facebook, TikTok and Snapchat pixels), Google Analytics, Search Console | P1 | F-103 | Owner request 2026-12-02 |
 | 91  | F-121 | Convert to code: a Drag & Drop section becomes a Liquid file that looks the same | P2 | F-119 | Owner request 2026-12-02 |
+| 92  | F-122 | themes.tallaby.com: public theme store, "Use this theme", premium themes (try free, pay to publish) | P1 | F-123a | Owner request 2026-12-03 |
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 
 ---
@@ -1654,6 +1655,21 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-121c · P2 · deps: F-121a** Sliders, video, countdown, search and store contact/payment details. These need new checked attributes (no seller JavaScript, rule 9).
 - **F-121d · P2 · deps: F-121a** Resized photos in code sections: the `image_url` filter returns the original file today, so a converted hero loads a bigger photo than before.
 
+### F-122 themes.tallaby.com — P1 · Owner request 2026-12-03 · Needs approval (money)
+
+**Why:** sellers find a theme and put it in their store directly; premium themes are new income.
+**Design:** [`docs/superpowers/specs/2026-12-03-theme-store-design.md`](docs/superpowers/specs/2026-12-03-theme-store-design.md).
+**Status:** [Planned] 2026-12-03: design written, waiting for the owner's approval.
+
+- **F-122a · P1 · deps: F-123a** Reserve `themes` and `theme` (migration); host and routing in `apps/marketing`.
+- **F-122b · P1 · deps: F-122a** The site: home, list with filters, theme page, collections, SEO, redirects from `/templates`.
+- **F-122c · P1 · deps: —** "Use this theme": dashboard page; login and sign-up carry the theme.
+- **F-122d · P1 · deps: —** Prices, purchases, publish check, pay and publish.
+- **F-122e · P1 · deps: F-122d** Admin: purchases, refund, gift.
+- **F-122f · P2 · deps: F-122b, F-122d** Reviews from sellers who published the theme.
+- **F-122g · P1 · deps: F-122d** The first premium themes.
+- **F-122h · P1 · deps: F-122a–c** Go live (owner approval).
+
 ### F-123 docs.tallaby.com — P1 · Owner request 2026-12-03
 
 **What:** one public docs site for sellers, their developers and AI assistants: getting started, selling, Drag & Drop, design system, Code Editor (Liquid) and connecting other tools. Arabic and English, search, a Markdown copy of every page, sitemap and llms.txt. Served by `apps/marketing` on its own host. Design: [`docs/superpowers/specs/2026-12-03-docs-site-design.md`](docs/superpowers/specs/2026-12-03-docs-site-design.md).
@@ -1900,6 +1916,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
 | 2026-12-03 | "make the docs to be fully can be read by AI researches; always keep content simple to understand and short text; always update our docs with everything; ensure to make docs organized and categorized well; make docs have full info about our dashboard and themes so later we will use the docs links to the related section" | F-123 (F-123g, F-123h), `CLAUDE.md` rule 22 | In progress |
 | 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
+| 2026-12-03 | "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly; take themes.shopify.com as big reference" | F-122 | Owner chose: our own themes, some paid, outside designers later; try free, pay to publish. Design written, waiting for approval; nothing built |
 | 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
 | 2026-12-02 | "On the product add or edit page, make the description optional, and any other non-important things; keep required the important things like title, image, category" | Product form (no ID) | **Built** 2026-12-02 (§7), not deployed |
@@ -2359,6 +2376,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-121e Signed-in test on a real store: convert, publish, add to cart, wishlist, form, phone menu
 - [x] F-121f Templates are applied as Liquid for new sellers, behind the `liquid_templates` switch (owner: "yes new sellers start with liquid", 2026-12-02)
 - [ ] F-121g After F-121e: turn on `code_sections`, `code_blocks`, then `liquid_templates`
+- [ ] F-122a Reserved names, host and routing
+- [ ] F-122b Theme store pages
+- [ ] F-122c "Use this theme"
+- [ ] F-122d Prices, purchases, publish check
+- [ ] F-122e Admin: purchases, refund, gift
+- [ ] F-122f Reviews
+- [ ] F-122g First premium themes
+- [ ] F-122h Go live (owner approval)
 - [ ] F-123a Docs host, layout, search, machine-readable files, tests
 - [ ] F-123b Start, Sell and Design guides
 - [ ] F-123c Code section (hidden until `code_blocks` is on)
