@@ -1,40 +1,68 @@
 ---
 title: Categories
-description: Sort your Tallaby store's products into main and sub-categories, add photos, and set the order of categories and products.
+description: Sort your Tallaby store's products into categories up to five levels deep, add many at once, and set their order.
 order: 60
 updated: 2026-12-03
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/categories-brands.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree-list.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-paste.lib.ts
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/category-tree.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/categories-brands/categories-brands.dto.ts
   - packages/lib/src/store-sites/category-tree.lib.ts
 ---
 
-Categories in Tallaby group your store's products the way customers shop. Add them from **Products › Categories**, then choose a category on each product's page.
+Categories in Tallaby group your store's products the way customers shop. Add them from **Products › Categories**, then choose a category on each product's page. A category can hold others, up to five levels: Men › Shoes › Sneakers.
 
 ## Add a category
 
 1. Press **Add category**.
-2. For a sub-category, choose the **Main category** it goes in. Otherwise leave **None (this is a main category)**.
+2. To put it in another category, choose that one in **Inside**. Otherwise leave **None (main category)**.
 3. Choose from Tallaby's ready-made categories, or press **Create “…”** to add your own name.
 
-To add a photo or change the name, press the edit button next to the category.
+**Add inside**, on each category, does the same with **Inside** already filled. To add a photo or change the name, press the edit button.
+
+## Add many at once
+
+1. Press **Add many**.
+2. Write or paste your list, one category per line. Start a line with two spaces, a tab or a dash to put it inside the one above.
+3. Check the preview, then press **Add categories**.
+
+```text
+Men
+  Shoes
+    Sneakers
+Women
+```
+
+A name that's already there isn't added twice. You can add up to 200 lines at a time.
 
 ## Put a product in a category
 
-Choose it in the product's **Category** field and save. If you choose a sub-category, the product shows in the main one too.
+Choose it in the product's **Category** field and save. The product also shows in every category above it.
+
+## Sort products with no category
+
+When some products have no category, a line at the top of the page says how many. Press **Choose categories**, select the products, choose where they go, then press **Move products**.
+
+To move products out of a category, open its menu and press **Move products**.
 
 ## Change the order
 
-- **Categories:** drag the handle next to a category.
+- **Categories:** drag the handle next to a category. Move it sideways to put it inside another one, or take it out. What's inside moves with it. You can also use **Move up** and **Move down** in its menu, or **Inside** in its edit window.
 - **Products in a category:** press **Arrange products**, drag them, then press **Save order**.
 
 The order shows on your store right away.
 
+## Delete a category
+
+Deleting a category never deletes its products or the categories inside it. If it has any, choose where they go. If you don't, its products stay with no category and the categories inside move up one level.
+
 ## Limits
 
-- Two levels only: main and sub-categories.
-- Up to 300 categories per store, and one per product.
-- Deleting a category doesn't delete its products, and its sub-categories become main ones.
+- Up to five levels.
+- Up to 1,000 categories per store, and one per product.
+- Two categories in the same place can't have the same name.
 
 ## What next
 

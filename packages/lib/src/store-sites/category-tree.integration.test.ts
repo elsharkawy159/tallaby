@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * Nested store categories against staging (ROADMAP.md F-95, F-124; 0171, 0201): the
+ * Nested store categories against staging (ROADMAP.md F-95, F-125; 0171, 0201): the
  * `seller_product_categories_parent_guard` trigger, the sibling-unique name
  * index and ON DELETE SET NULL. Two throwaway sellers, each with its primary
  * store (the 0050 trigger). Runs only when TEST_DATABASE_URL is set (and 0201

@@ -8,7 +8,7 @@ import type { StorefrontCategory } from "@/lib/storefront.server";
 
 /**
  * The categories above the open one, from the main one down, each opening its
- * own page (F-124). Nothing for a main category, or with no category open.
+ * own page (F-125). Nothing for a main category, or with no category open.
  */
 export async function CategoryBreadcrumb({
   categoryKey,

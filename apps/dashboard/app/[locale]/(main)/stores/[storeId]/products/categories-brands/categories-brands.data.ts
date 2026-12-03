@@ -1,7 +1,9 @@
-import { asc, db, products, sellerProductBrands, sellerProductCategories, sql } from "@workspace/db";
-import { flattenCategoryTree } from "@workspace/lib/store-sites/category-tree";
+import { and, asc, count, db, eq, isNull, products, sellerProductBrands, sellerProductCategories, sql } from "@workspace/db";
+import { categoryPaths, flattenCategoryTree } from "@workspace/lib/store-sites/category-tree";
 import { taxonomyInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
 import type { SellerTaxonomyItem, SellerTaxonomyOption, TaxonomyKind } from "./categories-brands.dto";
+import { rollUpProductCounts } from "./category-tree-view.lib";
+import type { TaxonomyContext } from "./taxonomy-shared.server";
 
 /**
  * One store's list (categories or brands), in its order, with how many
@@ -10,8 +12,8 @@ import type { SellerTaxonomyItem, SellerTaxonomyOption, TaxonomyKind } from "./c
  * it is the seller's one list (every store shows the same), after it the
  * store's own (`taxonomyInStore`, F-87d). Never cached (seller data).
  *
- * Categories come in tree order (0171): each main category, then its
- * sub-categories; a main category's `productCount` adds its sub-categories'
+ * Categories come in tree order (0171, 0201): each category, then everything
+ * inside it; `productCount` adds the products of everything inside
  * (`ownProductCount` is its own). With no sub-categories this is exactly the
  * position order, as before.
  */
@@ -34,13 +36,7 @@ export async function loadSellerTaxonomyList(scope: TaxonomyScope, kind: Taxonom
       .from(sellerProductCategories)
       .where(taxonomyInStore(sellerProductCategories, scope))
       .orderBy(asc(sellerProductCategories.position), asc(sellerProductCategories.createdAt));
-    const flat = flattenCategoryTree(rows);
-    const mains = new Set(flat.filter((r) => !r.parentId || !rows.some((p) => p.id === r.parentId && !p.parentId)).map((r) => r.id));
-    const childTotals = new Map<string, number>();
-    for (const r of flat) {
-      if (!mains.has(r.id)) childTotals.set(r.parentId!, (childTotals.get(r.parentId!) ?? 0) + r.ownProductCount);
-    }
-    return flat.map(({ position: _position, ...r }) => ({ ...r, productCount: r.ownProductCount + (childTotals.get(r.id) ?? 0) }));
+    return rollUpProductCounts(flattenCategoryTree(rows).map(({ position: _position, ...r }) => r));
   }
   const brandRows = await db
     .select({
@@ -58,10 +54,20 @@ export async function loadSellerTaxonomyList(scope: TaxonomyScope, kind: Taxonom
   return brandRows.map((r) => ({ ...r, parentId: null, ownProductCount: r.productCount }));
 }
 
+/** The store's products with no category (not in Trash), for the card at the top of the Categories page. */
+export async function countProductsWithoutCategory({ scope, inStore }: Pick<TaxonomyContext, "scope" | "inStore">): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(products)
+    .where(and(eq(products.sellerId, scope.sellerId), inStore, isNull(products.sellerCategoryId), isNull(products.deletedAt), isNull(products.purgedAt)));
+  return row?.total ?? 0;
+}
+
 /**
  * The store's category and brand lists, slim, for the product form's pickers
- * and AI autofill matching. Categories in tree order, each sub-category with
- * its main category's names (for "Main › Sub"); brands in their list order.
+ * and AI autofill matching. Categories in tree order, each with the names of
+ * the categories it sits in (`path`, for "Main › Sub › Sub"); brands in their
+ * list order.
  * `brands: false` skips the brand query (the AI autofill prompt only names
  * categories) and returns an empty brand list.
  */
@@ -90,10 +96,11 @@ export async function loadSellerTaxonomyOptions(
           .where(taxonomyInStore(sellerProductBrands, scope))
           .orderBy(asc(sellerProductBrands.position), asc(sellerProductBrands.createdAt)),
   ]);
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  const paths = categoryPaths(rows);
   const categories = flattenCategoryTree(rows).map(({ position: _position, ...r }) => {
-    const parent = r.parentId ? byId.get(r.parentId) : undefined;
-    return { ...r, parentName: parent?.name ?? null, parentNameAr: parent?.nameAr ?? null };
+    const path = paths.get(r.id)!.slice(0, -1).map(({ name, nameAr }) => ({ name, nameAr }));
+    const parent = path.at(-1);
+    return { ...r, parentName: parent?.name ?? null, parentNameAr: parent?.nameAr ?? null, path };
   });
   return { categories, brands };
 }

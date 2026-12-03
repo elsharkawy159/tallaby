@@ -351,7 +351,7 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     expect(sub.indexOf('href="/products?category=rough"')).toBeGreaterThan(-1);
     expect(sub.indexOf("Rough-in")).toBeLessThan(sub.indexOf("Wires"));
     expect(sub).not.toContain("flex-wrap");
-    // Deeper (F-124): every category above it, from the main one down, wrapping on a phone.
+    // Deeper (F-125): every category above it, from the main one down, wrapping on a phone.
     const parents = ["One", "Two", "Three", "Four"].map((name) => ({ name, href: `/products?category=${name.toLowerCase()}` }));
     const deep = draw(node("productBreadcrumbs"), { ...product, category: { id: "c", name: "Five", href: "/products?category=five", parents } }, { mode: "public" });
     expect([...deep.matchAll(/category=(\w+)/g)].map((m) => m[1])).toEqual(["one", "two", "three", "four", "five"]);

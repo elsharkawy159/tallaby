@@ -18,6 +18,9 @@ import { AUTOFILL_SYSTEM_RULES, autofillRequestText } from "./ai-autofill-prompt
  * Cost rules: docs/ai.md.
  */
 
+/** Store category names in the prompt: what a full list was before F-125. */
+const PROMPT_STORE_CATEGORIES = 300
+
 export type AutofillRun = {
   output: ProductAutofillOutput
   /** True when the answer came from the result cache (no model call, not counted toward the cap). */
@@ -40,7 +43,8 @@ export async function autofillProduct(
   const today = cairoToday()
   // Brands are matched in code on the client from the output's brandName, never listed in the prompt.
   const owned = await loadSellerTaxonomyOptions(taxonomy, { brands: false })
-  const storeCategories = owned.categories.map((c) => c.nameAr || c.name).filter(Boolean)
+  // A store may have 1,000 categories (F-125); the prompt names the first ones only, each once (docs/ai.md: every input is capped).
+  const storeCategories = [...new Set(owned.categories.map((c) => c.nameAr || c.name).filter(Boolean))].slice(0, PROMPT_STORE_CATEGORIES)
 
   const content: GenerateContentPart[] = [
     {

@@ -63,7 +63,10 @@ const fake = vi.hoisted(() => {
     state.calls.push(name);
     return chain(state.results[name].shift() ?? []);
   };
-  const db = { select: kind("select"), update: kind("update"), insert: kind("insert"), delete: kind("delete") };
+  const queries = { select: kind("select"), update: kind("update"), insert: kind("insert"), delete: kind("delete") };
+  // The category tree lock (changeCategoryTree) is `execute`.
+  const tx = { ...queries, execute: async () => void state.calls.push("lock") };
+  const db = { ...queries, transaction: <T,>(run: (t: typeof tx) => Promise<T>) => run(tx) };
   const reset = () => {
     state.wheres.length = 0;
     state.values.length = 0;
@@ -228,36 +231,42 @@ describe("switch off: today's per-seller list", () => {
   });
 });
 
-describe("sub-categories (0171): a main category of the same store, two levels", () => {
+describe("a category inside another (0171, 0201): same store, five levels", () => {
   const PARENT = "66666666-6666-4666-8666-666666666666";
   const CHILD = "77777777-7777-4777-8777-777777777777";
   const invalidParent = { success: false, error: "invalidParent" };
 
+  const node = (id: string, parentId: string | null = null) => ({ id, parentId, position: 0, name: id, nameAr: null });
+  const level = (n: number) => `88888888-8888-4888-8888-88888888888${n}`;
+  /** A branch of five levels: level(1) › … › level(5). */
+  const deep = [1, 2, 3, 4, 5].map((n) => node(level(n), n === 1 ? null : level(n - 1)));
+
   it("refuses a parent from another store (not in this store's list), before counting or inserting", async () => {
-    fake.state.results.select.push([]); // the parent lookup, scoped to the checked store, finds nothing
+    fake.state.results.select.push([node(ITEM)]); // this store's list, without the parent sent
     expect(await actions.addTaxonomyItem(STORE, "category", { name: "Wires", parentId: PARENT })).toEqual(invalidParent);
-    const [lookup] = wheres();
-    expect(lookup!.sql).toContain(`"seller_product_categories"."store_id"`);
-    expect(lookup!.params).toEqual([PARENT, SELLER_ID, STORE]);
+    const [list] = wheres();
+    expect(list!.sql).toContain(`"seller_product_categories"."store_id"`);
+    expect(list!.params).toEqual([SELLER_ID, STORE]);
     expect(fake.state.calls).toEqual(["select"]);
   });
 
-  it("refuses a parent that is itself a sub-category", async () => {
-    fake.state.results.select.push([{ id: PARENT, parentId: OTHER }]);
-    expect(await actions.addTaxonomyItem(STORE, "category", { sourceId: ITEM, parentId: PARENT })).toEqual(invalidParent);
-    fake.state.results.select.push([{ id: PARENT, parentId: OTHER }]);
-    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires", parentId: PARENT })).toEqual(invalidParent);
-    expect(fake.state.calls).not.toContain("insert");
+  it("goes down to level five, not six", async () => {
+    fake.state.results.select.push(deep, [{ total: 5 }]);
+    fake.state.results.insert.push([{ id: CHILD }]);
+    expect(await actions.addTaxonomyItem(STORE, "category", { name: "Wires", parentId: level(4) })).toMatchObject({ success: true });
+    fake.state.results.select.push(deep);
+    expect(await actions.addTaxonomyItem(STORE, "category", { name: "Wires", parentId: level(5) })).toEqual(invalidParent);
+    // A branch of two levels doesn't fit under level four.
+    fake.state.results.select.push([...deep, node(PARENT), node(CHILD, PARENT)]);
+    expect(await actions.updateTaxonomyItem(STORE, "category", PARENT, { name: "Rough-in", parentId: level(4) })).toEqual(invalidParent);
     expect(fake.state.calls).not.toContain("update");
   });
 
-  it("refuses a parent for a category that has sub-categories, and the category as its own parent", async () => {
-    fake.state.results.select.push([{ id: PARENT, parentId: null }], [{ id: CHILD }]);
-    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Rough-in", parentId: PARENT })).toEqual(invalidParent);
-    const [, children] = wheres();
-    expect(children!.sql).toContain(`"seller_product_categories"."parent_id"`);
-    expect(children!.params).toEqual([ITEM, SELLER_ID, STORE]);
-    expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Rough-in", parentId: ITEM })).toEqual(invalidParent);
+  it("refuses a category inside itself or inside one it holds", async () => {
+    fake.state.results.select.push([node(PARENT), node(CHILD, PARENT)]);
+    expect(await actions.updateTaxonomyItem(STORE, "category", PARENT, { name: "Rough-in", parentId: CHILD })).toEqual(invalidParent);
+    fake.state.results.select.push([node(PARENT), node(CHILD, PARENT)]);
+    expect(await actions.updateTaxonomyItem(STORE, "category", PARENT, { name: "Rough-in", parentId: PARENT })).toEqual(invalidParent);
     expect(fake.state.calls).not.toContain("update");
   });
 
@@ -269,20 +278,21 @@ describe("sub-categories (0171): a main category of the same store, two levels",
     expect(fake.state.calls).toEqual([]);
   });
 
-  it("adds under a valid main category and writes parent_id", async () => {
-    fake.state.results.select.push([{ id: PARENT, parentId: null }], [{ total: 3 }]);
+  it("adds inside a category and writes parent_id", async () => {
+    fake.state.results.select.push([node(PARENT)], [{ total: 3 }]);
     fake.state.results.insert.push([{ id: CHILD }]);
     const result = await actions.addTaxonomyItem(STORE, "category", { name: "Wires", parentId: PARENT });
     expect(result).toMatchObject({ success: true, data: { id: CHILD, parentId: PARENT, productCount: 0, ownProductCount: 0 } });
     expect(fake.state.values[0]).toMatchObject({ sellerId: SELLER_ID, storeId: STORE, parentId: PARENT });
-    // A new sub-category shows under its main category on the storefront.
+    // It shows inside that category on the storefront.
     expect(mocks.invalidateStoreProducts).toHaveBeenCalledWith(SELLER_ID, STORE);
   });
 
-  it("moving to a main category (or to none) sets parent_id and puts it last; leaving it out keeps it", async () => {
-    fake.state.results.select.push([{ id: PARENT, parentId: null }], []);
+  it("moving into a category (or to none) sets parent_id and puts it last, behind the tree lock; leaving it out keeps it", async () => {
+    fake.state.results.select.push([node(PARENT), node(ITEM)]);
     fake.state.results.update.push([{ id: ITEM }]);
     expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires", parentId: PARENT })).toEqual({ success: true });
+    expect(fake.state.calls).toEqual(["lock", "select", "update"]);
     const moved = fake.state.sets[0] as { parentId: string; position: SQL };
     expect(moved.parentId).toBe(PARENT);
     expect(render(moved.position).sql).toContain("t.store_id");
@@ -298,10 +308,10 @@ describe("sub-categories (0171): a main category of the same store, two levels",
   });
 
   it("maps the database guard (check violation) to invalidParent and a sibling name clash to duplicate", async () => {
-    fake.state.results.select.push([{ id: PARENT, parentId: null }], [{ total: 0 }]);
+    fake.state.results.select.push([node(PARENT)], [{ total: 0 }]);
     fake.state.results.insert.push(Object.assign(new Error("guard"), { code: "23514" }));
     expect(await actions.addTaxonomyItem(STORE, "category", { name: "Wires", parentId: PARENT })).toEqual(invalidParent);
-    fake.state.results.select.push([{ id: PARENT, parentId: null }], []);
+    fake.state.results.select.push([node(PARENT), node(ITEM)]);
     fake.state.results.update.push(Object.assign(new Error("dup"), { cause: { code: "23505" } }));
     expect(await actions.updateTaxonomyItem(STORE, "category", ITEM, { name: "Wires", parentId: PARENT })).toEqual({
       success: false,
@@ -324,9 +334,97 @@ describe("sub-categories (0171): a main category of the same store, two levels",
   });
 });
 
-describe("deleting a main category (0171)", () => {
-  it("is refused with childNameTaken when a freed sub-category clashes with a main category's name", async () => {
-    fake.state.results.delete.push(Object.assign(new Error("dup"), { code: "23505" }));
-    expect(await actions.deleteTaxonomyItem(STORE, "category", ITEM)).toEqual({ success: false, error: "childNameTaken" });
+describe("limits and order: 1,000 categories, 300 brands", () => {
+  const uuids = (n: number) => Array.from({ length: n }, (_, i) => `99999999-9999-4999-8999-${String(i).padStart(12, "0")}`);
+
+  it("add stops at each list's own limit", async () => {
+    const limit = { success: false, error: "limit" };
+    fake.state.results.select.push([{ total: 300 }]);
+    expect(await actions.addTaxonomyItem(STORE, "brand", { name: "Acme" })).toEqual(limit);
+    fake.state.results.select.push([{ total: 999 }]);
+    fake.state.results.insert.push([{ id: ITEM }]);
+    expect(await actions.addTaxonomyItem(STORE, "category", { name: "Shoes" })).toMatchObject({ success: true });
+    fake.state.results.select.push([{ total: 1000 }]);
+    expect(await actions.addTaxonomyItem(STORE, "category", { name: "Shoes" })).toEqual(limit);
+  });
+
+  it("orders up to each limit; brands without the tree lock, as before", async () => {
+    expect(await actions.reorderTaxonomyItems(STORE, "brand", uuids(301))).toEqual({ success: false, error: "invalidInput" });
+    expect(fake.state.calls).toEqual([]);
+    const many = uuids(301);
+    fake.state.results.select.push(many.map((id) => ({ id })));
+    expect(await actions.reorderTaxonomyItems(STORE, "category", many)).toEqual({ success: true });
+    expect(fake.state.calls).toEqual(["lock", "select", "update"]);
+    fake.state.calls.length = 0;
+    fake.state.results.select.push([{ id: ITEM }, { id: OTHER }]);
+    expect(await actions.reorderTaxonomyItems(STORE, "brand", [OTHER, ITEM])).toEqual({ success: true });
+    expect(fake.state.calls).toEqual(["select", "update"]);
+  });
+});
+
+describe("deleting a category (F-125)", () => {
+  const id = (n: number) => `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa${n}`;
+  const [TOP, GONE, CHILD_A, CHILD_B, SIBLING, ELSEWHERE] = [1, 2, 3, 4, 5, 6].map(id) as [string, string, string, string, string, string];
+  const node = (nodeId: string, parentId: string | null, position: number) => ({ id: nodeId, parentId, position, name: nodeId, nameAr: null });
+  /** TOP › (GONE › (CHILD_A, CHILD_B), SIBLING), ELSEWHERE */
+  const list = [node(TOP, null, 0), node(GONE, TOP, 1), node(CHILD_A, GONE, 2), node(CHILD_B, GONE, 3), node(SIBLING, TOP, 4), node(ELSEWHERE, null, 5)];
+  const ready = () => {
+    fake.state.results.select.push(list);
+    fake.state.results.delete.push([{ id: GONE }]);
+  };
+  const sets = () => fake.state.sets as Record<string, unknown>[];
+
+  it("by default moves the categories inside up one level, in its place, and leaves the products with no category", async () => {
+    ready();
+    expect(await actions.deleteTaxonomyItem(STORE, "category", GONE)).toEqual({ success: true });
+    // Frees its name, moves the two up, orders the place; the products' link is dropped by the foreign key.
+    expect(fake.state.calls).toEqual(["lock", "select", "update", "update", "update", "delete"]);
+    expect(sets()[0]).toEqual({ name: GONE });
+    expect(sets()[1]).toMatchObject({ parentId: TOP });
+    expect(wheres()[2]!.params).toEqual([CHILD_A, CHILD_B, SELLER_ID, STORE]);
+    expect(render(sets()[2]!.position).params).toEqual([CHILD_A, 0, CHILD_B, 1, SIBLING, 2]);
+    for (const where of wheres()) expect(where.sql).toContain("store_id");
+  });
+
+  it("moves the products and the categories inside where the seller chose", async () => {
+    ready();
+    expect(await actions.deleteTaxonomyItem(STORE, "category", GONE, { productsTo: SIBLING, childrenTo: ELSEWHERE })).toEqual({ success: true });
+    expect(sets()[1]).toMatchObject({ parentId: ELSEWHERE });
+    expect(render(sets()[2]!.position).params).toEqual([CHILD_A, 0, CHILD_B, 1]);
+    expect(sets()[3]).toEqual({ sellerCategoryId: SIBLING });
+    const moved = wheres()[4]!;
+    expect(moved.sql).toContain(MARKER);
+    expect(moved.params).toEqual([GONE, SELLER_ID]);
+  });
+
+  it("refuses itself, its own branch and another store's category as a place, changing nothing", async () => {
+    const notFound = { success: false, error: "notFound" };
+    for (const choices of [{ productsTo: GONE }, { productsTo: OTHER }, { childrenTo: OTHER }]) {
+      fake.state.results.select.push(list);
+      expect(await actions.deleteTaxonomyItem(STORE, "category", GONE, choices)).toEqual(notFound);
+    }
+    for (const childrenTo of [GONE, CHILD_A]) {
+      fake.state.results.select.push(list);
+      expect(await actions.deleteTaxonomyItem(STORE, "category", GONE, { childrenTo })).toEqual({ success: false, error: "invalidParent" });
+    }
+    fake.state.results.select.push(list);
+    expect(await actions.deleteTaxonomyItem(STORE, "category", OTHER)).toEqual(notFound);
+    expect(await actions.deleteTaxonomyItem(STORE, "category", GONE, { productsTo: "x" })).toEqual({ success: false, error: "invalidInput" });
+    expect(fake.state.calls).not.toContain("update");
+    expect(fake.state.calls).not.toContain("delete");
+  });
+
+  it("answers childNameTaken when a category inside shares a name where it lands", async () => {
+    fake.state.results.select.push(list);
+    fake.state.results.update.push([], Object.assign(new Error("dup"), { code: "23505" }));
+    expect(await actions.deleteTaxonomyItem(STORE, "category", GONE)).toEqual({ success: false, error: "childNameTaken" });
+    expect(fake.state.calls).not.toContain("delete");
+  });
+
+  it("deletes a brand as before: one scoped delete, and no choices", async () => {
+    fake.state.results.delete.push([{ id: ITEM }]);
+    expect(await actions.deleteTaxonomyItem(STORE, "brand", ITEM)).toEqual({ success: true });
+    expect(fake.state.calls).toEqual(["delete"]);
+    expect(await actions.deleteTaxonomyItem(STORE, "brand", ITEM, { productsTo: null })).toEqual({ success: false, error: "invalidInput" });
   });
 });

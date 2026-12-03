@@ -1,5 +1,5 @@
 /**
- * The store's category groups in tree order (ROADMAP.md F-95, F-124; 0171,
+ * The store's category groups in tree order (ROADMAP.md F-95, F-125; 0171,
  * 0201): the pure part of `storeCategoryGroups`, after its SQL. A category
  * covers its own products plus those of everything inside it (counts, product
  * ids, Tallaby category ids and the photo roll up), and one whose products all

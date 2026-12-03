@@ -41,7 +41,7 @@ function variantDetail(product: Product, variant: NonNullable<Product["productVa
 }
 
 type CategoryName = { key: string; name: string | null; nameAr: string | null };
-/** A store category, with the categories it sits in, from the main one down (F-95, F-124); none for a main category. */
+/** A store category, with the categories it sits in, from the main one down (F-95, F-125); none for a main category. */
 type StoreCategoryRef = CategoryName & { parents?: CategoryName[] };
 
 /**
@@ -131,7 +131,7 @@ export function toProductDetail(
         name: (named ? (locale === "ar" ? named.nameAr || named.name : named.name || named.nameAr) : null) ?? "",
         // The storefront catalog filtered to it, as the store's category lists link (catalog.server.ts).
         ...(storeCategory && { href: `/products?category=${encodeURIComponent(storeCategory.key)}` }),
-        // Store › main category › … › its own category (F-95, F-124).
+        // Store › main category › … › its own category (F-95, F-125).
         ...(parents.length > 0 && { parents: parents.map((c) => ({ name: pick(c), href: `/products?category=${encodeURIComponent(c.key)}` })) }),
       }
     : null;

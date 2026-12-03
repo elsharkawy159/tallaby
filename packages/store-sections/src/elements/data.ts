@@ -74,7 +74,7 @@ const idsOf = (value: unknown) =>
 /** A list's "Nth category of the store" (1–8), or null. */
 const categoryIndexOf = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 8 ? value : null);
 
-/** A store's whole category list: the most one can have (F-124). */
+/** A store's whole category list: the most one can have (F-125). */
 const MAX_STORE_CATEGORIES = 1000;
 
 /**

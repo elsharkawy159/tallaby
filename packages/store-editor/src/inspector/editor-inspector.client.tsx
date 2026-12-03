@@ -181,7 +181,7 @@ export function Field({
       );
     }
     case "mainCategory": {
-      // Every category that holds others, at any level (F-95, F-124): a category list's "Sub-categories of…".
+      // Every category that holds others, at any level (F-95, F-125): a category list's "Sub-categories of…".
       const labels = categoryLabels(catalog.categories, uiLocale);
       return (
         <select id={id} className={SELECT_CLASS} value={text} onChange={(e) => onChange(e.target.value || null)}>

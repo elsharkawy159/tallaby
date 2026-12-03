@@ -169,7 +169,7 @@ describe("category list levels (F-95)", () => {
     expect(ids({ level: "top", limit: 1, offset: 1 })).toEqual(["lamps"]);
   });
 
-  it("shows the categories directly in one at any level (F-124)", () => {
+  it("shows the categories directly in one at any level (F-125)", () => {
     const deep = [...tree, { ...tree[0]!, id: "pvc", key: "pvc", parentKey: "pipes", childCount: 1 }, { ...tree[0]!, id: "elbows", key: "elbows", parentKey: "pvc", childCount: 0 }];
     expect(ids({ level: "children", parentCategoryId: "pipes" }, deep)).toEqual(["pvc"]);
     expect(ids({ level: "children", parentCategoryId: "pvc" }, deep)).toEqual(["elbows"]);

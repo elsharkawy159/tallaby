@@ -187,7 +187,7 @@ export async function storeCategoryGroups(
 
 /** What a product listing needs to show one store category's products, by the same rule. */
 export type StoreCategoryFilter = Pick<StoreCategoryGroup, "sellerCategoryId" | "sourceCategoryId" | "categoryIds"> & {
-  /** Every category inside it, at any level (F-95, F-124): their products match by the same rule. */
+  /** Every category inside it, at any level (F-95, F-125): their products match by the same rule. */
   children: Array<{ sellerCategoryId: string; sourceCategoryId: string | null }>;
 };
 

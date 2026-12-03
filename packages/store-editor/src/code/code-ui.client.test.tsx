@@ -162,7 +162,7 @@ describe("code node inspector", () => {
     expect(settings({ source: "category", category: "c1", limit: 4 })).toContain('id="n1-s-f_products-category"');
     expect(settings({ source: "category", limit: 4 })).toContain('id="n1-s-f_products-category_index"');
     const children = settings([], { source: "children", limit: 4 }).split('id="n1-s-f_collections-parent"')[1]?.split("</select>")[0] ?? "";
-    // Any category that holds others can be the parent, by its full path (F-124).
+    // Any category that holds others can be the parent, by its full path (F-125).
     expect(children).toContain('<option value="c1">Shirts<');
     expect(children).toContain('<option value="c2">Shirts › Polo<');
     expect(children).not.toContain('<option value="c3">');

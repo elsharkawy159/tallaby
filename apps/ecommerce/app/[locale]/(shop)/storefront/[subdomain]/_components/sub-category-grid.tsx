@@ -9,7 +9,7 @@ import s from "../storefront.module.css";
 
 /**
  * The page of a category that holds others, at any level (F-95e, owner
- * 2026-12-02; F-124): the ones directly in it as photo tiles, each opening its
+ * 2026-12-02; F-125): the ones directly in it as photo tiles, each opening its
  * own page, and a link to every product of the category (the only way to
  * products that sit in it directly), under the categories above it.
  */

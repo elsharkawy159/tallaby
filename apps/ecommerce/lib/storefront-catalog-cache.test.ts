@@ -103,7 +103,7 @@ describe("storeCategoryFilter", { timeout: 30_000 }, () => {
     key, parentKey, childKeys, sourceCategoryId, sellerCategoryId: key, name: key, nameAr: null, productCount: 1, categoryIds: [], coverImage: null,
   });
 
-  it("covers every category inside it, at any level (F-124)", async () => {
+  it("covers every category inside it, at any level (F-125)", async () => {
     const { storeCategoryFilter } = await import("@/lib/storefront.server");
     const list = [category("a", null, ["b", "e"]), category("b", "a", ["c"], "t-b"), category("c", "b", ["d"]), category("d", "c"), category("e", "a"), category("f", null)];
     const covers = (key: string) => storeCategoryFilter(list.find((c) => c.key === key)!, list).children.map((c) => c.sellerCategoryId);

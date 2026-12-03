@@ -95,7 +95,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
     // The classic storefront's home is its catalog.
     redirect(`${storeQueryHref(storeLocalePath(locale, "/", store.defaultLocale), query)}#products`);
   }
-  // A category that holds others shows those; any other, its products (F-95e, F-124).
+  // A category that holds others shows those; any other, its products (F-95e, F-125).
   const openCategory = categories.find((c) => c.key === query.category);
   const subCategories = landingSubCategories(categories, query);
   if (openCategory && subCategories.length > 0) {

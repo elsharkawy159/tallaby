@@ -1,4 +1,4 @@
--- 0201: Store categories up to five levels (ROADMAP.md F-124;
+-- 0201: Store categories up to five levels (ROADMAP.md F-125;
 -- docs/superpowers/specs/2026-12-03-deep-store-categories-design.md).
 --
 -- 0171 allowed a main category and its sub-categories (two levels). The column

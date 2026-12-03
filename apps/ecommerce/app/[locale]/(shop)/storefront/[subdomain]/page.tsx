@@ -71,7 +71,7 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
     );
   }
 
-  // A category that holds others shows those; any other, its products (F-95e, F-124).
+  // A category that holds others shows those; any other, its products (F-95e, F-125).
   const openCategory = categories.find((c) => c.key === query.category);
   const subCategories = landingSubCategories(categories, query);
 

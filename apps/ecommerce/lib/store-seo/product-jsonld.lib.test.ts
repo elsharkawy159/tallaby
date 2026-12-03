@@ -74,7 +74,7 @@ describe("productBreadcrumb", () => {
     ]);
   });
 
-  it("names every category above it, from the main one down (F-124)", () => {
+  it("names every category above it, from the main one down (F-125)", () => {
     const parentCategories = ["l1", "l2", "l3", "l4"].map((key) => ({ key, name: key.toUpperCase() }));
     const trail = productBreadcrumb({ ...base, category: { key: "l5", name: "L5" }, parentCategories });
     expect(trail.map((c) => c.name)).toEqual(["Home", "L1", "L2", "L3", "L4", "L5", "Mug"]);

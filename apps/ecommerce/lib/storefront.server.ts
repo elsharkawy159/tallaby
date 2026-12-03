@@ -493,7 +493,7 @@ export type StorefrontCategory = {
 
 /**
  * The `getProducts` filter for one store category's products: its own and
- * those of every category inside it, at any level (F-95, F-124), looked up in
+ * those of every category inside it, at any level (F-95, F-125), looked up in
  * `categories` (the same `getStorefrontCategories` list).
  */
 export function storeCategoryFilter(

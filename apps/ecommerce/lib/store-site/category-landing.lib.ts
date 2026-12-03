@@ -1,5 +1,5 @@
 /**
- * A store category's page on a storefront (F-95e, owner 2026-12-02; F-124: at
+ * A store category's page on a storefront (F-95e, owner 2026-12-02; F-125: at
  * any level): the link of a category that holds others
  * (`/products?category=<key>`) lists the ones directly in it, and a category
  * that holds none lists its products. `&view=all` lists every product of the

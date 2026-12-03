@@ -117,7 +117,7 @@ describe("canvas catalog", () => {
     expect(result.categories[0]!.name).toBe("Cat");
   });
 
-  it("a category shows the products of everything inside it, and pickers show full paths (F-124)", () => {
+  it("a category shows the products of everything inside it, and pickers show full paths (F-125)", () => {
     const category = (id: string, parentId: string | null) => ({ id, name: { ar: `ق ${id}`, en: id.toUpperCase() }, image: null, productCount: 1, parentId });
     const nested = { ...catalog, categories: [category("c0", null), category("c1", "c0"), category("c3", "c1"), category("c2", "c3"), category("c4", null)] };
     const shown = (categoryId: string) =>

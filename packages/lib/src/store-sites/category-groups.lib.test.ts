@@ -130,7 +130,7 @@ describe("shapeStoreCategoryGroups", () => {
     expect(shapeStoreCategoryGroups(rows)[0]!.productImage).toBe("wires.jpg");
   });
 
-  it("rolls up through every level, listing the ones with products only further down (F-124)", () => {
+  it("rolls up through every level, listing the ones with products only further down (F-125)", () => {
     const rows = [row("phones", 1, ["p1"], { parentId: "electronics" }), row("cases", 3, ["p2", "p3"], { parentId: "accessories" })];
     const groups = shapeStoreCategoryGroups(rows, [
       node("electronics", 0),

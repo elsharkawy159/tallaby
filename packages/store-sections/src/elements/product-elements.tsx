@@ -445,7 +445,7 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
 /**
  * Breadcrumbs: Home › the product's category › the product (current page);
  * the categories it sits in come before it, from the main one down (F-95,
- * F-124). The trail keeps to one line, or wraps when it is deeper than main ›
+ * F-125). The trail keeps to one line, or wraps when it is deeper than main ›
  * sub; the chevrons turn with the reading direction.
  */
 function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {

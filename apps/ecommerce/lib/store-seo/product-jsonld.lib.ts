@@ -138,7 +138,7 @@ export function productBreadcrumb(input: {
   productUrl: string;
   productTitle: string;
   category?: { key: string; name: string } | null;
-  /** The categories the category sits in, from the main one down (F-95, F-124). */
+  /** The categories the category sits in, from the main one down (F-95, F-125). */
   parentCategories?: { key: string; name: string }[];
 }): { name: string; url: string }[] {
   const { home, homeLabel, productUrl, productTitle, category, parentCategories = [] } = input;

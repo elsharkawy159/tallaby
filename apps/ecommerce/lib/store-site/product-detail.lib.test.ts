@@ -169,7 +169,7 @@ describe("breadcrumb category link", () => {
     expect(storeCategoryOf(product("rough", null), tree)).toEqual({ key: "rough", name: "Rough-in", nameAr: "تأسيس" });
   });
 
-  it("carries every category above it, from the main one down (F-124)", () => {
+  it("carries every category above it, from the main one down (F-125)", () => {
     const tree = ["l1", "l2", "l3", "l4"].map((id, i, all) => ({ ...own(id, null), name: id.toUpperCase(), nameAr: null, parentKey: all[i - 1] ?? null }));
     const ref = storeCategoryOf(product("l4", null), tree);
     expect(ref?.parents?.map((c) => c.key)).toEqual(["l1", "l2", "l3"]);

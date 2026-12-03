@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/seller-ui";
 import { loadProductStorePage, taxonomyScopeOf } from "@/lib/products/product-store.server";
-import { loadSellerTaxonomyList } from "./categories-brands.data";
-import { TaxonomyManager } from "./categories-brands.client";
+import { countProductsWithoutCategory, loadSellerTaxonomyList } from "./categories-brands.data";
+import { BrandManager } from "./categories-brands.client";
+import { CategoryManager } from "./category-tree.client";
 import type { TaxonomyKind } from "./categories-brands.dto";
 
 /** Shared by the Products › Categories and Products › Brands pages. */
@@ -22,11 +23,15 @@ export async function taxonomyPageMetadata(kind: TaxonomyKind): Promise<Metadata
  */
 export async function TaxonomyPage({ kind, storeId }: { kind: TaxonomyKind; storeId: string }) {
   const ctx = await loadProductStorePage(storeId);
-  const items = await loadSellerTaxonomyList(taxonomyScopeOf(ctx), kind);
+  const scope = taxonomyScopeOf(ctx);
+  const [items, noCategoryCount] = await Promise.all([
+    loadSellerTaxonomyList(scope, kind),
+    kind === "category" ? countProductsWithoutCategory({ scope, inStore: ctx.inStore }) : 0,
+  ]);
 
   return (
     <PageContainer narrow>
-      <TaxonomyManager kind={kind} initialItems={items} />
+      {kind === "category" ? <CategoryManager initial={{ items, noCategoryCount }} /> : <BrandManager initialItems={items} />}
     </PageContainer>
   );
 }

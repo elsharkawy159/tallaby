@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import { applyInvalidation, invalidateStoreProducts } from "@workspace/cache";
 import {
   and,
   asc,
@@ -19,17 +18,10 @@ import {
   sellerProductCategories,
   sql,
 } from "@workspace/db";
+import { aliasedTaxonomyInStore, taxonomyInStore, taxonomyItemsInStore, taxonomyStoreIdForWrite } from "@workspace/lib/stores/scope/server";
+import { requireSeller } from "@/lib/auth/require-seller.server";
 import {
-  aliasedTaxonomyInStore,
-  taxonomyInStore,
-  taxonomyItemsInStore,
-  taxonomyStoreIdForWrite,
-  type TaxonomyScope,
-} from "@workspace/lib/stores/scope/server";
-import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
-import { requireProductStore, taxonomyScopeOf } from "@/lib/products/product-store.server";
-import {
-  SELLER_TAXONOMY_MAX_ITEMS,
+  TAXONOMY_MAX_ITEMS,
   addTaxonomyItemSchema,
   ensureTaxonomyItemSchema,
   productTaxonomySchema,
@@ -38,7 +30,6 @@ import {
   type PackSuggestion,
   type SellerTaxonomyItem,
   type SellerTaxonomyOption,
-  type TaxonomyErrorKey,
   type TaxonomyKind,
   type TaxonomyResult,
 } from "./categories-brands.dto";
@@ -46,11 +37,21 @@ import {
   TAXONOMY_PAGE_HREF,
   cleanTaxonomyName,
   escapeLike,
-  isCheckViolation,
   isSellerTaxonomyImage,
-  isUniqueViolation,
   taxonomyNameKey,
 } from "./categories-brands.lib";
+import { deleteCategory } from "./category-delete.server";
+import { deleteCategorySchema } from "./category-tree.dto";
+import {
+  TaxonomyError,
+  changeCategoryTree,
+  checkParent,
+  invalidateTaxonomy,
+  requireTaxonomyStore,
+  taxonomyFailure,
+  type TaxonomyContext,
+  type Tx,
+} from "./taxonomy-shared.server";
 
 /**
  * Products › Categories and Products › Brands (0068), per store (ROADMAP.md
@@ -70,21 +71,12 @@ import {
  * Caches: every write purges `invalidateStoreProducts(seller, store)`: the
  * store's storefront tag plus the seller tags, which stay while a list is
  * shared by every store (rule 8; drop them only after the split).
+ *
+ * Categories are a tree (F-125): moving, adding many and the products in a
+ * category are in category-tree.server.ts and category-products.server.ts.
  */
 
 const SUGGESTION_LIMIT = 12;
-
-function failure(error: unknown, scope: string): { success: false; error: TaxonomyErrorKey } {
-  if (isAccessError(error)) {
-    const readOnly = error.code === "seller_blocked" || error.code === "store_read_only";
-    return { success: false, error: readOnly ? "readOnly" : "notFound" };
-  }
-  if (isUniqueViolation(error)) return { success: false, error: "duplicate" };
-  // The 0171 parent guard (same store, two levels), behind the checks in `checkParent`.
-  if (isCheckViolation(error) && (scope === "add" || scope === "update")) return { success: false, error: "invalidParent" };
-  console.error(`[categories-brands] ${scope} failed`, error);
-  return { success: false, error: "generic" };
-}
 
 /** Table and columns for each kind, so the actions are written once. */
 function tableFor(kind: TaxonomyKind) {
@@ -136,61 +128,16 @@ export async function searchTaxonomyPack(kind: TaxonomyKind, query: string): Pro
       .limit(SUGGESTION_LIMIT);
     return { success: true, data: rows.map((r) => ({ ...r, nameAr: null, parentName: null, parentNameAr: null })) };
   } catch (error) {
-    return failure(error, "search");
+    return taxonomyFailure(error, "search");
   }
 }
-
-type TaxonomyContext = { scope: TaxonomyScope; storeId: string };
-
-/** The checked store of a taxonomy action (session seller, owned store, switch). */
-async function requireTaxonomyStore(storeId: unknown): Promise<TaxonomyContext> {
-  const ctx = await requireProductStore(storeId);
-  return { scope: taxonomyScopeOf(ctx), storeId: ctx.store.id };
-}
-
-/**
- * Whether `parentId` may be the main category of `selfId` (or of a new item):
- * categories only, a row of the same store's list (`taxonomyInStore`, never
- * the client's word), itself a main category, not the item itself, and the
- * item has no sub-categories of its own (two levels). null/undefined: nothing
- * to check. The 0171 trigger checks the same in the database.
- */
-async function checkParent(
-  ctx: TaxonomyContext,
-  kind: TaxonomyKind,
-  parentId: string | null | undefined,
-  selfId?: string,
-): Promise<TaxonomyErrorKey | null> {
-  if (parentId == null) return null;
-  if (kind !== "category") return "invalidInput";
-  if (parentId === selfId) return "invalidParent";
-  const [parent] = await db
-    .select({ id: sellerProductCategories.id, parentId: sellerProductCategories.parentId })
-    .from(sellerProductCategories)
-    .where(and(eq(sellerProductCategories.id, parentId), taxonomyInStore(sellerProductCategories, ctx.scope)))
-    .limit(1);
-  if (!parent || parent.parentId !== null) return "invalidParent";
-  if (selfId) {
-    const [child] = await db
-      .select({ id: sellerProductCategories.id })
-      .from(sellerProductCategories)
-      .where(and(eq(sellerProductCategories.parentId, selfId), taxonomyInStore(sellerProductCategories, ctx.scope)))
-      .limit(1);
-    if (child) return "invalidParent";
-  }
-  return null;
-}
-
-/** Purges the store's storefront entries plus the seller-wide ones (lists are shared until the split). */
-const invalidateTaxonomy = ({ scope, storeId }: TaxonomyContext) =>
-  applyInvalidation(invalidateStoreProducts(scope.sellerId, storeId), { from: "dashboard", mode: "action" });
 
 /** Add to the store's list: a pack item (copied in) or the seller's own name. */
 export async function addTaxonomyItem(storeId: string, kind: TaxonomyKind, input: unknown): Promise<TaxonomyResult<SellerTaxonomyItem>> {
   try {
     return await addItem(await requireTaxonomyStore(storeId), kind, input);
   } catch (error) {
-    return failure(error, "add");
+    return taxonomyFailure(error, "add", { parentGuard: true });
   }
 }
 
@@ -199,7 +146,7 @@ async function addItem(ctx: TaxonomyContext, kind: TaxonomyKind, input: unknown)
   const parsed = addTaxonomyItemSchema.safeParse(input);
   if (!isKind(kind) || !parsed.success) return { success: false, error: "invalidInput" };
   if ("image" in parsed.data && !isAllowedImage(parsed.data.image, scope.sellerId)) return { success: false, error: "invalidImage" };
-  // Brands have no main brand: any parentId is refused, even null.
+  // Brands have no levels: any parentId is refused, even null.
   if (kind !== "category" && parsed.data.parentId !== undefined) return { success: false, error: "invalidInput" };
   const parentId = parsed.data.parentId ?? null;
   const parentError = await checkParent(ctx, kind, parentId);
@@ -208,7 +155,7 @@ async function addItem(ctx: TaxonomyContext, kind: TaxonomyKind, input: unknown)
 
   // The limit counts the list the store sees: the seller's before the split, the store's after it.
   const [{ total }] = await db.select({ total: count() }).from(table).where(taxonomyInStore(table, scope));
-  if ((total ?? 0) >= SELLER_TAXONOMY_MAX_ITEMS) return { success: false, error: "limit" };
+  if ((total ?? 0) >= TAXONOMY_MAX_ITEMS[kind]) return { success: false, error: "limit" };
 
   let values: { name: string; nameAr: string | null; sourceId: string | null; image: string | null };
   if ("sourceId" in parsed.data) {
@@ -242,7 +189,7 @@ async function addItem(ctx: TaxonomyContext, kind: TaxonomyKind, input: unknown)
   revalidateDashboardPath(TAXONOMY_PAGE_HREF[kind], "page");
   // A category picked from a Tallaby one takes in that category's unlinked products on the storefront (storeCategoryGroups).
   // A new brand shows in the store's brands section at once.
-  // A new sub-category shows under its main category on the storefront.
+  // A new category inside another shows there on the storefront.
   if (kind === "brand" || values.sourceId || parentId) await invalidateTaxonomy(ctx);
   return { success: true, data: { id: row!.id, ...values, parentId, productCount: 0, ownProductCount: 0 } };
 }
@@ -318,7 +265,7 @@ export async function ensureTaxonomyItem(storeId: string, kind: TaxonomyKind, in
     }
     return added;
   } catch (error) {
-    return failure(error, "ensure");
+    return taxonomyFailure(error, "ensure");
   }
 }
 
@@ -336,7 +283,7 @@ async function loadPackItem(kind: TaxonomyKind, id: string) {
   return row ? { name: cleanTaxonomyName(row.name), nameAr: null, sourceId: id, image: row.image } : null;
 }
 
-/** Rename an item in the store's list, set or remove its image, and (categories) file it under a main category or none. */
+/** Rename an item in the store's list, set or remove its image, and (categories) put it in another category or none. */
 export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string, input: unknown): Promise<TaxonomyResult> {
   try {
     const ctx = await requireTaxonomyStore(storeId);
@@ -346,15 +293,13 @@ export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id
     const { image, parentId } = parsed.data;
     if (!isAllowedImage(image, scope.sellerId)) return { success: false, error: "invalidImage" };
     if (parentId !== undefined && kind !== "category") return { success: false, error: "invalidInput" };
-    const parentError = await checkParent(ctx, kind, parentId, id);
-    if (parentError) return { success: false, error: parentError };
     const patch = {
       name: cleanTaxonomyName(parsed.data.name),
       nameAr: parsed.data.nameAr ? cleanTaxonomyName(parsed.data.nameAr) : null,
       updatedAt: sql`now()`,
     };
-    // `parentId` left out keeps the current main category; null makes it a main category. A move puts
-    // it last (last main category, or last sub-category of its new main one), as the client shows it.
+    // `parentId` left out keeps its place; null makes it a main category. A move puts it last in its
+    // new place, as the client shows it.
     const categoryPatch =
       parentId === undefined
         ? patch
@@ -364,13 +309,21 @@ export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id
             position: sql<number>`(SELECT coalesce(max(t.position), -1) + 1 FROM ${sellerProductCategories} t WHERE ${aliasedTaxonomyInStore("t", scope)})`,
           };
     // `image` left out keeps the current one (e.g. a pack image path).
+    const updateCategory = (q: Pick<Tx, "update">) =>
+      q
+        .update(sellerProductCategories)
+        .set(image === undefined ? categoryPatch : { ...categoryPatch, imageUrl: image })
+        .where(and(eq(sellerProductCategories.id, id), taxonomyInStore(sellerProductCategories, scope)))
+        .returning({ id: sellerProductCategories.id });
     const updated =
       kind === "category"
-        ? await db
-            .update(sellerProductCategories)
-            .set(image === undefined ? categoryPatch : { ...categoryPatch, imageUrl: image })
-            .where(and(eq(sellerProductCategories.id, id), taxonomyInStore(sellerProductCategories, scope)))
-            .returning({ id: sellerProductCategories.id })
+        ? parentId === undefined
+          ? await updateCategory(db)
+          : await changeCategoryTree(ctx, async (tx) => {
+              const parentError = await checkParent(ctx, kind, parentId, id, tx);
+              if (parentError) throw new TaxonomyError(parentError);
+              return updateCategory(tx);
+            })
         : await db
             .update(sellerProductBrands)
             .set(image === undefined ? patch : { ...patch, logoUrl: image })
@@ -383,32 +336,38 @@ export async function updateTaxonomyItem(storeId: string, kind: TaxonomyKind, id
     await invalidateTaxonomy(ctx);
     return { success: true };
   } catch (error) {
-    return failure(error, "update");
+    return taxonomyFailure(error, "update", { parentGuard: true });
   }
 }
 
 /**
- * Remove an item; products that used it keep everything else (the link is set
- * to null). A main category's sub-categories become main categories (0171 FK
- * ON DELETE SET NULL); nothing else is deleted.
+ * Remove an item; nothing else is ever deleted. A brand's products lose the
+ * link (set to null). For a category, `choices` says where its products go
+ * (default: no category) and where the categories inside it go (default: up
+ * one level, where it was); see `deleteCategory`.
  */
-export async function deleteTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string): Promise<TaxonomyResult> {
+export async function deleteTaxonomyItem(storeId: string, kind: TaxonomyKind, id: string, choices?: unknown): Promise<TaxonomyResult> {
   try {
     const ctx = await requireTaxonomyStore(storeId);
     if (!isKind(kind) || typeof id !== "string") return { success: false, error: "invalidInput" };
-    const { table } = tableFor(kind);
-    const deleted = await db
-      .delete(table)
-      .where(and(eq(table.id, id), taxonomyInStore(table, ctx.scope)))
-      .returning({ id: table.id });
-    if (!deleted.length) return { success: false, error: "notFound" };
+    if (kind === "category") {
+      const parsed = deleteCategorySchema.safeParse(choices ?? {});
+      if (!parsed.success) return { success: false, error: "invalidInput" };
+      await deleteCategory(ctx, id, parsed.data);
+    } else {
+      if (choices !== undefined) return { success: false, error: "invalidInput" };
+      const deleted = await db
+        .delete(sellerProductBrands)
+        .where(and(eq(sellerProductBrands.id, id), taxonomyInStore(sellerProductBrands, ctx.scope)))
+        .returning({ id: sellerProductBrands.id });
+      if (!deleted.length) return { success: false, error: "notFound" };
+    }
     revalidateDashboardPath(TAXONOMY_PAGE_HREF[kind], "page");
     await invalidateTaxonomy(ctx);
     return { success: true };
   } catch (error) {
-    // A sub-category that becomes a main category may share a main category's name (0171 sibling-unique index).
-    if (isUniqueViolation(error)) return { success: false, error: "childNameTaken" };
-    return failure(error, "delete");
+    // A category that moves out of the deleted one may share a name there (0171 sibling-unique index).
+    return taxonomyFailure(error, "delete", { parentGuard: kind === "category", uniqueAs: "childNameTaken" });
   }
 }
 
@@ -422,28 +381,34 @@ export async function reorderTaxonomyItems(storeId: string, kind: TaxonomyKind, 
     const parsed = reorderTaxonomySchema.safeParse(ids);
     if (!isKind(kind) || !parsed.success) return { success: false, error: "invalidInput" };
     const order = parsed.data;
+    if (order.length > TAXONOMY_MAX_ITEMS[kind]) return { success: false, error: "invalidInput" };
     const { table } = tableFor(kind);
 
-    const owned = await db.select({ id: table.id }).from(table).where(taxonomyInStore(table, ctx.scope));
-    const ownedIds = new Set(owned.map((r) => r.id));
-    if (owned.length !== order.length || !order.every((id) => ownedIds.has(id))) return { success: false, error: "notFound" };
-    if (!order.length) return { success: true };
+    const save = async (q: Pick<Tx, "select" | "update">): Promise<void> => {
+      const owned = await q.select({ id: table.id }).from(table).where(taxonomyInStore(table, ctx.scope));
+      const ownedIds = new Set(owned.map((r) => r.id));
+      if (owned.length !== order.length || !order.every((id) => ownedIds.has(id))) throw new TaxonomyError("notFound");
+      if (!order.length) return;
 
-    const position = sql<number>`CASE ${table.id} ${sql.join(
-      order.map((id, index) => sql`WHEN ${id}::uuid THEN ${index}::int`),
-      sql` `,
-    )} END`;
-    await db
-      .update(table)
-      .set({ position, updatedAt: sql`now()` })
-      .where(and(taxonomyInStore(table, ctx.scope), inArray(table.id, order)));
+      const position = sql<number>`CASE ${table.id} ${sql.join(
+        order.map((id, index) => sql`WHEN ${id}::uuid THEN ${index}::int`),
+        sql` `,
+      )} END`;
+      await q
+        .update(table)
+        .set({ position, updatedAt: sql`now()` })
+        .where(and(taxonomyInStore(table, ctx.scope), inArray(table.id, order)));
+    };
+    // Categories wait for a move in another tab (changeCategoryTree).
+    await (kind === "category" ? changeCategoryTree(ctx, save) : save(db));
+    if (!order.length) return { success: true };
 
     revalidateDashboardPath(TAXONOMY_PAGE_HREF[kind], "page");
     // The first category photo by position is the storefront tile photo; brands show in their order.
     await invalidateTaxonomy(ctx);
     return { success: true };
   } catch (error) {
-    return failure(error, "reorder");
+    return taxonomyFailure(error, "reorder");
   }
 }
 
@@ -459,8 +424,8 @@ export async function reorderTaxonomyItems(storeId: string, kind: TaxonomyKind, 
  */
 export async function setProductSellerTaxonomy(storeId: string, productId: string, input: unknown): Promise<TaxonomyResult> {
   try {
-    const ctx = await requireProductStore(storeId);
-    const scope = taxonomyScopeOf(ctx);
+    const ctx = await requireTaxonomyStore(storeId);
+    const { scope } = ctx;
     const parsed = productTaxonomySchema.safeParse(input);
     if (!parsed.success || typeof productId !== "string") return { success: false, error: "invalidInput" };
     const { sellerCategoryId, sellerBrandId } = parsed.data;
@@ -476,9 +441,9 @@ export async function setProductSellerTaxonomy(storeId: string, productId: strin
     revalidateDashboardPath(TAXONOMY_PAGE_HREF.category, "page");
     revalidateDashboardPath(TAXONOMY_PAGE_HREF.brand, "page");
     // The product's category can change which photo its storefront category tile shows.
-    await invalidateTaxonomy({ scope, storeId: ctx.store.id });
+    await invalidateTaxonomy(ctx);
     return { success: true };
   } catch (error) {
-    return failure(error, "set product");
+    return taxonomyFailure(error, "set product");
   }
 }

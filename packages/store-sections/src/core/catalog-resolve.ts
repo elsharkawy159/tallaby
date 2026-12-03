@@ -59,7 +59,7 @@ export function isDiscounted(product: Pick<ProductCandidate, "price" | "compareA
  * The products a query shows, in display order, at most `limit`.
  * `categoryOrder` is the store's category ids in display order, for a
  * `category` query by position (`categoryIndex`). `categoryCovers` gives
- * a category and everything inside it (F-95, F-124): its query shows all of
+ * a category and everything inside it (F-95, F-125): its query shows all of
  * their products, as on the storefront. Without it, only its own.
  */
 export function selectProducts<T extends ProductCandidate>(

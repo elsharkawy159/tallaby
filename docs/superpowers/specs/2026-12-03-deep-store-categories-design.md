@@ -1,4 +1,4 @@
-# Deep store categories (F-124) — design and plan
+# Deep store categories (F-125) — design and plan
 
 Owner, 2026-12-03: "improve the categories and subcategories on Products › Categories, make it more advanced, extend and scale so a seller can add more children to a child of a category; take Amazon and BigCommerce as reference." Approved: **option A** (one category per product, as today) and step 1 below.
 
@@ -40,7 +40,7 @@ Not now (step 2): hiding a category, description and SEO per category, `/categor
 1. **Base** (done in the first commit): 0201, tree helpers, `shapeStoreCategoryGroups`, tests.
 2. **Everything that uses a category scope:** discounts, size charts, arrange products, API prices, agent products (search, get, list), product feed, storefront (filter, chips, tiles, breadcrumb, circles, SEO), builder category lists and pickers, dashboard labels; public developer docs.
 3. **Categories page:** tree, add inside, drag into, add many, no-category products, delete choices, 1,000 limit; product form labels and pickers; public docs page, both languages.
-4. **Wrap-up:** review, checks, `ROADMAP.md` (F-124, §5, §6, §7), `CLAUDE.md` migration note.
+4. **Wrap-up:** review, checks, `ROADMAP.md` (F-125, §5, §6, §7), `CLAUDE.md` migration note.
 
 ## Review focus
 

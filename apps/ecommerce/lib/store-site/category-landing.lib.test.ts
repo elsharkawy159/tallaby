@@ -35,7 +35,7 @@ describe("main category page", () => {
   });
 });
 
-describe("category trail, chips and tiles at any level (F-124)", () => {
+describe("category trail, chips and tiles at any level (F-125)", () => {
   // el › phones › cases › leather, and el › tvs; lamps alone.
   const tree = [
     { key: "el", parentKey: null, childKeys: ["phones", "tvs"] },

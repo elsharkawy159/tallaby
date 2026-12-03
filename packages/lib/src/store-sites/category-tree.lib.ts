@@ -1,5 +1,5 @@
 /**
- * Store categories as a tree (ROADMAP.md F-95, F-124; 0171, 0201): a category
+ * Store categories as a tree (ROADMAP.md F-95, F-125; 0171, 0201): a category
  * may sit in another one, up to `MAX_CATEGORY_DEPTH` levels. Pure helpers
  * shared by the dashboard, the storefront and every category-scoped rule, so
  * they all agree on the order and on what "this category" covers: itself and

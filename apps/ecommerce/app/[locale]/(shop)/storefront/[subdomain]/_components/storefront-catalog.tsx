@@ -57,7 +57,7 @@ export async function StorefrontCatalog({
     ? ((locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) ?? "")
     : brandName || t("productsHeading");
   const Heading = basePath === "/" ? "h2" : "h1";
-  // A category that holds others lists those; any other, its siblings (F-95, F-124).
+  // A category that holds others lists those; any other, its siblings (F-95, F-125).
   const chips = categoryChips(active?.key, categories);
   const name = (c: StorefrontCategory) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
 

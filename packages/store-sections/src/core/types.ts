@@ -36,7 +36,7 @@ export type PropFieldType =
   | "products"
   /** One category of this store's catalog. */
   | "category"
-  /** One category that holds others, at any level (F-95, F-124), of this store's catalog. */
+  /** One category that holds others, at any level (F-95, F-125), of this store's catalog. */
   | "mainCategory"
   /** One form of this store (`store_forms`, P4-10 picker). */
   | "form"
@@ -261,7 +261,7 @@ export type ProductDetail = ProductSummary & {
   brandHref?: string;
   /**
    * `href`: the storefront link to the category (the host fills it); without it, `/products?category=<id>`.
-   * `parents`: the categories it sits in, from the main one down (F-95, F-124), for the breadcrumb.
+   * `parents`: the categories it sits in, from the main one down (F-95, F-125), for the breadcrumb.
    */
   category: { id: string; name: string; href?: string; parents?: { name: string; href: string }[] } | null;
   seller: { name: string; rating: number | null; ratingCount: number; freeDelivery: boolean };

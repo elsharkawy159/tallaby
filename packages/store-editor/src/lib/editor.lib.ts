@@ -249,7 +249,7 @@ export type CanvasStoreData = {
 
 const categoryNodes = (categories: readonly EditorCategory[]) => categories.map((c) => ({ id: c.id, parentId: c.parentId ?? null, name: c.name }));
 
-/** Each category's picker label: its full path, "Main › Sub › Sub" (F-95, F-124), in the editor's language. */
+/** Each category's picker label: its full path, "Main › Sub › Sub" (F-95, F-125), in the editor's language. */
 export function categoryLabels(categories: readonly EditorCategory[], locale: string): Map<string, string> {
   return new Map(
     [...categoryPaths(categoryNodes(categories))].map(([id, path]) => [id, path.map(({ name }) => (locale === "en" ? name.en : name.ar) || name.ar).join(" › ")]),
@@ -270,7 +270,7 @@ export function resolveCanvasCatalog(
   const reviews: Record<string, ReviewSummary[]> = {};
   const coupons: Record<string, CouponSummary> = {};
   const name = (value: { ar: string; en: string }) => value[locale] || value.ar || value.en;
-  // A category's product lists show the products of everything inside it (F-95, F-124).
+  // A category's product lists show the products of everything inside it (F-95, F-125).
   const nodes = categoryNodes(catalog.categories);
   for (const [instanceId, query] of Object.entries(queries)) {
     if (query.kind === "products") {
