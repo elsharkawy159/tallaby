@@ -1,5 +1,4 @@
-import { routing } from "@/i18n/routing";
-import { getMarketingPosts } from "@/lib/marketing/blog.server";
+import { BLOG_POSTS } from "@/lib/marketing/blog.data";
 import { contentPagePaths } from "@/lib/marketing/content-routes.lib";
 import { type MarketingSitemapEntry, sitemapEntries } from "@/lib/marketing/seo.lib";
 import { pageLastModified, STATIC_PAGE_LASTMOD } from "@/lib/marketing/sitemap.lib";
@@ -13,29 +12,15 @@ const STATIC_PATHS = Object.keys(STATIC_PAGE_LASTMOD);
  * blog posts and the /stores directory pages, all on tallaby.com (the themes
  * are in themes.tallaby.com's own sitemap). Store addresses are not listed (a sitemap may list only
  * its own host): stores are found through their own sitemaps and the /stores
- * links. Blog posts can be limited to one locale (`lang:xx` tags), so
- * each post lists only the locales it is published in; noindex posts are left out. Pages carry the dates in sitemap.lib.ts.
+ * links. Blog articles are published in both locales. Pages carry the dates in sitemap.lib.ts.
  */
 export async function getMarketingSitemapEntries(): Promise<MarketingSitemapEntry[]> {
-  const [stores, ...postsByLocale] = await Promise.all([
-    getDirectoryStores(),
-    ...routing.locales.map((locale) => getMarketingPosts(locale)),
-  ]);
-
-  const posts = new Map<string, { locales: string[]; lastModified?: string }>();
-  routing.locales.forEach((locale, i) => {
-    for (const post of postsByLocale[i] ?? []) {
-      if (post.seo?.noindex || !post.hasArticle) continue;
-      const seen = posts.get(post.id) ?? { locales: [], lastModified: post.updatedAt ?? post.date };
-      seen.locales.push(locale);
-      posts.set(post.id, seen);
-    }
-  });
+  const stores = await getDirectoryStores();
 
   return [
     ...STATIC_PATHS.flatMap((path) => sitemapEntries(path, undefined, pageLastModified(path))),
     ...contentPagePaths().flatMap((path) => sitemapEntries(path, undefined, pageLastModified(path))),
-    ...[...posts].flatMap(([id, { locales, lastModified }]) => sitemapEntries(`/blog/${id}`, locales, lastModified)),
+    ...BLOG_POSTS.flatMap(({ id, date, updatedAt }) => sitemapEntries(`/blog/${id}`, undefined, updatedAt ?? date)),
     ...directorySitemapEntries(stores),
   ];
 }

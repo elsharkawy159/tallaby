@@ -2,9 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { SITE_URL } from "./site.lib";
 
 vi.mock("@/lib/marketing/templates.server", () => ({ getTemplateGallery: async () => [{ id: "sage" }] }));
-vi.mock("@/lib/marketing/blog.server", () => ({
-  getMarketingPosts: async () => [{ id: "first-post", hasArticle: true, date: "2026-11-01" }],
-}));
 vi.mock("@/lib/marketing/stores.server", () => ({
   getDirectoryStores: async () => [
     { name: "Wasel", url: "https://wasel.tallaby.com", logoUrl: null, industry: null, productCount: 4 },
@@ -20,7 +17,8 @@ describe("getMarketingSitemapEntries", () => {
     const host = new URL(SITE_URL).host;
     const urls = entries.flatMap((e) => [e.url, ...Object.values(e.alternates.languages)]);
     expect(urls.some((u) => u.endsWith("/stores"))).toBe(true);
-    expect(urls.some((u) => u.includes("/blog/first-post"))).toBe(true);
+    expect(urls).toContain(`${SITE_URL}/blog/dms-to-store`);
+    expect(urls).toContain(`${SITE_URL}/en/blog/dms-to-store`);
     for (const url of urls) expect(new URL(url).host, url).toBe(host);
   });
 });

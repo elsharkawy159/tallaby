@@ -22,7 +22,10 @@ import type { Messages } from "./merge-messages.lib";
 export const ROOT_CLIENT_NAMESPACES = ["trackingConsent"] as const;
 
 export const MARKETING_CLIENT_NAMESPACES = [
-  "blog",
+  "blog.article",
+  "blog.categories",
+  "blog.index",
+  "blog.post",
   "careers",
   "common",
   "contact",

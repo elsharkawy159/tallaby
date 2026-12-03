@@ -11,7 +11,6 @@ import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Eyebrow, Section } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { richTags } from "@/components/marketing/site/rich-text";
-import { isOptimizableImage } from "@/lib/marketing/blog.lib";
 import { getMarketingPosts } from "@/lib/marketing/blog.server";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
 
@@ -52,7 +51,7 @@ export default async function BlogPage() {
               className="grid overflow-hidden rounded-card-lg border border-line bg-surface text-body shadow-[0_20px_50px_rgba(13,55,67,0.08)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:text-body hover:no-underline hover:shadow-[0_28px_60px_rgba(13,55,67,0.12)] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
             >
               <div className="relative min-h-60 lg:min-h-[380px]">
-                <Image src={featured.image} alt="" fill priority unoptimized={!isOptimizableImage(featured.image)} sizes="(min-width: 1024px) 700px, 100vw" className="object-cover" />
+                <Image src={featured.image} alt="" fill priority sizes="(min-width: 1024px) 700px, 100vw" className="object-cover" />
                 <span className="absolute start-[18px] top-[18px] rounded-full bg-amber-600 px-3 py-[5px] text-xs font-bold text-teal-900">
                   {t("index.featured")}
                 </span>

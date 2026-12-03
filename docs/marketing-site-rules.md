@@ -45,7 +45,7 @@ For anyone building a page in `apps/marketing/app/[locale]/(marketing)` (split o
 - Don't sell on store counts or other limits without checking `packages/lib/src/plans`. Check `ROADMAP.md` for anything else.
 - **No invented proof:** no made-up seller counts, testimonials, ratings, logos, revenue figures or press. Use real data or remove the block, and list it in your report.
 - `[يُراجع قبل النشر]` placeholders must be answered from the code or removed, never published.
-- Real data stays real: blog posts come from `platform_blog_posts`, templates from the code catalog, and contact and newsletter forms keep their actions. `blog-data.js` and similar files are layout samples.
+- Real data stays real: blog posts come from `lib/marketing/blog.data.ts` and bilingual article copy in `messages/marketing/blog.*.json`, templates from the code catalog, and contact and newsletter forms keep their actions. `blog-data.js` and similar files are layout samples.
 
 ## Every page
 

@@ -1,7 +1,7 @@
 {
   "blog": {
     "index": {
-      "lead": "Practical guides and product updates for Egyptian brands.",
+      "lead": "Practical guides to launching your store, pricing products and managing delivery.",
       "newsTitle": "New guides, straight to your email",
       "newsBody": "Practical guides and product updates.",
       "subscribed": "Subscribed. Thanks for joining.",
@@ -12,7 +12,7 @@
       "ctaBody": "Create your store free and add your first product in minutes. The Free plan costs {orderFee} per order, and your store takes orders from day one. Make a first top-up from {topUpMin} within {days} days to keep your store online.",
       "copy": "Copy link",
       "keepReading": "Keep reading",
-      "ctaTitle": "Ready to put a price on it?"
+      "ctaTitle": "Create your store with Tallaby"
     },
     "article": {
       "s2List": [
@@ -23,16 +23,17 @@
       ],
       "toolBody": "Enter your numbers in EGP. The suggested price already includes the Tallaby Free plan fee of {orderFee} per order.",
       "fee": "Tallaby fee, about",
-      "lede": "Pricing is the decision most new sellers get wrong, usually by charging too little. A low price feels safe, but it leaves no room for shipping surprises, returns or a discount code when you need one. Here's a simple way to get it right.",
+      "lede": "Start with the cost of getting an order ready to ship. Add payment fees, shipping you cover and a share of expected returns. Use the total to set a price that covers your costs and leaves room for profit.",
       "s1": "1. Start from your real cost",
       "s1Body": "Add up everything it takes to get one unit ready to ship: materials or wholesale price, packaging, labels and any printing. If you make the product yourself, include your time.",
       "s2": "2. Add the costs you don't see",
-      "s3": "3. Choose a margin you can live with",
-      "s3Body": "For most handmade and small-batch goods, a margin between 50% and 100% on top of cost leaves room to grow. Lower margins can work for high-volume items, but only if your orders really are high volume.",
-      "quote": "If a 10% discount would make you lose money, your price is too low.",
-      "s4Body": "Look at three or four brands selling something similar. You don't need to be the cheapest; you need to be clearly worth it. Then round to a clean number: 449 or 450 reads better than 437.",
-      "tip": "Tip: test a price for two weeks before changing it. Small samples move around a lot.",
-      "shipping": "Shipping you cover"
+      "s3": "3. Calculate your profit margin",
+      "s3Body": "If an order costs EGP 200 and sells for EGP 300, you keep EGP 100 before fixed overhead. That is a 50% markup on cost and about a 33% margin on the sale price. Include payment fees, shipping you cover and any discount when you run the numbers.",
+      "quote": "Recalculate profit per order after the discount before running an offer.",
+      "s4Body": "Compare what shoppers pay for similar products, including delivery. Test your price and record both order count and profit after costs. Look at both figures when you change the price.",
+      "tip": "Review the actual cost of your first batch of delivered orders. Update your calculation when shipping rates change or returns increase.",
+      "shipping": "Shipping you cover",
+      "margin": "Markup on cost (%)"
     },
     "categories": {
       "stories": "Seller stories"
@@ -41,6 +42,300 @@
       "pricing-products": {
         "title": "How to price your products for online sales",
         "excerpt": "A simple way to account for cost, shipping and fees, and land on a price that earns without scaring customers off."
+      },
+      "dms-to-store": {
+        "title": "How to move Instagram and WhatsApp sales to an online store",
+        "excerpt": "Start with the products customers already ask for, then test checkout, payment and delivery before sharing your store link.",
+        "sections": {
+          "start-small": {
+            "heading": "Start with products you already sell",
+            "paragraphs": [
+              "Choose five to ten products you can price, count and ship today. Look through recent orders and messages to see what people ask for most. Add the rest of your catalog after you have tested the ordering process.",
+              "If you sell a bag in three colors, count each color before you publish the product page. Keep a separate list of open orders from messages so you know who has paid and which orders still need to ship."
+            ]
+          },
+          "answer-common-questions": {
+            "heading": "Put recurring questions on the product page",
+            "paragraphs": [
+              "Read your last ten customer conversations and write down the questions that repeat. Turn the answers into product details: dimensions, materials, available colors and what comes in the box. If size is hard to judge, show the product beside a familiar object.",
+              "Explain the delivery charge or how it is calculated, the expected delivery window and how to request an exchange or return. If timing varies by governorate, make that clear before customers place an order."
+            ]
+          },
+          "test-checkout": {
+            "heading": "Test a full order from your phone",
+            "paragraphs": [
+              "Open the public store on a phone outside your dashboard session. Choose a color and quantity, and enter a test address in an area you serve. Check the total, the payment method and whether the order appears where you expect to manage it.",
+              "Try an address outside your delivery area and a sold-out option as well. Fix any setting that lets a customer place an order you cannot fulfill before you share the link."
+            ]
+          },
+          "share-links": {
+            "heading": "Share the link that answers the question",
+            "paragraphs": [
+              "Put the store link in your Instagram profile. On WhatsApp, send the specific product page when someone asks about an item. A useful reply is \"You can choose a color, see the delivery charge and order from the bag page.\"",
+              "During the first week, note where customers still need help. If they keep asking about sizes, improve the product page. If they ask about delivery charges, make the calculation easier to find before checkout."
+            ]
+          }
+        }
+      },
+      "first-order-checklist": {
+        "title": "Online store launch checklist for your first order",
+        "excerpt": "Check your product pages, stock, shipping charges and payment methods, then place a test order from your phone before launch.",
+        "sections": {
+          "product-page": {
+            "heading": "Check your product page and stock",
+            "paragraphs": [
+              "Open the page for the product you expect to sell first. Check that it shows the price, clear photos, size or dimensions and what the customer receives. For a product with options, check the price and stock of each option separately.",
+              "If you have two medium items left and no large ones, the customer should see that difference before checkout. Set aside stock you have already promised to customers through messages before making it available online."
+            ]
+          },
+          "delivery-payment": {
+            "heading": "Check delivery and payment",
+            "paragraphs": [
+              "Try an address in your main delivery area and one outside it. Make sure delivery charges match what you will collect, and that the delivery window includes the time you take to pack the order and the carrier's expected transit time.",
+              "Review every payment method you offer. For cash on delivery, decide who confirms the address and order. For online payments, decide how you will verify payment before packing the shipment."
+            ]
+          },
+          "test-order": {
+            "heading": "Place a test order from start to finish",
+            "paragraphs": [
+              "Use a phone outside your dashboard session. Add the product to your cart, enter a test address and phone number, then check the subtotal and delivery charge. If the payment method would charge real money, use its test mode where available.",
+              "After submitting the order, verify that you can find it and that the size, delivery address and payment status are correct. Check what the shopper sees after ordering, including where they can find their order reference or contact you."
+            ]
+          },
+          "fulfilment": {
+            "heading": "Decide how to handle the first order",
+            "paragraphs": [
+              "Use one place to track orders with anyone helping you. Give each order a clear status, such as awaiting confirmation, ready to ship or delivered. Check stock as you pack and record tracking when you hand the parcel to the carrier.",
+              "Keep a short reply ready for delivery questions and another for exchange requests. After your first real order, look at the steps where the customer needed to message you and add those answers to the product or shipping information."
+            ]
+          }
+        }
+      },
+      "shipping-and-returns-costs": {
+        "title": "How to calculate shipping and return costs for your online store",
+        "excerpt": "Calculate the delivery cost your store absorbs per successful order, including failed deliveries. Follow a worked example in Egyptian pounds.",
+        "sections": {
+          "cost-per-delivery": {
+            "heading": "Calculate the cost per successful delivery",
+            "paragraphs": [
+              "Add what you paid the carrier for all shipments in a period, including parcels that came back. Subtract the shipping fees you actually collected from customers and divide the difference by the number of orders delivered. The result is the shipping cost your store absorbed per successful delivery.",
+              "Keep cash collection fees and packaging separate if you already count them when pricing your products. Record damaged stock separately so the same loss does not appear twice."
+            ]
+          },
+          "worked-example": {
+            "heading": "A worked example for ten orders",
+            "paragraphs": [
+              "Suppose you send ten orders at EGP 60 per parcel. Eight are delivered and two come back at an additional EGP 25 each. Outbound shipping costs EGP 600 and return shipping costs EGP 50. These rates are illustrative.",
+              "If each of the eight customers who received an order pays EGP 40 for shipping, you collect EGP 320. Your store absorbs EGP 330 of the EGP 650 total, or EGP 41.25 per delivered order."
+            ]
+          },
+          "track-returns": {
+            "heading": "Track failed deliveries and customer returns separately",
+            "paragraphs": [
+              "A parcel may come back because a customer refuses it or the address is incomplete. Record both legs as they appear on your carrier statement. For a return after delivery, also record any refund and whether the product comes back in sellable condition.",
+              "Use a period in which most parcels have already been resolved so you do not count orders still in transit alongside completed ones. Update the figures when a late carrier statement arrives."
+            ]
+          },
+          "set-rates": {
+            "heading": "Use the figures to set your delivery charges",
+            "paragraphs": [
+              "Compare costs by area and parcel weight. If certain destinations cost more consistently, calculate each group's average before deciding on a flat charge. For free shipping above an order threshold, check that the margin on a basket at the threshold can cover delivery and expected return costs.",
+              "Recalculate after changing carriers or fees, or after a campaign that brings in more orders. Keep the order count beside each average so you can spot figures based on only a few shipments."
+            ]
+          }
+        }
+      },
+      "phone-photos": {
+        "title": "How to take product photos with your phone",
+        "excerpt": "Use window light and a simple background to take product photos that show shoppers the shape, size and details before they buy.",
+        "sections": {
+          "lighting": {
+            "heading": "Set up next to a window",
+            "paragraphs": [
+              "Put your product on a table beside a window with indirect light. Soften harsh light with a white curtain. Turn off room lights if they change the product color, and place white paper opposite the window to fill shadows that hide details.",
+              "Wipe the phone lens and steady it on a stand or stack of books. Take a test shot and compare the color on screen with the product in front of you before shooting the rest of the range."
+            ]
+          },
+          "shotlist": {
+            "heading": "Photograph what shoppers need to see",
+            "paragraphs": [
+              "Start with a clear shot of the whole product. Add a second angle, a close-up of the material or closure, and a photo that shows scale or what comes in the box.",
+              "For a bag, photograph the front, the open interior, and the pocket and zipper. Show it beside a notebook of a known size and include the bag's measurements in the description."
+            ]
+          },
+          "variants": {
+            "heading": "Use the same angle for each color",
+            "paragraphs": [
+              "Leave the phone and product in the same position when you photograph another color. Mark the spot on the table to repeat the distance and angle. Skip filters that alter the colors.",
+              "If each color has a photo, check that it is attached to the right option on the product page."
+            ]
+          },
+          "upload": {
+            "heading": "Review the images on a phone",
+            "paragraphs": [
+              "Leave space around the product when cropping so the whole item fits in its listing card. If the file is large, reduce its size and zoom in again to check detail. Give each image short alt text, such as “inside pocket of the canvas bag.”",
+              "Open the product page on your phone and check the order of the gallery. If shoppers keep asking about size or texture, add the photo that answers the question."
+            ]
+          }
+        }
+      },
+      "cod-vs-online": {
+        "title": "Cash on delivery vs. online payment for your store",
+        "excerpt": "Compare order confirmation, payout timing and the cost of failed deliveries before choosing which payment methods to offer.",
+        "sections": {
+          "checkout": {
+            "heading": "What changes at checkout?",
+            "paragraphs": [
+              "With cash on delivery, the shopper pays when the parcel arrives. If your carrier collects the money, ask what it charges and when it pays it out. With online payment, check the transaction status with your provider before packing the order.",
+              "If you take manual transfers, match the amount and transfer reference to the payment received in your account before preparing the order."
+            ]
+          },
+          "operations": {
+            "heading": "Compare the work each method requires",
+            "paragraphs": [
+              "For cash on delivery, decide who checks the address and what happens when an order cannot be confirmed. If the parcel comes back, record the cost of both legs. For online payments, test a successful payment and a failed one, and decide how you will handle refunds after cancellation.",
+              "Check when funds will be available in your account if you pay for shipping or materials before receiving the money."
+            ]
+          },
+          "example": {
+            "heading": "Compare orders that actually reach customers",
+            "paragraphs": [
+              "Suppose a store sends 20 cash-on-delivery orders and delivers 16. The shipping charges on the four parcels that came back belong in the cost of that batch. For online payments, track fees on successful transactions and any fees associated with refunds.",
+              "Compare groups from similar products and delivery areas. Look at fulfilled orders and amounts actually collected alongside payment, cash collection and carrier costs."
+            ]
+          },
+          "instructions": {
+            "heading": "Tell shoppers what happens next",
+            "paragraphs": [
+              "Show the available payment methods before the customer submits an order. If a method has a fee or condition, show it before confirmation. Test each option from your phone to see the instructions your customer gets.",
+              "After your first batch of orders, review the questions shoppers asked. If people keep asking whether their payment went through or what they owe at delivery, make that information easier to find."
+            ]
+          }
+        }
+      },
+      "seo-basics": {
+        "title": "Product page SEO for online stores",
+        "excerpt": "Improve product titles, descriptions and category links, then check whether Google can find and index your product pages.",
+        "sections": {
+          "titles": {
+            "heading": "Give the product a specific title",
+            "paragraphs": [
+              "Put the product type and the detail shoppers look for in the title. “Black canvas shoulder bag with zipper” tells a shopper what the page contains. Use that name as the visible heading, and write a concise search title if your store lets you edit it.",
+              "Borrow phrasing from customer questions. If people ask whether the bag fits a laptop, measure it and state the laptop size it can fit."
+            ]
+          },
+          "descriptions": {
+            "heading": "Answer buying questions in the description",
+            "paragraphs": [
+              "Give the material, dimensions and what comes with the order. For the bag, you might write “34 cm wide, with an inside pocket and zip closure.” Check that each detail matches the product and photos.",
+              "Add short alt text to photos that show distinct details, such as “inside pocket of the canvas bag.” If a sizing image has measurements printed on it, put them in the page text too."
+            ]
+          },
+          "internal-links": {
+            "heading": "Link the product from the right category",
+            "paragraphs": [
+              "Put the bag in an appropriate category such as “Shoulder bags.” Starting from the homepage, check that you can follow visible links to the category and the product. Use the product name as the link text when you mention it in a guide or another page.",
+              "When you change a product name, you can usually keep its URL. If the address needs to change, update links to it and redirect the old URL if your store supports redirects."
+            ]
+          },
+          "indexing": {
+            "heading": "Check indexing and review search queries",
+            "paragraphs": [
+              "If you have added your store to Google Search Console, inspect the product URL to see its indexing status. Open it in a private window too and confirm visitors can see its name, description, price and availability without signing in.",
+              "Once the page has enough data, look up its queries in the performance report. If it appears for a related search such as “canvas bag with zipper,” check that the page answers the questions behind it, including how large the bag is and how it closes."
+            ]
+          }
+        }
+      },
+      "reduce-refused-deliveries": {
+        "title": "How to reduce refused cash-on-delivery orders",
+        "excerpt": "Use a confirmation message, an address check and a carrier log to find out why shoppers turn parcels away.",
+        "sections": {
+          "total": {
+            "heading": "Confirm the amount before shipping",
+            "paragraphs": [
+              "If the item costs EGP 350 and delivery costs EGP 50, say that EGP 400 is due at the door. List the color, size and quantity next to the total so the shopper can spot an error while the parcel is still with you."
+            ]
+          },
+          "message": {
+            "heading": "A confirmation message you can adapt",
+            "paragraphs": [
+              "“Hi Mona, we’re preparing one black shoulder bag for you. The total is EGP 400 on delivery. We expect it to arrive between Sunday and Tuesday. Does that work for you? Reply here if you need to change the address or cancel before dispatch.” Replace the sample dates, item and total with the actual order details."
+            ]
+          },
+          "address": {
+            "heading": "Check the details the courier needs",
+            "paragraphs": [
+              "Check the governorate, district, street, building, floor and contact number. If two districts share a street name, clarify which one before printing the label. Use the delivery window your carrier can actually offer."
+            ]
+          },
+          "measure": {
+            "heading": "Count refusals separately from missed deliveries",
+            "paragraphs": [
+              "Suppose all 40 dispatched parcels have a final outcome. Three customers declined delivery and two addresses could not be found. The refusal rate is 3 out of 40, or 7.5%. Record the two address failures separately. Repeated disputes over the amount point to the confirmation message. Repeated address failures point to the address check."
+            ]
+          }
+        }
+      },
+      "free-shipping-threshold": {
+        "title": "How to set a free shipping threshold",
+        "excerpt": "Work out what a basket must earn to cover delivery, then test your threshold against past orders before offering free shipping.",
+        "sections": {
+          "inputs": {
+            "heading": "Find what each pound of sales contributes",
+            "paragraphs": [
+              "Start with a typical basket. Subtract the cost of the goods and fees that rise with the sale amount. If EGP 30 remains from each EGP 100 of sales, use 30% in the calculation. List fixed costs per parcel, such as packaging and delivery, separately."
+            ]
+          },
+          "example": {
+            "heading": "Work through a basket in Egyptian pounds",
+            "paragraphs": [
+              "Suppose delivery and packaging cost EGP 60 per order, and you want EGP 45 left for overhead and profit. Add 60 and 45, then divide 105 by 0.30. The threshold is EGP 350. A basket at that amount leaves EGP 105 before delivery and packaging and EGP 45 after both."
+            ]
+          },
+          "mix": {
+            "heading": "Test the baskets with thinner margins",
+            "paragraphs": [
+              "Take past orders just above the threshold and recalculate each using its actual products. At a 20% contribution, a basket of EGP 350 leaves EGP 70 before shipping and packaging, and only EGP 10 after the EGP 60 cost. Try a higher-cost delivery area and a discounted basket as well."
+            ]
+          },
+          "offer": {
+            "heading": "Make the offer clear at checkout",
+            "paragraphs": [
+              "If the threshold applies after discounts, say so beside the offer and name the eligible delivery areas. Test a basket exactly at the threshold and another one pound below it. After the first batch, check what shipping actually cost you and how much each qualifying order left."
+            ]
+          }
+        }
+      },
+      "write-product-descriptions": {
+        "title": "How to write product descriptions that answer shoppers’ questions",
+        "excerpt": "Turn vague copy into specific answers with examples for clothing, skincare and homeware, plus a reusable writing template.",
+        "sections": {
+          "questions": {
+            "heading": "Start with the question holding up the order",
+            "paragraphs": [
+              "Pick a product that regularly brings in messages. Read the last five conversations and identify the detail the shopper needed to make a decision. For a shirt it might be chest width. For a jar of cream it might be pack size or fragrance. Put that answer near the start."
+            ]
+          },
+          "clothing": {
+            "heading": "Give clothing measurements a reference point",
+            "paragraphs": [
+              "Expand “relaxed shirt” into “The medium measures 54 cm across the chest, laid flat, from underarm to underarm. Compare it with a shirt you own.” Measure the actual garment first and make clear whether the figure is a flat width or a body circumference."
+            ]
+          },
+          "examples": {
+            "heading": "Show what comes in the package",
+            "paragraphs": [
+              "For skincare, expand “handy bottle” into “100 ml in a pump bottle.” Take ingredient and usage details from the product label. For homeware, expand “ideal for families” into “One oval serving dish, 32 cm long and 20 cm wide.” If the photo includes serving spoons as props, state what the package includes."
+            ]
+          },
+          "template": {
+            "heading": "Keep a template for the next listing",
+            "paragraphs": [
+              "“[Product name] is made from [material]. It measures or holds [value and unit]. The package includes [contents]. Choosing [option] changes [detail]. To care for it, [instructions].” Keep the fields that help the shopper and replace each value with a verified detail."
+            ]
+          }
+        }
       }
     }
   }

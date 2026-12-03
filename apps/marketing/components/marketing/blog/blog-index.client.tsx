@@ -8,12 +8,12 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { ChoiceGroup } from "@/components/marketing/site/choice-group.client";
 import { BLOG_CATEGORIES, type BlogCategory, type MarketingPost } from "@/lib/marketing/blog.data";
-import { isOptimizableImage } from "@/lib/marketing/blog.lib";
 import { PostMeta } from "./post-meta";
 
 /** Category chips, search and the post grid (everything after the featured post). */
 export function BlogIndex({ posts: all }: { posts: MarketingPost[] }) {
-  const t = useTranslations("blog");
+  const t = useTranslations("blog.index");
+  const categoryLabel = useTranslations("blog.categories");
   const locale = useLocale();
   const [category, setCategory] = React.useState<BlogCategory>("all");
   const [query, setQuery] = React.useState("");
@@ -34,17 +34,17 @@ export function BlogIndex({ posts: all }: { posts: MarketingPost[] }) {
         <ChoiceGroup
           value={category}
           onChange={setCategory}
-          label={t("index.search")}
-          options={categories.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
+          label={t("search")}
+          options={categories.map((c) => ({ value: c, label: categoryLabel(c) }))}
         />
         <label className="flex h-[42px] w-full items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-neutral-500 dark:text-ink-500 transition-[border-color,box-shadow] duration-150 focus-within:border-ink-brand focus-within:shadow-[var(--ring-focus)] sm:w-auto sm:min-w-60">
           <Search className="size-[18px]" aria-hidden />
-          <span className="sr-only">{t("index.search")}</span>
+          <span className="sr-only">{t("search")}</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("index.search")}
+            placeholder={t("search")}
             className="min-w-0 flex-1 bg-transparent text-sm text-ink-900 outline-none"
           />
         </label>
@@ -54,7 +54,7 @@ export function BlogIndex({ posts: all }: { posts: MarketingPost[] }) {
         {posts.length ? (
           posts.map((post, i) => <PostCard key={post.id} post={post} locale={locale} wide={browsing && i === 0} />)
         ) : (
-          <div className="col-span-full rounded-[20px] border border-dashed border-line-strong p-12 text-center text-neutral-600 dark:text-ink-700">{t("index.none")}</div>
+          <div className="col-span-full rounded-[20px] border border-dashed border-line-strong p-12 text-center text-neutral-600 dark:text-ink-700">{t("none")}</div>
         )}
       </div>
     </>
@@ -71,7 +71,7 @@ function PostCard({ post, locale, wide }: { post: MarketingPost; locale: string;
       )}
     >
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
-        <Image src={post.image} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" unoptimized={!isOptimizableImage(post.image)} className="object-cover" />
+        <Image src={post.image} alt="" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover" />
         <span className="absolute inset-0 bg-teal-900 opacity-0 transition-opacity duration-200 group-hover:opacity-15" />
       </div>
       <div className="grid gap-2.5 px-2">

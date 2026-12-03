@@ -65,5 +65,8 @@ docs/business/
 # Local Playwright MCP logs and screenshots
 .playwright-mcp/
 
+# Local theme previews
+/.theme-previews/
+
 # Twilio WhatsApp smoke test cache (HX content SIDs)
 apps/backend/.twilio-smoke.json

@@ -1,53 +1,30 @@
-/**
- * Blog index. Titles and excerpts live in messages (`blog.posts.<id>`). Only
- * `pricing-products` has a full article so far; posts without `hasArticle` are
- * not listed, linked or put in the sitemap (`getStaticPosts`) until their
- * articles are written. Images must be product-only photos (no people).
- */
-
 export const BLOG_CATEGORIES = ["all", "guides", "growth", "stories", "payments", "product"] as const;
 export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
 
 export type BlogPost = {
   id: string;
   category: Exclude<BlogCategory, "all">;
-  image: string;
-  /** ISO date. */
+  image: `/${string}`;
   date: string;
+  updatedAt?: string;
   minutes: number;
-  hasArticle?: boolean;
 };
 
-/** Newest first; the first post is featured on the index. */
-export const BLOG_POSTS: BlogPost[] = [
-  { id: "pricing-products", category: "guides", image: "/accessories.jpg", date: "2026-10-12", minutes: 7, hasArticle: true },
-  { id: "first-100-orders", category: "growth", image: "/og-image.jpg", date: "2026-10-05", minutes: 6 },
-  { id: "phone-photos", category: "guides", image: "/og-image.jpg", date: "2026-09-28", minutes: 5 },
-  { id: "dms-to-store", category: "stories", image: "/og-image.jpg", date: "2026-09-20", minutes: 4 },
-  { id: "cod-vs-online", category: "payments", image: "/og-image.jpg", date: "2026-09-14", minutes: 5 },
-  { id: "seo-basics", category: "growth", image: "/og-image.jpg", date: "2026-09-06", minutes: 6 },
-  { id: "discount-codes", category: "product", image: "/cosmetics.jpg", date: "2026-08-30", minutes: 2 },
+/** Published articles, newest first. Bilingual copy lives in messages/marketing/blog.*.json. */
+export const BLOG_POSTS: readonly BlogPost[] = [
+  { id: "reduce-refused-deliveries", category: "payments", image: "/blog/reduce-refused-deliveries.webp", date: "2026-12-03", minutes: 2 },
+  { id: "free-shipping-threshold", category: "growth", image: "/blog/free-shipping-threshold.webp", date: "2026-12-03", minutes: 2 },
+  { id: "write-product-descriptions", category: "product", image: "/blog/write-product-descriptions.webp", date: "2026-12-03", minutes: 2 },
+  { id: "dms-to-store", category: "guides", image: "/blog/dms-to-store.webp", date: "2026-12-03", minutes: 4 },
+  { id: "first-order-checklist", category: "guides", image: "/blog/first-order-checklist.webp", date: "2026-12-03", minutes: 4 },
+  { id: "shipping-and-returns-costs", category: "guides", image: "/blog/shipping-and-returns-costs.webp", date: "2026-12-03", minutes: 4 },
+  { id: "phone-photos", category: "guides", image: "/blog/phone-photos.webp", date: "2026-12-03", minutes: 3 },
+  { id: "cod-vs-online", category: "payments", image: "/blog/cod-vs-online.webp", date: "2026-12-03", minutes: 3 },
+  { id: "seo-basics", category: "growth", image: "/blog/seo-basics.webp", date: "2026-12-03", minutes: 3 },
+  { id: "pricing-products", category: "guides", image: "/blog/pricing-products.webp", date: "2026-10-12", updatedAt: "2026-12-03", minutes: 5 },
 ];
 
-export function findPost(id: string): BlogPost | undefined {
-  return BLOG_POSTS.find((p) => p.id === id);
-}
-
-/**
- * A post as the marketing blog renders it. `static` posts take their copy from
- * messages; `cms` posts come from the admin-written platform blog
- * (`blog.server.ts`, 0073) and carry their own title, excerpt and sanitized-on-render body.
- */
 export type MarketingPost = BlogPost & {
-  source: "static" | "cms";
   title: string;
   excerpt: string;
-  /** CMS rich text (sanitized again when rendered). */
-  html?: string;
-  authorName?: string | null;
-  tags?: string[];
-  /** Locales from `lang:xx` tags; empty means every locale. */
-  langs?: string[];
-  updatedAt?: string;
-  seo?: { title?: string; description?: string; ogImage?: string; noindex?: boolean };
 };
