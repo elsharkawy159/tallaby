@@ -1,10 +1,7 @@
 /** Header navigation. "key" is the "nav.*" message and the page id for aria-current. */
 export const NAV_ITEMS = [
   { key: "features", href: "/#features" },
-  { key: "solutions", href: "/solutions" },
-  { key: "ai", href: "/#ai" },
   { key: "templates", href: "/themes" },
-  { key: "marketing", href: "/#marketing" },
   { key: "pricing", href: "/pricing" },
   { key: "faq", href: "/faq" },
 ] as const;
