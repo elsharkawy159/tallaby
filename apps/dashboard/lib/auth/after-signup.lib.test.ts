@@ -45,6 +45,28 @@ describe("afterSignupPath", () => {
     }
   });
 
+  it("allows the link of an app, only in its canonical form", () => {
+    expect(afterSignupPath("/apps/install?app=size-chart")).toBe("/apps/install?app=size-chart");
+    for (const bad of [
+      "/apps/install",
+      "/apps/install?",
+      "/apps/install?app=",
+      "/apps/install?app=size_chart",
+      "/apps/install?app=../x",
+      "/apps/install?app=%2F%2Fevil.com",
+      "/apps/install?app=bosta&app=x",
+      "/apps/install?app=bosta&next=//evil.com",
+      "/apps/install?app=bosta#x",
+      "/apps/install?app=bosta\n",
+      "/apps/install/?app=bosta",
+      "/en/apps/install?app=bosta",
+      "//apps/install?app=bosta",
+      "https://evil.com/apps/install?app=bosta",
+    ]) {
+      expect(afterSignupPath(bad), bad).toBeNull();
+    }
+  });
+
   it("refuses everything else", () => {
     for (const bad of [
       undefined,

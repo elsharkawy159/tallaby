@@ -32,6 +32,7 @@ import { Container, Kicker, Ltr, Num, Section, SectionHeading } from "@/componen
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { storeBuilderEnabled } from "@/lib/store-build/intake-request.server";
+import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { ChatGptMark, ClaudeMark } from "./ai-brand-marks";
 import { BentoBox, MockChip, loop } from "./home-bento";
@@ -616,10 +617,10 @@ export async function HomeApps() {
         <div className="mt-8 flex flex-col items-center gap-3 text-center">
           <p className="text-[13.5px] text-ink-500">{t("cost")}</p>
           <CtaButton asChild tone="outline">
-            <Link href="/integrations">
+            <a href={appsUrl(locale, "/")}>
               {t("more")}
               <ForwardArrow className="ms-2 size-4" />
-            </Link>
+            </a>
           </CtaButton>
         </div>
       </Container>

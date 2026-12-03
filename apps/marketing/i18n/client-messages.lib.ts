@@ -44,9 +44,8 @@ export const MARKETING_CLIENT_NAMESPACES = [
 /** docs.tallaby.com (app/[locale]/docs-site): its own client components only. */
 export const DOCS_CLIENT_NAMESPACES = ["docs.nav", "docs.search", "docs.copy"] as const;
 
-/** themes.tallaby.com (app/[locale]/themes-site): the header, the list page and its filters. */
+/** themes.tallaby.com (app/[locale]/themes-site): the list page and its filters. */
 export const THEMES_CLIENT_NAMESPACES = [
-  "themes.nav",
   "themes.list",
   "themes.filters",
   "themes.industries",
@@ -59,6 +58,9 @@ export const THEMES_CLIENT_NAMESPACES = [
 
 const isObject = (value: unknown): value is Messages =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** apps.tallaby.com (app/[locale]/apps-site): the list page. */
+export const APPS_CLIENT_NAMESPACES = ["apps.list", "apps.categories"] as const;
 
 /**
  * Only the given namespaces of `messages`, nested as they are there. A dotted

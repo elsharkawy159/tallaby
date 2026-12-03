@@ -1,3 +1,4 @@
+import { INSTALL_APP_PATH, installLinkPath, type InstallLinkPath } from "@/app/[locale]/apps/install/install-app.lib";
 import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale]/(main)/themes/use/use-theme.lib";
 
 /**
@@ -6,14 +7,15 @@ import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale
  * composer intake (F-82d); or for Pro (tallaby.com's Pro button): `/settings/plan`,
  * where the seller upgrades through the normal flow (a redirect hint only,
  * never a plan change); or for a theme (themes.tallaby.com, F-122c):
- * `/themes/use?theme=<key>[&edition=<nicheId>]`, canonical form only. Never a free redirect: anything else is null.
+ * `/themes/use?theme=<key>[&edition=<nicheId>]`, or for an app (apps.tallaby.com,
+ * F-124): `/apps/install?app=<slug>`, both in canonical form only. Never a free redirect: anything else is null.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Request header set by proxy.ts: where the page asked for wants a new seller to land (read by `SellerGate`, checked again there). */
 export const AFTER_SIGNUP_HEADER = "x-tallaby-after-signup";
 
-export type AfterSignupPath = "/ai-builder" | `/ai-builder?intake=${string}` | "/settings/plan" | ThemeLinkPath;
+export type AfterSignupPath = "/ai-builder" | `/ai-builder?intake=${string}` | "/settings/plan" | ThemeLinkPath | InstallLinkPath;
 
 export function afterSignupPath(next: unknown): AfterSignupPath | null {
   if (typeof next !== "string") return null;
@@ -22,6 +24,10 @@ export function afterSignupPath(next: unknown): AfterSignupPath | null {
   if (next.startsWith(`${USE_THEME_PATH}?`)) {
     const query = new URLSearchParams(next.slice(USE_THEME_PATH.length + 1));
     const path = themeLinkPath({ theme: query.get("theme"), edition: query.get("edition") });
+    return path === next ? path : null;
+  }
+  if (next.startsWith(`${INSTALL_APP_PATH}?`)) {
+    const path = installLinkPath({ app: new URLSearchParams(next.slice(INSTALL_APP_PATH.length + 1)).get("app") });
     return path === next ? path : null;
   }
   const match = /^\/ai-builder\?intake=([^&#]+)$/.exec(next);

@@ -4,11 +4,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { CookieSettingsLink } from "@/components/layout/cookie-settings-link.client";
 import { Container } from "@/components/marketing/site/layout-primitives";
+import { SubsiteLocaleLink, SubsiteMobileMenu, SubsiteModeToggle, SubsiteNav } from "@/components/marketing/site/subsite-header.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { dashboardUrl, themesPath } from "@/lib/themes/themes-urls.lib";
 import { getThemeIndustries } from "@/lib/themes/themes.server";
-import { ThemesLocaleLink, ThemesMobileMenu, ThemesModeToggle, ThemesNav } from "./themes-header.client";
 
 /** The theme store's header. tallaby.com and the dashboard are other hosts, so their links are absolute. */
 export async function ThemesHeader() {
@@ -19,6 +19,7 @@ export async function ThemesHeader() {
     { path: "/collections/new", label: t("new") },
   ];
   const industries = used.map(({ code, path }) => ({ path, label: tIndustries(code) }));
+  const labels = { label: t("label"), group: t("industries"), open: t("open"), close: t("close"), login: t("login"), create: t("create") };
   return (
     <header data-print="hide" className="sticky top-0 z-50 border-b border-line bg-(--page)">
       <Container className="flex h-[63px] items-center gap-3 min-[1081px]:gap-6">
@@ -27,10 +28,10 @@ export async function ThemesHeader() {
           <Image src="/logo-white.png" alt="" width={102} height={26} className="hidden h-[26px] w-auto dark:block" />
           <span className="border-s border-line-strong ps-2.5 text-[15px] leading-[1.6] font-semibold text-ink-600">{t("brand")}</span>
         </Link>
-        <ThemesNav links={links} industries={industries} />
+        <SubsiteNav links={links} group={industries} labels={labels} />
         <div className="ms-auto flex flex-none items-center gap-0.5">
-          <ThemesLocaleLink />
-          <ThemesModeToggle />
+          <SubsiteLocaleLink label={t("switchLabel")} ariaLabel={t("switchAria")} />
+          <SubsiteModeToggle label={t("mode")} />
           <a
             href={dashboardUrl(locale, "login")}
             className="hidden h-10 items-center rounded-lg px-3 text-[14.5px] font-semibold text-ink-600 hover:bg-tint hover:text-ink-900 hover:no-underline min-[1081px]:flex"
@@ -40,7 +41,7 @@ export async function ThemesHeader() {
           <CtaButton asChild size="sm" className="ms-2 hidden min-[1081px]:inline-flex">
             <a href={dashboardUrl(locale, "signup")}>{t("create")}</a>
           </CtaButton>
-          <ThemesMobileMenu links={links} industries={industries} />
+          <SubsiteMobileMenu links={links} group={industries} labels={labels} />
         </div>
       </Container>
     </header>

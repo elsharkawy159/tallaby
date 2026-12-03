@@ -8,6 +8,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-install.client.tsx
   - packages/apps/src/registry.ts
+  - apps/dashboard/app/[locale]/apps/install/install-app.client.tsx
   - packages/lib/src/billing/app-billing.server.ts
 ---
 
@@ -19,6 +20,8 @@ The **App Center** in Tallaby holds everything you can add to your store: shippi
 2. Search by name, or choose a category such as **Shipping** or **Payments**.
 3. Open the app and read **What it does** and its **Price**.
 4. Press its button, then **Open settings** if it has any.
+
+You can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an app and press its button. A window asks which store to add it to.
 
 | What you see | What it means |
 | --- | --- |

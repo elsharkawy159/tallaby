@@ -1,0 +1,243 @@
+{
+  "apps": {
+    "meta": {
+      "siteName": "Tallaby Apps",
+      "titleTemplate": "%s | Tallaby Apps",
+      "title": "Apps for your online store",
+      "description": "Apps that help your Tallaby store sell, get paid, ship and measure its ads. Pick an app and choose your store."
+    },
+    "nav": {
+      "skip": "Skip to content",
+      "brand": "Apps",
+      "home": "Tallaby Apps home",
+      "label": "Main menu",
+      "all": "All apps",
+      "categories": "Categories",
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "switchLabel": "عربي",
+      "switchAria": "عرض هذه الصفحة بالعربية",
+      "mode": "Switch between light and dark",
+      "login": "Log in",
+      "create": "Create your store",
+      "breadcrumb": "Breadcrumb"
+    },
+    "footer": {
+      "label": "Tallaby links",
+      "rights": "© {year} Tallaby",
+      "site": "tallaby.com",
+      "themes": "Themes",
+      "pricing": "Pricing",
+      "docs": "Docs",
+      "contact": "Contact us",
+      "privacy": "Privacy",
+      "terms": "Terms"
+    },
+    "notFound": {
+      "title": "This page doesn't exist",
+      "body": "The link may have changed, or the app is no longer available.",
+      "cta": "See all apps"
+    },
+    "list": {
+      "metaTitle": "All apps",
+      "metaDescription": "Every app and integration for Tallaby stores: payments, shipping, ad tracking, offers and more.",
+      "title": "All apps",
+      "lead": "Search by name, or by what you want your store to do.",
+      "searchLabel": "Search apps",
+      "searchPlaceholder": "Search, like “discount” or “Bosta”",
+      "searchClear": "Clear the search",
+      "categories": "Categories",
+      "allCategories": "All",
+      "count": "{count, plural, =0 {No results} one {{count} app} other {{count} apps}}",
+      "soon": "Coming soon",
+      "emptyTitle": "No app matches this",
+      "emptyBody": "Try another word, or look through all the apps.",
+      "showAll": "See all apps"
+    },
+    "categories": {
+      "ai": {
+        "name": "AI and developers",
+        "title": "AI and developer apps",
+        "text": "Manage your store by chatting with an AI assistant, or connect it to your own program."
+      },
+      "storefront": {
+        "name": "Store website",
+        "title": "Apps for your store website",
+        "text": "Small additions that help shoppers choose, ask and come back."
+      },
+      "marketing": {
+        "name": "Marketing",
+        "title": "Marketing apps",
+        "text": "Discounts, bundles, emails and offers that bring more sales."
+      },
+      "orders": {
+        "name": "Orders",
+        "title": "Apps for your orders",
+        "text": "Fewer fake orders, and another chance with the ones that weren't finished."
+      },
+      "tracking": {
+        "name": "Tracking and ads",
+        "title": "Tracking and ad apps",
+        "text": "See which ads bring you orders, and send your products to ad catalogs."
+      },
+      "shipping": {
+        "name": "Shipping",
+        "title": "Shipping apps",
+        "text": "Send orders to your shipping company from the dashboard."
+      },
+      "payments": {
+        "name": "Payments",
+        "title": "Payment apps",
+        "text": "Let customers pay online by card, wallet or installments."
+      },
+      "data": {
+        "name": "Import and export",
+        "title": "Import and export apps",
+        "text": "Bring your products in, and send your orders out."
+      },
+      "messaging": {
+        "name": "Messages",
+        "title": "Messaging apps",
+        "text": "Keep customers up to date on their orders."
+      }
+    },
+    "goals": {
+      "sell": {
+        "title": "Sell more in each order",
+        "body": "Give customers a reason to add one more thing."
+      },
+      "pay": {
+        "title": "Get paid online",
+        "body": "Cards, mobile wallets and installments at checkout."
+      },
+      "protect": {
+        "title": "Lose fewer orders",
+        "body": "Stop fake orders, and win back the ones left halfway."
+      },
+      "measure": {
+        "title": "Know which ads work",
+        "body": "See what each platform's ads bring to your store."
+      },
+      "storefront": {
+        "title": "Help shoppers decide",
+        "body": "Quick answers, the right size and their own language."
+      },
+      "time": {
+        "title": "Save time every day",
+        "body": "Hand over the repeated work."
+      }
+    },
+    "home": {
+      "title": "Add what your store needs",
+      "lead": "Apps that help you sell, get paid and ship. Pick an app, then choose your store.",
+      "search": "Search",
+      "categoriesTitle": "Browse by category",
+      "all": "All apps",
+      "stepsTitle": "How to add an app",
+      "steps": {
+        "press": {
+          "title": "Press its button",
+          "body": "Every app's page has one."
+        },
+        "store": {
+          "title": "Choose your store",
+          "body": "A window opens with your stores, and the app's cost if it has one."
+        },
+        "settings": {
+          "title": "Set it up",
+          "body": "Open its settings in your dashboard and you're ready."
+        }
+      },
+      "ctaTitle": "Don't have a store yet?",
+      "ctaBody": "Create it now, then add your apps.",
+      "cta": "Create your store"
+    },
+    "scene": {
+      "label": "A product page, with each app shown where it appears",
+      "store": "Nour Bags",
+      "product": "Everyday bag",
+      "price": "EGP 650",
+      "popup": "New order for this bag",
+      "popupTime": "5 minutes ago",
+      "one": "1 bag",
+      "two": "2 bags",
+      "twoSave": "Save 10%",
+      "add": "Add to cart",
+      "cross": "Matching wallet",
+      "crossSave": "15% off with the bag",
+      "tags": {
+        "languages": "Languages",
+        "sales_popup": "Sales pop-up",
+        "quantity_offers": "Quantity offers",
+        "cross_sell": "Cross-selling",
+        "whatsapp_button": "WhatsApp button"
+      }
+    },
+    "app": {
+      "metaTitle": "{name} for your online store",
+      "byTallaby": "By Tallaby",
+      "worksWith": "Connects to {vendor}",
+      "actions": "Add the app",
+      "action": {
+        "toggle": "Install",
+        "connect": "Connect",
+        "builtin": "Use in my store",
+        "request": "Request it",
+        "soon": "Coming soon"
+      },
+      "actionNamed": {
+        "toggle": "Install {name}",
+        "connect": "Connect {name}",
+        "builtin": "Use {name} in my store",
+        "request": "Request {name}"
+      },
+      "note": {
+        "toggle": "You choose the store next, and see the app's cost before you confirm.",
+        "connect": "You choose the store next, then connect {name} in its settings.",
+        "builtin": "It comes with every Tallaby store. Choose yours to open it.",
+        "request": "Not open yet. Choose your store to ask for it.",
+        "soon": "We'll open it once it's ready."
+      },
+      "about": "What it does",
+      "highlights": "What you get",
+      "scene": "On your store",
+      "sceneNote": "An example. It uses your store's colors.",
+      "worksOn": "Where it works",
+      "paymentMethods": "How customers can pay",
+      "paymentMethodsNote": "Only the methods turned on in your {vendor} account show at checkout.",
+      "guide": "Read the guide",
+      "screenshots": "Screenshots",
+      "related": "More apps"
+    },
+    "surfaces": {
+      "storefront_product_page": "Product pages",
+      "storefront_script": "Every page of your store",
+      "storefront_checkout": "Checkout",
+      "storefront_footer": "Your store's footer",
+      "server_events": "Tallaby's servers",
+      "orders": "Orders",
+      "orders_export": "Order exports",
+      "shipping": "Shipping",
+      "payments": "Payments",
+      "catalog_import": "Product import",
+      "catalog_feed": "Product feeds",
+      "customer_messages": "Messages to your customers",
+      "agent": "Your AI assistant"
+    },
+    "paymentMethods": {
+      "card": "Credit and debit cards",
+      "mobile_wallet": "Mobile wallets",
+      "cash_fawry_aman": "Cash at Fawry and Aman",
+      "meeza": "Meeza",
+      "nbe_installments": "NBE instalments: 6, 12 or 18 months",
+      "valu": "ValU",
+      "aman_installments": "Aman instalments",
+      "souhoola": "Souhoola",
+      "contact": "Contact",
+      "apple_pay": "Apple Pay",
+      "tru": "TRU",
+      "klivvr": "Klivvr",
+      "pay_by_card": "Pay by Card"
+    }
+  }
+}

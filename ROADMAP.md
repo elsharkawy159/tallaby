@@ -359,6 +359,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 90  | F-120 | Tracking tools in the sidebar: pixel settings (several Facebook, TikTok and Snapchat pixels), Google Analytics, Search Console | P1 | F-103 | Owner request 2026-12-02 |
 | 91  | F-121 | Convert to code: a Drag & Drop section becomes a Liquid file that looks the same | P2 | F-119 | Owner request 2026-12-02 |
 | 92  | F-122 | themes.tallaby.com: public theme store, "Use this theme", premium themes (try free, pay to publish) | P1 | F-123a | Owner request 2026-12-03 |
+| 94  | F-124 | apps.tallaby.com: public app store, "Install" opens a pop-up that adds the app to the seller's store | P1 | F-93 | Owner request 2026-12-03 |
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 | 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
 
@@ -1676,6 +1677,18 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-122g · P1 · deps: F-122d** The first premium themes.
 - **F-122h · P1 · deps: F-122a–c** Go live (owner approval).
 
+### F-124 apps.tallaby.com — P1 · Owner request 2026-12-03
+
+**Why:** sellers (and people who don't have a store yet) see every app in one public place and add one to their store from there.
+**Design:** [`docs/superpowers/specs/2026-12-03-app-store-design.md`](docs/superpowers/specs/2026-12-03-app-store-design.md).
+**Status:** [Built, not deployed] 2026-12-03 (F-124a–c). Go-live (F-124d) waits for the owner.
+
+- **F-124a · P1 · deps: F-93** Reserve `apps` (migration 0200); host and routing in `apps/marketing`.
+- **F-124b · P1 · deps: F-124a** The site: home, all apps with search, categories, one page per app, SEO, links from tallaby.com.
+- **F-124c · P1 · deps: —** The install pop-up in the dashboard; login and sign-up keep the app.
+- **F-124d · P1 · deps: F-124a–c** Go live (owner approval).
+- **F-124e · P2 · deps: F-124b** Screenshots per app (the manifests and the page are ready for them).
+
 ### F-123 docs.tallaby.com — P1 · Owner request 2026-12-03
 
 **What:** one public docs site for sellers, their developers and AI assistants: getting started, selling, Drag & Drop, design system, Code Editor (Liquid) and connecting other tools. Arabic and English, search, a Markdown copy of every page, sitemap and llms.txt. Served by `apps/marketing` on its own host. Design: [`docs/superpowers/specs/2026-12-03-docs-site-design.md`](docs/superpowers/specs/2026-12-03-docs-site-design.md).
@@ -1937,6 +1950,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-03 | "1. we can wait till I test local dev server 2. order fee on any just created order (once order created disregarding the status) 3. okay fix any problem you find 4. yes build public apis and improve the MCP skills/apis" | F-17, F-29; docs go live after the owner's local test (F-123e) | Fee changed on production 2026-12-03 (§7); the rest in progress |
 | 2026-12-03 | "make the docs to be fully can be read by AI researches; always keep content simple to understand and short text; always update our docs with everything; ensure to make docs organized and categorized well; make docs have full info about our dashboard and themes so later we will use the docs links to the related section" | F-123 (F-123g, F-123h), `CLAUDE.md` rule 22 | In progress |
 | 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
+| 2026-12-03 | "Make apps.tallaby.com, to include all of our dashboard apps that helpful for the seller store, take apps.shopify.com as reference, installing app on the store (opens pop-up to apply the app on store)" | F-124 | Built 2026-12-03, not deployed |
 | 2026-12-03 | "I need to make themes.tallaby.com to be a theme marketplace, sellers can apply the theme from there directly; take themes.shopify.com as big reference" | F-122 | Owner chose: our own themes, some paid, outside designers later; try free, pay to publish. Then: "no paid themes at all for now, keep themes.tallaby.com have free themes but good showcase and filtration … later I will make premium themes with liquid". Release 1 built 2026-12-03, not deployed |
 | 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
@@ -2013,7 +2027,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-93a `@workspace/apps` registry (26 manifests, zod schema) + lib catalog adapter — 2026-11-12, not deployed
 - [x] F-93b Dashboard App Center (list, app page, settings route, moved settings screens) — 2026-11-12, not deployed; not seen in a browser (env is production)
 - [x] F-93c Public `GET /api/apps/catalog[/:appId]` + `docs/apps-platform.md` — 2026-11-12, not deployed
-- [ ] F-93d apps.tallaby.com, developer accounts, scopes, webhooks, screenshots
+- [ ] F-93d (apps.tallaby.com itself: F-124) developer accounts, scopes, webhooks, screenshots
 - [x] F-94a Store setup reminder emails (day1 + day7, Arabic, caps, opt-out, Admin card) + migration `0170` — 2026-11-13, not deployed; migration not applied
 - [ ] F-94b Reminder for confirmed users who never finished signup step 2
 - [x] F-95a Nested categories: migration `0171`, tree helpers, dashboard Categories page, product form labels — 2026-11-14, live; `0171` applied on staging and production
@@ -2416,6 +2430,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-122f Reviews (later, owner)
 - [ ] F-122g First premium themes, made with Liquid (later, owner)
 - [ ] F-122h Go live (owner approval): 0197, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real "Use this theme"
+- [x] F-124a Reserved name, host and routing (2026-12-03; migration 0200 not applied)
+- [x] F-124b App store pages (2026-12-03)
+- [x] F-124c Install pop-up (2026-12-03)
+- [ ] F-124d Go live (owner approval): 0197 then 0200, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real install
+- [ ] F-124e Screenshots per app
 - [x] F-123a Docs host, layout, search, machine-readable files, tests (2026-12-03)
 - [x] F-123b Seller guides (2026-12-03)
 - [x] F-123c Code section (2026-12-03; hidden: set `live: true` in `apps/marketing/lib/docs/docs-sections.ts` in the deploy that turns `code_blocks` on, F-121g)
@@ -2496,6 +2515,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Built:** `packages/lib/src/sellers/seller-phone.lib.ts` (`libphonenumber-js`, export `@workspace/lib/sellers/phone`) and `signup/phone-field.client.tsx`: the country comes from the visitor's IP country, follows a typed `+…`, or is picked. Egypt is still stored as `01XXXXXXXXX`, others as `+967…`. `ensureSellerAccount` sets the first store's currency from the phone's country (USD when stores don't have that currency yet, e.g. YER); `createStore` copies the main store's currency. Sellers whose stores aren't in EGP see Tallaby's own prices in dollars (`getSellerEgpPerUsd`); the product form's "You receive" line shows for EGP only (its fee is in EGP).
 - **Not done:** YER and other currencies need the 0150 currency checks widened (migration). Push alerts still show wallet amounts in EGP.
 - **Checks:** lib and dashboard typecheck; phone tests 23 pass; the form tried in a browser (390 px, Arabic). Integration tests skipped (no test database).
+
+### 2026-12-03 — F-124a–c apps.tallaby.com (owner request; migration 0200 not applied)
+
+- **Owner:** "Make apps.tallaby.com, to include all of our dashboard apps that helpful for the seller store, take apps.shopify.com as reference, installing app on the store (opens pop-up to apply the app on store)".
+- **Site** (`apps/marketing`, host-routed like the docs and the themes): home (a product page with five apps on it, six goals, categories, how to add one), `/all` (search in both languages, categories), `/categories/<id>`, one page per app at `/<slug>`. The apps are the `@workspace/apps` manifests. Hidden until it is live: WhatsApp order confirmation. No prices (owner, 2026-11-05). tallaby.com's home "Store apps" section and `llms.txt` link to it.
+- **Pop-up** (`dashboard/apps/install?app=<slug>`): opens in a 520 px window (a normal page on phones). The seller signs in or signs up if needed, picks a store and installs, connects, opens, or asks for the app. It uses the App Center's state and actions, so the store, the app and the price are checked by the server as before; a paid app shows its cost first.
+- **Shared:** the app glyphs moved to `@workspace/apps/glyphs`, and the theme store's header became `subsite-header.client.tsx` for both sites.
+- **No analytics on the apps host yet:** it needs its own Google container, as docs and themes have; until then no tag and no cookie banner load there.
+- **Checked:** typecheck and tests of apps, lib, marketing and dashboard; browser check in Arabic and English, desktop and phone. **Not checked:** a real install through the pop-up (needs a signed-in seller; do it in F-124d).
+- **Go live (F-124d, owner approval):** apply `0197`, then `0200`; deploy marketing and dashboard together; add `https://apps.tallaby.com` to the marketing app's domains in Coolify; Cloudflare proxied A `apps` → the server; Search Console; one real install.
 
 ### 2026-12-03 — F-122a–c themes.tallaby.com, release 1 (owner request; migration 0197 not applied)
 

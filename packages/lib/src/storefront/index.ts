@@ -15,13 +15,13 @@ export const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
 
 /**
  * Hosts Tallaby uses itself or may need later. Mirrored in the SQL function
- * `is_reserved_subdomain` (0197).
+ * `is_reserved_subdomain` (0200).
  * `glow`: tallaby.com's home page shows `glow.tallaby.com` as its demo store.
  * `souq` and `souk`: reserved for Tallaby Souq.
  * `themes` and `theme`: reserved for the theme store.
  */
 export const RESERVED_SUBDOMAINS = new Set([
-  "glow", "souq", "souk", "theme", "themes",
+  "glow", "souq", "souk", "theme", "themes", "apps",
   "www", "api", "app", "admin", "dashboard", "seller", "sellers", "shipping",
   "driver", "drivers", "store", "stores", "shop", "shops", "mail", "email",
   "smtp", "imap", "pop", "ftp", "cdn", "static", "assets", "media", "img",

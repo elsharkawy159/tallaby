@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DOCS_CLIENT_NAMESPACES, MARKETING_CLIENT_NAMESPACES, ROOT_CLIENT_NAMESPACES, THEMES_CLIENT_NAMESPACES, namespaceCovered, pickMessages } from "./client-messages.lib";
+import { APPS_CLIENT_NAMESPACES, DOCS_CLIENT_NAMESPACES, MARKETING_CLIENT_NAMESPACES, ROOT_CLIENT_NAMESPACES, THEMES_CLIENT_NAMESPACES, namespaceCovered, pickMessages } from "./client-messages.lib";
 
 const APP = path.resolve(__dirname, "..");
 const REPO = path.resolve(APP, "../..");
@@ -80,6 +80,10 @@ describe("client messages per route group", () => {
 
   it("the theme store sends every namespace its client components use", () => {
     expectCovered(routeFiles(path.join(LOCALE_DIR, "themes-site")), THEMES_CLIENT_NAMESPACES);
+  });
+
+  it("the app store sends every namespace its client components use", () => {
+    expectCovered(routeFiles(path.join(LOCALE_DIR, "apps-site")), APPS_CLIENT_NAMESPACES);
   });
 
   it("the root layout sends what the root layout, 404 and catch-all use", () => {

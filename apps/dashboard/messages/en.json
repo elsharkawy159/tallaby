@@ -10431,6 +10431,48 @@
       "action": "See all themes"
     }
   },
+  "installApp": {
+    "metaTitle": "Add an app",
+    "title": "Add {app} to your store",
+    "store": "Choose a store",
+    "readOnly": "Read-only",
+    "added": "Already added",
+    "worksOn": "Where it works",
+    "price": "Price",
+    "separator": ", ",
+    "pickStore": "Choose a store first",
+    "install": "Install",
+    "connect": "Continue to connect",
+    "open": "Open in this store",
+    "openSettings": "Open settings",
+    "request": "Request it",
+    "close": "Close",
+    "note": {
+      "install": "It's added to this store only. You can remove it any time.",
+      "top_up": "Your wallet has less than this app costs. Top up, then install it.",
+      "connect": "Next, connect {app} in its settings.",
+      "open": "{app} comes with this store.",
+      "added": "{app} is already on this store.",
+      "request": "{app} isn't open yet. Tell us you want it.",
+      "requested": "You asked for {app}. We'll review your request.",
+      "unavailable": "{app} isn't available for this store yet."
+    },
+    "done": {
+      "title": "{app} is added",
+      "settings": "It's on {store}. Open its settings to set it up.",
+      "ready": "It's on {store}, and there's nothing to set up."
+    },
+    "noStore": {
+      "title": "You don't have a store yet",
+      "body": "Create a store, then add the app to it.",
+      "action": "Create a store"
+    },
+    "unknown": {
+      "title": "This app is no longer available",
+      "body": "Choose another one from the app store.",
+      "action": "See all apps"
+    }
+  },
   "developerApi": {
     "learnMore": "Learn more",
     "retry": "Try again",

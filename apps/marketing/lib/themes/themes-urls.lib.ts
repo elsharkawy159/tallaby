@@ -1,6 +1,8 @@
 import { themesOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { routing } from "@/i18n/routing";
-import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
+import { dashboardUrl, subsitePath } from "@/lib/marketing/subsite-urls.lib";
+
+export { dashboardUrl };
 
 /**
  * Addresses on the themes host, with the rules of lib/docs/docs-urls.lib.ts.
@@ -9,10 +11,7 @@ import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
  */
 
 /** Same-host link: "/themes/vella", "/en/themes/vella", "/en". */
-export function themesPath(locale: string, path: string): string {
-  if (locale === routing.defaultLocale) return path;
-  return `/${locale}${path.replace(/^\/(?=#|$)/, "")}`;
-}
+export const themesPath = subsitePath;
 
 /** Absolute address, without a trailing slash for the home page. */
 export function themesUrl(locale: string, path: string): string {
@@ -28,11 +27,6 @@ export function themesHreflang(path: string): Record<string, string> {
     ...Object.fromEntries(routing.locales.map((locale) => [locale, themesUrl(locale, path)])),
     "x-default": themesUrl(routing.defaultLocale, path),
   };
-}
-
-/** A dashboard page in the visitor's language: "login", "signup", "themes/use?theme=vella". */
-export function dashboardUrl(locale: string, path: string): string {
-  return `${DASHBOARD_URL}${locale === routing.defaultLocale ? "" : `${locale}/`}${path}`;
 }
 
 /** "Use this theme": the dashboard page that puts the theme, as its screenshot shows it, in the seller's store. */

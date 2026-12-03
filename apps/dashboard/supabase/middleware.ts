@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { afterSignupPath } from "@/lib/auth/after-signup.lib";
 import { themeLinkPath, USE_THEME_PATH, type ThemeLinkPath } from "@/app/[locale]/(main)/themes/use/use-theme.lib";
+import { INSTALL_APP_PATH, installLinkPath, type InstallLinkPath } from "@/app/[locale]/apps/install/install-app.lib";
 import { routing } from "@/i18n/routing";
 
 /** "/en/orders" → { prefix: "/en", path: "/orders" }; "/orders" → { prefix: "", path: "/orders" }.
@@ -20,9 +21,15 @@ function splitLocalePrefix(pathname: string): { prefix: string; path: string } {
   return { prefix: "", path: pathname };
 }
 
-/** The canonical "use this theme" link this URL asks for (F-122c), without the locale or the rest of its query, or null. */
-export function requestedThemeLink(url: { pathname: string; searchParams: URLSearchParams }): ThemeLinkPath | null {
-  if (splitLocalePrefix(url.pathname).path !== USE_THEME_PATH) return null;
+/**
+ * The canonical "use this theme" (themes.tallaby.com, F-122c) or "install this
+ * app" (apps.tallaby.com, F-124) link this URL asks for, without the locale or
+ * the rest of its query, or null.
+ */
+export function requestedLink(url: { pathname: string; searchParams: URLSearchParams }): ThemeLinkPath | InstallLinkPath | null {
+  const { path } = splitLocalePrefix(url.pathname);
+  if (path === INSTALL_APP_PATH) return installLinkPath({ app: url.searchParams.get("app") });
+  if (path !== USE_THEME_PATH) return null;
   return themeLinkPath({ theme: url.searchParams.get("theme"), edition: url.searchParams.get("edition") });
 }
 
@@ -113,9 +120,9 @@ export async function updateSession(request: NextRequest, response: NextResponse
     // The AI Store Builder's link (F-54): back to the chat after signing in.
     // A hero intake (F-82d) keeps its id; anything else in the query is dropped.
     if (path === "/ai-builder") login.searchParams.set("next", afterSignupPath(`${path}${url.search}`) ?? path);
-    // A theme picked on themes.tallaby.com (F-122c): back to it after signing in or signing up.
-    const themeLink = requestedThemeLink(url);
-    if (themeLink) login.searchParams.set("next", themeLink);
+    // A theme or an app picked on themes. or apps.tallaby.com (F-122c, F-124): back to it after signing in or signing up.
+    const link = requestedLink(url);
+    if (link) login.searchParams.set("next", link);
     return NextResponse.redirect(login);
   }
 

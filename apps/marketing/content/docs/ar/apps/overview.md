@@ -8,6 +8,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-install.client.tsx
   - packages/apps/src/registry.ts
+  - apps/dashboard/app/[locale]/apps/install/install-app.client.tsx
   - packages/lib/src/billing/app-billing.server.ts
 ---
 
@@ -19,6 +20,8 @@ sources:
 2. ابحث بالاسم، أو اختر قسمًا مثل **الشحن** أو **المدفوعات**.
 3. افتح التطبيق واقرأ **ماذا يفعل** و**السعر**.
 4. اضغط الزر المناسب، ثم **افتح الإعدادات** إذا كانت له إعدادات.
+
+يمكنك أيضًا أن تبدأ من [apps.tallaby.com](https://apps.tallaby.com): افتح التطبيق واضغط زره، فتسألك نافذة عن المتجر الذي تضيفه إليه.
 
 | ما تراه | معناه |
 | --- | --- |
