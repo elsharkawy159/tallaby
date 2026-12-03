@@ -5813,6 +5813,10 @@
     }
   },
   "searchConsoleApp": {
+    "topUpTitle": "Top up once to connect Google Search Console",
+    "topUpBody": "Connecting your store to Google opens after your first wallet top-up. Your balance never expires.",
+    "topUpButton": "Top up",
+    "remove": "Remove the saved code",
     "description": "Verify your store in Google Search Console and submit its sitemap, so Google finds your pages and products faster.",
     "added": "Code added",
     "notAdded": "Not set up",
@@ -6410,6 +6414,7 @@
     "onlyThisStore": "This app runs only on this store's website, not on your other stores.",
     "gtmWarning": "Google Tag Manager runs whatever tags you add to your container. You are responsible for those tags and for any visitor consent they need.",
     "errors": {
+      "topUpRequired": "Top up your wallet once to connect Google Search Console.",
       "invalidId": "Check the ID and try again.",
       "tooManyPixels": "You can add up to 10 pixels per platform.",
       "notAvailable": "This app isn't available yet.",

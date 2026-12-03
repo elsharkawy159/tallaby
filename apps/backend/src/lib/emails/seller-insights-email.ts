@@ -13,12 +13,13 @@ import { STORE_ID_DIMENSION } from "@workspace/lib/analytics/store-views";
 import { FREE_ORDER_FEE_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { readOrderLockStrict } from "@workspace/lib/billing/order-lock";
 import {
-  STORE_OFFLINE_DAILY_CAP,
-  STORE_OFFLINE_RUN_CAP,
+  SELLER_REMINDERS_DAILY_CAP,
+  TRIAL_EMAILS,
+  TRIAL_EMAIL_STAGES,
   WEEKLY_INSIGHTS_DAILY_CAP,
   WEEKLY_INSIGHTS_RUN_CAP,
   addCalendarDays,
-  isStoreOfflineEmailDue,
+  isTrialEmailDue,
   latestFinishedWeek,
   parseStoreSessionsReport,
   sendBudget,
@@ -26,32 +27,33 @@ import {
   weeklyInsightsReferenceId,
   type InsightsWeek,
   type StoreSessions,
+  type TrialEmailStage,
 } from "@workspace/lib/emails/seller-insights";
 import {
+  countSellerRemindersToday,
   emailsSentToday,
   isSellerEmailOptOutsReady,
   loadInsightsStores,
-  loadStoreOfflineCandidates,
+  loadTrialEmailCandidates,
   loadWeeklyInsightsCandidates,
   loadWeeklyStoreStats,
   sellerEmailOptOutKey,
   type InsightsStore,
 } from "@workspace/lib/emails/seller-insights/server";
 import { EMAIL_TYPES } from "../email-delivery";
-import { DASHBOARD_URL, joinUrl } from "./format";
+import { DASHBOARD_URL, joinUrl, minTopUpEgpText } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
 /**
- * The F-113 seller emails (owner, 2026-11-26), one bounded batch per hourly
- * cron run: first the store-offline email, then the weekly insights. Arabic
+ * The F-113 and F-126 seller emails (owner, 2026-11-26 and 2026-12-03), one
+ * bounded batch per hourly cron run: the trial emails (goes offline within 24
+ * hours, offline, still offline), then the weekly insights. Arabic
  * only. Each delivery is claimed once in `email_deliveries` (sendOnce). Logs and
  * the returned summary carry counts only, never emails or names.
  */
 
 /** Where Publish sends a seller whose stores are offline for billing (TOP_UP_TO_GO_ONLINE_HREF). */
-const WALLET_PATH = "/wallet?topup=1&notice=store-offline";
-
-const usd = (cents: number) => `$${Number.isInteger(cents / 100) ? cents / 100 : (cents / 100).toFixed(2)}`;
+const OFFLINE_WALLET_PATH = "/wallet?topup=1&notice=store-offline";
 
 type Counts = { sent: number; failed: number; skipped: number };
 
@@ -61,31 +63,37 @@ function tally(results: PromiseSettledResult<SendOnceResult | "skipped">[]): Cou
   return { sent, failed, skipped: results.length - sent - failed };
 }
 
-async function sendStoreOfflineEmails(): Promise<Counts> {
-  const emailType = EMAIL_TYPES.sellerStoreOffline;
-  const budget = sendBudget(STORE_OFFLINE_DAILY_CAP, STORE_OFFLINE_RUN_CAP, await emailsSentToday(emailType));
-  const candidates = await loadStoreOfflineCandidates(budget);
+const usd = (cents: number) => `$${Number.isInteger(cents / 100) ? cents / 100 : (cents / 100).toFixed(2)}`;
+
+/** One kind's emails for this run, inside its own caps and what's left of the day's shared one. */
+async function sendTrialEmails(stage: TrialEmailStage): Promise<Counts> {
+  const { type: emailType, dailyCap, runCap } = TRIAL_EMAILS[stage];
+  const [sentToday, remindersToday] = await Promise.all([emailsSentToday(emailType), countSellerRemindersToday()]);
+  const budget = Math.min(sendBudget(dailyCap, runCap, sentToday), sendBudget(SELLER_REMINDERS_DAILY_CAP, runCap, remindersToday));
+  const candidates = await loadTrialEmailCandidates(stage, budget);
   if (candidates.length === 0) return { sent: 0, failed: 0, skipped: 0 };
-  const feeOnDelivery = (await readFeeOnDeliverySwitch(db)).on;
+  const [feeSwitch, minTopUpEgp] = await Promise.all([readFeeOnDeliverySwitch(db), minTopUpEgpText()]);
 
   const results = await Promise.allSettled(
     candidates.map(async (candidate): Promise<SendOnceResult | "skipped"> => {
       // Strict: a failed read rejects (skipped this run), it never reads as "online".
       const lock = await readOrderLockStrict(candidate.sellerId);
-      if (!isStoreOfflineEmailDue(lock)) return "skipped";
+      if (!isTrialEmailDue(stage, lock)) return "skipped";
       return sendOnce({
         emailType,
         referenceId: candidate.sellerId,
         recipient: candidate.email,
-        subject: sellerStoreOfflineSubject("ar"),
+        subject: sellerStoreOfflineSubject(stage, "ar"),
         content: createElement(SellerStoreOfflineEmail, {
+          stage,
           locale: "ar",
           storeName: candidate.storeName,
           storeCount: candidate.storeCount,
-          walletUrl: joinUrl(DASHBOARD_URL, WALLET_PATH),
+          walletUrl: joinUrl(DASHBOARD_URL, stage === "soon" ? "/wallet?topup=1" : OFFLINE_WALLET_PATH),
           orderFee: usd(FREE_ORDER_FEE_USD_CENTS),
           minTopUp: usd(TOP_UP_MIN_USD_CENTS),
-          feeOnDelivery,
+          minTopUpEgp,
+          feeOnDelivery: feeSwitch.on,
         }),
         metadata: { offlineAt: lock.grace?.offlineAt ?? null },
       });
@@ -130,7 +138,11 @@ async function sendWeeklyInsightsEmails(): Promise<Counts | { status: "migration
   if (!key) return { status: "not_configured" };
 
   const emailType = EMAIL_TYPES.sellerWeeklyInsights;
-  const budget = sendBudget(WEEKLY_INSIGHTS_DAILY_CAP, WEEKLY_INSIGHTS_RUN_CAP, await emailsSentToday(emailType));
+  const [sentToday, remindersToday] = await Promise.all([emailsSentToday(emailType), countSellerRemindersToday()]);
+  const budget = Math.min(
+    sendBudget(WEEKLY_INSIGHTS_DAILY_CAP, WEEKLY_INSIGHTS_RUN_CAP, sentToday),
+    sendBudget(SELLER_REMINDERS_DAILY_CAP, WEEKLY_INSIGHTS_RUN_CAP, remindersToday),
+  );
   const candidates = await loadWeeklyInsightsCandidates(budget);
 
   const results = await Promise.allSettled(
@@ -182,16 +194,19 @@ async function sendWeeklyInsightsEmails(): Promise<Counts | { status: "migration
 }
 
 /**
- * One hourly run. The offline email goes first; a failure of one kind doesn't
- * stop the other. Returns counts per kind (or why the weekly kind didn't run).
+ * One hourly run, the kinds in order (the trial ones are the urgent ones); a
+ * failure of one kind doesn't stop the others. Returns counts per kind (or why
+ * the weekly kind didn't run).
  */
 export async function sendSellerInsightsEmails() {
-  let offline: Counts | { error: true };
-  try {
-    offline = await sendStoreOfflineEmails();
-  } catch {
-    console.error("[email] store-offline batch failed");
-    offline = { error: true };
+  const trial = {} as Record<TrialEmailStage, Counts | { error: true }>;
+  for (const stage of TRIAL_EMAIL_STAGES) {
+    try {
+      trial[stage] = await sendTrialEmails(stage);
+    } catch {
+      console.error(`[email] trial batch failed: ${stage}`);
+      trial[stage] = { error: true };
+    }
   }
   let weekly: Awaited<ReturnType<typeof sendWeeklyInsightsEmails>> | { error: true };
   try {
@@ -200,6 +215,6 @@ export async function sendSellerInsightsEmails() {
     console.error("[email] weekly insights batch failed");
     weekly = { error: true };
   }
-  if ("error" in offline && "error" in weekly) throw new Error("seller insights batch failed");
-  return { offline, weekly };
+  if ("error" in weekly && TRIAL_EMAIL_STAGES.every((stage) => "error" in trial[stage])) throw new Error("seller insights batch failed");
+  return { ...trial, weekly };
 }

@@ -278,6 +278,9 @@ export interface TransactionalCopy {
     pill: string;
     heading: string;
     lead: string;
+    /** Shown to a seller who isn't activated: {days} (trialDays) and {min}. */
+    trial: string;
+    trialDays: { one: string; two: string; few: string; many: string };
     storeName: string;
     storeLink: string;
     stepsTitle: string;
@@ -647,6 +650,8 @@ export const transactionalEn: TransactionalCopy = {
     pill: "Store created",
     heading: "Congratulations, your store is ready",
     lead: "You created {storeName} on Tallaby. Finish the steps below to start receiving orders.",
+    trial: "Your store is free for {days}. Top up your wallet once, from {min}, to keep it online after that. Your balance never expires.",
+    trialDays: { one: "one day", two: "two days", few: "{n} days", many: "{n} days" },
     storeName: "Store name",
     storeLink: "Store link",
     stepsTitle: "Get started in 4 steps",
@@ -686,7 +691,7 @@ export const transactionalEn: TransactionalCopy = {
       product: ["Add your products", "Photos, prices and categories"],
       theme: ["Choose your theme", "A ready design you can edit"],
       identity: ["Set your store identity", "Your logo, colours and fonts"],
-      wallet: ["Top up your wallet", "Your first top-up keeps your orders showing"],
+      wallet: ["Top up your wallet", "Your first top-up keeps your store online"],
     },
     reasonsTitle: "Why finish now",
     reasons: {
@@ -1041,6 +1046,8 @@ export const transactionalAr: TransactionalCopy = {
     pill: "تم إنشاء المتجر",
     heading: "مبروك، متجرك جاهز",
     lead: "أنشأت {storeName} على طلبي بنجاح. أكمل الخطوات التالية لتبدأ باستقبال الطلبات.",
+    trial: "متجرك مجاني لمدة {days}. اشحن محفظتك مرة واحدة، ابتداءً من {min}، ليستمر بعدها. رصيدك لا تنتهي صلاحيته.",
+    trialDays: { one: "يوم واحد", two: "يومين", few: "{n} أيام", many: "{n} يومًا" },
     storeName: "اسم المتجر",
     storeLink: "رابط المتجر",
     stepsTitle: "ابدأ في 4 خطوات",
@@ -1079,7 +1086,7 @@ export const transactionalAr: TransactionalCopy = {
       product: ["ضيف منتجاتك وأقسامها", "الصور والسعر وقسم كل منتج"],
       theme: ["اختار ثيم متجرك", "تصميم جاهز تعدّل عليه براحتك"],
       identity: ["جهّز هوية متجرك", "اللوجو والألوان والخطوط"],
-      wallet: ["اشحن محفظتك", "أول شحنة وطلباتك تفضل ظاهرة لك"],
+      wallet: ["اشحن محفظتك", "أول شحنة ومتجرك يفضل شغال"],
     },
     reasonsTitle: "ليه تكمّل دلوقتي",
     reasons: {

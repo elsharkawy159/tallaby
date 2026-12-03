@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadAllMessages } from "@/i18n/messages";
 import enBase from "@/messages/en.json";
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
+import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { appsUrl } from "@/lib/apps-site/apps-urls.lib";
@@ -39,7 +39,7 @@ describe("llms.txt", () => {
     const text = buildLlmsTxt((key) => key);
     expect(text).toContain("Arabic brand name is طلبي");
     expect(text).toContain("based in Cairo");
-    expect(text).toContain(`within ${ORDER_GRACE_DAYS_SHORT} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}`);
+    expect(text).toContain(`within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}`);
     expect(text).toContain("TikTok Pixel, Snapchat Pixel");
     for (const never of ["Aramex", "J&T", "Mylerz", "PayPal", "SMS", "digital product", "coming soon", "Soon"]) expect(text, never).not.toContain(never);
   });

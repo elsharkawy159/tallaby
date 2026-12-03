@@ -2,32 +2,58 @@ import { createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import type { OrderLock } from "../billing/order-lock.lib";
 
 /**
- * Seller lifecycle emails of ROADMAP.md F-113 (owner, 2026-11-26). Pure rules;
- * the queries are in seller-insights.server.ts and the sender in the backend.
+ * Seller lifecycle emails of ROADMAP.md F-113 (owner, 2026-11-26) and F-126
+ * (owner, 2026-12-03). Pure rules; the queries are in seller-insights.server.ts
+ * and the sender in the backend.
  *
+ * - `seller_store_offline_soon`: once per seller, in the last 24 hours of the
+ *   trial, to a seller who isn't activated and has no top-up in review.
  * - `seller_store_offline`: once per seller, ever, when a seller who isn't
  *   activated reaches the end of their trial days and their stores go offline
  *   (order-lock.lib.ts `storeOffline`). Only while that moment is at most
  *   STORE_OFFLINE_EMAIL_WINDOW_DAYS old, so long-dormant accounts get nothing.
+ * - `seller_store_offline_reminder`: once per seller, STORE_OFFLINE_REMINDER_AFTER_DAYS
+ *   after the store-offline email, while the stores are still offline.
  * - `seller_weekly_insights`: activated sellers, once per finished week. Weeks
  *   are 7 Cairo calendar days counted from the sign-up's Cairo date; only the
  *   latest finished week is ever sent (no backfill). Week 1 replaces F-104's
  *   first-week email. One-click opt-out (seller_email_opt_outs, 0183).
  *
- * Resend's free plan allows 100 emails a day for every email together, so
- * each kind has a small daily and per-run cap; the offline email goes first.
+ * Resend's free plan allows 100 emails a day for every email together. So the
+ * reminders (these and the setup reminders, F-94) share SELLER_REMINDERS_DAILY_CAP,
+ * which leaves the rest for store-created and order emails, and each kind has
+ * its own daily and per-run cap. The trial emails go first.
  */
 
+/** Every seller reminder together, per Cairo day. On a bigger Resend plan raise this and the caps below. */
+export const SELLER_REMINDERS_DAILY_CAP = 60;
+
+export const STORE_OFFLINE_SOON_EMAIL_TYPE = "seller_store_offline_soon";
 export const STORE_OFFLINE_EMAIL_TYPE = "seller_store_offline";
+export const STORE_OFFLINE_REMINDER_EMAIL_TYPE = "seller_store_offline_reminder";
 export const WEEKLY_INSIGHTS_EMAIL_TYPE = "seller_weekly_insights";
 /** The F-104 email that week 1 of the weekly email replaces. */
 export const FIRST_WEEK_EMAIL_TYPE = "seller_first_week";
 
 /** Only stores that went offline at most this many days ago get the email. */
 export const STORE_OFFLINE_EMAIL_WINDOW_DAYS = 7;
-export const STORE_OFFLINE_DAILY_CAP = 15;
-export const STORE_OFFLINE_RUN_CAP = 5;
-export const WEEKLY_INSIGHTS_DAILY_CAP = 20;
+/** The "offline soon" email goes out in the trial's last hours: at most this many before its end. */
+export const STORE_OFFLINE_SOON_HOURS = 24;
+/** The reminder waits this long after the stores went offline and after the store-offline email. */
+export const STORE_OFFLINE_REMINDER_AFTER_DAYS = 2;
+/** No reminder to stores offline for longer than this. */
+export const STORE_OFFLINE_REMINDER_WINDOW_DAYS = 10;
+
+/** The three emails around the end of a trial without a top-up, in the order a run sends them. */
+export const TRIAL_EMAIL_STAGES = ["soon", "offline", "reminder"] as const;
+export type TrialEmailStage = (typeof TRIAL_EMAIL_STAGES)[number];
+export const TRIAL_EMAILS = {
+  soon: { type: STORE_OFFLINE_SOON_EMAIL_TYPE, dailyCap: 20, runCap: 5 },
+  offline: { type: STORE_OFFLINE_EMAIL_TYPE, dailyCap: 20, runCap: 5 },
+  reminder: { type: STORE_OFFLINE_REMINDER_EMAIL_TYPE, dailyCap: 10, runCap: 5 },
+} as const satisfies Record<TrialEmailStage, { type: string; dailyCap: number; runCap: number }>;
+
+export const WEEKLY_INSIGHTS_DAILY_CAP = 10;
 export const WEEKLY_INSIGHTS_RUN_CAP = 5;
 /** Stores per weekly email: Pro's store limit, so every store of a seller fits. */
 export const WEEKLY_INSIGHTS_MAX_STORES = 10;
@@ -38,6 +64,7 @@ export const INSIGHTS_TIME_ZONE = "Africa/Cairo";
 export const SELLER_EMAIL_OPT_OUT_KINDS = ["weekly_insights"] as const;
 export type SellerEmailOptOutKind = (typeof SELLER_EMAIL_OPT_OUT_KINDS)[number];
 
+const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -118,16 +145,26 @@ export function weeklyInsightsReferenceId(sellerId: string, weekStart: string): 
 }
 
 /**
- * Whether the store-offline email is due now: every store is offline for
- * billing (not activated, trial days over, no top-up in review) and that
- * moment is at most STORE_OFFLINE_EMAIL_WINDOW_DAYS old.
+ * Whether a trial email is due now for a seller who isn't activated and has no
+ * top-up in review: `soon` while the stores are online and go offline within
+ * STORE_OFFLINE_SOON_HOURS; `offline` and `reminder` while every store is
+ * offline for billing, inside their windows. The gap after the store-offline
+ * email is the query's (loadTrialEmailCandidates).
  */
-export function isStoreOfflineEmailDue(lock: Pick<OrderLock, "activated" | "storeOffline" | "grace">, now: Date = new Date()): boolean {
-  if (lock.activated || !lock.storeOffline || !lock.grace) return false;
+export function isTrialEmailDue(
+  stage: TrialEmailStage,
+  lock: Pick<OrderLock, "activated" | "storeOffline" | "pendingReview" | "grace">,
+  now: Date = new Date(),
+): boolean {
+  if (lock.activated || lock.pendingReview || !lock.grace) return false;
   const offlineAt = new Date(lock.grace.offlineAt).getTime();
   if (!Number.isFinite(offlineAt)) return false;
   const age = now.getTime() - offlineAt;
-  return age >= 0 && age <= STORE_OFFLINE_EMAIL_WINDOW_DAYS * DAY_MS;
+  if (stage === "soon") return !lock.storeOffline && age < 0 && -age <= STORE_OFFLINE_SOON_HOURS * HOUR_MS;
+  if (!lock.storeOffline) return false;
+  return stage === "offline"
+    ? age >= 0 && age <= STORE_OFFLINE_EMAIL_WINDOW_DAYS * DAY_MS
+    : age >= STORE_OFFLINE_REMINDER_AFTER_DAYS * DAY_MS && age <= STORE_OFFLINE_REMINDER_WINDOW_DAYS * DAY_MS;
 }
 
 /* ---------- One-click opt-out link ---------- */

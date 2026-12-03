@@ -4,6 +4,7 @@ import { appPaths, type AppManifest, type AppSettingsRoute } from "@workspace/ap
 import { asc, db, sellerProductCategories } from "@workspace/db";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { DEFAULT_MCP_RESOURCE } from "@workspace/lib/agents";
+import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { isIntegrationProvider } from "@workspace/lib/integrations";
 import { getBostaOverview, getWassalhaOverview, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
@@ -193,8 +194,9 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
     return <ProductFeeds urls={storeFeedUrls(storeUrl(store.subdomain, customDomain), store.supportedLocales)} published={published} />;
   },
   // Moved from Website › SEO (2026-11-27): the same stores.seo.googleSiteVerification, on the store's own address.
+  // Needs the seller's first top-up (F-126).
   google_search_console: async ({ store, readOnly }) => {
-    const customDomain = await findActiveCustomDomainForSubdomain(store.subdomain);
+    const [customDomain, lock] = await Promise.all([findActiveCustomDomainForSubdomain(store.subdomain), loadOrderLock(store.sellerId)]);
     return (
       <SearchConsoleApp
         storeId={store.id}
@@ -202,6 +204,7 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
         urls={searchConsoleUrls(storeUrl(store.subdomain, customDomain))}
         published={store.siteStatus === "published"}
         readOnly={readOnly}
+        needsTopUp={!lock.activated}
       />
     );
   },

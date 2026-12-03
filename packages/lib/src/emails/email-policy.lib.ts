@@ -43,8 +43,11 @@ export const EMAIL_RULES = {
   seller_setup_reminder_day7: "keep",
   // F-104's first-week email: no longer sent (F-113 replaced it), kept so old delivery rows keep a rule
   seller_first_week: "keep",
-  // F-113: store offline after the trial (once per seller) and weekly store insights (activated sellers)
+  // F-113 and F-126: the trial ends within 24 hours, the store is offline, still offline 2 days later (each once per
+  // seller, only without a top-up), and weekly store insights (activated sellers)
+  seller_store_offline_soon: "keep",
   seller_store_offline: "keep",
+  seller_store_offline_reminder: "keep",
   seller_weekly_insights: "keep",
   // Campaigns a seller sends, and their test sends
   store_campaign: "manual",

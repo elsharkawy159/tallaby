@@ -1,5 +1,5 @@
 import { db, sql } from "@workspace/db";
-import { ORDER_GRACE_DAYS, ORDER_GRACE_DAYS_SHORT, ORDER_GRACE_START_FLOOR, SHORT_GRACE_FROM } from "../billing/order-lock.lib";
+import { trialEndSql } from "../billing/order-lock.server";
 import { parseIntegrationKey } from "../integrations/crypto.server";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { parseStoreCurrency } from "../utils/formatPrice";
@@ -8,12 +8,18 @@ import {
   INSIGHTS_TIME_ZONE,
   STORE_OFFLINE_EMAIL_TYPE,
   STORE_OFFLINE_EMAIL_WINDOW_DAYS,
+  STORE_OFFLINE_REMINDER_AFTER_DAYS,
+  STORE_OFFLINE_REMINDER_WINDOW_DAYS,
+  STORE_OFFLINE_SOON_HOURS,
+  TRIAL_EMAILS,
+  TRIAL_EMAIL_STAGES,
   WEEKLY_INSIGHTS_EMAIL_TYPE,
   WEEKLY_INSIGHTS_MAX_STORES,
   WEEKLY_INSIGHTS_TOP_PRODUCTS,
   deriveSellerEmailOptOutKey,
   verifySellerEmailOptOutToken,
   type InsightsWeek,
+  type TrialEmailStage,
 } from "./seller-insights.lib";
 
 /**
@@ -74,7 +80,28 @@ export async function emailsSentToday(emailType: string, q: Queryable = db): Pro
   return toInt(row?.n);
 }
 
-export type StoreOfflineCandidate = {
+/**
+ * Every seller reminder that went out (or is going out) since midnight Cairo:
+ * the trial and weekly emails plus the setup reminders (F-94). The shared
+ * SELLER_REMINDERS_DAILY_CAP counts these.
+ */
+export async function countSellerRemindersToday(q: Queryable = db): Promise<number> {
+  const types = sql.join(
+    [...TRIAL_EMAIL_STAGES.map((stage) => TRIAL_EMAILS[stage].type), WEEKLY_INSIGHTS_EMAIL_TYPE].map((type) => sql`${type}::text`),
+    sql`, `,
+  );
+  const today = sql`(date_trunc('day', now() AT TIME ZONE ${INSIGHTS_TIME_ZONE}::text) AT TIME ZONE ${INSIGHTS_TIME_ZONE}::text)`;
+  const [row] = rowsOf(
+    await q.execute(sql`
+      SELECT (SELECT count(*) FROM email_deliveries WHERE email_type IN (${types}) AND created_at >= ${today})::int
+           + (SELECT count(*) FROM seller_setup_reminders
+               WHERE kind <> 'opt_out' AND status IN ('sending', 'sent') AND claimed_at >= ${today})::int AS n
+    `),
+  );
+  return toInt(row?.n);
+}
+
+export type TrialEmailCandidate = {
   sellerId: string;
   email: string;
   /** The primary (else oldest) live store. */
@@ -82,14 +109,28 @@ export type StoreOfflineCandidate = {
   storeCount: number;
 };
 
+/** Each stage's window on the moment the trial ends (the same as isTrialEmailDue). */
+const trialStageWindow = (stage: TrialEmailStage) => {
+  if (stage === "soon")
+    return sql`b.offline_at > now() AND b.offline_at <= now() + make_interval(hours => ${STORE_OFFLINE_SOON_HOURS}::int)`;
+  if (stage === "offline")
+    return sql`b.offline_at <= now() AND b.offline_at >= now() - make_interval(hours => 24 * ${STORE_OFFLINE_EMAIL_WINDOW_DAYS}::int)`;
+  return sql`b.offline_at <= now() - make_interval(hours => 24 * ${STORE_OFFLINE_REMINDER_AFTER_DAYS}::int)
+    AND b.offline_at >= now() - make_interval(hours => 24 * ${STORE_OFFLINE_REMINDER_WINDOW_DAYS}::int)
+    AND EXISTS (SELECT 1 FROM email_deliveries ed
+                 WHERE ed.email_type = ${STORE_OFFLINE_EMAIL_TYPE}::text AND ed.reference_id = b.id
+                   AND ed.created_at <= now() - make_interval(hours => 24 * ${STORE_OFFLINE_REMINDER_AFTER_DAYS}::int))`;
+};
+
 /**
- * Sellers who may be due the store-offline email, at most `limit`, the
- * longest-offline first. The SQL narrows to sellers who aren't activated, have
- * no manual top-up in review, and whose trial days (order-lock.lib.ts: sign-up,
- * never before ORDER_GRACE_START_FLOOR, plus 7 or 14 days) ended within the
- * window; the caller confirms each one with readOrderLockStrict.
+ * Sellers who may be due one of the trial emails, at most `limit`. The SQL
+ * narrows to sellers who aren't activated, have no manual top-up in review,
+ * didn't get this email yet and whose trial end (trialEndSql) is inside the
+ * stage's window; the caller confirms each one with readOrderLockStrict. The
+ * day's emails are limited, so a seller with an active product (a store that is
+ * really being built) goes first, then whoever's trial ended first.
  */
-export async function loadStoreOfflineCandidates(limit: number, q: Queryable = db): Promise<StoreOfflineCandidate[]> {
+export async function loadTrialEmailCandidates(stage: TrialEmailStage, limit: number, q: Queryable = db): Promise<TrialEmailCandidate[]> {
   if (limit <= 0) return [];
   const manual = sql.join(
     MANUAL_TOP_UP_METHODS.map((method) => sql`${method}`),
@@ -99,9 +140,7 @@ export async function loadStoreOfflineCandidates(limit: number, q: Queryable = d
     await q.execute(sql`
       WITH base AS (
         SELECT s.id, trim(au.email) AS email,
-               greatest(s.created_at, ${ORDER_GRACE_START_FLOOR}::timestamptz)
-                 + make_interval(days => CASE WHEN s.created_at >= ${SHORT_GRACE_FROM}::timestamptz
-                                              THEN ${ORDER_GRACE_DAYS_SHORT}::int ELSE ${ORDER_GRACE_DAYS}::int END) AS offline_at
+               ${trialEndSql(sql`s.created_at`)} AS offline_at
           FROM sellers s
           JOIN users u ON u.id = s.id
           JOIN auth.users au ON au.id = s.id
@@ -110,7 +149,7 @@ export async function loadStoreOfflineCandidates(limit: number, q: Queryable = d
            AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t
                             WHERE t.seller_id = s.id AND t.status = 'pending' AND t.provider IN (${manual}))
            AND NOT EXISTS (SELECT 1 FROM email_deliveries ed
-                            WHERE ed.email_type = ${STORE_OFFLINE_EMAIL_TYPE}::text AND ed.reference_id = s.id)
+                            WHERE ed.email_type = ${TRIAL_EMAILS[stage].type}::text AND ed.reference_id = s.id)
       )
       SELECT b.id AS seller_id, b.email, fs.name AS store_name,
              (SELECT count(*)::int FROM stores c WHERE c.seller_id = b.id AND c.deleted_at IS NULL) AS store_count
@@ -121,9 +160,10 @@ export async function loadStoreOfflineCandidates(limit: number, q: Queryable = d
            ORDER BY st.is_primary DESC, st.created_at, st.id
            LIMIT 1
         ) fs
-       WHERE b.offline_at <= now()
-         AND b.offline_at >= now() - make_interval(days => ${STORE_OFFLINE_EMAIL_WINDOW_DAYS}::int)
-       ORDER BY b.offline_at, b.id
+       WHERE ${trialStageWindow(stage)}
+       ORDER BY EXISTS (SELECT 1 FROM products p
+                         WHERE p.seller_id = b.id AND p.status = 'active' AND p.deleted_at IS NULL) DESC,
+                b.offline_at, b.id
        LIMIT ${limit}::int
     `),
   );

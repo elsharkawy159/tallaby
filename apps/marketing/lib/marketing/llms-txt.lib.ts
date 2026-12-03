@@ -1,5 +1,5 @@
 import { FREE_ORDER_FEE_USD_CENTS, PRO_MONTHLY_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
-import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
+import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import { PLANS } from "@workspace/lib/plans";
 import { docsOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
@@ -103,7 +103,7 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
     `Free plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(free.aiCreditsMonthly)} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month.`,
     `Pro plan: ${formatUsd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(pro.aiCreditsMonthly)} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month. Both plans have the same store features.`,
-    `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_SHORT} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds, or by card in US dollars outside Egypt) is needed to see orders, send campaigns and keep the store online.`,
+    `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds, or by card in US dollars outside Egypt) is needed to see orders, send campaigns and keep the store online.`,
     `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
     ...(payLive
       ? [

@@ -7,6 +7,8 @@ export type StoreAppsErrorKey =
   | "notFound"
   | "rateLimited"
   | "generic"
+  // Google Search Console before the first top-up (F-126)
+  | "topUpRequired"
   // Meta Conversions API (P7-05)
   | "invalidToken"
   | "invalidTestCode"

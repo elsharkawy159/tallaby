@@ -30,7 +30,7 @@ You can then top up your wallet with $5, or press **Skip and go to dashboard** a
 
 ## What happens next?
 
-Visitors can't see your store yet. It goes live once you choose a theme and publish your first product. You have 7 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
+Visitors can't see your store yet. It goes live once you choose a theme and publish your first product. You have 3 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
 
 ## If something goes wrong
 

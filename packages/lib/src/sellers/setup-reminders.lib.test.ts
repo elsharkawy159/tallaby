@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { NEW_GRACE_FROM } from "../billing/order-lock.lib";
 import type { StoreSetupFlags } from "./store-setup.lib";
 import {
   SETUP_REMINDER_DAILY_CAP,
@@ -64,6 +65,17 @@ describe("dueSetupReminder", () => {
   it("waits 48 hours after day1 before day7", () => {
     const s = seller({ ageHours: 8 * 24, reminders: [row("day1", { sentAt: ago(10), claimedAt: ago(10) })] });
     expect(dueSetupReminder(s, NOW)).toBeNull();
+  });
+
+  it("gives a 3-day-trial seller only day1, until the trial emails take over", () => {
+    const createdAt = NEW_GRACE_FROM;
+    const at = (hours: number) => new Date(Date.parse(createdAt) + hours * HOUR);
+    const s = { ...seller({ ageHours: 0 }), createdAt };
+    expect(dueSetupReminder(s, at(23))).toBeNull();
+    expect(dueSetupReminder(s, at(24))?.kind).toBe("day1");
+    expect(dueSetupReminder(s, at(47))?.kind).toBe("day1");
+    expect(dueSetupReminder(s, at(48))).toBeNull();
+    expect(dueSetupReminder(s, at(8 * 24))).toBeNull();
   });
 
   it("sends only day7 to a seller already past 7 days without day1", () => {

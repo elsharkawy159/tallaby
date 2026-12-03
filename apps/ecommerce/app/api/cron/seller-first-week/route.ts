@@ -1,9 +1,11 @@
 import { logServerError } from "@workspace/db/log";
+import { runSellerInsights } from "@/lib/seller-emails/seller-insights-run.server";
 
 /**
- * Hourly seller lifecycle emails (ROADMAP.md F-113): the store-offline email
- * and the weekly store insights, which replaced F-104's first-week email. The
- * path keeps its F-104 name so the existing schedule needs no change.
+ * The trial emails and the weekly store insights on their own (ROADMAP.md
+ * F-113). This job was never scheduled on the Hetzner server, so since
+ * 2026-12-03 (F-126) the hourly `seller-setup-reminders` job runs the same
+ * batch. Kept for a run by hand; both running is safe. The path keeps its F-104 name.
  */
 
 export const maxDuration = 60;
@@ -22,13 +24,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const response = await fetch(`${backendUrl.replace(/\/+$/, "")}/api/emails/seller-insights`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiSecret}` },
-      signal: AbortSignal.timeout(50_000),
-    });
-    if (!response.ok) throw new Error(`Email backend returned ${response.status}`);
-    const summary = await response.json();
+    const summary = await runSellerInsights(backendUrl, apiSecret);
     console.info("[email] seller insights", summary);
     return Response.json(summary);
   } catch (error) {

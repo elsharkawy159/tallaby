@@ -362,6 +362,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 94  | F-124 | apps.tallaby.com: public app store, "Install" opens a pop-up that adds the app to the seller's store | P1 | F-93 | Owner request 2026-12-03 |
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 | 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
+| 95  | F-126 | 3-day trial for new sellers, the emails around it, Google Search Console after the first top-up | P0 | — | Owner request 2026-12-03 |
 
 ---
 
@@ -1715,12 +1716,23 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-125c · P1 · deps: F-125a** Products › Categories: tree, add inside, Drag & Drop into, add many, products with no category, delete choices.
 - **F-125d · P2 · deps: F-125c** Next, if the owner wants: hide a category, description and SEO text, `/category/<slug>` links, an all-levels menu, automatic categories.
 
+### F-126 3-day trial, its emails, and Search Console after a top-up — P0 · Owner request 2026-12-03
+
+**What:** sellers who sign up from `NEW_GRACE_FROM` (2026-12-04 00:00 Cairo) get 3 free days instead of 7; everyone before keeps theirs. Emails: store created (now with the free days and the first top-up) → 24 h setup reminder → 24 h before the end "your store goes offline" → "your store is offline" → 2 days later the last reminder. Google Search Console can be connected only after the first top-up. Rules: `docs/seller-top-up-rules.md`; caps: `docs/email-inventory.md`.
+**Status:** [Built, not deployed] 2026-12-03. No migration. Deploy the backend before or with the storefront.
+
+- **F-126a · P0 · deps: F-84** 3-day trial: `orderGraceDays`, one SQL for the trial end (`trialEndSql`), tallaby.com, sign-up page, docs.
+- **F-126b · P0 · deps: F-113, F-94** The emails, one shared daily cap, and the batch run from the hourly job that is really scheduled.
+- **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
+- **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-03 | "please don't allow users connecting google search console before topping up wallet once … make the free trial for new stores who sign up after next deployment to be 3 days only, so make the stores emails to be like this: welcome … after 24 hours setup reminder … after 24 hours again: your store will be offline, top-up 5$ … after 24 hours again: store became offline … after a couple of days: reminder … Feel free to suggest things for our best reminders emails … we have 100 email per day, 3000 per month" | F-126 | F-126a–c built 2026-12-03, not deployed; suggestions are F-126d |
 | 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 applied on production 2026-12-03; not tried in a browser |
 | 2026-12-03 | "let's improve the categories and subcategories … make it more advanced, extend and make it more scale so seller can add more children to child of category, take amazon and big commerces as reference; suggest things to do" | F-125 | Owner chose A: one category per product. F-125a–c built 2026-12-03, not deployed |
 | 2026-11-28 | "Regarding the Deposit feature on the seller dashboard … make the percentage in English numbers … make percentages 10 20 50 or custom … make settings so user can add when and where deposit is required, for example ask for deposit for everywhere except Cairo and Giza, or for specific countries, or for a specific order amount (+1000 EGP) … Deposit can't be activated if no online payment method is activated: ask the seller to activate one first … remove the Soon section … make the info to be with info icon and different color" | F-21d | **Built** 2026-11-28, not deployed; needs migration `0192` (§7) |
@@ -2039,6 +2051,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-125b Every category scope covers all levels — 2026-12-03, not deployed
 - [x] F-125c Categories page as a tree — 2026-12-03, not deployed; not tried on a real store
 - [ ] F-125d Hide, SEO text, clean links, all-levels menu, automatic categories (if wanted)
+- [x] F-126a 3-day trial for sellers from 2026-12-04 — 2026-12-03, not deployed
+- [x] F-126b Trial emails and the shared daily cap — 2026-12-03, not deployed
+- [x] F-126c Search Console after the first top-up — 2026-12-03, not deployed; not tried in a browser
+- [ ] F-126d Bigger Resend plan, sending hours, WhatsApp, thank-you email (if wanted)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2445,6 +2461,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-126 3-day trial, its emails, Search Console after a top-up (owner request; no migration)
+
+- **Trial:** `ORDER_GRACE_DAYS_NEW = 3` from `NEW_GRACE_FROM` = 2026-12-04 00:00 Cairo; 7 and 14 days stay for earlier sellers. **Deploying after that moment? Move the constant to the deploy time first.** The trial end was written in SQL twice (Admin, emails); now once, `trialEndSql`.
+- **Found:** the store-offline and weekly emails (F-113, live since 2026-11-27) never went out: `email_deliveries` on production has none. Their job `seller-first-week` was never added to Coolify (14 tasks on the storefront, not this one). The hourly `seller-setup-reminders` task now runs that batch first, so the deploy is enough. Also missing in Coolify: `aged-order-fees` on the dashboard (does nothing while `fee_on_delivery` is off).
+- **First runs after the deploy** also send the store-offline email to sellers whose stores went offline in the last 7 days, and the weekly insights to activated sellers.
+- **Email volume:** production has 15–34 sign-ups a day. Five emails each is about 125 a day, over Resend's 100, so the reminders share 60 a day and sellers with an active product go first.
+- **Search Console:** `saveSearchConsoleVerification` refuses a new code until the seller is activated; Website › SEO drops the key. Admin can still set it. One store that isn't activated already has a code; it was left as it is.
+- **Checked:** unit tests, typecheck; the new queries read-only against production. Not tried in a browser; no email sent.
 
 ### 2026-12-03 — The old tallaby.com pages are gone from the storefront app; docs, themes and apps are live (owner request; no migration)
 

@@ -11,11 +11,14 @@ import type { DomainSeoResult } from "./seo.dto";
  * and ownership is re-checked with requireStore; the payload is validated by
  * the strict storeSeoSchema. Applies at once: only this store's storefront
  * profile tag is invalidated (the storefront layout reads the SEO from it).
+ * The Google Search Console code isn't this form's: it is dropped here, so it
+ * can only be saved in its own app, which needs a top-up (F-126).
  */
 export async function saveStoreSeo(storeId: string, input: unknown): Promise<DomainSeoResult> {
   try {
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
-    const result = await updateStoreSeo(seller.sellerId, store.id, input as never);
+    const { googleSiteVerification: _ownApp, ...form } = (input ?? {}) as Record<string, unknown>;
+    const result = await updateStoreSeo(seller.sellerId, store.id, form as never);
     if (!result.success) {
       const map = { invalid_input: "invalidInput", store_read_only: "readOnly", not_found: "notFound" } as const;
       return { success: false, error: map[result.error] };

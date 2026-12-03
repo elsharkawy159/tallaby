@@ -14,6 +14,8 @@ To connect your Tallaby store to Google Search Console, you paste a verification
 
 ## Connect your store
 
+You need one [wallet top-up](/payments/wallet) first. Until then, the page asks you to top up.
+
 1. Open **Tracking tools › Google Search Console settings**, and copy the **Store address**.
 2. Press **Open Search Console** and sign in with a Google account.
 3. Add a **URL prefix** property and paste your store's address.
@@ -34,6 +36,7 @@ You submit it only once. The sitemap updates by itself when you add products or 
 | Problem | Fix |
 | --- | --- |
 | Google can't find the tag | Publish your website first, check that you saved the code, then press **Verify** again |
+| The steps don't show | [Top up your wallet](/payments/wallet) once, then open the page again |
 | Tallaby refuses the code | Paste the whole meta tag as Google shows it |
 | The sitemap is empty | Check [what Google needs](/content/show-on-google) |
 | You changed your store's domain | Add the new address as a new property, and submit its sitemap |

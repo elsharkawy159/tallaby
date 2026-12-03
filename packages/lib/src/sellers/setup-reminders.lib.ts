@@ -1,7 +1,10 @@
 /**
  * Store setup reminder emails (ROADMAP.md F-94, owner 2026-11-13): a seller
  * whose store isn't set up gets `day1` 24 hours after the seller account was
- * made and `day7` after 7 days, each once ever, Arabic only. Pure rules and
+ * made and `day7` after 7 days, each once ever, Arabic only. A seller with the
+ * 3-day trial (owner, 2026-12-03, F-126) gets only `day1`, and only until the
+ * "your store goes offline" email takes over 24 hours before the trial ends
+ * (emails/seller-insights.lib.ts). Pure rules and
  * orchestration; the database side is setup-reminders.server.ts, the email is
  * sent by the backend (apps/backend/src/lib/emails/setup-reminder-email.ts).
  *
@@ -14,6 +17,7 @@
  * email, so the run and the Cairo day are capped; what's left goes next run.
  */
 
+import { ORDER_GRACE_DAYS_NEW, orderGraceDays } from "../billing/order-lock.lib";
 import { isStoreSetupDone, type StoreSetupFlags } from "./store-setup.lib";
 
 /** Every seller, old ones too (owner, 2026-11-13: "consider old sellers who didn't finish setup"); an old seller gets only the day-7 email. */
@@ -22,8 +26,8 @@ export const SETUP_REMINDER_DAY1_HOURS = 24;
 export const SETUP_REMINDER_DAY7_DAYS = 7;
 /** day7 waits at least this long after day1 went out (a late day1 is not followed by day7 an hour later). */
 export const SETUP_REMINDER_MIN_GAP_HOURS = 48;
-/** Reminders per Cairo day (Resend free plan: 100 a day for every email). */
-export const SETUP_REMINDER_DAILY_CAP = 40;
+/** Setup reminders per Cairo day; they also count toward SELLER_REMINDERS_DAILY_CAP (emails/seller-insights.lib.ts). */
+export const SETUP_REMINDER_DAILY_CAP = 25;
 /** Reminders per hourly run. */
 export const SETUP_REMINDER_RUN_CAP = 10;
 /** Sends tried per (seller, kind) before giving up. */
@@ -83,6 +87,7 @@ export function dueSetupReminder(seller: SetupReminderSeller, now: Date): { kind
   if (!Number.isFinite(created)) return null;
   const age = now.getTime() - created;
   if (age < SETUP_REMINDER_DAY1_HOURS * HOUR || age > SETUP_REMINDER_WINDOW_DAYS * DAY) return null;
+  if (orderGraceDays(seller.createdAt) === ORDER_GRACE_DAYS_NEW && age >= (ORDER_GRACE_DAYS_NEW - 1) * DAY) return null;
   if (seller.hasRealOrders || sellerSetupDone(seller.stores)) return null;
 
   const byKind = new Map(seller.reminders.map((row) => [row.kind, row]));

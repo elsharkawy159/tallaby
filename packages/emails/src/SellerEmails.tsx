@@ -499,6 +499,8 @@ export interface SellerStoreCreatedEmailProps extends SellerEmailProps {
   storeUrl: string;
   /** Hostname for display, e.g. "faster.tallaby.com". */
   storeHost: string;
+  /** The seller isn't activated: the days left of the trial and the smallest top-up, formatted ("$5", and "≈ 270 جنيه" when there is a rate). */
+  trial?: { days: number; minTopUp: string; minTopUpEgp: string | null } | null | undefined;
   links: { addProduct: string; design: string; help: string };
 }
 
@@ -534,7 +536,7 @@ function StepBadge({ f, index, done }: { f: EmailFrame; index: number; done: boo
   );
 }
 
-export const SellerStoreCreatedEmail = ({ locale = "en", storeName, settingsUrl, storeUrl, storeHost, links }: SellerStoreCreatedEmailProps) => {
+export const SellerStoreCreatedEmail = ({ locale = "en", storeName, settingsUrl, storeUrl, storeHost, trial, links }: SellerStoreCreatedEmailProps) => {
   const f = emailFrame(PLATFORM_BRAND, locale);
   const copy = getEmailMessages(locale).sellerStoreCreated;
   const kit = getEmailMessages(locale).kit;
@@ -550,6 +552,14 @@ export const SellerStoreCreatedEmail = ({ locale = "en", storeName, settingsUrl,
           {copy.heading}
         </H1>
         <Lead f={f}>{interpolate(copy.lead, { storeName })}</Lead>
+        {trial ? (
+          <Lead f={f}>
+            {interpolate(copy.trial, {
+              days: interpolate(copy.trialDays[trial.days === 1 ? "one" : trial.days === 2 ? "two" : trial.days <= 10 ? "few" : "many"], { n: trial.days }),
+              min: trial.minTopUpEgp ? `${isolateLtr(trial.minTopUp)} (${trial.minTopUpEgp})` : isolateLtr(trial.minTopUp),
+            })}
+          </Lead>
+        ) : null}
         <MetaGrid
           f={f}
           items={[

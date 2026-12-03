@@ -25,9 +25,11 @@ The balance is in US dollars, never expires, and is shared by all your stores.
 
 ## When do you need a first top-up?
 
-You have 7 days from sign-up, or 14 if you signed up before 16 November 2026. After that, all your stores go offline until you top up once, and then they come back right away. If your transfer is being reviewed, your store stays online.
+You have 3 days from sign-up. If you signed up before 4 December 2026 you have 7 days, and 14 if before 16 November 2026. After that, all your stores go offline until you top up once, and then they come back right away. If your transfer is being reviewed, your store stays online.
 
-Before the first top-up, email campaigns aren't sent and you have fewer AI credits.
+We email you the day before your store goes offline.
+
+Before the first top-up, email campaigns aren't sent, you have fewer AI credits, and you can't connect [Google Search Console](/marketing/google-search-console).
 
 ## Check your transactions
 

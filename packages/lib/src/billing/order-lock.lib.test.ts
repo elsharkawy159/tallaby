@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   ORDER_GRACE_START_FLOOR,
   ORDERS_UNLOCKED,
+  NEW_GRACE_FROM,
   SHORT_GRACE_FROM,
   daysUntilOffline,
   graceDaysLeft,
   isActivated,
-  isShortGraceSeller,
   orderGraceDays,
   orderGraceStart,
   orderLockState,
@@ -158,8 +158,7 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
   const state = (overrides: Partial<typeof base> = {}) => orderLockState({ ...base, seller: fresh, ...overrides });
 
   it("a seller from before the cutoff keeps 14 days; only the length differs", () => {
-    expect(isShortGraceSeller(SIGNUP)).toBe(false);
-    expect(orderGraceDays(SIGNUP)).toBe(14);
+      expect(orderGraceDays(SIGNUP)).toBe(14);
     expect(orderGraceDays(iso(NEW_SIGNUP))).toBe(7);
     const day8 = orderLockState({ ...base, at: at(SIGNUP_MS + 8 * DAY) });
     expect(day8).toMatchObject({ ordersLocked: false, storeOffline: false });
@@ -168,16 +167,16 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
   });
 
   it("an unknown sign-up time gets 14 days from the floor", () => {
-    expect(isShortGraceSeller(null)).toBe(false);
-    expect(isShortGraceSeller("not a date")).toBe(false);
+    expect(orderGraceDays(null)).toBe(14);
+    expect(orderGraceDays("not a date")).toBe(14);
     expect(storeMayBeBillingOffline(null, at(FLOOR + 14 * DAY - 1))).toBe(false);
     expect(storeMayBeBillingOffline(null, at(FLOOR + 14 * DAY))).toBe(true);
     expect(storeMayBeBillingOffline("not a date", at(FLOOR + 14 * DAY))).toBe(true);
   });
 
   it("a seller created exactly at the cutoff is on the short rule; a millisecond earlier is not", () => {
-    expect(isShortGraceSeller(iso(CUTOFF))).toBe(true);
-    expect(isShortGraceSeller(iso(CUTOFF - 1))).toBe(false);
+    expect(orderGraceDays(iso(CUTOFF))).toBe(7);
+    expect(orderGraceDays(iso(CUTOFF - 1))).toBe(14);
     const lock = orderLockState({ ...base, seller: { ...free, createdAt: iso(CUTOFF) }, at: at(CUTOFF + 7 * DAY) });
     expect(lock).toMatchObject({ ordersLocked: false, storeOffline: true });
   });
@@ -218,6 +217,24 @@ describe("short window (sellers from SHORT_GRACE_FROM)", () => {
 
   it("nothing applies before the USD switch", () => {
     expect(state({ usdLive: false, at: at(NEW_SIGNUP + 20 * DAY) })).toEqual(ORDERS_UNLOCKED);
+  });
+});
+
+describe("3-day window (sellers from NEW_GRACE_FROM; owner, 2026-12-03)", () => {
+  const CUTOFF = Date.parse(NEW_GRACE_FROM);
+
+  it("starts exactly at the cutoff; a seller from a millisecond earlier keeps 7 days", () => {
+    expect(orderGraceDays(iso(CUTOFF))).toBe(3);
+    expect(orderGraceDays(iso(CUTOFF - 1))).toBe(7);
+  });
+
+  it("is online for 3 days and offline after them", () => {
+    const seller = { ...free, createdAt: iso(CUTOFF) };
+    const at = (ms: number) => orderLockState({ ...base, seller, at: new Date(ms) });
+    expect(at(CUTOFF + 3 * DAY - 1)).toMatchObject({ storeOffline: false, grace: { offlineAt: iso(CUTOFF + 3 * DAY) } });
+    expect(at(CUTOFF + 3 * DAY).storeOffline).toBe(true);
+    expect(storeMayBeBillingOffline(iso(CUTOFF), new Date(CUTOFF + 3 * DAY - 1))).toBe(false);
+    expect(storeMayBeBillingOffline(iso(CUTOFF), new Date(CUTOFF + 3 * DAY))).toBe(true);
   });
 });
 

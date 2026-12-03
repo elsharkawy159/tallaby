@@ -29,13 +29,14 @@ import {
   type EmailLocale,
   type TopUpMethod,
 } from "@workspace/emails";
-import { getOrderLock } from "@workspace/lib/billing/order-lock";
+import { TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
+import { daysUntilOffline, getOrderLock } from "@workspace/lib/billing/order-lock";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { topUpCredit } from "@workspace/lib/store-wallet";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { themeRequestsPath } from "@workspace/lib/theme-requests";
 import { EMAIL_TYPES } from "../email-delivery";
-import { addDays, DASHBOARD_URL, formatDate, formatDateTime, formatMoney, joinUrl, SITE_URL } from "./format";
+import { addDays, DASHBOARD_URL, formatDate, formatDateTime, formatMoney, joinUrl, minTopUpEgpText, SITE_URL } from "./format";
 import { itemsBySeller, lineItem, loadOrderEmailContext, type OrderEmailContext } from "./order-context";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
@@ -334,7 +335,13 @@ export async function sendSellerStoreCreated(storeId: string): Promise<SendOnceR
 
   const seller = await loadSeller(store.sellerId, store.id);
   if (!seller) return { status: "skipped", reason: "no_email" };
-  const customDomain = await findActiveCustomDomainForSubdomain(store.subdomain).catch(() => null);
+  const [customDomain, lock, minTopUpEgp] = await Promise.all([
+    findActiveCustomDomainForSubdomain(store.subdomain).catch(() => null),
+    getOrderLock(store.sellerId),
+    minTopUpEgpText(),
+  ]);
+  // Only a seller who isn't activated and still has free days is told about them.
+  const daysLeft = lock.grace && !lock.storeOffline ? daysUntilOffline(lock.grace) : 0;
 
   return sendOnce({
     emailType: EMAIL_TYPES.sellerStoreCreated,
@@ -347,6 +354,7 @@ export async function sendSellerStoreCreated(storeId: string): Promise<SendOnceR
       settingsUrl: SETTINGS_URL,
       storeUrl: storeUrl(store.subdomain, customDomain),
       storeHost: storeHostname(store.subdomain, customDomain),
+      trial: daysLeft > 0 ? { days: daysLeft, minTopUp: `$${TOP_UP_MIN_USD_CENTS / 100}`, minTopUpEgp } : null,
       links: {
         addProduct: joinUrl(DASHBOARD_URL, `/stores/${store.id}/products/add`),
         design: joinUrl(DASHBOARD_URL, `/stores/${store.id}/website/design`),

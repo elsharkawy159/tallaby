@@ -3,6 +3,8 @@ import {
   emailIntlLocale,
   type EmailLocale,
 } from "@workspace/emails";
+import { TOP_UP_MIN_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
+import { getBillingState } from "@workspace/lib/billing/server";
 
 export const DEFAULT_CURRENCY = "EGP";
 
@@ -78,6 +80,16 @@ export function resolveImageUrl(images: unknown): string | null {
   if (!projectId) return null;
 
   return `https://${projectId}.supabase.co/storage/v1/object/public/products/${key}`;
+}
+
+/** The smallest top-up in EGP at today's rate, in Arabic ("≈ 270 جنيه"); null without a rate, then only dollars are shown. */
+export async function minTopUpEgpText(): Promise<string | null> {
+  try {
+    const { marketRate } = await getBillingState();
+    return marketRate ? formatEgpApprox(TOP_UP_MIN_USD_CENTS, marketRate, "ar") : null;
+  } catch {
+    return null;
+  }
 }
 
 export function joinUrl(base: string, path: string): string {

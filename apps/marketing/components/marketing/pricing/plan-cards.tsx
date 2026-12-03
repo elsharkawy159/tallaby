@@ -31,7 +31,7 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
 
   // F-84i: stores take orders from day one (orders are never hidden, 525c12b4); a first
   // top-up keeps the store online, and every store goes offline when the trial days end without one.
-  // EGP at the live rate. `{days}` (ORDER_GRACE_DAYS_SHORT) comes with PRICE_TOKENS.
+  // EGP at the live rate. `{days}` (ORDER_GRACE_DAYS_NEW) comes with PRICE_TOKENS.
   const activation = withPrices(t("freeActivation", PRICE_TOKENS));
 
   const cards = [

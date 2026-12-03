@@ -4,6 +4,7 @@ import { parseStoreSeo } from "@workspace/lib/stores";
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
+import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { SearchConsoleApp } from "../../apps/search-console.client";
 import { searchConsoleUrls } from "../../apps/search-console.lib";
@@ -21,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SearchConsoleSettingsPage({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
-  const [t, customDomain] = await Promise.all([getTranslations("trackingTools.searchConsole"), findActiveCustomDomainForSubdomain(store.subdomain)]);
+  const [t, customDomain, lock] = await Promise.all([
+    getTranslations("trackingTools.searchConsole"),
+    findActiveCustomDomainForSubdomain(store.subdomain),
+    loadOrderLock(store.sellerId),
+  ]);
 
   return (
     <PageContainer narrow>
@@ -32,6 +37,7 @@ export default async function SearchConsoleSettingsPage({ params }: { params: Pr
         urls={searchConsoleUrls(storeUrl(store.subdomain, customDomain))}
         published={store.siteStatus === "published"}
         readOnly={store.status !== "active"}
+        needsTopUp={!lock.activated}
       />
     </PageContainer>
   );

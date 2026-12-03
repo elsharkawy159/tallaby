@@ -3,7 +3,7 @@ import { Infinity as InfinityIcon, ReceiptText, WalletCards } from "lucide-react
 import { getLocale, getTranslations } from "next-intl/server";
 import { db, eq, sellers } from "@workspace/db";
 import { FREE_ORDER_FEE_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
-import { ORDER_GRACE_DAYS_SHORT } from "@workspace/lib/billing/order-grace";
+import { orderGraceDays } from "@workspace/lib/billing/order-grace";
 import { SignupPixelData } from "@/app/[locale]/(main)/_components/signup-pixel.data";
 import { DEFAULT_TOP_UP_USD } from "@/app/[locale]/(main)/wallet/store-wallet.lib";
 import { IconTile, SellerButton } from "@/components/seller-ui";
@@ -37,7 +37,7 @@ export default async function SignupReadyPage({
 }) {
   const [{ signup, next }, user, locale] = await Promise.all([searchParams, getSessionUser(), getLocale()]);
   if (!user) return redirect({ href: "/login", locale });
-  const [seller] = await db.select({ id: sellers.id }).from(sellers).where(eq(sellers.id, user.id)).limit(1);
+  const [seller] = await db.select({ id: sellers.id, createdAt: sellers.createdAt }).from(sellers).where(eq(sellers.id, user.id)).limit(1);
   if (!seller) return redirect({ href: "/signup", locale });
 
   const [t, billing] = await Promise.all([getTranslations("signup.ready"), loadBillingState()]);
@@ -60,7 +60,7 @@ export default async function SignupReadyPage({
     <AuthShell steady>
       <SignupPixelData signup={signup} />
       <SignupProgress step={3} />
-      <AuthHeading title={t("title")} subtitle={t("subtitle", { days: ORDER_GRACE_DAYS_SHORT })} />
+      <AuthHeading title={t("title")} subtitle={t("subtitle", { days: orderGraceDays(seller.createdAt) })} />
       <ul className="flex flex-col gap-4 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-[18px]">
         {points.map(({ icon, title, body }) => (
           <li key={title} className="flex items-start gap-3">

@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  SELLER_REMINDERS_DAILY_CAP,
+  TRIAL_EMAILS,
+  TRIAL_EMAIL_STAGES,
   addCalendarDays,
   cairoDate,
   deriveSellerEmailOptOutKey,
-  isStoreOfflineEmailDue,
+  isTrialEmailDue,
   latestFinishedWeek,
   parseStoreSessionsReport,
   sendBudget,
@@ -77,26 +80,45 @@ describe("weekly reference id", () => {
   });
 });
 
-describe("store-offline email", () => {
-  const now = new Date("2026-11-26T12:00:00Z");
-  const lock = (offlineAt: string, over: Partial<{ activated: boolean; storeOffline: boolean }> = {}) => ({
-    activated: false,
-    storeOffline: true,
-    grace: { endsAt: offlineAt, firstOrderReceived: false, endedBy: "days" as const, offlineAt },
-    ...over,
+describe("trial emails", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const HOUR = 3_600_000;
+  /** Stores that go (or went) offline `hours` from now. */
+  const lock = (hours: number, over: Partial<{ activated: boolean; storeOffline: boolean; pendingReview: boolean }> = {}) => {
+    const offlineAt = new Date(now.getTime() + hours * HOUR).toISOString();
+    return {
+      activated: false,
+      pendingReview: false,
+      storeOffline: hours <= 0,
+      grace: { endsAt: offlineAt, firstOrderReceived: false, endedBy: null, offlineAt },
+      ...over,
+    };
+  };
+  const due = (hours: number, over = {}) => TRIAL_EMAIL_STAGES.filter((stage) => isTrialEmailDue(stage, lock(hours, over), now));
+
+  it("one after the other: 24 hours before, when offline, 2 days later", () => {
+    expect(due(24.01)).toEqual([]);
+    expect(due(24)).toEqual(["soon"]);
+    expect(due(0.1)).toEqual(["soon"]);
+    expect(due(0)).toEqual(["offline"]);
+    expect(due(-47)).toEqual(["offline"]);
+    expect(due(-48)).toEqual(["offline", "reminder"]);
+    expect(due(-7 * 24)).toEqual(["offline", "reminder"]);
+    expect(due(-7 * 24 - 1)).toEqual(["reminder"]);
+    expect(due(-10 * 24 - 1)).toEqual([]);
   });
 
-  it("is due when the stores went offline at most 7 days ago", () => {
-    expect(isStoreOfflineEmailDue(lock("2026-11-26T10:00:00Z"), now)).toBe(true);
-    expect(isStoreOfflineEmailDue(lock("2026-11-19T12:00:00Z"), now)).toBe(true);
-    expect(isStoreOfflineEmailDue(lock("2026-11-19T11:59:00Z"), now)).toBe(false);
+  it("never to an activated seller or while a top-up is in review", () => {
+    for (const hours of [12, 0, -72]) {
+      expect(due(hours, { activated: true })).toEqual([]);
+      expect(due(hours, { pendingReview: true })).toEqual([]);
+    }
+    expect(isTrialEmailDue("soon", { activated: true, pendingReview: false, storeOffline: false, grace: null }, now)).toBe(false);
   });
 
-  it("is never due while online, activated or before the days end", () => {
-    expect(isStoreOfflineEmailDue(lock("2026-11-25T00:00:00Z", { storeOffline: false }), now)).toBe(false);
-    expect(isStoreOfflineEmailDue(lock("2026-11-25T00:00:00Z", { activated: true }), now)).toBe(false);
-    expect(isStoreOfflineEmailDue(lock("2026-11-27T00:00:00Z"), now)).toBe(false);
-    expect(isStoreOfflineEmailDue({ activated: true, storeOffline: false, grace: null }, now)).toBe(false);
+  it("the kinds' caps leave room in Resend's 100 a day", () => {
+    expect(SELLER_REMINDERS_DAILY_CAP).toBeLessThanOrEqual(60);
+    for (const stage of TRIAL_EMAIL_STAGES) expect(TRIAL_EMAILS[stage].dailyCap).toBeLessThan(SELLER_REMINDERS_DAILY_CAP);
   });
 });
 

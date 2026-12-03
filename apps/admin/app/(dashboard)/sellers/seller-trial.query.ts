@@ -1,11 +1,6 @@
 import { sellers } from "@workspace/db";
 import { sql, type SQLWrapper } from "drizzle-orm";
-import {
-  ORDER_GRACE_DAYS,
-  ORDER_GRACE_DAYS_SHORT,
-  ORDER_GRACE_START_FLOOR,
-  SHORT_GRACE_FROM,
-} from "@workspace/lib/billing/order-grace";
+import { trialEndSql } from "@workspace/lib/billing/order-lock";
 import { MANUAL_TOP_UP_METHODS } from "@workspace/lib/store-wallet";
 import type { SellerTrialState } from "./seller-trial.lib";
 
@@ -61,20 +56,9 @@ const proActiveSql = (s: SellerColumns) => sql`(${s.plan} = 'pro'
 export const sellerActivatedSql = (s: SellerColumns) =>
   sql`(${proActiveSql(s)} OR ${sellerHasTopUpSql(s.id)} OR ${sellerHadPositiveBalanceSql(s.id)})`;
 
-/**
- * When the trial's days end: orderGraceStart (sign-up, never before the floor;
- * `greatest` skips a NULL sign-up) plus orderGraceDays (7 from SHORT_GRACE_FROM,
- * else 14; an unknown sign-up gets 14). Whole 24-hour days like the lib's
- * DAY_MS, whatever the session timezone. The constants come from order-lock.lib.ts.
- */
-export const sellerTrialEndSql = (createdAt: SQLWrapper) => sql`(
-  greatest(${createdAt}, ${ORDER_GRACE_START_FLOOR}::timestamptz)
-  + make_interval(hours => 24 * CASE WHEN ${createdAt} >= ${SHORT_GRACE_FROM}::timestamptz
-    THEN ${ORDER_GRACE_DAYS_SHORT}::int ELSE ${ORDER_GRACE_DAYS}::int END))`;
-
 /** sellerTrialStatus's state (seller-trial.lib.ts) in SQL, for the list filter. */
 export const sellerTrialStateSql = (s: SellerColumns) => sql<SellerTrialState>`(CASE
   WHEN NOT ${usdLiveSql} OR ${sellerActivatedSql(s)} THEN 'activated'
-  WHEN now() < ${sellerTrialEndSql(s.createdAt)} THEN 'in_trial'
+  WHEN now() < ${trialEndSql(s.createdAt)} THEN 'in_trial'
   WHEN ${sellerPendingManualTopUpSql(s.id)} THEN 'in_review'
   ELSE 'offline' END)`;

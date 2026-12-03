@@ -25,13 +25,15 @@ import { isProActive } from "./billing.lib";
  * ORDER_GRACE_START_FLOOR (so every seller not activated on 2026-11-09 counts
  * from then), and ends at the earlier of its days later or the seller's second
  * real order since it started. Sellers created before SHORT_GRACE_FROM get
- * ORDER_GRACE_DAYS (14); sellers created on or after it get
- * ORDER_GRACE_DAYS_SHORT (7). The length is the only difference between the two
- * groups. Before the USD switch nothing applies.
+ * ORDER_GRACE_DAYS (14); from SHORT_GRACE_FROM, ORDER_GRACE_DAYS_SHORT (7); from
+ * NEW_GRACE_FROM, ORDER_GRACE_DAYS_NEW (3). The length is the only difference
+ * between the groups. Before the USD switch nothing applies.
  */
 export const ORDER_GRACE_DAYS = 14;
-/** The window of sellers created on or after SHORT_GRACE_FROM. */
+/** The window of sellers created from SHORT_GRACE_FROM until NEW_GRACE_FROM. */
 export const ORDER_GRACE_DAYS_SHORT = 7;
+/** The window of sellers created on or after NEW_GRACE_FROM: what tallaby.com promises a new seller (owner, 2026-12-03). */
+export const ORDER_GRACE_DAYS_NEW = 3;
 /** 2026-11-09 00:00 Cairo: the owner's decision; nobody's grace starts earlier. */
 export const ORDER_GRACE_START_FLOOR = "2026-11-09T00:00:00+02:00";
 /**
@@ -40,11 +42,18 @@ export const ORDER_GRACE_START_FLOOR = "2026-11-09T00:00:00+02:00";
  * the days run out (owner, 2026-11-17).
  */
 export const SHORT_GRACE_FROM = "2026-11-16T00:00:00+02:00";
+/**
+ * Sellers created at or after this instant (Cairo) get the 3-day window (owner,
+ * 2026-12-03: "new stores who sign up after next deployment"). It must not be
+ * earlier than the deploy: a seller who was promised 7 days keeps them. Deploying
+ * later than this? Move it to the deploy time first.
+ */
+export const NEW_GRACE_FROM = "2026-12-04T00:00:00+02:00";
 
 const DAY_MS = 86_400_000;
 
 export type OrderGrace = {
-  /** ISO time the window closes (or closed): its days (14, or 7 from SHORT_GRACE_FROM) after its start, or the second order, whichever came first. */
+  /** ISO time the window closes (or closed): its days (orderGraceDays) after its start, or the second order, whichever came first. */
   endsAt: string;
   /** A real order arrived inside the window, so the next one ends it. */
   firstOrderReceived: boolean;
@@ -105,15 +114,12 @@ function validDate(value: string | null | undefined): Date | null {
   return date && Number.isFinite(date.getTime()) ? date : null;
 }
 
-/** The seller signed up on or after SHORT_GRACE_FROM: 7 days instead of 14. Unknown sign-up = 14 days. */
-export function isShortGraceSeller(sellerCreatedAt: string | null | undefined): boolean {
-  const created = validDate(sellerCreatedAt);
-  return created !== null && created.getTime() >= new Date(SHORT_GRACE_FROM).getTime();
-}
-
-/** The length of this seller's grace window in days. */
+/** The length of this seller's grace window in days. Unknown sign-up = 14. In SQL: trialEndSql (order-lock.server.ts). */
 export function orderGraceDays(sellerCreatedAt: string | null | undefined): number {
-  return isShortGraceSeller(sellerCreatedAt) ? ORDER_GRACE_DAYS_SHORT : ORDER_GRACE_DAYS;
+  const created = validDate(sellerCreatedAt)?.getTime();
+  if (created === undefined) return ORDER_GRACE_DAYS;
+  if (created >= new Date(NEW_GRACE_FROM).getTime()) return ORDER_GRACE_DAYS_NEW;
+  return created >= new Date(SHORT_GRACE_FROM).getTime() ? ORDER_GRACE_DAYS_SHORT : ORDER_GRACE_DAYS;
 }
 
 /** When the window's days end (whatever the orders), from sign-up and the rule. */

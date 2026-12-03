@@ -1,7 +1,7 @@
 # Seller top-up rules
 
 Owner decision, 2026-11-17, updated 2026-12-01 (orders are no longer
-hidden). This file is the source of truth for what a seller gets before
+hidden) and 2026-12-03 (3-day trial, the emails, Google Search Console). This file is the source of truth for what a seller gets before
 their first top-up and what happens when the trial ends. It replaces
 the earlier rules (F-84 grace of 2026-11-09, the short window of 2026-11-15 and
 "old sellers never go offline"). The code lives in
@@ -27,9 +27,12 @@ Everything below describes a seller who is **not activated**.
 | Seller | Trial length | Counted from |
 |---|---|---|
 | Signed up before 2026-11-16 00:00 Cairo | 14 days | sign-up, but never before 2026-11-09 00:00 Cairo |
-| Signed up on or after 2026-11-16 00:00 Cairo | 7 days | sign-up |
+| Signed up from 2026-11-16 00:00 until 2026-12-04 00:00 Cairo | 7 days | sign-up |
+| Signed up on or after 2026-12-04 00:00 Cairo (owner, 2026-12-03) | 3 days | sign-up |
 
-So the first 14-day trials end on 2026-11-23 00:00 Cairo.
+So the first 14-day trials end on 2026-11-23 00:00 Cairo. The 3-day date is
+`NEW_GRACE_FROM` in the code; it must not be earlier than the deploy that
+ships it, so nobody who was promised 7 days gets 3.
 
 The trial ends on its last day only. The number of orders received does not
 shorten it.
@@ -41,11 +44,31 @@ shorten it.
   details in the bell, push and emails (owner, 2026-12-01; from 2026-11-16 to
   2026-12-01 they were hidden until activation).
 - Campaign and win-back emails are held.
+- Google Search Console can't be connected: the app asks for a first top-up and
+  the server refuses a new verification code (owner, 2026-12-03). A code saved
+  before that stays, and can be removed.
 - AI: 5 requests a month (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`; owner, 2026-12-02, it was 20). When
   they are used, the dashboard asks the seller to activate: one top-up gives 100 a month. The same
   pop-up (`AiPointsDialog`) sells a topped-up seller more points from the wallet, or asks for a
   top-up when the wallet can't pay for 100 points (owner, 2026-12-03).
 - The dashboard shows how many days are left before the store goes offline.
+
+### The emails (owner, 2026-12-03)
+
+Arabic, each once. The ones about the top-up stop as soon as the seller is
+activated or a manual top-up is in review.
+
+| When (3-day trial) | Email |
+|---|---|
+| Store created | "Your store is ready", with the free days and the first top-up |
+| 24 hours after sign-up | Finish your store, only while it isn't set up |
+| 24 hours before the trial ends (48 hours after sign-up) | Your store goes offline within 24 hours |
+| The trial ended (72 hours) | Your store is offline |
+| 2 days after that email | Still offline, the last reminder |
+
+Sellers with a 7 or 14 day trial get the same emails around their own end date,
+and also the older 7-day setup reminder. Caps and details:
+[`email-inventory.md`](email-inventory.md).
 
 ## 4. When the trial ends without a top-up
 

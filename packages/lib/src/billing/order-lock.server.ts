@@ -1,12 +1,38 @@
 import { and, asc, db, eq, gte, inArray, ne, orderItems, orders, sellers, sellerWallet, sellerWalletTopUps, sql, walletTransactions } from "@workspace/db";
+import type { SQLWrapper } from "drizzle-orm";
 import { logServerError } from "@workspace/db/log";
 import { MANUAL_TOP_UP_METHODS } from "../store-wallet/top-up.lib";
 import { getBillingState } from "./billing.server";
 import type { BillingState } from "./billing.lib";
-import { ORDERS_UNLOCKED, isActivated, orderGraceStart, orderLockState, type OrderLock } from "./order-lock.lib";
+import {
+  NEW_GRACE_FROM,
+  ORDERS_UNLOCKED,
+  ORDER_GRACE_DAYS,
+  ORDER_GRACE_DAYS_NEW,
+  ORDER_GRACE_DAYS_SHORT,
+  ORDER_GRACE_START_FLOOR,
+  SHORT_GRACE_FROM,
+  isActivated,
+  orderGraceStart,
+  orderLockState,
+  type OrderLock,
+} from "./order-lock.lib";
 
 export type { OrderLock, OrderGrace } from "./order-lock.lib";
-export { ORDER_GRACE_DAYS, ORDER_GRACE_DAYS_SHORT, daysUntilOffline, graceDaysLeft, storeMayBeBillingOffline, trialDaysOver } from "./order-lock.lib";
+export { daysUntilOffline, graceDaysLeft, storeMayBeBillingOffline, trialDaysOver } from "./order-lock.lib";
+
+/**
+ * When a seller's trial days end, in SQL: orderGraceStart (sign-up, never before
+ * the floor; `greatest` skips a NULL sign-up) plus orderGraceDays. Whole
+ * 24-hour days like the lib's DAY_MS, whatever the session timezone. Change it
+ * together with orderGraceDays.
+ */
+export const trialEndSql = (createdAt: SQLWrapper) => sql`(
+  greatest(${createdAt}, ${ORDER_GRACE_START_FLOOR}::timestamptz)
+  + make_interval(hours => 24 * CASE
+      WHEN ${createdAt} >= ${NEW_GRACE_FROM}::timestamptz THEN ${ORDER_GRACE_DAYS_NEW}::int
+      WHEN ${createdAt} >= ${SHORT_GRACE_FROM}::timestamptz THEN ${ORDER_GRACE_DAYS_SHORT}::int
+      ELSE ${ORDER_GRACE_DAYS}::int END))`;
 
 /**
  * What activates a seller, read fresh: a succeeded top-up row of any provider or a

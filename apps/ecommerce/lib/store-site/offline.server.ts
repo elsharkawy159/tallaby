@@ -13,7 +13,7 @@ import { getStorefrontSite } from "./preview.server";
  * A published store is public for everyone, whether or not its seller is
  * activated (ROADMAP.md F-84, owner 2026-11-09; the private store of F-76 is gone),
  * with one exception: a seller who is still not activated when their trial days
- * run out (14, or 7 from SHORT_GRACE_FROM) has every store offline the same
+ * run out (orderGraceDays: 14, 7 or 3) has every store offline the same
  * way (`isStoreBillingOffline`, owner 2026-11-17, docs/seller-top-up-rules.md). Shoppers see the same generic
  * offline page either way; nothing about billing is shown to them.
  */
