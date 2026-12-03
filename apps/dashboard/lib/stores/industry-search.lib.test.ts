@@ -74,8 +74,9 @@ describe("searchIndustries", () => {
 });
 
 describe("POPULAR_INDUSTRIES", () => {
-  it("is the 12 first tiles, all marked popular and all in the catalogue", () => {
-    expect(POPULAR_INDUSTRIES).toHaveLength(12);
+  it("starts with the general store; all 13 are marked popular and all in the catalogue", () => {
+    expect(POPULAR_INDUSTRIES).toHaveLength(13);
+    expect(INDUSTRY_CATALOG[0]).toMatchObject({ id: "general-store", ar: "متجر عام" });
     expect(POPULAR_INDUSTRIES.every((entry) => entry.popular)).toBe(true);
     expect(INDUSTRY_CATALOG.filter((entry) => entry.popular).map((entry) => entry.id)).toEqual(POPULAR_INDUSTRIES.map((e) => e.id));
   });

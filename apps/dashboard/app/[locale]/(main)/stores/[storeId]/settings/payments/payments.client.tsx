@@ -29,7 +29,7 @@ import {
 } from "@workspace/lib/payments/store-methods";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@workspace/ui/components/sheet";
-import { Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput, Toggle, fieldClass } from "@/components/seller-ui";
+import { ChoiceCheck, Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput, Toggle, fieldClass } from "@/components/seller-ui";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { gatewaySupportsCurrency, isTransferAllowedForCurrency } from "@workspace/lib/payments/store-methods";
 import { CurrencyInput } from "@/components/form/currency-input";
@@ -661,12 +661,13 @@ function ChoiceButton({ selected, disabled, onClick, children, className }: { se
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "min-h-11 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 text-[13.5px] font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default disabled:opacity-60",
+        "relative min-h-11 rounded-[14px] border-[1.5px] border-(--s-line) bg-(--s-surface) px-3 text-[13.5px] font-bold text-(--s-text) transition-colors duration-150 enabled:hover:border-(--s-field-strong) disabled:cursor-default disabled:opacity-60",
         selected && "border-(--s-primary) bg-primary-soft text-primary-ink enabled:hover:border-(--s-primary)",
         className,
       )}
     >
       {children}
+      <ChoiceCheck selected={selected} className="end-1 top-1 size-4" />
     </button>
   );
 }

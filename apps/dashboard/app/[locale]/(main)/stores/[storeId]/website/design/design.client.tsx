@@ -31,7 +31,7 @@ import {
   storeFontFamily,
 } from "@workspace/store-sections/fonts";
 import type { StoreProfile } from "@workspace/store-sections/render";
-import { IconButton, Note, PageHeader, PageTabs, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
+import { ChoiceCheck, IconButton, Note, PageHeader, PageTabs, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { FaviconField, LogoField } from "@/components/stores/brand-image-fields.client";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ const COLOR_GROUPS: readonly { id: "brand" | "surfaces"; keys: readonly ColorKey
 
 /** Selected look of the design's choice cards (`.pal`, `.fo`, `.chc`). */
 const CHOICE =
-  "cursor-pointer rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,background-color,box-shadow] duration-150 hover:border-(--s-outline) disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-(--s-primary) aria-checked:bg-(--s-tint) aria-checked:shadow-[0_0_0_3px_var(--s-focus-soft)]";
+  "relative cursor-pointer rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,background-color,box-shadow] duration-150 hover:border-(--s-outline) disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-(--s-primary) aria-checked:bg-(--s-tint) aria-checked:shadow-[0_0_0_3px_var(--s-focus-soft)]";
 
 const LABEL = "text-[13.5px] font-bold text-(--s-text)";
 
@@ -360,7 +360,8 @@ export function DesignSystemEditor({
                             <span className="flex-1" style={{ background: swatch.secondary }} />
                             <span className="flex-1" style={{ background: swatch.accent }} />
                           </span>
-                          <b className="text-[12.5px] font-bold text-(--s-text)">{t(`colors.preset.${p.id}` as never)}</b>
+                          <b className="pe-5 text-[12.5px] font-bold text-(--s-text)">{t(`colors.preset.${p.id}` as never)}</b>
+                          <ChoiceCheck selected={preset === p.id} className="end-2 top-auto bottom-2" />
                         </button>
                       );
                     })}
@@ -511,6 +512,7 @@ export function DesignSystemEditor({
                         {t("buttons.sample")}
                       </span>
                       {radius === undefined ? t("buttons.classic") : `${radius}px`}
+                      <ChoiceCheck selected={ds.spacing.borderRadius === radius} />
                     </button>
                   ))}
                 </div>
@@ -695,6 +697,7 @@ function ChoiceRow<V extends number | undefined>({
             className={cn(CHOICE, "min-h-11 px-3 py-2.5 text-[13px] font-semibold text-(--s-muted) aria-checked:text-(--s-ink)")}
           >
             {option.label}
+            <ChoiceCheck selected={current === option.value} className="end-1 top-1 size-4" />
           </button>
         ))}
       </div>

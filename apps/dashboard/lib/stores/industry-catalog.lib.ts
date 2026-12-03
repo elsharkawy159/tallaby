@@ -381,7 +381,6 @@ export const INDUSTRY_CATALOG: readonly CatalogIndustry[] = [
   // ── Other ──
   e("eco-friendly", "منتجات صديقة للبيئة", "Eco-friendly products", "leaf", null, "بيئة|مستدام|اعادة تدوير|eco|sustainable|zero waste|recycled"),
   e("luxury", "منتجات فاخرة", "Luxury goods", "gem", null, "فاخر|فاخرة|براندات|luxury|designer brands"),
-  e("general-store", "متجر متنوع", "General store", "store", null, "متنوع|منوعات|كل حاجة|كل شيء|variety|general store|everything store"),
 ];
 
 const BY_ID = new Map(INDUSTRY_CATALOG.map((entry) => [entry.id, entry]));

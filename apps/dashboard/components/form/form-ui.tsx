@@ -13,6 +13,7 @@ import {
 } from '@workspace/ui/components/card'
 import { Switch } from '@workspace/ui/components/switch'
 import { cn } from '@/lib/utils'
+import { ChoiceCheck } from '@/components/seller-ui/choice-check'
 
 /*
  * Dashboard form kit: the section cards, field chrome and small controls the
@@ -424,7 +425,7 @@ export function ChoiceCard ({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        'flex items-start gap-3 rounded-xl border-[1.5px] bg-card p-3.5 text-start transition-[border-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-60',
+        'relative flex items-start gap-3 rounded-xl border-[1.5px] bg-card p-3.5 pe-9 text-start transition-[border-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-60',
         selected
           ? 'border-primary ring-[3px] ring-primary/20'
           : 'border-border enabled:hover:border-input'
@@ -451,6 +452,7 @@ export function ChoiceCard ({
           <span className='block text-xs leading-relaxed text-muted-foreground'>{description}</span>
         )}
       </span>
+      <ChoiceCheck selected={selected} className='end-2.5 top-2.5' />
     </button>
   )
 }

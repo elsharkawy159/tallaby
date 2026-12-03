@@ -8,7 +8,7 @@ import { EMAIL_PACK_EMAILS, EMAIL_PACK_USD_CENTS, TOP_UP_MIN_USD_CENTS } from "@
 import { useEgpRate } from "@/components/egp-rate.client";
 import type { EmailAllowance } from "@workspace/lib/email-campaigns/server";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { ArrowLeft, Ban, Eye, LoaderCircle, Mail, Pencil, Plus, Send, SendHorizonal, Trash2, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Ban, Check, Eye, LoaderCircle, Mail, Pencil, Plus, Send, SendHorizonal, Trash2, Undo2, Users } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -650,7 +650,8 @@ function Composer({
                           ) : (
                             <span className="size-8 shrink-0 rounded-lg bg-(--s-fill)" />
                           )}
-                          <span className="truncate">{p.title}</span>
+                          <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                          {on && <Check className="size-4 shrink-0 text-(--s-primary)" strokeWidth={2.5} aria-hidden />}
                         </button>
                       </li>
                     );

@@ -12,7 +12,7 @@ import type { PhoneCountry } from "@workspace/lib/sellers/phone";
 import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 
 import { logout } from "@/actions/auth";
-import { Note, SellerButton } from "@/components/seller-ui";
+import { ChoiceCheck, Note, SellerButton } from "@/components/seller-ui";
 import { SubdomainField } from "@/components/stores/subdomain-field.client";
 import { AuthField } from "../login/auth-field.client";
 import { AuthShell } from "../login/auth-shell.client";
@@ -116,6 +116,7 @@ export function StoreSetup({
 
   const industryOther = form.watch("industryOther");
   const brandName = form.watch("brandName");
+  const defaultLocale = form.watch("defaultLocale");
 
   useEffect(() => {
     const address = addressFromBrandName(brandName, form.getValues("subdomain"), lastFilled.current);
@@ -212,6 +213,7 @@ export function StoreSetup({
                   >
                     <input type="radio" value={id} className="sr-only" {...form.register("defaultLocale")} />
                     {label}
+                    <ChoiceCheck middle selected={defaultLocale === id} />
                   </label>
                 ))}
               </div>

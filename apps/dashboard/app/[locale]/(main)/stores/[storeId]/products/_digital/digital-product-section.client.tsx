@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Download, FileText, LoaderCircle, Package, Plus, Shapes, Truck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SellerButton } from "@/components/seller-ui";
+import { ChoiceCheck, SellerButton } from "@/components/seller-ui";
 import { FieldError, FieldHint, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { useFieldError } from "../add/sections/fields";
 import type { AddProductFormData } from "../add/add-product.schema";
@@ -274,7 +274,7 @@ function TypeChoice({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] bg-(--s-surface) px-4 py-3.5 text-start transition-colors",
+        "relative flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] bg-(--s-surface) px-4 py-3.5 pe-10 text-start transition-colors",
         selected ? "border-(--s-primary) bg-primary-soft" : "border-(--s-field) hover:border-(--s-field-strong)",
       )}
     >
@@ -283,6 +283,7 @@ function TypeChoice({
         <span className="block text-[13.5px] font-bold text-(--s-ink)">{title}</span>
         <span className="block text-xs leading-[1.6] text-(--s-subtle)">{description}</span>
       </span>
+      <ChoiceCheck selected={selected} className="end-2.5 top-2.5" />
     </button>
   );
 }

@@ -57,6 +57,8 @@ export function catalogEntry(
 
 /** The tiles before the seller types, in this order (they are also part of the full catalogue). */
 export const POPULAR_INDUSTRIES: readonly CatalogIndustry[] = [
+  // First in the list (owner, 2026-12-03).
+  catalogEntry("general-store", "متجر عام", "General store", "store", null, "عام|متنوع|متجر متنوع|منوعات|كل حاجة|كل شيء|general|variety|general store|everything store", true),
   storeIndustryEntry("fashion", "shirt", "ملابس|لبس|هدوم|أزياء|موضة|clothes|clothing|apparel|fashion", true),
   storeIndustryEntry("shoes-bags", "footprints", "احذية|جزم|شنط|حقائب|shoes|bags|footwear", true),
   storeIndustryEntry("beauty", "sparkles", "تجميل|مكياج|كوزمتكس|بيوتي|cosmetics|makeup|beauty", true),

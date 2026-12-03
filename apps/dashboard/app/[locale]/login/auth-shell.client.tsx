@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Megaphone, ShoppingBag, Sparkles, Store, Truck } from "lucide-react";
+import { Globe, Megaphone, ShoppingBag, Sparkles, Store } from "lucide-react";
 import { WhatsAppIcon } from "@/components/dashboard/support-chat-link.client";
 
 import { withQuery } from "@/lib/auth/after-signup.lib";
@@ -18,7 +18,7 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "tallaby.com";
 const POINTS = [
   { key: "pointStore", icon: Store },
   { key: "pointAi", icon: Sparkles },
-  { key: "pointShipping", icon: Truck },
+  { key: "pointWorld", icon: Globe },
   { key: "pointMarketing", icon: Megaphone },
 ] as const;
 

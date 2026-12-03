@@ -73,6 +73,7 @@ All from `@/components/seller-ui`.
 | `CheckRow` | `<CheckRow label="…" description="…" checked=… onChange=… />` |
 | `OptionCards`, `OptionCard` | `<OptionCard name="x" value="a" title="…" description="…" checked=… onChange=… />`. `type="checkbox"` for many. |
 | `Chips`, `Chip` | `<Chip pressed={on} onClick=…>…</Chip>` |
+| `ChoiceCheck` | Inside every picked card of a card-style choice (the card is `relative`): `<ChoiceCheck selected={on} />`, `middle` for one-line cards (owner, 2026-12-03) |
 | `Segmented` | `<Segmented value={v} onChange={setV} options={[{ value, label }]} />`; `solid` for the dark look. Client only (it takes a function). |
 | `Rows`, `Row` | `<Rows><Row start={…} title="…" description="…" end={…} /></Rows>` |
 | `StatusBadge` | `<StatusBadge tone="success">…</StatusBadge>`, with a dot. Tones: success, danger, warning, info, muted. |
