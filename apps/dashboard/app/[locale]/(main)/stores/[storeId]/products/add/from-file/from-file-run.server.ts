@@ -7,6 +7,7 @@ import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib
 import { getBillingState } from "@workspace/lib/billing/server";
 import { createProduct, setProductPublished } from "@/actions/products";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { ensureTaxonomyItem } from "../../categories-brands/categories-brands.server";
 import { loadAllCategories } from "./from-file-categories.server";
 import {
@@ -302,7 +303,8 @@ async function importRowImages(storage: SessionStorage, rows: readonly ValidRow[
       return;
     }
     try {
-      const image = await fetchPublicImage(job.url, { maxBytes: MAX_IMAGE_BYTES, timeoutMs: IMAGE_TIMEOUT_MS });
+      const original = await fetchPublicImage(job.url, { maxBytes: MAX_IMAGE_BYTES, timeoutMs: IMAGE_TIMEOUT_MS });
+      const image = await shrinkStoredPhoto({ ...original, bytes: original.bytes as Uint8Array<ArrayBuffer> }, "catalog");
       const path = `${todayFolder()}/${randomUUID()}.${image.ext}`;
       const { data, error } = await storage.storage
         .from("products")

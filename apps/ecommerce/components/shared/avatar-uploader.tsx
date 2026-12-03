@@ -5,6 +5,7 @@ import { Camera, Loader2, Pen } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { UserAvatar, type UserAvatarSize } from "@/components/shared/user-avatar";
 import { uploadAvatar, updateUserProfile } from "@/actions/auth";
 import { notifyAuthChanged } from "@/lib/auth/use-auth-user";
@@ -45,16 +46,17 @@ export function AvatarUploader({
       return;
     }
 
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error(tToast("fileSizeMustBeLessThan5MB"));
-      return;
-    }
-
     startTransition(async () => {
       try {
+        const photo = await shrinkPhoto(file, "avatar");
+        // Validate file size (5MB max)
+        if (photo.size > 5 * 1024 * 1024) {
+          toast.error(tToast("fileSizeMustBeLessThan5MB"));
+          return;
+        }
+
         // Upload file to Supabase Storage
-        const uploadResult = await uploadAvatar(file);
+        const uploadResult = await uploadAvatar(photo);
         if (!uploadResult.success) {
           toast.error(uploadResult.error || tToast("failedToUploadAvatar"));
           return;

@@ -837,7 +837,7 @@
     "failedToSubmitAnswer": "Failed to submit answer",
     "imageFormatInvalid": "Use a JPG, PNG, WebP, GIF, AVIF or HEIC photo.",
     "imageUnreadable": "Couldn't read this photo. Use JPG, PNG or WebP, or set your iPhone camera to Most Compatible.",
-    "imageTooLarge": "File size must not exceed 2 MB"
+    "imageTooLarge": "File size must not exceed 20 MB"
   },
   "fulfillment": {
     "title": "Fulfillment setup",
@@ -2410,7 +2410,7 @@
       "media": {
         "title": "Images & media",
         "description": "The first image is the cover. Drag images to reorder them.",
-        "hint": "JPG, PNG, WebP, GIF, AVIF or HEIC · max 2 MB · 1000×1000 on a light background works best"
+        "hint": "JPG, PNG, WebP, GIF, AVIF or HEIC · max 20 MB · 1000×1000 on a light background works best"
       },
       "content": {
         "title": "Detailed description & highlights",

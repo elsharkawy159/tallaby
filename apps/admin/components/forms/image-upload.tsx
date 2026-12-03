@@ -12,7 +12,7 @@ import {
 } from "@hello-pangea/dnd";
 import { UseFormReturn } from "react-hook-form";
 
-import { uploadAdminImage } from "@/lib/admin-image-upload.client";
+import { shrinkAdminImage, uploadAdminImage } from "@/lib/admin-image-upload.client";
 
 import { Input } from "@workspace/ui/components/input";
 import { AspectRatio } from "@workspace/ui/components/aspect-ratio";
@@ -147,7 +147,8 @@ export function ImageUpload({
       }
 
       const { validFiles, invalidFiles } = await Promise.all(
-        filesToProcess.map(async (file) => {
+        filesToProcess.map(async (picked) => {
+          const file = await shrinkAdminImage(bucket, picked);
           try {
             await validateImage(file);
             return { file, isValid: true };
@@ -199,7 +200,7 @@ export function ImageUpload({
         );
       }
     },
-    [handleFileUpload, onChange, value, filesToUpload.length, maxImages]
+    [bucket, handleFileUpload, onChange, value, filesToUpload.length, maxImages]
   );
 
   const isMaxReached = filesToUpload.length >= maxImages;

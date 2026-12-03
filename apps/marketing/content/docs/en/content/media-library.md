@@ -20,7 +20,7 @@ The media library in Tallaby holds your website's images. Upload an image once, 
 | Rule | Value |
 | --- | --- |
 | Types | JPG, PNG, WebP, GIF and AVIF. SVG isn't accepted |
-| Image size | Up to 5 MB |
+| Image size | Up to 5 MB, after large photos are made smaller for you |
 | Images at a time | Up to 20 |
 
 ## Keep it tidy

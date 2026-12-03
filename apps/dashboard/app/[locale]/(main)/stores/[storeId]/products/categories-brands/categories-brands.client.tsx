@@ -544,7 +544,7 @@ function ImageField({
 }) {
   const t = useTranslations("categoriesBrands");
   const inputRef = useRef<HTMLInputElement>(null);
-  const { upload, isUploading } = useSellerUpload({ folder: TAXONOMY_UPLOAD_FOLDER });
+  const { upload, isUploading } = useSellerUpload({ folder: TAXONOMY_UPLOAD_FOLDER, kind: "catalog" });
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => onBusyChange(isUploading), [isUploading, onBusyChange]);

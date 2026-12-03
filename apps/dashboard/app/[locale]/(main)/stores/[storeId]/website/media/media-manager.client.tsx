@@ -23,7 +23,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { MEDIA_MAX_BYTES, isMediaMimeType, mediaAlt, type MediaScope } from "@workspace/lib/media";
+import { isMediaMimeType, mediaAlt, type MediaScope } from "@workspace/lib/media";
 import { useEditorAdapter } from "@workspace/store-editor";
 import { folderTrail, formatBytes } from "@workspace/store-editor/media/media.lib";
 import type { MediaAssetView, MediaErrorKey, MediaFolderView, MediaLibraryView } from "@workspace/store-editor/media/media.dto";
@@ -134,8 +134,9 @@ export function MediaManager({ initial, readOnly, children }: { initial: MediaLi
 
   const onFiles = (files: File[]) => {
     const list = files.slice(0, MAX_FILES);
-    const accepted = list.filter((file) => isMediaMimeType(file.type) && file.size <= MEDIA_MAX_BYTES);
-    if (accepted.length < list.length) toast.error(t(list.some((file) => file.size > MEDIA_MAX_BYTES) ? "errors.tooLarge" : "errors.invalidType"));
+    // The upload makes a large photo smaller, then checks its size (the error shows next to the file).
+    const accepted = list.filter((file) => isMediaMimeType(file.type));
+    if (accepted.length < list.length) toast.error(t("errors.invalidType"));
     if (accepted.length) void upload(accepted, { shared: targetShared, folderId });
   };
 

@@ -2416,7 +2416,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Measured** (one day of edge logs): 42,000 requests, 12.6 GB of images. 23,400 were our image optimizer downloading 2,850 originals, once per width; 4,100 files over 1 MB made 70% of the data; 6,100 were the Admin proxy asking for one admin's role.
 - **Built, not deployed:** `images.deviceSizes`/`imageSizes` with 8 widths instead of 16 in all four apps; the Admin proxy remembers a "yes" for a minute (`apps/admin/lib/auth/admin-cache.lib.ts`), the admin layout and actions still check every time.
-- **In progress:** photos made smaller before they are stored, and a script for the old ones (backup first; run on production only with the owner's yes).
+- **Built, not deployed: photos are made smaller before they are stored.** Rules in `packages/lib/src/images/shrink.lib.ts`: longest side 2,000 px (logos and avatars 1,000), quality 82. Product, category, banner and logo images stay JPEG or PNG (catalog feeds, share image, app icon, emails); store media, blog, reviews and avatars become WebP. The browser does it on upload, the dashboard server does it for imports (`sharp`). Not done: photos the API and AI assistants send by link (the backend bundle can't carry `sharp`).
+- **Old photos: script only, not run.** `packages/lib/scripts/shrink-stored-images.ts` (dry run by default, backup first, `--restore`). Production dry run 2026-12-03: 1,519 files over 500 KB, 2.8 GB; saving 0.3–1.5 GB in the same formats. PNG is 2.35 GB of it. `--apply` needs the owner's yes.
 - **Owner, in Coolify, after the deploy:** a persistent volume for the resized photos: `tallaby-dashboard` at `/app/apps/dashboard/.next/cache/images`, `tallaby-marketing` at `/app/apps/marketing/.next/cache/images` (the Dockerfiles create the folders; `tallaby-storefront` already has one).
 
 ### 2026-12-03 — Supabase Realtime errors (owner request; no migration)

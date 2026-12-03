@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
 import { toView, withShortlist } from "@/app/[locale]/(main)/ai-builder/builder-chat.server";
-import { BUILDER_IMAGE_TYPES, BUILDER_LIMITS, type BuilderChatResponse, type BuilderErrorCode } from "@/app/[locale]/(main)/ai-builder/builder.dto";
+import { BUILDER_LIMITS, type BuilderChatResponse, type BuilderErrorCode } from "@/app/[locale]/(main)/ai-builder/builder.dto";
 import { imageTypeOf } from "@/app/[locale]/(main)/ai-builder/builder-upload.lib";
 import { withNextQuestion } from "@/app/[locale]/(main)/ai-builder/builder.lib";
 import { withCard } from "@/app/[locale]/(main)/ai-builder/builder-questions.lib";
@@ -33,8 +35,6 @@ const STATUS: Partial<Record<BuilderErrorCode, number>> = {
 };
 
 const fail = (error: BuilderErrorCode) => NextResponse.json<BuilderChatResponse>({ ok: false, error }, { status: STATUS[error] ?? 422 });
-
-const EXTENSION: Record<(typeof BUILDER_IMAGE_TYPES)[number], string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 export async function POST(request: NextRequest) {
   if (!builderEnabled()) return fail("disabled");
@@ -72,9 +72,10 @@ export async function POST(request: NextRequest) {
   const type = imageTypeOf(bytes);
   if (!type) return fail("badFile");
 
-  const path = `ai-builder/${sellerId}/${build.id}/${randomUUID()}.${EXTENSION[type]}`;
+  const image = await shrinkStoredPhoto({ bytes, mime: type, ext: PHOTO_EXTENSIONS[type] }, target === "logo" ? "logo" : "catalog");
+  const path = `ai-builder/${sellerId}/${build.id}/${randomUUID()}.${image.ext}`;
   // The products bucket has no write policies (0153); the seller was checked above.
-  const { error } = await getServiceClient().storage.from("products").upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
+  const { error } = await getServiceClient().storage.from("products").upload(path, image.bytes, { contentType: image.mime, cacheControl: "31536000", upsert: false });
   if (error) {
     console.error("[ai-builder] upload failed", error.message);
     return fail("failed");

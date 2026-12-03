@@ -20,6 +20,7 @@ import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
 import { AUTOFILL_LIMITS, type AutofillErrorCode } from "@workspace/lib/products/autofill";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { createClient } from "@/supabase/client";
 import type { AdminAutofillResponse } from "@/app/api/stores/[storeId]/product-autofill/route";
 import {
@@ -138,7 +139,8 @@ const fileSlug = (name: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-async function uploadPhoto(storeId: string, file: File): Promise<string> {
+async function uploadPhoto(storeId: string, picked: File): Promise<string> {
+  const file = await shrinkPhoto(picked, "catalog");
   const ext = (file.name.split(".").pop() || "jpg").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "jpg";
   const signed = await createStoreProductImageUploadUrl(storeId, `${Date.now()}-${fileSlug(file.name) || "photo"}.${ext}`);
   if (!signed.success) throw new Error(signed.error);
@@ -149,7 +151,7 @@ async function uploadPhoto(storeId: string, file: File): Promise<string> {
   return signed.data.publicUrl;
 }
 
-/** A smaller JPEG for the model (each photo is billed; the stored photo stays full size). */
+/** A smaller JPEG for the model (each photo is billed). */
 async function shrinkForAi(file: File, maxSide = 1600): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));

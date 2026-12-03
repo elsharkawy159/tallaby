@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { checkSellerImage, uploadSellerImage } from "./seller-image-upload";
 
 interface BannerUploaderProps {
@@ -35,19 +36,20 @@ export function BannerUploader({ value, onChange, disabled = false, className }:
   };
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const check = checkSellerImage(file);
-    if (check !== "ok") {
-      toast.error(t(check === "not_image" ? "pleaseSelectImageFile" : "fileSizeMustBeLess"));
-      return;
-    }
+    const picked = event.target.files?.[0];
+    if (!picked) return;
 
     setIsUploading(true);
-    const objectUrl = URL.createObjectURL(file);
+    const objectUrl = URL.createObjectURL(picked);
     setPending(objectUrl);
     try {
+      // The size limit applies to the smaller copy.
+      const file = await shrinkPhoto(picked, "catalog");
+      const check = checkSellerImage(file);
+      if (check !== "ok") {
+        toast.error(t(check === "not_image" ? "pleaseSelectImageFile" : "fileSizeMustBeLess"));
+        return;
+      }
       onChange(await uploadSellerImage(file, "banner"));
       toast.success(t("bannerUploaded"));
     } catch (error) {

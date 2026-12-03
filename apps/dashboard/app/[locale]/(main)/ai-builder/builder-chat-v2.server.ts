@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { aiConfigured, aiErrorKind, generateStructured } from "@workspace/ai";
 import { and, db, desc, eq, storeBuildIntakes, storeBuilds, users } from "@workspace/db";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
+import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { INTAKE_LIMITS, STORE_BUILD_INTAKE_BUCKET, intakeTypeFromName, isIntakeFileType, isIntakeId } from "@workspace/lib/store-builds";
 import { scoreTemplates, nextTemplates } from "@workspace/store-editor/lib/template-shortlist.lib";
@@ -304,8 +306,9 @@ export async function startBuildFromIntake(sellerId: string, intakeId: string): 
     const type = bytes && bytes.byteLength <= INTAKE_LIMITS.logoBytes ? imageTypeOf(bytes) : null;
     if (bytes && type) {
       // Into the public products bucket, under this seller's builder folder (the logo goes on the store).
-      const path = `ai-builder/${sellerId}/${build.id}/logo.${type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"}`;
-      const { error } = await getServiceClient().storage.from("products").upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: true });
+      const logo = await shrinkStoredPhoto({ bytes: new Uint8Array(bytes), mime: type, ext: PHOTO_EXTENSIONS[type] }, "logo");
+      const path = `ai-builder/${sellerId}/${build.id}/logo.${logo.ext}`;
+      const { error } = await getServiceClient().storage.from("products").upload(path, logo.bytes, { contentType: logo.mime, cacheControl: "31536000", upsert: true });
       if (!error) {
         state = { ...state, logo: path, logoDone: true };
         extras.logo = { data: bytes, mediaType: type };

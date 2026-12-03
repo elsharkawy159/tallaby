@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { MEDIA_MAX_BYTES, isMediaMimeType } from "@workspace/lib/media";
 import { useEditorAdapter } from "../adapter.client";
 import type { MediaAssetView, MediaErrorKey } from "./media.dto";
@@ -27,8 +28,8 @@ async function imageSize(file: File): Promise<{ width: number | null; height: nu
 }
 
 /**
- * Uploads several images into the media library of one store: the host
- * hands out the object paths, the browser uploads the bytes (the adapter's
+ * Uploads several images into the media library of one store: each photo is
+ * made smaller, the host hands out the object paths, the browser uploads the bytes (the adapter's
  * uploadFile; the dashboard uses `store-media` with the seller's session),
  * then recordUpload checks and records each file. Calls `onUploaded` for every recorded file.
  */
@@ -46,16 +47,23 @@ export function useMediaUpload({ onUploaded }: { onUploaded: (asset: MediaAssetV
       if (!batch.length) return;
       setItems((current) => [...batch.map(({ key, file }) => ({ key, name: file.name, status: "uploading" as const })), ...current].slice(0, 40));
 
-      const valid = batch.filter(({ file, key }) => {
-        if (!isMediaMimeType(file.type)) patch(key, { status: "failed", error: "invalidType" });
-        else if (file.size > MEDIA_MAX_BYTES) patch(key, { status: "failed", error: "tooLarge" });
-        else return true;
+      const images = batch.filter(({ file, key }) => {
+        if (isMediaMimeType(file.type)) return true;
+        patch(key, { status: "failed", error: "invalidType" });
         return false;
       });
-      if (!valid.length) return;
+      if (!images.length) return;
 
       setIsUploading(true);
       try {
+        const shrunk = await Promise.all(images.map(async ({ file, key }) => ({ key, file: await shrinkPhoto(file, "photo") })));
+        const valid = shrunk.filter(({ file, key }) => {
+          if (file.size <= MEDIA_MAX_BYTES) return true;
+          patch(key, { status: "failed", error: "tooLarge" });
+          return false;
+        });
+        if (!valid.length) return;
+
         const paths = await media.createUploadPaths({ shared: target.shared, types: valid.map(({ file }) => file.type) });
         if (!paths.success) {
           for (const { key } of valid) patch(key, { status: "failed", error: paths.error });

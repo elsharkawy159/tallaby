@@ -9,7 +9,7 @@ import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib"
 import { getPublicUrl } from "@/lib/utils"
 import { uploadProductImage } from "@/components/inputs/use-seller-upload"
 import { classifyImageFile, PRODUCT_IMAGE_ACCEPT } from "@/lib/images/image-format.lib"
-import { convertToJpegFile, toJpeg } from "@/lib/images/prepare-image.client"
+import { convertToJpegFile, prepareImageForUpload, toJpeg } from "@/lib/images/prepare-image.client"
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib"
 import type { AddProductFormData, CategoryOption, SupportedLocale } from "../add-product.schema"
 import { buildFormValuesFromImport } from "../build-form-values-from-import.lib"
@@ -195,7 +195,7 @@ export function useAiAutofill ({
       taken.map(async ({ file }) => {
         try {
           const upload = UPLOADABLE_TYPES.includes(file.type)
-            ? file
+            ? await prepareImageForUpload(file)
             : await convertToJpegFile(file)
           // Signed upload into the seller's own folder (the bucket refuses direct writes, 0153).
           return await uploadProductImage(upload)

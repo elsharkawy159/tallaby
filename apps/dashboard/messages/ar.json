@@ -837,7 +837,7 @@
     "failedToSubmitAnswer": "فشل إرسال الإجابة",
     "imageFormatInvalid": "استخدم صورة بصيغة JPG أو PNG أو WebP أو GIF أو AVIF أو HEIC.",
     "imageUnreadable": "تعذّرت قراءة هذه الصورة. استخدم JPG أو PNG أو WebP، أو اختر «الأكثر توافقًا» في إعدادات الكاميرا على iPhone.",
-    "imageTooLarge": "يجب ألا يتجاوز حجم الملف 2 ميجابايت"
+    "imageTooLarge": "يجب ألا يتجاوز حجم الملف 20 ميجابايت"
   },
   "fulfillment": {
     "title": "إعدادات تنفيذ الطلبات",
@@ -2410,7 +2410,7 @@
       "media": {
         "title": "الصور والوسائط",
         "description": "الصورة الأولى هي الغلاف. اسحب الصور لإعادة ترتيبها.",
-        "hint": "JPG أو PNG أو WebP أو GIF أو AVIF أو HEIC · حد أقصى 2 ميجابايت · يُفضّل 1000×1000 بخلفية فاتحة"
+        "hint": "JPG أو PNG أو WebP أو GIF أو AVIF أو HEIC · حد أقصى 20 ميجابايت · يُفضّل 1000×1000 بخلفية فاتحة"
       },
       "content": {
         "title": "الوصف التفصيلي والمميزات",

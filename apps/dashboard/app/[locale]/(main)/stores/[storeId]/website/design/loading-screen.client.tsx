@@ -16,6 +16,7 @@ import {
   type StoreLoadingScreen,
 } from "@workspace/lib/stores/loading-screen";
 import { Note, SellerButton, Segmented, Toggle } from "@/components/seller-ui";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
 import { createUploadPaths, recordUpload } from "@/components/media/media.server";
 import { cn } from "@/lib/utils";
@@ -62,11 +63,12 @@ export function LoadingScreenSettings({
   const setBackground = (patch: Partial<StoreLoadingScreen["background"]>) =>
     setValue((prev) => ({ ...prev, background: { ...prev.background, ...patch } }));
 
-  const onFile = async (file: File) => {
-    if (!isLoadingScreenMediaType(file.type)) return void toast.error(t("errors.invalidType"));
-    if (file.size > LOADING_SCREEN_MAX_BYTES) return void toast.error(t("errors.tooLarge"));
+  const onFile = async (picked: File) => {
+    if (!isLoadingScreenMediaType(picked.type)) return void toast.error(t("errors.invalidType"));
     setUploading(true);
     try {
+      const file = await shrinkPhoto(picked, "photo");
+      if (file.size > LOADING_SCREEN_MAX_BYTES) return void toast.error(t("errors.tooLarge"));
       const paths = await createUploadPaths(storeId, { shared: false, types: [file.type] });
       const path = paths.success ? paths.data[0] : null;
       if (!path) throw new Error("no upload path");

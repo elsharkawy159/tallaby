@@ -35,7 +35,7 @@ In the **Price** section, turn on **Discount** and set a percentage or an amount
 
 ## Limits
 
-- Up to 8 photos per product, 2 MB each. A square 1000×1000 photo works best.
+- Up to 8 photos per product, up to 20 MB each. Large photos are made smaller for you. A square 1000×1000 photo works best.
 - The product belongs to the store selected at the top of the side menu.
 
 ## If something goes wrong

@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 
 import { createClient } from '@/supabase/client'
 import { generateImageName, getPublicUrl } from '@/lib/utils'
+import type { PhotoKind } from '@workspace/lib/images'
+import { shrinkPhoto } from '@workspace/lib/images/client'
 import { THEME_REQUEST_BUCKET } from '@workspace/lib/theme-requests'
 import { createProductImageUploadUrl, createSellerUploadUrl, createSellersBucketUploadUrl, createThemeRequestImageUploadUrl } from './seller-upload.server'
 
@@ -38,7 +40,7 @@ async function uploadToSellersBucket (file: File, folder: string, fileName: stri
 /**
  * Uploads one product photo into `<sellerId>/<YYYY-MM-DD>/` of the public
  * `products` bucket through a signed upload URL (the bucket has no write
- * policies, 0153). Resolves to the stored path (what `products.images`
+ * policies, 0153). Pass the file `prepareImageForUpload` returned. Resolves to the stored path (what `products.images`
  * holds); throws on failure.
  */
 export async function uploadProductImage (file: File): Promise<string> {
@@ -73,31 +75,35 @@ export async function uploadOwnFolderFile (
 }
 
 /**
- * Validates and uploads one seller image (logo or banner) to the
- * seller's own folder of the `sellers` bucket (`<folder>/<sellerId>/<file>`).
+ * Makes one seller image (logo or banner) smaller, checks it and uploads it to
+ * the seller's own folder of the `sellers` bucket (`<folder>/<sellerId>/<file>`).
+ * `kind` is for images that use a folder but not its size (category images).
  * Resolves to its public URL, or null after showing an error toast.
  */
 export function useSellerUpload ({
   folder,
+  kind = folder === 'logos' ? 'logo' : 'catalog',
 }: {
   folder: 'logos' | 'banners'
+  kind?: PhotoKind
 }) {
   const t = useTranslations('inputs.sellerImage')
   const [isUploading, setIsUploading] = useState(false)
 
   const upload = useCallback(
-    async (file: File): Promise<string | null> => {
-      if (!file.type.startsWith('image/')) {
+    async (picked: File): Promise<string | null> => {
+      if (!picked.type.startsWith('image/')) {
         toast.error(t('notAnImage'))
-        return null
-      }
-      if (file.size > MAX_SIZE) {
-        toast.error(t('tooLarge'))
         return null
       }
 
       setIsUploading(true)
       try {
+        const file = await shrinkPhoto(picked, kind)
+        if (file.size > MAX_SIZE) {
+          toast.error(t('tooLarge'))
+          return null
+        }
         const fileName = generateImageName(file).split('/').pop() ?? ''
         const path = await uploadToSellersBucket(file, folder, fileName)
         return getPublicUrl(path, 'sellers')
@@ -109,7 +115,7 @@ export function useSellerUpload ({
         setIsUploading(false)
       }
     },
-    [folder, t]
+    [folder, kind, t]
   )
 
   return { upload, isUploading }

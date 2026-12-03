@@ -688,6 +688,14 @@
       "types": "./src/stores/store-scope.server.ts",
       "default": "./src/stores/store-scope.server.ts"
     },
+    "./images": {
+      "types": "./src/images/shrink.lib.ts",
+      "default": "./src/images/shrink.lib.ts"
+    },
+    "./images/client": {
+      "types": "./src/images/shrink.client.ts",
+      "default": "./src/images/shrink.client.ts"
+    },
     "./media": {
       "types": "./src/media/media.lib.ts",
       "default": "./src/media/media.lib.ts"
@@ -898,6 +906,7 @@
     "@types/web-push": "^3.6.4",
     "@workspace/typescript-config": "workspace:^",
     "postgres": "^3.4.7",
+    "sharp": "^0.35.4",
     "tsx": "^4.21.0",
     "vitest": "^3.2.4"
   }

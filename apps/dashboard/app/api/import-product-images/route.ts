@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { fetchPublicImage, SafeFetchError } from "@workspace/lib/agents/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 
@@ -49,9 +50,10 @@ export async function POST(request: NextRequest) {
       try {
         // Public hosts only, 2 MB and 15 s per photo, type checked from the bytes
         // (2026-11-30: unbounded downloads froze the dashboard during bulk imports).
-        let image: Awaited<ReturnType<typeof fetchPublicImage>>;
+        let image: Awaited<ReturnType<typeof shrinkStoredPhoto>>;
         try {
-          image = await fetchPublicImage(url, { maxBytes: MAX_BYTES, timeoutMs: 15_000, maxRedirects: 3 });
+          const original = await fetchPublicImage(url, { maxBytes: MAX_BYTES, timeoutMs: 15_000, maxRedirects: 3 });
+          image = await shrinkStoredPhoto({ ...original, bytes: original.bytes as Uint8Array<ArrayBuffer> }, "catalog");
         } catch (error) {
           const code = error instanceof SafeFetchError ? error.code : "http_error";
           skipped.push({ url, reason: code === "too_large" ? "Image is larger than 2MB" : `Failed to download (${code})` });
@@ -61,7 +63,7 @@ export async function POST(request: NextRequest) {
         const folderName = getTodayDate();
         const fileName = `${folderName}/${crypto.randomUUID()}.${image.ext}`;
 
-        const blob = new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mime });
+        const blob = new Blob([image.bytes], { type: image.mime });
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from("products")
           .upload(fileName, blob, {

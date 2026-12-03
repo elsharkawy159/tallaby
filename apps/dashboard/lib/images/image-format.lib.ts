@@ -2,14 +2,17 @@
  * Which seller photos the dashboard takes for product images, and how. Pure, so
  * it is unit tested; the canvas work lives in `prepare-image.client.ts`.
  *
- * - "keep": stored as it is. Every browser shows these, and so do Supabase image
+ * - "keep": no conversion needed (the uploader may still make it smaller). Every browser shows these, and so do Supabase image
  *   transforms (`/storage/v1/render/image/…`) the storefront uses.
  * - "convert": re-encoded to JPEG in the browser first (most browsers can't show
  *   HEIC/HEIF, BMP or TIFF). Any other `image/*` the browser can decode too.
  * - "reject": not an image, or SVG (it can carry scripts, CLAUDE.md rule 9).
  */
+import { fileExtension, replaceExtension } from "@workspace/lib/images";
 
-/** Stored as they are, with the extensions each one may carry. */
+export { fileExtension, replaceExtension };
+
+/** Formats that need no conversion, with the extensions each one may carry. */
 const KEEP_TYPES: Record<string, readonly string[]> = {
   "image/jpeg": ["jpg", "jpeg", "jfif", "pjpeg", "pjp"],
   "image/png": ["png"],
@@ -38,12 +41,6 @@ export type ImageFormatDecision =
   | { kind: "keep"; type: string }
   | { kind: "convert" }
   | { kind: "reject" }
-
-/** The lower-case extension of a file name, without the dot ("" when it has none). */
-export function fileExtension (name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : "";
-}
 
 function keepTypeForExtension (extension: string): string | null {
   for (const [type, extensions] of Object.entries(KEEP_TYPES)) {
@@ -79,12 +76,6 @@ export function keptFileName (name: string, type: string): string {
   if (!extensions) return name;
   if (extensions.includes(fileExtension(name))) return name;
   return replaceExtension(name, extensions[0]!);
-}
-
-/** `photo.heic` → `photo.jpg`; a name with no base becomes `photo.<ext>`. */
-export function replaceExtension (name: string, extension: string): string {
-  const base = fileExtension(name) ? name.slice(0, name.lastIndexOf(".")) : name;
-  return `${base.trim() || "photo"}.${extension}`;
 }
 
 /**

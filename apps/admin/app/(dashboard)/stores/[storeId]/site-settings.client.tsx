@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { createClient } from "@/supabase/client";
 import { createSignedUpload, createUploadPaths, recordUpload } from "@/app/(builder)/stores/[storeId]/editor/admin-store-media.server";
 import type { DesignValues, DetailsValues, SeoValues, SiteSettingsInitial, SocialRow } from "./site-settings.dto";
@@ -293,9 +294,11 @@ function ImageField({
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  const upload = async (file: File) => {
+  const upload = async (picked: File) => {
     setUploading(true);
     try {
+      // "wide" is the banner and the share image, the rest the logo and the browser icon.
+      const file = await shrinkPhoto(picked, shape === "wide" ? "catalog" : "logo");
       const paths = await createUploadPaths(storeId, { shared: false, types: [file.type] });
       if (!paths.success) throw new Error(paths.error === "invalidType" ? "Use a JPG, PNG, WebP or SVG image." : "The upload could not start.");
       const signed = await createSignedUpload(storeId, paths.data[0]!);

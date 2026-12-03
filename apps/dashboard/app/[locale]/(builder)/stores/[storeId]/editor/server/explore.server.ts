@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
-import { MEDIA_BUCKET, MEDIA_MAX_BYTES, buildMediaPath, isMediaMimeType } from "@workspace/lib/media";
+import { shrinkStoredPhoto, type StoredPhoto } from "@/lib/images/shrink-photo.server";
+import { MEDIA_BUCKET, MEDIA_MAX_BYTES, buildMediaPath, isMediaMimeType, mediaExtension } from "@workspace/lib/media";
 import { recordMediaAsset } from "@workspace/lib/media/server";
 import { toAssetView } from "@workspace/store-editor/media/media.lib";
 import type { MediaAssetView } from "@workspace/store-editor/editor.dto";
@@ -69,18 +70,20 @@ export async function importStockPhoto(storeId: string, photoId: string): Promis
     if (declared > MEDIA_MAX_BYTES) return { success: false, error: "tooLarge" };
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.byteLength > MEDIA_MAX_BYTES) return { success: false, error: "tooLarge" };
+    // Pexels sends JPEG, PNG or WebP; any other type comes back as it is.
+    const stored = await shrinkStoredPhoto({ bytes, mime: type, ext: mediaExtension(type) } as StoredPhoto, "photo");
 
     // The seller's own session uploads, so the bucket policy limits it to their folder.
-    const path = buildMediaPath(seller.sellerId, store.id, type);
+    const path = buildMediaPath(seller.sellerId, store.id, stored.mime);
     const supabase = await createClient();
-    const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
+    const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, stored.bytes, { contentType: stored.mime, cacheControl: "31536000", upsert: false });
     if (uploadError) throw new Error(`storage upload failed: ${uploadError.message}`);
 
     const result = await recordMediaAsset(seller.sellerId, store.id, {
       storagePath: path,
       filename: `pexels-${id}.${path.split(".").pop()}`,
-      width: source.width,
-      height: source.height,
+      width: stored.width ?? source.width,
+      height: stored.height ?? source.height,
       ...(photo.alt ? { altText: { en: photo.alt.slice(0, 200) } } : {}),
     });
     if (!result.success) {

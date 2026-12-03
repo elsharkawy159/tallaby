@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getServiceClient } from "@workspace/db/supabase/service";
+import { PHOTO_EXTENSIONS } from "@workspace/lib/images";
+import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import type { ProductImageUploader } from "@workspace/lib/products/agent/server";
 import { MEDIA_BUCKET, buildMediaPath, checkMediaPath, mediaPublicUrl } from "@workspace/lib/media";
 import { recordMediaAsset } from "@workspace/lib/media/server";
@@ -137,9 +139,10 @@ export function mediaProductImageUploader(sellerId: string, storeId: string): Pr
     const bytes = await readObject(MEDIA_BUCKET, path, EDIT_WITH_AI_LIMITS.imageBytes).catch(() => null);
     const type = bytes ? imageTypeOf(bytes) : null;
     if (!bytes || !type) return { ok: false, reason: "is not a JPEG, PNG or WebP image up to 5 MB" };
-    const ext = type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp";
-    const target = `${sellerId.toLowerCase()}/${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${ext}`;
-    const { data, error } = await getServiceClient().storage.from("products").upload(target, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
+    // Store media is WebP, and product feeds need JPEG or PNG.
+    const photo = await shrinkStoredPhoto({ bytes: new Uint8Array(bytes), mime: type, ext: PHOTO_EXTENSIONS[type] }, "catalog", { noWebp: true });
+    const target = `${sellerId.toLowerCase()}/${new Date().toISOString().slice(0, 10)}/${randomUUID()}.${photo.ext}`;
+    const { data, error } = await getServiceClient().storage.from("products").upload(target, photo.bytes, { contentType: photo.mime, cacheControl: "31536000", upsert: false });
     if (error || !data?.path) return { ok: false, reason: "could not be stored" };
     return { ok: true, path: data.path };
   };

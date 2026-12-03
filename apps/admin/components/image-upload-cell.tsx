@@ -4,7 +4,7 @@ import React, { useCallback, useState } from "react";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
 import { Upload, LoaderCircle, X } from "lucide-react";
-import { uploadAdminImage } from "@/lib/admin-image-upload.client";
+import { shrinkAdminImage, uploadAdminImage } from "@/lib/admin-image-upload.client";
 import { getPublicUrl } from "@/lib/utils";
 import { toast } from "sonner";
 import { cn } from "@workspace/ui/lib/utils";
@@ -50,8 +50,9 @@ export function ImageUploadCell({
     size === "sm" ? "size-12" : size === "md" ? "size-16" : "size-28";
 
   const handleFileUpload = useCallback(
-    async (file: File): Promise<string | null> => {
+    async (picked: File): Promise<string | null> => {
       try {
+        const file = await shrinkAdminImage(bucket, picked);
         validateFile(file);
         // Signed upload from the server (the bucket refuses direct writes, 0153).
         return await uploadAdminImage(bucket, file);

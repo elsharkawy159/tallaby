@@ -11,6 +11,7 @@ import {
 } from "@workspace/lib/integrations/server";
 import { requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { type StoredPhoto, shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
@@ -118,10 +119,12 @@ export async function importShopifyBatch(
           return isRichTextEmpty(clean) ? null : clean;
         },
         uploadImage: async (bytes, contentType, ext) => {
-          const path = `${todayFolder()}/${crypto.randomUUID()}.${ext}`;
+          // fetchShopifyImage lets through JPEG, PNG and WebP only.
+          const photo = await shrinkStoredPhoto({ bytes: new Uint8Array(bytes), mime: contentType, ext } as StoredPhoto, "catalog");
+          const path = `${todayFolder()}/${crypto.randomUUID()}.${photo.ext}`;
           const { data, error } = await supabase.storage
             .from("products")
-            .upload(path, new Blob([bytes], { type: contentType }), { contentType, cacheControl: "31536000", upsert: false });
+            .upload(path, new Blob([photo.bytes], { type: photo.mime }), { contentType: photo.mime, cacheControl: "31536000", upsert: false });
           return error || !data?.path ? null : data.path;
         },
       },

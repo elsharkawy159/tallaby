@@ -9,6 +9,7 @@ import { createReviewUploadUrl } from "@/actions/review-upload";
 import { useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { shrinkPhoto } from "@workspace/lib/images/client";
 import { createClient } from "@/supabase/client";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -86,7 +87,9 @@ export function OrderItemReviewForm({
 
     try {
       const filesToUpload = Array.from(files);
-      const uploadPromises = filesToUpload.map(async (file) => {
+      const uploadPromises = filesToUpload.map(async (picked) => {
+        // Photos are made smaller first; the limit below applies to the smaller copy.
+        const file = picked.type.startsWith("image/") ? await shrinkPhoto(picked, "photo") : picked;
         // Validate file type (images or videos)
         const isImage = file.type.startsWith("image/");
         const isVideo = file.type.startsWith("video/");
