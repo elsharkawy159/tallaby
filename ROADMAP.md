@@ -2406,6 +2406,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-03 — Supabase Realtime errors (owner request; no migration)
+
+- **Cause:** about 3,800 "Unauthorized … admin:notifications" errors a day. The Admin session cookie is `httpOnly` in production, so the Admin bell joined its private topic with the anon key, was refused and asked again every ~20 s for as long as a tab was open.
+- **Fix (not deployed):** no readable session → no connection (as the dashboard bell already did); a refused channel is dropped instead of retried (`isChannelRefused`, `@workspace/ui/lib/realtime`) in the Admin bell, the dashboard bell and the shared `useRealtimeRefresh`.
+- **Where Realtime is used:** Admin bell, dashboard bell, the shopper's order page, the shipping app (dispatch board, riders). Only database broadcasts on private topics; no `postgres_changes`.
+- **Known limit:** in production both bells refresh once a minute, not live, because their cookies are `httpOnly`. Sellers still get phone alerts at once.
+
 ### 2026-12-03 — F-17 Public API and webhooks, F-29 assistant tools, security fixes (owner request; migration 0198 not applied)
 
 - **API (F-17):** `api.tallaby.com/v1` (24 operations, OpenAPI at `/v1/openapi.json`): store, overview, products, stock, categories, orders, customers, coupons, webhooks. A key works for one store, with its permissions; customer details are masked without `customers.read`; 120 requests a minute, 20,000 a day, 30 changes a minute. One service layer, `packages/lib/src/store-api`, also runs the dashboard's order, coupon and bulk price actions (58 recorded cases behave as before, plus the new locks).

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Bell, Check, CheckCheck, Settings2, X } from "lucide-react";
 import { AnchoredSheet, IconButton, IconTile } from "@/components/seller-ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
+import { isChannelRefused } from "@workspace/ui/lib/realtime";
 import {
   isLockedOrderNotification,
   notificationText,
@@ -76,8 +77,12 @@ function useSellerNotificationFeed(userId: string | null) {
         channel = supabase
           .channel(`user:${userId}`, { config: { private: true } })
           .on("broadcast", { event: "seller_notification" }, () => void refresh())
-          .subscribe((status) => {
+          .subscribe((status, error) => {
             live = status === "SUBSCRIBED";
+            if (isChannelRefused(status, error) && channel) {
+              void supabase.removeChannel(channel);
+              channel = null;
+            }
           });
       } catch {
         // Polling still keeps the bell current.

@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from '@workspace/ui/components/popover'
 import { cn } from '@workspace/ui/lib/utils'
+import { isChannelRefused } from '@workspace/ui/lib/realtime'
 import {
   adminNotificationHref,
   type AdminNotificationType,
@@ -66,13 +67,21 @@ function useAdminNotificationFeed() {
     let cancelled = false
     void (async () => {
       try {
+        // In production the admin session cookie is httpOnly, so there is no session here and the
+        // topic would be refused every few seconds (3,800 errors a day): the poll does the work.
+        const { data } = await supabase.auth.getSession()
+        if (cancelled || !data.session) return
         await supabase.realtime.setAuth()
         if (cancelled) return
         channel = supabase
           .channel('admin:notifications', { config: { private: true } })
           .on('broadcast', { event: 'admin_notification' }, () => void refresh())
-          .subscribe((status) => {
+          .subscribe((status, error) => {
             live = status === 'SUBSCRIBED'
+            if (isChannelRefused(status, error) && channel) {
+              void supabase.removeChannel(channel)
+              channel = null
+            }
           })
       } catch {
         // Polling still keeps the bell current.

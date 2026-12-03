@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { isChannelRefused } from "../lib/realtime";
 
 /**
  * Turns a private Supabase broadcast topic into a debounced `router.refresh()`.
@@ -117,6 +118,9 @@ export function useRealtimeRefresh({
     });
 
     const subscribe = async () => {
+      // No session this code can read: a private topic would be refused, over and over.
+      const { data } = await client.auth.getSession();
+      if (!active || !data.session) return;
       await client.realtime.setAuth();
       if (!active) return;
 
@@ -134,7 +138,11 @@ export function useRealtimeRefresh({
           if (shouldRefreshRef.current && !shouldRefreshRef.current(event)) return;
           scheduleRefresh();
         })
-        .subscribe((status) => {
+        .subscribe((status, error) => {
+          if (isChannelRefused(status, error) && channel) {
+            void client.removeChannel(channel);
+            channel = null;
+          }
           if (status !== "SUBSCRIBED") return;
 
           if (hasSubscribed) {
