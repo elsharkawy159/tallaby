@@ -35,7 +35,7 @@ A store can have 10 active keys. Use one key for each tool, so you can stop one 
 | `orders.write` | Confirm, ship, deliver, return and cancel orders |
 | `settings.write` | Read, add, test and delete webhooks |
 
-A new key has only `store.read` until you choose more. Without `customers.read`, orders still come, with the [customer's details hidden](/api/orders#customer-details).
+A new key has only `store.read` until you choose more. Without `customers.read`, orders still come, with the [customer's details hidden](/developers/orders#customer-details).
 
 A key's permissions don't change. To give it more or less, make a new key.
 

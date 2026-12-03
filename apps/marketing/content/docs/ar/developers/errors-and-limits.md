@@ -56,9 +56,9 @@ sources:
 | 409 | `idempotency_key_reused` | استخدمت هذا الـ `Idempotency-Key` لطلب مختلف. أرسل مفتاحًا جديدًا |
 | 409 | `idempotency_in_progress` | الطلب الأول ما زال يعمل أو لم يكتمل. تأكد هل تم التغيير |
 | 422 | `validation_failed` | صحّح الخانات المذكورة في `details.issues` |
-| 422 | `category_required` | أرسل `categoryId`. ابحث عنه في [فئات طلبي](/api/products#search-tallabys-categories) |
+| 422 | `category_required` | أرسل `categoryId`. ابحث عنه في [فئات طلبي](/developers/products#search-tallabys-categories) |
 | 422 | `invalid_category` | لا توجد فئة كهذه في طلبي، أو هي للنوع الآخر من المنتجات |
-| 422 | `invalid_store_category` | لا توجد فئة كهذه في هذا المتجر. [اعرض الفئات](/api/products#list-the-stores-categories) |
+| 422 | `invalid_store_category` | لا توجد فئة كهذه في هذا المتجر. [اعرض الفئات](/developers/products#list-the-stores-categories) |
 | 422 | `image_failed` | لم يستطع طلبي استخدام بعض الصور. في `details.failed` أيها ولماذا |
 | 422 | `image_required` | أضف صورة قبل إظهار المنتج |
 | 422 | `variants_invalid` | أعطِ كل التركيبات الخيارات نفسها بالترتيب نفسه، دون تكرار |
@@ -87,7 +87,7 @@ sources:
 يخبرك كل رد أين أنت في هذه الدقيقة: `RateLimit-Limit` و`RateLimit-Remaining`، و`RateLimit-Reset` وهو الثواني حتى تبدأ من جديد. إذا تخطيت حدًا يصلك `429`، ويقول `Retry-After` كم ثانية تنتظر. والطلبات المرفوضة تُحسب أيضًا، فانتظر قبل أن تعيد المحاولة.
 
 > [!TIP]
-> لا تسأل عن الطلبات كل بضع ثوانٍ. [Webhooks](/api/webhooks) توصلها إليك.
+> لا تسأل عن الطلبات كل بضع ثوانٍ. [Webhooks](/developers/webhooks) توصلها إليك.
 
 ## الصفحات
 

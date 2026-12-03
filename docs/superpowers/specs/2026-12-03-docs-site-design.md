@@ -25,7 +25,7 @@
 - Front matter: `title`, `description` (≤ 155 characters), `order` (number), `updated` (YYYY-MM-DD), optional `group` (sidebar sub-heading), `sources` (repo paths the facts come from, never shown).
 - Body: GitHub Markdown, starting at `##` (the title is the `h1`). Callouts `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`. Internal links are written `/section/slug` without a language; the renderer adds it. Fences carry a language (`liquid`, `html`, `css`, `json`, `bash`, `text`). No raw HTML.
 - Each page answers one question: the short answer first, then steps or reference, then what to read next.
-- Sections, in order (they follow the dashboard menu): `start`, `products`, `orders` (orders, customers, shipping), `payments` (payment methods, Tallaby Pay, wallet, plans), `design` (themes, editor, design system), `content` (pages, blog, forms, media, SEO), `marketing`, `apps`, `settings` (store and account), `connect`, `code`. A section has `live: true | false` in `lib/docs/docs-sections.ts`.
+- Sections, in order (they follow the dashboard menu): `start`, `products`, `orders` (orders, customers, shipping), `payments` (payment methods, Tallaby Pay, wallet, plans), `design` (themes, editor, design system), `content` (pages, blog, forms, media, SEO), `marketing`, `apps`, `settings` (store and account), `connect`, `developers` (the API), `code`. A section has `live: true | false` in `lib/docs/docs-sections.ts`.
 - **`code` starts with `live: false`**: UI Blocks and the Code Editor sit behind `code_blocks` (off, F-119). A section that isn't live is built in `next dev` only: absent from production pages, navigation, search, sitemap and llms files. Switching it on is one word, in the same deploy as the feature.
 
 ## Keeping it true

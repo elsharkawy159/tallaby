@@ -64,4 +64,4 @@ Products and orders follow the filters on the page. Choose a tab or search first
 
 ## Data that updates by itself
 
-A file is a copy of one moment. Use [Google Sheets](/connect/google-sheets) for orders and the [product feed](/connect/product-feeds) for products. If you have a developer, the [Tallaby API](/api/overview) reads and changes both from your own code.
+A file is a copy of one moment. Use [Google Sheets](/connect/google-sheets) for orders and the [product feed](/connect/product-feeds) for products. If you have a developer, the [Tallaby API](/developers/overview) reads and changes both from your own code.

@@ -22,7 +22,7 @@ The inventory addresses of the Tallaby API read and change your stock. A product
 | `lowStock` | true or false | No | `true`: only items at their low-stock level or below, sold-out ones included |
 | `productId` | id | No | Only this product and its variants |
 | `search` | text | No | Part of a product's name or SKU |
-| `limit`, `cursor` | number, text | No | [Pages](/api/errors-and-limits#pages) |
+| `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/inventory?lowStock=true" \
@@ -58,7 +58,7 @@ curl "https://api.tallaby.com/v1/inventory?lowStock=true" \
 | `preorder` | Sold before it arrives, so it isn't counted | No |
 | `bundle` | Its stock is that of the products inside it | No. Change those products |
 
-Each line counts on its own here. For the stock of a whole product, all its variants together, use [`maxStock` in the products](/api/products#list-products).
+Each line counts on its own here. For the stock of a whole product, all its variants together, use [`maxStock` in the products](/developers/products#list-products).
 
 ## Change stock
 

@@ -23,7 +23,7 @@ Newest first.
 | --- | --- | --- | --- |
 | `isActive` | true or false | No | Only coupons that are turned on, or only those turned off |
 | `search` | text | No | Part of the code or the name |
-| `limit`, `cursor` | number, text | No | [Pages](/api/errors-and-limits#pages) |
+| `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/coupons?isActive=true" \

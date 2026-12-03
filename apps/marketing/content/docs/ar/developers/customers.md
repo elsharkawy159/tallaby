@@ -23,7 +23,7 @@ sources:
 | --- | --- | --- | --- |
 | `search` | نص | لا | جزء من اسم أو رقم هاتف أو بريد إلكتروني |
 | `filter` | نص | لا | `all` (الافتراضي)، أو `repeat` لمن له طلبان أو أكثر، أو `refused` لمن رفض طلبًا أو أرجعه |
-| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/api/errors-and-limits#pages) |
+| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/customers?filter=repeat" \
@@ -66,4 +66,4 @@ curl "https://api.tallaby.com/v1/customers?filter=repeat" \
 | `deliveryRate` | نسبة ما استلمه مما استلمه ورفضه، من 0 إلى 100. تساوي `null` قبل أن ينتهي أي طلب |
 | `totalSpent` | طلباته التي لم تُلغَ ولم تُرفض ولم يُردّ مبلغها |
 
-لتجد طلبات عميل واحد [ابحث في الطلبات](/api/orders#list-orders) برقم هاتفه.
+لتجد طلبات عميل واحد [ابحث في الطلبات](/developers/orders#list-orders) برقم هاتفه.

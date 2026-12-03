@@ -20,7 +20,8 @@ export const DOCS_SECTIONS = [
   { id: "apps", area: "grow", live: true },
   { id: "settings", area: "tools", live: true },
   { id: "connect", area: "tools", live: true },
-  { id: "api", area: "tools", live: true },
+  // Never "api": the app keeps /api/ for itself, so those pages would be 404s.
+  { id: "developers", area: "tools", live: true },
   { id: "code", area: "tools", live: false },
 ] as const;
 

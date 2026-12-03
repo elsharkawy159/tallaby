@@ -56,9 +56,9 @@ Let your code check the status and `code`. The `message` is in English, for deve
 | 409 | `idempotency_key_reused` | You used this `Idempotency-Key` for a different request. Send a new key |
 | 409 | `idempotency_in_progress` | The first request is still running or never finished. Check whether the change was made |
 | 422 | `validation_failed` | Fix the fields in `details.issues` |
-| 422 | `category_required` | Send `categoryId`. Find one in [Tallaby's categories](/api/products#search-tallabys-categories) |
+| 422 | `category_required` | Send `categoryId`. Find one in [Tallaby's categories](/developers/products#search-tallabys-categories) |
 | 422 | `invalid_category` | There is no such Tallaby category, or it is for the other kind of product |
-| 422 | `invalid_store_category` | There is no such category in this store. [List them](/api/products#list-the-stores-categories) |
+| 422 | `invalid_store_category` | There is no such category in this store. [List them](/developers/products#list-the-stores-categories) |
 | 422 | `image_failed` | Tallaby couldn't use some photos. `details.failed` says which and why |
 | 422 | `image_required` | Add a photo before you show the product |
 | 422 | `variants_invalid` | Give every variant the same options in the same order, with no repeats |
@@ -87,7 +87,7 @@ Each key has its own limits:
 Every answer says where you are in this minute: `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset`, the seconds until it starts again. Over a limit you get `429`, and `Retry-After` says how many seconds to wait. Refused requests count too, so wait before you try again.
 
 > [!TIP]
-> Don't ask for orders every few seconds. [Webhooks](/api/webhooks) bring them to you.
+> Don't ask for orders every few seconds. [Webhooks](/developers/webhooks) bring them to you.
 
 ## Pages
 

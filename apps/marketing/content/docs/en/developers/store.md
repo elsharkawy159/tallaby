@@ -101,6 +101,6 @@ curl "https://api.tallaby.com/v1/overview?from=2026-11-04&to=2026-12-03" \
 | `orders` | Orders placed in these days. Cancelled ones count. Test orders and unfinished card payments don't |
 | `sales` | The price of the items in them, without cancelled, returned and refunded orders, and without delivery |
 | `previous` | The same two numbers for the days right before |
-| `ordersByStatus` | Where those orders are now, by [status](/api/orders#order-statuses) |
+| `ordersByStatus` | Where those orders are now, by [status](/developers/orders#order-statuses) |
 | `bestProducts` | The 5 products that sold for the most |
 | `lowStock` | What is running out now, whatever days you asked for: how many items, and the lowest 10 |

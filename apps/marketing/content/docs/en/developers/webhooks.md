@@ -60,7 +60,7 @@ A `POST` with this body, here shortened:
 | `type` | The event |
 | `createdAt` | When it happened |
 | `storeId` | The store |
-| `data` | The whole order, as in [get an order](/api/orders#get-an-order), or the whole product, as in [get a product](/api/products#get-a-product) |
+| `data` | The whole order, as in [get an order](/developers/orders#get-an-order), or the whole product, as in [get a product](/developers/products#get-a-product) |
 
 - `data` is how the item is when Tallaby sends it, not when the event happened.
 - For `product.deleted`, `data` has only the `id` and the `sku`.
@@ -152,11 +152,11 @@ A failed delivery is sent again, with a longer wait each time:
 
 After that the delivery has failed for good. For 30 days you can open the webhook's **Recent messages** in the dashboard and press **Send again**.
 
-If every delivery fails for 3 days, Tallaby turns the webhook off and drops what was waiting. Fix your server, then turn it on again in the dashboard. What you missed isn't sent, so [read the orders that changed](/api/build-a-dashboard#3-check-once-a-night).
+If every delivery fails for 3 days, Tallaby turns the webhook off and drops what was waiting. Fix your server, then turn it on again in the dashboard. What you missed isn't sent, so [read the orders that changed](/developers/build-a-dashboard#3-check-once-a-night).
 
 ## Many events at once
 
-Orders are sent before products, and every store gets its turn. A webhook can have 2,000 order events and 2,000 product events waiting. After that, new ones of that kind aren't queued until some are sent. If your server was slow or off for long, catch up with `updatedSince` on [orders](/api/orders#list-orders) and [products](/api/products#list-products).
+Orders are sent before products, and every store gets its turn. A webhook can have 2,000 order events and 2,000 product events waiting. After that, new ones of that kind aren't queued until some are sent. If your server was slow or off for long, catch up with `updatedSince` on [orders](/developers/orders#list-orders) and [products](/developers/products#list-products).
 
 ## Duplicates and order
 

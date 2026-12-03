@@ -23,7 +23,7 @@ sources:
 | --- | --- | --- | --- |
 | `isActive` | true أو false | لا | الكوبونات المفعّلة فقط، أو المتوقفة فقط |
 | `search` | نص | لا | جزء من الكود أو الاسم |
-| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/api/errors-and-limits#pages) |
+| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/coupons?isActive=true" \

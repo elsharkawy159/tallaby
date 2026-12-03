@@ -66,5 +66,5 @@ Additive, idempotent, RLS on, no policies: `store_webhooks`, `store_webhook_even
 
 ## Docs and tests
 
-- New docs section `api`: overview, keys, errors and limits, one page per area with request and answer, webhooks with a signature check in Node and PHP, and a "build your own dashboard" guide; `connect` pages updated (`CLAUDE.md` rule 22).
+- New docs section `developers` (never `api`: the app keeps `/api/` for itself): overview, keys, errors and limits, one page per area with request and answer, webhooks with a signature check in Node and PHP, and a "build your own dashboard" guide; `connect` pages updated (`CLAUDE.md` rule 22).
 - Tests: a key of store A can't read or change anything of store B, for every endpoint and tool; missing permission; masked customers; cursor paging; idempotent replay; signature; SSRF cases; retries; triggers never block an order (integration, `TEST_DATABASE_URL`); the dashboard's order actions behave exactly as before.

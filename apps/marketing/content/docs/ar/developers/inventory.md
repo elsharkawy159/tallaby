@@ -22,7 +22,7 @@ sources:
 | `lowStock` | true أو false | لا | `true`: ما وصل إلى حد المخزون المنخفض أو أقل فقط، ومنه ما نفد |
 | `productId` | رقم (id) | لا | هذا المنتج وتركيباته فقط |
 | `search` | نص | لا | جزء من اسم المنتج أو من SKU |
-| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/api/errors-and-limits#pages) |
+| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/inventory?lowStock=true" \
@@ -58,7 +58,7 @@ curl "https://api.tallaby.com/v1/inventory?lowStock=true" \
 | `preorder` | يُباع قبل وصوله، فلا يُحسب | لا |
 | `bundle` | مخزونه هو مخزون المنتجات التي بداخله | لا. غيّر تلك المنتجات |
 
-هنا يُحسب كل سطر وحده. لمخزون المنتج كله بكل تركيباته معًا استخدم [`maxStock` في المنتجات](/api/products#list-products).
+هنا يُحسب كل سطر وحده. لمخزون المنتج كله بكل تركيباته معًا استخدم [`maxStock` في المنتجات](/developers/products#list-products).
 
 ## غيّر المخزون
 

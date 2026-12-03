@@ -130,7 +130,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:kashier": "/payments/card-gateways",
   "app:easykash": "/payments/card-gateways#connect-easykash",
   "app:ai_assistants": "/connect/ai-assistants",
-  "app:developer_api": "/api/overview",
+  "app:developer_api": "/developers/overview",
   "app:google_sheets": "/connect/google-sheets",
   "app:shopify_import": "/products/import-products#move-your-products-from-another-store",
 };

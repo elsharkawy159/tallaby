@@ -49,7 +49,7 @@ Newest first. With `updatedSince`, they come in the order they changed, the olde
 | `search` | text | No | Part of an order number. With `customers.read`, also of a name or phone |
 | `includeItems` | true or false | No | `true`: also give the items of each order |
 | `includeTest` | true or false | No | `true`: also give the test orders you made before your store was activated |
-| `limit`, `cursor` | number, text | No | [Pages](/api/errors-and-limits#pages) |
+| `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/orders?status=new&from=2026-12-01" \
@@ -89,7 +89,7 @@ curl "https://api.tallaby.com/v1/orders?status=new&from=2026-12-01" \
 | `itemCount` | How many pieces it has |
 
 > [!TIP]
-> To keep a copy of your orders, use `updatedSince` together with webhooks. [Build your own dashboard](/api/build-a-dashboard) has the code.
+> To keep a copy of your orders, use `updatedSince` together with webhooks. [Build your own dashboard](/developers/build-a-dashboard) has the code.
 
 ## Get an order
 

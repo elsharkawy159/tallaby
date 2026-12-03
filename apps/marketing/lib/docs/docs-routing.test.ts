@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
+import { DOCS_SECTIONS } from "./docs-sections";
 import { docsHreflang, docsPath, docsUrl } from "./docs-urls.lib";
 
 vi.mock("@/supabase/middleware", () => ({ updateSession: vi.fn(async (_request: unknown, response: Response) => response) }));
@@ -70,6 +71,15 @@ describe("docs.tallaby.com routing (F-123)", () => {
     expect((await ask("http://docs.localhost:3004/ar/orders/shipping")).rewrite).toBe("/ar/docs-site/orders/shipping");
     expect((await ask("http://localhost:3004/docs")).location).toBe("http://docs.localhost:3004/");
   });
+});
+
+describe("every docs section reaches the proxy", () => {
+  // The matcher keeps /api/ and a few files for the app itself: a section with such a name would be a 404 (it happened with "api").
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+  it.each(DOCS_SECTIONS.map(({ id }) => id))("%s", (id) => {
+    for (const path of [`/${id}`, `/${id}/page`, `/${id}/page.md`, `/ar/${id}/page`]) expect(matcher.test(path), path).toBe(true);
+  });
+  it("and /api/ doesn't", () => expect(matcher.test("/api/page")).toBe(false));
 });
 
 describe("the docs from tallaby.com", () => {

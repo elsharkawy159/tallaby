@@ -64,4 +64,4 @@ sources:
 
 ## بيانات تتحدّث وحدها
 
-الملف نسخة من لحظة واحدة. استخدم [Google Sheets](/connect/google-sheets) للطلبات و[كتالوج المنتجات](/connect/product-feeds) للمنتجات. وإذا كان معك مطور، فإن [API طلبي](/api/overview) يقرأ الاثنين ويغيّرهما من الكود الخاص بك.
+الملف نسخة من لحظة واحدة. استخدم [Google Sheets](/connect/google-sheets) للطلبات و[كتالوج المنتجات](/connect/product-feeds) للمنتجات. وإذا كان معك مطور، فإن [API طلبي](/developers/overview) يقرأ الاثنين ويغيّرهما من الكود الخاص بك.

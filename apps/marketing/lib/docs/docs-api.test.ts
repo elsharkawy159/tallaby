@@ -23,8 +23,8 @@ const LIB = path.resolve(__dirname, "../../../../packages/lib/src");
 const LOCALES = ["ar", "en"] as const;
 type Locale = (typeof LOCALES)[number];
 
-const read = (locale: Locale, page: string) => readFileSync(path.join(DOCS, locale, "api", `${page}.md`), "utf8").replace(/\r\n/g, "\n");
-const pages = (locale: Locale) => readdirSync(path.join(DOCS, locale, "api")).map((file) => file.slice(0, -3));
+const read = (locale: Locale, page: string) => readFileSync(path.join(DOCS, locale, "developers", `${page}.md`), "utf8").replace(/\r\n/g, "\n");
+const pages = (locale: Locale) => readdirSync(path.join(DOCS, locale, "developers")).map((file) => file.slice(0, -3));
 const prose = (text: string) => text.replace(/^```[\s\S]*?^```$/gm, "");
 const fences = (text: string, lang: string) => [...text.matchAll(new RegExp(`^\`\`\`${lang}\\n([\\s\\S]*?)^\`\`\`$`, "gm"))].map((match) => match[1]!);
 const missing = (text: string, names: readonly string[]) => names.filter((name) => !text.includes(`\`${name}\``));

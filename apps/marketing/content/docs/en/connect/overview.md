@@ -22,18 +22,18 @@ You can connect a Tallaby store to AI assistants, ad platforms, Google tools and
 | Show your products in Facebook, Instagram, Google and TikTok catalogs | [Product feeds](/connect/product-feeds) |
 | See your orders in a spreadsheet that updates every day | [Google Sheets](/connect/google-sheets) |
 | Measure ads and visits | [Tracking](/connect/tracking) |
-| Build your own dashboard or app | [Tallaby API](/api/overview) |
+| Build your own dashboard or app | [Tallaby API](/developers/overview) |
 | Move many products in or out | [Import and export](/connect/import-and-export) |
 
 ## Is there an API?
 
-Yes. With the [Tallaby API](/api/overview) your own code reads and changes products, stock, orders and coupons, reads customers, and [webhooks](/api/webhooks) tell your server when something changes. You make a key in **App Center › API and webhooks**.
+Yes. With the [Tallaby API](/developers/overview) your own code reads and changes products, stock, orders and coupons, reads customers, and [webhooks](/developers/webhooks) tell your server when something changes. You make a key in **App Center › API and webhooks**.
 
 Often you don't need to write code. Choose the simplest way that does the job:
 
 | You need | Use | Good to know |
 | --- | --- | --- |
-| Orders in your own dashboard | The [API and webhooks](/api/build-a-dashboard) | Needs a server and some code |
+| Orders in your own dashboard | The [API and webhooks](/developers/build-a-dashboard) | Needs a server and some code |
 | Orders in a spreadsheet | [Google Sheets](/connect/google-sheets) | Updates once a day, or when you press **Export orders** |
 | Products on another site or app | The [product feed](/connect/product-feeds) as XML or CSV, with no key | Up to 15 minutes behind, and read only |
 | Sales events in your own analytics | Google Tag Manager. See [tracking](/connect/tracking) | It counts visits in the browser, so it isn't an order list |

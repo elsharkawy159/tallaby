@@ -68,13 +68,13 @@ Call the API from a server, never from a web page or a phone app. Anyone could r
 
 | You want to | Page |
 | --- | --- |
-| Read the store and its numbers | [Store](/api/store) |
-| Add, change and remove products | [Products](/api/products) |
-| Read and change stock | [Inventory](/api/inventory) |
-| Read orders, confirm them and ship them | [Orders](/api/orders) |
-| Read customers | [Customers](/api/customers) |
-| Make and change coupons | [Coupons](/api/coupons) |
-| Be told when something changes | [Webhooks](/api/webhooks) |
+| Read the store and its numbers | [Store](/developers/store) |
+| Add, change and remove products | [Products](/developers/products) |
+| Read and change stock | [Inventory](/developers/inventory) |
+| Read orders, confirm them and ship them | [Orders](/developers/orders) |
+| Read customers | [Customers](/developers/customers) |
+| Make and change coupons | [Coupons](/developers/coupons) |
+| Be told when something changes | [Webhooks](/developers/webhooks) |
 
 ## What the API can't do
 
@@ -97,6 +97,6 @@ To manage the store by chatting, with no code, use [AI assistants](/connect/ai-a
 
 ## What next
 
-- [Keys and permissions](/api/keys)
-- [Errors and limits](/api/errors-and-limits)
-- [Build your own dashboard](/api/build-a-dashboard)
+- [Keys and permissions](/developers/keys)
+- [Errors and limits](/developers/errors-and-limits)
+- [Build your own dashboard](/developers/build-a-dashboard)

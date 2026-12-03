@@ -49,7 +49,7 @@ sources:
 | `search` | نص | لا | جزء من رقم الطلب. ومع `customers.read` جزء من الاسم أو رقم الهاتف أيضًا |
 | `includeItems` | true أو false | لا | `true`: أعطني أيضًا منتجات كل طلب |
 | `includeTest` | true أو false | لا | `true`: أعطني أيضًا طلبات التجربة التي أضفتها قبل تفعيل متجرك |
-| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/api/errors-and-limits#pages) |
+| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/orders?status=new&from=2026-12-01" \
@@ -89,7 +89,7 @@ curl "https://api.tallaby.com/v1/orders?status=new&from=2026-12-01" \
 | `itemCount` | عدد القطع فيه |
 
 > [!TIP]
-> لتحتفظ بنسخة من طلباتك استخدم `updatedSince` مع Webhooks. الكود في [ابنِ لوحة تحكم خاصة بك](/api/build-a-dashboard).
+> لتحتفظ بنسخة من طلباتك استخدم `updatedSince` مع Webhooks. الكود في [ابنِ لوحة تحكم خاصة بك](/developers/build-a-dashboard).
 
 ## اقرأ طلبًا
 

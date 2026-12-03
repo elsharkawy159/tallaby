@@ -35,7 +35,7 @@ sources:
 | `orders.write` | تأكيد الطلبات وشحنها وتسليمها وإرجاعها وإلغاؤها |
 | `settings.write` | قراءة Webhooks وإضافتها واختبارها وحذفها |
 
-للمفتاح الجديد `store.read` وحدها حتى تختار غيرها. ودون `customers.read` تصلك الطلبات [وبيانات العميل مخفية](/api/orders#customer-details).
+للمفتاح الجديد `store.read` وحدها حتى تختار غيرها. ودون `customers.read` تصلك الطلبات [وبيانات العميل مخفية](/developers/orders#customer-details).
 
 صلاحيات المفتاح لا تتغير. لتزيدها أو تقللها أنشئ مفتاحًا جديدًا.
 

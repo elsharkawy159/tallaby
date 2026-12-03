@@ -68,13 +68,13 @@ curl "https://api.tallaby.com/v1/orders?limit=5" \
 
 | تريد أن | الصفحة |
 | --- | --- |
-| تقرأ المتجر وأرقامه | [المتجر](/api/store) |
-| تضيف المنتجات وتغيّرها وتحذفها | [المنتجات](/api/products) |
-| تقرأ المخزون وتغيّره | [المخزون](/api/inventory) |
-| تقرأ الطلبات وتؤكدها وتشحنها | [الطلبات](/api/orders) |
-| تقرأ العملاء | [العملاء](/api/customers) |
-| تنشئ الكوبونات وتغيّرها | [الكوبونات](/api/coupons) |
-| يصلك خبر كل تغيير | [Webhooks](/api/webhooks) |
+| تقرأ المتجر وأرقامه | [المتجر](/developers/store) |
+| تضيف المنتجات وتغيّرها وتحذفها | [المنتجات](/developers/products) |
+| تقرأ المخزون وتغيّره | [المخزون](/developers/inventory) |
+| تقرأ الطلبات وتؤكدها وتشحنها | [الطلبات](/developers/orders) |
+| تقرأ العملاء | [العملاء](/developers/customers) |
+| تنشئ الكوبونات وتغيّرها | [الكوبونات](/developers/coupons) |
+| يصلك خبر كل تغيير | [Webhooks](/developers/webhooks) |
 
 ## ما لا يفعله API
 
@@ -97,6 +97,6 @@ curl "https://api.tallaby.com/v1/orders?limit=5" \
 
 ## الخطوة التالية
 
-- [المفاتيح والصلاحيات](/api/keys)
-- [الأخطاء والحدود](/api/errors-and-limits)
-- [ابنِ لوحة تحكم خاصة بك](/api/build-a-dashboard)
+- [المفاتيح والصلاحيات](/developers/keys)
+- [الأخطاء والحدود](/developers/errors-and-limits)
+- [ابنِ لوحة تحكم خاصة بك](/developers/build-a-dashboard)

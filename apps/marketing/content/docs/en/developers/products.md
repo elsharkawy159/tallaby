@@ -26,10 +26,10 @@ Newest first. With `updatedSince`, they come in the order they changed, the olde
 | `storeCategoryId` | id | No | One of [the store's categories](#list-the-stores-categories). A main category includes its sub-categories |
 | `maxStock` | number | No | Only products whose `quantity` here is this much or less. Unlimited stock, pre-orders and bundles are left out |
 | `updatedSince` | time | No | Only products that changed at this time or later, to keep a copy in sync. A variant's price or stock counts too |
-| `limit`, `cursor` | number, text | No | [Pages](/api/errors-and-limits#pages) |
+| `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
 
 - With `updatedSince` and no `status`, products in Trash come too, with `inTrash` as `true`, so your copy knows they left.
-- `maxStock` looks at the whole product. To find one size or color that is running out, use [`lowStock` in the inventory](/api/inventory#list-stock).
+- `maxStock` looks at the whole product. To find one size or color that is running out, use [`lowStock` in the inventory](/developers/inventory#list-stock).
 
 ```bash
 curl "https://api.tallaby.com/v1/products?status=active&search=shirt" \
@@ -241,7 +241,7 @@ curl -X PATCH https://api.tallaby.com/v1/products/6b1f3c0e-2a54-4c1d-9a43-0f3f6f
   -d '{"price": "299.00", "compareAtPrice": null, "status": "active"}'
 ```
 
-The answer is the whole product. To change only stock, [change the inventory](/api/inventory#change-stock): it can't undo an order that comes at the same moment.
+The answer is the whole product. To change only stock, [change the inventory](/developers/inventory#change-stock): it can't undo an order that comes at the same moment.
 
 > [!NOTE]
 > Everything in the request is saved, or nothing. If you send `status` and the product can't be shown, you get an error and the other fields don't change either.

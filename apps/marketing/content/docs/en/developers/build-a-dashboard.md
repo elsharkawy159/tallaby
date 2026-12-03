@@ -11,7 +11,7 @@ sources:
   - packages/lib/src/webhooks/webhooks.lib.ts
 ---
 
-To show your Tallaby orders in your own dashboard, keep a copy of them on your server and let your pages read the copy. It is fast, it stays under the [limits](/api/errors-and-limits#rate-limits), and it works even when the connection drops.
+To show your Tallaby orders in your own dashboard, keep a copy of them on your server and let your pages read the copy. It is fast, it stays under the [limits](/developers/errors-and-limits#rate-limits), and it works even when the connection drops.
 
 Three parts keep the copy right:
 
@@ -22,10 +22,10 @@ Three parts keep the copy right:
 ## Before you start
 
 - Node.js 20 or newer. No packages are needed.
-- A [key](/api/keys) with `store.read`. Add `customers.read` only if your dashboard shows names and phones.
-- A server with a public `https` address. While you build, [use a tunnel](/api/webhooks#test-on-your-computer).
+- A [key](/developers/keys) with `store.read`. Add `customers.read` only if your dashboard shows names and phones.
+- A server with a public `https` address. While you build, [use a tunnel](/developers/webhooks#test-on-your-computer).
 
-Make a folder and save the [signature check](/api/webhooks#nodejs) in it as `signature.mjs`.
+Make a folder and save the [signature check](/developers/webhooks#nodejs) in it as `signature.mjs`.
 
 ## 1. Read the orders
 
@@ -141,7 +141,7 @@ node server.mjs
 
 3. Send a test from the webhook, then place an order in your store. It appears in `orders.json`.
 
-Saving the same order twice changes nothing, so a repeated delivery is safe here. If you send an email or print a label for each event, [skip the ones you handled](/api/webhooks#duplicates-and-order).
+Saving the same order twice changes nothing, so a repeated delivery is safe here. If you send an email or print a label for each event, [skip the ones you handled](/developers/webhooks#duplicates-and-order).
 
 ## 3. Check once a night
 
@@ -149,7 +149,7 @@ The last lines of `server.mjs` already do it. A webhook can miss a change, for e
 
 If your server restarts, it checks at once and goes on from `syncedAt`.
 
-To keep a copy of your products too, do the same with [`updatedSince` in the products](/api/products#list-products) and the `product` events.
+To keep a copy of your products too, do the same with [`updatedSince` in the products](/developers/products#list-products) and the `product` events.
 
 ## 4. Show your numbers
 
@@ -159,10 +159,10 @@ To keep a copy of your products too, do the same with [`updatedSince` in the pro
 const waiting = allOrders().filter((order) => order.status === "new");
 ```
 
-For sales, best products and low stock, don't count them yourself. Ask for [the store's numbers](/api/store#get-the-stores-numbers) every few minutes, and they match your reports in the dashboard.
+For sales, best products and low stock, don't count them yourself. Ask for [the store's numbers](/developers/store#get-the-stores-numbers) every few minutes, and they match your reports in the dashboard.
 
 ## Before others use it
 
 - Put a login on every page. Your copy is your store's private data.
 - Move from a file to a database, such as SQLite or Postgres, when you have thousands of orders. Use the order's `id` as the key.
-- To let people confirm and ship from your page, your server sends [order actions](/api/orders#move-an-order-on) with a key that has `orders.write`. Show only the buttons in `allowedActions`.
+- To let people confirm and ship from your page, your server sends [order actions](/developers/orders#move-an-order-on) with a key that has `orders.write`. Show only the buttons in `allowedActions`.

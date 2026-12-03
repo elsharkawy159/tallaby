@@ -55,7 +55,7 @@ export async function DeveloperApiSettings({ store, readOnly }: { store: StoreRo
         },
         keys,
         webhooks,
-        docs: { api: docsUrl("/api/overview", locale), webhooks: docsUrl("/api/webhooks", locale) },
+        docs: { api: docsUrl("/developers/overview", locale), webhooks: docsUrl("/developers/webhooks", locale) },
       }}
     />
   );

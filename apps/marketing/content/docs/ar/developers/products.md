@@ -26,10 +26,10 @@ sources:
 | `storeCategoryId` | رقم (id) | لا | واحدة من [فئات المتجر](#list-the-stores-categories). الفئة الرئيسية تشمل فئاتها الفرعية |
 | `maxStock` | عدد | لا | ما قيمة `quantity` له هنا هذا العدد أو أقل فقط. لا يشمل المخزون غير المحدود والطلب المسبق والحزم |
 | `updatedSince` | وقت | لا | ما تغيّر في هذا الوقت أو بعده فقط، لتبقى نسختك محدّثة. ويُحسب تغيّر سعر التركيبة ومخزونها أيضًا |
-| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/api/errors-and-limits#pages) |
+| `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
 
 - مع `updatedSince` ودون `status` تأتي أيضًا منتجات سلة المحذوفات، وفيها `inTrash` بقيمة `true`، فتعرف نسختك أنها خرجت من المتجر.
-- تنظر `maxStock` إلى المنتج كله. لتعرف المقاس أو اللون الذي يقارب النفاد استخدم [`lowStock` في المخزون](/api/inventory#list-stock).
+- تنظر `maxStock` إلى المنتج كله. لتعرف المقاس أو اللون الذي يقارب النفاد استخدم [`lowStock` في المخزون](/developers/inventory#list-stock).
 
 ```bash
 curl "https://api.tallaby.com/v1/products?status=active&search=shirt" \
@@ -241,7 +241,7 @@ curl -X PATCH https://api.tallaby.com/v1/products/6b1f3c0e-2a54-4c1d-9a43-0f3f6f
   -d '{"price": "299.00", "compareAtPrice": null, "status": "active"}'
 ```
 
-الرد هو المنتج كله. ولتغيّر المخزون وحده [غيّره من المخزون](/api/inventory#change-stock)، فلا يمحو طلبًا يصل في اللحظة نفسها.
+الرد هو المنتج كله. ولتغيّر المخزون وحده [غيّره من المخزون](/developers/inventory#change-stock)، فلا يمحو طلبًا يصل في اللحظة نفسها.
 
 > [!NOTE]
 > يُحفظ كل ما في الطلب أو لا يُحفظ منه شيء. إذا أرسلت `status` ولم يكن إظهار المنتج ممكنًا يصلك خطأ، ولا تتغيّر بقية الخانات.

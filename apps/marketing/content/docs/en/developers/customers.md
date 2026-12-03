@@ -23,7 +23,7 @@ The customers address of the Tallaby API lists everyone who ordered from your st
 | --- | --- | --- | --- |
 | `search` | text | No | Part of a name, phone or email |
 | `filter` | text | No | `all` (the default), `repeat` for two orders or more, or `refused` for people who refused or returned an order |
-| `limit`, `cursor` | number, text | No | [Pages](/api/errors-and-limits#pages) |
+| `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
 
 ```bash
 curl "https://api.tallaby.com/v1/customers?filter=repeat" \
@@ -66,4 +66,4 @@ curl "https://api.tallaby.com/v1/customers?filter=repeat" \
 | `deliveryRate` | Delivered orders out of delivered and refused ones, 0 to 100. `null` before any order ends |
 | `totalSpent` | Their orders that weren't cancelled, refused or refunded |
 
-To find the orders of one customer, [search orders](/api/orders#list-orders) by their phone.
+To find the orders of one customer, [search orders](/developers/orders#list-orders) by their phone.
