@@ -1664,6 +1664,8 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-123b · P1 · deps: F-123a** Start, Sell and Design guides.
 - **F-123c · P1 · deps: F-123a** Code section: UI Blocks, Code Editor, Liquid reference, examples (hidden until `code_blocks` is on, F-121g).
 - **F-123d · P1 · deps: F-123a** Connect section: AI assistants (MCP) and data in and out.
+- **F-123g · P1 · deps: F-123b** Full coverage: a docs page for every live dashboard page, settings page and app, and the list of links the dashboard will use (`packages/lib/src/docs/docs-links.ts`).
+- **F-123h · P2 · deps: F-123e, F-123g** "Learn more" links from the dashboard pages to their docs page (owner: "later we will use the docs links to the related section").
 - **F-123e · P1 · deps: F-123a–d** Go live: deploy, Coolify domain, DNS, Search Console (owner approval).
 - **F-123f · P2 · deps: F-17** Public API reference.
 
@@ -1896,6 +1898,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-11-30 | "Can you start work on the tallaby marketplace" | F-118 | Started with the Souq hostname reservation. |
 | 2026-12-02 | "analyze our liquid and think about a code editor to be similar to visual studio code to show theme files … want to make it easy so anybody can copy a page from chatgpt and put into the theme"; "Easy orders call it UI Blocks, maybe we can do similar, so sellers can make custom theme"; "Agreed, let's implement it … keep going till the end"; "3 options on edit website page, Drag & Drop, UI Blocks, Code Editor … sync seller's store website with the 3 options" | F-119 | Built 2026-12-02, not deployed |
 | 2026-12-02 | "I need to make a page on sidebar called ادوات التتبع to be upper of ادوات التسويق and include into it اعدادات البيكسل … ensure that pixel works correctly … 2nd page اعدادات تحليلات جوجل … Google search console اعدادات جوجل كونسول"; then "simplify the content … don't use the same content I gave you before as it was from easy orders" | F-120 | Built 2026-12-02, not deployed (§7) |
+| 2026-12-03 | "make the docs to be fully can be read by AI researches; always keep content simple to understand and short text; always update our docs with everything; ensure to make docs organized and categorized well; make docs have full info about our dashboard and themes so later we will use the docs links to the related section" | F-123 (F-123g, F-123h), `CLAUDE.md` rule 22 | In progress |
 | 2026-12-03 | "Okay, work on docs.tallaby.com, it will be for any docs we have like Public api for who wants to integrate his store's api with his custom dashboard, Themes docs for drag & drop, Code editor (Liquid), Design system and suggest other things we can put into our docs.tallaby.com" | F-123 (public API: F-17) | In progress |
 | 2026-12-02 | "can you convert all of our sections to be liquid? use subagents"; "yes new sellers start with liquid" | F-121 (F-121b–f) | Built 2026-12-03; not deployed; the switch is off |
 | 2026-12-02 | "isn't code editor should modify with liquid html css ?"; "how much time it takes from you to convert all of our sections into liquid ?"; "can you convert now the hero sections?" | F-121 | F-121a built 2026-12-02, not deployed (§7) |
@@ -2362,6 +2365,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123d Connect section
 - [ ] F-123e Go live (owner approval)
 - [ ] F-123f Public API reference (with F-17)
+- [ ] F-123g Full coverage and docs links list
+- [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
 

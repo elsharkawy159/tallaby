@@ -25,12 +25,19 @@
 - Front matter: `title`, `description` (≤ 155 characters), `order` (number), `updated` (YYYY-MM-DD), optional `group` (sidebar sub-heading), `sources` (repo paths the facts come from, never shown).
 - Body: GitHub Markdown, starting at `##` (the title is the `h1`). Callouts `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`. Internal links are written `/section/slug` without a language; the renderer adds it. Fences carry a language (`liquid`, `html`, `css`, `json`, `bash`, `text`). No raw HTML.
 - Each page answers one question: the short answer first, then steps or reference, then what to read next.
-- Sections, in order: `start`, `sell`, `design`, `code`, `connect`. A section has `live: true | false` in `lib/docs/docs-sections.ts`.
+- Sections, in order (they follow the dashboard menu): `start`, `products`, `orders` (orders, customers, shipping), `payments` (payment methods, Tallaby Pay, wallet, plans), `design` (themes, editor, design system), `content` (pages, blog, forms, media, SEO), `marketing`, `apps`, `settings` (store and account), `connect`, `code`. A section has `live: true | false` in `lib/docs/docs-sections.ts`.
 - **`code` starts with `live: false`**: UI Blocks and the Code Editor sit behind `code_blocks` (off, F-119). A section that isn't live is built in `next dev` only: absent from production pages, navigation, search, sitemap and llms files. Switching it on is one word, in the same deploy as the feature.
 
 ## Keeping it true
 
 Tests fail when: a page exists in one language only; front matter is missing; an internal link is broken or points from a live section to one that isn't; a Liquid object, field, filter, tag, setting type or store element in `@workspace/store-sections/code-vocabulary` has no mention in the reference; a `liquid` example doesn't parse as a section file; an MCP tool in `apps/backend/src/mcp/tools` is undocumented.
+
+## Full coverage and links from the dashboard (owner, 2026-12-03)
+
+- The docs cover every live dashboard page, settings page, app and theme feature. Guides are short: about 150–400 words, the answer first; a reference can be longer.
+- `packages/lib/src/docs/docs-links.ts` maps each dashboard page and app to its docs page (`/section/slug` or `/section/slug#heading`), with `docsUrl(path, locale)`. The dashboard will use it for "Learn more" links. Tests: every live sidebar link, settings page and app has an entry, and every entry exists.
+- **Heading ids are the same in both languages:** an Arabic heading takes the id of the English heading in the same position, so one link works in both and is readable.
+- **AI-readable:** the whole text is in the first HTML response, with no JavaScript needed; robots.txt allows every crawler, AI ones by name; `.md` twins, `llms.txt`, `llms-full.txt` (English) and `llms-full-ar.txt`; each page names Tallaby and its subject in its first sentence, so a quoted paragraph makes sense alone.
 
 ## Public API
 
