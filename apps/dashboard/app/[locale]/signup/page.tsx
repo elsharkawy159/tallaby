@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "@/i18n/navigation";
+import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { db, eq, sellers } from "@workspace/db";
+import { getClientCountry } from "@workspace/lib/http/client-ip";
+import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { createClient } from "@/supabase/server";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { nicheChoices } from "@/lib/stores/niche-choices.lib";
@@ -57,6 +60,7 @@ export default async function SignupPage({
       initialError={error && KNOWN_ERRORS.has(error) ? (error as "subdomainTaken" | "generic") : null}
       initialSubdomain={prefill ?? ""}
       afterSignup={afterSignup}
+      phoneCountry={toPhoneCountry(getClientCountry(await headers()))}
       // Step 2's niche chips per industry, in the page's language (none for typed text).
       nicheOptions={user ? nicheChoices(STORE_INDUSTRIES.map((industry) => industry.id), await getLocale()) : {}}
     />

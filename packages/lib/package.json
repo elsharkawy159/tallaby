@@ -21,6 +21,7 @@
     "@workspace/store-sections": "workspace:*",
     "@workspace/tiptap": "workspace:*",
     "drizzle-orm": "0.45.1",
+    "libphonenumber-js": "^1.13.17",
     "stripe": "^22.1.1",
     "web-push": "^3.6.7",
     "zod": "^4.2.1"
@@ -325,6 +326,10 @@
     "./sellers": {
       "types": "./src/sellers/index.ts",
       "default": "./src/sellers/index.ts"
+    },
+    "./sellers/phone": {
+      "types": "./src/sellers/seller-phone.lib.ts",
+      "default": "./src/sellers/seller-phone.lib.ts"
     },
     "./sellers/server": {
       "types": "./src/sellers/server.ts",

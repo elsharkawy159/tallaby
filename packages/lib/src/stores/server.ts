@@ -45,7 +45,7 @@ import {
   type CodDepositSetting,
 } from "../orders/cod-deposit.lib";
 import { priceRoundingSchema, type PriceRoundingRule } from "../products/price-rounding.lib";
-import { parseStoreCurrency } from "../utils/formatPrice";
+import { DEFAULT_CURRENCY, parseStoreCurrency } from "../utils/formatPrice";
 import { emptyHomeContent } from "@workspace/store-sections/templates";
 import { seedStarterSite } from "./starter-site.server";
 import { rebaseStoreDraftsLocale } from "../store-sites/site-locale.server";
@@ -340,9 +340,22 @@ export async function createStore(
         .delete(sellerSubdomainRedirects)
         .where(and(eq(sellerSubdomainRedirects.subdomain, subdomain), eq(sellerSubdomainRedirects.sellerId, sellerId)));
 
+      // A new store sells in the same currency as the seller's main store.
+      const [primary] = await tx
+        .select({ settings: stores.settings })
+        .from(stores)
+        .where(and(eq(stores.sellerId, sellerId), eq(stores.isPrimary, true), isNull(stores.deletedAt)))
+        .limit(1);
+      const { currency, label } = parseStoreCurrency(primary?.settings);
       const [created] = await tx
         .insert(stores)
-        .values({ sellerId, name, subdomain, isPrimary: false })
+        .values({
+          sellerId,
+          name,
+          subdomain,
+          isPrimary: false,
+          ...(currency !== DEFAULT_CURRENCY && { settings: { currency, currencyLabel: label } }),
+        })
         .returning(SUMMARY_COLUMNS);
       await ensureStoreSiteScaffold(tx, created!.id);
       return created!;

@@ -4312,6 +4312,7 @@
     "suggestions": "Try:",
     "phone": "Mobile number",
     "phonePlaceholder": "01xxxxxxxxx",
+    "phoneCountry": "Country code",
     "phoneHint": "Our team may reach you on WhatsApp to help you get started.",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
@@ -4328,7 +4329,7 @@
     "errors": {
       "invalidInput": "Please check the highlighted fields.",
       "invalidSubdomain": "Choose a valid store address.",
-      "phoneInvalid": "Enter a valid Egyptian mobile number (01xxxxxxxxx).",
+      "phoneInvalid": "Enter a valid mobile number for the chosen country.",
       "industryRequired": "Choose your store's industry.",
       "industryNotAllowed": "We can't host a store in this industry.",
       "subdomainTaken": "This store address was just taken. Choose another one.",

@@ -40,9 +40,10 @@ import {
 } from "./signup.server";
 import type { SignupErrorKey, SignupResult } from "./signup.dto";
 import type { NicheChoices } from "@/lib/stores/niche-choices.lib";
+import type { PhoneCountry } from "@workspace/lib/sellers/phone";
 import { IndustryPicker } from "./industry-picker.client";
+import { PhoneField } from "./phone-field.client";
 
-const EGYPT_MOBILE = /^(?:\+20|0020|0)?1[0125]\d{8}$/;
 /** The "Something else" niche chip: saved as no niche. */
 const NICHE_OTHER = "other";
 
@@ -71,6 +72,7 @@ export function SignupForm({
   initialSubdomain = "",
   afterSignup = null,
   nicheOptions = {},
+  phoneCountry = "EG",
 }: {
   /** Set when a user is already signed in (no seller row yet): step 2. */
   signedInEmail: string | null;
@@ -80,6 +82,8 @@ export function SignupForm({
   afterSignup?: string | null;
   /** Step 2's niche chips per industry id, in the page's language (owner, 2026-11-15). */
   nicheOptions?: NicheChoices;
+  /** The visitor's country, for the phone field. */
+  phoneCountry?: PhoneCountry;
 }) {
   const t = useTranslations("signup");
   const tAuth = useTranslations("auth");
@@ -112,12 +116,8 @@ export function SignupForm({
               // The picker checks the typed words (length, blocklist); the server checks again.
               industryOther: z.string().max(60),
               niche: z.string(),
-              phone: z
-                .string()
-                .refine(
-                  (v) => EGYPT_MOBILE.test(v.replace(/[\s-]/g, "")),
-                  t("errors.phoneInvalid"),
-                ),
+              // PhoneField gives "" until the number is valid.
+              phone: z.string().min(1, t("errors.phoneInvalid")),
               email: z.string(),
               password: z.string(),
               confirmPassword: z.string(),
@@ -414,14 +414,12 @@ export function SignupForm({
                 inputClassName="px-3.5 text-[15px] text-(--s-text) placeholder:text-(--s-placeholder) md:text-[15px]"
                 labelClassName="text-[13px] font-bold text-(--s-text)"
               />
-              <AuthField
+              <PhoneField
                 form={form}
                 name="phone"
-                type="tel"
                 label={t("phone")}
-                placeholder={t("phonePlaceholder")}
                 description={t("phoneHint")}
-                autoComplete="tel"
+                defaultCountry={phoneCountry}
                 disabled={busy}
               />
             </div>

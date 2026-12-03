@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getFeeTrialStatus } from "@workspace/lib/sellers";
 import { FEE_PER_ORDER_USD } from "../wallet/store-wallet.lib";
 import { formatDate, formatWalletMoney } from "@/lib/i18n/format";
-import { getEgpPerUsd } from "@/lib/billing/egp-rate.server";
+import { shellEgpRate } from "@/components/layout/shell.server";
 import { getHomeSnapshot } from "./home.queries";
 import { IconTile, SellerCard } from "@/components/seller-ui";
 
@@ -16,7 +16,7 @@ export async function TrialBannerData() {
     getHomeSnapshot(),
     getTranslations("home.trial"),
     getLocale(),
-    getEgpPerUsd(),
+    shellEgpRate(),
   ]);
   if (!snapshot) return null;
 
