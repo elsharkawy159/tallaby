@@ -1,0 +1,125 @@
+import { describe, expect, it, vi } from "vitest";
+import { templateEssentials } from "@workspace/store-sections/templates";
+import { offeredTemplates } from "@workspace/lib/store-sites/server";
+import ar from "@/messages/marketing/themes.ar.json";
+import en from "@/messages/marketing/themes.en.json";
+import { EMPTY_THEME_FILTERS, filterThemes, parseThemeFilters } from "./theme-filters.lib";
+import { collectionListPath, collectionThemes, findCollection, similarThemes, themeCollections, NEW_COLLECTION_SIZE } from "./theme-collections";
+import { HERO_THEMES, INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
+import { homeShowcase } from "./theme-showcase.lib";
+import { getThemes } from "./themes.server";
+
+vi.mock("@workspace/cache", async (original) => ({ ...(await original<object>()), createCachedQuery: (options: { query: unknown }) => options.query }));
+
+describe("collections", { timeout: 120_000 }, () => {
+  it("has new, every industry and every style, each with its own address and text", async () => {
+    const collections = themeCollections(await getThemes("ar"));
+    const ids = collections.map((collection) => collection.id);
+    expect(ids[0]).toBe("new");
+    expect(ids).toHaveLength(1 + 11 + 6);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+    for (const messages of [ar, en]) {
+      const texts = messages.themes.collections as Record<string, { title: string; metaTitle: string; text: string }>;
+      expect(Object.keys(texts).sort()).toEqual([...ids].sort());
+      for (const key of ["title", "metaTitle", "text"] as const) expect(new Set(ids.map((id) => texts[id]![key])).size, key).toBe(ids.length);
+    }
+  });
+
+  it("every collection lists at least 2 themes and its filtered list shows the same ones", async () => {
+    const themes = await getThemes("en");
+    for (const collection of themeCollections(themes)) {
+      const own = collectionThemes(themes, collection);
+      expect(own.length, collection.id).toBeGreaterThanOrEqual(2);
+      const filters = parseThemeFilters(collectionListPath(collection).split("?")[1]!, themes);
+      const listed = filterThemes(themes, filters, "en");
+      expect(filters, collection.id).not.toEqual(EMPTY_THEME_FILTERS);
+      expect(collection.kind === "new" ? listed.slice(0, NEW_COLLECTION_SIZE) : listed, collection.id).toEqual(own);
+    }
+  });
+
+  it("new is the latest 12, newest first", async () => {
+    const themes = await getThemes("en");
+    const own = collectionThemes(themes, findCollection(themes, "new")!);
+    expect(own).toHaveLength(12);
+    const oldest = own.at(-1)!.sortOrder;
+    expect(own.map((theme) => theme.sortOrder)).toEqual(own.map((theme) => theme.sortOrder).sort((a, b) => b - a));
+    expect(themes.filter((theme) => theme.sortOrder > oldest && !own.includes(theme))).toEqual([]);
+  });
+
+  it("an unknown collection, or an object's own property name, is not one", async () => {
+    const themes = await getThemes("en");
+    for (const id of ["nope", "fa", "luxe", "constructor", ""]) expect(findCollection(themes, id), id).toBeNull();
+  });
+});
+
+describe("similar themes", { timeout: 120_000 }, () => {
+  it("never the theme itself, six of them, the same industry before others", async () => {
+    const themes = await getThemes("en");
+    for (const theme of themes) {
+      const similar = similarThemes(themes, theme, 6);
+      expect(similar, theme.id).toHaveLength(6);
+      expect(new Set([theme, ...similar]).size).toBe(7);
+      const same = similar.map((other) => other.category === theme.category);
+      expect(same, theme.id).toEqual([...same].sort((a, b) => Number(b) - Number(a)));
+    }
+  });
+
+  it("the same trade first, then the industry, then a shared style", () => {
+    const theme = (id: string, trade: string, category: string, styles: string[]) => ({ id, category, niches: [{ id: trade, name: trade }], facts: { styles } }) as never;
+    const list = [theme("other", "x", "el", ["bold"]), theme("style", "x", "el", ["luxe"]), theme("industry", "y", "fa", ["bold"]), theme("industry-style", "y", "fa", ["luxe"]), theme("trade", "bags", "ac", ["bold"])];
+    const ids = similarThemes(list, theme("me", "bags", "fa", ["luxe"]), 5).map((entry: { id: string }) => entry.id);
+    expect(ids).toEqual(["trade", "industry-style", "industry", "style", "other"]);
+  });
+});
+
+describe("the home page", { timeout: 120_000 }, () => {
+  it("every hand-picked theme exists, and each cover belongs to its industry", async () => {
+    const themes = await getThemes("en");
+    for (const id of [...HERO_THEMES, ...THEME_PICKS]) expect(themes.some((theme) => theme.id === id), id).toBe(true);
+    for (const [code, id] of Object.entries(INDUSTRY_COVERS)) expect(themes.find((theme) => theme.id === id)?.category, id).toBe(code);
+  });
+
+  it("fills every section, and shows a theme again only when there is nothing new to show", async () => {
+    const home = homeShowcase(await getThemes("ar"));
+    expect(home.hero).toHaveLength(HERO_THEMES.length);
+    expect(home.industries).toHaveLength(11);
+    expect(home.top.length).toBe(6);
+    expect(home.latest.length).toBe(5);
+    expect(home.styles).toHaveLength(6);
+    for (const row of home.styles) {
+      expect(row.themes, row.style).toHaveLength(4);
+      for (const theme of row.themes) expect(theme.facts.styles).toContain(row.style);
+    }
+    const shown = [...home.hero, ...home.industries.map((industry) => industry.cover), ...home.top, ...home.latest, ...home.styles.flatMap((row) => row.themes)].map((theme) => theme.id);
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
+  it("a removed pick leaves its place out instead of breaking the page", async () => {
+    const themes = (await getThemes("ar")).filter((theme) => theme.id !== HERO_THEMES[0] && theme.id !== INDUSTRY_COVERS.fa);
+    const home = homeShowcase(themes);
+    expect(home.hero).toHaveLength(HERO_THEMES.length - 1);
+    expect(home.industries).toHaveLength(11);
+  });
+});
+
+/** The theme page says every theme has these (themes.theme.every.*). */
+describe("what every theme has", () => {
+  it("is in what a store really gets, for every theme", () => {
+    for (const template of offeredTemplates()) {
+      const config = templateEssentials(template.config());
+      const has = (part: unknown, type: string) => JSON.stringify(part).includes(`"type":"${type}"`);
+      const page = (slug: string) => config.pages.find((entry) => entry.slug === slug);
+      for (const type of ["productGallery", "productVariants", "productReviews"]) expect(has(page("product"), type), `${template.key} ${type}`).toBe(true);
+      const home = config.pages.find((entry) => entry.isHome);
+      for (const type of ["wishlistButton", "categoryList", "productList"]) expect(has(home, type), `${template.key} ${type}`).toBe(true);
+      expect(has(page("contact"), "storeForm"), template.key).toBe(true);
+    }
+  });
+
+  it("every page of every theme has a name in both languages", async () => {
+    for (const theme of await getThemes("en")) {
+      for (const { slug } of theme.pages) for (const messages of [ar, en]) expect(messages.themes.theme.pageNames, `${theme.id} ${slug}`).toHaveProperty(slug);
+    }
+  }, 120_000);
+});

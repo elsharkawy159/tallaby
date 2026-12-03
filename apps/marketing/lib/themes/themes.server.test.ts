@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { templateEditionId } from "@workspace/lib/store-sites/server";
+import { NICHE_TEMPLATES } from "@workspace/store-sections/templates";
 import { EMPTY_THEME_FILTERS, filterThemes, nicheOptions, parseThemeFilters, writeThemeFilters } from "./theme-filters.lib";
+import { THEME_SHOWN_AS } from "./theme-shown-as";
 import { THEME_PICKS } from "./themes-picks";
 import { getThemeIndustries, getThemes } from "./themes.server";
 
@@ -26,11 +28,20 @@ describe("getThemes", { timeout: 120_000 }, () => {
   it("every trade can be picked, shared and finds its theme", async () => {
     const themes = await getThemes("ar");
     const options = nicheOptions(themes, EMPTY_THEME_FILTERS);
-    expect(options.length).toBeGreaterThan(80);
+    expect(options.length).toBeGreaterThan(60);
     for (const { id, industry, count } of options) {
       const filters = { ...EMPTY_THEME_FILTERS, industries: [industry], niche: id };
       expect(parseThemeFilters(writeThemeFilters(filters), themes), id).toEqual(filters);
       expect(filterThemes(themes, filters, "ar"), id).toHaveLength(count);
+    }
+  });
+
+  it("a theme is listed by what its pictures show until its trade's own pack is made", async () => {
+    const themes = await getThemes("en");
+    for (const [id, shown] of Object.entries(THEME_SHOWN_AS)) {
+      expect(NICHE_TEMPLATES.find((row) => row.template === id)?.status, id).toBe("own");
+      const theme = themes.find((entry) => entry.id === id)!;
+      expect([theme.category, theme.niches[0]?.id ?? null], id).toEqual([shown.category, shown.niche]);
     }
   });
 

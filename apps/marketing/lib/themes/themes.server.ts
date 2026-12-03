@@ -5,6 +5,7 @@ import { getNiche, themeFacts, type ThemeFacts } from "@workspace/store-sections
 import { getTemplateGallery, getTemplateNicheTabs } from "@/lib/marketing/templates.server";
 import { THEME_INDUSTRIES, themeSearchText } from "./theme-filters.lib";
 import { INDUSTRY_COLLECTIONS } from "./theme-industries";
+import { THEME_SHOWN_AS } from "./theme-shown-as";
 import { picksFirst } from "./themes-picks";
 import type { ThemeEntry, ThemeListItem } from "./themes.types";
 
@@ -30,7 +31,8 @@ export const getThemes = cache(async (locale: string): Promise<ThemeEntry[]> => 
     const template = templates.get(entry.id);
     const themeFact = facts[entry.id];
     if (!template || !themeFact) return [];
-    const niches = tabs.filter((tab) => tab.looks.includes(entry.id)).map(({ id, name }) => ({ id, name }));
+    const shownAs = THEME_SHOWN_AS[entry.id];
+    const niches = tabs.filter((tab) => (shownAs ? tab.id === shownAs.niche : tab.looks.includes(entry.id))).map(({ id, name }) => ({ id, name }));
     const search = themeSearchText([
       ...Object.values(template.name),
       ...Object.values(template.description),
@@ -40,7 +42,7 @@ export const getThemes = cache(async (locale: string): Promise<ThemeEntry[]> => 
         return niche ? [niche.name.ar, niche.name.en, ...niche.keywords.ar, ...niche.keywords.en] : [];
       }),
     ]);
-    return [{ ...entry, facts: themeFact, niches, edition: entry.shot?.edition ?? null, search }];
+    return [{ ...entry, category: shownAs?.category ?? entry.category, facts: themeFact, niches, edition: entry.shot?.edition ?? null, search }];
   });
   return picksFirst(themes);
 });
@@ -60,6 +62,6 @@ export const themeListItem = ({ id, name, category, sortOrder, shot, facts, nich
 
 /** The industries that have themes, in the filters' order, with their collection pages (header menu, home page). */
 export const getThemeIndustries = cache(async (locale: string) => {
-  const gallery = await getTemplateGallery(locale);
-  return THEME_INDUSTRIES.filter((code) => gallery.some((entry) => entry.category === code)).map((code) => ({ code, path: `/collections/${INDUSTRY_COLLECTIONS[code]}` }));
+  const themes = await getThemes(locale);
+  return THEME_INDUSTRIES.filter((code) => themes.some((theme) => theme.category === code)).map((code) => ({ code, path: `/collections/${INDUSTRY_COLLECTIONS[code]}` }));
 });

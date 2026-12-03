@@ -2,20 +2,16 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { ThemeGallery } from "@/components/themes/theme-gallery.client";
+import { themesMetadata } from "@/lib/themes/themes-seo.lib";
 import { getThemes, themeListItem } from "@/lib/themes/themes.server";
-import { themesHreflang, themesUrl } from "@/lib/themes/themes-urls.lib";
 
 type Props = { params: Promise<{ locale: string }> };
 
 // The canonical has no query: a filtered list is the same page.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "themes.list" });
-  return {
-    title: t("metaTitle"),
-    description: t("metaDescription"),
-    alternates: { canonical: themesUrl(locale, "/themes"), languages: themesHreflang("/themes") },
-  };
+  const t = await getTranslations({ locale, namespace: "themes" });
+  return themesMetadata({ locale, path: "/themes", siteName: t("meta.siteName"), title: t("list.metaTitle"), description: t("list.metaDescription") });
 }
 
 /** Every theme, with the search and the filters. */

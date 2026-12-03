@@ -118,6 +118,192 @@
       "newsletter": "Newsletter sign-up",
       "countdown": "Countdown",
       "shopTheLook": "Shop the look"
+    },
+    "home": {
+      "title": "Pick a look for your store",
+      "lead": "Free themes ready for what you sell. See the whole theme, then add the one you like to your store.",
+      "search": "Search",
+      "industriesTitle": "What do you sell?",
+      "industriesAll": "All themes",
+      "topTitle": "Top themes",
+      "topAll": "See all",
+      "newTitle": "New themes",
+      "newAll": "See what's new",
+      "stylesTitle": "Choose the style closest to your brand",
+      "styleAll": "{count, plural, one {See {count} theme} other {See {count} themes}}",
+      "pointsTitle": "Change the theme without starting over",
+      "points": {
+        "free": {
+          "title": "Every theme is free",
+          "body": "Pick any theme and change its colors, fonts and sections in the editor."
+        },
+        "keep": {
+          "title": "Your data stays as it is",
+          "body": "Your products, orders and settings don't change when the theme does."
+        },
+        "change": {
+          "title": "Change it any time",
+          "body": "Your live store doesn't change until you publish, and you can undo it."
+        }
+      },
+      "ctaTitle": "Don't have a store yet?",
+      "ctaBody": "Create it now, then pick its theme here.",
+      "cta": "Create your store"
+    },
+    "theme": {
+      "metaTitle": "{name} theme",
+      "metaTitleTrade": "{name}, a free theme: {trade}",
+      "metaDescription": "{name} is a free Tallaby theme. Style: {styles}. See it on desktop and phone, then add it to your store.",
+      "breadcrumb": "Breadcrumb",
+      "by": "By Tallaby",
+      "free": "Free",
+      "use": "Use this theme",
+      "demo": "View demo",
+      "newTab": "opens in a new tab",
+      "actions": "Use the theme",
+      "details": "Theme details",
+      "trade": "Made for",
+      "anyTrade": "Any kind of store",
+      "style": "Style",
+      "palette": "Colors",
+      "about": "About this theme",
+      "aboutHome": "Its home page shows your categories and products.",
+      "has": "What it has",
+      "everyTitle": "In every Tallaby theme",
+      "every": {
+        "languages": "The theme's text in Arabic and English",
+        "phone": "A layout for phones and for desktop",
+        "product": "A product page with photos, options and reviews",
+        "wishlist": "A wishlist button on products",
+        "contact": "A contact page with a message form"
+      },
+      "pages": "Pages",
+      "pageNames": {
+        "home": "Home",
+        "about": "About us",
+        "contact": "Contact us",
+        "faq": "FAQ",
+        "product": "Product page",
+        "privacy": "Privacy policy",
+        "terms": "Terms"
+      },
+      "sampleTitle": "What you'll see in your store",
+      "sample": "The photos and products in the demo are samples. Your store starts with the theme's design, its opening section, and the sections that show your products and categories. Add its other sections in the editor whenever you like.",
+      "similar": "Similar themes"
+    },
+    "featureNotes": {
+      "slider": "Large photos that change on the home page.",
+      "video": "A video on the home page.",
+      "movingBar": "Messages that move across the top of every page.",
+      "headerCategories": "Customers reach your categories from the top of any page.",
+      "newsletter": "Customers leave their email at the bottom of the page.",
+      "countdown": "Shows when an offer ends, on the home page.",
+      "shopTheLook": "Dots on a photo that open its products."
+    },
+    "styleNotes": {
+      "luxe": "Quiet colors, large photos and plenty of space.",
+      "bold": "Big headlines and strong colors that stand out.",
+      "warm": "Warm colors and everyday photos.",
+      "minimal": "Few elements, so the product stands out.",
+      "playful": "Cheerful colors and playful shapes.",
+      "classic": "A familiar layout that is easy to shop."
+    },
+    "collectionPage": {
+      "description": "{text} Free themes to add to your Tallaby store.",
+      "filter": "Filter this list",
+      "more": "More collections"
+    },
+    "collections": {
+      "new": {
+        "title": "New themes",
+        "metaTitle": "New free themes",
+        "text": "The last {count} themes we added, newest first."
+      },
+      "fashion": {
+        "title": "Themes for fashion stores",
+        "metaTitle": "Free themes for fashion and clothing stores",
+        "text": "For clothes, shoes and bags, from dresses to sportswear."
+      },
+      "electronics": {
+        "title": "Themes for electronics stores",
+        "metaTitle": "Free themes for electronics stores",
+        "text": "For phones, audio, smart watches and small appliances."
+      },
+      "beauty": {
+        "title": "Themes for beauty stores",
+        "metaTitle": "Free themes for beauty and perfume stores",
+        "text": "For skincare, hair care, makeup and perfumes."
+      },
+      "home": {
+        "title": "Themes for home stores",
+        "metaTitle": "Free themes for furniture and home stores",
+        "text": "For furniture, decor, bedding, kitchenware and plants."
+      },
+      "food": {
+        "title": "Themes for food and drink stores",
+        "metaTitle": "Free themes for food and drink stores",
+        "text": "For bakeries, sweets, coffee, groceries and meals."
+      },
+      "jewelry": {
+        "title": "Themes for jewelry and accessories stores",
+        "metaTitle": "Free themes for jewelry and accessories stores",
+        "text": "For gold, silver, watches, glasses and belts."
+      },
+      "kids": {
+        "title": "Themes for kids' stores",
+        "metaTitle": "Free themes for kids' and toy stores",
+        "text": "For toys, gifts, baby essentials and school supplies."
+      },
+      "sports": {
+        "title": "Themes for sports stores",
+        "metaTitle": "Free themes for sports stores",
+        "text": "For running, football, fitness, cycling and camping."
+      },
+      "cars": {
+        "title": "Themes for car stores",
+        "metaTitle": "Free themes for car and motorcycle stores",
+        "text": "For accessories, tyres, car care and motorcycle gear."
+      },
+      "phone-accessories": {
+        "title": "Themes for phone accessories stores",
+        "metaTitle": "Free themes for phone accessories stores",
+        "text": "For cases, chargers, cables and earbuds."
+      },
+      "more": {
+        "title": "Themes for other industries",
+        "metaTitle": "Free themes for gifts, books and more",
+        "text": "For books, gifts, candles and handmade work, plus a theme that suits any shop."
+      },
+      "luxury": {
+        "title": "Luxury themes",
+        "metaTitle": "Free luxury store themes",
+        "text": "Quiet colors, large photos and plenty of space, for products people choose by eye."
+      },
+      "bold": {
+        "title": "Bold themes",
+        "metaTitle": "Free bold store themes",
+        "text": "Big headlines and strong colors, for a brand that wants to be noticed."
+      },
+      "warm": {
+        "title": "Warm themes",
+        "metaTitle": "Free warm store themes",
+        "text": "Warm colors and close-up photos, for handmade goods, home and food."
+      },
+      "minimal": {
+        "title": "Minimal themes",
+        "metaTitle": "Free minimal store themes",
+        "text": "Few elements and white space, so the product stands out."
+      },
+      "playful": {
+        "title": "Playful themes",
+        "metaTitle": "Free playful store themes",
+        "text": "Cheerful colors and playful shapes, for toys, gifts and beauty."
+      },
+      "classic": {
+        "title": "Classic themes",
+        "metaTitle": "Free classic store themes",
+        "text": "A familiar layout customers know, right for most stores."
+      }
     }
   }
 }

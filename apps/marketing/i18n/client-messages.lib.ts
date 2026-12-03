@@ -50,6 +50,8 @@ export const THEMES_CLIENT_NAMESPACES = [
   "themes.styles",
   "themes.colors",
   "themes.features",
+  // The big screenshot viewer, shared with tallaby.com.
+  "templates.detail",
 ] as const;
 
 const isObject = (value: unknown): value is Messages =>
