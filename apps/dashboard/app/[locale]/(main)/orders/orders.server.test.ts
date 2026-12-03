@@ -11,6 +11,8 @@ const fake = vi.hoisted(() => {
   const trace: unknown[] = [];
   const state = {
     order: undefined as unknown,
+    /** What another tab saved on the order after it was read; undefined = nothing. */
+    metadataNow: undefined as unknown,
     selects: [] as unknown[][],
     updates: [] as unknown[][],
     openSales: 0,
@@ -54,9 +56,16 @@ vi.mock("@workspace/db", async () => {
   };
   const read = () => {
     const chain: Record<string, unknown> = {};
+    let rows = () => fake.state.selects.shift() ?? [];
     for (const method of ["from", "where", "leftJoin", "innerJoin", "orderBy", "limit"]) chain[method] = () => chain;
-    chain.then = (ok: (v: unknown) => unknown, fail: (e: unknown) => unknown) =>
-      Promise.resolve(fake.state.selects.shift() ?? []).then(ok, fail);
+    // The order row, locked and read again inside the move.
+    chain.for = (strength: string) => {
+      fake.trace.push({ lockOrder: strength });
+      const { metadata } = fake.state.order as { metadata: unknown };
+      rows = () => [{ metadata: fake.state.metadataNow === undefined ? metadata : fake.state.metadataNow }];
+      return chain;
+    };
+    chain.then = (ok: (v: unknown) => unknown, fail: (e: unknown) => unknown) => Promise.resolve(rows()).then(ok, fail);
     // Used as a subquery inside a WHERE.
     chain.getSQL = () => drizzle.sql`select_of_own_lines`;
     return chain;
@@ -206,6 +215,7 @@ beforeEach(() => {
   fake.trace.length = 0;
   Object.assign(fake.state, {
     order: order(),
+    metadataNow: undefined,
     selects: [],
     updates: [],
     openSales: 0,
@@ -286,6 +296,33 @@ describe("restockReturnedOrder", () => {
     Object.assign(fake.state, state);
     fake.state.order = order(over);
     expect(await run(() => restockReturnedOrder({ orderId: ORDER }))).toMatchSnapshot();
+  });
+});
+
+describe("a return put back in stock while its order is moved", () => {
+  const stockCalls = (trace: unknown[]) =>
+    trace.flatMap((e) => (e && typeof e === "object" ? Object.keys(e).filter((k) => k === "decrementStock" || k === "restoreStock") : []));
+
+  it("reopening after the other tab restocked takes the stock again", async () => {
+    fake.state.order = order({ status: "returned" });
+    fake.state.metadataNow = { returnRestockedAt: "2026-12-03" };
+    const { result, trace } = await act("reopen");
+    expect(result).toEqual({ success: true });
+    expect(stockCalls(trace)).toEqual(["decrementStock"]);
+  });
+
+  it("cancelling after the other tab restocked doesn't add it twice", async () => {
+    fake.state.order = order({ status: "returned" });
+    fake.state.metadataNow = { returnRestockedAt: "2026-12-03" };
+    expect(stockCalls((await act("cancel")).trace)).toEqual([]);
+  });
+
+  it("restocking only claims an order that is still returned", async () => {
+    fake.state.order = order({ status: "returned" });
+    const { trace } = await run(() => restockReturnedOrder({ orderId: ORDER }));
+    const claim = trace.find((e) => (e as { op?: string }).op === "update orders") as { where: { sql: string; params: unknown[] } };
+    expect(claim.where.sql).toContain('"orders"."status" = $');
+    expect(claim.where.params).toContain("returned");
   });
 });
 

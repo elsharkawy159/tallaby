@@ -321,7 +321,8 @@ export async function updateBrandStatus(
     const updatedBrand = await db
       .update(brands)
       .set({
-        ...updates,
+        isVerified: updates.isVerified,
+        isOfficial: updates.isOfficial,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(brands.id, brandId))

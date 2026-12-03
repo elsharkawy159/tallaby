@@ -232,9 +232,10 @@ exports[`restockReturnedOrder > pressed twice at once 1`] = `
       "where": {
         "params": [
           "33333333-3333-4333-8333-333333333333",
+          "returned",
           "returnRestockedAt",
         ],
-        "sql": "("orders"."id" = $1 and "orders"."metadata"->>$2 IS NULL)",
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2 and "orders"."metadata"->>$3 IS NULL)",
       },
     },
     "rollback",
@@ -271,9 +272,10 @@ exports[`restockReturnedOrder > puts a return back once 1`] = `
       "where": {
         "params": [
           "33333333-3333-4333-8333-333333333333",
+          "returned",
           "returnRestockedAt",
         ],
-        "sql": "("orders"."id" = $1 and "orders"."metadata"->>$2 IS NULL)",
+        "sql": "("orders"."id" = $1 and "orders"."status" = $2 and "orders"."metadata"->>$3 IS NULL)",
       },
     },
     {
@@ -680,11 +682,15 @@ exports[`updateSellerOrder > cancel a delivered order 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "delivered",
+        "expectedOrderStatus": "delivered",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
         "status": "cancelled",
       },
+    },
+    {
+      "lockOrder": "no key update",
     },
     {
       "context": {
@@ -1111,6 +1117,7 @@ exports[`updateSellerOrder > deliver 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
@@ -1145,6 +1152,7 @@ exports[`updateSellerOrder > deliver seen in an old state 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
@@ -1173,6 +1181,7 @@ exports[`updateSellerOrder > deliver with a database error 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
@@ -1200,6 +1209,7 @@ exports[`updateSellerOrder > fail 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "failureReason": "No answer",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
@@ -1296,6 +1306,9 @@ exports[`updateSellerOrder > reopen a cancelled order 1`] = `
       },
     },
     {
+      "lockOrder": "no key update",
+    },
+    {
       "context": {
         "actorId": "11111111-1111-4111-8111-111111111111",
         "orderId": "33333333-3333-4333-8333-333333333333",
@@ -1382,6 +1395,9 @@ exports[`updateSellerOrder > reopen with missing stock added 1`] = `
         ],
         "sql": "("order_items"."order_id" = $1 and "order_items"."seller_id" = $2)",
       },
+    },
+    {
+      "lockOrder": "no key update",
     },
     {
       "context": {
@@ -1494,6 +1510,9 @@ exports[`updateSellerOrder > reopen without enough stock lists the shortage 1`] 
       },
     },
     {
+      "lockOrder": "no key update",
+    },
+    {
       "context": {
         "actorId": "11111111-1111-4111-8111-111111111111",
         "orderId": "33333333-3333-4333-8333-333333333333",
@@ -1529,11 +1548,15 @@ exports[`updateSellerOrder > return damaged 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
         "status": "returned",
       },
+    },
+    {
+      "lockOrder": "no key update",
     },
     {
       "refresh": [
@@ -1562,11 +1585,15 @@ exports[`updateSellerOrder > return to stock 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "out_for_delivery",
+        "expectedOrderStatus": "out_for_delivery",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": "shipment",
         "status": "returned",
       },
+    },
+    {
+      "lockOrder": "no key update",
     },
     {
       "context": {
@@ -1646,6 +1673,7 @@ exports[`updateSellerOrder > ship without a shipment 1`] = `
     {
       "shipment": {
         "expectedFromStatus": "pending",
+        "expectedOrderStatus": "confirmed",
         "orderId": "33333333-3333-4333-8333-333333333333",
         "sellerId": "11111111-1111-4111-8111-111111111111",
         "shipmentId": null,

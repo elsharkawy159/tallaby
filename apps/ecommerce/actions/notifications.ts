@@ -179,37 +179,6 @@ export async function deleteNotification(notificationId: string) {
   }
 }
 
-export async function createNotification(data: {
-  userId: string;
-  type:
-    | "order_update"
-    | "shipment_update"
-    | "price_drop"
-    | "review_response"
-    | "marketing";
-  title: string;
-  message: string;
-  data?: any;
-}) {
-  try {
-    const [newNotification] = await db
-      .insert(notifications)
-      .values({
-        userId: data.userId,
-        type: data.type,
-        title: data.title,
-        message: data.message,
-        data: data.data,
-      })
-      .returning();
-
-    return { success: true, data: newNotification };
-  } catch (error) {
-    console.error("Error creating notification:", error);
-    return { success: false, error: "Failed to create notification" };
-  }
-}
-
 export async function subscribeToProductAlerts(productId: string) {
   try {
     const user = await getUser();

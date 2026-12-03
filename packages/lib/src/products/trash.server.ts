@@ -242,11 +242,12 @@ export async function restoreProducts(
   const invalidations: CacheInvalidation[] = [];
   const now = new Date().toISOString();
   for (const row of rows) {
-    const status = restoredStatus(row.trashedStatus, { canPublish, hasImage: hasImage(row.images) });
+    const status = restoredStatus(row.trashedStatus, { canPublish, hasImage: hasImage(row.images), current: row.status });
     const updated = await db
       .update(products)
       .set({ status, deletedAt: null, deletedBy: null, trashedStatus: null, updatedAt: now })
-      .where(and(eq(products.id, row.id), eq(products.sellerId, sellerId), isNotNull(products.deletedAt), isNull(products.purgedAt), inStore))
+      // Only over the status read above, so a takedown made meanwhile isn't undone.
+      .where(and(eq(products.id, row.id), eq(products.sellerId, sellerId), eq(products.status, row.status), isNotNull(products.deletedAt), isNull(products.purgedAt), inStore))
       .returning({ id: products.id });
     if (!updated.length) continue;
     restored.push(row.id);

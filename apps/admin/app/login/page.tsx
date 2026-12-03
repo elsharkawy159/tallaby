@@ -79,7 +79,7 @@ export default function AuthPage() {
       try {
         await resetPassword(data.resetEmail);
         setResetSuccess(true);
-        toast.success("Password reset link sent to your email!");
+        toast.success("If this is an admin account, a reset link is on its way.");
         resetForm.reset();
       } catch (error) {
         toast.error(

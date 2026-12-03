@@ -640,6 +640,9 @@ export async function agentUpdateProduct(
       hasImage: images.length > 0,
       canPublish: ctx.sellerStatus === "approved",
     });
+  // Reading the photos can take minutes. An unchanged status isn't written, and a changed one only over
+  // the status read above, so an edit never undoes a takedown by Tallaby or a hide made meanwhile.
+  const statusChanges = status !== current.status;
 
   const [storedPrice] = await db.select({ price: products.price }).from(products).where(eq(products.id, input.productId)).limit(1);
   const priceNow = readAgentPrice(storedPrice?.price);
@@ -661,7 +664,7 @@ export async function agentUpdateProduct(
 
   const slug = await db.transaction(async (tx) => {
     await setStockContext(tx, { reason: "edit", actorId: ctx.userId, storeId: store.id });
-    const patch: Partial<typeof products.$inferInsert> = { status, updatedAt: new Date().toISOString() };
+    const patch: Partial<typeof products.$inferInsert> = { ...(statusChanges && { status }), updatedAt: new Date().toISOString() };
     if (input.images) patch.images = images;
     if (newPrice) patch.price = newPrice;
     if (input.trackStock !== undefined) patch.trackStock = input.trackStock;
@@ -678,18 +681,17 @@ export async function agentUpdateProduct(
     const updated = await tx
       .update(products)
       .set(patch)
-      // With a status: only over the one that was checked (Tallaby may have taken the product down meanwhile).
       .where(
         and(
           eq(products.id, input.productId),
           storeShowsProduct(store, ctx.sellerId),
           isNull(products.deletedAt),
-          options.status ? eq(products.status, current.status) : undefined,
+          options.status || statusChanges ? eq(products.status, current.status) : undefined,
         ),
       )
       .returning({ id: products.id, sku: products.sku });
     if (!updated.length) {
-      if (options.status) throw new AgentProductError("cannot_publish", "The product changed while you were saving it. Nothing was saved: read it and try again.");
+      if (options.status || statusChanges) throw new AgentProductError("cannot_publish", "The product changed while you were saving it. Nothing was saved: read it and try again.");
       throw new AgentProductError("not_found", "Product not found in this store.");
     }
 
@@ -739,8 +741,9 @@ export async function agentUpdateProduct(
     await syncCategoryProductCountForProductMutation({
       previousCategoryId: before.categoryId,
       nextCategoryId: after.categoryId,
-      previousStatus: before.status,
-      nextStatus: after.status,
+      // Only this write's own status change: whoever else changed it meanwhile counted theirs.
+      previousStatus: statusChanges ? current.status : after.status,
+      nextStatus: statusChanges ? status : after.status,
     });
   }
   const invalidation = mergeInvalidations(
@@ -753,7 +756,7 @@ export async function agentUpdateProduct(
     productId: input.productId,
     status: finalStatus,
     slug,
-    wentLive: finalStatus === "active" && before.status !== "active",
+    wentLive: statusChanges && status === "active",
     invalidation,
     ...(stored && { savedPrice: { price: stored.price, compareAtPrice: stored.compareAtPrice } }),
   };
@@ -775,10 +778,11 @@ export async function agentSetProductStatus(
   const updated = await db
     .update(products)
     .set({ status: wanted, updatedAt: new Date().toISOString() })
-    .where(and(eq(products.id, productId), storeShowsProduct(store, ctx.sellerId), isNull(products.deletedAt)))
+    // Only over the status that was checked: Tallaby may have taken the product down meanwhile.
+    .where(and(eq(products.id, productId), storeShowsProduct(store, ctx.sellerId), isNull(products.deletedAt), eq(products.status, product.status)))
     .returning({ id: products.id });
-  if (!updated.length) throw new AgentProductError("not_found", "Product not found in this store.");
-  if (before) await syncCategoryProductCountForProductChange({ categoryId: before.categoryId, previousStatus: before.status, nextStatus: wanted });
+  if (!updated.length) throw new AgentProductError("cannot_publish", "The product changed in the meantime. Nothing was saved: read it and try again.");
+  if (before) await syncCategoryProductCountForProductChange({ categoryId: before.categoryId, previousStatus: product.status, nextStatus: wanted });
   const after = await loadSnapshot(db, ctx.sellerId, productId);
   return { status: wanted, changed: true, invalidation: invalidateProduct(before ? snapshotOf(before) : null, after ? snapshotOf(after) : null) };
 }

@@ -83,6 +83,14 @@ export async function getWishlistItems(wishlistId?: string) {
         return { success: true, data: [] };
       }
       targetWishlistId = defaultWishlist.id;
+    } else {
+      const own = await db.query.wishlists.findFirst({
+        where: and(eq(wishlists.id, targetWishlistId), eq(wishlists.userId, user.user.id)),
+        columns: { id: true },
+      });
+      if (!own) {
+        return { success: false, error: "Wishlist not found" };
+      }
     }
 
     const items = await db.query.wishlistItems.findMany({

@@ -4,7 +4,6 @@ import { getOrderLock } from "@workspace/lib/billing/order-lock";
 import { db } from "@workspace/db";
 import { orders, orderItems, shipments } from "@workspace/db";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
-import { creditSellerOnDelivery } from "@workspace/db/wallet";
 import { getUser } from "./auth";
 
 export async function getSellerOrders(params?: {
@@ -166,59 +165,6 @@ export async function getOrderDetails(orderId: string) {
   }
 }
 
-export async function updateOrderItemStatus(
-  orderItemId: string,
-  status: "pending" | "payment_processing" | "confirmed" | "shipping_soon" | "shipped" | "out_for_delivery" | "delivered" | "cancelled" | "refund_requested" | "refunded" | "returned"
-) {
-  try {
-    const session = await getUser();
-    if (!session?.user?.id || (await getOrderLock(session.user.id)).ordersLocked) {
-      throw new Error("Unauthorized");
-    }
-
-    // One transaction: a line marked delivered takes its platform fee with it,
-    // like every other delivered path (creditSellerOnDelivery; idempotent).
-    const updatedItem = await db.transaction(async (tx) => {
-      const rows = await tx
-        .update(orderItems)
-        .set({
-          status,
-          updatedAt: new Date().toISOString(),
-          ...(status === "shipped"
-            ? { shippedAt: new Date().toISOString() }
-            : {}),
-          ...(status === "delivered"
-            ? { deliveredAt: new Date().toISOString() }
-            : {}),
-          ...(status === "cancelled"
-            ? { cancelledAt: new Date().toISOString() }
-            : {}),
-        })
-        .where(
-          and(
-            eq(orderItems.id, orderItemId),
-            eq(orderItems.sellerId, session.user.id)
-          )
-        )
-        .returning();
-      if (status === "delivered" && rows[0]) await creditSellerOnDelivery(tx, rows[0].orderId);
-      return rows;
-    });
-
-    if (!updatedItem.length) {
-      throw new Error("Order item not found or unauthorized");
-    }
-
-    return { success: true, data: updatedItem[0] };
-  } catch (error) {
-    console.error("Error updating order status:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
 export async function getOrderStats() {
   try {
     const session = await getUser();
@@ -259,49 +205,6 @@ export async function getOrderStats() {
     };
   } catch (error) {
     console.error("Error fetching order stats:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
-  }
-}
-
-export async function processRefund(data: {
-  orderItemId: string;
-  refundAmount: string;
-  refundReason: string;
-}) {
-  try {
-    const session = await getUser();
-    if (!session?.user?.id || (await getOrderLock(session.user.id)).ordersLocked) {
-      throw new Error("Unauthorized");
-    }
-
-    const updatedItem = await db
-      .update(orderItems)
-      .set({
-        isRefunded: true,
-        refundAmount: data.refundAmount,
-        refundReason: data.refundReason,
-        refundedAt: new Date().toISOString(),
-        status: "refunded",
-        updatedAt: new Date().toISOString(),
-      })
-      .where(
-        and(
-          eq(orderItems.id, data.orderItemId),
-          eq(orderItems.sellerId, session.user.id)
-        )
-      )
-      .returning();
-
-    if (!updatedItem.length) {
-      throw new Error("Order item not found or unauthorized");
-    }
-
-    return { success: true, data: updatedItem[0] };
-  } catch (error) {
-    console.error("Error processing refund:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

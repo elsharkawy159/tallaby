@@ -182,7 +182,10 @@ export async function updateCustomerStatus(
     const updatedCustomer = await db
       .update(users)
       .set({
-        ...updates,
+        // Only these, whatever the client sends: the role check above covers no other column.
+        isVerified: updates.isVerified,
+        isSuspended: updates.isSuspended,
+        role: updates.role,
         updatedAt: new Date().toISOString(),
       } as any)
       .where(eq(users.id, customerId))

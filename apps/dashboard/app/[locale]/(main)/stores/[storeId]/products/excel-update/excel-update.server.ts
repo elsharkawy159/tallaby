@@ -13,7 +13,7 @@ import {
   type ProductCacheSnapshot,
 } from "@workspace/cache";
 import type { SQL } from "drizzle-orm";
-import { and, db, eq, inArray, isNull, or, productTranslations, productVariants, products, sql } from "@workspace/db";
+import { and, asc, db, eq, inArray, isNull, or, productTranslations, productVariants, products, sql } from "@workspace/db";
 import { syncCategoryProductCountForProductChange } from "@workspace/db/categories";
 import { setStockContext } from "@workspace/db/inventory";
 import { isAccessError, type SellerContext } from "@/lib/auth/require-seller.server";
@@ -114,12 +114,14 @@ async function loadProducts(q: Queryable, sellerId: string, inStore: SQL, match:
     })
     .from(products)
     .where(and(eq(products.sellerId, sellerId), inStore, match));
-  const rows = lock ? await base.for("update") : await base;
+  // Products, then variants, each by id: the order checkout locks them in. NO KEY, because the stock history a
+  // checkout writes points at the product and must not wait for this.
+  const rows = lock ? await base.orderBy(asc(products.id)).for("no key update") : await base;
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
 
   // Sequential: inside a transaction both queries share one connection.
-  const variants = await q
+  const variantRows = q
     .select({
       id: productVariants.id,
       productId: productVariants.productId,
@@ -131,7 +133,9 @@ async function loadProducts(q: Queryable, sellerId: string, inStore: SQL, match:
       position: productVariants.position,
     })
     .from(productVariants)
-    .where(inArray(productVariants.productId, ids));
+    .where(inArray(productVariants.productId, ids))
+    .orderBy(asc(productVariants.id));
+  const variants = lock ? await variantRows.for("no key update") : await variantRows;
   const translations = await q
     .select({
       productId: productTranslations.productId,

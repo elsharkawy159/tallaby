@@ -18,7 +18,6 @@ const ROOT = resolve(__dirname, "../../../..");
 /** Every file that writes `delivered` onto orders, order_items or shipments, and calls the delivery charge. */
 const DELIVERED_WRITERS = [
   "apps/admin/actions/orders.ts", // Admin › Orders: updateOrderStatus("delivered")
-  "apps/dashboard/actions/orders.ts", // updateOrderItemStatus (a seller's line)
   "apps/shipping/lib/apply-shipment-status.ts", // shipping app: admin board, bulk, rider
   "packages/lib/src/shipping/apply-seller-shipment.server.ts", // seller orders, bulk, delivery workspace, Bosta webhook and sync
 ];
