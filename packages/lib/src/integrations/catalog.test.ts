@@ -62,7 +62,8 @@ describe("store apps catalog", () => {
     expect(storeAppSettingsHref("s1", getStoreApp("tallaby_pay")!)).toBe("/stores/s1/apps/tallaby-pay/settings");
     expect(storeAppSettingsHref("s1", getStoreApp("ai_assistants")!)).toBe("/stores/s1/apps/ai-assistants/settings");
     expect(storeAppSettingsHref("s1", getStoreApp("mylerz")!)).toBeNull();
-    expect(storeAppSettingsHref("s1", getStoreApp("customer_notifications")!)).toBeNull();
+    expect(storeAppSettingsHref("s1", getStoreApp("customer_notifications")!)).toBe("/stores/s1/apps/customer-notifications/settings");
+    expect(storeAppSettingsHref("s1", getStoreApp("remove_branding")!)).toBeNull();
   });
 
   it("keeps the entries the install engine and the old pages read, as before the registry (F-93)", () => {
@@ -121,22 +122,21 @@ describe("store apps catalog", () => {
       { key: "paypal", group: "payments", kind: "gateway", pricing: FREE },
       { key: "google_sheets", group: "data", kind: "account", provider: "google_sheets", pricing: FREE },
       { key: "shopify_import", group: "data", kind: "import", provider: "shopify_import", pricing: FREE },
-      { key: "customer_notifications", group: "messaging", kind: "notifications", live: true, pricing: { model: "per_order", usdCents: 1 } },
-      // F-109: free WhatsApp order updates; on/off lives in store_whatsapp_settings.
-      { key: "whatsapp", group: "messaging", kind: "notifications", live: true, pricing: FREE },
+      { key: "customer_notifications", group: "messaging", kind: "notifications", live: true, pricing: FREE, orderStatusUsdCents: 1 },
+      // F-109, F-127: on/off lives in store_whatsapp_settings; both order message apps sell a status pack.
+      { key: "whatsapp", group: "messaging", kind: "notifications", live: true, pricing: FREE, orderStatusUsdCents: 5 },
       { key: "sms", group: "messaging", kind: "notifications", requestable: true, pricing: FREE },
     ];
     expect(STORE_APPS.map(({ slug: _slug, ...rest }) => rest)).toEqual(before);
   });
 
-  it("has only Order notifications and Remove Tallaby badge as paid apps, and every price is valid (F-47, F-63, F-110)", () => {
+  it("has only Remove Tallaby badge as a paid app, and every price is valid (F-47, F-110, F-127)", () => {
     for (const app of STORE_APPS) {
       expect(isValidAppPricing(storeAppPricing(app)), app.key).toBe(true);
-      expect(isPaidAppPricing(storeAppPricing(app)), app.key).toBe(app.key === "customer_notifications" || app.key === "remove_branding");
+      expect(isPaidAppPricing(storeAppPricing(app)), app.key).toBe(app.key === "remove_branding");
       expect(isStoreAppFreeWithPro(app), app.key).toBe(app.key === "remove_branding");
     }
     expect(storeAppPricing(getStoreApp("remove_branding")!)).toEqual({ model: "monthly", usdCents: 100 });
-    expect(storeAppPricing(getStoreApp("customer_notifications")!)).toEqual({ model: "per_order", usdCents: 1 });
   });
 
   it("lists the built-in apps, and every built-in app is live", () => {

@@ -9,7 +9,7 @@ import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
-import { storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
+import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
 import { souqProductExclusions, souqStoreExclusions } from "./schema";
 import { stores, storeBlockedPhones, storeProducts, storeDesignSystems, storePages, storeSiteRevisions, templateInstalls, mediaFolders, mediaAssets, savedBlocks, storeForms, storeFormSubmissions, cmsCollections, cmsItems, cmsItemRevisions, storeIntegrations, storeShippingZones, storeSettingsAudit, sellerWalletTopUps, adminAuditLog, platformBlogPosts, sellerProductCategories, sellerProductBrands, adminNotifications, sellerNotifications, shipmentCarrierEvents, aiUsageLogs, featureRequests, featureRequestVotes, referralCommissions, referralPayouts, sellerWelcomeGifts, storeCheckoutLeads, storeCustomerNotes, sellerPushSubscriptions, sellerPushSettings, adminPushSubscriptions, stockMovements, storeStockSubscriptions, storeEmailCampaigns, storeEmailCampaignRecipients, storeEmailUnsubscribes, storeWinbackSends, storeAppRequests, storeAppInstalls, themeRequests } from "./schema";
 import { users, deliveries, shipments, orders, payments, paymentMethods, carts, categories, sellers, coupons, notifications, contacts, userAddresses, products, productVariants, refunds, returns, orderItems, shipmentItems, productQuestions, shippingAddresses, couponUsage, cartItems, reviews, returnItems, reviewVotes, searchLogs, sellerPayoutItems, sellerPayouts, reviewComments, userDevices, wishlistItems, wishlists, brands, productAnswers, userRewards, productTranslations, digitalProducts, digitalOrders, sellerCategories, sellerWallet, walletTransactions, digitalFiles, licenseKeys, digitalBundleItems, digitalAccessLogs, shippingProviders, shipmentBatches, shipmentBatchItems, userWallets, userWalletTransactions, walletTopUps, walletPayoutRequests, affiliates, affiliateCommissions } from "./schema";
@@ -1250,6 +1250,24 @@ export const storeCheckoutLeadsRelations = relations(storeCheckoutLeads, ({one})
 	order: one(orders, {
 		fields: [storeCheckoutLeads.orderId],
 		references: [orders.id]
+	}),
+}));
+
+export const storeOrderEmailSettingsRelations = relations(storeOrderEmailSettings, ({one}) => ({
+	store: one(stores, {
+		fields: [storeOrderEmailSettings.storeId],
+		references: [stores.id]
+	}),
+	seller: one(sellers, {
+		fields: [storeOrderEmailSettings.sellerId],
+		references: [sellers.id]
+	}),
+}));
+
+export const storeMessageMutesRelations = relations(storeMessageMutes, ({one}) => ({
+	store: one(stores, {
+		fields: [storeMessageMutes.storeId],
+		references: [stores.id]
 	}),
 }));
 

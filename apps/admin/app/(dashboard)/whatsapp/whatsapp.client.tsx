@@ -9,11 +9,13 @@ import {
   WHATSAPP_EVENTS,
   WHATSAPP_PROVIDERS,
   WHATSAPP_RATE_CATEGORIES,
+  formatCentsUsd,
   formatMicrosUsd,
   type WhatsAppAdminSettings,
   type WhatsAppProvider,
   type WhatsAppRateCategory,
 } from "@workspace/lib/whatsapp/admin";
+import { orderStatusPackCents } from "@workspace/lib/order-messages";
 import type { WhatsAppFailedMessage } from "@workspace/lib/whatsapp/admin/server";
 import {
   AlertDialog,
@@ -106,9 +108,9 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
         <div className="space-y-1">
           <Label htmlFor="wa-enabled">WhatsApp is on</Label>
           <p className="text-sm text-muted-foreground">
-            Off: nothing is sent to any shopper. On: messages go only to stores with WhatsApp on and shoppers who opted in at
-            checkout. Tallaby pays Meta for every message. It can be turned on only once the backend reports every WhatsApp
-            env value as set.
+            Off: nothing is sent to any shopper. On: every store with the app sends the free order confirmation, unless the
+            shopper replied STOP or the seller stopped messages to them. Tallaby pays the provider for every message. It can be
+            turned on only once the backend reports every WhatsApp env value as set.
           </p>
         </div>
         <Switch id="wa-enabled" checked={enabled} onCheckedChange={setEnabled} />
@@ -151,9 +153,12 @@ export function WhatsAppSettingsForm({ initial }: { initial: WhatsAppAdminSettin
       </fieldset>
 
       <div className="space-y-1.5">
-        <Label htmlFor="wa-price">Seller price per message</Label>
-        <Input id="wa-price" value="Free" disabled className="max-w-40" />
-        <p className="text-xs text-muted-foreground">Charging sellers needs owner approval.</p>
+        <Label htmlFor="wa-price">Seller price</Label>
+        <Input id="wa-price" value={`${formatCentsUsd(orderStatusPackCents("whatsapp"))} per order`} disabled className="max-w-40" />
+        <p className="text-xs text-muted-foreground">
+          For the order status messages, off until the seller turns them on. The order confirmation is free. The price is set in
+          the app&apos;s manifest.
+        </p>
       </div>
 
       <fieldset className="space-y-3">

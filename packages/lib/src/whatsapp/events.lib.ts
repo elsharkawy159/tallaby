@@ -16,6 +16,13 @@ export const WHATSAPP_EVENTS = [
 
 export type WhatsAppEvent = (typeof WHATSAPP_EVENTS)[number];
 
+/** The paid "order status messages" pack (F-127): every event but the free order confirmation. */
+export const WHATSAPP_STATUS_EVENTS = WHATSAPP_EVENTS.filter((event) => event !== "order_placed");
+
+export function isWhatsAppStatusEvent(value: unknown): value is WhatsAppEvent {
+  return (WHATSAPP_STATUS_EVENTS as readonly unknown[]).includes(value);
+}
+
 /** `whatsapp_messages.event`: an order event, or `reply` for a free in-session reply. */
 export type WhatsAppMessageEvent = WhatsAppEvent | "reply";
 

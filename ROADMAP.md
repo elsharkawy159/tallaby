@@ -363,6 +363,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
 | 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
 | 95  | F-126 | 3-day trial for new sellers, the emails around it, Google Search Console after the first top-up | P0 | — | Owner request 2026-12-03 |
+| 96  | F-127 | Order confirmation on WhatsApp and by email for every store by default; paid order status packs | P0 | yes (0202) | Owner request 2026-12-03 |
 
 ---
 
@@ -1726,12 +1727,22 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-126c · P0 · deps: F-126a** Google Search Console needs an activated seller (server and page).
 - **F-126d · P2** Next, if the owner wants: a bigger Resend plan and higher caps, send only between 10:00 and 21:00 Cairo, a WhatsApp message beside the "goes offline" email, a thank-you email after the first top-up.
 
+### F-127 Order messages on by default, with paid status packs — P0 · Owner request 2026-12-03
+
+**What:** the two order message apps are installed on every store and free: «إشعارات الطلب للعميل على واتساب» (`whatsapp`) and «إشعارات الطلب للعميل بالبريد» (`customer_notifications`). The order confirmation is on by default on both, with no checkbox at checkout. Order status messages are one pack per app, off by default, paid per order: **$0.05 on WhatsApp, $0.01 by email**. The seller can turn the confirmation off, remove the app, or stop messages to one customer. The SMS app is hidden. Rules: `docs/whatsapp.md`, `docs/email-inventory.md`.
+**Prices (checked 2026-12-03):** WhatsApp to an Egyptian number = Twilio $0.005 + Meta utility $0.0036 = $0.0086; the five status messages = $0.043. Email: Resend $0.0009 at most, four emails = $0.0036; the wallet's smallest charge is 1 cent. **Other countries cost more on WhatsApp:** one message is $0.0157 to Saudi Arabia, $0.0207 to the UAE, $0.017 to Qatar and $0.049 to Kuwait, so a full pack there loses money at $0.05.
+**Status:** [Built, not deployed] 2026-12-03. `0202` not applied.
+
+- **F-127a · P0 · deps: F-109, F-63** Defaults, settings, the packs and their charge, customers with messages stopped, SMS hidden, docs and tallaby.com.
+- **F-127b · P1 · deps: F-127a, owner** A price per country (or no pack) for customers outside Egypt.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-03 | "make order confirmation message send by default and app installed to all new users, without a checkmark on the storefront … until the seller uninstalls the app or controls not to send messages to a specific user, order confirmation message is for free, order statuses messages (as a pack to enable/disable) is for cost per order (check the Twilio per message cost and sum them and add small margin) … hide the SMS app for now … change the names … do the same with the Email notification app" | F-127 | Built, not deployed |
 | 2026-12-03 | "please don't allow users connecting google search console before topping up wallet once … make the free trial for new stores who sign up after next deployment to be 3 days only, so make the stores emails to be like this: welcome … after 24 hours setup reminder … after 24 hours again: your store will be offline, top-up 5$ … after 24 hours again: store became offline … after a couple of days: reminder … Feel free to suggest things for our best reminders emails … we have 100 email per day, 3000 per month" | F-126 | F-126a–c built 2026-12-03, not deployed; suggestions are F-126d |
 | 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 applied on production 2026-12-03; not tried in a browser |
 | 2026-12-03 | "let's improve the categories and subcategories … make it more advanced, extend and make it more scale so seller can add more children to child of category, take amazon and big commerces as reference; suggest things to do" | F-125 | Owner chose A: one category per product. F-125a–c built 2026-12-03, not deployed |
@@ -2055,6 +2066,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-126b Trial emails and the shared daily cap — 2026-12-03, not deployed
 - [x] F-126c Search Console after the first top-up — 2026-12-03, not deployed; not tried in a browser
 - [ ] F-126d Bigger Resend plan, sending hours, WhatsApp, thank-you email (if wanted)
+- [x] F-127a Order messages on by default, paid status packs, stop one customer, SMS hidden — 2026-12-03, not deployed; 0202 not applied; not tried in a browser
+- [ ] F-127b WhatsApp pack price outside Egypt (owner)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2461,6 +2474,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-127 Order messages on by default, paid status packs (owner request; migration 0202 not applied)
+
+- **Defaults:** both apps are installed on every store, old and new. WhatsApp on/off stays `store_whatsapp_settings` (no row = Admin's default, on); email uses the new `store_order_email_settings` (no row = on). A live `store_app_installs` row of either app now means its paid pack, at the manifest's `orderStatusUsdCents`. The 3 stores that already paid for order emails keep the pack.
+- **Consent:** the checkbox is gone; one line under the phone says the messages come on WhatsApp. STOP used to be lifted by the next ticked order. Now a new order never lifts it; only replying START / تفعيل does.
+- **Money:** the confirmation email is no longer charged to anyone. The WhatsApp pack is charged when the order's first status message is **delivered**, once per order. Before sending, the wallet must be able to pay, else the message is skipped and the pack gets its 3-day grace and the bell. Each app bills only its own pack (`chargeStoreAppsForOrder` takes an `appKey`).
+- **Stop one customer:** Orders › Customers › the customer › Order messages (`store_message_mutes`, the Customers page key). It covers email and WhatsApp, not the download links of a digital order.
+- **SMS:** `hidden: true` in its manifest takes it out of the App Center, the public catalog and apps.tallaby.com.
+- **Production, read only:** WhatsApp is on through Twilio with all six events enabled, and every template is approved in both languages.
+- **Checked:** unit tests; the settings, mutes, both charges, the grace and a missing 0202 against a throwaway local Postgres; `0202` applied twice there. Not tried in a browser; no message sent.
+- **Deploy:** `0202` first (additive), then the backend before or with the dashboard and storefront. Without `0202` messages still go out, but the email switches and the per-customer switch can't be saved.
 
 ### 2026-12-03 — F-126 3-day trial, its emails, Search Console after a top-up (owner request; no migration)
 

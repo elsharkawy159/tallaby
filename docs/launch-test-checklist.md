@@ -176,7 +176,7 @@ Add a product to the cart on Seller A's store as a guest, then open checkout.
 - [ ] `/marketing` still opens by its address. `/reports/campaigns` shows not found.
 - [ ] A seller with no orders: the home button "Promote your products" opens the shareable catalog.
 - [ ] Apps (التطبيقات والتكاملات): Installed and Explore tabs work, categories filter, and prices show on the cards.
-- [ ] Try to install Order notifications (إشعارات الطلبات): it doesn't install before the switch. You may see "ستتوفر بعد تحويل المحفظة إلى الدولار".
+- [ ] Try to turn on the order status messages of an order message app: they don't turn on before the switch.
 - [ ] On the SMS card, which shows Soon, press اطلبها: it changes to تم الطلب, and pressing again doesn't send a second request.
 - [ ] Admin › App requests shows it under Waiting, and the Admin bell shows it. Press Enable: the seller's card says مفعّلة. No SMS is sent.
 - [ ] Shipping settings: the board shows every governorate and "توصّل إلى X من Y محافظة". Gaps are dashed.
@@ -231,16 +231,18 @@ Add a product to the cart on Seller A's store as a guest, then open checkout.
 - [ ] Add a product with AI: credits left show beside the button, and one use takes 1 credit.
 - [ ] Press the buy button (اشترِ بـ$1) on the plan page: $1 leaves the wallet, 100 credits are added and shown as not expiring.
 
-## B7. Order notifications app
+## B7. Order messages (F-127)
 
-- [ ] Apps › إشعارات الطلبات shows the price per order. Install on Seller A's store: the install itself costs nothing.
+- [ ] Apps shows إشعارات الطلب للعميل بالبريد and إشعارات الطلب للعميل على واتساب as installed on a new store, and no SMS app. In each one's settings the confirmation is on (مجاني) and the status messages are off, with a price per order.
 - [ ] As a guest on that store: the optional Email field (الإيميل (اختياري)) shows. Empty still lets you order. `abc` shows an error.
-- [ ] Signed in with a real email: no Email field. On a store without the app: no Email field.
+- [ ] Signed in with a real email: no Email field. Under the phone: one line about WhatsApp, no checkbox.
 - [ ] Guest order with your email: the confirmation email arrives under the store's name.
-- [ ] ⭐ The wallet shows one "Order notifications" line for $0.01. Mark that order shipped and delivered: two more emails, no more charges.
+- [ ] ⭐ No wallet charge for the confirmation. Turn the status messages on in both apps, then mark that order shipped and delivered: the customer gets both messages on both, and the wallet shows one "Order status emails" line for $0.01 and one "WhatsApp order status messages" line for $0.05.
+- [ ] Orders › Customers › that customer › رسائل الطلبات off: the next order sends nothing. Turn it on again.
+- [ ] Reply إيقاف on WhatsApp: the next order sends nothing there. Reply تفعيل: it works again.
 - [ ] Order with the field empty, as a guest: no email and no $0.01.
 - [ ] If a card payment is available: start a card order and close the payment page. No $0.01 charge, and no fee.
-- [ ] Remove the app: no more order emails and no more charges.
+- [ ] Remove the app: no more order emails, the confirmation too, and no more charges. Install it again: the confirmation is on, the status messages are off.
 
 ## B8. Automatic emails paused
 

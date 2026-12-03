@@ -20,6 +20,12 @@ export function AppPrice({ appId, freeWithPro = false }: { appId: AppId; freeWit
   return <>{priceLabel(storeAppPricing(getStoreApp(appId)!), freeWithPro)}</>;
 }
 
+/** The price of a free app's paid order status messages (F-127). */
+export function PackPrice({ usdCents }: { usdCents: number }) {
+  const priceLabel = useAppPriceLabel();
+  return <>{priceLabel({ model: "per_order", usdCents })}</>;
+}
+
 /**
  * The app page's main action (ROADMAP.md F-93). The server decides what is
  * allowed: install and remove go through the install engine's actions, which

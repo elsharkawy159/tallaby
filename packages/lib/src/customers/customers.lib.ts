@@ -85,7 +85,7 @@ export function customerPhone(row: Pick<CustomerOrderRow, "addressPhone" | "user
   return null;
 }
 
-export function customerKey(row: CustomerOrderRow): string {
+export function customerKey(row: Pick<CustomerOrderRow, "addressPhone" | "userPhone" | "userId">): string {
   const phone = customerPhone(row);
   return phone ? `p:${phone}` : `u:${row.userId}`;
 }

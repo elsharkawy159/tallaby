@@ -1,7 +1,8 @@
-import { and, db, eq, isNull, orders, storeAppInstalls, stores } from "@workspace/db";
+import { db, eq, orders, stores } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { chargeStoreAppsForOrder } from "../billing/app-billing.server";
 import { getBillingState } from "../billing/billing.server";
+import { getOrderEmailSwitches, isOrderCustomerMuted, isStatusPackOn, ORDER_EMAILS_APP } from "../order-messages/order-messages.server";
 import {
   emailDecision,
   emailRule,
@@ -15,50 +16,28 @@ import {
  * Server-only. The store comes from the order row, never from a client.
  */
 
-export type { AutomaticEmailType, EmailDecision, EmailSendDecision } from "./email-policy.lib";
-
-/** The catalog key of the Order notifications app. */
-export const ORDER_NOTIFICATIONS_APP = "customer_notifications";
-
-/** Does this store have a live Order notifications install? */
-export async function isOrderNotificationsSubscribed(storeId: string): Promise<boolean> {
-  const [install] = await db
-    .select({ id: storeAppInstalls.id })
-    .from(storeAppInstalls)
-    .where(
-      and(
-        eq(storeAppInstalls.storeId, storeId),
-        eq(storeAppInstalls.appKey, ORDER_NOTIFICATIONS_APP),
-        isNull(storeAppInstalls.uninstalledAt),
-      ),
-    )
-    .limit(1);
-  return Boolean(install);
-}
+export type { AutomaticEmailType, EmailDecision, EmailSendDecision, EmailSkipReason } from "./email-policy.lib";
 
 /**
- * Asks before any send. "keep" and "manual" read nothing, so they can't fail, and
- * "store_order" always sends. Any other email doesn't send if the check throws.
+ * Asks before any send. "keep" and "manual" read nothing, so they can't fail.
+ * The order confirmation ("store_order") is on by default, so a failed read of
+ * the store's switches sends it; any other email doesn't send if the check
+ * throws. Pass `orderId` for a customer order email: a customer the seller
+ * stopped messages to gets neither the confirmation nor the status emails.
  */
-export async function decideEmail(type: AutomaticEmailType, storeId: string | null): Promise<EmailDecision> {
+export async function decideEmail(type: AutomaticEmailType, storeId: string | null, orderId?: string): Promise<EmailDecision> {
   const rule = emailRule(type);
   if (rule === "keep" || rule === "manual") return emailDecision({ type, storeId, usdLive: false, subscribed: false });
-  // A store order's confirmation always sends; only the charge depends on the subscription,
-  // and a failed check sends it uncharged rather than dropping it.
+  const muted = orderId && (rule === "store_order" || rule === "order_app") ? await isOrderCustomerMuted(orderId) : false;
   if (rule === "store_order" && storeId) {
-    let subscribed = false;
-    try {
-      subscribed = (await getBillingState()).usdLive && (await isOrderNotificationsSubscribed(storeId));
-    } catch (error) {
-      logServerError("email", "email policy check failed", { type, storeId }, error);
-    }
-    return emailDecision({ type, storeId, usdLive: true, subscribed });
+    const { enabled, confirmation } = await getOrderEmailSwitches(storeId);
+    return emailDecision({ type, storeId, usdLive: true, subscribed: false, confirmationOff: !enabled || !confirmation, muted });
   }
   try {
     const { usdLive } = await getBillingState();
     let subscribed = false;
-    if (usdLive && rule === "order_app" && storeId) subscribed = await isOrderNotificationsSubscribed(storeId);
-    return emailDecision({ type, storeId, usdLive, subscribed });
+    if (usdLive && rule === "order_app" && storeId) subscribed = await isStatusPackOn(storeId, ORDER_EMAILS_APP);
+    return emailDecision({ type, storeId, usdLive, subscribed, muted });
   } catch (error) {
     logServerError("email", "email policy check failed", { type, storeId }, error);
     return { action: "skip", reason: "check_failed" };
@@ -86,7 +65,7 @@ export async function chargeOrderNotification(order: { orderId: string; storeId:
     const [store] = await db.select({ sellerId: stores.sellerId }).from(stores).where(eq(stores.id, order.storeId)).limit(1);
     if (!store?.sellerId) return;
     await db.transaction((tx) =>
-      chargeStoreAppsForOrder(tx, { sellerId: store.sellerId, storeId: order.storeId, orderId: order.orderId }),
+      chargeStoreAppsForOrder(tx, { sellerId: store.sellerId, storeId: order.storeId, orderId: order.orderId, appKey: ORDER_EMAILS_APP }),
     );
   } catch (error) {
     logServerError("wallet", "order notification charge failed", { orderId: order.orderId, storeId: order.storeId }, error);

@@ -5,7 +5,7 @@ import { BookOpen, Check, Link2, Rocket } from "lucide-react";
 import { APP_DEVELOPERS, APPS, appPaths, getApp, getAppBySlug, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
 import { Note, SellerCard } from "@/components/seller-ui";
-import { AppActions, AppPrice } from "./app-actions.client";
+import { AppActions, AppPrice, PackPrice } from "./app-actions.client";
 import { AppPaymentMethods } from "./app-payment-methods";
 import { loadAppCenterPage } from "../app-center.data";
 import { appCanRemove, appPrimaryAction, appState, isAppCenterListed } from "../app-center.lib";
@@ -173,6 +173,11 @@ export default async function AppDetailPage({ params }: { params: Promise<{ stor
             <Row label={t("detail.pricing")}>
               <AppPrice appId={manifest.id} freeWithPro={current.freeWithPro} />
             </Row>
+            {manifest.orderStatusUsdCents && (
+              <Row label={t("detail.orderStatus")}>
+                <PackPrice usdCents={manifest.orderStatusUsdCents} />
+              </Row>
+            )}
             <Row label={t("detail.plans")}>{bothPlans ? t("detail.allPlans") : manifest.plans.join(", ")}</Row>
             <Row label={t("detail.category")}>{tApps(`groups.${manifest.category}`)}</Row>
             <Row label={t("detail.developer")}>{localize(APP_DEVELOPERS[manifest.developer].name, locale)}</Row>

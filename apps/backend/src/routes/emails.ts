@@ -8,7 +8,7 @@ import {
   interpolate,
   resolveEmailLocale,
 } from "@workspace/emails";
-import { chargeOrderNotification, decideEmail } from "@workspace/lib/emails/policy";
+import { decideEmail } from "@workspace/lib/emails/policy";
 import { isTestOrder } from "@workspace/lib/orders/test-order";
 import {
   buildOrderConfirmation,
@@ -152,9 +152,9 @@ app.post("/order-confirmation", async (c) => {
       return c.json({ success: false, skipped: true, reason: built.error }, status);
     }
 
-    // Every store order gets it, on every plan (owner, 2026-11-08), charged only to a subscribed store; an order with no store doesn't.
+    // Free for every store order unless the seller turned it off or stopped messages to this customer (F-127); an order with no store doesn't send.
     const storeId = built.ctx.order.storeId ?? null;
-    const decision = await decideEmail(EMAIL_TYPES.orderConfirmation, storeId);
+    const decision = await decideEmail(EMAIL_TYPES.orderConfirmation, storeId, orderId);
     if (decision.action === "skip") {
       return c.json({ success: true, skipped: true, reason: decision.reason });
     }
@@ -189,9 +189,6 @@ app.post("/order-confirmation", async (c) => {
     });
 
     await markEmailSent(claim.delivery.id, id);
-
-    // Only a new claim that really sent reaches this. It never throws, and its own claim stops a double charge.
-    if (decision.charge && storeId) await chargeOrderNotification({ orderId, storeId });
 
     return c.json({ success: true, emailId: id });
   } catch (error) {

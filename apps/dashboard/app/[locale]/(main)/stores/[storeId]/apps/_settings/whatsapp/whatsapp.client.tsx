@@ -19,7 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, type WhatsAppEvent, type WhatsAppLocale } from "@workspace/lib/whatsapp/events";
+import { WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, WHATSAPP_STATUS_EVENTS, type WhatsAppEvent, type WhatsAppLocale } from "@workspace/lib/whatsapp/events";
 import type {
   StoreWhatsAppMessageRow,
   StoreWhatsAppMessagesPage,
@@ -27,24 +27,22 @@ import type {
 } from "@workspace/lib/whatsapp/store/server";
 import { Link } from "@/i18n/navigation";
 import {
-  CheckRow,
   EmptyState,
   Note,
   NativeSelect,
   ResponsiveTable,
   SectionCard,
   SellerButton,
-  SellerCard,
   StatItem,
   StatStrip,
   StatusBadge,
   Tag,
-  Toggle,
   type BadgeTone,
   type Column,
 } from "@/components/seller-ui";
 import { formatDateTime, formatNumber, formatUsdPrice } from "@/lib/i18n/format";
-import { loadWhatsAppMessages, saveWhatsAppSettings } from "./whatsapp.server";
+import { OrderMessageSwitches } from "../order-messages/order-message-switches.client";
+import { loadWhatsAppMessages } from "./whatsapp.server";
 import { whatsAppEventPreview } from "./whatsapp-preview.lib";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -59,10 +57,10 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 };
 
 /**
- * Store › Apps › WhatsApp notifications (ROADMAP.md F-109, docs/whatsapp.md §5).
- * The seller turns WhatsApp on for the store and picks the order updates; each
- * update shows the fixed Tallaby message with the store's name. While the admin
- * has WhatsApp off, everything is read-only with a "Coming soon" note.
+ * Store › Apps › WhatsApp customer order notifications (ROADMAP.md F-109, F-127,
+ * docs/whatsapp.md §5): the free confirmation, the paid status pack, the last 30
+ * days and the history. While the admin has WhatsApp off, everything is
+ * read-only with a "Coming soon" note.
  */
 export function WhatsAppApp({
   storeId,
@@ -79,135 +77,39 @@ export function WhatsAppApp({
 }) {
   const t = useTranslations("whatsappApp");
   const locale = useLocale();
-  const [pending, startTransition] = useTransition();
   const comingSoon = !overview.global.enabled;
-  const locked = comingSoon || readOnly;
-  const globalEvents = new Set<WhatsAppEvent>(overview.global.eventsEnabled);
-
-  const [saved, setSaved] = useState(overview.store);
-  const [events, setEvents] = useState<WhatsAppEvent[]>(overview.store.events);
-  const [previewing, setPreviewing] = useState<WhatsAppEvent | null>(null);
-  const dirty = events.length !== saved.events.length || events.some((event) => !saved.events.includes(event));
-  const on = saved.enabled && !comingSoon;
-
-  const save = (enabled: boolean, nextEvents: WhatsAppEvent[], message: string) => {
-    startTransition(async () => {
-      const result = await saveWhatsAppSettings(storeId, { enabled, events: nextEvents });
-      if (!result.success) {
-        toast.error(t(`errors.${result.error}`));
-        return;
-      }
-      setSaved(result.data);
-      setEvents(result.data.events);
-      toast.success(message);
-    });
-  };
-
-  const toggleEvent = (event: WhatsAppEvent, checked: boolean) => {
-    setEvents((current) => WHATSAPP_EVENTS.filter((e) => (e === event ? checked : current.includes(e))));
-  };
+  const sendable = new Set<WhatsAppEvent>(overview.global.eventsEnabled);
 
   return (
     <div className="flex flex-col gap-5">
-      <SellerCard className="flex flex-wrap items-center gap-4 px-6 py-5 max-[720px]:px-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <b className="text-[15px] text-(--s-ink)">{t("switch.title")}</b>
-            {comingSoon ? (
-              <Tag tone="warning">{t("comingSoon.badge")}</Tag>
-            ) : on ? (
-              <StatusBadge tone="success">{t("switch.on")}</StatusBadge>
-            ) : (
-              <Tag>{t("switch.off")}</Tag>
-            )}
-            <Tag tone="info">{t("free")}</Tag>
-          </div>
-          <p className="mt-1 text-pretty text-[13px] text-(--s-subtle)">
-            {comingSoon ? t("comingSoon.switchBody") : on ? t("switch.onBody") : t("switch.offBody")}
-          </p>
-          <p className="mt-1 text-pretty text-xs text-(--s-faint)">{t("switch.from")}</p>
-        </div>
-        <Toggle
-          checked={on}
-          disabled={pending || locked}
-          onCheckedChange={(next) => save(next, events, next ? t("switch.turnedOn") : t("switch.turnedOff"))}
-          label={<span className="sr-only">{t("switch.title")}</span>}
-        />
-        {pending && <LoaderCircle className="size-4 animate-spin text-(--s-subtle)" aria-hidden />}
-      </SellerCard>
-
       {comingSoon && (
         <Note tone="amber" icon={Clock}>
           <b className="block text-(--s-ink)">{t("comingSoon.title")}</b>
           {t("comingSoon.body")}
         </Note>
       )}
-      {readOnly && !comingSoon && <Note tone="amber">{t("readOnly")}</Note>}
 
-      <SectionCard
-        icon={MessageCircle}
-        tone="success"
-        title={t("events.title")}
-        description={t("events.description")}
-        action={
-          !locked && dirty ? (
-            <SellerButton size="sm" variant="solid" disabled={pending} onClick={() => save(saved.enabled, events, t("events.saved"))}>
-              {t("events.save")}
-            </SellerButton>
-          ) : null
-        }
-      >
-        <ul className="flex flex-col divide-y divide-(--s-line-soft)">
-          {WHATSAPP_EVENTS.map((event) => {
-            const pausedGlobally = !comingSoon && !globalEvents.has(event);
-            const open = previewing === event;
-            return (
-              <li key={event} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <CheckRow
-                    className="min-w-0 flex-1"
-                    checked={events.includes(event)}
-                    disabled={locked || pending}
-                    onChange={(e) => toggleEvent(event, e.target.checked)}
-                    label={
-                      <span className="flex flex-wrap items-center gap-2 font-semibold text-(--s-ink)">
-                        {t(`events.items.${event}.label`)}
-                        {pausedGlobally && <Tag tone="muted">{t("events.pausedGlobally")}</Tag>}
-                      </span>
-                    }
-                    description={t(`events.items.${event}.description`)}
-                  />
-                  <SellerButton
-                    size="xs"
-                    variant="mini"
-                    aria-expanded={open}
-                    onClick={() => setPreviewing(open ? null : event)}
-                  >
-                    <Eye aria-hidden />
-                    {open ? t("events.hidePreview") : t("events.preview")}
-                  </SellerButton>
-                </div>
-                {open && (
-                  <div className="grid grid-cols-2 gap-3 max-[720px]:grid-cols-1">
-                    {(["ar", "en"] as const satisfies readonly WhatsAppLocale[]).map((language) => (
-                      <figure key={language} className="flex flex-col gap-1.5">
-                        <figcaption className="text-xs font-semibold text-(--s-subtle)">{t(`events.previewLanguage.${language}`)}</figcaption>
-                        <p
-                          dir={language === "ar" ? "rtl" : "ltr"}
-                          lang={language}
-                          className="whitespace-pre-line rounded-2xl rounded-ss-sm bg-[#E7FFDB] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#111B21] shadow-[0_1px_1px_rgb(0_0_0/0.08)]"
-                        >
-                          {whatsAppEventPreview(event, language, storeName)}
-                        </p>
-                      </figure>
-                    ))}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </SectionCard>
+      <OrderMessageSwitches
+        app="whatsapp"
+        storeId={storeId}
+        initial={overview.store}
+        locked={comingSoon}
+        readOnly={readOnly}
+        confirmationDetail={<EventPreview event="order_placed" storeName={storeName} />}
+        // Nothing to buy while Tallaby has every status message paused.
+        statusesAvailable={WHATSAPP_STATUS_EVENTS.some((event) => sendable.has(event))}
+        statuses={WHATSAPP_STATUS_EVENTS.map((event) => ({
+          key: event,
+          label: (
+            <span className="flex flex-wrap items-center gap-2">
+              {t(`events.items.${event}.label`)}
+              {!comingSoon && !sendable.has(event) && <Tag tone="muted">{t("events.pausedGlobally")}</Tag>}
+            </span>
+          ),
+          description: t(`events.items.${event}.description`),
+          detail: <EventPreview event={event} storeName={storeName} />,
+        }))}
+      />
 
       <section aria-label={t("stats.title", { days: overview.stats.days })} className="flex flex-col gap-2">
         <h2 className="px-1 text-[13px] font-semibold text-(--s-muted)">{t("stats.title", { days: overview.stats.days })}</h2>
@@ -228,6 +130,36 @@ export function WhatsAppApp({
       </section>
 
       <MessageHistory storeId={storeId} initial={initialMessages} />
+    </div>
+  );
+}
+
+/** "Preview" and, when open, the fixed Tallaby message in both languages with the store's name. */
+function EventPreview({ event, storeName }: { event: WhatsAppEvent; storeName: string }) {
+  const t = useTranslations("whatsappApp");
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <SellerButton size="xs" variant="mini" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Eye aria-hidden />
+        {open ? t("events.hidePreview") : t("events.preview")}
+      </SellerButton>
+      {open && (
+        <div className="grid w-full grid-cols-2 gap-3 max-[720px]:grid-cols-1">
+          {(["ar", "en"] as const satisfies readonly WhatsAppLocale[]).map((language) => (
+            <figure key={language} className="flex flex-col gap-1.5">
+              <figcaption className="text-xs font-semibold text-(--s-subtle)">{t(`events.previewLanguage.${language}`)}</figcaption>
+              <p
+                dir={language === "ar" ? "rtl" : "ltr"}
+                lang={language}
+                className="whitespace-pre-line rounded-2xl rounded-ss-sm bg-[#E7FFDB] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#111B21] shadow-[0_1px_1px_rgb(0_0_0/0.08)]"
+              >
+                {whatsAppEventPreview(event, language, storeName)}
+              </p>
+            </figure>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

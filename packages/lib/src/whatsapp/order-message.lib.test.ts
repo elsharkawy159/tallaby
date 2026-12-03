@@ -6,28 +6,24 @@ import {
   formatWhatsAppTotal,
   whatsAppOrderDetailsParams,
   isWhatsAppOptedOut,
-  readWhatsAppConsent,
+  readWhatsAppOrderLocale,
   resolveWhatsAppLocale,
   whatsAppCarrierLabel,
   whatsAppGateFailure,
   whatsAppReplyText,
   type WhatsAppGateInput,
 } from "./order-message.lib";
-import { WHATSAPP_EVENTS } from "./events.lib";
+import { WHATSAPP_EVENTS, WHATSAPP_STATUS_EVENTS } from "./events.lib";
 
-describe("readWhatsAppConsent", () => {
-  it("reads the checkout consent", () => {
-    expect(readWhatsAppConsent({ whatsapp: { optIn: true, locale: "en", at: "2026-11-26T10:00:00Z" } })).toEqual({
-      optIn: true,
-      locale: "en",
-      at: "2026-11-26T10:00:00Z",
-    });
+describe("readWhatsAppOrderLocale", () => {
+  it("reads the checkout language, old orders with a ticked box too", () => {
+    expect(readWhatsAppOrderLocale({ whatsapp: { locale: "en" } })).toBe("en");
+    expect(readWhatsAppOrderLocale({ whatsapp: { optIn: true, locale: "ar", at: "2026-11-26T10:00:00Z" } })).toBe("ar");
   });
-  it("treats anything else as no consent", () => {
-    for (const metadata of [null, undefined, [], "x", {}, { whatsapp: "yes" }, { whatsapp: { optIn: "true" } }]) {
-      expect(readWhatsAppConsent(metadata).optIn).toBe(false);
+  it("is null for anything else", () => {
+    for (const metadata of [null, undefined, [], "x", {}, { whatsapp: null }, { whatsapp: "yes" }, { whatsapp: { locale: "fr" } }]) {
+      expect(readWhatsAppOrderLocale(metadata)).toBeNull();
     }
-    expect(readWhatsAppConsent({ whatsapp: { optIn: true, locale: "fr", at: "not a date" } })).toEqual({ optIn: true, locale: null, at: null });
   });
 });
 
@@ -60,27 +56,36 @@ describe("whatsAppCarrierLabel", () => {
 });
 
 describe("effectiveStoreWhatsApp", () => {
-  it("uses the store row, else the admin default with every event", () => {
-    expect(effectiveStoreWhatsApp({ enabled: true, events: ["order_placed"] }, { storesDefaultOn: false })).toEqual({
+  it("sends only the free confirmation by default (F-127)", () => {
+    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true }, false)).toEqual({ enabled: true, events: ["order_placed"] });
+    expect(effectiveStoreWhatsApp({ enabled: true, events: ["order_placed"] }, { storesDefaultOn: false }, false)).toEqual({
       enabled: true,
       events: ["order_placed"],
     });
-    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true })).toEqual({ enabled: true, events: [...WHATSAPP_EVENTS] });
+  });
+
+  it("takes the status events from the paid pack, never from an old row that lists them", () => {
+    expect(effectiveStoreWhatsApp({ enabled: true, events: [...WHATSAPP_EVENTS] }, { storesDefaultOn: true }, false).events).toEqual(["order_placed"]);
+    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true }, true).events).toEqual([...WHATSAPP_EVENTS]);
+  });
+
+  it("keeps the pack when the seller turned only the confirmation off", () => {
+    expect(effectiveStoreWhatsApp({ enabled: true, events: [] }, { storesDefaultOn: true }, true).events).toEqual([...WHATSAPP_STATUS_EVENTS]);
+    expect(effectiveStoreWhatsApp({ enabled: true, events: [] }, { storesDefaultOn: true }, false).events).toEqual([]);
   });
 
   it("is on for a store with no row under the default-on admin setting, and an uninstall row turns it off (owner, 2026-12-02)", () => {
-    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true }).enabled).toBe(true);
-    expect(effectiveStoreWhatsApp({ enabled: false, events: [...WHATSAPP_EVENTS] }, { storesDefaultOn: true }).enabled).toBe(false);
+    expect(effectiveStoreWhatsApp(null, { storesDefaultOn: true }, false).enabled).toBe(true);
+    expect(effectiveStoreWhatsApp({ enabled: false, events: [...WHATSAPP_EVENTS] }, { storesDefaultOn: true }, true).enabled).toBe(false);
   });
 });
 
 describe("isWhatsAppOptedOut", () => {
-  it("is global until a later opt-in", () => {
+  it("is global until the shopper replies START", () => {
     expect(isWhatsAppOptedOut(null)).toBe(false);
     expect(isWhatsAppOptedOut({ optedInAt: null, optedOutAt: "2026-11-02T00:00:00Z" })).toBe(true);
     expect(isWhatsAppOptedOut({ optedInAt: "2026-11-01T00:00:00Z", optedOutAt: "2026-11-02T00:00:00Z" })).toBe(true);
     expect(isWhatsAppOptedOut({ optedInAt: "2026-11-03T00:00:00Z", optedOutAt: "2026-11-02T00:00:00Z" })).toBe(false);
-    expect(isWhatsAppOptedOut({ optedInAt: null, optedOutAt: "2026-11-02T00:00:00Z" }, "2026-11-04T00:00:00Z")).toBe(false);
   });
 });
 
@@ -91,7 +96,7 @@ describe("whatsAppGateFailure", () => {
     event: "order_placed",
     order: { storeId: "s", isTest: false, status: "pending" },
     store: { enabled: true, events: [...WHATSAPP_EVENTS] },
-    consent: { optIn: true, locale: "ar", at: null },
+    muted: false,
     phone: "201012345678",
     contact: null,
   };
@@ -111,7 +116,7 @@ describe("whatsAppGateFailure", () => {
     expect(whatsAppGateFailure({ ...ok, order: { ...ok.order!, status: "payment_processing" } })).toBe("awaiting_payment");
     expect(whatsAppGateFailure({ ...ok, store: null })).toBe("store_disabled");
     expect(whatsAppGateFailure({ ...ok, store: { enabled: true, events: ["order_shipped"] } })).toBe("store_event_disabled");
-    expect(whatsAppGateFailure({ ...ok, consent: { optIn: false, locale: null, at: null } })).toBe("no_consent");
+    expect(whatsAppGateFailure({ ...ok, muted: true })).toBe("muted");
     expect(whatsAppGateFailure({ ...ok, phone: null })).toBe("invalid_phone");
     expect(whatsAppGateFailure({ ...ok, contact: { optedInAt: null, optedOutAt: "2026-01-01T00:00:00Z" } })).toBe("opted_out");
   });

@@ -1,6 +1,6 @@
 import { defineApp } from "../manifest";
 
-/** F-62: not open yet; a seller requests it from its page. No SMS price exists yet (set with F-38). */
+/** Hidden from every list (owner, 2026-12-03). F-62: not open yet; a seller requests it from its page. No SMS price exists yet (set with F-38). */
 export default defineApp({
   id: "sms",
   slug: "sms",
@@ -25,6 +25,7 @@ export default defineApp({
   plans: ["free", "pro"],
   developer: "tallaby",
   status: "coming_soon",
+  hidden: true,
   installMode: "request",
   settingsRoute: null,
   surfaces: ["customer.messages"],

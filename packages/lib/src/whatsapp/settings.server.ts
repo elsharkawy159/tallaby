@@ -4,6 +4,7 @@
  * migration 0180 is applied) is treated as "WhatsApp off", so nothing sends.
  */
 import { db, eq, storeWhatsappSettings, whatsappSettings } from "@workspace/db";
+import { isStatusPackOn, WHATSAPP_APP } from "../order-messages/order-messages.server";
 import { isWhatsAppProvider } from "./events.lib";
 import { DEFAULT_TWILIO_FEE_MICROS, effectiveStoreWhatsApp, type StoreWhatsAppRow, type WhatsAppGlobalSettings } from "./order-message.lib";
 
@@ -46,7 +47,7 @@ export async function getWhatsAppSettings(q: Queryable = db): Promise<WhatsAppGl
   }
 }
 
-/** A store's effective settings: its own row, else the admin default. Null when the read fails. */
+/** A store's effective settings: its own row, else the admin default, plus the paid status pack. Null when the read fails. */
 export async function getStoreWhatsAppSettings(
   storeId: string,
   settings: Pick<WhatsAppGlobalSettings, "storesDefaultOn">,
@@ -58,7 +59,7 @@ export async function getStoreWhatsAppSettings(
       .from(storeWhatsappSettings)
       .where(eq(storeWhatsappSettings.storeId, storeId))
       .limit(1);
-    return effectiveStoreWhatsApp(row ?? null, settings);
+    return effectiveStoreWhatsApp(row ?? null, settings, await isStatusPackOn(storeId, WHATSAPP_APP));
   } catch (error) {
     warnOnce(error);
     return null;

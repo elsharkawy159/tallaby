@@ -8,6 +8,7 @@ import {
 } from "@workspace/lib/customers";
 import { listStoreCustomerNotes, listStoreCustomersPage } from "@workspace/lib/customers/server";
 import { blockedPhoneCustomerKey } from "@workspace/lib/stores/blocked-phones";
+import { listMutedCustomers } from "@workspace/lib/order-messages/server";
 import { listStoreBlockedPhones } from "@workspace/lib/stores/blocked-phones/server";
 import { PageHeader } from "@/components/seller-ui";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
@@ -35,9 +36,13 @@ export async function CustomersData({
   const parsed = parseCustomersListFilters(searchParams, cookieStore.get(CUSTOMER_PAGE_SIZE_COOKIE)?.value);
 
   const money = store ? (await loadStoreMoney(seller.sellerId))[store.id] : undefined;
-  const [blocked, allNotes] = store
-    ? await Promise.all([listStoreBlockedPhones(store.id), listStoreCustomerNotes(seller.sellerId, store.id)])
-    : [[], new Map()];
+  const [blocked, allNotes, muted] = store
+    ? await Promise.all([
+        listStoreBlockedPhones(store.id),
+        listStoreCustomerNotes(seller.sellerId, store.id),
+        listMutedCustomers(seller.sellerId, store.id),
+      ])
+    : [[], new Map(), []];
   const allTags = normalizeCustomerTags([...allNotes.values()].flatMap((n) => n.tags));
   // A tag that no longer exists (old link) is no filter, as the page always treated it.
   const tag = allTags.find((x) => x.toLowerCase() === parsed.tag.toLowerCase()) ?? "";
@@ -59,6 +64,7 @@ export async function CustomersData({
         pages={list.pages}
         filters={{ ...filters, page: list.page }}
         blockedPhones={blocked.map((b) => blockedPhoneCustomerKey(b.phone))}
+        mutedKeys={muted}
         notes={Object.fromEntries(
           list.customers.flatMap((c) => {
             const note = allNotes.get(c.key);

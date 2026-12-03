@@ -30,6 +30,8 @@ export type StoreApp = {
   live?: true;
   /** What Tallaby charges for the app (F-47). Prices are US cents. */
   pricing: AppPricing;
+  /** A free app's paid "order status messages" pack, US cents per order (F-127). */
+  orderStatusUsdCents?: number;
   /** A monthly app that charges nothing while the seller's Pro plan is active (F-110). */
   freeWithPro?: true;
   /** Comes with every store and needs no connecting, so it is always under Installed (F-47). */
@@ -53,6 +55,7 @@ function toStoreApp(app: AppManifest): StoreApp {
     ...(provider ? { provider } : {}),
     ...(!provider && app.status === "live" ? { live: true as const } : {}),
     pricing: app.pricing,
+    ...(app.orderStatusUsdCents ? { orderStatusUsdCents: app.orderStatusUsdCents } : {}),
     ...(app.freeWithPro ? { freeWithPro: true as const } : {}),
     ...(app.installMode === "builtin" ? { defaultInstalled: true as const } : {}),
     ...(app.installMode === "request" ? { requestable: true as const } : {}),

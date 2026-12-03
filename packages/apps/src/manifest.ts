@@ -119,6 +119,7 @@ export const APP_SETTINGS_ROUTES = [
   "product_feeds",
   "google_search_console",
   "whatsapp",
+  "order_emails",
   "cross_sell",
   "sales_popup",
   "downsell",
@@ -245,6 +246,12 @@ export const appManifestSchema = z
     }),
     screenshots: z.array(z.strictObject({ src: z.string().regex(/^\/[\w./-]+\.(png|jpg|webp)$/), alt: localized })).max(8),
     pricing: appPricingSchema,
+    /**
+     * A free app that also sells "order status messages": US cents per order,
+     * charged only for an order that got one (F-127). The seller turns the pack
+     * on in the app's settings; off by default.
+     */
+    orderStatusUsdCents: cents.optional(),
     /** A monthly app that charges nothing while the seller's Pro plan is active (F-110, owner 2026-11-26). */
     freeWithPro: z.boolean().default(false),
     /** The other company charges its own fees on its own account (shipping, card fees). Tallaby takes nothing. */
@@ -252,6 +259,8 @@ export const appManifestSchema = z
     plans: z.array(z.enum(APP_PLANS)).min(1),
     developer: z.enum(Object.keys(APP_DEVELOPERS) as [AppDeveloperId, ...AppDeveloperId[]]),
     status: z.enum(APP_STATUSES),
+    /** Left out of the App Center list, the public catalog and apps.tallaby.com. Its data and old links stay. */
+    hidden: z.boolean().default(false),
     installMode: z.enum(APP_INSTALL_MODES),
     /** Null for an app that is not built yet, or that has nothing to set (it only installs). */
     settingsRoute: z.enum(APP_SETTINGS_ROUTES).nullable(),
@@ -289,6 +298,9 @@ export const appManifestSchema = z
     }
     if (new Set(manifest.paymentMethods).size !== manifest.paymentMethods.length) {
       ctx.addIssue({ code: "custom", path: ["paymentMethods"], message: "payment methods must not repeat" });
+    }
+    if (manifest.orderStatusUsdCents !== undefined && manifest.pricing.model !== "free") {
+      ctx.addIssue({ code: "custom", path: ["orderStatusUsdCents"], message: "only a free app sells the order status pack" });
     }
     if (manifest.freeWithPro && manifest.pricing.model !== "monthly") {
       ctx.addIssue({ code: "custom", path: ["freeWithPro"], message: "only a monthly app can be free with Pro" });

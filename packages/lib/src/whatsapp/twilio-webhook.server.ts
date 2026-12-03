@@ -16,6 +16,7 @@
  *
  * Logs ids only, never phones, bodies or secrets.
  */
+import { chargeDeliveredWhatsAppStatus } from "./charge.server";
 import { db, sql } from "@workspace/db";
 import { TWILIO_WEBHOOK_PATHS, type TwilioConfig } from "./config.server";
 import { dispatchWhatsAppMessages } from "./dispatch.server";
@@ -92,7 +93,8 @@ export async function handleTwilioStatusCallback(
   const attempt = twilioAttemptHint(attemptHint);
   const hint = id && attempt !== null ? { id, attempt } : null;
   const settings = await getWhatsAppSettings();
-  return db.transaction(async (tx) => {
+  let delivered: string | null = null;
+  const result = await db.transaction(async (tx): Promise<TwilioStatusResult> => {
     // The SID match wins over the hint (an SID belongs to exactly one row).
     // The hint never matches a queued row: it has no live attempt, and a late
     // callback from the attempt a re-queue ended (its `attempts` is unchanged
@@ -132,6 +134,7 @@ export async function handleTwilioStatusCallback(
             }
           WHERE id = ${row.id}::uuid
         `);
+        if (to === "delivered" || to === "read") delivered = row.id;
         return "applied";
       }
       case "requeue": {
@@ -169,6 +172,9 @@ export async function handleTwilioStatusCallback(
         return "failed";
     }
   });
+  // After the commit: the status pack is charged once per order, on delivery (F-127).
+  if (delivered) await chargeDeliveredWhatsAppStatus(delivered);
+  return result;
 }
 
 /**

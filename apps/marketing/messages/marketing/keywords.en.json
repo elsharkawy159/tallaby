@@ -129,7 +129,7 @@
         { "q": "How long does it take to create an online store on Tallaby?", "a": "You can sign up, pick a template and add your products in a day, then publish when you're ready." },
         {
           "q": "Is creating a store free?",
-          "a": "Creating a store is free. The Free plan has no monthly subscription, you don't need a credit card to sign up, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order emails to your customers need the Order Notifications app, whose cost you see in your dashboard before you turn it on."
+          "a": "Creating a store is free. The Free plan has no monthly subscription, you don't need a credit card to sign up, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
         },
         { "q": "Do I need a developer or technical experience?", "a": "No. Every step happens visually in your dashboard, from picking a template to connecting payment and shipping." },
         { "q": "Can I use my own domain?", "a": "Yes. Your store starts on a free link like yourbrand.tallaby.com, and you can connect a domain you own to your main store by adding its DNS records." },
@@ -208,7 +208,7 @@
         },
         {
           "q": "Do apps cost extra?",
-          "a": "Some apps have a cost, like the Order Notifications app that emails your customers about their orders. You see each app's cost in your dashboard before you turn it on."
+          "a": "Some apps and extras have a cost, like order status messages to your customers. You see each cost in your dashboard before you turn it on."
         },
         {
           "q": "Does Tallaby take a share of my sales?",
@@ -319,12 +319,12 @@
       "steps": [
         { "title": "On from the start", "body": "Customers see cash on delivery in every new store, with nothing to set up." },
         { "title": "Set your shipping zones", "body": "A price for each governorate or area, and you can turn cash on delivery off for a zone." },
-        { "title": "Confirm the order on WhatsApp", "body": "Press \"Ask to confirm\" to open WhatsApp with the order number, items and address, then mark the order confirmed." },
+        { "title": "Confirm the order on WhatsApp", "body": "Your customer gets a WhatsApp message with the order details, and confirms or cancels with a button." },
         { "title": "Ship the order", "body": "Send it to your Bosta account so Bosta collects the cash, or hand it to your rider." }
       ],
       "features": [
         { "title": "Cash on delivery per zone", "body": "Turn it on or off for each shipping zone." },
-        { "title": "WhatsApp confirmation", "body": "A ready confirmation message for every order, with text you can edit." },
+        { "title": "WhatsApp confirmation", "body": "An automatic message with every order, and a ready one you can edit and send yourself." },
         { "title": "Risky order warnings", "body": "Numbers that refused earlier orders, and repeat orders within minutes." },
         { "title": "Unfinished checkouts", "body": "People who added an address but didn't order, so you can call or message them." },
         { "title": "Bosta collects the cash", "body": "Send the order to your Bosta account with the amount to collect." },
@@ -338,9 +338,9 @@
         },
         {
           "q": "How do I confirm cash on delivery orders?",
-          "a": "Each new order has an \"Ask to confirm\" button that opens WhatsApp to the customer with a ready message. When they reply, press \"Confirm order\". Orders still unconfirmed after 24 hours are highlighted."
+          "a": "With each new order, your customer gets a WhatsApp message and confirms or cancels with a button. You can also press \"Ask to confirm\" to send your own message, then press \"Confirm order\" when they reply. Orders still unconfirmed after 24 hours are highlighted."
         },
-        { "q": "Does Tallaby send WhatsApp messages automatically?", "a": "No. You send the message from your phone in one tap; the text is ready and you can edit it for each store." },
+        { "q": "Does Tallaby send WhatsApp messages automatically?", "a": "Yes. Every new order sends your customer a confirmation message. Order status messages are optional, and you see their cost in your dashboard before you turn them on." },
         {
           "q": "How do I cut fake orders?",
           "a": "Block numbers that keep refusing, watch for the \"refused earlier orders\" warning on an order, and confirm before you ship. The platform also limits repeat orders from the same number within a short time."

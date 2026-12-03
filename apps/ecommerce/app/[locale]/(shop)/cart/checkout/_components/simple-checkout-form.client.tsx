@@ -37,15 +37,15 @@ export function SimpleCheckoutForm({
   address,
   saved,
   email,
-  whatsapp,
+  whatsappNote,
   children,
 }: {
   address: ReturnType<typeof useCheckoutAddress>;
   saved: SavedCheckoutAddress[];
   /** Store websites, for a customer with no real email: the order's confirmation goes there. */
   email?: { value: string; invalid: boolean; onChange: (value: string) => void } | null;
-  /** Store websites where WhatsApp is live (F-109): the unticked opt-in under the phone. Absent everywhere else. */
-  whatsapp?: { checked: boolean; onChange: (checked: boolean) => void } | null;
+  /** The store sends the order confirmation on WhatsApp (F-127): one line under the phone says so. */
+  whatsappNote?: boolean;
   children?: ReactNode;
 }) {
   const t = useTranslations("checkout.simpleForm");
@@ -121,19 +121,7 @@ export function SimpleCheckoutForm({
           {fieldError("phone")}
         </div>
 
-        {whatsapp && (
-          <div className="-mt-1 flex items-start gap-2.5">
-            <Checkbox
-              id="checkout-whatsapp"
-              className="mt-0.5"
-              checked={whatsapp.checked}
-              onCheckedChange={(value) => whatsapp.onChange(value === true)}
-            />
-            <Label htmlFor="checkout-whatsapp" className="text-sm font-normal leading-snug text-gray-700">
-              {t("whatsappOptIn")}
-            </Label>
-          </div>
-        )}
+        {whatsappNote && <p className="-mt-2 text-xs text-gray-600">{t("whatsappNote")}</p>}
 
         {email && (
           <div className="grid gap-1.5">

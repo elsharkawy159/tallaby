@@ -250,15 +250,13 @@ export async function HomeBuilder() {
 
 /**
  * Features the seller's customers feel. Each was checked in code (2026-11-25):
- * deposit (cod-deposit.lib.ts: 10/20/30/50%), order confirmation email
- * (place-order.ts, every plan; later updates need the Order notifications app),
+ * deposit (cod-deposit.lib.ts: 10/20/30/50%), order confirmation by email and
+ * WhatsApp (F-127: free and on for every store; status messages are optional),
  * delivery record per phone (customers.lib.ts), the store app (ecommerce
- * manifest.ts), sign-in and the Tallaby wallet (checkout.data.tsx). Automated
- * WhatsApp messages are not built, so that line carries "Soon".
+ * manifest.ts), sign-in and the Tallaby wallet (checkout.data.tsx).
  */
 export async function HomeCustomers() {
   const t = await getTranslations("home.customers");
-  const soon = await SoonBadge();
   const percents = [10, 20, 30, 50];
 
   return (
@@ -300,10 +298,10 @@ export async function HomeCustomers() {
                   <span className="text-[11.5px] font-semibold text-ink-700">{t("mock.emailSent")}</span>
                   <CircleCheck className="ms-auto size-4 text-[#16a34a]" />
                 </span>
-                <span className="flex items-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface/60 px-3 py-2">
-                  <MessageCircle className="size-4 text-ink-400" />
-                  <span className="text-[11.5px] font-semibold text-ink-400">{t("mock.whatsapp")}</span>
-                  <span className="ms-auto">{soon}</span>
+                <span style={loop(1, 6)} className="mk-seq flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-soft">
+                  <MessageCircle className="size-4 text-ink-brand" />
+                  <span className="text-[11.5px] font-semibold text-ink-700">{t("mock.whatsapp")}</span>
+                  <CircleCheck className="ms-auto size-4 text-[#16a34a]" />
                 </span>
               </div>
             }

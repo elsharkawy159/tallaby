@@ -14,6 +14,7 @@ import {
   whatsappSettings,
 } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
+import { isStatusPackOn, turnOffStatusPack, WHATSAPP_APP, type OrderMessageSettings } from "../order-messages/order-messages.server";
 import { assertStoreOwnedBy } from "../stores/store-scope.server";
 import {
   WHATSAPP_EVENTS,
@@ -35,12 +36,12 @@ import { maskPhone } from "./phone.lib";
  *
  * Source of truth for "WhatsApp is on for this store": `store_whatsapp_settings.enabled`
  * (no row = the admin's `stores_default_on`). The App Center's install and
- * remove write it through `setStoreWhatsAppEnabled`; no `store_app_installs`
- * row is ever written for the `whatsapp` app.
+ * remove write it through `setStoreWhatsAppEnabled`. A live `store_app_installs`
+ * row of the `whatsapp` app is the paid status pack (F-127), not the install.
  */
 
 /** The App Center id of the app (`@workspace/apps`). */
-export const WHATSAPP_APP = "whatsapp";
+export { WHATSAPP_APP };
 
 export const WHATSAPP_MESSAGES_PAGE_SIZE = 50;
 const STATS_DAYS = 30;
@@ -52,12 +53,6 @@ export type WhatsAppGlobalSettings = {
   sellerPriceUsdCents: number;
 };
 
-export type StoreWhatsAppSettings = {
-  enabled: boolean;
-  events: WhatsAppEvent[];
-  /** False while the store has no row and follows the admin default. */
-  saved: boolean;
-};
 
 export type StoreWhatsAppStats = {
   days: number;
@@ -67,13 +62,13 @@ export type StoreWhatsAppStats = {
   failed: number;
   confirmedByButton: number;
   cancelledByButton: number;
-  /** What the seller was charged, US cents (0: free for now, D3). */
+  /** What the seller was charged, US cents: the status pack, once per order. */
   costUsdCents: number;
 };
 
 export type StoreWhatsAppOverview = {
   global: WhatsAppGlobalSettings;
-  store: StoreWhatsAppSettings;
+  store: OrderMessageSettings;
   stats: StoreWhatsAppStats;
 };
 
@@ -96,8 +91,7 @@ export type StoreWhatsAppMessagesPage = {
   total: number;
 };
 
-export type StoreWhatsAppError = "disabled" | "invalid";
-export type StoreWhatsAppResult<T> = { success: true; data: T } | { success: false; error: StoreWhatsAppError };
+export type StoreWhatsAppResult = { success: true } | { success: false; error: "disabled" };
 
 /** The 0180 row defaults, but shipped dark: `enabled` stays false without a row. */
 const DEFAULT_GLOBAL: WhatsAppGlobalSettings = {
@@ -144,8 +138,10 @@ export async function getWhatsAppGlobalSettings(): Promise<WhatsAppGlobalSetting
   }
 }
 
-async function readStoreSettings(sellerId: string, storeId: string, global: WhatsAppGlobalSettings): Promise<StoreWhatsAppSettings> {
-  const fallback: StoreWhatsAppSettings = { enabled: global.storesDefaultOn, events: [...WHATSAPP_EVENTS], saved: false };
+type StoreSwitches = Pick<OrderMessageSettings, "enabled" | "confirmation">;
+
+async function readStoreSettings(sellerId: string, storeId: string, global: WhatsAppGlobalSettings): Promise<StoreSwitches> {
+  const fallback: StoreSwitches = { enabled: global.storesDefaultOn, confirmation: true };
   try {
     const [row] = await db
       .select({ enabled: storeWhatsappSettings.enabled, events: storeWhatsappSettings.events })
@@ -153,7 +149,7 @@ async function readStoreSettings(sellerId: string, storeId: string, global: What
       .where(and(eq(storeWhatsappSettings.storeId, storeId), eq(storeWhatsappSettings.sellerId, sellerId)))
       .limit(1);
     if (!row) return fallback;
-    return { enabled: row.enabled, events: cleanEvents(row.events), saved: true };
+    return { enabled: row.enabled, confirmation: row.events.includes("order_placed") };
   } catch (error) {
     logReadFailure("store settings", error);
     return { ...fallback, enabled: false };
@@ -173,8 +169,9 @@ export async function getStoreWhatsAppOverview(sellerId: string, storeId: string
   await assertStoreOwnedBy(sellerId, storeId);
   const since = new Date(Date.now() - STATS_DAYS * 86_400_000).toISOString();
   const global = await getWhatsAppGlobalSettings();
-  const [store, [messages], [buttons]] = await Promise.all([
+  const [switches, statuses, [messages], [buttons]] = await Promise.all([
     readStoreSettings(sellerId, storeId, global),
+    isStatusPackOn(storeId, WHATSAPP_APP),
     db
       .select({
         sent: sql<number>`count(*) filter (where ${whatsappMessages.status} in ('sent', 'delivered', 'read'))`.mapWith(Number),
@@ -212,7 +209,7 @@ export async function getStoreWhatsAppOverview(sellerId: string, storeId: string
   ]);
   return {
     global,
-    store,
+    store: { ...switches, statuses: switches.enabled && statuses },
     stats: {
       days: STATS_DAYS,
       sent: messages?.sent ?? 0,
@@ -290,51 +287,45 @@ async function readMessagesPage(where: SQL | undefined, storeId: string, request
   };
 }
 
-async function upsertStoreSettings(sellerId: string, storeId: string, values: { enabled: boolean; events: WhatsAppEvent[] }) {
-  const now = new Date().toISOString();
+/** `events` holds only the free confirmation: the status events come from the paid pack (effectiveStoreWhatsApp). */
+async function upsertStoreSettings(sellerId: string, storeId: string, values: StoreSwitches) {
+  const set = {
+    enabled: values.enabled,
+    events: values.confirmation ? ["order_placed"] : [],
+    updatedAt: new Date().toISOString(),
+  };
   await db
     .insert(storeWhatsappSettings)
-    .values({ storeId, sellerId, enabled: values.enabled, events: values.events, updatedAt: now })
+    .values({ storeId, sellerId, ...set })
     .onConflictDoUpdate({
       target: storeWhatsappSettings.storeId,
-      set: { enabled: values.enabled, events: values.events, updatedAt: now },
+      set,
       // The row is keyed by store; never take over a row saved under another seller.
       setWhere: eq(storeWhatsappSettings.sellerId, sellerId),
     });
 }
 
-/**
- * Saves the store's switch and chosen events. Refused while the admin has
- * WhatsApp off ("Coming soon": nothing is editable). Events outside
- * WHATSAPP_EVENTS are refused, not dropped.
- */
-export async function updateStoreWhatsAppSettings(
-  sellerId: string,
-  storeId: string,
-  input: { enabled: boolean; events: readonly string[] },
-): Promise<StoreWhatsAppResult<StoreWhatsAppSettings>> {
-  if (typeof input.enabled !== "boolean" || !Array.isArray(input.events) || input.events.length > WHATSAPP_EVENTS.length * 2) {
-    return { success: false, error: "invalid" };
-  }
-  if (!input.events.every(isWhatsAppEvent)) return { success: false, error: "invalid" };
+/** Turns the store's free order confirmation on or off. Refused while the admin has WhatsApp off ("Coming soon"). */
+export async function setStoreWhatsAppConfirmation(sellerId: string, storeId: string, confirmation: boolean): Promise<StoreWhatsAppResult> {
   await assertStoreOwnedBy(sellerId, storeId);
   const global = await getWhatsAppGlobalSettings();
   if (!global.enabled) return { success: false, error: "disabled" };
-  const events = cleanEvents(input.events);
-  await upsertStoreSettings(sellerId, storeId, { enabled: input.enabled, events });
-  return { success: true, data: { enabled: input.enabled, events, saved: true } };
+  const { enabled } = await readStoreSettings(sellerId, storeId, global);
+  await upsertStoreSettings(sellerId, storeId, { enabled, confirmation });
+  return { success: true };
 }
 
 /**
- * The App Center's install (true) and remove (false). Keeps the store's chosen
- * events. Refused both ways while the admin has WhatsApp off: the app is
- * "Coming soon" then, and nothing about it can change (owner, 2026-11-26).
+ * The App Center's install (true, with the confirmation on) and remove
+ * (false). Removing it also ends the paid status pack, so installing again
+ * never starts charging by itself. Refused both ways while the admin has
+ * WhatsApp off: the app is "Coming soon" then (owner, 2026-11-26).
  */
-export async function setStoreWhatsAppEnabled(sellerId: string, storeId: string, enabled: boolean): Promise<StoreWhatsAppResult<null>> {
+export async function setStoreWhatsAppEnabled(sellerId: string, storeId: string, enabled: boolean): Promise<StoreWhatsAppResult> {
   await assertStoreOwnedBy(sellerId, storeId);
   const global = await getWhatsAppGlobalSettings();
   if (!global.enabled) return { success: false, error: "disabled" };
-  const current = await readStoreSettings(sellerId, storeId, global);
-  await upsertStoreSettings(sellerId, storeId, { enabled, events: current.events });
-  return { success: true, data: null };
+  await upsertStoreSettings(sellerId, storeId, { enabled, confirmation: true });
+  if (!enabled) await turnOffStatusPack({ sellerId, storeId, app: WHATSAPP_APP });
+  return { success: true };
 }

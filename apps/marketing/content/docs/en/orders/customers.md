@@ -7,6 +7,7 @@ updated: 2026-12-03
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/customers/page.tsx
   - packages/lib/src/audiences/audiences.lib.ts
+  - packages/lib/src/order-messages/order-messages.server.ts
 ---
 
 The customers page in Tallaby groups everyone who ordered from your store by phone number. Open it from **Orders › Customers** to see who buys often and who refuses deliveries.
@@ -22,6 +23,12 @@ Press a customer to see their orders, what they spent, and how many orders they 
 3. Press **Save**.
 
 Up to 10 tags per customer. Only you see them.
+
+## Stop order messages
+
+Open the customer and turn off **Order messages**. They get no messages about their orders from this store, by email or on WhatsApp. You can turn it on again any time.
+
+To stop messages for everyone, use the [WhatsApp](/apps/whatsapp-order-notifications#turn-it-off) or [email](/apps/order-notifications#turn-it-off) app.
 
 ## Block a number
 

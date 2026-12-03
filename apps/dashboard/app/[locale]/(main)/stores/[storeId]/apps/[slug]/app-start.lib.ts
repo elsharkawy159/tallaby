@@ -18,13 +18,14 @@ export const APP_START_STEPS: Record<AppStartKind, readonly string[]> = {
 };
 
 export function appStartKind(
-  manifest: Pick<AppManifest, "installMode" | "settingsRoute" | "pricing">,
-  state: { available: boolean; requestable: boolean },
+  manifest: Pick<AppManifest, "installMode" | "settingsRoute" | "pricing" | "orderStatusUsdCents">,
+  state: { available: boolean; requestable: boolean; installed?: boolean },
 ): AppStartKind {
   if (state.requestable || manifest.installMode === "request") return "request";
   if (!state.available) return "soon";
   if (manifest.settingsRoute === "feature_page") return "feature";
-  if (manifest.installMode === "builtin") return "builtin";
+  // The order message apps are installed on every store (F-127).
+  if (manifest.installMode === "builtin" || (manifest.orderStatusUsdCents && state.installed)) return "builtin";
   if (manifest.installMode === "connect") return "connect";
   return manifest.pricing.model === "free" ? "install" : "installPaid";
 }

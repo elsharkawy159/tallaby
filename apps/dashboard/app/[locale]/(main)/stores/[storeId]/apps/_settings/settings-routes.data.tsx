@@ -20,6 +20,7 @@ import { WHATSAPP_BUTTON_APP, parseStoreWhatsAppButton } from "@workspace/lib/st
 import { formatPhone } from "@workspace/store-sections/social";
 import { readPriceRoundingSetting } from "@workspace/lib/products/price-rounding";
 import { storeUrl } from "@workspace/lib/storefront";
+import { getStoreOrderEmails } from "@workspace/lib/order-messages/server";
 import { getStoreWhatsAppOverview, listStoreWhatsAppMessages } from "@workspace/lib/whatsapp/store/server";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { parseStoreSeo } from "@workspace/lib/stores";
@@ -51,6 +52,7 @@ import { SizeChartApp } from "./size-chart/size-chart.client";
 import { TopLoaderApp } from "./top-loader/top-loader.client";
 import { readStoreBrandColor } from "./top-loader/top-loader.query";
 import { WassalhaApp } from "./wassalha/wassalha.client";
+import { OrderEmailsApp } from "./order-messages/order-emails.client";
 import { WhatsAppApp } from "./whatsapp/whatsapp.client";
 import { WhatsAppButtonApp } from "./whatsapp-button/whatsapp-button.client";
 
@@ -271,7 +273,12 @@ export const APP_SETTINGS_SCREENS: Record<AppSettingsRoute, (ctx: AppSettingsCon
     );
   },
 
-  // F-109: on/off, chosen events with previews, 30-day numbers and history. Read-only "Coming soon" while the
+  // F-127: the free order confirmation and the paid status pack, by email.
+  order_emails: async ({ store, readOnly }) => (
+    <OrderEmailsApp storeId={store.id} readOnly={readOnly} initial={await getStoreOrderEmails(store.sellerId, store.id)} />
+  ),
+
+  // F-109, F-127: the free confirmation and the paid status pack with previews, 30-day numbers and history. Read-only "Coming soon" while the
   // admin has WhatsApp off; every read falls back to that when 0180 is missing (shipped dark, owner 2026-11-26).
   whatsapp: async ({ store, readOnly }) => {
     const [overview, messages] = await Promise.all([

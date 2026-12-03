@@ -173,7 +173,7 @@
           { "title": "Payment gateway", "body": "If you take cards through Paymob or Kashier, the gateway charges its fees for your account. Cash on delivery has no gateway fee." },
           { "title": "Domain", "body": "Optional. Your store starts on a free link; for your own domain you pay a registrar each year." },
           { "title": "Shipping", "body": "The customer usually pays it with the order, and you pay your carrier or rider as agreed." },
-          { "title": "Apps", "body": "Some apps have a cost, such as order notification emails. You see the cost in your dashboard before turning one on." },
+          { "title": "Apps", "body": "Some apps and extras have a cost, such as order status messages. You see the cost in your dashboard before turning one on." },
           { "title": "Ads", "body": "The biggest item for most sellers, and yours to set. See its effect on profit with the profit margin calculator." }
         ]
       },

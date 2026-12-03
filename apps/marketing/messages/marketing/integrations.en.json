@@ -65,7 +65,7 @@
       "tiktok-catalog": { "name": "TikTok catalog", "description": "A link to your store's product feed, to add as a scheduled feed in your TikTok catalog." },
       "sheets": { "name": "Google Sheets", "description": "A daily export of your orders to a sheet on your account." },
       "shopify": { "name": "Shopify import", "description": "Bring your products over from your Shopify store. They arrive as drafts for you to review." },
-      "whatsapp": { "name": "Automated WhatsApp messages", "description": "Automatic customer messages. Today you can confirm an order with a ready-made message that you open and send yourself." }
+      "whatsapp": { "name": "WhatsApp order messages", "description": "Your customer gets a message with each new order and confirms or cancels with a button. You can add order status messages." }
     },
     "explainerTitle": "What are online store integrations?",
     "explainer": "Integrations are the services you connect to your online store so it works with the tools you already use. Shipping companies help you issue waybills and follow shipments, payment gateways let your customers pay by card or wallet into your account, and measurement tools like Meta Pixel and Google Analytics 4 show you which campaigns really bring in sales. On Tallaby you connect most of them from the Apps and integrations page in your dashboard, and payment gateways from your payment settings, with no code and no developer.",

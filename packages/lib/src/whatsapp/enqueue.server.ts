@@ -10,12 +10,13 @@
  * is "disabled".
  */
 import { asc, db, eq, orderItems, orders, shipments, stores, whatsappContacts, whatsappMessages } from "@workspace/db";
+import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
 import { customerCanConfirm } from "../orders/customer-order-actions.lib";
 import { orderEventDedupeKey, type WhatsAppEvent } from "./events.lib";
 import { anyWhatsAppProviderConfigured, isWhatsAppProviderConfigured } from "./config.server";
 import {
   formatWhatsAppTotal,
-  readWhatsAppConsent,
+  readWhatsAppOrderLocale,
   resolveWhatsAppLocale,
   whatsAppCarrierLabel,
   whatsAppGateFailure,
@@ -101,7 +102,6 @@ export async function enqueueOrderWhatsApp(
     const order = loaded?.order ?? null;
     const store = loaded?.store ?? null;
     const storeSettings = store && settings ? await getStoreWhatsAppSettings(store.id, settings) : null;
-    const consent = readWhatsAppConsent(order?.metadata);
     // Address phone first (user_addresses.phone is NOT NULL), as the dashboard shows it.
     const rawPhone = trimmed(order?.userAddress_shippingAddressId?.phone) ?? trimmed(order?.user?.phone);
     const phone = toWhatsAppPhone(rawPhone);
@@ -119,7 +119,7 @@ export async function enqueueOrderWhatsApp(
       event,
       order: order ? { storeId: store?.id ?? null, isTest: order.isTest, status: order.status } : null,
       store: storeSettings,
-      consent,
+      muted: order ? await isOrderCustomerMuted(order.id) : false,
       phone,
       contact: contact ?? null,
       byCustomerButton: opts.byCustomerButton,
@@ -127,7 +127,7 @@ export async function enqueueOrderWhatsApp(
     if (failed) return { queued: false, reason: failed };
     if (!order || !store || !phone) return { queued: false, reason: "order_not_found" };
 
-    const locale = resolveWhatsAppLocale(consent.locale, store.defaultLocale);
+    const locale = resolveWhatsAppLocale(readWhatsAppOrderLocale(order.metadata), store.defaultLocale);
     let templateStatus: string | null = order.status;
     let shipment: { carrier: string | null; trackingNumber: string | null; externalId: string | null } | null = null;
     if (event === "order_placed" || event === "order_shipped") {
@@ -206,7 +206,7 @@ export async function enqueueOrderWhatsApp(
         templateName: template.name,
         templateLanguage: locale,
         payload: { params, buttons: template.buttons },
-        // Free for now (D3): nothing is charged and no wallet is touched.
+        // Set when the order's status pack is charged, on delivery (charge.server.ts). The confirmation is free.
         priceUsdCents: 0,
         provider: settings.provider,
       })

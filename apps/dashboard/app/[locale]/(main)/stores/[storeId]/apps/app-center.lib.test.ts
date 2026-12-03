@@ -40,16 +40,26 @@ describe("App Center state (F-93)", () => {
     const installed = { installs: [{ appKey: "size_chart", cancelAtPeriodEnd: false }] };
     expect(actionOf("size_chart", installed)).toBe("settings");
     expect(appCanRemove(entry("size_chart").manifest, stateOf("size_chart", installed))).toBe(true);
-    // Order notifications has nothing to set: once bought, the main button removes it.
-    expect(actionOf("customer_notifications", { installs: [{ appKey: "customer_notifications", cancelAtPeriodEnd: false }] })).toBe("remove");
+    // Remove Tallaby badge has nothing to set: once bought, the main button removes it.
+    expect(actionOf("remove_branding", { installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] })).toBe("remove");
     // Removed but paid until the period ends: it can be kept again.
-    expect(actionOf("customer_notifications", { installs: [{ appKey: "customer_notifications", cancelAtPeriodEnd: true }] })).toBe("install");
+    expect(actionOf("remove_branding", { installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: true }] })).toBe("install");
   });
 
   it("locks a paid app before the USD switch, unless it is already bought", () => {
-    expect(stateOf("customer_notifications", { usdLive: false })).toMatchObject({ paidLocked: true, badge: "paid_locked" });
-    expect(actionOf("customer_notifications", { usdLive: false })).toBe("none");
-    expect(stateOf("customer_notifications", { usdLive: false, installs: [{ appKey: "customer_notifications", cancelAtPeriodEnd: false }] }).paidLocked).toBe(false);
+    expect(stateOf("remove_branding", { usdLive: false })).toMatchObject({ paidLocked: true, badge: "paid_locked" });
+    expect(actionOf("remove_branding", { usdLive: false })).toBe("none");
+    expect(stateOf("remove_branding", { usdLive: false, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] }).paidLocked).toBe(false);
+  });
+
+  it("keeps the order message apps free, with settings and Remove while they are on (F-127)", () => {
+    for (const id of ["customer_notifications", "whatsapp"]) {
+      const on = { whatsappLive: true, walletUsdCents: 0, installs: [{ appKey: id, cancelAtPeriodEnd: false }] };
+      expect(stateOf(id, on), id).toMatchObject({ installed: true, badge: "installed", paidLocked: false, needsTopUp: false });
+      expect(actionOf(id, on), id).toBe("settings");
+      expect(appCanRemove(entry(id).manifest, stateOf(id, on)), id).toBe(true);
+      expect(actionOf(id, { ...on, installs: [] }), id).toBe("install");
+    }
   });
 
   it("asks for a top-up when the wallet holds less than a monthly app's price (F-110)", () => {
@@ -61,8 +71,6 @@ describe("App Center state (F-93)", () => {
     // Removed but still paid for: keeping it again is free.
     expect(actionOf("remove_branding", { walletUsdCents: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: true }] })).toBe("install");
     expect(actionOf("remove_branding", { walletUsdCents: 0, installs: [{ appKey: "remove_branding", cancelAtPeriodEnd: false }] })).toBe("remove");
-    // Per-order apps charge nothing on install.
-    expect(actionOf("customer_notifications", { walletUsdCents: 0 })).toBe("install");
   });
 
   it("makes a free-with-Pro app free for Pro sellers, with no top-up (F-110)", () => {
@@ -94,6 +102,12 @@ describe("App Center state (F-93)", () => {
 });
 
 describe("App Center list", () => {
+  it("leaves out hidden apps: SMS (owner, 2026-12-03)", () => {
+    const listed = APPS.filter(isAppCenterListed).map((app) => app.id);
+    expect(listed).not.toContain("sms");
+    expect(listed).toEqual(expect.arrayContaining(["whatsapp", "customer_notifications"]));
+  });
+
   it("leaves out shipping and payment apps, which their own pages set up", () => {
     const listed = APPS.filter(isAppCenterListed);
     expect(listed.some((app) => app.category === "shipping" || app.category === "payments")).toBe(false);

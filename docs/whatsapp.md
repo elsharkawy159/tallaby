@@ -10,10 +10,10 @@ Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.f
 | - | -------- | --- |
 | D1 | **One Tallaby number** sends for every store, through **Twilio** (a BSP; allowed by the owner on 2026-12-01) or through Meta's Cloud API directly (kept). Admin picks the provider (§1a). The display name is **Tallaby / طلبي**. Every message names the store as the seller and Tallaby as the platform: "your order … from {store} on Tallaby". Sellers never get access to the number. | Meta's Messaging Policy forbids impersonating another business and speaking in its voice without permission. Its Terms (§4.1c, §4.4) forbid reselling or sublicensing the platform. Tallaby messaging about orders placed through Tallaby, under its own brand, fits both. A BSP does not change this: the sender is still Tallaby's own number. Per-store numbers would need Tech Provider status, Embedded Signup and App Review; that is a later option (§9). |
 | D2 | **Templates are Tallaby's, in code** (`packages/lib/src/whatsapp/templates.lib.ts`), utility category, Arabic + English, named parameters. Sellers choose events; they do not write template text. | Template quality and category are judged on the whole WABA. One seller's promotional wording could get our utility templates reclassified as marketing (about 18× the price) or paused. |
-| D3 | **Free for sellers for now** (owner, 2026-11-26). Admin stores a seller price per message, default `0`. While it is 0, nothing posts to the store wallet. Charging later goes through the apps engine (`chargeAppUsage`, one claim per message id) and **needs owner approval** first (CLAUDE.md rule 4). Tallaby pays Meta. | Owner instruction. |
-| D4 | **Opt-in at checkout**: an unticked checkbox, «ابعتلي تحديثات الطلب على واتساب من طلبي» / "Send me order updates on WhatsApp from Tallaby (طلبي)". It shows only while WhatsApp is live for that store. Consent is saved on the order and on a contact row with the text version, time, store and source. | Meta requires opt-in that names the business. Egypt's data protection law 151/2020 asks for explicit consent. |
-| D5 | **Opt-out is global per phone.** STOP, إيقاف, الغاء الاشتراك or "unsubscribe" in a reply stops every Tallaby message to that phone, for every store. A later ticked checkbox opts the phone back in. | Meta requires honouring every opt-out request. |
-| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env of the row's provider is set, the store has WhatsApp on, and the order has consent. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **on** since 2026-12-02: the app is installed for every store, and a seller can remove it). | Deploying is safe, and admin controls Tallaby's Meta spend. |
+| D3 | **The order confirmation is free; the status messages are a paid pack** (owner, 2026-12-03, ROADMAP.md F-127). The pack is every event but `order_placed`, off by default, **$0.05 per order** (`orderStatusUsdCents` in the manifest). It is a `per_order` row of the `whatsapp` app in `store_app_installs`. An order pays once, when its first status message is delivered (`charge.server.ts`; wallet claim `<store>:whatsapp:order:<order>`), and that message's `price_usd_cents` shows it. Before a status message goes out the wallet must be able to pay, else the row is `skipped` (`insufficient_balance`) and the pack gets the engine's 3-day grace and bell. `whatsapp_settings.seller_price_usd_cents` is unused and stays 0. Tallaby pays the provider. | Five messages to an Egyptian number cost $0.043 (Twilio $0.005 + Meta utility $0.0036 each). Other countries cost more (F-127b). |
+| D4 | **On by default, no checkbox** (owner, 2026-12-03). One line under the phone at checkout names Tallaby and WhatsApp («ستصلك رسائل طلبك على واتساب من طلبي.»), shown while the store sends the confirmation (`confirmation.server.ts`). The order keeps only the language (`metadata.whatsapp.locale`). A seller can stop messages to one customer (`store_message_mutes`, 0202: email and WhatsApp). | Owner instruction. The line is there because Meta requires opt-in that names the business; Egypt's law 151/2020 asks for explicit consent, so this is weaker than the old checkbox. |
+| D5 | **Opt-out is global per phone.** STOP, إيقاف, الغاء الاشتراك or "unsubscribe" in a reply stops every Tallaby message to that phone, for every store. A new order never lifts it; only a START, تفعيل or ابدأ reply does. | Meta requires honouring every opt-out request. |
+| D6 | **Off until configured.** Nothing sends unless all of these hold: the admin global switch is on, the env of the row's provider is set, and the store has WhatsApp on. Each store's WhatsApp default when the admin turns WhatsApp on is an admin setting (default **on** since 2026-12-02: the app is installed for every store, and a seller can remove it). | Deploying is safe, and admin controls Tallaby's Meta spend. |
 | D7 | **Secrets live only in the backend** (`apps/backend`, `api.tallaby.com`). The Next apps queue events through the internal API (Bearer `INTERNAL_API_SECRET`), like order emails do. | CLAUDE.md rule 10. One place holds the Meta and Twilio secrets. |
 
 ## 1a. Providers (F-109f, owner 2026-12-01)
@@ -31,7 +31,7 @@ Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.f
   - A callback matches its row by SID, or by `?m=` and `a=` while `wamid` is still empty (Twilio can call back before the send response is stored). Status only moves forward. `failed`/`undelivered` with a retryable code on a `sending` or `sent` row goes back to `queued` with the normal backoff and its SID cleared (so later callbacks of the old attempt match nothing); a permanent code, or no attempts left, makes it `failed`.
   - Button taps and STOP replies reuse the same signed payloads and order functions as Meta (§4).
 - **Cost split**: Twilio does not report Meta's price, so on the first `sent` or `delivered` of a Twilio row `meta_cost_micros` is an **estimate** (`meta_rate_micros.utility` for a template, 0 for a plain reply) and `provider_fee_micros` = `whatsapp_settings.twilio_fee_micros` (Admin setting, default 5000 = $0.005 per message). Meta rows keep `provider_fee_micros = 0`.
-- **Launch scope**: only the order confirmation event (`order_placed`) is on in Admin. The other events stay off until their templates are approved on Twilio.
+- **Scope**: every template is approved on Twilio and every event is on in Admin (checked 2026-12-03).
 
 ## 2. Events and templates
 
@@ -48,7 +48,7 @@ Body parameters (named): `customer_name`, `store_name`, `order_number`, `total` 
 
 `tallaby_order_placed` (owner 2026-12-02, name unchanged since no provider approved it yet) copies the seller's own wa.me order message (`ORDER_CONFIRM_DEFAULTS` in the dashboard's `order-confirm.lib.ts`): `🛍️ *store*`, greeting, `#order number`, the items, an invoice summary (subtotal, delivery fee, discount, bold total), the delivery address, and the "please confirm" line. Its parameters, in body order: `store_name`, `customer_name`, `order_number`, `items`, `subtotal`, `shipping`, `discount`, `total`, `address` (Twilio variables `1`–`9`, then `10` confirm and `11` cancel). Every value is one line (`whatsAppOrderDetailsParams` in `order-message.lib.ts`): `items` is the store's own lines of the order as `name - variant ×qty` joined with `، ` / `, `, cut at a whole item with `… و{n} منتجات أخرى` / `… and {n} more` past 300 characters; `address` is address line 1, line 2, city and state joined the same way (200 max, `-` when none); the amounts use the total's formatter, and the discount is always shown (`0` in the currency when there is none). The caps keep the longest rendered body under 1024 characters in both languages. Footer: `Tallaby · طلبي`. No promotional text, coupons or "shop again" lines, so the templates stay utility. Template names are suffixed with a version when their text changes (`_v2`), because an approved template's category can't change and edits are limited.
 
-Language: the shopper's checkout locale (saved with the consent), else the store's `default_locale`, else `ar`. The Meta language codes are `ar` and `en`.
+Language: the shopper's checkout locale (saved on the order), else the store's `default_locale`, else `ar`. The Meta language codes are `ar` and `en`.
 
 ## 3. Data (migration `0180_whatsapp.sql`)
 
@@ -65,10 +65,10 @@ All tables are server-only (RLS on, no policies). Money columns: seller price in
   - `meta_rate_micros` jsonb (`{utility, marketing, authentication, service}` in micro-USD, editable by admin; seeded `{utility: 3600, authentication: 3600, marketing: 64400, service: 3600}`, to be checked against Meta's Egypt rate card)
   - `events_enabled` (text[], global per-event switch; default `{order_placed}`, the order confirmation only, owner 2026-12-02)
   - `updated_at` and `updated_by`
-- **`store_whatsapp_settings`**: `store_id` PK (FK stores, CASCADE), `seller_id` (FK sellers, CASCADE), `enabled`, `events` (text[], the chosen event keys), `updated_at`. No row means the admin default applies.
+- **`store_whatsapp_settings`**: `store_id` PK (FK stores, CASCADE), `seller_id` (FK sellers, CASCADE), `enabled`, `events` (text[], the chosen event keys), `updated_at`. No row means the admin default applies. Since F-127 only `order_placed` in `events` is read (the free confirmation); the status events come from the paid pack.
 - **`whatsapp_contacts`**: `phone` PK, in E.164 digits without `+` (`201XXXXXXXXX`). It holds:
   - `wa_user_id` (Meta BSUID, nullable)
-  - `opted_in_at`, `opted_out_at`, `opt_in_source` (`checkout`), `consent_version`
+  - `opted_in_at`, `opted_out_at`, `opt_in_source` (`checkout` before F-127, no longer written), `consent_version`
   - `last_store_id` (SET NULL)
   - `last_inbound_at` (opens the 24 h service window)
   - `created_at` and `updated_at`
@@ -100,7 +100,7 @@ All tables are server-only (RLS on, no policies). Money columns: seller price in
 - **`whatsapp_inbound`**: `wamid` PK (Meta's inbound message id, the dedupe), `from_phone`, `wa_user_id`, `type`, `context_wamid`, `body` (capped at 1000 chars), `action` (`confirm | cancel | stop | other`), `order_id` (SET NULL), `result` (`confirmed | cancelled | already | refused | not_found | opted_out | ignored`), `created_at`. Kept 90 days; an F-109 cleanup cron task is left for later.
 - **`whatsapp_templates`**: (`name`, `language`) PK, `meta_template_id`, `category`, `status` (`not_submitted | pending | approved | rejected | paused | disabled`), `rejected_reason`, `quality`, `synced_at`. It mirrors Meta's state for admin and is updated by the `message_template_status_update` webhook and the admin "Sync" button.
 - The `seller_notifications` type check is widened (guarded, from its live definition) with `whatsapp_order_confirmed` and `whatsapp_order_cancelled`, so the seller's bell shows when a shopper confirms or cancels by WhatsApp.
-- `orders.metadata.whatsapp = { optIn: true, locale, consentVersion, at }` is written by checkout. It is not a column.
+- `orders.metadata.whatsapp = { locale }` is written by checkout (older orders also have `optIn`, `consentVersion` and `at`, no longer read). It is not a column.
 
 ## 4. Flow
 
@@ -123,7 +123,7 @@ Meta webhook → backend GET/POST /api/webhooks/whatsapp
        message_template_status_update → whatsapp_templates
 ```
 
-- **Gates** (all must hold, checked at enqueue *and* again at send): admin `enabled`; the event in `events_enabled`; WhatsApp on for the store (row, or the admin default); the event in the store's `events`; the order has `metadata.whatsapp.optIn`; the contact is not opted out; the phone normalises to a valid E.164 number; the env is set. A failed gate means no row, except a contact who opted out between enqueue and send, which becomes `skipped`.
+- **Gates** (all must hold, checked at enqueue *and* again at send): admin `enabled`; the event in `events_enabled`; WhatsApp on for the store (row, or the admin default); the event is the confirmation and the store has it on, or a status event and the store has the pack; the seller did not stop messages to this customer; the contact is not opted out; for a status event at send, the wallet can pay; the phone normalises to a valid E.164 number; the env is set. A failed gate means no row, except one that fails only at send, which becomes `skipped`.
 - **Phone**: Egyptian `01XXXXXXXXX` / `+201…` / `00201…` → `201XXXXXXXXX`. Other countries are accepted when already E.164 (F-61e stores `+9665…`). Otherwise the message is not sent.
 - **Retries**: retryable codes are 130429, 131048, 131056, 131057, 131000, 131016, 5xx and network errors before the request was sent. Backoff is 1 min, 5 min, 30 min, 2 h; 5 sends in total, then `failed`. For 131056 (pair rate limit), the next try is at least 10 s later. Permanent codes are 131026, 131047, 131049, 131050, 131051, 132xxx, 133010 and 190 (190 also logs an ops alert). A timeout after the request body was sent → `unknown`.
 - **Throughput**: the dispatcher sends with concurrency 10 per batch, far under Meta's 80 msg/s per number. Per-recipient spacing: a queued message for a phone that got a message in the last 10 s waits.
@@ -139,11 +139,11 @@ Meta webhook → backend GET/POST /api/webhooks/whatsapp
 
 ## 5. Seller dashboard
 
-App manifest `whatsapp` in `packages/apps` (free, toggle, settings route `whatsapp`), named **WhatsApp order confirmation** / «تأكيد الطلب على واتساب» (owner, 2026-12-02): the customer gets the `order_placed` message with Confirm and Cancel buttons. Installed for every store by default (`stores_default_on`); removing it writes the store row off. Page: `stores/[storeId]/apps/whatsapp/settings`.
+App manifest `whatsapp` in `packages/apps` (free, toggle, settings route `whatsapp`), named **WhatsApp customer order notifications** / «إشعارات الطلب للعميل على واتساب» (owner, 2026-12-03). Installed for every store by default (`stores_default_on`); removing it writes the store row off and ends the paid pack. Page: `stores/[storeId]/apps/whatsapp/settings`.
 
-- WhatsApp on/off for the store. A "Free for now" badge. While the admin has not turned WhatsApp on, a "Coming soon" note and nothing editable.
-- Event checkboxes (§2), each with an Arabic and English preview rendered from the code template with the store's name and sample order data.
-- Stats for the last 30 days: sent, delivered, read, failed, confirmed and cancelled by button, and cost (shows 0 / free).
+- Two switches, shared with the email app (`_settings/order-messages`): the order confirmation, "Free", on by default; the order status messages, with their price per order, off by default. While the admin has WhatsApp off, a "Coming soon" note and nothing editable.
+- Each message has an Arabic and English preview, rendered from the code template with the store's name and sample order data.
+- Stats for the last 30 days: sent, delivered, read, failed, confirmed and cancelled by button, and cost.
 - Message history: server-paginated (50 rows), filtered by status and event. It shows the time, order number (links to `/orders?order=`), event, masked phone (`+20 10•••••123`), status and price. Store-scoped through `requireStore(storeId)`; every query filters `seller_id` and `store_id`.
 
 ## 6. Admin
@@ -195,7 +195,7 @@ The ecommerce app needs nothing new (the tracking route uses the existing order-
 ## 9. Later (not built)
 
 - Per-store numbers (Tech Provider + Embedded Signup + App Review).
-- Charging sellers (D3, owner approval). WhatsApp marketing broadcasts (F-16c) and abandoned-cart WhatsApp (F-03e), both marketing category with separate opt-in. OTP (F-02f) on authentication templates.
+- A pack price per country (F-127b). WhatsApp marketing broadcasts (F-16c) and abandoned-cart WhatsApp (F-03e), both marketing category with separate opt-in. OTP (F-02f) on authentication templates.
 
 ## 10. Code
 

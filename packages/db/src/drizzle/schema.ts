@@ -5054,6 +5054,39 @@ export const storeWhatsappSettings = pgTable("store_whatsapp_settings", {
 	check("store_whatsapp_settings_events_check", sql`events <@ ARRAY['order_placed', 'order_confirmed', 'order_shipped', 'order_out_for_delivery', 'order_delivered', 'order_cancelled']`),
 ]);
 
+/**
+ * The order emails app per store (0202, ROADMAP.md F-127). No row = installed,
+ * confirmation on. Its paid status pack is a store_app_installs row.
+ * Server-only: RLS on, no policies.
+ */
+export const storeOrderEmailSettings = pgTable("store_order_email_settings", {
+	storeId: uuid("store_id").primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	enabled: boolean().default(true).notNull(),
+	confirmation: boolean().default(true).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("store_order_email_settings_seller_idx").using("btree", table.sellerId),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_order_email_settings_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_order_email_settings_seller_id_fkey" }).onDelete("cascade"),
+]);
+
+/**
+ * Customers of a store who get no order messages, by email or WhatsApp (0202).
+ * Same customer_key as storeCustomerNotes. Server-only: RLS on, no policies.
+ */
+export const storeMessageMutes = pgTable("store_message_mutes", {
+	storeId: uuid("store_id").notNull(),
+	customerKey: text("customer_key").notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.storeId, table.customerKey], name: "store_message_mutes_pkey" }),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_message_mutes_store_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "store_message_mutes_created_by_fkey" }).onDelete("set null"),
+	check("store_message_mutes_key_format", sql`customer_key ~ '^p:[0-9]{6,20}$' OR customer_key ~ '^u:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'`),
+]);
+
 /** Consent and opt-out per phone (E.164 digits, no '+'); opt-out is global. Server-only: RLS on, no policies. */
 export const whatsappContacts = pgTable("whatsapp_contacts", {
 	phone: text().primaryKey().notNull(),

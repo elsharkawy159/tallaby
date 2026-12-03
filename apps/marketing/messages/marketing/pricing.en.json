@@ -38,8 +38,8 @@
       "featureOrderEmail": "Automatic order confirmation to every customer, by email and WhatsApp",
       "featureNoFee": "Zero platform fee on orders",
       "featureStores": "Up to {count} {stores, plural, one {store} other {stores}} in your account",
-      "featureStatusEmails": "Automatic order status emails to your customers, with the Order notifications app",
-      "featureWhatsapp": "Automatic order status messages to your customers on WhatsApp",
+      "featureStatusEmails": "Order status emails to your customers, optional and paid per order",
+      "featureWhatsapp": "Order status messages on WhatsApp, optional and paid per order",
       "usd": "<num>${dollars}</num>",
       "currency": {
         "EGP": "EGP",
@@ -99,8 +99,7 @@
         "proMonthly": "{pro} a month",
         "orderFee": "{orderFee} per order",
         "stores": "Up to {count}",
-        "perMonthCount": "{count} a month",
-        "withApp": "With the app"
+        "perMonthCount": "{count} a month"
       },
       "groups": {
         "plan": "Plan and limits",
@@ -308,8 +307,8 @@
           "desc": "Set the smallest order total your store accepts."
         },
         "customerEmails": {
-          "label": "Order emails to customers",
-          "desc": "Sent under your store name with the Order Notifications app. Its cost is shown in your dashboard before you turn it on."
+          "label": "Order messages to customers",
+          "desc": "Order confirmation by email and WhatsApp. Status messages are optional, and their cost is shown in your dashboard before you turn them on."
         },
         "orderAlerts": {
           "label": "New-order alerts on your phone",
@@ -478,7 +477,7 @@
       "topUpBody": "From {topUpMin} to {topUpMax}, paid in EGP. On the Free plan, make your first top-up within {days} days to send campaigns and keep your store online.",
       "topUpBodyOutsideEgypt": "From {topUpMin} to {topUpMax}, paid by card in USD. On the Free plan, make your first top-up within {days} days to send campaigns and keep your store online.",
       "appsTitle": "Apps",
-      "appsBody": "Some apps have a small cost, shown in your dashboard before you turn them on. One is Order Notifications, which sends customer order emails. It's optional and set per store.",
+      "appsBody": "Some apps and extras have a small cost, shown in your dashboard before you turn them on, such as order status messages to your customers. They're optional and set per store.",
       "emailsTitle": "Extra campaign emails",
       "emailsBody": "You can buy more once your monthly allowance runs out. You see the price in your dashboard before you buy.",
       "creditsTitle": "Extra AI credits",
@@ -510,8 +509,8 @@
           "a": "From about {breakEven} orders a month, the flat {pro} costs less than per-order fees. Pro also gives you {proCredits} AI credits."
         },
         {
-          "q": "Do my customers get order emails automatically?",
-          "a": "Only with the Order Notifications app on. It's off by default, and you see its cost in your dashboard before you turn it on."
+          "q": "Do my customers get order messages automatically?",
+          "a": "Yes. Order confirmation goes out by email and WhatsApp at no extra cost. Order status messages are off until you turn them on, and you see their cost in your dashboard first."
         },
         {
           "q": "What is an AI credit?",

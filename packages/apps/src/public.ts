@@ -68,7 +68,7 @@ export function toPublicApp(app: AppManifest, locale: AppLocale, assetOrigin: st
 }
 
 export function publicCatalog(locale: AppLocale, assetOrigin: string): PublicCatalog {
-  return { version: PUBLIC_CATALOG_VERSION, locale, apps: APPS.map((app) => toPublicApp(app, locale, assetOrigin)) };
+  return { version: PUBLIC_CATALOG_VERSION, locale, apps: APPS.filter((app) => !app.hidden).map((app) => toPublicApp(app, locale, assetOrigin)) };
 }
 
 /** One app by id or slug, or null. */

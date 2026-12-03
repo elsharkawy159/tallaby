@@ -30,9 +30,6 @@ const headingId = (text: string) =>
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "")
     .replace(/ /g, "-");
 
-/** Live apps with no docs page yet. WhatsApp: no message can be sent until Meta approves the templates (ROADMAP.md F-109). */
-const WAITING_APPS = ["whatsapp"];
-
 describe("DOCS_LINKS", () => {
   it("covers every live sidebar link", () => {
     expect(liveSidebarHrefs.filter((href) => !DOCS_LINKS[href])).toEqual([]);
@@ -43,7 +40,7 @@ describe("DOCS_LINKS", () => {
   });
 
   it("covers every live app", () => {
-    expect(STORE_APPS.filter((app) => isStoreAppLive(app) && !DOCS_LINKS[`app:${app.key}`]).map((app) => app.key)).toEqual(WAITING_APPS);
+    expect(STORE_APPS.filter((app) => isStoreAppLive(app) && !DOCS_LINKS[`app:${app.key}`]).map((app) => app.key)).toEqual([]);
   });
 
   it("names only real apps", () => {

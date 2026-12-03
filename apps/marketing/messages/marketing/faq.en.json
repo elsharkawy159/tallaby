@@ -51,8 +51,8 @@
             "a": "When a new order is placed, or when payment is confirmed for a card order. An order that looks fake or duplicated is charged only if it is delivered. The fee can take your balance below zero, and you settle it by topping up."
           },
           {
-            "q": "Do customers get order emails on the Free plan?",
-            "a": "Customer order emails, such as confirmation and shipping updates, need the Order Notifications app on any plan. You turn it on per store, and you see its cost in your dashboard first."
+            "q": "Do customers get order messages on the Free plan?",
+            "a": "Yes. On both plans, customers get an order confirmation by email and WhatsApp at no extra cost. Order status messages, such as shipping and delivery, are optional. You turn them on per store, and you see their cost in your dashboard first."
           },
           {
             "q": "How many campaign emails can I send?",
@@ -140,7 +140,7 @@
       },
       {
         "q": "How much does Tallaby cost?",
-        "a": "Free has no monthly fee and costs {orderFee} per order. Pro costs {pro} a month with no order fee. On Free, make a first top-up from {topUpMin} within {days} days to keep your store online. Customer order emails need the Order Notifications app, whose cost you see in your dashboard before you turn it on."
+        "a": "Free has no monthly fee and costs {orderFee} per order. Pro costs {pro} a month with no order fee. On Free, make a first top-up from {topUpMin} within {days} days to keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
       },
       {
         "q": "Does the fee change with the order value?",

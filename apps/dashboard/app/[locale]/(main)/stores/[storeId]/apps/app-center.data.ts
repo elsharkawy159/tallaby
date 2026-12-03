@@ -5,7 +5,8 @@ import { listStoreAppInstalls } from "@workspace/lib/billing/apps";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { listStoreAppRequests, listStoreIntegrations, type StoreIntegrationSummary } from "@workspace/lib/integrations/server";
 import type { StoreRow } from "@workspace/lib/stores/server";
-import { WHATSAPP_APP, getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
+import { getOrderEmailSwitches, isOrderMessageApp, ORDER_EMAILS_APP, WHATSAPP_APP } from "@workspace/lib/order-messages/server";
+import { getWhatsAppGlobalSettings, isStoreWhatsAppOn } from "@workspace/lib/whatsapp/store/server";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { isGoogleSheetsConfigured } from "@/lib/integrations/google-oauth.server";
 import { loadStorePage } from "@/lib/stores/store-page.server";
@@ -19,14 +20,15 @@ import type { AppCenterStoreState } from "./app-center.lib";
  * per store and changes on every connect (rule 8).
  */
 export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStoreState & { summaries: StoreIntegrationSummary[] }> {
-  const [integrations, installs, requests, billing, whatsappOn, whatsappGlobal, seller, wallet] = await Promise.all([
+  const [integrations, installs, requests, billing, whatsappOn, emailSwitches, whatsappGlobal, seller, wallet] = await Promise.all([
     listStoreIntegrations(store.sellerId, store.id),
     listStoreAppInstalls(store.sellerId, store.id),
     listStoreAppRequests(store.sellerId, store.id),
     loadBillingState(),
-    // WhatsApp (F-109) has no install row: store_whatsapp_settings.enabled is its installed state.
+    // The order message apps are installed by default and keep their own switch (F-127): an install row is only their paid status pack.
     // A read failure (0180 not applied yet) shows it as not installed instead of breaking the App Center.
     isStoreWhatsAppOn(store.sellerId, store.id).catch(() => false),
+    getOrderEmailSwitches(store.id),
     getWhatsAppGlobalSettings(),
     // F-110: Pro makes a free-with-Pro app free; the wallet balance decides the "Top up wallet" hint (sellers.id = the store's seller, rule 5).
     loadSeller(store.sellerId),
@@ -37,8 +39,9 @@ export async function loadAppCenterState(store: StoreRow): Promise<AppCenterStor
     summaries: integrations,
     integrations: integrations.map(({ provider, status }) => ({ provider, status })),
     installs: [
-      ...installs.filter(({ appKey }) => appKey !== WHATSAPP_APP).map(({ appKey, cancelAtPeriodEnd }) => ({ appKey, cancelAtPeriodEnd })),
+      ...installs.filter(({ appKey }) => !isOrderMessageApp(appKey)).map(({ appKey, cancelAtPeriodEnd }) => ({ appKey, cancelAtPeriodEnd })),
       ...(whatsappOn ? [{ appKey: WHATSAPP_APP, cancelAtPeriodEnd: false }] : []),
+      ...(emailSwitches.enabled ? [{ appKey: ORDER_EMAILS_APP, cancelAtPeriodEnd: false }] : []),
     ],
     requests,
     googleSheetsEnabled: isGoogleSheetsConfigured(),

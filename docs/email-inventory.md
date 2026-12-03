@@ -10,15 +10,15 @@ Every email leaves through the backend (`apps/backend`). The states live in one 
 
 ## Every store order (`store_order`)
 
-Owner, 2026-11-08: the order confirmation is in every plan. It sends for every store order with a customer email, subscribed or not; it is free for a store not subscribed to Order notifications (a subscribed store still pays its 1 cent per order on it, as before) and never counts against the campaign email allowance. An order with no store doesn't send; a test order (F-76) doesn't either. Checkout's optional email field (F-64) shows on every store, for a guest or a customer with no real email.
+Owner, 2026-12-03 (ROADMAP.md F-127): the order confirmation is free and on for every store. It sends for every store order with a customer email, and never counts against the campaign email allowance. It stops when the seller turns it off or removes the app «إشعارات الطلب للعميل بالبريد» (`store_order_email_settings`, 0202; no row = on), or stops messages to that customer (`store_message_mutes`, 0202). An order with no store doesn't send; a test order (F-76) doesn't either. Checkout's optional email field (F-64) shows on every store, for a guest or a customer with no real email.
 
 | Email | Type | Trigger |
 | --- | --- | --- |
 | Order confirmation | `order_confirmation` | Order placed |
 
-## Order notifications app
+## Order status emails (paid pack)
 
-These send only for a store subscribed to the app (catalog key `customer_notifications`). An order with no store doesn't send. A card order waiting for its payment isn't charged, so an abandoned payment costs nothing. The order pays 1 cent once, on the first order email that really goes out (usually the confirmation).
+These send only for a store that turned on "order status messages" in the app `customer_notifications` (a live `store_app_installs` row), and not to a customer the seller stopped messages to. An order with no store doesn't send. A card order waiting for its payment isn't charged, so an abandoned payment costs nothing. The order pays 1 cent once, on the first of these emails that really goes out; the confirmation is never charged.
 
 | Email | Type | Trigger |
 | --- | --- | --- |

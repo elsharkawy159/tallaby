@@ -43,9 +43,24 @@ describe("email policy", () => {
     });
   });
 
-  it("sends a store order's confirmation on every plan, charging only a subscribed store", () => {
+  it("sends a store order's confirmation for free, with or without the status pack (F-127)", () => {
     expect(emailDecision({ ...live, type: "order_confirmation", subscribed: false })).toEqual({ action: "send", charge: false });
-    expect(emailDecision({ ...live, type: "order_confirmation", subscribed: true })).toEqual({ action: "send", charge: true });
+    expect(emailDecision({ ...live, type: "order_confirmation", subscribed: true })).toEqual({ action: "send", charge: false });
+  });
+
+  it("stops only the confirmation when the seller turned it off", () => {
+    expect(emailDecision({ ...live, type: "order_confirmation", confirmationOff: true })).toEqual({ action: "skip", reason: "turned_off" });
+    expect(emailDecision({ ...live, type: "order_shipped", confirmationOff: true })).toEqual({ action: "send", charge: true });
+  });
+
+  it("stops every order email, and nothing else, to a customer the seller muted", () => {
+    for (const type of types) {
+      const orderEmail = EMAIL_RULES[type] === "order_app" || EMAIL_RULES[type] === "store_order";
+      const decision = emailDecision({ ...live, type, muted: true });
+      if (orderEmail) expect(decision, type).toEqual({ action: "skip", reason: "muted" });
+      else expect(decision, type).toEqual(emailDecision({ ...live, type }));
+    }
+    expect(emailDecision({ type: "digital_delivery", storeId: "store", usdLive: true, subscribed: false, muted: true }).action).toBe("send");
   });
 
   it("skips the confirmation of an order with no store after the switch", () => {

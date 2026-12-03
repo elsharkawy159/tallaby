@@ -15,16 +15,8 @@ import { themeSearchText } from "@/lib/themes/theme-filters.lib";
  */
 export type AppAvailability = "open" | "request" | "soon";
 
-/**
- * Built, but waiting for something outside the code, so not on the site at all:
- * WhatsApp order confirmation waits for Meta to approve its message (F-109), and
- * its text promises automatic messages. Remove it here, and write its docs page,
- * when the Admin switch goes on.
- */
-const HIDDEN: ReadonlySet<AppId> = new Set<AppId>(["whatsapp"]);
-
-/** Every app with a page here. */
-export const SITE_APPS: readonly AppManifest[] = APPS.filter(({ id }) => !HIDDEN.has(id));
+/** Every app with a page here: all but the ones their manifest hides. */
+export const SITE_APPS: readonly AppManifest[] = APPS.filter(({ hidden }) => !hidden);
 
 export const findSiteApp = (slug: string): AppManifest | null => SITE_APPS.find((app) => app.slug === slug) ?? null;
 

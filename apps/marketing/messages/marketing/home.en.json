@@ -299,7 +299,7 @@
       },
       "confirm": {
         "title": "Automatic order confirmation",
-        "body": "Your customer gets an email confirming the order right away, and shipping and delivery updates with the Order notifications app."
+        "body": "Your customer gets an order confirmation by email and WhatsApp right away. You can add shipping and delivery messages."
       },
       "record": {
         "title": "Customer delivery rate",
@@ -381,7 +381,7 @@
         "tallaby_pay": "Online payments with no gateway account. Withdraw your earnings to your account.",
         "ai_assistants": "Manage your products by chatting with Claude or ChatGPT.",
         "bosta": "Ship with Bosta in one click, with tracking updates.",
-        "customer_notifications": "Emails your customer when the order ships, arrives or is cancelled.",
+        "customer_notifications": "Emails your customer an order confirmation. You can add order status emails.",
         "easykash": "Cards, wallets, Fawry and Aman, paid to your own EasyKash account.",
         "google_analytics": "Your store's traffic and sales in Google Analytics.",
         "google_sheets": "Export your orders to a spreadsheet.",

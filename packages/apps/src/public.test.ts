@@ -28,10 +28,11 @@ const ALLOWED_KEYS = [
 ].sort();
 
 describe("public catalog", () => {
-  it("is versioned and lists every app", () => {
+  it("is versioned and lists every app that isn't hidden", () => {
     const catalog = publicCatalog("ar", ORIGIN);
     expect(catalog.version).toBe(PUBLIC_CATALOG_VERSION);
-    expect(catalog.apps.map((a) => a.id)).toEqual(APPS.map((a) => a.id));
+    expect(catalog.apps.map((a) => a.id)).toEqual(APPS.filter((a) => !a.hidden).map((a) => a.id));
+    expect(catalog.apps.some((a) => a.id === "sms")).toBe(false);
   });
 
   it("returns only public fields: no internal wiring, no settings route, no dashboard paths", () => {

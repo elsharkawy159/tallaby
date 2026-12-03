@@ -96,8 +96,8 @@
               "body": "Free includes 500 campaign emails a month and Pro includes 10,000, shared across your stores. Monthly emails reset on the 1st and don't carry over. You can buy more from your wallet at the price shown in your dashboard before you buy; bought emails don't expire. You can send campaigns once your account is activated."
             },
             {
-              "title": "Customer order emails",
-              "body": "Emails to your customers about their orders need the Order notifications app, whose price is shown in your dashboard before you turn it on. The app is off by default, and you turn it on for each store yourself."
+              "title": "Customer order messages",
+              "body": "Your customers get an order confirmation by email and WhatsApp by default, at no charge, and you can turn it off for each store. Order status messages, such as shipping and delivery, are off by default. If you turn them on for a store, each order that gets one is charged once from your wallet, separately for email and for WhatsApp, at the price shown in your dashboard before you turn them on."
             },
             {
               "title": "AI credits",
@@ -237,6 +237,7 @@
             "Running your store and checkout, and paying affiliate commissions.",
             "Preventing fraud and keeping accounts secure.",
             "Sending service messages about orders, fees and changes.",
+            "Sending shoppers messages about their orders, by email if they gave one and on WhatsApp to the phone number on the order. Shoppers can reply STOP on WhatsApp to stop these WhatsApp messages from every store on Tallaby, and START to get them again.",
             "Marketing emails, only if you opt in. You can unsubscribe anytime."
           ]
         },
@@ -244,7 +245,7 @@
           "id": "share",
           "title": "Who we share it with",
           "paragraphs": [
-            "We share data only with service providers who help us run Tallaby, such as payment processors, couriers and hosting providers, and only what they need to do that job. We may also share data if the law requires it."
+            "We share data only with service providers who help us run Tallaby, such as payment processors, couriers, hosting providers, and the email and WhatsApp services that deliver messages, and only what they need to do that job. We may also share data if the law requires it."
           ],
           "note": "Shopper data belongs to the seller's store. Sellers can use it to fulfil orders, not to resell it."
         },

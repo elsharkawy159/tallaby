@@ -5,11 +5,11 @@
  */
 
 export type EmailRule =
-  /** Sends only for a store subscribed to the Order notifications app; 1 cent per order. */
+  /** An order status email: sends only for a store that turned on the paid status pack of the email app (F-127), 1 cent per order. */
   | "order_app"
   /**
-   * Sends for every store order, on every plan (owner, 2026-11-08); charged only
-   * to a store subscribed to Order notifications, as before.
+   * The order confirmation: free for every store order, on every plan, until
+   * the seller turns it off or removes the email app (owner, 2026-12-03).
    * An order with no store doesn't send.
    */
   | "store_order"
@@ -21,7 +21,7 @@ export type EmailRule =
   | "paused";
 
 export const EMAIL_RULES = {
-  // Customer order emails. The confirmation is in every plan (owner, 2026-11-08).
+  // Customer order emails. The confirmation is free and on by default (owner, 2026-12-03).
   order_confirmation: "store_order",
   order_shipped: "order_app",
   order_delivered: "order_app",
@@ -72,14 +72,10 @@ export type AutomaticEmailType = keyof typeof EMAIL_RULES;
 export const emailRule = (type: AutomaticEmailType): EmailRule => EMAIL_RULES[type] ?? "paused";
 
 export type EmailSendDecision = { action: "send"; charge: boolean };
-export type EmailSkipDecision = { action: "skip"; reason: "paused" | "not_subscribed" | "check_failed" };
+export type EmailSkipReason = "paused" | "not_subscribed" | "turned_off" | "muted" | "check_failed";
+export type EmailSkipDecision = { action: "skip"; reason: EmailSkipReason };
 export type EmailDecision = EmailSendDecision | EmailSkipDecision;
 
-/**
- * Before the USD switch everything sends as it did, so a deploy changes nothing.
- * After it, the rules apply. Only "order_app" emails can charge: the wallet's
- * per-order claim makes every email after an order's first a no-op.
- */
 /**
  * A card order still waiting for its payment isn't charged, as with the platform
  * fee: an abandoned payment costs the seller nothing. If it's paid, the order's
@@ -89,17 +85,29 @@ export function orderNotificationChargeable(orderStatus: string | null | undefin
   return Boolean(orderStatus) && orderStatus !== "payment_processing";
 }
 
+/**
+ * Before the USD switch everything sends as it did, so a deploy changes nothing.
+ * After it, the rules apply. Only "order_app" emails charge: the wallet's
+ * per-order claim makes every email after an order's first a no-op.
+ *
+ * `subscribed`: the store pays for order status emails. `confirmationOff`: the
+ * seller turned the confirmation off or removed the app. `muted`: the seller
+ * stopped messages to this customer.
+ */
 export function emailDecision(input: {
   type: AutomaticEmailType;
   storeId: string | null;
   usdLive: boolean;
   subscribed: boolean;
+  confirmationOff?: boolean;
+  muted?: boolean;
 }): EmailDecision {
   const rule = emailRule(input.type);
+  if (input.muted && (rule === "store_order" || rule === "order_app")) return { action: "skip", reason: "muted" };
+  if (input.confirmationOff && rule === "store_order") return { action: "skip", reason: "turned_off" };
   if (rule === "keep" || rule === "manual" || !input.usdLive) return { action: "send", charge: false };
   if (rule === "paused" || !input.storeId) return { action: "skip", reason: "paused" };
-  // Free for an unsubscribed store; a subscribed one still pays its order cent here, as before.
-  if (rule === "store_order") return { action: "send", charge: input.subscribed };
+  if (rule === "store_order") return { action: "send", charge: false };
   if (!input.subscribed) return { action: "skip", reason: "not_subscribed" };
   return { action: "send", charge: true };
 }

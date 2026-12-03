@@ -9,7 +9,8 @@ import {
   disconnectStoreIntegration,
   type StoreIntegrationSummary,
 } from "@workspace/lib/integrations/server";
-import { WHATSAPP_APP, setStoreWhatsAppEnabled } from "@workspace/lib/whatsapp/store/server";
+import { ORDER_EMAILS_APP, setOrderEmailsInstalled, WHATSAPP_APP } from "@workspace/lib/order-messages/server";
+import { setStoreWhatsAppEnabled } from "@workspace/lib/whatsapp/store/server";
 import { requireStore } from "@/lib/auth/require-seller.server";
 import { afterAppChange, appsAccessError, appsSaveLimiter } from "./apps-action.lib";
 import type { StoreAppsErrorKey, StoreAppsResult } from "./apps.dto";
@@ -50,6 +51,18 @@ export async function connectStoreApp(
   }
 }
 
+/**
+ * The order message apps (F-127) are on by default and keep their own switch,
+ * not an install row. Null for every other app; false when it can't change now
+ * (WhatsApp while Admin has it off).
+ */
+async function setOrderMessageApp(sellerId: string, storeId: string, appKey: string, on: boolean): Promise<boolean | null> {
+  if (appKey === WHATSAPP_APP) return (await setStoreWhatsAppEnabled(sellerId, storeId, on)).success;
+  if (appKey !== ORDER_EMAILS_APP) return null;
+  await setOrderEmailsInstalled(sellerId, storeId, on);
+  return true;
+}
+
 const INSTALL_ERRORS: Record<AppInstallError, StoreAppsErrorKey> = {
   not_available: "notAvailable",
   not_live: "notLive",
@@ -88,11 +101,10 @@ export async function installApp(storeId: string, appKey: string): Promise<Store
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
-    // WhatsApp (F-109): free, and its on/off is store_whatsapp_settings.enabled, not an install row.
-    if (String(appKey) === WHATSAPP_APP) {
-      const turnedOn = await setStoreWhatsAppEnabled(seller.sellerId, store.id, true);
-      if (!turnedOn.success) return { success: false, error: "notAvailable" };
-      await afterAppChange(seller.sellerId, store.id, WHATSAPP_APP);
+    const turnedOn = await setOrderMessageApp(seller.sellerId, store.id, String(appKey), true);
+    if (turnedOn === false) return { success: false, error: "notAvailable" };
+    if (turnedOn) {
+      await afterAppChange(seller.sellerId, store.id, String(appKey));
       return { success: true, data: null };
     }
 
@@ -120,10 +132,10 @@ export async function uninstallApp(storeId: string, appKey: string): Promise<Sto
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
     if (!appsSaveLimiter.check(`apps:${seller.sellerId}`)) return { success: false, error: "rateLimited" };
 
-    if (String(appKey) === WHATSAPP_APP) {
-      const turnedOff = await setStoreWhatsAppEnabled(seller.sellerId, store.id, false);
-      if (!turnedOff.success) return { success: false, error: "notAvailable" };
-      await afterAppChange(seller.sellerId, store.id, WHATSAPP_APP);
+    const turnedOff = await setOrderMessageApp(seller.sellerId, store.id, String(appKey), false);
+    if (turnedOff === false) return { success: false, error: "notAvailable" };
+    if (turnedOff) {
+      await afterAppChange(seller.sellerId, store.id, String(appKey));
       return { success: true, data: { endsAt: null } };
     }
 

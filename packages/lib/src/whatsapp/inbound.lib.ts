@@ -262,6 +262,14 @@ export function detectOptOut(text: string | null | undefined): boolean {
   return OPT_OUT_WORDS.has(normalized);
 }
 
+const OPT_IN_WORDS = new Set(["start", "unstop", "تفعيل", "ابدأ"].map((word) => normalizeArabic(word)));
+
+/** Whether a whole inbound message asks for messages again after STOP: START, تفعيل, ابدأ. */
+export function detectOptIn(text: string | null | undefined): boolean {
+  if (typeof text !== "string" || text.length > 100) return false;
+  return OPT_IN_WORDS.has(normalizeArabic(text.trim().toLowerCase()));
+}
+
 /**
  * Meta's cost of a message in micro-USD from a status webhook's pricing, or
  * null when it isn't paid (a free type, or `billable: false`). `rates` is

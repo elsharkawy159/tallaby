@@ -101,6 +101,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "app:whatsapp_button": "/apps/whatsapp-button",
   "app:price_rounding": "/apps/round-prices",
   "app:customer_notifications": "/apps/order-notifications",
+  "app:whatsapp": "/apps/whatsapp-order-notifications",
   "app:store_app": "/settings/store-app",
   "app:languages": "/design/languages",
   "app:downsell": "/marketing/downsell",

@@ -79,10 +79,9 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
         { text: t("featureEmails", { count: formatNumber(pro.emails) }) },
         { text: t("featureStores", { count: formatNumber(PLANS.pro.maxStores), stores: PLANS.pro.maxStores }) },
         { text: t("featureNoFee") },
-        // Shipped, delivered, cancelled and refund emails need the Order notifications app (`customer_notifications`, per order on every plan).
+        // The optional order status packs (ROADMAP.md F-127), paid per order on every plan. The confirmation is free and on by default.
         { text: t("featureStatusEmails") },
-        // WhatsApp order updates (ROADMAP.md F-109) ship off until the Meta account exists and 0180 is applied.
-        { text: t("featureWhatsapp"), soon: true },
+        { text: t("featureWhatsapp") },
       ] as Feature[],
     },
   ];

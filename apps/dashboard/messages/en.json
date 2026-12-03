@@ -6163,29 +6163,11 @@
     }
   },
   "whatsappApp": {
-    "free": "Free for now",
-    "readOnly": "This store is read-only right now, so these settings can't change.",
-    "switch": {
-      "title": "WhatsApp updates for this store",
-      "on": "On",
-      "off": "Off",
-      "onBody": "Customers who agreed at checkout get a WhatsApp update at each step you choose.",
-      "offBody": "Your customers get no WhatsApp updates. Turn it on to offer them the option at checkout.",
-      "from": "Messages come from Tallaby's official number and name your store.",
-      "turnedOn": "WhatsApp updates are on",
-      "turnedOff": "WhatsApp updates are off"
-    },
     "comingSoon": {
-      "badge": "Coming soon",
       "title": "WhatsApp updates are coming soon",
-      "body": "We're getting this ready. Once it launches you can turn it on here. Nothing changes on your store until then.",
-      "switchBody": "You can turn it on here as soon as it launches."
+      "body": "We're getting this ready. Once it launches you can turn it on here. Nothing changes on your store until then."
     },
     "events": {
-      "title": "Updates your customer gets",
-      "description": "Pick the steps. Each message is a fixed Tallaby text; here's a preview with your store's name.",
-      "save": "Save",
-      "saved": "Updates saved",
       "preview": "Preview",
       "hidePreview": "Hide preview",
       "pausedGlobally": "Paused by Tallaby for now",
@@ -6271,12 +6253,8 @@
       "next": "Next"
     },
     "errors": {
-      "disabled": "WhatsApp updates aren't available yet.",
       "invalid": "That choice isn't valid. Refresh the page and try again.",
-      "noEvents": "Choose at least one update.",
       "notFound": "We couldn't find this store.",
-      "readOnly": "This store is read-only right now.",
-      "rateLimited": "Too many tries. Wait a little and try again.",
       "generic": "Something went wrong. Try again."
     }
   },
@@ -6340,7 +6318,8 @@
       "onlyThisStore": "Settings here apply to {store} only.",
       "noSettings": "This app has nothing to set: it works once it is installed.",
       "paymentMethods": "Payment methods your customers can use",
-      "paymentMethodsNote": "Only the methods you turn on in your {vendor} account show at checkout."
+      "paymentMethodsNote": "Only the methods you turn on in your {vendor} account show at checkout.",
+      "orderStatus": "Order status messages"
     },
     "action": {
       "settings": "Open settings",
@@ -6613,9 +6592,9 @@
     },
     "providers": {
       "customer_notifications": {
-        "name": "Order notifications",
+        "name": "Email customer order notifications",
         "vendor": "Tallaby",
-        "description": "Emails your customer about their order under your store's name: shipped, delivered, cancelled and refund. The order confirmation email goes out in every plan, with or without this app. SMS is coming later. Without this app, your customers don't get these update emails."
+        "description": "Your customer gets an order confirmation email for free. You can add order status emails."
       },
       "sms": {
         "name": "SMS",
@@ -9542,6 +9521,14 @@
         "tags": "Tags",
         "note": "Note"
       }
+    },
+    "messages": {
+      "title": "Order messages",
+      "on": "This customer gets messages about their orders by email and on WhatsApp.",
+      "off": "This customer gets no messages about their orders from your store.",
+      "turnedOn": "This customer will get messages",
+      "turnedOff": "Messages to this customer are off",
+      "failed": "Something went wrong. Try again."
     }
   },
   "emailCampaigns": {
@@ -10781,6 +10768,63 @@
     "errors": {
       "notFound": "We couldn't find this connection. It may be disconnected already. Refresh the page.",
       "rateLimited": "Too many tries. Wait a minute, then try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "orderMessages": {
+    "readOnly": "This store is read-only right now, so these settings can't change.",
+    "free": "Free",
+    "on": "On",
+    "off": "Off",
+    "saved": "Saved",
+    "notInstalled": {
+      "title": "The app isn't installed on this store",
+      "body": "Install it for free so your customers get their order confirmation.",
+      "install": "Install"
+    },
+    "confirmation": {
+      "whatsapp": {
+        "title": "Order confirmation message",
+        "body": "Your customer gets it with every new order, with buttons to confirm or cancel the order."
+      },
+      "customer_notifications": {
+        "title": "Order confirmation email",
+        "body": "Your customer gets it with every new order, if they wrote their email."
+      }
+    },
+    "statuses": {
+      "title": "Order status messages",
+      "body": "Your customer knows where their order is at every step.",
+      "price": "You pay once per order, however many messages it gets, from your store wallet. An order that gets no status message costs nothing.",
+      "unavailable": "Paused by Tallaby for now."
+    },
+    "emails": {
+      "order_shipped": {
+        "label": "Order shipped",
+        "description": "When you ship the order"
+      },
+      "order_delivered": {
+        "label": "Order delivered",
+        "description": "Once the order arrives"
+      },
+      "order_cancelled": {
+        "label": "Order cancelled",
+        "description": "When the order is cancelled"
+      },
+      "refund_issued": {
+        "label": "Refund",
+        "description": "When you refund the customer"
+      }
+    },
+    "oneCustomer": "Don't want to message one of your customers? Open their name on the Customers page and turn order messages off.",
+    "customersLink": "Open Customers",
+    "errors": {
+      "notAvailable": "Not available right now.",
+      "notInstalled": "Install the app first.",
+      "walletNotUsd": "Order status messages aren't available for your wallet right now.",
+      "notFound": "We couldn't find this store.",
+      "readOnly": "This store is read-only right now.",
+      "rateLimited": "Too many tries. Wait a little and try again.",
       "generic": "Something went wrong. Try again."
     }
   }

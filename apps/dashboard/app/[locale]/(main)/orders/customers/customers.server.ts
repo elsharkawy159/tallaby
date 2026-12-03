@@ -14,6 +14,7 @@ import {
   listStoreCustomerNotes,
   saveStoreCustomerNote,
 } from "@workspace/lib/customers/server";
+import { setCustomerMuted } from "@workspace/lib/order-messages/server";
 import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
 
 /**
@@ -116,5 +117,26 @@ export async function saveCustomerNote(input: {
     if (isAccessError(error)) return { success: false, error: "notFound" };
     console.error("[customers] save note failed");
     return { success: false, error: "generic" };
+  }
+}
+
+/**
+ * Stops or resumes order messages (email and WhatsApp) to one customer of the
+ * store (F-127, 0202). The store is checked for writing against the session's
+ * seller, and again in the lib.
+ */
+export async function setCustomerMessages(input: { storeId: string; key: string; on: boolean }): Promise<{ success: boolean }> {
+  try {
+    const { seller, store } = await requireOrdersStore(String(input?.storeId ?? ""), { forWrite: true });
+    const saved = await setCustomerMuted(seller.sellerId, {
+      storeId: store.id,
+      key: String(input?.key ?? ""),
+      muted: input?.on !== true,
+      userId: seller.userId,
+    });
+    return { success: saved };
+  } catch (error) {
+    if (!isAccessError(error)) console.error("[customers] save messages switch failed");
+    return { success: false };
   }
 }

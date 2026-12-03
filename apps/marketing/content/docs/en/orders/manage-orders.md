@@ -22,6 +22,12 @@ Every order in your Tallaby store is under **Orders › All orders**. Confirm an
 
 To update many orders, select them in the list and choose the action.
 
+## What does the customer get?
+
+With every new order, they get a confirmation [on WhatsApp](/apps/whatsapp-order-notifications), and [by email](/apps/order-notifications) if they gave one. On WhatsApp they can confirm or cancel the order with a button, and its status changes by itself.
+
+To message them as the order moves, turn on **Order status messages** in either app's settings.
+
 ## Before you confirm
 
 - **Paid by transfer:** make sure the money reached your account. A screenshot alone isn't enough.

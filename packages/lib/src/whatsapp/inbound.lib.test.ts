@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectOptOut, INBOUND_BODY_MAX, metaCostMicros, parseWhatsAppWebhook } from "./inbound.lib";
+import { detectOptIn, detectOptOut, INBOUND_BODY_MAX, metaCostMicros, parseWhatsAppWebhook } from "./inbound.lib";
 
 const RATES = { utility: 3600, authentication: 3600, marketing: 64400, service: 3600 };
 
@@ -134,6 +134,16 @@ describe("detectOptOut", () => {
 
   it.each([null, "", "stop please", "please stop", "إلغاء الطلب", "stopp", "لا", "إيقاف الطلب"])("does not opt out on %j", (text) => {
     expect(detectOptOut(text)).toBe(false);
+  });
+});
+
+describe("detectOptIn", () => {
+  it.each(["START", " start ", "unstop", "تفعيل", "ابدأ", "أبدأ"])("turns messages back on for %j", (text) => {
+    expect(detectOptIn(text)).toBe(true);
+  });
+
+  it.each([null, "", "start my order", "stop", "إيقاف", "تأكيد"])("does nothing on %j", (text) => {
+    expect(detectOptIn(text)).toBe(false);
   });
 });
 

@@ -1,5 +1,6 @@
 import { and, db, eq, isNull, lte, or, sellerNotifications, sellers, storeAppInstalls, stores, walletTransactions } from "@workspace/db";
 import {
+  DEFAULT_NEGATIVE_LIMIT,
   DuplicateStoreWalletEntryError,
   getStoreWalletSummary,
   postStoreWalletEntry,
@@ -36,7 +37,8 @@ type InstallRow = typeof storeAppInstalls.$inferSelect;
 /** What the engine needs from a catalog entry. Tests pass their own, so no paid app has to ship. */
 /** What the seller reads on their wallet ledger. */
 const APP_CHARGE_DESCRIPTIONS: Record<string, string> = {
-  customer_notifications: "Order notifications",
+  customer_notifications: "Order status emails",
+  whatsapp: "WhatsApp order status messages",
   remove_branding: "Remove Tallaby badge",
 };
 
@@ -46,6 +48,8 @@ export type AppResolver = (key: string) => BillableApp | null;
 
 const catalogApp: AppResolver = (key) => {
   const app = getStoreApp(key);
+  // The order message apps are on by default and keep their own switch; only their paid pack is an install (F-127).
+  if (app?.orderStatusUsdCents) return null;
   return app ? { key: app.key, pricing: storeAppPricing(app), live: isStoreAppLive(app), freeWithPro: isStoreAppFreeWithPro(app) } : null;
 };
 
@@ -315,7 +319,8 @@ async function startGrace(tx: Tx, install: InstallRow, now: Date) {
  */
 export async function chargeStoreAppsForOrder(
   tx: Tx,
-  order: { sellerId: string; storeId: string; orderId: string },
+  /** `appKey`: only this app's charge (a WhatsApp message never bills the email pack). */
+  order: { sellerId: string; storeId: string; orderId: string; appKey?: string },
   now: Date = new Date(),
 ): Promise<{ charged: number; forgiven: number }> {
   const counts = { charged: 0, forgiven: 0 };
@@ -328,6 +333,7 @@ export async function chargeStoreAppsForOrder(
         eq(storeAppInstalls.storeId, order.storeId),
         eq(storeAppInstalls.pricingModel, "per_order"),
         isNull(storeAppInstalls.uninstalledAt),
+        order.appKey ? eq(storeAppInstalls.appKey, order.appKey) : undefined,
       ),
     );
   for (const install of installs) {
@@ -349,6 +355,42 @@ export async function chargeStoreAppsForOrder(
     }
   }
   return counts;
+}
+
+/**
+ * Asks before doing something that costs Tallaby money for a per-order app:
+ * the order is already paid for, or the wallet can pay it now. If it can't,
+ * the app goes into grace (the seller's bell asks for a top-up) and the caller
+ * skips the action. Nothing is charged here.
+ */
+export async function canPayStoreAppForOrder(target: AppTarget & { orderId: string }, now: Date = new Date()): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [install] = await tx.select().from(storeAppInstalls).where(liveInstall(target)).for("update");
+    if (!install || install.pricingModel !== "per_order") return false;
+    const [paid] = await tx
+      .select({ id: walletTransactions.id })
+      .from(walletTransactions)
+      .where(
+        and(
+          eq(walletTransactions.sellerId, target.sellerId),
+          eq(walletTransactions.type, "service_charge"),
+          eq(walletTransactions.referenceType, STORE_WALLET_REFERENCE_TYPES.storeApp),
+          eq(walletTransactions.referenceId, appChargeReference(target.storeId, target.appKey, { model: "per_order", orderId: target.orderId })),
+        ),
+      );
+    if (paid) return true;
+    const wallet = await getStoreWalletSummary(tx, target.sellerId);
+    const cents = (amount: string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
+    if (
+      wallet?.status === "active" &&
+      wallet.currency === "USD" &&
+      cents(wallet.balance) - install.priceUsdCents >= -cents(wallet.negativeLimit ?? DEFAULT_NEGATIVE_LIMIT)
+    ) {
+      return true;
+    }
+    if (!install.graceUntil) await startGrace(tx, install, now);
+    return false;
+  });
 }
 
 export type AppRenewalOutcome = "renewed" | "grace" | "ended" | "skipped";

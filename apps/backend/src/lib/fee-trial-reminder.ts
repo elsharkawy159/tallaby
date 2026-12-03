@@ -2,7 +2,7 @@ import { db, eq, sellers, users } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { FREE_ORDER_FEE_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { decideEmail } from "@workspace/lib/emails/policy";
+import { decideEmail, type EmailSkipReason } from "@workspace/lib/emails/policy";
 import { feeTrialReminderStage, type FeeTrialReminderStage } from "@workspace/lib/sellers";
 import {
   FeeTrialReminderEmail,
@@ -22,7 +22,7 @@ const DASHBOARD_URL = process.env.DASHBOARD_URL || "https://dashboard.tallaby.co
 export type FeeTrialReminderResult =
   | { status: "sent"; emailId: string | null }
   | { status: "duplicate" }
-  | { status: "skipped"; reason: "not_found" | "not_due" | "no_email" | "paused" | "not_subscribed" | "check_failed" };
+  | { status: "skipped"; reason: "not_found" | "not_due" | "no_email" | EmailSkipReason };
 
 /**
  * Sends one fee trial reminder (PLAN.md §13.5, P6-07). The seller is re-read

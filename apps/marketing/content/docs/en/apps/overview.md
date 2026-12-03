@@ -32,9 +32,13 @@ You can also start from [apps.tallaby.com](https://apps.tallaby.com/en): open an
 
 The **Installed** tab shows what's running in your store.
 
+## Which apps are on from the start?
+
+Two apps are on in every store and send your customer a free order confirmation: one [on WhatsApp](/apps/whatsapp-order-notifications) and one [by email](/apps/order-notifications). You can remove either one.
+
 ## What does an app cost?
 
-You see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your store wallet. Some apps are paid monthly, and some per order.
+You see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your store wallet. Most paid apps are monthly. Order status messages are paid per order.
 
 Other companies, such as carriers and payment gateways, take their own fees from your account with them.
 
@@ -43,7 +47,7 @@ Other companies, such as carriers and payment gateways, take their own fees from
 Open the app's page and press **Remove**, or disconnect it in its settings.
 
 - A paid monthly app stays until the end of the month, with no refund.
-- An app paid per order stops right away.
+- Order status messages stop right away.
 - Disconnecting deletes the saved connection. You can connect again.
 
 If your wallet can't pay for a renewal, you get a message in the dashboard and have 3 days to top up before the app stops.
@@ -52,6 +56,7 @@ If your wallet can't pay for a renewal, you get a message in the dashboard and h
 
 | App | Guide |
 | --- | --- |
+| Order messages to customers | [WhatsApp](/apps/whatsapp-order-notifications) and [email](/apps/order-notifications) |
 | Payment gateways and Tallaby Pay | [Payment methods](/payments/payment-methods) |
 | Shipping companies | [Shipping](/orders/shipping) |
 | Pixels, Google Analytics and Tag Manager | [Tracking](/connect/tracking) |

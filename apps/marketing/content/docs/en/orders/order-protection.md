@@ -13,6 +13,8 @@ Tallaby has three tools that cut fake and refused orders, under **Settings › O
 
 ## Ask for confirmation on WhatsApp
 
+With every new order, the customer gets [an automatic WhatsApp message](/apps/whatsapp-order-notifications) and confirms or cancels with a button. If they don't answer, send your own message:
+
 1. Edit the **WhatsApp order confirmation message** and save it.
 2. On a new order, press **Ask to confirm** to open the chat with the message ready.
 3. When the customer agrees, press **Confirm order**.

@@ -7,6 +7,7 @@ updated: 2026-12-03
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/customers/page.tsx
   - packages/lib/src/audiences/audiences.lib.ts
+  - packages/lib/src/order-messages/order-messages.server.ts
 ---
 
 صفحة العملاء في طلبي تجمع كل من طلب من متجرك حسب رقم الهاتف. افتحها من **الطلبات › العملاء** لتعرف من يشتري كثيرًا ومن يرفض الاستلام.
@@ -22,6 +23,12 @@ sources:
 3. اضغط **حفظ**.
 
 حتى 10 وسوم للعميل. لا يراها غيرك.
+
+## أوقف رسائل الطلبات
+
+افتح العميل وأوقف **رسائل الطلبات**. لن تصله أي رسالة عن طلباته من هذا المتجر، لا بالبريد ولا على واتساب. يمكنك تشغيلها مرة أخرى متى شئت.
+
+لإيقاف الرسائل عن الجميع، استخدم تطبيق [واتساب](/apps/whatsapp-order-notifications#turn-it-off) أو [البريد](/apps/order-notifications#turn-it-off).
 
 ## احظر رقمًا
 

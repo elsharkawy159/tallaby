@@ -49,7 +49,7 @@ export const INTEGRATION_ITEMS: readonly IntegrationItem[] = [
   { id: "sheets", category: "data", mark: { initial: "S", color: "#0f9d58" }, keywords: "Google Sheets" },
   { id: "shopify", category: "data", mark: { initial: "S", color: "#5e8e3e" }, keywords: "Shopify" },
 
-  { id: "whatsapp", category: "messaging", mark: { icon: MessageCircle }, keywords: "WhatsApp", soon: true },
+  { id: "whatsapp", category: "messaging", mark: { icon: MessageCircle }, keywords: "WhatsApp" },
 ];
 
 /** Cards link only to detail pages that exist. */

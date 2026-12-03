@@ -2,40 +2,27 @@
  * WhatsApp order messages: the pure rules the enqueue, dispatch and webhook
  * steps share (docs/whatsapp.md §2, §4). Pure, no I/O.
  *
- * - consent: `orders.metadata.whatsapp` (written by checkout)
+ * - the language saved at checkout: `orders.metadata.whatsapp.locale`
  * - the message locale, the total in the order currency, the carrier label
  * - the order details of the confirmation template (items, amounts, address)
  * - the send gates (§4 Gates), as one function returning the first that fails
- * - the opt-out rule (global per phone; a later checkout tick opts back in)
+ * - the opt-out rule (global per phone, until the shopper replies START)
  * - the short free-form replies sent after a button tap or STOP
  */
-import { WHATSAPP_EVENTS, isWhatsAppLocale, type WhatsAppEvent, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
+import { WHATSAPP_STATUS_EVENTS, isWhatsAppEvent, isWhatsAppLocale, type WhatsAppEvent, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
 import { PARAM_MAX_LENGTH, sanitizeTemplateParam, type TemplateParams } from "./templates.lib";
 
-// ── Consent and locale ───────────────────────────────────────────────────
+// ── Locale ───────────────────────────────────────────────────────────────
 
-export interface WhatsAppConsent {
-  optIn: boolean;
-  locale: WhatsAppLocale | null;
-  /** When the shopper ticked the box, as an ISO string. */
-  at: string | null;
-}
-
-/** `orders.metadata.whatsapp`: `{ optIn: true, locale, consentVersion, at }`. Anything else means no consent. */
-export function readWhatsAppConsent(metadata: unknown): WhatsAppConsent {
-  const wa =
-    metadata && typeof metadata === "object" && !Array.isArray(metadata)
-      ? (metadata as Record<string, unknown>).whatsapp
-      : null;
-  if (!wa || typeof wa !== "object" || Array.isArray(wa)) return { optIn: false, locale: null, at: null };
-  const w = wa as Record<string, unknown>;
-  const at = typeof w.at === "string" && !Number.isNaN(Date.parse(w.at)) ? w.at : null;
-  return { optIn: w.optIn === true, locale: isWhatsAppLocale(w.locale) ? w.locale : null, at };
+/** `orders.metadata.whatsapp.locale`, written by checkout; null when missing or unknown. */
+export function readWhatsAppOrderLocale(metadata: unknown): WhatsAppLocale | null {
+  const locale = (metadata as { whatsapp?: { locale?: unknown } | null } | null | undefined)?.whatsapp?.locale;
+  return isWhatsAppLocale(locale) ? locale : null;
 }
 
 /** The shopper's checkout locale, else the store's default language, else Arabic. */
-export function resolveWhatsAppLocale(consentLocale: unknown, storeDefaultLocale: unknown): WhatsAppLocale {
-  if (isWhatsAppLocale(consentLocale)) return consentLocale;
+export function resolveWhatsAppLocale(orderLocale: unknown, storeDefaultLocale: unknown): WhatsAppLocale {
+  if (isWhatsAppLocale(orderLocale)) return orderLocale;
   if (isWhatsAppLocale(storeDefaultLocale)) return storeDefaultLocale;
   return "ar";
 }
@@ -191,13 +178,21 @@ export interface StoreWhatsAppRow {
   events: readonly string[];
 }
 
-/** A store's effective WhatsApp settings: its own row, else the admin default (on/off, every event). */
+/**
+ * What a store sends (F-127). On/off and the free confirmation come from its
+ * own row, else the admin default with the confirmation on. The status events
+ * come only from the paid pack, never from the row.
+ */
 export function effectiveStoreWhatsApp(
   row: StoreWhatsAppRow | null | undefined,
-  settings: Pick<WhatsAppGlobalSettings, "storesDefaultOn">
-): StoreWhatsAppRow {
-  if (row) return { enabled: row.enabled, events: row.events };
-  return { enabled: settings.storesDefaultOn, events: [...WHATSAPP_EVENTS] };
+  settings: Pick<WhatsAppGlobalSettings, "storesDefaultOn">,
+  statusPack: boolean
+): StoreWhatsAppRow & { events: WhatsAppEvent[] } {
+  const confirmation = row ? row.events.includes("order_placed") : true;
+  return {
+    enabled: row ? row.enabled : settings.storesDefaultOn,
+    events: [...(confirmation ? (["order_placed"] as const) : []), ...(statusPack ? WHATSAPP_STATUS_EVENTS : [])].filter(isWhatsAppEvent),
+  };
 }
 
 export interface WhatsAppContactState {
@@ -206,15 +201,16 @@ export interface WhatsAppContactState {
 }
 
 /**
- * Whether the phone is opted out. Opt-out is global; it is lifted only by a
- * later opt-in (the contact's `opted_in_at`, or this order's checkout tick).
+ * Whether the phone is opted out. Opt-out is global, and a new order never
+ * lifts it (messages are on by default, F-127): only the shopper replying
+ * START does (`opted_in_at` after `opted_out_at`).
  */
-export function isWhatsAppOptedOut(contact: WhatsAppContactState | null | undefined, consentAt?: string | null): boolean {
+export function isWhatsAppOptedOut(contact: WhatsAppContactState | null | undefined): boolean {
   if (!contact?.optedOutAt) return false;
   const out = Date.parse(contact.optedOutAt);
   if (Number.isNaN(out)) return false;
-  const ins = [contact.optedInAt, consentAt ?? null].map((v) => (v ? Date.parse(v) : NaN)).filter((v) => !Number.isNaN(v));
-  return !ins.some((v) => v > out);
+  const back = contact.optedInAt ? Date.parse(contact.optedInAt) : NaN;
+  return !(back > out);
 }
 
 export type WhatsAppSkipReason =
@@ -227,7 +223,8 @@ export type WhatsAppSkipReason =
   | "awaiting_payment"
   | "store_disabled"
   | "store_event_disabled"
-  | "no_consent"
+  | "muted"
+  | "insufficient_balance"
   | "invalid_phone"
   | "opted_out"
   | "by_customer"
@@ -240,7 +237,8 @@ export interface WhatsAppGateInput {
   event: WhatsAppEvent;
   order: { storeId: string | null; isTest: boolean; status: string | null } | null;
   store: StoreWhatsAppRow | null;
-  consent: WhatsAppConsent;
+  /** The seller stopped messages to this customer (0202). */
+  muted: boolean;
   phone: string | null;
   contact: WhatsAppContactState | null;
   /** The shopper confirmed or cancelled by button: they get a free reply instead (§2). */
@@ -259,9 +257,9 @@ export function whatsAppGateFailure(input: WhatsAppGateInput): WhatsAppSkipReaso
   if (input.event === "order_placed" && input.order.status === "payment_processing") return "awaiting_payment";
   if (!input.store?.enabled) return "store_disabled";
   if (!input.store.events.includes(input.event)) return "store_event_disabled";
-  if (!input.consent.optIn) return "no_consent";
+  if (input.muted) return "muted";
   if (!input.phone) return "invalid_phone";
-  if (isWhatsAppOptedOut(input.contact, input.consent.at)) return "opted_out";
+  if (isWhatsAppOptedOut(input.contact)) return "opted_out";
   return null;
 }
 
@@ -273,7 +271,8 @@ export type WhatsAppReplyKind =
   | "already_confirmed"
   | "already_cancelled"
   | "refused"
-  | "opted_out";
+  | "opted_out"
+  | "opted_in";
 
 function oneLine(value: string | null | undefined, max: number): string {
   const clean = (value ?? "").replace(/\s+/g, " ").trim();
@@ -301,7 +300,9 @@ export function whatsAppReplyText(
       case "refused":
         return `لا يمكن تغيير طلبك رقم ${n} من هنا الآن، لأن حالته تغيّرت. من فضلك تواصل مع متجر ${store} مباشرة.`;
       case "opted_out":
-        return "تم إيقاف رسائل طلبي على هذا الرقم. لن نرسل لك تحديثات الطلبات بعد الآن، ويمكنك تفعيلها مرة أخرى عند طلبك القادم.";
+        return "تم إيقاف رسائل طلبي على هذا الرقم. لن نرسل لك رسائل الطلبات بعد الآن. لتفعيلها مرة أخرى أرسل: تفعيل";
+      case "opted_in":
+        return "تم تفعيل رسائل الطلبات على هذا الرقم. لإيقافها أرسل: إيقاف";
     }
   }
   switch (kind) {
@@ -316,6 +317,8 @@ export function whatsAppReplyText(
     case "refused":
       return `Your order ${n} can't be changed from here now, because its status has changed. Please contact ${store} directly.`;
     case "opted_out":
-      return "You won't get Tallaby order updates on this number anymore. You can turn them on again with your next order.";
+      return "You won't get Tallaby order messages on this number anymore. To turn them back on, reply START.";
+    case "opted_in":
+      return "Order messages are on again for this number. To stop them, reply STOP.";
   }
 }

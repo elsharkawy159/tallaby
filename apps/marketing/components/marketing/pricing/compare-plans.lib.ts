@@ -92,7 +92,7 @@ export const COMPARE_GROUPS: readonly CompareGroup[] = [
       both("checkoutForm"),
       both("simpleCheckout"),
       both("minOrder"),
-      same("customerEmails", text("withApp")),
+      both("customerEmails"),
       both("orderAlerts"),
     ],
   },

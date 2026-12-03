@@ -29,7 +29,6 @@ describe("installOffer", () => {
   it("installs a one-click app, and knows when it is there", () => {
     expect(offer("size_chart")).toBe("install");
     expect(offer("size_chart", { installs: [{ appKey: "size_chart", cancelAtPeriodEnd: false }] })).toBe("added");
-    // No settings of its own.
     expect(offer("customer_notifications", { installs: [{ appKey: "customer_notifications", cancelAtPeriodEnd: false }] })).toBe("added");
   });
 

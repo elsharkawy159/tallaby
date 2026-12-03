@@ -75,7 +75,7 @@
     "stepsKicker": "Step by step",
     "requirementsLead": "Have these ready before you start.",
     "closingBody": "Start with no monthly subscription and no credit card.",
-    "freeTerms": "The Free plan has no monthly subscription, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order emails to your customers need the Order Notifications app, whose cost you see in your dashboard before you turn it on.",
+    "freeTerms": "The Free plan has no monthly subscription, and you pay {orderFee} per order. Your store takes orders from day one; make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. Order confirmation reaches your customers by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on.",
     "dashMock": {
       "home": "Home",
       "products": "Products",
@@ -229,7 +229,7 @@
       "uses": [
         { "title": "Number blocking", "body": "Block a number from the order or the customer's page, and checkout refuses their next order." },
         { "title": "A risk badge on each order", "body": "\"Refused earlier orders\" and \"Possible duplicate\" on the order card, so you decide before shipping." },
-        { "title": "WhatsApp confirmation", "body": "A button that opens WhatsApp with the order number, items and address, then you mark it confirmed." },
+        { "title": "WhatsApp confirmation", "body": "Your customer gets a message with each order and confirms or cancels with a button. You can also send your own message in one tap." },
         { "title": "A limit on repeat orders", "body": "A small number of orders per number, account and internet connection in a short time, automatically." }
       ],
       "stepsTitle": "How to protect your store from fake orders",
@@ -255,12 +255,12 @@
           "q": "Can I block a phone number?",
           "a": "Yes. Add the number to your blocklist and any new order from it is refused in your store. It matches however the customer types it, such as 010 or +2010."
         },
-        { "q": "Does Tallaby send the confirmation message automatically?", "a": "No. You press \"Ask to confirm\" and WhatsApp opens on your phone with the message ready; you send it." },
+        { "q": "Does Tallaby send the confirmation message automatically?", "a": "Yes. With each new order, your customer gets a WhatsApp message with buttons to confirm or cancel. You can also press \"Ask to confirm\" to send your own message." },
         { "q": "Does a blocked customer see that they're blocked?", "a": "They see a general message that the order didn't go through, with no mention of the block." },
         { "q": "Is protection on the Free plan?", "a": "Yes. Every protection tool is on both plans at no extra cost." },
         {
           "q": "Can I ask customers for a verification code?",
-          "a": "Not yet. SMS verification isn't available today; what you have is blocking, the risk badge, WhatsApp confirmation and the repeat-order limit."
+          "a": "Not yet. What you have today is blocking, the risk badge, WhatsApp confirmation and the repeat-order limit."
         }
       ],
       "closingTitle": "Start your store with protection from day one",
@@ -319,7 +319,7 @@
         },
         {
           "q": "Does Tallaby send WhatsApp messages automatically?",
-          "a": "No. You press WhatsApp, it opens on your phone with a ready message, and you send it. Automatic messages aren't available today."
+          "a": "Not for unfinished checkouts. You press WhatsApp, it opens on your phone with a ready message, and you send it. Automatic WhatsApp messages are for placed orders only."
         },
         { "q": "Does the customer get a reminder email?", "a": "Yes, if they have an account on your store: they get a cart reminder under your store's name, and the row shows it was sent." },
         { "q": "How long do unfinished checkouts stay?", "a": "30 days, then they're removed automatically. Anyone who places the order leaves the list right away." },
@@ -1161,7 +1161,7 @@
         },
         {
           "title": "Customer emails",
-          "body": "Order status emails through the Order Notifications app."
+          "body": "Order confirmation by email and WhatsApp, plus optional status messages."
         }
       ],
       "related": [
@@ -1196,8 +1196,8 @@
           "a": "Yes. Select one order or more, then print invoices, packing slips or a picking list."
         },
         {
-          "q": "Does the customer get an email about their order?",
-          "a": "Customer order emails need the Order Notifications app; its cost is shown in your dashboard before you turn it on."
+          "q": "Does the customer get messages about their order?",
+          "a": "Yes. They get an order confirmation by email and WhatsApp at no extra cost. Order status messages are optional, and you see their cost in your dashboard before you turn them on."
         },
         {
           "q": "What does this cost?",
@@ -1615,8 +1615,8 @@
           "a": "Yes. Every email has an unsubscribe link, and campaigns never go to anyone who unsubscribed."
         },
         {
-          "q": "Do you send WhatsApp or SMS messages to customers?",
-          "a": "No. Campaigns are email only today. You can message a customer on WhatsApp yourself from their order."
+          "q": "Can I send campaigns on WhatsApp?",
+          "a": "No. Campaigns are email only today. Automatic WhatsApp messages are only about the customer's order."
         },
         {
           "q": "What does this cost?",

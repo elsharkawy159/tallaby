@@ -12,7 +12,8 @@
  * 3. Each row goes through the provider stamped on it at enqueue (F-109f):
  *    a row whose provider has no env is `skipped` (`provider_not_configured`).
  *    The gates are checked again; an opted-out phone (or a store or event
- *    switched off since, or an order that moved on past "pending" before its
+ *    switched off since, a customer the seller muted, a wallet that can't pay
+ *    for the status pack, or an order that moved on past "pending" before its
  *    confirm template went out) makes the row `skipped`. A Twilio template
  *    still in Meta's review goes back to `queued` (`template_pending`, no
  *    attempt used) for up to 24 hours; one that is missing or refused is
@@ -32,9 +33,11 @@ import {
   type WhatsAppProviderConfigs,
 } from "./config.server";
 import { classifyGraphError, classifyTwilioError, sendErrorOutcome } from "./errors.lib";
-import { isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider } from "./events.lib";
+import { isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider, isWhatsAppStatusEvent } from "./events.lib";
 import { sendWhatsAppMessage, type GraphError, type GraphMessageBody, type WhatsAppConfig } from "./graph.server";
-import { isStaleConfirmation, isWhatsAppOptedOut, readWhatsAppConsent, type WhatsAppGlobalSettings } from "./order-message.lib";
+import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
+import { canPayWhatsAppStatus } from "./charge.server";
+import { isStaleConfirmation, isWhatsAppOptedOut, type WhatsAppGlobalSettings } from "./order-message.lib";
 import { signQuickReplyPayload } from "./payload.lib";
 import { getStoreWhatsAppSettings, getWhatsAppSettings } from "./settings.server";
 import {
@@ -247,11 +250,18 @@ async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSetting
       .from(whatsappContacts)
       .where(eq(whatsappContacts.phone, row.to_phone))
       .limit(1),
-    db.select({ metadata: orders.metadata, status: orders.status }).from(orders).where(eq(orders.id, row.order_id)).limit(1),
+    db.select({ status: orders.status }).from(orders).where(eq(orders.id, row.order_id)).limit(1),
   ]);
-  if (isWhatsAppOptedOut(contact ?? null, readWhatsAppConsent(order?.metadata).at)) return "opted_out";
+  if (isWhatsAppOptedOut(contact ?? null)) return "opted_out";
   // The confirm/cancel buttons mean nothing once the order has left "pending".
   if (isStaleConfirmation(row.template_name, order?.status)) return "order_moved_on";
+  if (await isOrderCustomerMuted(row.order_id)) return "muted";
+  // Last, so only a message that would really go out asks the wallet (F-127).
+  if (isWhatsAppStatusEvent(row.event)) {
+    const payable =
+      row.seller_id !== null && (await canPayWhatsAppStatus({ sellerId: row.seller_id, storeId: row.store_id, orderId: row.order_id }));
+    if (!payable) return "insufficient_balance";
+  }
   return null;
 }
 

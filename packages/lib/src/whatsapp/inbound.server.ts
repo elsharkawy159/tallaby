@@ -6,7 +6,7 @@
  *
  * - Deduped by the inbound message id (`whatsapp_inbound` PK: Meta's wamid or
  *   Twilio's MessageSid), so a replay does nothing.
- * - STOP/إيقاف → global opt-out + a confirmation.
+ * - STOP/إيقاف → global opt-out + a confirmation. START/تفعيل lifts it.
  * - A signed button tap, bound to its message's id (the context: Meta's
  *   context wamid, Twilio's OriginalRepliedMessageSid) and recipient, confirms
  *   or cancels through the shared order functions, then a short reply and a
@@ -16,7 +16,7 @@
  *
  * Logs ids only. Inbound text is data, never instructions.
  */
-import { db, eq, orders, sellerNotifications, sql, stores, whatsappContacts, whatsappInbound, whatsappMessages } from "@workspace/db";
+import { and, db, eq, isNotNull, orders, sellerNotifications, sql, stores, whatsappContacts, whatsappInbound, whatsappMessages } from "@workspace/db";
 import {
   cancelOrderByCustomer,
   confirmOrderByCustomer,
@@ -24,7 +24,7 @@ import {
 } from "../orders/customer-order-actions.server";
 import type { CustomerOrderActionResult } from "../orders/customer-order-actions.lib";
 import { isWhatsAppLocale, replyDedupeKey, type WhatsAppLocale, type WhatsAppProvider } from "./events.lib";
-import { detectOptOut, type InboundMessage } from "./inbound.lib";
+import { detectOptIn, detectOptOut, type InboundMessage } from "./inbound.lib";
 import { whatsAppReplyText, type WhatsAppReplyKind } from "./order-message.lib";
 import { verifyQuickReplyPayload } from "./payload.lib";
 import { getWhatsAppTemplate } from "./templates.lib";
@@ -226,8 +226,8 @@ async function handleButton(
 }
 
 /**
- * Handles one inbound message: records it once, then a STOP opt-out or a
- * signed button tap; anything else is recorded as ignored. Returns the id of
+ * Handles one inbound message: records it once, then a STOP opt-out, a START
+ * after it, or a signed button tap; anything else is recorded as ignored. Returns the id of
  * the queued reply (the caller dispatches it).
  */
 export async function handleWhatsAppInbound(
@@ -263,6 +263,19 @@ export async function handleWhatsAppInbound(
     await recordInbound(inbound.wamid, { action: "stop", result: "opted_out" });
     const locale = await lastLocaleFor(senderPhone);
     return { duplicate: false, replyId: await queueReply(ctx.provider, inbound, senderPhone, locale, whatsAppReplyText("opted_out", locale)) };
+  }
+
+  // START after STOP. Nothing else lifts an opt-out (F-127), and it is ignored for a phone that never opted out.
+  if (inbound.type === "text" && senderPhone && detectOptIn(inbound.text)) {
+    const back = await db
+      .update(whatsappContacts)
+      .set({ optedInAt: sql`now()`, optedOutAt: null, updatedAt: sql`now()` })
+      .where(and(eq(whatsappContacts.phone, senderPhone), isNotNull(whatsappContacts.optedOutAt)))
+      .returning({ phone: whatsappContacts.phone });
+    await recordInbound(inbound.wamid, { action: "other", result: "ignored" });
+    if (back.length === 0) return { duplicate: false, replyId: null };
+    const locale = await lastLocaleFor(senderPhone);
+    return { duplicate: false, replyId: await queueReply(ctx.provider, inbound, senderPhone, locale, whatsAppReplyText("opted_in", locale)) };
   }
 
   if (inbound.type === "button" && inbound.button?.payload) {

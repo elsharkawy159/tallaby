@@ -44,8 +44,8 @@ describe("app manifests", () => {
   it("gives every live app a way to be set up, and no coming-soon app settings", () => {
     for (const app of APPS) {
       if (app.status === "coming_soon") expect(app.settingsRoute, app.id).toBeNull();
-      // Only Order notifications and Remove Tallaby badge install with nothing to set.
-      if (app.status === "live" && app.settingsRoute === null) expect(["customer_notifications", "remove_branding"]).toContain(app.id);
+      // Only Remove Tallaby badge installs with nothing to set.
+      if (app.status === "live" && app.settingsRoute === null) expect(app.id).toBe("remove_branding");
     }
   });
 
@@ -68,6 +68,16 @@ describe("app manifests", () => {
     expect(getApp("remove_branding")!.pricing).toEqual({ model: "monthly", usdCents: 100 });
     const notifications = MANIFESTS.find((m) => m.id === "customer_notifications")!;
     expect(appManifestSchema.safeParse({ ...notifications, freeWithPro: true }).success).toBe(false);
+  });
+
+  it("sells order status messages only in the two free order message apps, and hides only SMS (F-127)", () => {
+    expect(APPS.filter((app) => app.orderStatusUsdCents).map((app) => [app.id, app.pricing.model, app.orderStatusUsdCents])).toEqual([
+      ["customer_notifications", "free", 1],
+      ["whatsapp", "free", 5],
+    ]);
+    expect(APPS.filter((app) => app.hidden).map((app) => app.id)).toEqual(["sms"]);
+    const badge = MANIFESTS.find((m) => m.id === "remove_branding")!;
+    expect(appManifestSchema.safeParse({ ...badge, orderStatusUsdCents: 1 }).success).toBe(false);
   });
 
   it("keeps the old dashboard URLs: slugs bosta, wassalha, size-chart and ai-assistants", () => {

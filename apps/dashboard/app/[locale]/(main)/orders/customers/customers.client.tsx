@@ -20,6 +20,7 @@ import {
   Tag,
   TextArea,
   TextInput,
+  Toggle,
   type BadgeTone,
 } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,7 @@ import { downloadXlsx, todayStamp } from "@/lib/product-excel";
 import { blockCustomerPhone, unblockCustomerPhone } from "../../stores/[storeId]/settings/protection/protection.server";
 import { ListPager } from "../list-pager.client";
 import { DIALOG_CLOSE_40, MiniStats, PanelSection, PhoneText, PILL_SELECT, SearchPill } from "../orders-ui";
-import { exportFilteredCustomers, loadCustomerOrders, saveCustomerNote, type CustomerOrderItem } from "./customers.server";
+import { exportFilteredCustomers, loadCustomerOrders, saveCustomerNote, setCustomerMessages, type CustomerOrderItem } from "./customers.server";
 import { AudienceExportButton } from "./audience-export.client";
 
 type Props = {
@@ -63,6 +64,8 @@ type Props = {
   pages: number;
   filters: CustomersListFilters;
   blockedPhones: string[];
+  /** Customer keys that get no order messages from this store (F-127). */
+  mutedKeys: string[];
   /** Notes and tags (F-01c) of the customers on this page, by customer key. */
   notes: Record<string, CustomerNote>;
   /** Every tag this store's customers have, for the filter chips. */
@@ -81,6 +84,7 @@ export function CustomersView({
   pages,
   filters,
   blockedPhones,
+  mutedKeys,
   notes: pageNotes,
   allTags: storeTags,
   storeId,
@@ -316,6 +320,7 @@ export function CustomersView({
           customer={open}
           storeId={storeId}
           blocked={Boolean(open.phone && blocked.has(open.phone))}
+          muted={mutedKeys.includes(open.key)}
           note={notes[open.key] ?? null}
           tagSuggestions={allTags}
           onNoteSaved={(value) => {
@@ -394,6 +399,7 @@ function CustomerSheet({
   customer,
   storeId,
   blocked,
+  muted,
   note,
   tagSuggestions,
   onNoteSaved,
@@ -403,6 +409,7 @@ function CustomerSheet({
   customer: StoreCustomer;
   storeId: string;
   blocked: boolean;
+  muted: boolean;
   note: CustomerNote | null;
   tagSuggestions: string[];
   onNoteSaved: (value: CustomerNote) => void;
@@ -512,6 +519,8 @@ function CustomerSheet({
             </div>
           )}
 
+          <MessagesSwitch storeId={storeId} customerKey={customer.key} muted={muted} />
+
           <NoteEditor
             storeId={storeId}
             customerKey={customer.key}
@@ -556,6 +565,38 @@ function CustomerSheet({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Order messages to this customer, by email and WhatsApp (F-127). On by default; saves on the click. */
+function MessagesSwitch({ storeId, customerKey, muted }: { storeId: string; customerKey: string; muted: boolean }) {
+  const t = useTranslations("customers.messages");
+  const router = useRouter();
+  const [on, setOn] = useState(!muted);
+  const [saving, startSaving] = useTransition();
+
+  const change = (next: boolean) =>
+    startSaving(async () => {
+      const result = await setCustomerMessages({ storeId, key: customerKey, on: next });
+      if (!result.success) {
+        toast.error(t("failed"));
+        return;
+      }
+      setOn(next);
+      toast.success(next ? t("turnedOn") : t("turnedOff"));
+      router.refresh();
+    });
+
+  return (
+    <section className="flex items-center gap-3 rounded-[20px] border border-(--s-line) p-3.5">
+      <div className="min-w-0 flex-1">
+        <h3 id="customer-messages-title" className="text-[13.5px] font-bold text-(--s-ink)">
+          {t("title")}
+        </h3>
+        <p className="text-pretty text-xs text-(--s-subtle)">{on ? t("on") : t("off")}</p>
+      </div>
+      <Toggle aria-labelledby="customer-messages-title" checked={on} disabled={saving} onCheckedChange={change} />
+    </section>
   );
 }
 

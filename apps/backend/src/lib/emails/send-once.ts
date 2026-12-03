@@ -37,7 +37,7 @@ export async function sendOnce(params: {
   /** A customer order email: decides the subscription check and the per-order charge. */
   order?: { id: string; storeId: string | null };
 }): Promise<SendOnceResult> {
-  const decision = await decideEmail(params.emailType, params.order?.storeId ?? null);
+  const decision = await decideEmail(params.emailType, params.order?.storeId ?? null, params.order?.id);
   if (decision.action === "skip") return { status: "skipped", reason: decision.reason };
 
   const claim = await claimEmailDelivery({

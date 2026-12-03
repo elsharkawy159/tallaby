@@ -63,20 +63,19 @@ describe.skipIf(!TEST_DATABASE_URL)("store WhatsApp (integration)", { timeout: 1
   });
 
   it("refuses another seller's store on every read and write", async () => {
-    const { listStoreWhatsAppMessages, getStoreWhatsAppOverview, updateStoreWhatsAppSettings, setStoreWhatsAppEnabled, isStoreWhatsAppOn } = await load();
+    const { listStoreWhatsAppMessages, getStoreWhatsAppOverview, setStoreWhatsAppConfirmation, setStoreWhatsAppEnabled, isStoreWhatsAppOn } = await load();
     await expect(listStoreWhatsAppMessages(sellerB, world.storeA)).rejects.toThrow();
     await expect(getStoreWhatsAppOverview(sellerB, world.storeA)).rejects.toThrow();
-    await expect(updateStoreWhatsAppSettings(sellerB, world.storeA, { enabled: true, events: ["order_placed"] })).rejects.toThrow();
+    await expect(setStoreWhatsAppConfirmation(sellerB, world.storeA, false)).rejects.toThrow();
     await expect(setStoreWhatsAppEnabled(sellerB, world.storeA, false)).rejects.toThrow();
     await expect(isStoreWhatsAppOn(sellerB, world.storeA)).rejects.toThrow();
   });
 
-  it("validates events and saves only under the store's own seller", async () => {
-    const { db, eq, storeWhatsappSettings, updateStoreWhatsAppSettings, setStoreWhatsAppEnabled, getWhatsAppGlobalSettings } = await load();
-    expect(await updateStoreWhatsAppSettings(sellerA, world.storeA, { enabled: true, events: ["order_placed", "promo"] })).toEqual({ success: false, error: "invalid" });
+  it("saves only under the store's own seller", async () => {
+    const { db, eq, storeWhatsappSettings, setStoreWhatsAppConfirmation, setStoreWhatsAppEnabled, getWhatsAppGlobalSettings } = await load();
 
     const global = await getWhatsAppGlobalSettings();
-    const result = await updateStoreWhatsAppSettings(sellerA, world.storeA, { enabled: true, events: ["order_shipped", "order_placed"] });
+    const result = await setStoreWhatsAppConfirmation(sellerA, world.storeA, false);
     if (!global.enabled) {
       // Shipped dark: nothing about the app can change while the admin switch is off.
       expect(result).toEqual({ success: false, error: "disabled" });
@@ -84,9 +83,9 @@ describe.skipIf(!TEST_DATABASE_URL)("store WhatsApp (integration)", { timeout: 1
       expect(await db.select().from(storeWhatsappSettings).where(eq(storeWhatsappSettings.storeId, world.storeA))).toHaveLength(0);
       return;
     }
-    expect(result).toEqual({ success: true, data: { enabled: true, events: ["order_placed", "order_shipped"], saved: true } });
+    expect(result).toEqual({ success: true });
     // The row belongs to seller A.
-    expect(await setStoreWhatsAppEnabled(sellerA, world.storeA, false)).toEqual({ success: true, data: null });
+    expect(await setStoreWhatsAppEnabled(sellerA, world.storeA, false)).toEqual({ success: true });
     const rows = await db.select().from(storeWhatsappSettings).where(eq(storeWhatsappSettings.storeId, world.storeA));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ sellerId: sellerA, enabled: false });

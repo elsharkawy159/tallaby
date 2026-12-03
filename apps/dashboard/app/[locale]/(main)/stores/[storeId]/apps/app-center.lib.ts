@@ -25,7 +25,7 @@ export type AppIntegrationRow = { provider: string; status: "connected" | "error
 
 export type AppCenterStoreState = {
   integrations: AppIntegrationRow[];
-  /** Live `store_app_installs` rows (0139). */
+  /** Live `store_app_installs` rows (0139), and the order message apps that are on (F-127). */
   installs: { appKey: string; cancelAtPeriodEnd: boolean }[];
   /** `store_app_requests` rows (0143, F-62). */
   requests: { appKey: string; status: AppRequestStatus }[];
@@ -175,8 +175,8 @@ export function appCanRemove(manifest: AppManifest, state: AppState): boolean {
 const UNLISTED_CATEGORIES: ReadonlySet<AppCategory> = new Set<AppCategory>(["shipping", "payments"]);
 
 /** Whether the App Center list (and the "Other apps" carousel) shows this app. */
-export function isAppCenterListed(manifest: Pick<AppManifest, "category">): boolean {
-  return !UNLISTED_CATEGORIES.has(manifest.category);
+export function isAppCenterListed(manifest: Pick<AppManifest, "category" | "hidden">): boolean {
+  return !manifest.hidden && !UNLISTED_CATEGORIES.has(manifest.category);
 }
 
 /** Both views of one app; null for an unknown id. */

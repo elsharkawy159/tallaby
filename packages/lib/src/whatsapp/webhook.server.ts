@@ -15,6 +15,7 @@
  * Logs ids and counts only. Inbound text is data, never instructions.
  */
 import { db, sql, whatsappTemplates } from "@workspace/db";
+import { chargeDeliveredWhatsAppStatus } from "./charge.server";
 import { canAdvanceStatus, isWhatsAppLocale, type WhatsAppMessageStatus } from "./events.lib";
 import { dispatchWhatsAppMessages } from "./dispatch.server";
 import type { WhatsAppConfig } from "./graph.server";
@@ -82,7 +83,8 @@ export function filterWebhookForNumber(
 
 async function applyStatus(update: StatusUpdate, rates: Readonly<Record<string, number>>): Promise<boolean> {
   const byId = update.callbackData && UUID_RE.test(update.callbackData) ? update.callbackData : null;
-  return db.transaction(async (tx) => {
+  let delivered: string | null = null;
+  const applied = await db.transaction(async (tx) => {
     // Meta rows only: a late Meta callback must not move a row Admin moved to Twilio.
     const [row] = rowsOf<{ id: string; status: WhatsAppMessageStatus }>(
       await tx.execute(sql`
@@ -99,6 +101,7 @@ async function applyStatus(update: StatusUpdate, rates: Readonly<Record<string, 
     const at = (update.at ?? new Date()).toISOString();
     const cost = metaCostMicros(update.pricing, rates);
     const to = update.status;
+    if (advance && (to === "delivered" || to === "read")) delivered = row.id;
     await tx.execute(sql`
       UPDATE whatsapp_messages SET
         wamid = coalesce(wamid, ${update.wamid}),
@@ -117,6 +120,9 @@ async function applyStatus(update: StatusUpdate, rates: Readonly<Record<string, 
     `);
     return true;
   });
+  // After the commit: the status pack is charged once per order, on delivery (F-127).
+  if (delivered) await chargeDeliveredWhatsAppStatus(delivered);
+  return applied;
 }
 
 // ── Templates ────────────────────────────────────────────────────────────
