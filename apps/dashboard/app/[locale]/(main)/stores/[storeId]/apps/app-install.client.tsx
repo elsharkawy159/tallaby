@@ -7,7 +7,6 @@ import { toast } from "sonner";
 
 import { isPaidAppPricing, type AppPricing } from "@workspace/lib/billing/app-pricing";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { useEgpRate } from "@/components/egp-rate.client";
 import { formatUsdPrice } from "@/lib/i18n/format";
 import { installApp, uninstallApp } from "./apps.server";
 
@@ -18,13 +17,12 @@ export const WALLET_TOP_UP_HREF = "/wallet?topup=1";
 export function useAppPriceLabel() {
   const t = useTranslations("storeApps.price");
   const locale = useLocale();
-  const egpRate = useEgpRate();
   /** `freeWithPro`: the app is free with Pro and the seller is on Pro (F-110). */
   return (pricing: AppPricing, freeWithPro = false): string => {
     if (freeWithPro) return t("freeWithPro");
     if (!isPaidAppPricing(pricing)) return t("free");
-    // In EGP at the live rate (owner, 2026-11-09); the app is still charged in USD.
-    const price = formatUsdPrice(pricing.usdCents, locale, egpRate);
+    // Always in dollars, like the store wallet that pays for it (owner, 2026-12-03; it was in EGP at the live rate).
+    const price = formatUsdPrice(pricing.usdCents, locale, null);
     return pricing.model === "usage" ? t(`usage.${pricing.unit}`, { price }) : t(pricing.model, { price });
   };
 }

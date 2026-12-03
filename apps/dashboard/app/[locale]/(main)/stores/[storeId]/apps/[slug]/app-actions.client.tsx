@@ -14,7 +14,7 @@ import { AppInstallDialog, useAppPriceLabel, useInstallApp, WALLET_TOP_UP_HREF }
 import { requestApp } from "../apps.server";
 import type { AppPrimaryAction } from "../app-center.lib";
 
-/** The app's price line (US cents shown in EGP at the live rate, F-47); "Free with Pro" for a Pro seller (F-110). */
+/** The app's price line (in dollars, F-47); "Free with Pro" for a Pro seller (F-110). */
 export function AppPrice({ appId, freeWithPro = false }: { appId: AppId; freeWithPro?: boolean }) {
   const priceLabel = useAppPriceLabel();
   return <>{priceLabel(storeAppPricing(getStoreApp(appId)!), freeWithPro)}</>;
