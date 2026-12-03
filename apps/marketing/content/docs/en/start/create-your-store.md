@@ -1,15 +1,16 @@
 ---
 title: Create your store
-description: Create your Tallaby store in minutes: an account with Google or email, then two short steps. No card needed.
+description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
 updated: 2026-12-03
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
+  - apps/dashboard/app/[locale]/signup/ready/page.tsx
   - apps/dashboard/app/[locale]/(main)/_components/setup-checklist.lib.ts
 ---
 
-To create your Tallaby store, sign up, choose what you sell, then enter your brand name, store address and WhatsApp number. You don't need a bank card.
+To create your Tallaby store, sign up, then enter your store's name, URL and phone number, and choose its industry and language. You don't need a bank card.
 
 ## Create your account
 
@@ -19,10 +20,13 @@ To create your Tallaby store, sign up, choose what you sell, then enter your bra
 
 ## Set up your store
 
-1. Under **What do you sell?**, search for your industry or type it in your own words, then press **Continue**.
-2. Enter your **Brand name** as customers will see it.
-3. Check the **Store address**. It's your link, such as `mystore.tallaby.com`, and you can change it later.
-4. Enter your **WhatsApp number** and press **Create my store**.
+1. Enter your **Store name** as customers will see it.
+2. Check the **Store URL**, such as `mystore.tallaby.com`. You can change it later.
+3. Enter your **Phone number**.
+4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
+5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
+
+You can then top up your wallet with $5, or press **Skip and go to dashboard** and top up later.
 
 ## What happens next?
 
@@ -31,7 +35,7 @@ Visitors can't see your store yet. It goes live once you choose a theme and publ
 ## If something goes wrong
 
 - **No confirmation email:** check your spam folder, then press **Resend email**.
-- **The address is taken:** choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.
+- **The URL is taken:** choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.
 - **The number isn't accepted:** for now, sign-up takes an Egyptian mobile number that starts with 01. You can still sell to other countries.
 
 ## What next

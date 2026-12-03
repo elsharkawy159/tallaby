@@ -28,6 +28,8 @@ export type EnsureSellerAccountInput = {
   phone: string;
   /** The brand name typed at signup, already checked (`storeNameSchema`); without it the name comes from the address. */
   displayName?: string;
+  /** The primary store's default language, chosen at signup; without it the column's default (Arabic). */
+  defaultLocale?: "ar" | "en";
   /** Affiliate code from the tallaby_ref cookie or user_metadata (F-37). Used only when the account is created. */
   referralCode?: string | null;
 };
@@ -125,7 +127,11 @@ export async function ensureSellerAccount(
         .from(stores)
         .where(and(eq(stores.sellerId, input.userId), eq(stores.isPrimary, true)))
         .limit(1);
-      if (primary) await ensureStoreSiteScaffold(tx, primary.id);
+      if (primary) {
+        // Before the scaffold: the starter site is written in the store's default language.
+        if (input.defaultLocale) await tx.update(stores).set({ defaultLocale: input.defaultLocale }).where(eq(stores.id, primary.id));
+        await ensureStoreSiteScaffold(tx, primary.id);
+      }
       return { created: true, sellerId: input.userId, storeId: primary?.id ?? null, subdomain };
     });
 

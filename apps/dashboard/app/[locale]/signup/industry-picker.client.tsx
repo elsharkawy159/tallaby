@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   Baby,
   Beef,
@@ -12,6 +12,7 @@ import {
   Camera,
   Car,
   Check,
+  ChevronDown,
   Citrus,
   Coffee,
   Cookie,
@@ -73,12 +74,12 @@ import {
   Wrench,
   BedDouble,
   PencilLine,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { FormControl, FormLabel } from "@workspace/ui/components/form";
+import { Popover, PopoverContent, PopoverTrigger } from "@workspace/ui/components/popover";
 
 import { OTHER_INDUSTRY_ID } from "@/lib/stores/industries.lib";
 import { POPULAR_INDUSTRIES, type CatalogIndustry, type IndustryIconName } from "@/lib/stores/industry-popular.lib";
@@ -92,9 +93,10 @@ import {
   searchIndustries,
 } from "@/lib/stores/industry-search.lib";
 import { cn } from "@/lib/utils";
+import { AUTH_INPUT_BOX } from "../login/auth-ui";
 
-/** Tiles shown at once (popular ones, or search results plus the «Use "…"» tile). */
-const MAX_TILES = 12;
+/** Search results shown at once. */
+const MAX_RESULTS = 30;
 
 const ICONS: Record<IndustryIconName, LucideIcon> = {
   store: Store, shirt: Shirt, footprints: Footprints, handbag: Handbag, luggage: Luggage, gem: Gem, watch: Watch,
@@ -109,7 +111,7 @@ const ICONS: Record<IndustryIconName, LucideIcon> = {
   factory: Factory, sprout: Sprout, tractor: Tractor, music: Music, plane: Plane, leaf: Leaf,
 };
 
-type Tile =
+type Option =
   | { kind: "entry"; key: string; entry: CatalogIndustry }
   /** The seller's own words (the free-text industry). */
   | { kind: "text"; key: string; text: string };
@@ -118,12 +120,11 @@ type Tile =
 export type IndustryValue = { industry: string; industryOther: string };
 
 /**
- * The signup industry field (owner, 2026-12-01): a search box over the
- * industry catalogue (combobox pattern) above a grid of tiles. Before typing
- * the grid shows the popular industries; while typing it shows the best
- * matches and a «Use "…"» tile that picks the typed words. The picked tile
- * stays first in the grid when the query changes. The full catalogue is
- * loaded only once the seller focuses or types in the box.
+ * The signup industry dropdown (owner, 2026-12-03): a field that opens a list
+ * with a search box on top (combobox pattern). Before typing it lists every
+ * industry, popular ones first; while typing, the best matches and a
+ * «Use "…"» row that picks the typed words. The full catalogue is loaded only
+ * once the list opens.
  *
  * Render it inside a react-hook-form FormItem (it uses FormLabel and FormControl).
  */
@@ -144,103 +145,114 @@ export function IndustryPicker({
   const t = useTranslations("signup");
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
-  const [catalog, setCatalog] = useState<readonly CatalogIndustry[] | null>(null);
-  /** The picked catalogue entry, kept so its tile can stay pinned whatever the query. */
-  const [picked, setPicked] = useState<CatalogIndustry | null>(null);
+  const [catalog, setCatalog] = useState<readonly CatalogIndustry[]>(POPULAR_INDUSTRIES);
   const loading = useRef(false);
 
-  const loadCatalog = useCallback(() => {
+  const loadCatalog = () => {
     if (loading.current) return;
     loading.current = true;
     import("@/lib/stores/industry-catalog.lib")
       .then((module) => setCatalog(module.INDUSTRY_CATALOG))
       .catch(() => {
-        // Search then covers the popular tiles only; the next focus tries again.
+        // The list then covers the popular industries only; the next opening tries again.
         loading.current = false;
       });
-  }, []);
-
-  const typed = cleanIndustryText(query);
-  const searching = normalizeIndustryText(query) !== "";
-
-  const { tiles, matches } = useMemo(() => {
-    const source = catalog ?? POPULAR_INDUSTRIES;
-    const showTyped = typed.length >= INDUSTRY_TEXT_MIN && !exactIndustry(source, typed);
-    const found = searching ? searchIndustries(source, typed, MAX_TILES) : [...POPULAR_INDUSTRIES];
-    const list: Tile[] = found.map((entry) => ({ kind: "entry", key: entry.id, entry }));
-
-    // The pick stays visible (first) when the grid no longer has it.
-    const pickedEntry = picked && value.industry === picked.id ? picked : null;
-    const pickedText = value.industry === OTHER_INDUSTRY_ID && value.industryOther ? value.industryOther : null;
-    const pin: Tile | null =
-      pickedEntry && !found.some((entry) => entry.id === pickedEntry.id)
-        ? { kind: "entry", key: pickedEntry.id, entry: pickedEntry }
-        : pickedText && !(showTyped && pickedText === typed)
-          ? { kind: "text", key: `text:${pickedText}`, text: pickedText }
-          : null;
-
-    const room = MAX_TILES - (pin ? 1 : 0) - (showTyped ? 1 : 0);
-    const tiles: Tile[] = [
-      ...(pin ? [pin] : []),
-      ...list.slice(0, room),
-      ...(showTyped ? [{ kind: "text" as const, key: `use:${typed}`, text: typed }] : []),
-    ];
-    return { tiles, matches: found.length };
-  }, [catalog, typed, searching, picked, value.industry, value.industryOther]);
-
-  // Shown (and read out) when the search finds nothing: the «Use "…"» tile is the way on.
-  const noMatch = searching && matches === 0 && typed.length >= INDUSTRY_TEXT_MIN;
-
-  const isSelected = (tile: Tile) =>
-    tile.kind === "entry"
-      ? value.industry === tile.entry.id
-      : value.industry === OTHER_INDUSTRY_ID && value.industryOther === tile.text;
-
-  const pick = (tile: Tile) => {
-    if (disabled) return;
-    if (tile.kind === "entry") {
-      setPicked(tile.entry);
-      onPick({ industry: tile.entry.id, industryOther: "" });
-      return;
-    }
-    if (isForbiddenIndustry(tile.text)) {
-      onNotAllowed();
-      return;
-    }
-    setPicked(null);
-    onPick({ industry: OTHER_INDUSTRY_ID, industryOther: tile.text });
   };
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    setQuery("");
+    setActive(-1);
+    if (next) loadCatalog();
+  };
+
+  const nameOf = (entry: CatalogIndustry) => (locale === "en" ? entry.en : entry.ar);
+  const typed = cleanIndustryText(query);
+
+  const { options, matches } = useMemo(() => {
+    const searching = normalizeIndustryText(typed) !== "";
+    const found = searching ? searchIndustries(catalog, typed, MAX_RESULTS) : catalog;
+    const showTyped = typed.length >= INDUSTRY_TEXT_MIN && !exactIndustry(catalog, typed);
+    const options: Option[] = found.map((entry) => ({ kind: "entry", key: entry.id, entry }));
+    if (showTyped) options.push({ kind: "text", key: "typed", text: typed });
+    return { options, matches: found.length };
+  }, [catalog, typed]);
+
+  // Shown (and read out) when the search finds nothing: the «Use "…"» row is the way on.
+  const noMatch = matches === 0 && typed.length >= INDUSTRY_TEXT_MIN;
+
+  const picked = catalog.find((entry) => entry.id === value.industry);
+  const pickedLabel = picked ? nameOf(picked) : value.industry === OTHER_INDUSTRY_ID ? value.industryOther : "";
+
+  const isSelected = (option: Option) =>
+    option.kind === "entry"
+      ? value.industry === option.entry.id
+      : value.industry === OTHER_INDUSTRY_ID && value.industryOther === option.text;
+
+  const pick = (option: Option) => {
+    if (option.kind === "entry") onPick({ industry: option.entry.id, industryOther: "" });
+    else if (isForbiddenIndustry(option.text)) onNotAllowed();
+    else onPick({ industry: OTHER_INDUSTRY_ID, industryOther: option.text });
+    onOpenChange(false);
+  };
+
+  const optionId = (index: number) => `${listId}-option-${index}`;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (tiles.length === 0) return;
+      if (options.length === 0) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((current) => (current < 0 ? (step > 0 ? 0 : tiles.length - 1) : (current + step + tiles.length) % tiles.length));
+      const next = active < 0 ? (step > 0 ? 0 : options.length - 1) : (active + step + options.length) % options.length;
+      setActive(next);
+      listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
-      // Enter picks in the box; it never submits the form from here.
+      // Enter picks in the list; it never submits the form from here.
       event.preventDefault();
-      const tile = tiles[active] ?? (searching ? tiles.find((item) => !isSelected(item)) : undefined);
-      if (tile) pick(tile);
-    } else if (event.key === "Escape" && query) {
-      event.preventDefault();
-      setQuery("");
-      setActive(-1);
+      const option = options[active] ?? (typed ? options[0] : undefined);
+      if (option) pick(option);
     }
   };
 
-  const optionId = (index: number) => `${listId}-option-${index}`;
-  const activeTile = tiles[active];
-
   return (
-    <div className="flex flex-col gap-2">
-      {/* The step's title asks the same question on screen. */}
-      <FormLabel className="sr-only">{t("industrySearch")}</FormLabel>
-      <div className="flex h-11 items-center gap-2 rounded-xl border-[1.5px] border-(--s-field) bg-(--s-surface) ps-3 transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)] has-aria-invalid:border-destructive has-disabled:opacity-60">
-        <Search className="size-4 shrink-0 text-(--s-subtle)" aria-hidden />
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <FormLabel className="text-[13px] font-bold text-(--s-text)">{t("industry")}</FormLabel>
+      <PopoverTrigger asChild>
         <FormControl>
+          <button
+            type="button"
+            disabled={disabled}
+            className={cn(
+              AUTH_INPUT_BOX,
+              "w-full cursor-pointer gap-2 px-3.5 text-start text-[15px] text-(--s-text) outline-none focus-visible:border-(--s-primary) focus-visible:shadow-[0_0_0_4px_var(--s-focus-soft)] disabled:opacity-60 aria-invalid:border-destructive data-[state=open]:border-(--s-primary)",
+            )}
+          >
+            <span className={cn("min-w-0 flex-1 truncate", !pickedLabel && "text-(--s-placeholder)")}>
+              {pickedLabel || t("industryPlaceholder")}
+            </span>
+            <ChevronDown
+              className={cn("size-[18px] shrink-0 text-(--s-subtle) transition-transform motion-reduce:transition-none", open && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+        </FormControl>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={t("industry")}
+        className="flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) flex-col overflow-hidden p-0"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          // On phones the keyboard would cover the list, so the box waits for a tap.
+          if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+        }}
+      >
+        <div className="flex h-11 shrink-0 items-center gap-2 border-b border-(--s-line) px-3">
+          <Search className="size-4 shrink-0 text-(--s-subtle)" aria-hidden />
           <input
             ref={inputRef}
             type="text"
@@ -248,93 +260,60 @@ export function IndustryPicker({
             aria-expanded
             aria-controls={listId}
             aria-autocomplete="list"
-            aria-activedescendant={activeTile ? optionId(active) : undefined}
-            // No autoFocus: on phones the keyboard would cover the tiles.
+            aria-activedescendant={options[active] ? optionId(active) : undefined}
+            aria-label={t("industrySearchPlaceholder")}
             autoComplete="off"
             enterKeyHint="search"
             maxLength={INDUSTRY_TEXT_MAX}
             placeholder={t("industrySearchPlaceholder")}
-            disabled={disabled}
             value={query}
-            onFocus={loadCatalog}
             onChange={(event) => {
-              loadCatalog();
               setQuery(event.target.value);
               setActive(-1);
+              listRef.current?.scrollTo({ top: 0 });
             }}
             onKeyDown={onKeyDown}
-            className="h-full min-w-0 flex-1 border-0 bg-transparent text-[14px] text-(--s-text) outline-none placeholder:text-(--s-placeholder)"
+            // 16px on phones, so iOS doesn't zoom in.
+            className="h-full min-w-0 flex-1 border-0 bg-transparent text-base text-(--s-text) outline-none placeholder:text-(--s-placeholder) md:text-sm"
           />
-        </FormControl>
-        {query && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setActive(-1);
-              inputRef.current?.focus();
-            }}
-            aria-label={t("industrySearchClear")}
-            disabled={disabled}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-(--s-subtle) transition-colors hover:text-(--s-ink)"
-          >
-            <X className="size-4" aria-hidden />
-          </button>
-        )}
-      </div>
-
-      <div id={listId} role="listbox" aria-label={t("industryResults")} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-        {tiles.map((tile, index) => {
-          const selected = isSelected(tile);
-          const Icon = tile.kind === "entry" ? ICONS[tile.entry.icon] : PencilLine;
-          const label =
-            tile.kind === "entry"
-              ? locale === "en"
-                ? tile.entry.en
-                : tile.entry.ar
-              : tile.key.startsWith("use:")
-                ? t("industryUseTyped", { text: tile.text })
-                : tile.text;
-          return (
-            <div
-              key={tile.key}
-              id={optionId(index)}
-              role="option"
-              aria-selected={selected}
-              aria-disabled={disabled || undefined}
-              onClick={() => pick(tile)}
-              onMouseMove={() => active !== index && setActive(index)}
-              className={cn(
-                "relative flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-(--s-field) bg-(--s-surface) py-1.5 ps-2.5 pe-2 text-start transition-[border-color,background-color] duration-150 select-none motion-reduce:transition-none [@media(hover:hover)]:hover:border-(--tallaby-teal-300)",
-                active === index && "border-(--s-primary) shadow-[0_0_0_3px_var(--s-focus-soft)]",
-                selected && "border-(--s-primary) bg-(--s-hover)",
-                tile.kind === "text" && !selected && "border-dashed",
-                disabled && "pointer-events-none opacity-50",
-              )}
-            >
-              <Icon
-                className={cn("size-[18px] shrink-0 text-(--s-primary)", selected && "text-(--s-ink)")}
-                strokeWidth={1.75}
-                aria-hidden
-              />
-              <span
-                className="min-w-0 flex-1 text-[13px] leading-tight font-semibold text-(--s-text) [overflow-wrap:anywhere] line-clamp-2"
-                dir={tile.kind === "text" ? "auto" : undefined}
+        </div>
+        <p role="status" className={cn("px-3 pt-2.5 text-xs text-(--s-subtle)", !noMatch && "sr-only")}>
+          {noMatch ? t("industryNoResults") : ""}
+        </p>
+        <div
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={t("industry")}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
+        >
+          {options.map((option, index) => {
+            const selected = isSelected(option);
+            const Icon = option.kind === "entry" ? ICONS[option.entry.icon] : PencilLine;
+            return (
+              <div
+                key={option.key}
+                id={optionId(index)}
+                role="option"
+                aria-selected={selected}
+                onClick={() => pick(option)}
+                onMouseMove={() => active !== index && setActive(index)}
+                className={cn(
+                  "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-(--s-text) select-none",
+                  (active === index || selected) && "bg-(--s-hover)",
+                  selected && "font-semibold",
+                )}
               >
-                {label}
-              </span>
-              {selected && (
-                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-(--s-solid) text-(--s-solid-fg)">
-                  <Check className="size-2.5" strokeWidth={3} aria-hidden />
+                <Icon className="size-[18px] shrink-0 text-(--s-primary)" strokeWidth={1.75} aria-hidden />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {option.kind === "entry" ? nameOf(option.entry) : t("industryUseTyped", { text: option.text })}
                 </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p role="status" className={cn("text-xs text-(--s-subtle)", !noMatch && "sr-only")}>
-        {noMatch ? t("industryNoResults") : ""}
-      </p>
-    </div>
+                {selected && <Check className="size-4 shrink-0 text-(--s-primary)" aria-hidden />}
+              </div>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

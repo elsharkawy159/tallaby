@@ -3,8 +3,6 @@ import { redirect } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { db, eq, sellers } from "@workspace/db";
 import { createClient } from "@/supabase/server";
-import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
-import { nicheChoices } from "@/lib/stores/niche-choices.lib";
 import { SignupForm } from "./signup.client";
 import { StoreSetup } from "./store-setup.client";
 import { afterSignupPath } from "./signup.dto";
@@ -24,8 +22,8 @@ const KNOWN_ERRORS = new Set(["subdomainTaken", "generic"]);
 /**
  * Seller signup (PLAN.md §6.1). Signed out: the account (Google, or email +
  * password). Signed in without a seller row (after that, or an existing
- * customer): the store, in two steps (industry; then brand name, address and
- * phone). Existing sellers go straight to the dashboard.
+ * customer): the store, in one form; then /signup/ready. Existing sellers go
+ * straight to the dashboard.
  */
 export default async function SignupPage({
   searchParams,
@@ -56,12 +54,5 @@ export default async function SignupPage({
     afterSignup,
   };
   if (!user) return <SignupForm {...shared} />;
-  return (
-    <StoreSetup
-      {...shared}
-      signedInEmail={user.email ?? ""}
-      // Niche chips per industry, in the page's language (none for typed text).
-      nicheOptions={nicheChoices(STORE_INDUSTRIES.map((industry) => industry.id), await getLocale())}
-    />
-  );
+  return <StoreSetup {...shared} signedInEmail={user.email ?? ""} />;
 }

@@ -1932,6 +1932,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | "Design always wins": the Store banner on Website › Design is the source of truth with the higher priority; the storefront home hero always shows it as soon as it is saved there (no Publish), over the builder hero's photos, and the website builder shows the same banners; stores that never saved banners keep today's behaviour | Design banners (no ID) | **Built** 2026-12-02 (`d75d9695`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "make the signup onboarding page … multi step form: industry and niche; subdomain and phone number; simple, clear, smooth, less content"; a brand name that fills the store address, while editing the address doesn't change the brand name; then the phone number for WhatsApp | Signup (no ID) | **Built** 2026-12-02 (§7), not deployed |
+| 2026-12-03 | Signup again: one store form (store name, URL, phone, industry as a dropdown, default language), then a wallet top-up step ($5) or skip to the dashboard | Signup (no ID) | **Built** 2026-12-03 (§7), not deployed |
 
 ---
 
@@ -2425,6 +2426,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Stays Drag & Drop:** the home page's photo hero (Website › Design › Store banner edits it), the home page's main product grid (its page numbers have no Liquid version yet), the header and footer (their options, and cart, checkout and account, where code never runs) and the product page. The seller can convert the hero, header and footer in the Code Editor.
 - **Not for** the AI Store Builder (it writes its texts into the sections' elements) or a template applied by Admin.
 - **Checks:** every template passes the publish checks as Liquid, with the same sections in the same order (`liquid-template.lib.test.ts`); `compare-code.mjs --templates` now compares the templates' page sections too. Not tried on a running store.
+
+### 2026-12-03 — Signup: one store form, then top up or skip (owner request; no migration)
+
+- **Changed:** `/signup` for a signed-in user is one form: store name, URL, phone, industry (a searchable dropdown of the whole catalogue, own words still allowed) and the store's default language (starts as the page's language). The niche chips are gone from signup; Store settings › General still has the niche.
+- **New last step `/signup/ready`:** what Tallaby costs, "Top up $5" (opens `/wallet`, where $5 is already filled in) or skip to the dashboard, or to what the seller came for (`next`, checked by `afterSignupPath`). It says the first top-up is due within 7 days (`docs/seller-top-up-rules.md`). It fires Meta's CompleteRegistration, which the home did before.
+- **Server:** `createStoreForCurrentUser` redirects there itself; `ensureSellerAccount` takes an optional `defaultLocale`, saved before the starter site is written. Other callers are unchanged.
+- **Checks:** dashboard and lib typecheck, eslint, signup and i18n tests; both steps seen in Chromium in Arabic (390 px) and English (1280 px) with a preview and a fixed rate. The integration case needs `TEST_DATABASE_URL`; no real account was created. Not deployed.
 
 ### 2026-12-02 — Signup store setup in two short steps, with a brand name (owner request; no migration)
 

@@ -1,19 +1,22 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 import { and, db, eq, sellers, sql, stores } from "@workspace/db";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
 import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
+import { redirect } from "@/i18n/navigation";
+import { withQuery } from "@/lib/auth/after-signup.lib";
 import { createClient } from "@/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { completeSignup } from "./signup-complete.server";
 import { signupIndustry } from "./signup-industry.lib";
-import { signupNiche } from "./signup-niche.lib";
 import { clearSignupIntentCookie, cleanSubdomainPrefill, setSignupPrefillCookie } from "./signup-intent.server";
 import {
   emailSignupSchema,
   storeChoiceSchema,
+  storeLanguageSchema,
   type SignupErrorKey,
   type SignupResult,
   type StoreChoiceInput,
@@ -137,9 +140,11 @@ async function startStoreStep(prefill: string | null) {
 
 /**
  * Signed-in user without a seller row (after Google, or an existing customer):
- * only the store setup (industry, brand name, address, phone).
+ * only the store form (name, address, phone, industry, language). Once the
+ * store exists it redirects to /signup/ready itself: this action sets cookies,
+ * so returning would re-render /signup, which sends a seller to the home.
  */
-export async function createStoreForCurrentUser(input: StoreSetupInput): Promise<SignupResult> {
+export async function createStoreForCurrentUser(input: StoreSetupInput, next?: string | null): Promise<SignupResult> {
   if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
   const { user } = await sessionUser();
   if (!user) return fail("notSignedIn");
@@ -149,27 +154,30 @@ export async function createStoreForCurrentUser(input: StoreSetupInput): Promise
   if (!industry.ok) return fail(industry.error);
   const brandName = storeNameSchema.safeParse(input.brandName);
   if (!brandName.success) return fail("brandNameInvalid");
+  const language = storeLanguageSchema.safeParse(input.defaultLocale);
+  if (!language.success) return fail("invalidInput");
   const choice = await checkChoice(input, user.id);
   if (!choice.ok) return fail(choice.error);
-  const done = await completeSignup(user, choice.intent, brandName.data);
+  const done = await completeSignup(user, choice.intent, { name: brandName.data, defaultLocale: language.data });
   if (!done.success) return fail(done.error === "taken" ? "subdomainTaken" : "generic");
   await setSignupPrefillCookie(null);
 
-  // The same columns Store settings › General fills when an industry is picked,
-  // the optional niche (only a known niche of that industry; otherwise none) and
+  // The same columns Store settings › General fills when an industry is picked, and
   // the specific catalogue pick under that industry (`industryPick`, a catalogue id).
   if (done.data.created && done.data.storeId) {
-    const niche = signupNiche({ industryId: industry.industryId, niche: input.niche });
-    const settings = { ...(niche && { niche }), ...(industry.industryPick && { industryPick: industry.industryPick }) };
     await db
       .update(stores)
       .set({
         ...industry.category,
-        ...(Object.keys(settings).length > 0 && {
-          settings: sql`coalesce(${stores.settings}, '{}'::jsonb) || ${JSON.stringify(settings)}::jsonb`,
+        ...(industry.industryPick && {
+          settings: sql`coalesce(${stores.settings}, '{}'::jsonb) || ${JSON.stringify({ industryPick: industry.industryPick })}::jsonb`,
         }),
       })
       .where(and(eq(stores.id, done.data.storeId), eq(stores.sellerId, user.id)));
   }
-  return { status: "done", storeUrl: done.storeUrl!, signup: done.signup };
+  // `signup` only for a new account: /signup/ready fires Meta's CompleteRegistration once.
+  return redirect({
+    href: withQuery("/signup/ready", { signup: done.signup, next: afterSignupPath(next) ?? undefined }),
+    locale: await getLocale(),
+  });
 }

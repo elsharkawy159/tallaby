@@ -11,14 +11,22 @@ export { afterSignupPath, type AfterSignupPath } from "@/lib/auth/after-signup.l
 export const storeChoiceSchema = signupInputSchema;
 export type StoreChoiceInput = z.input<typeof storeChoiceSchema>;
 
+/** The languages a store can open in. */
+export const storeLanguageSchema = z.enum(["ar", "en"]);
+export type StoreLanguage = z.infer<typeof storeLanguageSchema>;
+
 /**
- * The setup steps for a signed-in user: the store choice, the brand name (the
- * store's first name, checked with `storeNameSchema`), an industry id
+ * The store form for a signed-in user: the store choice, the store name
+ * (checked with `storeNameSchema`), its default language, and an industry id
  * (STORE_INDUSTRIES or the signup catalogue), or "other" with the seller's own
- * words in `industryOther`, and optionally a niche of that industry (null or
- * absent: none). All checked on the server (`signupIndustry`).
+ * words in `industryOther`. All checked on the server.
  */
-export type StoreSetupInput = StoreChoiceInput & { brandName: string; industry: string; industryOther?: string; niche?: string | null };
+export type StoreSetupInput = StoreChoiceInput & {
+  brandName: string;
+  defaultLocale: StoreLanguage;
+  industry: string;
+  industryOther?: string;
+};
 
 /** Step 1 (account only). `subdomain` is the optional marketing-site pre-fill for step 2. */
 export const emailSignupSchema = z.object({
@@ -43,8 +51,6 @@ export type SignupErrorKey =
   | "generic";
 
 export type SignupResult =
-  /** `signup`: a new account was created (Meta CompleteRegistration on the home). */
-  | { status: "done"; storeUrl: string; signup?: "email" | "google" }
   | { status: "confirm_email" }
   /** Account created and signed in: show the store step. */
   | { status: "account_created" }

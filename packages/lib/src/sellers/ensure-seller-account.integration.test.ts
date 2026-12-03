@@ -67,15 +67,15 @@ describe.skipIf(!TEST_DATABASE_URL)("ensureSellerAccount (integration)", () => {
     expect(user!.role).toBe("seller");
   });
 
-  it("names the account and the store after the brand name when one is given", async () => {
+  it("gives the account and the store the chosen name, and the store the chosen language", async () => {
     await ensureSellerAccount(
-      { userId: u7, email: "seven@example.com", subdomain: `su-${tag}-seven`, phone: "01012345670", displayName: "متجر نور" },
+      { userId: u7, email: "seven@example.com", subdomain: `su-${tag}-seven`, phone: "01012345670", displayName: "متجر نور", defaultLocale: "en" },
       db,
     );
     const [seller] = await db.select().from(s.sellers).where(eq(s.sellers.id, u7));
     expect(seller).toMatchObject({ businessName: "متجر نور", displayName: "متجر نور", subdomain: `su-${tag}-seven` });
-    const [store] = await db.select({ name: s.stores.name }).from(s.stores).where(eq(s.stores.sellerId, u7));
-    expect(store!.name).toBe("متجر نور");
+    const [store] = await db.select({ name: s.stores.name, defaultLocale: s.stores.defaultLocale }).from(s.stores).where(eq(s.stores.sellerId, u7));
+    expect(store).toEqual({ name: "متجر نور", defaultLocale: "en" });
   });
 
   it("is idempotent: a second call creates nothing and keeps the slug", async () => {

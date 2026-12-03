@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const TOTAL = 3;
 
-/** Signup's three steps: the account, what the store sells, the store's details. */
+/** Signup's three steps: the account, the store, the optional wallet top-up. */
 export function SignupProgress({ step }: { step: 1 | 2 | 3 }) {
   const t = useTranslations("signup");
   return (
