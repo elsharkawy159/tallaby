@@ -52,6 +52,9 @@ export default async function SignupPage({
   const prefill =
     cleanSubdomainPrefill(subdomain) ??
     (user ? ((await readSignupPrefillCookie()) ?? cleanSubdomainPrefill(user.user_metadata?.signup_subdomain)) : null);
+  // The visitor's country by IP picks the phone code (Egypt: +20). Only a default they can change,
+  // so Cloudflare's header is fine here even where it isn't trusted.
+  const requestHeaders = await headers();
   return (
     <SignupForm
       // Remounts (fresh form and schema) when step 1 signs the user in.
@@ -60,7 +63,7 @@ export default async function SignupPage({
       initialError={error && KNOWN_ERRORS.has(error) ? (error as "subdomainTaken" | "generic") : null}
       initialSubdomain={prefill ?? ""}
       afterSignup={afterSignup}
-      phoneCountry={toPhoneCountry(getClientCountry(await headers()))}
+      phoneCountry={toPhoneCountry(getClientCountry(requestHeaders) ?? requestHeaders.get("cf-ipcountry"))}
       // Step 2's niche chips per industry, in the page's language (none for typed text).
       nicheOptions={user ? nicheChoices(STORE_INDUSTRIES.map((industry) => industry.id), await getLocale()) : {}}
     />
