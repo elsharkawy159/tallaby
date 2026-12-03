@@ -8354,6 +8354,14 @@
         "title": "تم دفع العربون",
         "body": "دُفع عربون الطلب #{orderNumber} بالبطاقة. يمكن شحن الطلب."
       },
+      "whatsapp_order_confirmed": {
+        "title": "العميل أكّد الطلب",
+        "body": "أكّد العميل الطلب #{orderNumber} على واتساب. يمكنك تجهيزه الآن."
+      },
+      "whatsapp_order_cancelled": {
+        "title": "العميل ألغى الطلب",
+        "body": "ألغى العميل الطلب #{orderNumber} على واتساب. لا تشحنه."
+      },
       "order_locked": {
         "title": "وصلك طلب جديد",
         "body": "اشحن رصيدك لترى طلباتك."

@@ -102,6 +102,17 @@ describe("type → push category", () => {
     }
   });
 
+  it("says what the customer answered on WhatsApp, with the order number, in both languages", () => {
+    for (const messages of [ar, en]) {
+      const texts = messages.notifications.types;
+      for (const type of ["whatsapp_order_confirmed", "whatsapp_order_cancelled"] as const) {
+        expect(pushCategoryOf(type)).toBe("newOrder");
+        expect(ORDER_LOCKED_TYPES).toContain(type);
+        expect(texts[type].body).toContain("{orderNumber}");
+      }
+    }
+  });
+
   it("types without a push text have bell text in both languages", () => {
     for (const messages of [ar, en]) {
       const texts = messages.notifications.types as Record<string, { title?: string; body?: string }>;

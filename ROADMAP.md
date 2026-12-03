@@ -2504,6 +2504,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Checked:** unit tests; 0203 twice and 20 behaviours on a throwaway local Postgres; the form, the gallery with a video, the advanced options and the one-column checkout in a browser with sample data (desktop and 390 px). Not tried: a real upload, a real save and a real order.
 - **Deploy:** `0203` first, then the dashboard, storefront and backend together.
 
+### 2026-12-04 — F-127 WhatsApp answers in the seller's bell (owner report; no migration)
+
+- **Found:** the bell showed the raw `whatsapp_order_confirmed`. The server wrote both WhatsApp types (0180), but they were missing from `SELLER_NOTIFICATION_TYPES`, so they had no text, icon, link or phone alert.
+- **Now:** "Customer confirmed the order" / "Customer cancelled the order", with the order number and what to do next. They open the order, reach the phone under **New orders**, and stay hidden while orders are locked, like the other order rows. Old rows show the new text too.
+- **Checked:** unit tests, typecheck and lint. Not tried in a browser.
+
 ### 2026-12-03 — F-127 Order messages on by default, paid status packs (owner request; migration 0202 applied on production)
 
 - **Defaults:** both apps are installed on every store, old and new. WhatsApp on/off stays `store_whatsapp_settings` (no row = Admin's default, on); email uses the new `store_order_email_settings` (no row = on). A live `store_app_installs` row of either app now means its paid pack, at the manifest's `orderStatusUsdCents`. The 3 stores that already paid for order emails keep the pack.

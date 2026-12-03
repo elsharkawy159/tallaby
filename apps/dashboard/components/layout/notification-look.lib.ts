@@ -2,7 +2,9 @@ import type { LucideIcon } from "lucide-react";
 import {
   AppWindow,
   BadgeCheck,
+  CircleCheck,
   CircleDollarSign,
+  CircleX,
   Gem,
   Gift,
   HandCoins,
@@ -29,6 +31,8 @@ export const NOTIFICATION_LOOK: Record<SellerNotificationType, { icon: LucideIco
   carrier_needs_attention: { icon: TriangleAlert, tone: "accent" },
   deposit_reported: { icon: HandCoins, tone: "accent" },
   deposit_paid: { icon: HandCoins, tone: "success" },
+  whatsapp_order_confirmed: { icon: CircleCheck, tone: "success" },
+  whatsapp_order_cancelled: { icon: CircleX, tone: "danger" },
   referral_commission_earned: { icon: HandCoins, tone: "success" },
   referral_payout_paid: { icon: HandCoins, tone: "success" },
   referral_payout_rejected: { icon: HandCoins, tone: "danger" },

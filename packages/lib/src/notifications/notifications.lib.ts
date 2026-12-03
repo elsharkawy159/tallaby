@@ -74,6 +74,9 @@ export const SELLER_NOTIFICATION_TYPES = [
   // COD deposit (0166, F-21): the customer sent a transfer / the seller's gateway paid it. `data` = { orderId, orderNumber }
   "deposit_reported",
   "deposit_paid",
+  // The customer pressed Confirm or Cancel in the WhatsApp order message (0180, F-109). `data` = { orderId, orderNumber }
+  "whatsapp_order_confirmed",
+  "whatsapp_order_cancelled",
   // 24 hours after the first store, a seller who isn't activated is asked to top up (0172). `data` = {}
   "top_up_reminder",
   // Tallaby Pay earnings (0176, F-100g). Sales: `data` = { saleId, orderId, orderNumber, amount (net), currency, storeId };
@@ -204,6 +207,8 @@ export const ORDER_DETAIL_TYPES = [
   "carrier_needs_attention",
   "deposit_reported",
   "deposit_paid",
+  "whatsapp_order_confirmed",
+  "whatsapp_order_cancelled",
   // Tallaby Pay rows name an order and its amount (0176)
   "tallaby_pay_sale_credited",
   "tallaby_pay_earnings_available",
@@ -244,7 +249,9 @@ export function sellerNotificationHref(n: Pick<NotificationItem, "type" | "data"
     case "carrier_shipment_failed":
     case "carrier_needs_attention":
     case "deposit_reported":
-    case "deposit_paid": {
+    case "deposit_paid":
+    case "whatsapp_order_confirmed":
+    case "whatsapp_order_cancelled": {
       const orderId = dataString(n.data, "orderId");
       return orderId ? `/orders?order=${encodeURIComponent(orderId)}` : "/orders";
     }

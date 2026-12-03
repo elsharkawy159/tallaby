@@ -8354,6 +8354,14 @@
         "title": "Deposit paid",
         "body": "The deposit for order #{orderNumber} was paid by card. The order can ship."
       },
+      "whatsapp_order_confirmed": {
+        "title": "Customer confirmed the order",
+        "body": "The customer confirmed order #{orderNumber} on WhatsApp. You can prepare it now."
+      },
+      "whatsapp_order_cancelled": {
+        "title": "Customer cancelled the order",
+        "body": "The customer cancelled order #{orderNumber} on WhatsApp. Don't ship it."
+      },
       "order_locked": {
         "title": "You received a new order",
         "body": "Top up to see your orders."

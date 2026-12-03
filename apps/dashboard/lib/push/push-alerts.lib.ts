@@ -44,6 +44,9 @@ const PUSH_TYPE_CATEGORY: Readonly<Record<string, PushCategory>> = {
   // COD deposit (0166, F-21): an order waits on the seller's check, or can now ship.
   deposit_reported: "newOrder",
   deposit_paid: "newOrder",
+  // The customer's answer to the WhatsApp order message (0180, F-109).
+  whatsapp_order_confirmed: "newOrder",
+  whatsapp_order_cancelled: "newOrder",
   low_stock: "lowStock",
   top_up_approved: "account",
   top_up_rejected: "account",

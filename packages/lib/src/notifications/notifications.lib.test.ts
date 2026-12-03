@@ -100,6 +100,8 @@ describe("sellerNotificationHref", () => {
   it("opens the order, or the list when the id is missing", () => {
     expect(sellerNotificationHref({ type: "order_created", data: { orderId: ID } })).toBe(`/orders?order=${ID}`);
     expect(sellerNotificationHref({ type: "order_created", data: {} })).toBe("/orders");
+    expect(sellerNotificationHref({ type: "whatsapp_order_confirmed", data: { orderId: ID } })).toBe(`/orders?order=${ID}`);
+    expect(sellerNotificationHref({ type: "whatsapp_order_cancelled", data: { orderId: ID } })).toBe(`/orders?order=${ID}`);
   });
 
   it("encodes data it puts in the URL", () => {

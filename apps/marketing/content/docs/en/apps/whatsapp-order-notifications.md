@@ -3,7 +3,7 @@ title: WhatsApp customer order notifications
 description: Your customer gets a free WhatsApp message to confirm or cancel each order. Add order status messages, or stop them any time.
 order: 85
 group: Products and orders
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - packages/apps/src/manifests/whatsapp.ts
   - packages/lib/src/whatsapp/events.lib.ts
@@ -23,7 +23,7 @@ The message comes from Tallaby's official number, in your store's name. A line u
 | Order confirmation | With every new order |
 | Confirmed, shipped, out for delivery, delivered and cancelled | Only if you turn on **Order status messages** |
 
-When the customer presses **Confirm order** or **Cancel order**, the order's status changes by itself. They can cancel only while the order is waiting for confirmation.
+When the customer presses **Confirm order** or **Cancel order**, the order's status changes by itself, and you get a notification that opens the order. They can cancel only while the order is waiting for confirmation.
 
 If your store asks for a deposit, the button confirms the order only after you receive the deposit.
 
