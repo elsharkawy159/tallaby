@@ -22,7 +22,7 @@ export const PLATFORM_SWITCHES = [
   // turns it on. A missing row reads as off, so it needs no migration.
   "souq_indexable",
   // Edit website › UI Blocks and Code Editor, and pasting a page (F-119); needs `code_sections` too.
-  // Off until the owner turns it on. A missing row reads as off, so it needs no migration.
+  // On for every store since the owner's go-live of 2026-12-03. A missing row reads as off.
   "code_blocks",
   // A template is applied as Liquid for sellers who sign up after this is turned on (F-121f, owner 2026-12-02); needs
   // `code_sections` and `code_blocks` too. Off until the owner turns it on; `changed_at` is the moment that counts.

@@ -4,22 +4,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getPathname, Link } from "@/i18n/navigation";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
-import { Tag } from "@/components/seller-ui";
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { aiEditorHref, blocksEditorHref, codeEditorHref, EDIT_WITH_AI_AVAILABLE, manualEditorHref } from "./editor-entry.lib";
 
 /* The add-product chooser's cards (products/add/add-method-chooser.client.tsx), as links. */
-const CARD_BASE =
-  "group relative flex h-full w-full flex-col items-start gap-2.5 rounded-[20px] border-[1.5px] border-(--s-line) bg-(--s-surface) p-6 text-start shadow-(--s-shadow-card) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-backwards max-[900px]:p-5";
-const CARD = `${CARD_BASE} cursor-pointer transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-(--s-primary) hover:shadow-[0_12px_32px_rgba(20,81,99,.10)] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus)`;
-/* A card that isn't available yet: not a link, no hover lift, dimmed. */
-const CARD_DISABLED = `${CARD_BASE} cursor-not-allowed opacity-60`;
+const CARD =
+  "group relative flex h-full w-full flex-col items-start gap-2.5 rounded-[20px] border-[1.5px] border-(--s-line) bg-(--s-surface) p-6 text-start shadow-(--s-shadow-card) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-backwards max-[900px]:p-5 cursor-pointer transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-(--s-primary) hover:shadow-[0_12px_32px_rgba(20,81,99,.10)] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--s-focus)";
 const BACK =
   "inline-flex h-[34px] items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) ps-3 pe-3.5 text-[13px] text-(--s-muted) transition-colors hover:border-(--s-field-strong) hover:text-(--s-ink) max-[600px]:h-10 [&_svg]:size-[15px] [&_svg]:ltr:rotate-180";
 
 /**
- * A choice card: a link, or with `href` null a disabled card with a `badge`
- * ("Soon") next to its title. `fullLoad`: a plain link to the whole address.
+ * A choice card. `fullLoad`: a plain link to the whole address.
  * The router would show an editor opened earlier as it was left, with the
  * draft from before the changes made in another one.
  */
@@ -29,16 +24,14 @@ function Card({
   title,
   body,
   meta,
-  badge,
   fullLoad = false,
   className,
 }: {
-  href: string | null;
+  href: string;
   image: string;
   title: string;
   body: string;
   meta: string;
-  badge?: string;
   fullLoad?: boolean;
   className?: string;
 }) {
@@ -46,29 +39,17 @@ function Card({
     <>
       {/* Decorative (docs/dashboard-photos.md §4): the title carries the meaning. */}
       <Image src={image} alt="" aria-hidden width={72} height={72} className="mb-1.5 size-[72px] select-none" />
-      <span className="flex flex-wrap items-center gap-2">
-        <b className="text-base font-bold text-(--s-ink)">{title}</b>
-        {badge && <Tag tone="warning">{badge}</Tag>}
-      </span>
+      <b className="text-base font-bold text-(--s-ink)">{title}</b>
       <small className="flex-1 text-[13px] leading-[1.75] text-pretty text-(--s-muted)">{body}</small>
       <span className="mt-1 flex w-full items-center justify-between gap-2 border-t border-(--s-line) pt-3.5 text-xs text-(--s-faint)">
         <span>{meta}</span>
-        {href && (
-          <ArrowLeft
-            className="size-4 shrink-0 text-primary-ink transition-transform duration-200 group-hover:-translate-x-[3px] ltr:rotate-180 ltr:group-hover:translate-x-[3px]"
-            aria-hidden
-          />
-        )}
+        <ArrowLeft
+          className="size-4 shrink-0 text-primary-ink transition-transform duration-200 group-hover:-translate-x-[3px] ltr:rotate-180 ltr:group-hover:translate-x-[3px]"
+          aria-hidden
+        />
       </span>
     </>
   );
-  if (!href) {
-    return (
-      <div aria-disabled="true" className={className ? `${CARD_DISABLED} ${className}` : CARD_DISABLED}>
-        {content}
-      </div>
-    );
-  }
   const cardClass = className ? `${CARD} ${className}` : CARD;
   return fullLoad ? (
     <a href={href} className={cardClass}>
@@ -84,23 +65,23 @@ function Card({
 /**
  * The first step of /stores/[storeId]/editor: which way to edit. While AI is on
  * (owner, 2026-11-26) it offers AI and by hand; with `codeBlocks` on (owner,
- * 2026-12-02; F-119f) the three ways to edit the one draft, and the AI card as
- * it was. It reads only the checked store (its id), never the editor's data,
- * so it renders fast.
+ * 2026-12-02; F-119f) the three ways to edit the one draft, and the AI card.
+ * No AI card while Edit with AI is off in code (owner, 2026-12-03). It reads
+ * only the checked store (its id), never the editor's data, so it renders fast.
  */
 export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { storeId: string; aiEnabled: boolean; codeBlocks: boolean }) {
   const [store, t, locale] = await Promise.all([loadStorePageAccess(storeId), getTranslations("editorEntry"), getLocale()]);
   if (!storeBuilderEnabled(store.sellerId)) notFound();
 
-  const aiCard = (
+  const showAi = aiEnabled && EDIT_WITH_AI_AVAILABLE;
+  const aiCard = showAi && (
     <Card
-      href={EDIT_WITH_AI_AVAILABLE ? aiEditorHref(store.id) : null}
+      href={aiEditorHref(store.id)}
       image="/illustrations/features/add-ai.png"
       title={t("aiTitle")}
       body={t("aiBody")}
       meta={t("aiMeta")}
-      badge={EDIT_WITH_AI_AVAILABLE ? undefined : t("soon")}
-      className={EDIT_WITH_AI_AVAILABLE ? "border-(--s-primary)/40" : undefined}
+      className="border-(--s-primary)/40"
     />
   );
   const ways = [
@@ -109,7 +90,7 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
     { key: "code", href: codeEditorHref(store.id), image: "/illustrations/features/add-manual.png" },
   ] as const;
   // Four cards are two rows of two; three are one row.
-  const three = codeBlocks && !aiEnabled;
+  const three = codeBlocks && !showAi;
 
   return (
     // "!": on desktop `.seller-shell` is the dashboard's dark frame (app/globals.css), which this page has no panel on.
@@ -140,11 +121,11 @@ export async function EditorEntryChooser({ storeId, aiEnabled, codeBlocks }: { s
                     />
                   </li>
                 ))}
-                {aiEnabled && <li>{aiCard}</li>}
+                {aiCard && <li>{aiCard}</li>}
               </>
             ) : (
               <>
-                <li>{aiCard}</li>
+                {aiCard && <li>{aiCard}</li>}
                 <li>
                   <Card
                     href={manualEditorHref(store.id)}

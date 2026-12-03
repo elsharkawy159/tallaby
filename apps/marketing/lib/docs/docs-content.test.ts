@@ -34,6 +34,18 @@ function page(name: string, content: string, locales = ["ar", "en"]) {
   }
 }
 
+/** Every real section is live now, so the tests about hidden ones hide `code` themselves. */
+function hideCodeSection() {
+  const code = DOCS_SECTIONS.find((section) => section.id === "code") as { live: boolean };
+  const { live } = code;
+  beforeEach(() => {
+    code.live = false;
+  });
+  afterEach(() => {
+    code.live = live;
+  });
+}
+
 describe("the real docs content", () => {
   it("has both languages, good front matter, working links and no raw HTML", () => {
     expect(checkDocsContent(DOCS_CONTENT_DIR)).toEqual([]);
@@ -69,6 +81,8 @@ describe("docs messages", () => {
 });
 
 describe("checkDocsContent", () => {
+  hideCodeSection();
+
   it("accepts a good folder", () => {
     page("orders/shipping", file("| a | b |\n| - | - |\n| c | `x \\| money` |\n\n## Zones\n\nSee [coupons](/orders/coupons#add-one), [zones](#zones), [home](/), [orders](/orders) and [Bosta](https://bosta.co).\n\n```liquid\n{{ x }}\n```"));
     page("orders/coupons", file("## Add one\n\nText with `<b>`.", { order: 2 }));
@@ -161,6 +175,8 @@ describe("parseDocsFile", () => {
 });
 
 describe("sections that aren't live", () => {
+  hideCodeSection();
+
   beforeEach(() => {
     page("orders/shipping", file("## Zones\n\nGo to [coupons](/orders/coupons#zones).", { title: "Shipping" }));
     page("orders/coupons", file("## Zones\n\n`/orders/shipping` and `[a](/b/c)`\n\n```text\n[a](/orders/shipping)\n```", { order: 2, title: "Coupons" }));

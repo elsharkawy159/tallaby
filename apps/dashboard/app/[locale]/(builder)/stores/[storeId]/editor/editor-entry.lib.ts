@@ -1,6 +1,6 @@
 /**
  * Edit with AI (`/editor/ai`) is off in code by owner decision (2026-12-01):
- * the chooser shows its card as "Soon", /editor/ai and `?mode=ai` open the
+ * the chooser has no card for it (2026-12-03), /editor/ai and `?mode=ai` open the
  * manual editor, and every Edit-with-AI server action refuses before any AI
  * call, upload or credit. Flip to `true` to bring it back (the `editor_agent`
  * switch and an AI provider still apply on top).
@@ -25,23 +25,22 @@ const first = (value: string | string[] | undefined): string | undefined => (Arr
 
 /**
  * Which entry `?mode=` asks for (owner, 2026-11-26). With AI off (the
- * `editor_agent` switch, or no AI provider) and UI Blocks and the Code Editor
+ * `editor_agent` switch, no AI provider, or Edit with AI off in code:
+ * `aiAvailable`, default `EDIT_WITH_AI_AVAILABLE`) and UI Blocks and the Code Editor
  * off (`codeBlocks`, F-119f) there is no choice: the editor opens as before. `?mode=manual` opens the editor and `?mode=ai` the AI
  * editor. Any other param is a deep link into the editor (none exists today,
  * but a page, section or part link must never stop at the choice), so it opens
- * the editor too. No param, or only an unknown `mode`, is the choice. While
- * Edit with AI is off in code (`aiAvailable`, default `EDIT_WITH_AI_AVAILABLE`)
- * the choice still shows, with its AI card as "Soon", and `?mode=ai` opens the
- * editor. Pure.
+ * the editor too. No param, or only an unknown `mode`, is the choice. Pure.
  */
 export function resolveEditorEntry(
   searchParams: SearchParams,
   { aiEnabled, aiAvailable = EDIT_WITH_AI_AVAILABLE, codeBlocks = false }: { aiEnabled: boolean; aiAvailable?: boolean; codeBlocks?: boolean },
 ): EditorEntry {
-  if (!aiEnabled && !codeBlocks) return "editor";
+  const ai = aiEnabled && aiAvailable;
+  if (!ai && !codeBlocks) return "editor";
   const mode = first(searchParams.mode);
   if (mode === "manual") return "editor";
-  if (mode === "ai") return aiEnabled && aiAvailable ? "ai" : "editor";
+  if (mode === "ai") return ai ? "ai" : "editor";
   const deepLink = Object.entries(searchParams).some(([key, value]) => key !== "mode" && value !== undefined);
   return deepLink ? "editor" : "choose";
 }

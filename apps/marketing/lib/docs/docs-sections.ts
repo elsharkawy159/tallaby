@@ -22,7 +22,7 @@ export const DOCS_SECTIONS = [
   { id: "connect", area: "tools", live: true },
   // Never "api": the app keeps /api/ for itself, so those pages would be 404s.
   { id: "developers", area: "tools", live: true },
-  { id: "code", area: "tools", live: false },
+  { id: "code", area: "tools", live: true },
 ] as const;
 
 export type DocsSectionId = (typeof DOCS_SECTIONS)[number]["id"];

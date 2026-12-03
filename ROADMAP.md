@@ -2437,7 +2437,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-124e Screenshots per app
 - [x] F-123a Docs host, layout, search, machine-readable files, tests (2026-12-03)
 - [x] F-123b Seller guides (2026-12-03)
-- [x] F-123c Code section (2026-12-03; hidden: set `live: true` in `apps/marketing/lib/docs/docs-sections.ts` in the deploy that turns `code_blocks` on, F-121g)
+- [x] F-123c Code section (2026-12-03; shown since the deploy that turns `code_blocks` on, 2026-12-03)
 - [x] F-123d Connect section (2026-12-03)
 - [ ] F-123e Go live (owner approval)
 - [x] F-123f Public API reference (2026-12-03)
@@ -2445,6 +2445,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — Edit website: UI Blocks and Code Editor cards on, the AI card hidden (owner request; no migration)
+
+- **Owner:** "ensure that editing website editor code and ui blocks cards exists, and hide the Edit with AI card for now".
+- **Cards:** Edit store design shows Drag & Drop, UI Blocks and Code Editor. The "Soon" AI card is gone while `EDIT_WITH_AI_AVAILABLE` is `false`; with the `code_blocks` switch off there is then nothing to choose and Drag & Drop opens directly.
+- **Switch:** `code_blocks` goes on in production right after this deploy (every store; `code_sections` was already on). `liquid_templates` stays off. Off again at once: `UPDATE platform_switches SET enabled = false, changed_at = now() WHERE key = 'code_blocks'`.
+- **Docs:** the Code section of docs.tallaby.com is live in the same deploy.
+- **Deploy of `36e03b87` (14:40Z):** dashboard, storefront, marketing and backend are live. The admin image build failed on GitHub and builds fine locally, so this push builds it again.
+- **Left (owner, Coolify):** add `docs`, `themes` and `apps` to the domains of `tallaby-marketing`; until then `tallaby.com/templates` redirects to a 404. F-119h's signed-in test on a real store is still open.
 
 ### 2026-12-03 — Migrations 0197–0201 applied on production (owner request)
 

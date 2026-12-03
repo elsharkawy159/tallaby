@@ -7,8 +7,8 @@ const off = { aiEnabled: false, aiAvailable: true };
 const soon = { aiEnabled: true, aiAvailable: false };
 
 describe("resolveEditorEntry while Edit with AI is off in code", () => {
-  it("still shows the choice with no param", () => {
-    expect(resolveEditorEntry({}, soon)).toBe("choose");
+  it("has no choice left to show: the editor opens", () => {
+    expect(resolveEditorEntry({}, soon)).toBe("editor");
   });
   it("opens the editor for ?mode=ai, never the AI editor", () => {
     expect(resolveEditorEntry({ mode: "ai" }, soon)).toBe("editor");

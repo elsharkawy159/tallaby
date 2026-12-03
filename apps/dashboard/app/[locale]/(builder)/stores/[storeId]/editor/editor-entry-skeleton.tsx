@@ -1,6 +1,6 @@
 import { Skeleton } from "@workspace/ui/components/skeleton";
 
-/** The editor's choice (edit with AI or by hand) while the store loads. */
+/** The editor's choice (Drag & Drop, UI Blocks, Code Editor) while the store loads. */
 export function EditorEntrySkeleton() {
   return (
     <div className="seller-shell flex min-h-dvh flex-col bg-background!">
@@ -10,8 +10,8 @@ export function EditorEntrySkeleton() {
           <div className="flex flex-col items-center gap-2.5">
             <Skeleton className="h-10 w-80 max-w-full rounded-full" />
           </div>
-          <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-            {Array.from({ length: 2 }, (_, i) => (
+          <div className="grid grid-cols-3 gap-4 max-[640px]:grid-cols-1">
+            {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-64 rounded-[20px] max-[640px]:h-52" />
             ))}
           </div>
