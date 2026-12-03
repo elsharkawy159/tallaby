@@ -1034,6 +1034,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-57b · P1 · deps: F-57a, F-55b** Enforcement in the AI routes before and after `generateStructured`: an atomic claim so parallel calls can't overspend, charged only on success, with none for cached or failed calls, and the block is decided on the server. Failure to check credits blocks the call (`docs/ai.md`). Daily cap becomes a per-plan abuse guard.
 - **F-57c · P1 · deps: F-57b** Show remaining credits at the AI buttons and on the Plan page, with a warning when low.
 - **F-57d · P1 · deps: F-57b, F-56c** Buy 100 credits for $1 from the wallet; multiple packs allowed; idempotent; can't take the wallet below zero.
+- **F-57e · P1 · deps: F-57d, F-68c** One pop-up when the points run out, from any AI button: buy 100, 300 or 500 from the wallet there, or top up when the wallet can't pay.
 
 ### F-58 Admin AI cost display — P3 · owner request
 
@@ -1934,6 +1935,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | Custom domain DNS by registrar (incident: a Hostinger seller was told to add `ALIAS @`, which Hostinger lacks, and deleted his records): the seller picks where the domain's DNS is managed and sees only record types that host supports, in a safe order (TXT first, then routing, never delete MX), with a root-forwarding step when there is no ALIAS; the choice is remembered | Custom domain DNS hosts (no ID) | **Built** 2026-12-02 (`9f9107c3`), deployed with `6cb7a097`; no migration (§7) |
 | 2026-12-02 | "make the signup onboarding page … multi step form: industry and niche; subdomain and phone number; simple, clear, smooth, less content"; a brand name that fills the store address, while editing the address doesn't change the brand name; then the phone number for WhatsApp | Signup (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-03 | Signup again: one store form (store name, URL, phone, industry as a dropdown, default language), then a wallet top-up step ($5) or skip to the dashboard | Signup (no ID) | **Built** 2026-12-03 (§7), not deployed |
+| 2026-12-03 | "Make a shared dialog pop-up once Tallaby AI points end: add more points from the pop-up directly, simple and clear, deducted from the balance directly (only for topped-up wallet users); if the wallet balance is 0 show top-up wallet (for new users)" | F-57e | **Built** 2026-12-03 (§7), not deployed |
 
 ---
 
@@ -2197,6 +2199,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-57b AI credit enforcement on the server (2026-11-03)
 - [x] F-57c Show remaining credits (2026-11-03; `39bffc4a`; the AI Store Builder chat shows no count yet)
 - [x] F-57d Buy 100 credits for $1 from the wallet (2026-11-03)
+- [x] F-57e Buy AI points in the pop-up that opens when they run out (2026-12-03; no migration; not deployed)
 - [x] F-58a AI costs in USD with estimated EGP (2026-11-03; `7e322e2e`)
 - [x] F-58b Average AI cost per call across all stores (2026-11-03; `7e322e2e`)
 - [x] F-59a Salla research and recommendations (2026-11-03; `badfa0c0`; `docs/research/salla-seller-experience.md`)
@@ -2405,6 +2408,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-03 — F-57e Add AI points from the pop-up (owner request; no migration)
+
+- **One pop-up:** F-68c's `ActivateForAiDialog` is now `AiPointsDialog` (`components/layout/ai-points-dialog.client.tsx`, in both dashboard layouts), opened by `askForAiPoints()` (`lib/billing/ai-points.lib.ts`) from the same AI buttons as before: product autofill, products from a file, shipping zones, SEO, the AI Store Builder and Edit with AI.
+- **What it shows:** never topped up → the first top-up (as before). Topped up and the wallet has $1 or more → 100, 300 or 500 points for $1, $3 or $5; packs the balance doesn't cover are disabled. Topped up but under $1 → top up. The wallet opens in a new tab.
+- **Money:** no new ledger code. It calls the Plan & usage action `buyCreditPacksAction` (session seller, server prices, can't take the wallet below zero). `/api/ai/credits` also returns `walletUsdCents`, only to choose what to show.
+- **After buying:** Edit with AI's points chip updates at once; the seller presses the AI button again (nothing re-runs by itself).
+- **Checks:** dashboard typecheck clean; eslint clean on the new files; unit tests for the offer and the events. Seen in a browser in Arabic and English, phone and desktop, light and dark, without a database, so a real purchase from the pop-up wasn't run.
 
 ### 2026-12-03 — Google Tag Manager on Souq, themes and docs; a shorter tallaby.com footer (owner request; no migration)
 

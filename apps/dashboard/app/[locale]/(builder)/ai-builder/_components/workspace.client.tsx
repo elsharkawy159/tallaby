@@ -4,7 +4,7 @@ import { Eye, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@workspace/ui/components/sheet";
-import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
+import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { SellerButton, TextAction } from "@/components/seller-ui";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { readLogoColors } from "@/lib/brand/logo-colors.client";
@@ -281,10 +281,10 @@ export function BuilderWorkspace({
     });
   }, [status, review, viewId]);
 
-  // Out of AI credits: a seller who never topped up is asked to activate.
+  // Out of AI credits: the pop-up sells more, or asks for a top-up.
   const outOfCredits = error === "noCredits" || runError === "noCredits" || review?.stopReason === "noCredits";
   useEffect(() => {
-    if (outOfCredits) void askToActivateForAi();
+    if (outOfCredits) void askForAiPoints();
   }, [outOfCredits]);
 
   const regenerate = useCallback(async () => {

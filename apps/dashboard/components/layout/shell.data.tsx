@@ -21,7 +21,7 @@ import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
 import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
 import { SellerAccessBlocked } from "./seller-access-blocked";
-import { ActivateForAiDialog } from "./activate-for-ai-dialog.client";
+import { AiPointsDialog } from "./ai-points-dialog.client";
 import { WelcomeGiftDialog } from "./welcome-gift-dialog.client";
 import { loadWelcomeGiftWatch } from "./welcome-gift.data";
 import { loadShellAccess, shellAccountMoney, shellEgpRate, shellSiteData } from "./shell.server";
@@ -133,7 +133,7 @@ export async function ShellDialogs() {
         }
       />
       <WelcomeGiftDialog initial={welcomeGift} />
-      <ActivateForAiDialog />
+      <AiPointsDialog />
       <StoreLiveCelebration />
       {clarityPlan && <ClarityIdentify sellerId={user.id} plan={clarityPlan} />}
     </>

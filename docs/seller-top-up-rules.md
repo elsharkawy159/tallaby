@@ -42,7 +42,9 @@ shorten it.
   2026-12-01 they were hidden until activation).
 - Campaign and win-back emails are held.
 - AI: 5 requests a month (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`; owner, 2026-12-02, it was 20). When
-  they are used, the dashboard asks the seller to activate: one top-up gives 100 a month.
+  they are used, the dashboard asks the seller to activate: one top-up gives 100 a month. The same
+  pop-up (`AiPointsDialog`) sells a topped-up seller more points from the wallet, or asks for a
+  top-up when the wallet can't pay for 100 points (owner, 2026-12-03).
 - The dashboard shows how many days are left before the store goes offline.
 
 ## 4. When the trial ends without a top-up

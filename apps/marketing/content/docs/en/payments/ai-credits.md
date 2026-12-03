@@ -7,6 +7,7 @@ sources:
   - packages/lib/src/billing/ai-credits.lib.ts
   - packages/lib/src/plans/index.ts
   - apps/dashboard/app/[locale]/(main)/settings/plan/plan-live.client.tsx
+  - apps/dashboard/components/layout/ai-points-dialog.client.tsx
 ---
 
 Tallaby's AI tools, such as writing a product from a message, use credits. Each action uses one credit, and you see the number before large actions such as a products file.
@@ -33,7 +34,7 @@ On the Free plan, on the 1st of each month, and what's left doesn't carry over. 
 
 ## If a tool stops
 
-- **You're out of credits:** wait for the 1st or buy more.
+- **You're out of credits:** a window opens. Choose 100, 300 or 500 and they're paid from your wallet. If your balance isn't enough, top up first.
 - **You reached today's limit:** some tools have a daily limit. Try again tomorrow.
 - **Your free days are over:** top up your wallet for the first time.
 

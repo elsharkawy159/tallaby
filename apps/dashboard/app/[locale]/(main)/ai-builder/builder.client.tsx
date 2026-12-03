@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Progress } from "@workspace/ui/components/progress";
-import { askToActivateForAi } from "@/lib/billing/activate-for-ai.lib";
+import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { CheckRow, EmptyState, IconButton, Note, PageHeader, SellerButton, SellerCard, Tag, TextAction, TextArea, TextInput } from "@/components/seller-ui";
 import { STORE_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { BuilderReviewPanel } from "./builder-review.client";
@@ -183,10 +183,10 @@ export function BuilderChat({
     };
   }, [building, buildId]);
 
-  // Out of AI credits: a seller who never topped up is asked to activate.
+  // Out of AI credits: the pop-up sells more, or asks for a top-up.
   const outOfCredits = error === "noCredits" || review?.stopReason === "noCredits";
   useEffect(() => {
-    if (outOfCredits) void askToActivateForAi();
+    if (outOfCredits) void askForAiPoints();
   }, [outOfCredits]);
 
   const reviewAction = useCallback(
