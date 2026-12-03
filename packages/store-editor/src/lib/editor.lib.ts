@@ -2,6 +2,7 @@
  * Pure editor operations (PLAN.md P4-01/P4-06). No React, no server code:
  * the zustand store calls these, and tests cover them directly.
  */
+import { categoryPaths, categoryWithDescendants } from "@workspace/lib/store-sites/category-tree";
 import type { PageContent, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import {
   selectProducts,
@@ -246,6 +247,15 @@ export type CanvasStoreData = {
   coupons?: EditorCoupon[] | null;
 };
 
+const categoryNodes = (categories: readonly EditorCategory[]) => categories.map((c) => ({ id: c.id, parentId: c.parentId ?? null, name: c.name }));
+
+/** Each category's picker label: its full path, "Main › Sub › Sub" (F-95, F-125), in the editor's language. */
+export function categoryLabels(categories: readonly EditorCategory[], locale: string): Map<string, string> {
+  return new Map(
+    [...categoryPaths(categoryNodes(categories))].map(([id, path]) => [id, path.map(({ name }) => (locale === "en" ? name.en : name.ar) || name.ar).join(" › ")]),
+  );
+}
+
 /**
  * The catalog the canvas renders, answered like the storefront resolver:
  * products through the shared `selectProducts` rule (same sources, sorts and
@@ -260,15 +270,15 @@ export function resolveCanvasCatalog(
   const reviews: Record<string, ReviewSummary[]> = {};
   const coupons: Record<string, CouponSummary> = {};
   const name = (value: { ar: string; en: string }) => value[locale] || value.ar || value.en;
-  // A main category's product lists also show its sub-categories' products (F-95).
-  const categoryParents = new Map(catalog.categories.flatMap((c) => (c.parentId ? [[c.id, c.parentId] as const] : [])));
+  // A category's product lists show the products of everything inside it (F-95, F-125).
+  const nodes = categoryNodes(catalog.categories);
   for (const [instanceId, query] of Object.entries(queries)) {
     if (query.kind === "products") {
       products[instanceId] = selectProducts(
         query,
         catalog.products,
         catalog.categories.map((c) => c.id),
-        categoryParents,
+        (id) => categoryWithDescendants(id, nodes),
       ).map((p) => toSummary(p, locale));
     } else if (query.kind === "reviews") {
       reviews[instanceId] = (catalog.reviews ?? [])

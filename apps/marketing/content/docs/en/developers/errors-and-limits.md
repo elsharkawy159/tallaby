@@ -50,7 +50,7 @@ Let your code check the status and `code`. The `message` is in English, for deve
 | 409 | `insufficient_stock` | There isn't enough stock. `details` says what is missing |
 | 409 | `sku_taken` | Another product has this SKU. Use another one |
 | 409 | `cannot_publish` | The account can't publish, the product was taken down, or a digital product has no file. Read the `message` |
-| 409 | `store_category_limit` | The store has 300 categories already. Use one of them |
+| 409 | `store_category_limit` | The store has 1,000 categories already. Use one of them |
 | 409 | `limit_reached` | The store has 5 webhooks already. Delete one first |
 | 409 | `not_available` | Webhooks aren't available right now. Try later |
 | 409 | `idempotency_key_reused` | You used this `Idempotency-Key` for a different request. Send a new key |

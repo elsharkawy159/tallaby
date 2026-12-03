@@ -1,4 +1,5 @@
 import { and, asc, db, eq, inArray, isNull, or, products, productTranslations, sellerProductCategories, sql, storeAppInstalls, stores, storeSizeCharts, storeSizeChartTargets } from "@workspace/db";
+import { loadCategoryChains } from "../store-sites/category-tree.server";
 import { productInStore, taxonomyInStore } from "../stores/store-scope.server";
 import {
   SIZE_CHART_LIMITS,
@@ -216,14 +217,16 @@ export type ProductSizeChart = { id: string; name: SizeChartName; definition: Si
 /**
  * The size chart of one product on its store's storefront, or null: the app
  * must be installed in this store, and the chart applied to the product, to
- * its store category or to that category's main category. The store comes
- * from the request host, never a client.
+ * its store category or to a category that one sits in. The store comes from
+ * the request host, never a client.
  */
 export async function loadProductSizeChart(
   scope: Scope,
   product: { id: string; categoryId: string | null },
 ): Promise<ProductSizeChart | null> {
   if (!(await isSizeChartAppInstalled(scope.storeId))) return null;
+  // Its category, then each category that one sits in (0171, 0201). Targets below are this store's only.
+  const categoryChain = product.categoryId ? ((await loadCategoryChains([product.categoryId])).get(product.categoryId) ?? [product.categoryId]) : [];
   const targets = await db
     .select({ chartId: storeSizeChartTargets.chartId, productId: storeSizeChartTargets.productId, categoryId: storeSizeChartTargets.categoryId })
     .from(storeSizeChartTargets)
@@ -233,20 +236,11 @@ export async function loadProductSizeChart(
         eq(storeSizeChartTargets.storeId, scope.storeId),
         or(
           eq(storeSizeChartTargets.productId, product.id),
-          product.categoryId ? eq(storeSizeChartTargets.categoryId, product.categoryId) : sql`false`,
-          // Its main category when it is a sub-category (0171), in the same query.
-          product.categoryId
-            ? eq(
-                storeSizeChartTargets.categoryId,
-                sql`(select ${sellerProductCategories.parentId} from ${sellerProductCategories} where ${sellerProductCategories.id} = ${product.categoryId} and ${sellerProductCategories.storeId} = ${scope.storeId})`,
-              )
-            : sql`false`,
+          categoryChain.length ? inArray(storeSizeChartTargets.categoryId, categoryChain) : sql`false`,
         ),
       ),
     );
-  // A category target that isn't the product's own category can only be its main category.
-  const parentCategoryId = targets.find((target) => target.categoryId && target.categoryId !== product.categoryId)?.categoryId ?? null;
-  const chartId = resolveSizeChartTarget(targets, { ...product, parentCategoryId });
+  const chartId = resolveSizeChartTarget(targets, { id: product.id, categoryChain });
   if (!chartId) return null;
   const [chart] = await db.select().from(storeSizeCharts).where(ownChart(scope, chartId)).limit(1);
   const definition = chart ? parseSizeChartDefinition(chart.definition) : null;

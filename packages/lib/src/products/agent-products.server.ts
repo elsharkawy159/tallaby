@@ -66,7 +66,8 @@ import {
   type TaxonomyScope,
 } from "../stores/store-scope.server";
 import { isSwitchOn } from "../stores/platform-switches.server";
-import { flattenCategoryTree } from "../store-sites/category-tree.lib";
+import { categoryPaths, flattenCategoryTree } from "../store-sites/category-tree.lib";
+import { categoryBranchIds } from "../store-sites/category-tree.server";
 import { isRichTextEmpty, sanitizeRichTextHtml } from "@workspace/tiptap/sanitize";
 import type { AgentCreateProductInput, AgentSearchProductsInput, AgentUpdateProductInput } from "./agent-products.dto";
 import {
@@ -133,7 +134,7 @@ export type AgentProductContext = {
 /** Stores an image the tool downloaded; returns the path in the "products" bucket, or null on failure. */
 export type ProductImageUploader = (url: string) => Promise<{ ok: true; path: string } | { ok: false; reason: string }>;
 
-const SELLER_TAXONOMY_MAX_ITEMS = 300;
+const SELLER_CATEGORIES_MAX_ITEMS = 1000;
 
 const supabaseUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? null;
 
@@ -307,7 +308,7 @@ async function findStoreCategory(scope: TaxonomyScope, name: { ar?: string; en: 
 async function addStoreCategoryByName(scope: TaxonomyScope, name: { ar?: string; en: string }): Promise<string> {
   const { sellerId } = scope;
   const [counted] = await db.select({ total: count() }).from(sellerProductCategories).where(taxonomyInStore(sellerProductCategories, scope));
-  if ((counted?.total ?? 0) >= SELLER_TAXONOMY_MAX_ITEMS) throw new AgentProductError("store_category_limit", "The store already has the maximum number of categories.");
+  if ((counted?.total ?? 0) >= SELLER_CATEGORIES_MAX_ITEMS) throw new AgentProductError("store_category_limit", "The store already has the maximum number of categories.");
   try {
     const [row] = await db
       .insert(sellerProductCategories)
@@ -851,16 +852,8 @@ function productFilters(store: AgentStore, sellerId: string, input: ProductFilte
     storeShowsProduct(store, sellerId),
     input.status === "trash" ? isNotNull(products.deletedAt) : withTrash && !input.status ? undefined : isNull(products.deletedAt),
     input.status === "active" || input.status === "draft" ? eq(products.status, input.status) : undefined,
-    // A main category covers its sub-categories (0171).
-    input.storeCategoryId
-      ? or(
-          eq(products.sellerCategoryId, input.storeCategoryId),
-          inArray(
-            products.sellerCategoryId,
-            db.select({ id: sellerProductCategories.id }).from(sellerProductCategories).where(eq(sellerProductCategories.parentId, input.storeCategoryId)),
-          ),
-        )
-      : undefined,
+    // A category covers everything inside it (0171, 0201).
+    input.storeCategoryId ? inArray(products.sellerCategoryId, categoryBranchIds(input.storeCategoryId)) : undefined,
     input.maxStock !== undefined ? sql`${stockCounted} AND ${sellableStock} <= ${input.maxStock}` : undefined,
     pattern
       ? or(
@@ -998,7 +991,7 @@ export async function agentGetProduct(ctx: AgentProductContext, productId: strin
           id: sellerProductCategories.id,
           name: sellerProductCategories.name,
           nameAr: sellerProductCategories.nameAr,
-          // Its main category when it is a sub-category (0171).
+          // The category it sits directly in (0171); null for a main category.
           parentId: sellerProductCategories.parentId,
           parentName: sql<string | null>`${sql`(SELECT p.name FROM ${sellerProductCategories} p WHERE p.id = ${sellerProductCategories.parentId})`}`,
         })
@@ -1069,7 +1062,7 @@ export async function agentListStoreCategories(ctx: AgentProductContext) {
       name: sellerProductCategories.name,
       nameAr: sellerProductCategories.nameAr,
       tallabyCategoryId: sellerProductCategories.sourceCategoryId,
-      // Null for a main category; a sub-category's main category (0171).
+      // The category it sits directly in (0171); null for a main category.
       parentId: sellerProductCategories.parentId,
       position: sellerProductCategories.position,
       // Nested sql keeps the table name on outer columns; a no-join select strips it from a bare field (outer-column.test.ts).
@@ -1078,12 +1071,16 @@ export async function agentListStoreCategories(ctx: AgentProductContext) {
     .from(sellerProductCategories)
     .where(taxonomyInStore(sellerProductCategories, taxonomyOf(ctx, store)))
     .orderBy(asc(sellerProductCategories.position), asc(sellerProductCategories.createdAt))
-    .limit(SELLER_TAXONOMY_MAX_ITEMS);
-  // Tree order: each main category, then its sub-categories. `products` counts the ones directly in it.
+    .limit(SELLER_CATEGORIES_MAX_ITEMS);
+  // Tree order: each category, then everything inside it. `products` counts the ones directly in it.
   const nameOf = new Map(rows.map((row) => [row.id, row.name]));
+  const paths = categoryPaths(rows);
   return flattenCategoryTree(rows).map((row) => ({
     ...row,
     parentName: row.parentId ? (nameOf.get(row.parentId) ?? null) : null,
+    /** From its main category down to itself; `pathAr` takes the other name where there is no Arabic one. */
+    path: paths.get(row.id)!.map((step) => step.name),
+    pathAr: paths.get(row.id)!.map((step) => step.nameAr ?? step.name),
   }));
 }
 

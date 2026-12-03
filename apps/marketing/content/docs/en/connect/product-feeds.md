@@ -58,7 +58,7 @@ https://YOUR-STORE/api/feeds/products.xml
 | `availability` | `in stock` or `out of stock` |
 | `price`, `sale_price` | For example `1250.00 EGP`, in the store's currency |
 | `brand` | The product's brand, or the store's name |
-| `product_type`, `google_product_category` | The store's category, and Google's when it is known |
+| `product_type`, `google_product_category` | The store's category with the ones above it, such as `Men > Shoes > Boots`, and Google's when it is known |
 | `color`, `size` | From the variants |
 
 ## Good to know

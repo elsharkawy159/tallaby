@@ -36,7 +36,7 @@ export type PropFieldType =
   | "products"
   /** One category of this store's catalog. */
   | "category"
-  /** One main category (one with sub-categories, F-95) of this store's catalog. */
+  /** One category that holds others, at any level (F-95, F-125), of this store's catalog. */
   | "mainCategory"
   /** One form of this store (`store_forms`, P4-10 picker). */
   | "form"
@@ -261,9 +261,9 @@ export type ProductDetail = ProductSummary & {
   brandHref?: string;
   /**
    * `href`: the storefront link to the category (the host fills it); without it, `/products?category=<id>`.
-   * `parent`: its main category when the product sits in a sub-category (F-95), for the breadcrumb.
+   * `parents`: the categories it sits in, from the main one down (F-95, F-125), for the breadcrumb.
    */
-  category: { id: string; name: string; href?: string; parent?: { name: string; href: string } } | null;
+  category: { id: string; name: string; href?: string; parents?: { name: string; href: string }[] } | null;
   seller: { name: string; rating: number | null; ratingCount: number; freeDelivery: boolean };
 };
 
@@ -288,9 +288,9 @@ export type CategorySummary = {
   href: string;
   image: string | null;
   productCount?: number;
-  /** Its main category's key when it is a sub-category (F-95); null or absent for a main category. */
+  /** The key of the category it sits directly in (F-95); null or absent for a main category. */
   parentKey?: string | null;
-  /** How many sub-categories it has in this list (F-95); absent or 0 for the rest. */
+  /** How many categories sit directly in it in this list (F-95); absent or 0 for the rest. */
   childCount?: number;
 };
 

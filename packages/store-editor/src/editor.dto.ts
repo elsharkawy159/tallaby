@@ -168,9 +168,9 @@ export type EditorCategory = {
   name: { ar: string; en: string };
   image: string | null;
   productCount: number;
-  /** Its main category's id when it is a sub-category (F-95); optional for older snapshots. */
+  /** The id of the category it sits directly in (F-95), null for a main one; optional for older snapshots. */
   parentId?: string | null;
-  /** How many sub-categories it has (F-95); optional for older snapshots. */
+  /** How many categories sit directly in it (F-95); optional for older snapshots. */
   childCount?: number;
 };
 

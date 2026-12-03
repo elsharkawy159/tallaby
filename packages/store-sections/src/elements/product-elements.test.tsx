@@ -345,11 +345,17 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     // A sub-category (F-95): home › main category › sub-category › product.
     const sub = draw(
       node("productBreadcrumbs"),
-      { ...product, category: { id: "c", name: "Wires", href: "/products?category=wires", parent: { name: "Rough-in", href: "/products?category=rough" } } },
+      { ...product, category: { id: "c", name: "Wires", href: "/products?category=wires", parents: [{ name: "Rough-in", href: "/products?category=rough" }] } },
       { mode: "public" },
     );
     expect(sub.indexOf('href="/products?category=rough"')).toBeGreaterThan(-1);
     expect(sub.indexOf("Rough-in")).toBeLessThan(sub.indexOf("Wires"));
+    expect(sub).not.toContain("flex-wrap");
+    // Deeper (F-125): every category above it, from the main one down, wrapping on a phone.
+    const parents = ["One", "Two", "Three", "Four"].map((name) => ({ name, href: `/products?category=${name.toLowerCase()}` }));
+    const deep = draw(node("productBreadcrumbs"), { ...product, category: { id: "c", name: "Five", href: "/products?category=five", parents } }, { mode: "public" });
+    expect([...deep.matchAll(/category=(\w+)/g)].map((m) => m[1])).toEqual(["one", "two", "three", "four", "five"]);
+    expect(deep).toContain("flex-wrap");
   });
 
   it("productRating shows the category badge, also before any review", () => {

@@ -17,7 +17,8 @@ import { and, asc, db, desc, eq, inArray, isNull, sql } from "@workspace/db";
 import { categories, products, productTranslations, productVariants, brands, sellerProductBrands, sellerProductCategories, stores } from "@workspace/db/schema";
 import { cacheProfiles, categoryTags, createCachedQuery, sellerTags, storeTags } from "@workspace/cache";
 import { parseStoreCurrency } from "@workspace/lib";
-import { productShownInStore, type StoreCatalogScope } from "@workspace/lib/stores/scope/server";
+import { categoryPaths } from "@workspace/lib/store-sites/category-tree";
+import { productShownInStore, taxonomyInStore, type StoreCatalogScope } from "@workspace/lib/stores/scope/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { richTextToPlainText } from "@workspace/tiptap/plain-text";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
@@ -145,16 +146,11 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
       brandName: brands.name,
       sellerBrandName: sellerProductBrands.name,
       sellerBrandNameAr: sellerProductBrands.nameAr,
-      sellerCategoryName: sellerProductCategories.name,
-      sellerCategoryNameAr: sellerProductCategories.nameAr,
-      // A sub-category's main category (0171), for product_type "Main > Sub".
-      parentCategoryName: sql<string | null>`(SELECT pc.name FROM ${sellerProductCategories} pc WHERE pc.id = ${sellerProductCategories.parentId} AND pc.seller_id = ${sellerId})`,
-      parentCategoryNameAr: sql<string | null>`(SELECT pc.name_ar FROM ${sellerProductCategories} pc WHERE pc.id = ${sellerProductCategories.parentId} AND pc.seller_id = ${sellerId})`,
+      sellerCategoryId: products.sellerCategoryId,
     })
     .from(products)
     .leftJoin(brands, eq(brands.id, products.brandId))
     .leftJoin(sellerProductBrands, and(eq(sellerProductBrands.id, products.sellerBrandId), eq(sellerProductBrands.sellerId, sellerId)))
-    .leftJoin(sellerProductCategories, and(eq(sellerProductCategories.id, products.sellerCategoryId), eq(sellerProductCategories.sellerId, sellerId)))
     .where(
       and(
         eq(products.sellerId, sellerId),
@@ -170,7 +166,7 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
   if (!rows.length) return [];
 
   const ids = rows.map((row) => row.id);
-  const [translations, variants] = await Promise.all([
+  const [translations, variants, storeCategories] = await Promise.all([
     db
       .select({
         productId: productTranslations.productId,
@@ -198,7 +194,15 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
       .from(productVariants)
       .where(inArray(productVariants.productId, ids))
       .orderBy(asc(productVariants.position), asc(productVariants.createdAt)),
+    // The store's own list (at most 1,000), for product_type's full path.
+    rows.some((row) => row.sellerCategoryId)
+      ? db
+          .select({ id: sellerProductCategories.id, parentId: sellerProductCategories.parentId, name: sellerProductCategories.name, nameAr: sellerProductCategories.nameAr })
+          .from(sellerProductCategories)
+          .where(taxonomyInStore(sellerProductCategories, { sellerId, ...catalog }))
+      : [],
   ]);
+  const paths = categoryPaths(storeCategories);
 
   return rows.map((row): PageRaw => {
     const gallery = galleryPaths(row.images);
@@ -226,10 +230,7 @@ export async function loadFeedPage(sellerId: string, catalog: StoreCatalogScope,
       videos: urls(gallery.filter(isVideoPath)),
       brand: brandAr || brandEn ? { ar: brandAr ?? null, en: brandEn ?? null } : null,
       categoryId: row.categoryId,
-      sellerCategory: feedSellerCategory(
-        { name: row.sellerCategoryName, nameAr: row.sellerCategoryNameAr },
-        { name: row.parentCategoryName, nameAr: row.parentCategoryNameAr },
-      ),
+      sellerCategory: feedSellerCategory((row.sellerCategoryId && paths.get(row.sellerCategoryId)) || []),
       translations: byLocale,
       variants: variants
         .filter((v) => v.productId === row.id)

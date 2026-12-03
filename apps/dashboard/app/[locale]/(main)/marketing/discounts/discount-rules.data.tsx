@@ -52,7 +52,7 @@ export async function DiscountRulesData() {
           storeId={store?.id ?? null}
           money={parseStoreCurrency(storeRow?.settings)}
           initial={rules}
-          // Tree order, a sub-category as "Main › Sub" (0171).
+          // Tree order, each with its full path: "Main › Sub › Sub" (0171, 0201).
           categories={labelStoreCategories(categories, locale)}
         />
       </ProductStoreProvider>

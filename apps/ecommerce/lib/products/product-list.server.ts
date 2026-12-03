@@ -157,7 +157,7 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
       if (filters.storeCategory) {
         const { sellerCategoryId, sourceCategoryId, categoryIds, children = [] } = filters.storeCategory;
         // Its own products, plus unlinked ones of the Tallaby category it was picked from;
-        // a main category's sub-categories match by the same rule (F-95);
+        // every category inside it matches by the same rule (F-95, F-125);
         // a Tallaby root group holds only unlinked products (its ids leave out picked categories).
         const own = sellerCategoryId ? [{ sellerCategoryId, sourceCategoryId }, ...children] : [];
         const sources = own.flatMap((c) => (c.sourceCategoryId ? [c.sourceCategoryId] : []));

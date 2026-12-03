@@ -13,6 +13,7 @@ import {
   readProp,
   removeItem,
   removeSection,
+  categoryLabels,
   resolveCanvasCatalog,
   setItemProp,
   setSectionProp,
@@ -114,6 +115,18 @@ describe("canvas catalog", () => {
     expect(result.products.category!.map((p) => p.title)).toEqual(["B"]);
     expect(result.products.picked!.map((p) => p.id)).toEqual(["p2", "p1"]);
     expect(result.categories[0]!.name).toBe("Cat");
+  });
+
+  it("a category shows the products of everything inside it, and pickers show full paths (F-125)", () => {
+    const category = (id: string, parentId: string | null) => ({ id, name: { ar: `ق ${id}`, en: id.toUpperCase() }, image: null, productCount: 1, parentId });
+    const nested = { ...catalog, categories: [category("c0", null), category("c1", "c0"), category("c3", "c1"), category("c2", "c3"), category("c4", null)] };
+    const shown = (categoryId: string) =>
+      resolveCanvasCatalog({ list: { kind: "products", source: "category", categoryId, limit: 8 } }, nested, "en").products.list!.map((p) => p.id);
+    expect(shown("c0")).toEqual(["p1", "p2"]);
+    expect(shown("c3")).toEqual(["p2"]);
+    expect(shown("c4")).toEqual([]);
+    expect(Object.fromEntries(categoryLabels(nested.categories, "en"))).toEqual({ c0: "C0", c1: "C0 › C1", c3: "C0 › C1 › C3", c2: "C0 › C1 › C3 › C2", c4: "C4" });
+    expect(categoryLabels(nested.categories, "ar").get("c1")).toBe("ق c0 › ق c1");
   });
 });
 

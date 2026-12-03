@@ -360,6 +360,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 91  | F-121 | Convert to code: a Drag & Drop section becomes a Liquid file that looks the same | P2 | F-119 | Owner request 2026-12-02 |
 | 92  | F-122 | themes.tallaby.com: public theme store, "Use this theme", premium themes (try free, pay to publish) | P1 | F-123a | Owner request 2026-12-03 |
 | 93  | F-123 | docs.tallaby.com: public guides and reference (Arabic, English, AI-readable) | P1 | — | Owner request 2026-12-03 |
+| 94  | F-125 | Store categories up to five levels: a tree page with Drag & Drop, add many, products with no category, safer delete | P1 | yes (0201) | Owner request 2026-12-03 |
 
 ---
 
@@ -1690,6 +1691,17 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-123e · P1 · deps: F-123a–d** Go live: deploy, Coolify domain, DNS, Search Console (owner approval).
 - **F-123f · P2 · deps: F-17** Public API reference.
 
+### F-125 Deep store categories — P1 · Owner request 2026-12-03
+
+**Why:** categories stopped at two levels (F-95), and moving one meant opening its edit window. On production 6 of 197 stores with categories use sub-categories, and about 10% of products have no category.
+**What:** up to five levels and 1,000 categories per store; a category covers everything inside it (store website, discounts, size charts, arrange products, feeds, API). One category per product, as before (owner chose A). Design: `docs/superpowers/specs/2026-12-03-deep-store-categories-design.md`.
+**Status:** [Built, not deployed] 2026-12-03. Migration `0201` is not applied anywhere.
+
+- **F-125a · P1 · deps: F-95** Migration 0201, `@workspace/lib/store-sites/category-tree` at any depth, SQL helpers, store category groups.
+- **F-125b · P1 · deps: F-125a** Discounts, size charts, arrange products, API, MCP, feeds, store website (path, tiles and chips at every level), builder lists.
+- **F-125c · P1 · deps: F-125a** Products › Categories: tree, add inside, Drag & Drop into, add many, products with no category, delete choices.
+- **F-125d · P2 · deps: F-125c** Next, if the owner wants: hide a category, description and SEO text, `/category/<slug>` links, an all-levels menu, automatic categories.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -1697,6 +1709,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-03 | "for the products, instead of showing if it added by AI or not … change it to show the way of added the product (Manual, URL, AI, File)" (Admin › Products) | Admin only, no feature number | Built 2026-12-03; 0199 not applied; not tried in a browser |
+| 2026-12-03 | "let's improve the categories and subcategories … make it more advanced, extend and make it more scale so seller can add more children to child of category, take amazon and big commerces as reference; suggest things to do" | F-125 | Owner chose A: one category per product. F-125a–c built 2026-12-03, not deployed |
 | 2026-11-28 | "Regarding the Deposit feature on the seller dashboard … make the percentage in English numbers … make percentages 10 20 50 or custom … make settings so user can add when and where deposit is required, for example ask for deposit for everywhere except Cairo and Giza, or for specific countries, or for a specific order amount (+1000 EGP) … Deposit can't be activated if no online payment method is activated: ask the seller to activate one first … remove the Soon section … make the info to be with info icon and different color" | F-21d | **Built** 2026-11-28, not deployed; needs migration `0192` (§7) |
 | 2026-11-27 | "I need to improve our Settings page … tell me what we can add on settings page sub pages" (pasted Shopify settings list: General, Plan, Billing, Users, Payments, Checkout, Customer accounts, Shipping and delivery, Taxes and duties, Locations, Apps, Sales channels, Domains, Customer events, Notifications, Metafields and metaobjects, Languages, Customer privacy, Policies) "… make the sub pages list a bit wider and use font size … like the side bar"; then "do it" (step 1) | Store settings menu (no ID yet) | Step 1 built 2026-11-27: menu restyled like the sidebar, grouped Store · Selling · Account, 272px wide, links Domain, Shipping & delivery, App Center and Plan & usage. Later steps not planned yet: Billing page, Notifications (customer message templates), Customer accounts, Users & permissions (F-09), Taxes (with F-04), Locations, Custom fields, Privacy |
 | 2026-11-27 | "show this page «مندوبون خاصون» only if seller chose to ship products by himself on the Shipping page. make the initial shipping page to have a clear simple setup flow Ship by your self or Integrate to shipping company (choices two cards), then handle accordingly. FYI: user can always change between integrating with company or self ship" | Shipping page (F-12) | Built 2026-11-27 (uncommitted); no migration; not tried in a browser |
@@ -2007,7 +2020,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-95b Storefront main/sub-categories + builder category list "Show" option — 2026-11-14, not deployed; not seen in a browser
 - [x] F-95c Discounts, size charts, Arrange products, MCP, product feed cover sub-categories — 2026-11-14, not deployed
 - [x] F-95e Main category page shows its sub-categories, then products — 2026-12-02, not deployed
-- [ ] F-95d Three levels / two parents / menu editor / category route (only if asked)
+- [ ] F-95d Two parents / menu editor / category route (only if asked; more levels: F-125)
+- [x] F-125a Migration 0201 and the shared tree rules — 2026-12-03, not applied, not deployed
+- [x] F-125b Every category scope covers all levels — 2026-12-03, not deployed
+- [x] F-125c Categories page as a tree — 2026-12-03, not deployed; not tried on a real store
+- [ ] F-125d Hide, SEO text, clean links, all-levels menu, automatic categories (if wanted)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2425,6 +2442,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Older products:** no backfill. File, AI and Shopify show where the SKU or the AI mark proves it; the rest show "—" (filter "Not recorded"), since a typed product and one from a link look the same.
 - **Kept:** the AI badge and prompts on the product page, and the "made with AI" links (`?ai=ai`), whose filter shows only on those pages.
 - **Deploy:** apply `0199` before the code.
+
+### 2026-12-03 — F-125 Store categories up to five levels (owner request; migration 0201 not applied anywhere)
+
+- **Migration `0201`:** the body of `seller_product_categories_parent_guard` only (five levels, no loops, same store, a per-seller lock). No rows change. Two-level lists work with or without it; without it a third level answers "It can't go there".
+- **Pricing:** a category discount now also reaches products 3–5 levels down (`storeCartDiscounts`). Two-level stores get the same prices.
+- **Store website:** a category that holds others opens on them at any level. Sub-category pages gained a line with the categories above.
+- **Page:** tree with Drag & Drop (reorder and into another), "Add many" (pasted list, up to 200 lines, preview), "N products have no category" with move together, delete asks where products and inner categories go (default: no category, up one level; before, inner ones became main categories).
+- **Limits:** 1,000 categories per store (brands stay 300). The AI prompts still name at most 300.
+- **Checked:** 0201 and the real server actions, branch and chain queries and store category groups on a local PGlite database; unit tests in lib, dashboard, ecommerce, store-sections, marketing. Page seen with made-up data in Arabic and English, 360 px too. Integration tests skipped (no `TEST_DATABASE_URL`).
 
 ### 2026-12-03 — Google Tag Manager on Souq, themes and docs; a shorter tallaby.com footer (owner request; no migration)
 

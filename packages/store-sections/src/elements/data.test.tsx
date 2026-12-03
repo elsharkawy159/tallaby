@@ -169,6 +169,14 @@ describe("category list levels (F-95)", () => {
     expect(ids({ level: "top", limit: 1, offset: 1 })).toEqual(["lamps"]);
   });
 
+  it("shows the categories directly in one at any level (F-125)", () => {
+    const deep = [...tree, { ...tree[0]!, id: "pvc", key: "pvc", parentKey: "pipes", childCount: 1 }, { ...tree[0]!, id: "elbows", key: "elbows", parentKey: "pvc", childCount: 0 }];
+    expect(ids({ level: "children", parentCategoryId: "pipes" }, deep)).toEqual(["pvc"]);
+    expect(ids({ level: "children", parentCategoryId: "pvc" }, deep)).toEqual(["elbows"]);
+    expect(ids({ level: "children", parentCategoryId: "rough" }, deep)).toEqual(["pipes", "wires"]);
+    expect(ids({ level: "top" }, deep)).toEqual(["rough", "lamps"]);
+  });
+
   it("shows one main category's sub-categories for children, none without a parent", () => {
     expect(ids({ level: "children", parentCategoryId: "rough" })).toEqual(["pipes", "wires"]);
     expect(ids({ level: "children", parentCategoryId: "lamps" })).toEqual([]);
@@ -180,8 +188,8 @@ describe("category list levels (F-95)", () => {
   });
 
   it("loads the whole list when a level filters it", () => {
-    expect(nodeCatalogQuery(node("categoryList", { level: "top", limit: 4 }))).toEqual({ kind: "categories", limit: 200 });
-    expect(nodeCatalogQuery(node("categoryList", { level: "children", parentCategoryId: "rough" }))).toEqual({ kind: "categories", limit: 200 });
+    expect(nodeCatalogQuery(node("categoryList", { level: "top", limit: 4 }))).toEqual({ kind: "categories", limit: 1000 });
+    expect(nodeCatalogQuery(node("categoryList", { level: "children", parentCategoryId: "rough" }))).toEqual({ kind: "categories", limit: 1000 });
   });
 });
 

@@ -297,16 +297,21 @@ describe("Google category mapping", () => {
 
 describe("feedSellerCategory", () => {
   it("is the category name in both languages, falling back across them", () => {
-    expect(feedSellerCategory({ name: "Lamps", nameAr: "لمبات" }, null)).toEqual({ ar: "لمبات", en: "Lamps" });
-    expect(feedSellerCategory({ name: "Lamps", nameAr: null }, { name: null, nameAr: null })).toEqual({ ar: "Lamps", en: "Lamps" });
-    expect(feedSellerCategory({ name: null, nameAr: null }, { name: "Finishing", nameAr: "تشطيب" })).toBeNull();
+    expect(feedSellerCategory([{ name: "Lamps", nameAr: "لمبات" }])).toEqual({ ar: "لمبات", en: "Lamps" });
+    expect(feedSellerCategory([{ name: null, nameAr: null }, { name: "Lamps", nameAr: null }])).toEqual({ ar: "Lamps", en: "Lamps" });
+    expect(feedSellerCategory([{ name: "Finishing", nameAr: "تشطيب" }, { name: null, nameAr: null }])).toBeNull();
+    expect(feedSellerCategory([])).toBeNull();
   });
   it("reads Main > Sub for a sub-category (0171)", () => {
-    expect(feedSellerCategory({ name: "Lamps", nameAr: "لمبات" }, { name: "Finishing", nameAr: "تشطيب" })).toEqual({
+    expect(feedSellerCategory([{ name: "Finishing", nameAr: "تشطيب" }, { name: "Lamps", nameAr: "لمبات" }])).toEqual({
       ar: "تشطيب > لمبات",
       en: "Finishing > Lamps",
     });
-    expect(feedSellerCategory({ name: "Lamps", nameAr: null }, { name: null, nameAr: "تشطيب" })).toEqual({ ar: "تشطيب > Lamps", en: "تشطيب > Lamps" });
+    expect(feedSellerCategory([{ name: null, nameAr: "تشطيب" }, { name: "Lamps", nameAr: null }])).toEqual({ ar: "تشطيب > Lamps", en: "تشطيب > Lamps" });
+  });
+  it("reads the full path of a deeper category (0201)", () => {
+    const path = ["A", "B", "C", "D", "E"].map((name) => ({ name, nameAr: name === "C" ? "ج" : null }));
+    expect(feedSellerCategory(path)).toEqual({ ar: "A > B > ج > D > E", en: "A > B > C > D > E" });
   });
 });
 

@@ -1458,7 +1458,7 @@ export const sellerProductCategories = pgTable("seller_product_categories", {
 	nameAr: text("name_ar"),
 	/** The pack item it was picked from; null for the seller's own. */
 	sourceCategoryId: uuid("source_category_id"),
-	/** Its main category (0171, F-95); null = a main category. Two levels only (trigger `seller_product_categories_parent_guard`): same store, the parent has no parent. Deleting the parent makes it a main category. */
+	/** The category it sits directly in (0171, F-95); null = a main category. Up to five levels (0201, F-125; trigger `seller_product_categories_parent_guard`): same store and seller, never inside itself. Deleting the parent makes it a main category. */
 	parentId: uuid("parent_id"),
 	imageUrl: text("image_url"),
 	position: integer().default(0).notNull(),

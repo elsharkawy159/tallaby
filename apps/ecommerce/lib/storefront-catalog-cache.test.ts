@@ -98,6 +98,34 @@ describe("getProductBySlug", () => {
   });
 });
 
+describe("storeCategoryFilter", { timeout: 30_000 }, () => {
+  const category = (key: string, parentKey: string | null, childKeys: string[] = [], sourceCategoryId: string | null = null) => ({
+    key, parentKey, childKeys, sourceCategoryId, sellerCategoryId: key, name: key, nameAr: null, productCount: 1, categoryIds: [], coverImage: null,
+  });
+
+  it("covers every category inside it, at any level (F-125)", async () => {
+    const { storeCategoryFilter } = await import("@/lib/storefront.server");
+    const list = [category("a", null, ["b", "e"]), category("b", "a", ["c"], "t-b"), category("c", "b", ["d"]), category("d", "c"), category("e", "a"), category("f", null)];
+    const covers = (key: string) => storeCategoryFilter(list.find((c) => c.key === key)!, list).children.map((c) => c.sellerCategoryId);
+    expect(covers("a")).toEqual(["b", "c", "d", "e"]);
+    expect(covers("b")).toEqual(["c", "d"]);
+    expect(covers("d")).toEqual([]);
+    expect(covers("f")).toEqual([]);
+    expect(storeCategoryFilter(list[0]!, list).children[0]).toEqual({ sellerCategoryId: "b", sourceCategoryId: "t-b" });
+  });
+
+  it("is a main category's own sub-categories in a two-level store, as before", async () => {
+    const { storeCategoryFilter } = await import("@/lib/storefront.server");
+    const list = [category("a", null, ["b", "c"]), category("b", "a"), category("c", "a"), category("d", null)];
+    expect(storeCategoryFilter(list[0]!, list)).toEqual({
+      sellerCategoryId: "a",
+      sourceCategoryId: null,
+      categoryIds: [],
+      children: [{ sellerCategoryId: "b", sourceCategoryId: null }, { sellerCategoryId: "c", sourceCategoryId: null }],
+    });
+  });
+});
+
 describe("storefront.server caches", { timeout: 30_000 }, () => {
   it("getStorefrontCategories keys by store and catalog mode", async () => {
     const { getStorefrontCategories } = await import("@/lib/storefront.server");

@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { shapeStoreCategoryGroups, type CategoryGroupRow } from "./category-groups.lib";
+import { shapeStoreCategoryGroups, type CategoryGroupRow, type CategoryNodeRow } from "./category-groups.lib";
 
-const NO_PARENT = {
-  parentId: null,
-  parentSourceCategoryId: null,
-  parentName: null,
-  parentNameAr: null,
-  parentImage: null,
-  parentPosition: null,
-  parentCreatedAt: null,
-};
+const node = (id: string, position: number, parentId: string | null = null, extra: Partial<CategoryNodeRow> = {}): CategoryNodeRow => ({
+  id,
+  parentId,
+  sourceCategoryId: null,
+  name: id,
+  nameAr: null,
+  image: null,
+  position,
+  createdAt: position,
+  ...extra,
+});
 
 const row = (id: string, position: number, products: string[], extra: Partial<CategoryGroupRow> = {}): CategoryGroupRow => ({
   key: id,
@@ -26,7 +28,7 @@ const row = (id: string, position: number, products: string[], extra: Partial<Ca
   createdAt: position,
   bestRating: null,
   bestCreatedAt: null,
-  ...NO_PARENT,
+  parentId: null,
   ...extra,
 });
 
@@ -94,18 +96,14 @@ describe("shapeStoreCategoryGroups", () => {
   it("keeps a main category whose products all sit in its sub-categories, in its own position", () => {
     const rows = [
       row("lamps", 0, ["p1"]),
-      row("wires", 5, ["p2"], {
-        parentId: "rough",
-        parentName: "Rough-in",
-        parentNameAr: "تأسيس",
-        parentImage: " rough.jpg ",
-        parentPosition: 1,
-        parentCreatedAt: 1,
-        parentSourceCategoryId: "t-root",
-      }),
-      row("switches", 6, ["p3"], { parentId: "finish", parentName: "Finishing", parentPosition: 2, parentCreatedAt: 2 }),
+      row("wires", 5, ["p2"], { parentId: "rough" }),
+      row("switches", 6, ["p3"], { parentId: "finish" }),
     ];
-    const groups = shapeStoreCategoryGroups(rows);
+    const groups = shapeStoreCategoryGroups(rows, [
+      node("rough", 1, null, { name: "Rough-in", nameAr: "تأسيس", image: " rough.jpg ", sourceCategoryId: "t-root" }),
+      node("finish", 2, null, { name: "Finishing" }),
+      node("empty", 3),
+    ]);
     expect(keys(groups)).toEqual(["lamps", "rough", "wires", "finish", "switches"]);
     const rough = groups[1]!;
     expect(rough).toMatchObject({
@@ -132,6 +130,26 @@ describe("shapeStoreCategoryGroups", () => {
     expect(shapeStoreCategoryGroups(rows)[0]!.productImage).toBe("wires.jpg");
   });
 
+  it("rolls up through every level, listing the ones with products only further down (F-125)", () => {
+    const rows = [row("phones", 1, ["p1"], { parentId: "electronics" }), row("cases", 3, ["p2", "p3"], { parentId: "accessories" })];
+    const groups = shapeStoreCategoryGroups(rows, [
+      node("electronics", 0),
+      node("phones", 1, "electronics"),
+      node("accessories", 2, "phones"),
+      node("cases", 3, "accessories"),
+      node("tvs", 4, "electronics"),
+    ]);
+    expect(groups.map((g) => [g.key, g.parentKey, g.childKeys, g.productCount])).toEqual([
+      ["electronics", null, ["phones"], 3],
+      ["phones", "electronics", ["accessories"], 3],
+      ["accessories", "phones", ["cases"], 2],
+      ["cases", "accessories", [], 2],
+    ]);
+    const groupOf = new Map(groups.flatMap((g) => g.productIds.map((id) => [id, g.key] as const)));
+    expect(groupOf.get("p2")).toBe("cases");
+    expect(groupOf.get("p1")).toBe("phones");
+  });
+
   it("shows a sub-category whose main category is not known as a main category", () => {
     const groups = shapeStoreCategoryGroups([row("a", 0, ["p1"]), row("orphan", 1, ["p2"], { parentId: "gone" })]);
     expect(keys(groups)).toEqual(["a", "orphan"]);
@@ -143,7 +161,7 @@ describe("shapeStoreCategoryGroups lastProductUpdatedAt", () => {
   it("keeps each category's latest product time and rolls the latest up to a main category", () => {
     const rows = [
       row("main", 0, ["p1"], { lastProductUpdatedAt: "2026-11-01T00:00:00Z" }),
-      row("sub", 1, ["p2"], { parentId: "main", parentName: "main", lastProductUpdatedAt: "2026-11-09T00:00:00Z" }),
+      row("sub", 1, ["p2"], { parentId: "main", lastProductUpdatedAt: "2026-11-09T00:00:00Z" }),
       row("other", 2, ["p3"], { lastProductUpdatedAt: "2026-10-01T00:00:00Z" }),
     ];
     const groups = shapeStoreCategoryGroups(rows);
@@ -152,7 +170,7 @@ describe("shapeStoreCategoryGroups lastProductUpdatedAt", () => {
   });
 
   it("gives a main category with no products of its own its sub-categories' latest time", () => {
-    const rows = [row("sub", 1, ["p2"], { parentId: "main", parentName: "Main", lastProductUpdatedAt: "2026-11-09T00:00:00Z" })];
-    expect(shapeStoreCategoryGroups(rows).find((g) => g.key === "main")?.lastProductUpdatedAt).toBe("2026-11-09T00:00:00Z");
+    const rows = [row("sub", 1, ["p2"], { parentId: "main", lastProductUpdatedAt: "2026-11-09T00:00:00Z" })];
+    expect(shapeStoreCategoryGroups(rows, [node("main", 0)]).find((g) => g.key === "main")?.lastProductUpdatedAt).toBe("2026-11-09T00:00:00Z");
   });
 });

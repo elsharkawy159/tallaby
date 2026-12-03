@@ -1011,7 +1011,7 @@ const DEFINITIONS: readonly ElementDefinition[] = [
       },
       {
         key: "parentCategoryId",
-        label: L("القسم الرئيسي", "Main category"),
+        label: L("القسم", "Category"),
         type: "mainCategory",
         group: "data",
         hint: L("تظهر هنا الأقسام التي بداخلها أقسام فرعية بها منتجات.", "Lists the categories whose sub-categories have products."),

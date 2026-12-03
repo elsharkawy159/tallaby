@@ -151,7 +151,7 @@ Inputs: `search` (part of a name, phone or email), `filter` (`all`, `repeat` or 
 | `storeId` | id | Required |
 | `query` | text | Words of the Arabic or English name, or a SKU. Up to 100 characters |
 | `status` | `active`, `draft` or `trash` | Without it, everything that isn't in Trash |
-| `storeCategoryId` | id | A main category includes its sub-categories |
+| `storeCategoryId` | id | A category includes every category inside it |
 | `maxStock` | whole number | Only products with this much stock or less. Products with unlimited stock never match |
 | `limit` | 1 to 50 | Without it, 20 |
 | `cursor` | whole number | The `nextCursor` of the page before |
@@ -164,7 +164,7 @@ Inputs: `storeId` and `productId`, both required. Returns the Arabic and English
 
 ### list_store_categories
 
-Input: `storeId`. Returns the store's categories with their ids. Categories have two levels: `parentId` is empty for a main category.
+Input: `storeId`. Returns the store's categories with their ids. A category can hold others, up to 5 levels. `parentId` is the category it sits in, and is empty for a main category. `path` lists the names from the main category down.
 
 ### search_categories
 

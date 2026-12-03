@@ -27,6 +27,7 @@ The button shows only on products a chart is applied to.
 ## Which chart is used?
 
 - If a product has its own chart and its category has another, the product's chart is used.
+- A category's chart also covers the categories inside it. If one of them has its own chart, that one is used.
 - A product or category has one chart. If you apply a new one, it moves to it.
 
 > [!TIP]

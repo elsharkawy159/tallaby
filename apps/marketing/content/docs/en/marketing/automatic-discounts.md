@@ -33,7 +33,7 @@ For example, with “buy 2 get 1 free”, the customer adds 3 units or more to t
 ## Rules to know
 
 - A discount is for one store. Add it in each store you want it in.
-- If you choose a main category, the discount covers its sub-categories.
+- If you choose a category, the discount covers every category inside it too.
 - The gift's amount is counted after product offers and before a coupon.
 - If more than one discount fits a product, it gets [only the biggest](/marketing/offers-and-coupons).
 - Turn a discount off at any time with the switch next to it. Deleting it is final.

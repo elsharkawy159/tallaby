@@ -23,7 +23,7 @@ sources:
 | --- | --- | --- | --- |
 | `search` | نص | لا | كلمات من الاسم العربي أو الإنجليزي، أو جزء من SKU |
 | `status` | نص | لا | `active` أو `draft` أو `trash`. إذا تركته: كل ما ليس في سلة المحذوفات |
-| `storeCategoryId` | رقم (id) | لا | واحدة من [فئات المتجر](#list-the-stores-categories). الفئة الرئيسية تشمل فئاتها الفرعية |
+| `storeCategoryId` | رقم (id) | لا | واحدة من [فئات المتجر](#list-the-stores-categories). الفئة تشمل كل الفئات التي بداخلها |
 | `maxStock` | عدد | لا | ما قيمة `quantity` له هنا هذا العدد أو أقل فقط. لا يشمل المخزون غير المحدود والطلب المسبق والحزم |
 | `updatedSince` | وقت | لا | ما تغيّر في هذا الوقت أو بعده فقط، لتبقى نسختك محدّثة. ويُحسب تغيّر سعر التركيبة ومخزونها أيضًا |
 | `limit`، `cursor` | عدد، نص | لا | [الصفحات](/developers/errors-and-limits#pages) |
@@ -278,7 +278,7 @@ curl -X POST https://api.tallaby.com/v1/products/6b1f3c0e-2a54-4c1d-9a43-0f3f6f1
 
 `GET /v1/categories` · الصلاحية: `store.read`
 
-الفئات التي أنشأها التاجر، كلها في رد واحد: كل فئة رئيسية ثم فئاتها الفرعية. دون معاملات.
+الفئات التي أنشأها التاجر، كلها في رد واحد: كل فئة ثم كل ما بداخلها. يمكن أن تحتوي الفئة على فئات أخرى، حتى 5 مستويات. دون معاملات.
 
 ```bash
 curl https://api.tallaby.com/v1/categories \
@@ -294,6 +294,8 @@ curl https://api.tallaby.com/v1/categories \
       "nameAr": "رجالي",
       "parentId": null,
       "parentName": null,
+      "path": ["Men"],
+      "pathAr": ["رجالي"],
       "platformCategoryId": null,
       "products": 12
     }
@@ -301,7 +303,7 @@ curl https://api.tallaby.com/v1/categories \
 }
 ```
 
-أرسل `id` في خانة `storeCategoryId` للمنتج. و`platformCategoryId` هي فئة طلبي التي أُنشئت منها، إن وجدت.
+أرسل `id` في خانة `storeCategoryId` للمنتج. `parentId` هي الفئة التي تقع داخلها مباشرة، وتكون null في الفئة الرئيسية. و`path` فيها الأسماء من الفئة الرئيسية إلى الفئة نفسها. و`platformCategoryId` هي فئة طلبي التي أُنشئت منها، إن وجدت.
 
 ## ابحث في فئات طلبي
 

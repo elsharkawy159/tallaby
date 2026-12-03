@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
+import { categoryChips, categoryTrail, landingSubCategories, listsAllOfMainCategory, subCategoriesOf } from "./category-landing.lib";
 
 const categories = [
   { key: "rough", childKeys: ["wires", "pipes", "gone"] },
@@ -32,5 +32,47 @@ describe("main category page", () => {
     expect(listsAllOfMainCategory(categories, { ...main, sort: "newest" }, undefined)).toBe(true);
     expect(listsAllOfMainCategory(categories, { ...main, page: 2 }, undefined)).toBe(true);
     expect(landingSubCategories(categories, { category: "rough", all: true })).toEqual([]);
+  });
+});
+
+describe("category trail, chips and tiles at any level (F-125)", () => {
+  // el › phones › cases › leather, and el › tvs; lamps alone.
+  const tree = [
+    { key: "el", parentKey: null, childKeys: ["phones", "tvs"] },
+    { key: "phones", parentKey: "el", childKeys: ["cases", "chargers"] },
+    { key: "cases", parentKey: "phones", childKeys: ["leather"] },
+    { key: "leather", parentKey: "cases", childKeys: [] },
+    { key: "chargers", parentKey: "phones", childKeys: [] },
+    { key: "tvs", parentKey: "el", childKeys: [] },
+    { key: "lamps", parentKey: null, childKeys: [] },
+  ];
+  const chips = (key: string | undefined) => {
+    const found = categoryChips(key, tree);
+    return found && [found.all.key, ...keys(found.categories)];
+  };
+
+  it("goes from the main category down to the open one", () => {
+    expect(keys(categoryTrail("leather", tree))).toEqual(["el", "phones", "cases", "leather"]);
+    expect(keys(categoryTrail("tvs", tree))).toEqual(["el", "tvs"]);
+    expect(keys(categoryTrail("lamps", tree))).toEqual(["lamps"]);
+    expect(categoryTrail("gone", tree)).toEqual([]);
+    expect(categoryTrail(undefined, tree)).toEqual([]);
+  });
+
+  it("chips: a category that holds others and those, else the one it sits in and its siblings", () => {
+    expect(chips("phones")).toEqual(["phones", "cases", "chargers"]);
+    expect(chips("chargers")).toEqual(["phones", "cases", "chargers"]);
+    expect(chips("leather")).toEqual(["cases", "leather"]);
+    expect(chips("el")).toEqual(["el", "phones", "tvs"]);
+    expect(chips("tvs")).toEqual(["el", "phones", "tvs"]);
+    expect(chips("lamps")).toBeNull();
+    expect(chips(undefined)).toBeNull();
+  });
+
+  it("opens on the ones directly in it at every level", () => {
+    expect(keys(landingSubCategories(tree, { category: "phones" }))).toEqual(["cases", "chargers"]);
+    expect(keys(landingSubCategories(tree, { category: "cases" }))).toEqual(["leather"]);
+    expect(landingSubCategories(tree, { category: "leather" })).toEqual([]);
+    expect(listsAllOfMainCategory(tree, { category: "cases", page: 1 }, "all")).toBe(true);
   });
 });

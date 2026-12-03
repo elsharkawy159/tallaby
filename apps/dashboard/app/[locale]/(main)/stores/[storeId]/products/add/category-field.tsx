@@ -18,6 +18,7 @@ import {
   searchCategoryChoices,
   storeOptionLabel,
   storeOptionOwnLabel,
+  storeOptionParentLabel,
   type CategoryChoice,
 } from "./category-search.lib";
 import { useFieldError } from "./sections/fields";
@@ -335,6 +336,9 @@ export function CategoryField({ categories }: CategoryFieldProps) {
                 const previous = rows[index - 1];
                 const heading = previous?.kind !== row.kind;
                 const isActive = index === activeIndex;
+                // A store category shows its own name first, so a long path never cuts it off.
+                const name = row.kind === "store" ? storeOptionOwnLabel(row.option, locale) : row.label;
+                const parents = row.kind === "store" ? storeOptionParentLabel(row.option, locale) : row.kind === "tallaby" ? row.parentLabel : "";
                 const isSelected =
                   selection != null &&
                   ((row.kind === "store" && selection.kind === "store" && selection.option.id === row.option.id) ||
@@ -382,11 +386,11 @@ export function CategoryField({ categories }: CategoryFieldProps) {
                         ) : (
                           <>
                             <b className="block truncate font-medium text-foreground">
-                              <Highlight text={row.label} query={query} />
+                              <Highlight text={name} query={query} />
                             </b>
-                            {row.kind === "tallaby" && row.parentLabel && (
+                            {parents && (
                               <small className="block truncate text-[11px] leading-normal text-faint">
-                                <Highlight text={row.parentLabel} query={query} />
+                                <Highlight text={parents} query={query} />
                               </small>
                             )}
                           </>

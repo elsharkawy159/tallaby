@@ -4,8 +4,8 @@ import { z } from "zod";
 
 export type TaxonomyKind = "category" | "brand";
 
-/** Most items one seller can keep in each list. */
-export const SELLER_TAXONOMY_MAX_ITEMS = 300;
+/** Most items one store can keep in each list (categories: F-125). */
+export const TAXONOMY_MAX_ITEMS: Record<TaxonomyKind, number> = { category: 1000, brand: 300 };
 export const TAXONOMY_NAME_MAX = 80;
 export const TAXONOMY_IMAGE_URL_MAX = 1000;
 
@@ -17,9 +17,9 @@ export type SellerTaxonomyItem = {
   /** The pack item it was picked from; null for the seller's own. */
   sourceId: string | null;
   image: string | null;
-  /** Its main category (categories only, 0171); null for a main category and for every brand. */
+  /** The category it sits in (categories only, up to five levels, 0201); null for a main category and for every brand. */
   parentId: string | null;
-  /** Products in this item, plus its sub-categories' for a main category. */
+  /** Products in this item and in every category inside it. */
   productCount: number;
   /** Products in this item alone (what deleting it unlinks). */
   ownProductCount: number;
@@ -32,10 +32,12 @@ export type SellerTaxonomyOption = {
   nameAr: string | null;
   /** The Tallaby category it was picked from (categories only); null for the seller's own. */
   sourceId?: string | null;
-  /** Its main category, for "Main › Sub" labels (0171); null or absent for a main category. */
+  /** The category it sits in; null or absent for a main category. */
   parentId?: string | null;
   parentName?: string | null;
   parentNameAr?: string | null;
+  /** The categories it sits in, main one first, for "Main › Sub › Sub" labels (F-125); absent on an option read alone. */
+  path?: { name: string; nameAr: string | null }[];
 };
 
 /** A Tallaby pack suggestion shown while the seller types. */
@@ -63,9 +65,9 @@ const optionalName = z
  */
 const image = z.string().trim().max(TAXONOMY_IMAGE_URL_MAX).nullable().optional();
 /**
- * The main category to file it under (categories only, two levels): an id, or
+ * The category to put it in (categories only, up to five levels): an id, or
  * null for a main category. Left out on add means a main category, on edit
- * keeps the current one. The server checks it (same store, a main category).
+ * keeps the current one. The server checks it (same store, levels, no loop).
  */
 const parentId = z.uuid().nullable().optional();
 
@@ -81,12 +83,12 @@ export const addTaxonomyItemSchema = z.union([
  */
 export const ensureTaxonomyItemSchema = z.union([z.object({ name }).strict(), z.object({ sourceId: z.uuid() }).strict()]);
 
-export const updateTaxonomyItemSchema =z.object({ name, nameAr: optionalName, image, parentId }).strict();
+export const updateTaxonomyItemSchema = z.object({ name, nameAr: optionalName, image, parentId }).strict();
 
-/** The full list of the seller's item ids, in the new order. */
+/** The full list of the store's item ids, in the new order. The action checks the kind's own limit. */
 export const reorderTaxonomySchema = z
   .array(z.uuid())
-  .max(SELLER_TAXONOMY_MAX_ITEMS)
+  .max(TAXONOMY_MAX_ITEMS.category)
   .refine((ids) => new Set(ids).size === ids.length);
 
 export const productTaxonomySchema = z
@@ -97,7 +99,17 @@ export const productTaxonomySchema = z
   .strict();
 
 /** Error keys live under `categoriesBrands.errors`. */
-export type TaxonomyErrorKey = "invalidInput" | "invalidImage" | "invalidParent" | "childNameTaken" | "duplicate" | "limit" | "notFound" | "readOnly" | "generic";
+export type TaxonomyErrorKey =
+  | "invalidInput"
+  | "invalidImage"
+  | "invalidParent"
+  | "childNameTaken"
+  | "nameTakenThere"
+  | "duplicate"
+  | "limit"
+  | "notFound"
+  | "readOnly"
+  | "generic";
 
 export type TaxonomyResult<T = undefined> =
   | ({ success: true } & (T extends undefined ? object : { data: T }))

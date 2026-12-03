@@ -44,6 +44,7 @@ import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { getStorefrontGateway, isTallabyPayConfigured } from "@workspace/lib/payments/store-gateways/server";
 import { getTallabyPaySettings } from "@workspace/lib/tallaby-pay/server";
 import { storeCategoryGroups, type StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
+import { categoryWithDescendants } from "@workspace/lib/store-sites/category-tree";
 import { parseStoreApp } from "@workspace/lib/stores/app";
 import { parseStoreSalesPopup } from "@workspace/lib/stores/sales-popup";
 import { parseStoreTopLoader } from "@workspace/lib/stores/top-loader";
@@ -477,9 +478,9 @@ export type StorefrontCategory = {
   productCount: number;
   /** The Tallaby categories (`products.category_id`) of its products; filter with `storeCategoryFilter`. */
   categoryIds: string[];
-  /** Its main category's key when it is a sub-category (F-95); null otherwise. */
+  /** The key of the category it sits directly in (F-95); null for a main category. */
   parentKey: string | null;
-  /** Its sub-categories' keys (with products), in tree order; empty for the rest. A main category's count includes theirs. */
+  /** The categories directly in it (with products, theirs or further down), in order. Its count includes everything inside it, at any level. */
   childKeys: string[];
   /** Latest `updated_at` of its products (UTC, "YYYY-MM-DDTHH:MM:SSZ"): its sitemap lastmod. */
   lastProductUpdatedAt?: string | null;
@@ -491,16 +492,23 @@ export type StorefrontCategory = {
 };
 
 /**
- * The `getProducts` filter for one store category's products: a main
- * category's also match its sub-categories (F-95), looked up in `categories`
- * (the same `getStorefrontCategories` list).
+ * The `getProducts` filter for one store category's products: its own and
+ * those of every category inside it, at any level (F-95, F-125), looked up in
+ * `categories` (the same `getStorefrontCategories` list).
  */
 export function storeCategoryFilter(
   category: StorefrontCategory,
-  categories: readonly Pick<StorefrontCategory, "key" | "sellerCategoryId" | "sourceCategoryId">[],
+  categories: readonly Pick<StorefrontCategory, "key" | "sellerCategoryId" | "sourceCategoryId" | "parentKey">[],
 ): StoreCategoryFilter {
-  const children = category.childKeys.flatMap((key) => {
-    const child = categories.find((c) => c.key === key);
+  const byKey = new Map(categories.map((c) => [c.key, c]));
+  const inside = category.childKeys.length
+    ? categoryWithDescendants(
+        category.key,
+        categories.map((c) => ({ id: c.key, parentId: c.parentKey })),
+      ).slice(1)
+    : [];
+  const children = inside.flatMap((key) => {
+    const child = byKey.get(key);
     return child?.sellerCategoryId ? [{ sellerCategoryId: child.sellerCategoryId, sourceCategoryId: child.sourceCategoryId }] : [];
   });
   return { sellerCategoryId: category.sellerCategoryId, sourceCategoryId: category.sourceCategoryId, categoryIds: category.categoryIds, children };

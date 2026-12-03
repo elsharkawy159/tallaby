@@ -50,6 +50,13 @@ describe("percent off", () => {
     const inMain: RuleLine = { ...line(1, 10000, "main"), categoryIds: ["main"] };
     expect(amounts([inSub, inMain], [onMain])).toEqual([1000, 1000]);
   });
+  it("a rule covers everything below its category at any level, never what is above it (0201)", () => {
+    const deep: RuleLine = { ...line(1, 10000, "l5"), categoryIds: ["l5", "l4", "l3", "l2", "main"] };
+    const above: RuleLine = { ...line(1, 10000, "l2"), categoryIds: ["l2", "main"] };
+    for (const [id, want] of [["main", [1000, 1000]], ["l3", [1000, 0]], ["l5", [1000, 0]], ["other", [0, 0]]] as const) {
+      expect(amounts([deep, above], [rule({ scope: "categories", categoryIds: [id] })])).toEqual(want);
+    }
+  });
   it("a rule on a sub-category doesn't cover its main category or a sibling", () => {
     const onSub = rule({ scope: "categories", categoryIds: ["sub"] });
     const inMain: RuleLine = { ...line(1, 10000, "main"), categoryIds: ["main"] };

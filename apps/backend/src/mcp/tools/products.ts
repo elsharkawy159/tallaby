@@ -104,7 +104,7 @@ export const productTools = [
     name: "search_products",
     title: "Search products",
     description:
-      "Find products in a store by words in the Arabic or English name or by SKU, filtered by status (active, draft, trash), store category (a main category includes its sub-categories) or low stock. Returns compact rows; use get_product for the full details. Paged: pass nextCursor back as cursor.",
+      "Find products in a store by words in the Arabic or English name or by SKU, filtered by status (active, draft, trash), store category (a category includes every category inside it) or low stock. Returns compact rows; use get_product for the full details. Paged: pass nextCursor back as cursor.",
     input: agentSearchProductsSchema,
     output: z.object({
       items: z.array(
@@ -136,7 +136,7 @@ export const productTools = [
     name: "list_store_categories",
     title: "List store categories",
     description:
-      "This store's own product categories (made by the seller and shown on the store), with ids for storeCategoryId and how many products are directly in each. Categories have two levels: a main category (parentId null) holds sub-categories (parentId and parentName set); listed in tree order. A product goes in one category, main or sub. Use only these ids in this store; storeCategoryName finds one by name (a main category first) or adds it as a new main category.",
+      "This store's own product categories (made by the seller and shown on the store), with ids for storeCategoryId and how many products are directly in each. A category can hold others, up to 5 levels: a main category has parentId null, any other has the parentId and parentName of the category it sits directly in, and path (pathAr in Arabic) lists the names from its main category down to itself; listed in tree order. A product goes in one category, at any level. Use only these ids in this store; storeCategoryName finds one by name (a main category first) or adds it as a new main category.",
     input: agentStoreRefSchema,
     output: z.object({ categories: z.array(z.looseObject({ id: z.string(), name: z.string(), parentId: z.string().nullable() })) }),
     scope: "store.read",

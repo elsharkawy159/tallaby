@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CATEGORY_DEPTH, categoryParentChain, categoryWithChildren, flattenCategoryTree, type CategoryTreeItem } from "./category-tree.lib";
+import {
+  MAX_CATEGORY_DEPTH,
+  canPlaceCategory,
+  categoryHeight,
+  categoryParentChain,
+  categoryPaths,
+  categoryWithDescendants,
+  flattenCategoryTree,
+  type CategoryTreeItem,
+} from "./category-tree.lib";
 
 const item = (id: string, position: number, parentId: string | null = null): CategoryTreeItem => ({ id, parentId, position });
 const ids = (items: CategoryTreeItem[]) => items.map((i) => i.id);
@@ -32,11 +41,16 @@ describe("flattenCategoryTree", () => {
     expect(ids(flattenCategoryTree(list))).toEqual(["a", "orphan"]);
   });
 
-  it("never drops an item, even a third level or a self-parent", () => {
-    const list = [item("a", 0), item("b", 1, "a"), item("c", 2, "b"), item("self", 3, "self")];
-    const flat = flattenCategoryTree(list);
-    expect(flat).toHaveLength(4);
-    expect(ids(flat)).toEqual(["a", "b", "c", "self"]);
+  it("orders five levels, each branch together", () => {
+    const list = [item("l5", 0, "l4"), item("l4", 0, "l3"), item("z", 1), item("l3", 1, "l2"), item("l3a", 0, "l2"), item("l2", 0, "l1"), item("l1", 0)];
+    expect(ids(flattenCategoryTree(list))).toEqual(["l1", "l2", "l3a", "l3", "l4", "l5", "z"]);
+  });
+
+  it("never drops an item or hangs on a self-parent or a loop", () => {
+    const list = [item("a", 0), item("self", 1, "self"), item("x", 2, "y"), item("y", 3, "z"), item("z", 4, "x"), item("under", 5, "y")];
+    const flat = ids(flattenCategoryTree(list));
+    expect([...flat].sort()).toEqual(["a", "self", "under", "x", "y", "z"]);
+    expect(flat).toHaveLength(6);
   });
 
   it("does not mutate its input", () => {
@@ -46,31 +60,58 @@ describe("flattenCategoryTree", () => {
   });
 });
 
-describe("categoryWithChildren", () => {
-  const list = [item("rough", 0), item("wires", 2, "rough"), item("pipes", 1, "rough"), item("paint", 3)];
+/** electronics › phones › accessories › cases › leather, electronics › tvs, gifts */
+const deep = [
+  item("electronics", 0),
+  item("phones", 0, "electronics"),
+  item("tvs", 1, "electronics"),
+  item("accessories", 0, "phones"),
+  item("cases", 0, "accessories"),
+  item("leather", 0, "cases"),
+  item("gifts", 1),
+];
 
-  it("is the category then its children in tree order", () => {
-    expect(categoryWithChildren("rough", list)).toEqual(["rough", "pipes", "wires"]);
+describe("categoryWithDescendants", () => {
+  it("is the category and everything inside it, at any level", () => {
+    expect(categoryWithDescendants("electronics", deep)).toEqual(["electronics", "phones", "accessories", "cases", "leather", "tvs"]);
+    expect(categoryWithDescendants("accessories", deep)).toEqual(["accessories", "cases", "leather"]);
   });
 
-  it("is just the id for a child, a childless category or an unknown id", () => {
-    expect(categoryWithChildren("wires", list)).toEqual(["wires"]);
-    expect(categoryWithChildren("paint", list)).toEqual(["paint"]);
-    expect(categoryWithChildren("nope", list)).toEqual(["nope"]);
+  it("is just the id for a category with nothing inside or an unknown id", () => {
+    expect(categoryWithDescendants("leather", deep)).toEqual(["leather"]);
+    expect(categoryWithDescendants("nope", deep)).toEqual(["nope"]);
   });
 });
 
-describe("categoryParentChain", () => {
-  const list = [item("rough", 0), item("wires", 1, "rough"), item("orphan", 2, "gone")];
-
-  it("is [id, parentId] for a sub-category and [id] otherwise", () => {
-    expect(categoryParentChain("wires", list)).toEqual(["wires", "rough"]);
-    expect(categoryParentChain("rough", list)).toEqual(["rough"]);
-    expect(categoryParentChain("orphan", list)).toEqual(["orphan"]);
-    expect(categoryParentChain("nope", list)).toEqual(["nope"]);
+describe("categoryParentChain and categoryPaths", () => {
+  it("goes from the category up to its main category, nearest first", () => {
+    expect(categoryParentChain("cases", deep)).toEqual(["cases", "accessories", "phones", "electronics"]);
+    expect(categoryParentChain("gifts", deep)).toEqual(["gifts"]);
+    expect(categoryParentChain("nope", deep)).toEqual(["nope"]);
+    expect(categoryParentChain("orphan", [item("orphan", 0, "gone")])).toEqual(["orphan"]);
   });
 
-  it("two levels", () => {
-    expect(MAX_CATEGORY_DEPTH).toBe(2);
+  it("gives each path from the main category down", () => {
+    expect(ids(categoryPaths(deep).get("cases")!)).toEqual(["electronics", "phones", "accessories", "cases"]);
+  });
+});
+
+describe("canPlaceCategory", () => {
+  it("allows five levels, counting what the moved category holds", () => {
+    expect(MAX_CATEGORY_DEPTH).toBe(5);
+    expect(categoryHeight("accessories", deep)).toBe(3);
+    expect(categoryHeight("leather", deep)).toBe(1);
+    expect(canPlaceCategory(deep, null, "cases")).toBe(true);
+    expect(canPlaceCategory(deep, null, "leather")).toBe(false);
+    expect(canPlaceCategory(deep, "accessories", "tvs")).toBe(true);
+    expect(canPlaceCategory(deep, "phones", "tvs")).toBe(false);
+    expect(canPlaceCategory(deep, "phones", "gifts")).toBe(true);
+    expect(canPlaceCategory(deep, "phones", null)).toBe(true);
+  });
+
+  it("refuses itself, anything inside it and an unknown parent", () => {
+    expect(canPlaceCategory(deep, "phones", "phones")).toBe(false);
+    expect(canPlaceCategory(deep, "phones", "cases")).toBe(false);
+    expect(canPlaceCategory(deep, "phones", "nope")).toBe(false);
   });
 });

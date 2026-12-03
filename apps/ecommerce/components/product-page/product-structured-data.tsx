@@ -43,8 +43,10 @@ export async function ProductStructuredData({ product, locale, homeLabel, store 
   // The store category's own name when it has one, else the Tallaby category's (as the visible breadcrumb).
   const named = storeCategory?.name || storeCategory?.nameAr ? storeCategory : product.category;
   const categoryName = named ? (locale === "ar" ? named.nameAr || named.name : named.name || named.nameAr) : null;
-  const parent = storeCategory?.parent;
-  const parentName = parent ? (locale === "ar" ? parent.nameAr || parent.name : parent.name || parent.nameAr) : null;
+  const parentCategories = (storeCategory?.parents ?? []).map((c) => ({
+    key: c.key,
+    name: (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "",
+  }));
 
   // What checkout charges one unit at this price (a variant's price can cross a free-over).
   const shippingFor = (price: number) =>
@@ -71,7 +73,7 @@ export async function ProductStructuredData({ product, locale, homeLabel, store 
       productUrl,
       productTitle: product.title,
       category: storeCategory && categoryName ? { key: storeCategory.key, name: categoryName } : null,
-      parentCategory: parent && parentName ? { key: parent.key, name: parentName } : null,
+      parentCategories,
     }),
   );
 

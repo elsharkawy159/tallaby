@@ -279,7 +279,7 @@ describe("code node data", () => {
     expect(nodeCodeCatalogQueries(node)).toEqual({
       [codeProductsKey("code1")]: { kind: "products", source: "selected", productIds: ["p1", "p2"], sort: "default", limit: 2 },
       [codeCollectionKey("code1", "c1")]: { kind: "products", source: "category", categoryId: "c1", sort: "default", limit: 24 },
-      "code1~categories": { kind: "categories", limit: 200 },
+      "code1~categories": { kind: "categories", limit: 1000 },
     });
     const sections = [section([node])];
     expect(collectCatalogQueries(sections, storeSectionRegistry)).toEqual({});

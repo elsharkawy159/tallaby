@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
- * Nested store categories against staging (ROADMAP.md F-95, 0171): the
+ * Nested store categories against staging (ROADMAP.md F-95, F-125; 0171, 0201): the
  * `seller_product_categories_parent_guard` trigger, the sibling-unique name
  * index and ON DELETE SET NULL. Two throwaway sellers, each with its primary
- * store (the 0050 trigger). Runs only when TEST_DATABASE_URL is set (and 0171
+ * store (the 0050 trigger). Runs only when TEST_DATABASE_URL is set (and 0201
  * is applied there); never point it at production.
  */
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -63,7 +63,7 @@ describe.skipIf(!TEST_DATABASE_URL)("nested store categories (integration)", { t
     await db.execute(sql`DELETE FROM auth.users WHERE id IN (${sellerA}, ${sellerB})`);
   }, 120_000);
 
-  it("keeps two levels in one store, names unique among siblings, and frees children when a parent goes", async () => {
+  it("keeps five levels in one store, no loops, names unique among siblings, and frees children when a parent goes", async () => {
     const { db, sql } = await load();
     const rough = await add(sellerA, world.storeA, "QA Rough-in");
     const finish = await add(sellerA, world.storeA, "QA Finishing");
@@ -74,13 +74,20 @@ describe.skipIf(!TEST_DATABASE_URL)("nested store categories (integration)", { t
     // Twice under one parent is not.
     expect(await codeOf(() => add(sellerA, world.storeA, "qa accessories ", rough))).toBe("23505");
 
-    // A parent from another store / seller, a sub-category as parent, itself as parent.
+    // A parent from another store / seller, itself as parent.
     const foreign = await add(sellerB, world.storeB, "QA Foreign");
     expect(await codeOf(() => add(sellerA, world.storeA, "QA X", foreign))).toBe("23514");
-    expect(await codeOf(() => add(sellerA, world.storeA, "QA Y", wires))).toBe("23514");
     expect(await codeOf(() => db.execute(sql`UPDATE seller_product_categories SET parent_id = id WHERE id = ${rough}`))).toBe("23514");
-    // A category with sub-categories can't get a parent.
-    expect(await codeOf(() => db.execute(sql`UPDATE seller_product_categories SET parent_id = ${finish} WHERE id = ${rough}`))).toBe("23514");
+    // Five levels, not six; never inside itself; a branch moves only where all of it fits.
+    const l3 = await add(sellerA, world.storeA, "QA L3", wires);
+    const l4 = await add(sellerA, world.storeA, "QA L4", l3);
+    const l5 = await add(sellerA, world.storeA, "QA L5", l4);
+    const move = (id: string, parent: string | null) => codeOf(() => db.execute(sql`UPDATE seller_product_categories SET parent_id = ${parent} WHERE id = ${id}`));
+    expect(await codeOf(() => add(sellerA, world.storeA, "QA L6", l5))).toBe("23514");
+    expect(await move(rough, l3)).toBe("23514");
+    expect(await move(rough, finish)).toBe("23514");
+    expect(await move(l3, finish)).toBeNull();
+    expect(await move(l3, wires)).toBeNull();
 
     // Deleting a main category whose sub-category would clash with a main category's name is refused.
     expect(await codeOf(() => db.execute(sql`DELETE FROM seller_product_categories WHERE id = ${rough}`))).toBe("23505");

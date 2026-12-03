@@ -71,16 +71,15 @@ export interface FeedProductRow {
 type CategoryNames = { name: string | null; nameAr: string | null };
 
 /**
- * The store category for product_type, in both languages: "Main > Sub" for a
- * product in a sub-category (0171), else the category's name; null without one.
+ * The store category for product_type, in both languages: its full path,
+ * "Main > Sub > Sub" (0171, 0201). `path` goes from the main category down to
+ * the product's own; null without one.
  */
-export function feedSellerCategory(own: CategoryNames, parent: CategoryNames | null): { ar: string | null; en: string | null } | null {
-  if (!own.name && !own.nameAr) return null;
-  const ar = own.nameAr || own.name;
-  const en = own.name || own.nameAr;
-  const parentAr = parent ? parent.nameAr || parent.name : null;
-  const parentEn = parent ? parent.name || parent.nameAr : null;
-  return { ar: parentAr ? `${parentAr} > ${ar}` : ar, en: parentEn ? `${parentEn} > ${en}` : en };
+export function feedSellerCategory(path: readonly CategoryNames[]): { ar: string; en: string } | null {
+  const own = path.at(-1);
+  if (!own?.name && !own?.nameAr) return null;
+  const join = (name: (c: CategoryNames) => string | null) => path.map(name).filter(Boolean).join(" > ");
+  return { ar: join((c) => c.nameAr || c.name), en: join((c) => c.name || c.nameAr) };
 }
 
 export interface FeedItem {

@@ -92,7 +92,11 @@ const codeNode = (props: Record<string, unknown> = {}): ComponentNode =>
 
 const catalog = {
   products: [{ id: "p1", title: { ar: "منتج", en: "Shirt" } }],
-  categories: [{ id: "c1", name: { ar: "قسم", en: "Shirts" }, productCount: 2 }],
+  categories: [
+    { id: "c1", name: { ar: "قسم", en: "Shirts" }, productCount: 2, parentId: null, childCount: 1 },
+    { id: "c2", name: { ar: "بولو", en: "Polo" }, productCount: 2, parentId: "c1", childCount: 1 },
+    { id: "c3", name: { ar: "كم طويل", en: "Long sleeve" }, productCount: 2, parentId: "c2", childCount: 0 },
+  ],
   forms: [],
 } as never;
 
@@ -157,7 +161,11 @@ describe("code node inspector", () => {
     expect(best).not.toContain('id="n1-s-f_products-category"');
     expect(settings({ source: "category", category: "c1", limit: 4 })).toContain('id="n1-s-f_products-category"');
     expect(settings({ source: "category", limit: 4 })).toContain('id="n1-s-f_products-category_index"');
-    expect(settings([], { source: "children", limit: 4 })).toContain('id="n1-s-f_collections-parent"');
+    const children = settings([], { source: "children", limit: 4 }).split('id="n1-s-f_collections-parent"')[1]?.split("</select>")[0] ?? "";
+    // Any category that holds others can be the parent, by its full path (F-125).
+    expect(children).toContain('<option value="c1">Shirts<');
+    expect(children).toContain('<option value="c2">Shirts › Polo<');
+    expect(children).not.toContain('<option value="c3">');
   });
 
   it("lists the blocks with add, reorder and remove controls", () => {

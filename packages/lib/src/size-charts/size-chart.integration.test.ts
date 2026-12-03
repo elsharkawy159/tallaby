@@ -106,5 +106,16 @@ describe.skipIf(!TEST_DATABASE_URL)("size charts (integration)", { timeout: 120_
     expect(await setSizeChartTargets(split, tees.data.id, { productIds: [], categoryIds: [subId] })).toEqual({ success: true, data: { moved: 0 } });
     expect((await loadProductSizeChart(scope, { id: product, categoryId: subId }))?.id).toBe(tees.data.id);
     expect(inherited?.id).not.toBe(tees.data.id);
+
+    // Two levels further down, the nearest category with a chart wins (0201).
+    let deepId = subId;
+    for (const name of ["QA level 3", "QA level 4"]) {
+      const rows = await db.execute(sql`
+        INSERT INTO seller_product_categories (seller_id, store_id, name, parent_id)
+        VALUES (${sellerA}, ${world.storeA}, ${name}, ${deepId}) RETURNING id`);
+      deepId = (rows as unknown as { id: string }[])[0]!.id;
+    }
+    const deepProduct = await makeProduct(sellerA, world.storeA, deepId);
+    expect((await loadProductSizeChart(scope, { id: deepProduct, categoryId: deepId }))?.id).toBe(tees.data.id);
   });
 });

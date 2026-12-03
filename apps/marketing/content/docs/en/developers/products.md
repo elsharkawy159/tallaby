@@ -23,7 +23,7 @@ Newest first. With `updatedSince`, they come in the order they changed, the olde
 | --- | --- | --- | --- |
 | `search` | text | No | Words in the Arabic or English name, or part of a SKU |
 | `status` | text | No | `active`, `draft` or `trash`. Left out: everything that isn't in Trash |
-| `storeCategoryId` | id | No | One of [the store's categories](#list-the-stores-categories). A main category includes its sub-categories |
+| `storeCategoryId` | id | No | One of [the store's categories](#list-the-stores-categories). A category includes every category inside it |
 | `maxStock` | number | No | Only products whose `quantity` here is this much or less. Unlimited stock, pre-orders and bundles are left out |
 | `updatedSince` | time | No | Only products that changed at this time or later, to keep a copy in sync. A variant's price or stock counts too |
 | `limit`, `cursor` | number, text | No | [Pages](/developers/errors-and-limits#pages) |
@@ -278,7 +278,7 @@ curl -X POST https://api.tallaby.com/v1/products/6b1f3c0e-2a54-4c1d-9a43-0f3f6f1
 
 `GET /v1/categories` · Permission: `store.read`
 
-The categories the seller made, all in one answer: each main category, then its sub-categories. No parameters.
+The categories the seller made, all in one answer: each category, then everything inside it. A category can hold others, up to 5 levels. No parameters.
 
 ```bash
 curl https://api.tallaby.com/v1/categories \
@@ -294,6 +294,8 @@ curl https://api.tallaby.com/v1/categories \
       "nameAr": "رجالي",
       "parentId": null,
       "parentName": null,
+      "path": ["Men"],
+      "pathAr": ["رجالي"],
       "platformCategoryId": null,
       "products": 12
     }
@@ -301,7 +303,7 @@ curl https://api.tallaby.com/v1/categories \
 }
 ```
 
-Send the `id` as a product's `storeCategoryId`. `platformCategoryId` is the Tallaby category it was made from, if any.
+Send the `id` as a product's `storeCategoryId`. `parentId` is the category it sits directly in, and null for a main category. `path` lists the names from the main category down to it. `platformCategoryId` is the Tallaby category it was made from, if any.
 
 ## Search Tallaby's categories
 

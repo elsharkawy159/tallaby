@@ -82,6 +82,18 @@ describe("store sub-categories (0171)", () => {
     expect(storeOptionLabel(nested[0]!, "en")).toBe("Rough-in")
   })
 
+  it("labels and finds a deeper one by its whole path (0201)", () => {
+    const path = [
+      { name: "Rough-in", nameAr: "تأسيس" },
+      { name: "Wires", nameAr: "أسلاك" },
+    ]
+    const store = [...nested, { id: "d", name: "Copper", nameAr: null, sourceId: null, parentId: "c", parentName: "Wires", parentNameAr: "أسلاك", path }]
+    const find = (query: string, locale: string) =>
+      searchCategoryChoices({ query, store, tallaby: [], suggested: [], locale, allowNew: false }).map((r) => r.label)
+    expect(find("copper", "ar")).toEqual(["تأسيس › أسلاك › Copper"])
+    expect(find("rough copper", "en")).toEqual(["Rough-in › Wires › Copper"])
+  })
+
   it("finds sub-categories by their main category's name", () => {
     expect(run("تأسيس", "ar").map((r) => r.label)).toEqual(["تأسيس", "تأسيس › أسلاك"])
     expect(run("wires", "en").map((r) => r.label)).toEqual(["Rough-in › Wires"])

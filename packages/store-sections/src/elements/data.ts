@@ -74,10 +74,13 @@ const idsOf = (value: unknown) =>
 /** A list's "Nth category of the store" (1–8), or null. */
 const categoryIndexOf = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 8 ? value : null);
 
+/** A store's whole category list: the most one can have (F-125). */
+const MAX_STORE_CATEGORIES = 1000;
+
 /**
  * Which categories a category list shows (F-95): `all` (absent, the flat
  * store list as before), `top` (main categories only) or `children` (the
- * sub-categories of `parentCategoryId`).
+ * ones directly in `parentCategoryId`, which may sit at any level).
  */
 export const CATEGORY_LIST_LEVELS = ["all", "top", "children"] as const;
 export type CategoryListLevel = (typeof CATEGORY_LIST_LEVELS)[number];
@@ -130,7 +133,7 @@ export function nodeCatalogQuery(node: ComponentNode, opts?: { product?: Product
   if (node.type === "categoryList") {
     // Picked categories, main categories or one's sub-categories may sit anywhere in the store's list: load them all.
     const wide = idsOf(props.categoryIds).length > 0 || categoryListLevel(props.level) !== "all";
-    return { kind: "categories", limit: wide ? 200 : clampLimit(props.limit, 8) + offsetOf(props.offset) };
+    return { kind: "categories", limit: wide ? MAX_STORE_CATEGORIES : clampLimit(props.limit, 8) + offsetOf(props.offset) };
   }
   return null;
 }
@@ -176,7 +179,7 @@ export function nodeCodeCatalogQueries(node: ComponentNode, opts?: { product?: P
     out[codeCollectionKey(node.id, categoryId)] = { kind: "products", source: "category", categoryId, sort: "default", limit: MAX_LIST_LIMIT };
   }
   // A picked category may sit anywhere in the store's list: load the whole list for its name and photo.
-  let categories = collections.length ? 200 : 0;
+  let categories = collections.length ? MAX_STORE_CATEGORIES : 0;
   const sources = new Set<string>();
   for (const { type, value } of codeNodeSources(code)) {
     // The query of the Drag & Drop list with the same choice, so both show the same records.

@@ -11,7 +11,7 @@
  * html is printed as given: the host sanitises it on the server (no
  * sanitizer here, so it stays out of the editor's client bundle).
  */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { BadgeCheck, Banknote, Check, ChevronDown, ChevronRight, Download, Flame, Image as ImageIcon, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck, Zap } from "lucide-react";
 import { sectionText, type SectionCopyKey } from "../core/copy";
 import { CROSS_SELL_ELSEWHERE_PROP } from "../core/cross-sell";
@@ -444,13 +444,16 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
 
 /**
  * Breadcrumbs: Home › the product's category › the product (current page);
- * Home › main category › sub-category › product for a sub-category (F-95).
- * The product title keeps to one line on phones; the chevrons turn with the
- * reading direction.
+ * the categories it sits in come before it, from the main one down (F-95,
+ * F-125). The trail keeps to one line, or wraps when it is deeper than main ›
+ * sub; the chevrons turn with the reading direction.
  */
 function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
   const home = str(props.homeLabel, 40).trim() || sectionText("crumbHome", ctx.locale);
   const category = props.showCategory !== false && product.category?.name.trim() ? product.category : null;
+  const parents = category?.parents?.filter((parent) => parent.name.trim()) ?? [];
+  const deep = parents.length > 1;
+  const step = deep ? "min-w-0 max-w-full truncate" : parents.length ? "min-w-0 max-w-[25%] shrink-0 truncate" : "min-w-0 max-w-[40%] shrink-0 truncate";
   const sep = (
     <li aria-hidden className="flex shrink-0 items-center">
       <ChevronRight className="size-3.5 opacity-60 rtl:rotate-180" />
@@ -459,26 +462,26 @@ function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
   const link = "truncate transition-colors hover:text-(--sf-ink) motion-reduce:transition-none";
   return (
     <nav {...attrs} aria-label={sectionText("breadcrumb", ctx.locale)} className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-1.5 text-[13px] text-(--sf-muted)">
+      <ol className={cn("flex min-w-0 items-center gap-1.5 text-[13px] text-(--sf-muted)", deep && "flex-wrap")}>
         <li className="shrink-0">
           <StoreLink ctx={ctx} href="/" className={link}>
             {home}
           </StoreLink>
         </li>
-        {category?.parent?.name.trim() && (
-          <>
+        {parents.map((parent) => (
+          <Fragment key={parent.href}>
             {sep}
-            <li className="min-w-0 max-w-[25%] shrink-0 truncate">
-              <StoreLink ctx={ctx} href={category.parent.href} className={link}>
-                {category.parent.name}
+            <li className={step}>
+              <StoreLink ctx={ctx} href={parent.href} className={link}>
+                {parent.name}
               </StoreLink>
             </li>
-          </>
-        )}
+          </Fragment>
+        ))}
         {category && (
           <>
             {sep}
-            <li className={category.parent?.name.trim() ? "min-w-0 max-w-[25%] shrink-0 truncate" : "min-w-0 max-w-[40%] shrink-0 truncate"}>
+            <li className={step}>
               <StoreLink ctx={ctx} href={categoryHref(category)} className={link}>
                 {category.name}
               </StoreLink>
@@ -486,7 +489,7 @@ function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
           </>
         )}
         {sep}
-        <li aria-current="page" className="min-w-0 flex-1 truncate font-medium text-(--sf-ink)">
+        <li aria-current="page" className={cn("min-w-0", deep ? "max-w-full" : "flex-1", "truncate font-medium text-(--sf-ink)")}>
           {product.title}
         </li>
       </ol>

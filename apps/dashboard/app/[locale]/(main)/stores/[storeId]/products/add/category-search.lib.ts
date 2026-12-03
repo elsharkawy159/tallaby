@@ -33,12 +33,18 @@ export function indexTallabyCategories(tree: CategoryOption[], locale: string): 
 export const storeOptionOwnLabel = (option: SellerTaxonomyOption, locale: string) =>
   locale === "ar" && option.nameAr?.trim() ? option.nameAr : option.name;
 
-/** A store category as the picker shows it: "Main › Sub" for a sub-category (0171), else its name. */
+/** The categories a store category sits in, "Main › Sub" (0201: up to four); "" for a main category. */
+export function storeOptionParentLabel(option: SellerTaxonomyOption, locale: string): string {
+  // An option read alone (just added) has only its parent's names.
+  const path = option.path ?? (option.parentId && option.parentName ? [{ name: option.parentName, nameAr: option.parentNameAr ?? null }] : []);
+  return path.map((c) => (locale === "ar" && c.nameAr?.trim() ? c.nameAr : c.name)).join(" › ");
+}
+
+/** A store category as the picker shows it: its full path, "Main › Sub › Sub", else its name. */
 export function storeOptionLabel(option: SellerTaxonomyOption, locale: string): string {
   const own = storeOptionOwnLabel(option, locale);
-  if (!option.parentId || !option.parentName) return own;
-  const parent = locale === "ar" && option.parentNameAr?.trim() ? option.parentNameAr : option.parentName;
-  return `${parent} › ${own}`;
+  const parents = storeOptionParentLabel(option, locale);
+  return parents ? `${parents} › ${own}` : own;
 }
 
 /** Catch-all Tallaby category ("Other", "Misc"…), else the first leaf: the match of last resort. */
@@ -116,12 +122,14 @@ export function searchCategoryChoices({
   const trimmed = query.trim();
   const tokens = tokensOf(trimmed);
   const matchesAll = (text: string) => tokens.every((token) => text.includes(token));
+  const pathNames = (option: SellerTaxonomyOption) =>
+    (option.path ?? [{ name: option.parentName ?? "", nameAr: option.parentNameAr ?? null }]).map((c) => `${c.name} ${c.nameAr ?? ""}`).join(" ");
 
   const storeRows = store
     .filter(
       (option) =>
         !tokens.length ||
-        matchesAll(normalizeSearchText(`${option.name} ${option.nameAr ?? ""} ${option.parentName ?? ""} ${option.parentNameAr ?? ""}`))
+        matchesAll(normalizeSearchText(`${option.name} ${option.nameAr ?? ""} ${pathNames(option)}`))
     )
     .map((option) => ({ kind: "store" as const, option, label: storeOptionLabel(option, locale) }));
 
