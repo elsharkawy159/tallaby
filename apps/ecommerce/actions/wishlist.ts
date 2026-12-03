@@ -2,6 +2,7 @@
 "use server";
 
 import { db, wishlists, wishlistItems, products, eq, and, desc } from "@workspace/db";
+import { z } from "zod";
 import { getUser } from "./auth";
 
 export async function getOrCreateWishlist() {
@@ -304,15 +305,16 @@ export async function createWishlist(data: {
   }
 }
 
-export async function updateWishlist(
-  wishlistId: string,
-  data: {
-    name?: string;
-    description?: string;
-    isPublic?: boolean;
-  }
-) {
+const wishlistSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  description: z.string().max(2000).optional(),
+  isPublic: z.boolean().optional(),
+});
+
+export async function updateWishlist(wishlistId: string, input: z.input<typeof wishlistSchema>) {
   try {
+    // Only these fields: the wishlist's owner never comes from the client.
+    const data = wishlistSchema.parse(input);
     const user = await getUser();
     if (!user) {
       return { success: false, error: "Authentication required" };

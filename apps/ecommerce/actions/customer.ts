@@ -18,7 +18,21 @@ import {
   getOrCreateCurrentUserId,
 } from "@/lib/get-current-user-id";
 import { syncGuestProfileFromFirstAddress } from "@/lib/guest-user";
+import {
+  parseAddressInput,
+  parsePaymentMethodInput,
+  parsePreferencesInput,
+  isUuid,
+  type AddressInput,
+  type PaymentMethodInput,
+  type PreferencesInput,
+} from "@/lib/customer-input.lib";
+import { createRateLimiter } from "@workspace/lib/http/rate-limit";
 import { revalidatePath } from "next/cache";
+
+// The same allowance as the simple checkout form (actions/checkout-address.ts).
+const addressLimiter = createRateLimiter({ limit: 40, windowMs: 60_000 });
+const TOO_MANY = { success: false as const, error: "Too many attempts. Try again in a minute." };
 
 export async function getCustomerProfile() {
   try {
@@ -53,26 +67,17 @@ export async function getCustomerProfile() {
   }
 }
 
-export async function addAddress(data: {
-  addressType?: "shipping" | "billing" | "both";
-  fullName: string;
-  phone: string;
-  company?: string;
-  addressLine1: string;
-  addressLine2?: string;
-  city: string;
-  state: string;
-  postalCode?: string;
-  country: string;
-  isDefault?: boolean;
-  deliveryInstructions?: string;
-}) {
+export async function addAddress(input: AddressInput) {
   try {
+    const data = parseAddressInput(input);
+    if (!data) return { success: false, error: "Invalid address" };
+
     // Create guest user if needed when adding an address
     const userId = await getOrCreateCurrentUserId();
     if (!userId) {
       return { success: false, error: "Unable to get or create user ID" };
     }
+    if (!addressLimiter.check(userId)) return TOO_MANY;
 
     const newAddress = await db.transaction(async (tx) => {
       await syncGuestProfileFromFirstAddress(tx, userId, {
@@ -91,10 +96,7 @@ export async function addAddress(data: {
         .insert(userAddresses)
         .values({
           ...data,
-          postalCode: data.postalCode || "",
           userId,
-          addressType: data.addressType || "both",
-          isDefault: data.isDefault || false,
         })
         .returning();
 
@@ -119,13 +121,17 @@ export async function addAddress(data: {
 
 export async function updateAddress(
   addressId: string,
-  data: Partial<typeof userAddresses.$inferInsert>
+  input: AddressInput
 ) {
   try {
+    const data = parseAddressInput(input);
+    if (!data || !isUuid(addressId)) return { success: false, error: "Invalid address" };
+
     const userId = await getCurrentUserId();
     if (!userId) {
       return { success: false, error: "Unable to get user ID" };
     }
+    if (!addressLimiter.check(userId)) return TOO_MANY;
 
     // If setting as default, unset other defaults
     if (data.isDefault) {
@@ -247,21 +253,22 @@ export async function getAddresses() {
   }
 }
 
-export async function addPaymentMethod(data: {
-  type: "card" | "wallet" | "bank";
-  provider?: string;
-  paymentData?: any;
-  nickname?: string;
-  last4?: string;
-  expiryMonth?: string;
-  expiryYear?: string;
-  isDefault?: boolean;
-  billingAddressId?: string;
-}) {
+export async function addPaymentMethod(input: PaymentMethodInput) {
   try {
+    const data = parsePaymentMethodInput(input);
+    if (!data) return { success: false, error: "Invalid payment method" };
+
     const user = await getUser();
     if (!user) {
       return { success: false, error: "Authentication required" };
+    }
+
+    if (data.billingAddressId) {
+      const own = await db.query.userAddresses.findFirst({
+        where: and(eq(userAddresses.id, data.billingAddressId), eq(userAddresses.userId, user.user.id)),
+        columns: { id: true },
+      });
+      if (!own) return { success: false, error: "Address not found" };
     }
 
     // If setting as default, unset other defaults
@@ -335,12 +342,11 @@ export async function markNotificationRead(notificationId: string) {
   }
 }
 
-export async function updatePreferences(data: {
-  receiveMarketingEmails?: boolean;
-  preferredLanguage?: string;
-  defaultCurrency?: string;
-}) {
+export async function updatePreferences(input: PreferencesInput) {
   try {
+    const data = parsePreferencesInput(input);
+    if (!data) return { success: false, error: "Invalid preferences" };
+
     const user = await getUser();
     if (!user) {
       return { success: false, error: "Authentication required" };

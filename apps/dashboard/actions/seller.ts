@@ -3,6 +3,7 @@
 import { db } from "@workspace/db";
 import { sellers, sellerCustomDomains } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import {
@@ -24,19 +25,24 @@ import { getUser } from "./auth";
 // getSellerProfile moved to lib/sellers/seller-profile.server.ts: as an export
 // of this "use server" file it was a public action returning the full row.
 
-export async function updateSellerProfile(data: {
-  businessName?: string;
-  displayName?: string;
-  description?: string;
-  logoUrl?: string;
-  bannerUrl?: string;
-  supportEmail?: string;
-  supportPhone?: string;
-  returnPolicy?: string;
-  shippingPolicy?: string;
-  privacyPolicy?: string;
-}) {
+/** The only columns this action writes. Plan, status, wallet and every other field of the account never come from the client. */
+const sellerProfileSchema = z.object({
+  businessName: z.string().optional(),
+  displayName: z.string().optional(),
+  description: z.string().optional(),
+  logoUrl: z.string().optional(),
+  bannerUrl: z.string().optional(),
+  supportEmail: z.string().optional(),
+  supportPhone: z.string().optional(),
+  returnPolicy: z.string().optional(),
+  shippingPolicy: z.string().optional(),
+  privacyPolicy: z.string().optional(),
+});
+
+export async function updateSellerProfile(input: z.input<typeof sellerProfileSchema>) {
   try {
+    // A server action is a public endpoint: its argument types check nothing.
+    const data = sellerProfileSchema.parse(input);
     const session = await getUser();
     if (!session?.user?.id) {
       throw new Error("Unauthorized");
