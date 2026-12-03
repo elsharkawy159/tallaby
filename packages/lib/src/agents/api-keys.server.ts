@@ -6,7 +6,8 @@
  * seller or a deleted store stops at once.
  */
 import { randomUUID } from "node:crypto";
-import { agentGrants, agentTokens, and, db, desc, eq, isNull, oauthClients, or, sql, stores } from "@workspace/db";
+import { agentGrants, agentTokens, and, count, db, desc, eq, isNull, oauthClients, or, sql, stores, storeWebhooks } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
 import {
   API_KEY_SCOPES,
   API_KEYS_CLIENT_ID,
@@ -137,11 +138,16 @@ export async function listApiKeys(owner: StoreOwner, now = new Date()): Promise<
   return rows.map((row) => summary(row, now));
 }
 
-/** Revokes one key of this store for good. False when it isn't a live key of this seller's store. */
-export async function revokeApiKey(owner: StoreOwner, keyId: string, now = new Date()): Promise<boolean> {
-  if (!isUuid(owner.sellerId) || !isUuid(owner.storeId) || !isUuid(keyId)) return false;
+/**
+ * Revokes one key of this store for good. `success: false` when it isn't a live
+ * key of this seller's store. The webhooks made with the key go off with it (a
+ * trigger of 0198, whatever revokes the grant): a leaked key must not keep
+ * reading orders through one. `webhooksOff` says how many.
+ */
+export async function revokeApiKey(owner: StoreOwner, keyId: string, now = new Date()): Promise<{ success: true; webhooksOff: number } | { success: false }> {
+  if (!isUuid(owner.sellerId) || !isUuid(owner.storeId) || !isUuid(keyId)) return { success: false };
   const at = now.toISOString();
-  return db.transaction(async (tx) => {
+  const revoked = await db.transaction(async (tx) => {
     const [key] = await tx
       .select({ grantId: agentGrants.id })
       .from(agentTokens)
@@ -154,4 +160,28 @@ export async function revokeApiKey(owner: StoreOwner, keyId: string, now = new D
     await tx.update(agentTokens).set({ revokedAt: at }).where(and(eq(agentTokens.grantId, key.grantId), isNull(agentTokens.revokedAt)));
     return true;
   });
+  return revoked ? { success: true, webhooksOff: await webhooksTurnedOff(owner, keyId, at) } : { success: false };
+}
+
+async function webhooksTurnedOff({ sellerId, storeId }: StoreOwner, grantId: string, at: string): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ n: count() })
+      .from(storeWebhooks)
+      .where(
+        and(
+          eq(storeWebhooks.sellerId, sellerId),
+          eq(storeWebhooks.storeId, storeId),
+          eq(storeWebhooks.createdGrantId, grantId),
+          eq(storeWebhooks.disabledReason, "key_stopped"),
+          eq(storeWebhooks.disabledAt, at),
+        ),
+      );
+    return row?.n ?? 0;
+  } catch (error) {
+    // Before 0198 there are no webhooks. The key is stopped either way.
+    const code = (error as { cause?: { code?: string } } | null)?.cause?.code;
+    if (code !== "42P01") logServerError("integration", "webhooks of a stopped key not counted", { grantId }, error);
+    return 0;
+  }
 }

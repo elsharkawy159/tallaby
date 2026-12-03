@@ -19,7 +19,7 @@ sources:
   - packages/lib/src/agents/calls.lib.ts
 ---
 
-في خادم MCP الخاص بطلبي 36 أداة: 15 للقراءة و21 للتغيير. تعمل كلها في المتاجر التي سمح بها التاجر فقط، والتغييرات الكبيرة تنتظر موافقته.
+في خادم MCP الخاص بطلبي 36 أداة: 15 للقراءة و21 للتغيير. تعمل كلها في المتاجر التي سمح بها التاجر فقط، والتغييرات الكبيرة أو الحساسة تنتظر موافقته.
 
 ## كل الأدوات
 
@@ -74,6 +74,9 @@ sources:
 - كل استخدام لأداة `change_prices`
 - كل إلغاء بـ `update_orders`
 - أداة `apply_shipping_template` عندما تستبدل مناطق المتجر الحالية
+- كل استخدام لأداة `create_coupon`، وأداة `update_coupon` عندما تفعّل الكوبون أو تغيّر الكود أو الخصم أو الحدود أو المنتجات أو التواريخ
+- أداة `save_shipping_zone` عندما تضيف منطقة أو تغيّر سعرًا
+- كل استخدام لأدوات `update_store_contact` و`set_social_link` و`set_return_policy`
 - تغييرات صغيرة مجموعها أكثر من 30 عنصرًا في 10 دقائق. يُحسب إلغاء الطلب أو تغيير سعر المنتج بثلاثة
 
 يعرض المساعد المعاينة، وبعد أن يوافق التاجر يستخدم `confirm_action`. وعندها ينفّذ طلبي البيانات التي حفظها، فلا يدخل معها أي شيء آخر.
@@ -201,7 +204,7 @@ sources:
 | `condition` | `new` أو `renewed` أو `refurbished` أو `used_like_new` أو `used_very_good` أو `used_good` أو `used_acceptable` | وبدونه `new` |
 | `weightGrams` | رقم صحيح | الوزن للشحن بالجرام |
 | `publish` | صح أو خطأ | `false` يتركه مسودة. وبدونه يُنشر المنتج الذي له صورة |
-| `idempotencyKey` | نص | حتى 200 حرف. أرسل المفتاح نفسه عند إعادة المحاولة فلا يُضاف المنتج مرتين. يعمل 24 ساعة |
+| `idempotencyKey` | نص | حتى 200 حرف. أرسل المفتاح نفسه عند إعادة المحاولة فلا يُضاف المنتج مرتين. يعمل 24 ساعة، وللبيانات نفسها بالضبط |
 
 لكل عنصر في `variants` قائمة `options` (من 1 إلى 3، لكل منها `name` و`value` باللغتين) و`price`، وإذا احتجت `compareAtPrice` و`stock` و`sku` و`image` و`isDefault` و`id`. وتذكر كل الخيارات الصفات نفسها بالترتيب نفسه. ويمكن أن يكون في `value` اللون `swatch` مثل `#1f2937`.
 
@@ -383,6 +386,8 @@ sources:
 | `stock_not_tracked`، `stock_preorder`، `stock_bundle` | مخزون هذا العنصر لا يُحسب، فلا يمكن تغييره |
 | `variant_required` | أرسل `variantId` أيضًا |
 | `confirmation_not_found`، `confirmation_expired`، `confirmation_used` | استخدم الأداة الأولى مرة أخرى لتحصل على معاينة جديدة |
+| `idempotency_key_reused` | استُخدم هذا المفتاح مع بيانات أخرى. استخدم مفتاحًا جديدًا |
+| `idempotency_in_progress` | الطلب الأول ما زال يعمل أو لم يكتمل. تأكد هل نُفّذ، وإن لم يُنفّذ فاستخدم مفتاحًا جديدًا |
 | `category_required`، `invalid_category` | اختر فئة بـ `search_categories` |
 | `invalid_store_category` | استخدم رقمًا من `list_store_categories` |
 | `store_category_limit` | وصل المتجر إلى أقصى عدد من الفئات |

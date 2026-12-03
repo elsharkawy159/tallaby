@@ -21,6 +21,8 @@ import {
   updateCoupon,
   updateInventory,
 } from "@workspace/lib/store-api/server";
+import { loadApiStore } from "@workspace/lib/store-api/context/server";
+import type { AgentActor } from "@workspace/lib/agents";
 import { storeContext } from "../context";
 import { mapFew } from "../map-few.lib";
 import { compact, inputs, outputs, pageCurrency } from "../output.lib";
@@ -51,6 +53,34 @@ export const stockRowSchema = z.object({
 const couponShape = createCouponInputSchema.shape;
 const couponChanges = updateCouponInputSchema.shape;
 const COUPON_PRODUCTS = 20;
+
+/** What a coupon costs the seller, and who can use it: a change waits for their yes. Its name and where it shows don't. */
+const COUPON_VALUE_FIELDS = [
+  "code",
+  "discountType",
+  "discountValue",
+  "minimumPurchase",
+  "maximumDiscount",
+  "usageLimit",
+  "perUserLimit",
+  "productIds",
+  "startsAt",
+  "expiresAt",
+] as const;
+
+const discountText = (type: string, value: string, currency: string) => (type === "percentage" ? `${value}%` : `${value} ${currency}`);
+
+async function findCoupon(actor: AgentActor, storeId: string, couponId: string): Promise<ApiCoupon> {
+  const ctx = storeContext(actor, storeId);
+  let cursor: string | undefined;
+  do {
+    const page = await listCoupons(ctx, { limit: 100, cursor });
+    const coupon = page.data.find(({ id }) => id === couponId.toLowerCase());
+    if (coupon) return coupon;
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  throw new StoreApiError("not_found", "Coupon not found in this store.");
+}
 
 const couponRowSchema = z.object({
   id: z.string(),
@@ -240,12 +270,20 @@ export const catalogTools = [
     name: "create_coupon",
     title: "Make a coupon",
     description:
-      "Makes a coupon for this store and turns it on at once. Agree the code, the discount, the limits and the end date with the seller first.",
+      "Makes a coupon for this store and turns it on at once. The code, the discount, the limits and the end date come from the seller. It always answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({ storeId: inputs.store, ...couponInputs }),
-    output: couponRowSchema,
+    output: orPreview(couponRowSchema.shape),
     scope: "products.write",
     write: true,
     annotations: ADD,
+    bulk: {
+      items: () => 0,
+      always: () => true,
+      preview: async ({ storeId, ...args }, actor) => {
+        const { currency } = await loadApiStore(storeContext(actor, storeId), { forWrite: true });
+        return { summary: `Make the coupon ${args.code}: ${discountText(args.discountType, args.discountValue, currency)} off, and turn it on.`, details: compact({ currency, ...args }) };
+      },
+    },
     run: async ({ storeId, ...args }, actor) => {
       const { data, invalidation } = await createCoupon(storeContext(actor, storeId), args);
       return { data: toCoupon(data), resultRef: { couponId: data.id, code: data.code }, invalidation };
@@ -255,7 +293,8 @@ export const catalogTools = [
   defineTool({
     name: "update_coupon",
     title: "Edit a coupon",
-    description: "Changes a coupon, or turns it on or off with isActive. Send only the fields to change; productIds replaces the whole list.",
+    description:
+      "Changes a coupon, or turns it on or off with isActive. Send only the fields to change; productIds replaces the whole list. Turning it on, or changing its code, discount, limits, products or dates answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({
       storeId: inputs.store,
       couponId: deleteCouponInputSchema.shape.couponId,
@@ -274,10 +313,24 @@ export const catalogTools = [
       startsAt: inputs.time.optional().describe("ISO 8601 with a time zone."),
       expiresAt: inputs.time.optional().describe("ISO 8601 with a time zone."),
     }),
-    output: couponRowSchema,
+    output: orPreview(couponRowSchema.shape),
     scope: "products.write",
     write: true,
     annotations: REPLACE,
+    bulk: {
+      items: () => 0,
+      always: (args) => args.isActive === true || COUPON_VALUE_FIELDS.some((field) => args[field] !== undefined),
+      preview: async ({ storeId, couponId, ...args }, actor) => {
+        const { currency } = await loadApiStore(storeContext(actor, storeId), { forWrite: true });
+        const coupon = await findCoupon(actor, storeId, couponId);
+        const before = toCoupon(coupon) as Record<string, unknown>;
+        const after = compact(args);
+        return {
+          summary: `Change the coupon ${coupon.code} (${discountText(coupon.discountType, coupon.discountValue, currency)} off${coupon.isActive ? "" : ", turned off now"}).`,
+          details: { currency, before: Object.fromEntries(Object.keys(after).map((field) => [field, before[field] ?? null])), after },
+        };
+      },
+    },
     run: async ({ storeId, ...args }, actor) => {
       const { data, invalidation } = await updateCoupon(storeContext(actor, storeId), args);
       return { data: toCoupon(data), resultRef: { couponId: data.id, fields: Object.keys(args).filter((key) => key !== "couponId") }, invalidation };

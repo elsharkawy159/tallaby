@@ -76,6 +76,9 @@ export function strictInput<S extends z.ZodObject, K extends keyof S["shape"] & 
   return z.strictObject(shape) as unknown as z.ZodObject<Omit<S["shape"], K>, z.core.$strict>;
 }
 
+/** Words that can name a customer (a search, a reason): the activity log keeps only that there were some. */
+export const hideText = (values: Record<string, unknown>, field: string) => (values[field] === undefined ? values : { ...values, [field]: "…" });
+
 export const dataOf = <S extends z.ZodType>(schema: S) => z.object({ data: schema });
 
 /** The activity log's name of a route, e.g. `GET /v1/orders/{id}`. */

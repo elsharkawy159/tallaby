@@ -48,7 +48,8 @@ export function ApiKeysCard({
         return;
       }
       setStopping(null);
-      toast.success(t("stopped"));
+      const { webhooksOff } = result.data;
+      toast.success(webhooksOff > 0 ? t("stoppedWithWebhooks", { count: webhooksOff }) : t("stopped"));
       router.refresh();
     });
   };

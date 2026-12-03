@@ -16,6 +16,7 @@ const ALL: ApiKeyScope[] = ["store.read", "customers.read", "products.write", "o
 
 describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_000 }, () => {
   let db: (typeof import("@workspace/db"))["db"];
+  let and: (typeof import("@workspace/db"))["and"];
   let eq: (typeof import("@workspace/db"))["eq"];
   let sql: (typeof import("@workspace/db"))["sql"];
   let agents: typeof import("@workspace/lib/agents/server");
@@ -46,7 +47,7 @@ describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_00
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     process.env.INTEGRATIONS_ENCRYPTION_KEY = "ab".repeat(32);
-    ({ db, eq, sql } = await import("@workspace/db"));
+    ({ and, db, eq, sql } = await import("@workspace/db"));
     agents = await import("@workspace/lib/agents/server");
     rest = await import("./http");
     ({ routes } = await import("./registry"));
@@ -307,12 +308,94 @@ describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_00
     await db.update(s.agentTokens).set({ expiresAt: null }).where(eq(s.agentTokens.grantId, key.id));
     expect((await call(token, "/store")).status).toBe(200);
 
-    expect(await agents.revokeApiKey(ownerOf(b), key.id)).toBe(false);
-    expect(await agents.revokeApiKey({ sellerId: b.sellerId, storeId: a.storeId }, key.id)).toBe(false);
-    expect(await agents.revokeApiKey({ sellerId: a.sellerId, storeId: b.storeId }, key.id)).toBe(false);
-    expect(await agents.revokeApiKey(ownerOf(a), key.id)).toBe(true);
+    expect(await agents.revokeApiKey(ownerOf(b), key.id)).toEqual({ success: false });
+    expect(await agents.revokeApiKey({ sellerId: b.sellerId, storeId: a.storeId }, key.id)).toEqual({ success: false });
+    expect(await agents.revokeApiKey({ sellerId: a.sellerId, storeId: b.storeId }, key.id)).toEqual({ success: false });
+    expect(await agents.revokeApiKey(ownerOf(a), key.id)).toEqual({ success: true, webhooksOff: 0 });
     expect((await call(token, "/store")).status).toBe(401);
     expect(await agents.listApiKeys(ownerOf(a))).toEqual([]);
+  });
+
+  it("a stopped key takes its webhooks with it, and only those", async () => {
+    const hooks = await import("@workspace/lib/webhooks/server");
+    const transport = { resolve: async () => [{ address: "93.184.215.14", family: 4 }] };
+    const { key } = await keyOf(a);
+    const other = await keyOf(a);
+    const add = async (grantId: string | null) => {
+      const made = await hooks.createWebhook({ ...ownerOf(a), grantId }, { url: "https://hooks.example.com", events: ["order.created"] }, transport);
+      if (!made.success) throw new Error(made.error);
+      return made.data.webhook.id;
+    };
+    const [first, second, others, sellers] = [await add(key.id), await add(key.id), await add(other.key.id), await add(null)];
+    await db.insert(s.storeWebhookEvents).values({ webhookId: first, sellerId: a.sellerId, storeId: a.storeId, type: "order.created", resourceId: a.orderId, dedupeKey: "waiting" });
+
+    expect(await agents.revokeApiKey(ownerOf(a), key.id)).toEqual({ success: true, webhooksOff: 2 });
+    const list = await hooks.listWebhooks(ownerOf(a));
+    const state = Object.fromEntries((list.success ? list.data : []).map((w) => [w.id, w.disabledReason]));
+    expect(state).toEqual({ [first]: "key_stopped", [second]: "key_stopped", [others]: null, [sellers]: null });
+    const [event] = await db.select().from(s.storeWebhookEvents).where(eq(s.storeWebhookEvents.webhookId, first));
+    expect(event!.status).toBe("skipped");
+    // A stopped key can't make another one.
+    expect(await hooks.createWebhook({ ...ownerOf(a), grantId: key.id }, { url: "https://hooks.example.com", events: ["order.created"] }, transport)).toEqual({ success: false, error: "not_found" });
+    // Any other way to revoke the grant does the same.
+    await agents.revokePresentedToken({ token: other.token });
+    expect((await hooks.getWebhook(ownerOf(a), others)) as object).toMatchObject({ data: { enabled: false, disabledReason: "key_stopped" } });
+    await db.delete(s.storeWebhooks).where(eq(s.storeWebhooks.storeId, a.storeId));
+  });
+
+  it("keeps a photo limit per seller and day, shared by every key", async () => {
+    const imports = await import("@workspace/lib/products/image-imports/server");
+    const now = new Date("2026-01-05T10:00:00Z");
+    const row = () => and(eq(s.sellerImageImports.sellerId, a.sellerId), eq(s.sellerImageImports.day, "2026-01-05"));
+    expect(await imports.reserveImageImport(a.sellerId, now)).toBe(true);
+    await db.update(s.sellerImageImports).set({ images: imports.IMAGE_IMPORTS_PER_DAY - 1 }).where(row());
+    const last = await Promise.all([1, 2, 3].map(() => imports.reserveImageImport(a.sellerId, now)));
+    expect(last.filter(Boolean)).toHaveLength(1);
+    expect(await imports.reserveImageImport(b.sellerId, now)).toBe(true);
+    expect(await imports.reserveImageImport(a.sellerId, new Date("2026-01-06T00:00:00Z"))).toBe(true);
+    await db.update(s.sellerImageImports).set({ bytes: imports.IMAGE_IMPORT_BYTES_PER_DAY - 10 }).where(row());
+    expect(await imports.countImageImportBytes(a.sellerId, 11, now)).toBe(false);
+    expect(await imports.countImageImportBytes(a.sellerId, 10, now)).toBe(true);
+    await imports.purgeImageImportCounters(new Date("2026-02-01T00:00:00Z"));
+    expect(await db.select().from(s.sellerImageImports).where(eq(s.sellerImageImports.sellerId, a.sellerId))).toEqual([]);
+  });
+
+  it("cleans old activity, windows, codes and tokens in batches, and keeps the rest", async () => {
+    const { key } = await keyOf(a);
+    const grantId = key.id;
+    const old = sql`now() - interval '100 days'`;
+    const calls = (n: number, createdAt?: typeof old) => Array.from({ length: n }, () => ({ grantId, sellerId: a.sellerId, tool: "x", status: "ok", ...(createdAt && { createdAt }) }));
+    await db.insert(s.agentToolCalls).values([...calls(7, old), ...calls(2)]);
+    await db.insert(s.agentRateWindows).values(Array.from({ length: 5 }, (_, i) => ({ grantId, bucket: `b${i}`, windowStart: old })));
+    await db.insert(s.agentRateWindows).values({ grantId, bucket: "minute", windowStart: sql`now()` });
+    await db.insert(s.oauthAuthCodes).values(Array.from({ length: 3 }, (_, i) => ({ codeHash: String(i).repeat(64), grantId, redirectUri: "https://x", codeChallenge: "c".repeat(43), expiresAt: old })));
+    await db.insert(s.agentTokens).values([
+      { grantId, kind: "access", tokenHash: "d".repeat(64), familyId: grantId, expiresAt: old },
+      { grantId, kind: "access", tokenHash: "e".repeat(64), familyId: grantId, expiresAt: sql`now() + interval '1 hour'` },
+    ]);
+    await db.update(s.agentTokens).set({ expiresAt: old }).where(and(eq(s.agentTokens.grantId, grantId), eq(s.agentTokens.kind, "pat")));
+
+    // Two servers at once share the work.
+    const [one, two] = await Promise.all([agents.purgeOldAgentActivity(new Date(), 2), agents.purgeOldAgentActivity(new Date(), 2)]);
+    expect(one.calls + two.calls).toBe(7);
+    expect(one.windows + two.windows).toBe(5);
+    expect(await agents.purgeExpiredAgentSecrets(new Date(), 2)).toEqual({ codes: 3, tokens: 1 });
+    expect(await db.select().from(s.agentToolCalls).where(eq(s.agentToolCalls.grantId, grantId))).toHaveLength(2);
+    // An expired key stays on its list, marked.
+    expect(await agents.listApiKeys(ownerOf(a))).toMatchObject([{ id: grantId, expired: true }]);
+  });
+
+  it("an emoji cut by the activity log doesn't fail the request", async () => {
+    const { token, key } = await keyOf(a);
+    const body = { code: `E${Date.now()}`, name: "Eid 😀", discountType: "percentage", discountValue: "10", expiresAt: "2099-01-01T00:00:00Z" };
+    const made = await call(token, "/coupons", { method: "POST", body, headers: { "idempotency-key": "emoji" } });
+    expect(made.status).toBe(201);
+    const long = await call(token, `/products?search=${encodeURIComponent(`${"x".repeat(79)}😀😀`)}`);
+    expect(long.status).toBe(200);
+    await agents.recordAgentToolCall({ grantId: key.id, source: "api", sellerId: a.sellerId, tool: "t", status: "ok", args: { search: `${"x".repeat(79)}😀😀`, ["\ud83d"]: "a\u0000" } });
+    const rows = await db.select().from(s.agentToolCalls).where(eq(s.agentToolCalls.grantId, key.id));
+    expect(rows.map((row) => row.tool).sort()).toEqual(["GET /v1/products", "POST /v1/coupons", "t"]);
+    await db.delete(s.coupons).where(eq(s.coupons.code, body.code));
   });
 
   it("limits a key to 120 requests a minute, and logs the limit once", async () => {
@@ -367,7 +450,7 @@ describe.skipIf(!TEST_DATABASE_URL)("public API (integration)", { timeout: 60_00
       expect(await agents.listAgentGrants(b.sellerId)).toEqual([]);
       expect(await agents.listAgentActivity(b.sellerId, { grantIds: [grant!.id] })).toEqual([]);
 
-      expect(await agents.revokeApiKey(ownerOf(a), grant!.id)).toBe(false);
+      expect(await agents.revokeApiKey(ownerOf(a), grant!.id)).toEqual({ success: false });
       expect(await agents.revokeAgentGrant(b.sellerId, grant!.id)).toBe(false);
       expect(await agents.revokeAgentGrant(a.sellerId, "not-a-uuid")).toBe(false);
       expect(await agents.revokeAgentGrant(a.sellerId, grant!.id)).toBe(true);

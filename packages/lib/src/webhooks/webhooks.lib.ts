@@ -17,6 +17,12 @@ export const MAX_WEBHOOKS_PER_STORE = 5;
 export const WEBHOOK_URL_MAX = 2000;
 export const WEBHOOK_TIMEOUT_MS = 10_000;
 export const WEBHOOK_RESPONSE_MAX_BYTES = 1024;
+/**
+ * Waiting deliveries per webhook, orders and products counted apart. Over it new
+ * events of that kind aren't queued (the trigger in 0198 has the same number);
+ * the receiver catches up with `updatedSince`.
+ */
+export const WEBHOOK_MAX_WAITING = 2000;
 export const WEBHOOK_RETENTION_DAYS = 30;
 /** This long with only failures, and the webhook is turned off. */
 export const WEBHOOK_AUTO_OFF_DAYS = 3;
@@ -55,14 +61,17 @@ export const createWebhookSchema = z
 
 export type CreateWebhookInput = z.input<typeof createWebhookSchema>;
 
+export const WEBHOOK_DISABLED_REASONS = ["seller", "failures", "key_stopped"] as const;
+export type WebhookDisabledReason = (typeof WEBHOOK_DISABLED_REASONS)[number];
+
 export type WebhookSummary = {
   id: string;
   url: string;
   events: WebhookEvent[];
   includeCustomer: boolean;
   enabled: boolean;
-  /** Why it is off: the seller did it, or 3 days of only failures. */
-  disabledReason: "seller" | "failures" | null;
+  /** Why it is off: the seller did it, 3 days of only failures, or the API key that made it was stopped. */
+  disabledReason: WebhookDisabledReason | null;
   disabledAt: string | null;
   /** First failure since the last success; null while it works. */
   failingSince: string | null;

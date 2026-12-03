@@ -5264,11 +5264,13 @@ export const storeWebhooks = pgTable("store_webhooks", {
 	includeCustomer: boolean("include_customer").default(false).notNull(),
 	secretEncrypted: text("secret_encrypted").notNull(),
 	createdBy: uuid("created_by"),
+	/** The API key's grant, when a key made it: revoking it turns the webhook off (trigger). */
+	createdGrantId: uuid("created_grant_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	/** Off since; null = on. */
 	disabledAt: timestamp("disabled_at", { withTimezone: true, mode: 'string' }),
-	/** 'seller' | 'failures' (3 days of only failures) */
+	/** 'seller' | 'failures' (3 days of only failures) | 'key_stopped' (the API key that made it was stopped) */
 	disabledReason: text("disabled_reason"),
 	/** First failure since the last success. */
 	failingSince: timestamp("failing_since", { withTimezone: true, mode: 'string' }),
@@ -5279,12 +5281,14 @@ export const storeWebhooks = pgTable("store_webhooks", {
 }, (table) => [
 	index("store_webhooks_store_idx").using("btree", table.storeId, table.createdAt),
 	index("store_webhooks_seller_idx").using("btree", table.sellerId),
+	index("store_webhooks_grant_idx").using("btree", table.createdGrantId).where(sql`created_grant_id IS NOT NULL`),
+	foreignKey({ columns: [table.createdGrantId], foreignColumns: [agentGrants.id], name: "store_webhooks_created_grant_id_fkey" }).onDelete("set null"),
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "store_webhooks_seller_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "store_webhooks_store_id_fkey" }).onDelete("cascade"),
 	foreignKey({ columns: [table.createdBy], foreignColumns: [users.id], name: "store_webhooks_created_by_fkey" }).onDelete("set null"),
 	check("store_webhooks_url_check", sql`url LIKE 'https://%' AND char_length(url) <= 2000`),
 	check("store_webhooks_events_check", sql`cardinality(events) BETWEEN 1 AND 5 AND events <@ ARRAY['order.created', 'order.updated', 'product.created', 'product.updated', 'product.deleted']::text[]`),
-	check("store_webhooks_disabled_reason_check", sql`(disabled_at IS NULL AND disabled_reason IS NULL) OR (disabled_at IS NOT NULL AND disabled_reason IS NOT NULL AND disabled_reason IN ('seller', 'failures'))`),
+	check("store_webhooks_disabled_reason_check", sql`(disabled_at IS NULL AND disabled_reason IS NULL) OR (disabled_at IS NOT NULL AND disabled_reason IS NOT NULL AND disabled_reason IN ('seller', 'failures', 'key_stopped'))`),
 	check("store_webhooks_last_error_length", sql`last_error IS NULL OR char_length(last_error) <= 200`),
 ]);
 
@@ -5321,7 +5325,8 @@ export const storeWebhookEvents = pgTable("store_webhook_events", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("store_webhook_events_dedupe_key").using("btree", table.webhookId, table.dedupeKey),
-	index("store_webhook_events_due_idx").using("btree", table.webhookId, table.nextAttemptAt).where(sql`status = 'pending'`),
+	index("store_webhook_events_due_idx").using("btree", table.webhookId, sql`(type LIKE 'product.%')`, table.nextAttemptAt).where(sql`status = 'pending'`),
+	index("store_webhook_events_waiting_idx").using("btree", table.webhookId, table.resourceId),
 	index("store_webhook_events_sending_idx").using("btree", table.claimedAt).where(sql`status = 'sending'`),
 	index("store_webhook_events_webhook_created_idx").using("btree", table.webhookId, table.createdAt.desc()),
 	index("store_webhook_events_created_idx").using("btree", table.createdAt),
@@ -5334,4 +5339,20 @@ export const storeWebhookEvents = pgTable("store_webhook_events", {
 	check("store_webhook_events_status_check", sql`status IN ('pending', 'sending', 'delivered', 'failed', 'skipped')`),
 	check("store_webhook_events_attempts_check", sql`attempts >= 0`),
 	check("store_webhook_events_text_length", sql`char_length(dedupe_key) BETWEEN 1 AND 200 AND (error IS NULL OR char_length(error) <= 200) AND (response_body IS NULL OR char_length(response_body) <= 1024)`),
+]);
+
+/**
+ * Photos a seller's API keys and assistants made Tallaby download on a day
+ * (0198, F-17a): the durable daily limit on count and bytes. Server-only: RLS on, no policies.
+ */
+export const sellerImageImports = pgTable("seller_image_imports", {
+	sellerId: uuid("seller_id").notNull(),
+	day: date({ mode: "string" }).notNull(),
+	images: integer().default(0).notNull(),
+	bytes: bigint({ mode: "number" }).default(0).notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.sellerId, table.day], name: "seller_image_imports_pkey" }),
+	index("seller_image_imports_day_idx").using("btree", table.day),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "seller_image_imports_seller_id_fkey" }).onDelete("cascade"),
+	check("seller_image_imports_counts_check", sql`images >= 0 AND bytes >= 0`),
 ]);

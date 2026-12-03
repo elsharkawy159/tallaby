@@ -13,7 +13,8 @@
 ## Keys
 
 - Reuse 0133: an API key is an `agent_tokens` row of kind `pat` (`tby_pat_…`, only the hash stored, shown once) under its own `agent_grants` row for **one store**, client kind `pat`. `resolveAgentActor` already accepts it. Name, permissions, optional expiry, last used. At most 10 active keys per store.
-- Same permissions as assistants. `customers.read` decides whether orders carry names, phones and addresses; without it they are masked. New keys start with `store.read` only.
+- A key works only on REST: `/mcp` accepts assistants' OAuth tokens only, whose stores and permissions the seller chose for an assistant (security review, 2026-12-03). Stopping a key also turns off the webhooks it made.
+- The assistants' permissions that REST uses. `customers.read` decides whether orders carry names, phones and addresses; without it they are masked. New keys start with `store.read` only.
 - Every request checks key, seller status, store ownership and permission, then the durable rate limit, then runs, then logs to `agent_tool_calls` with `source = 'api'`. A blocked seller, a revoked key or a deleted store stops at once.
 
 ## REST v1

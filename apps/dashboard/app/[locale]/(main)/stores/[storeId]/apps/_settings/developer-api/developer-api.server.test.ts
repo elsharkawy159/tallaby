@@ -86,7 +86,7 @@ beforeEach(() => {
     return { seller: { sellerId: SELLER, userId: SELLER, status: "approved" }, store: row };
   });
   mocks.agents.createApiKey.mockResolvedValue({ success: true, data: { key: KEY, token: TOKEN } });
-  mocks.agents.revokeApiKey.mockResolvedValue(true);
+  mocks.agents.revokeApiKey.mockResolvedValue({ success: true, webhooksOff: 2 });
   mocks.agents.listApiKeys.mockResolvedValue([KEY]);
   mocks.webhooks.createWebhook.mockResolvedValue({ success: true, data: { webhook: { id: ID }, secret: SECRET } });
   mocks.webhooks.deleteWebhook.mockResolvedValue({ success: true, data: { id: ID } });
@@ -204,7 +204,8 @@ describe("API and webhooks actions", () => {
     expect(await CALLS.createWebhook!(STORE)).toEqual({ success: false, error: "invalidUrl", problem: "private_address" });
     mocks.webhooks.testWebhook.mockResolvedValue({ success: false, error: "rate_limited" });
     expect(await CALLS.test!(STORE)).toEqual({ success: false, error: "testLimit" });
-    mocks.agents.revokeApiKey.mockResolvedValue(false);
+    expect(await CALLS.revokeKey!(STORE)).toEqual({ success: true, data: { webhooksOff: 2 } });
+    mocks.agents.revokeApiKey.mockResolvedValue({ success: false });
     expect(await CALLS.revokeKey!(STORE)).toEqual({ success: false, error: "notFound" });
     mocks.webhooks.listWebhookDeliveries.mockRejectedValue(new Error("db down"));
     expect(await CALLS.deliveries!(STORE)).toEqual({ success: false, error: "generic" });

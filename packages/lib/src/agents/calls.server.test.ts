@@ -38,7 +38,7 @@ const { beginIdempotentCall, finishIdempotentCall, recordAgentToolCall } = await
 
 const oldCheck = () => Object.assign(new Error("Failed query"), { cause: { code: "23514", constraint_name: "agent_tool_calls_source_check" } });
 const call = { grantId: "g", sellerId: "s", storeId: "t", tool: "POST /v1/coupons", status: "ok" as const };
-const request = { grantId: "g", sellerId: "s", storeId: "t", tool: "POST /v1/coupons", idempotencyKey: "k", requestHash: "hash" };
+const request = { source: "api" as const, grantId: "g", sellerId: "s", storeId: "t", tool: "POST /v1/coupons", idempotencyKey: "k", requestHash: "hash" };
 
 beforeEach(() => {
   state.inserts = [];
@@ -66,6 +66,19 @@ describe("before migration 0198", () => {
     state.results = [Object.assign(new Error("x"), { cause: { code: "57014" } })];
     expect(await recordAgentToolCall({ ...call, source: "api" })).toBe(true);
     expect(state.inserts).toHaveLength(2);
+  });
+});
+
+describe("text the database refuses", () => {
+  it("never reaches a jsonb column, in an argument, a key or a result", async () => {
+    const broken = { ["k\ud83d"]: `${"x".repeat(79)}😀`, deep: ["\udc00", "a\u0000b"] };
+    await recordAgentToolCall({ ...call, args: broken, resultRef: broken });
+    await beginIdempotentCall({ ...request, args: broken });
+    await finishIdempotentCall("c", { status: "ok", requestHash: "hash", resultRef: broken });
+    const texts = JSON.stringify([state.inserts, state.updates]);
+    // JSON.stringify writes half a pair, or a NUL, as an escape.
+    expect(texts).not.toMatch(/\\u(?:d[89ab]|d[c-f]|0000)/i);
+    expect(texts).toContain("😀");
   });
 });
 

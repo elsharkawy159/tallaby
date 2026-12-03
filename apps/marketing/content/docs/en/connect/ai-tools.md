@@ -19,7 +19,7 @@ sources:
   - packages/lib/src/agents/calls.lib.ts
 ---
 
-The Tallaby MCP server has 36 tools: 15 that read and 21 that change something. All of them work only in the stores the seller allowed, and big changes wait for the seller's yes.
+The Tallaby MCP server has 36 tools: 15 that read and 21 that change something. All of them work only in the stores the seller allowed, and big or sensitive changes wait for the seller's yes.
 
 ## All tools
 
@@ -74,6 +74,9 @@ Some calls change nothing at first. They answer with a `preview`, a `summary` an
 - every `change_prices`
 - every cancel with `update_orders`
 - `apply_shipping_template` when it replaces the zones the store has
+- every `create_coupon`, and `update_coupon` when it turns a coupon on or changes its code, discount, limits, products or dates
+- `save_shipping_zone` when it adds a zone or changes a price
+- every `update_store_contact`, `set_social_link` and `set_return_policy`
 - small changes that add up to more than 30 items in 10 minutes. Cancelling an order or changing a product's price counts as 3
 
 The assistant shows the preview, and after the seller says yes it calls `confirm_action`. Tallaby then runs the input it kept, so nothing else can slip in.
@@ -201,7 +204,7 @@ Returns up to 15 matches. Every product needs one of these categories.
 | `condition` | `new`, `renewed`, `refurbished`, `used_like_new`, `used_very_good`, `used_good` or `used_acceptable` | Without it, `new` |
 | `weightGrams` | whole number | The weight for shipping |
 | `publish` | true or false | `false` keeps it as a draft. Without it, a product with a photo goes live |
-| `idempotencyKey` | text | Up to 200 characters. Send the same key when you retry, and the product isn't added twice. It works for 24 hours |
+| `idempotencyKey` | text | Up to 200 characters. Send the same key when you retry, and the product isn't added twice. It works for 24 hours, for exactly the same input |
 
 Each item of `variants` has `options` (1 to 3, each with a `name` and a `value` in both languages), `price`, and if you need them `compareAtPrice`, `stock`, `sku`, `image`, `isDefault` and `id`. Every variant lists the same options in the same order. A colour's `value` can have a `swatch`, such as `#1f2937`.
 
@@ -383,6 +386,8 @@ A failed call answers with `error.code` and `error.message`.
 | `stock_not_tracked`, `stock_preorder`, `stock_bundle` | This item's stock isn't counted, so it can't be changed |
 | `variant_required` | Send the `variantId` too |
 | `confirmation_not_found`, `confirmation_expired`, `confirmation_used` | Call the first tool again for a new preview |
+| `idempotency_key_reused` | This key was used with another input. Use a new one |
+| `idempotency_in_progress` | The first call is running or never finished. Check if it was done, and if not, use a new key |
 | `category_required`, `invalid_category` | Pick a category with `search_categories` |
 | `invalid_store_category` | Use an id from `list_store_categories` |
 | `store_category_limit` | The store has the most categories it can hold |

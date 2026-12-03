@@ -1,6 +1,6 @@
 import { listOrdersInputSchema, listOrdersOutputSchema, orderSchema, runOrderActionInputSchema, runOrderActionOutputSchema, type RunOrderActionInput } from "@workspace/lib/store-api";
 import { getOrder, listOrders, runOrderAction } from "@workspace/lib/store-api/server";
-import { dataOf, defineRoute, strictInput } from "../route";
+import { dataOf, defineRoute, hideText, strictInput } from "../route";
 
 /** Orders (ROADMAP.md F-17a). The order's customer details are masked by the service when the key has no customers.read. */
 
@@ -69,6 +69,7 @@ export const orderRoutes = [
     query: strictInput(listOrdersInputSchema),
     response: listOrdersOutputSchema,
     examples: { response: { data: [exampleSummary], nextCursor: null } },
+    logArgs: ({ raw }) => hideText(raw.query, "search"),
     run: async (ctx, { raw }) => ({ body: await listOrders(ctx, raw.query) }),
   }),
   defineRoute({
@@ -98,6 +99,7 @@ export const orderRoutes = [
       request: { action: "confirm" },
       response: { data: { orderId: ID, action: "confirm", order: { ...exampleOrder, status: "to_ship", allowedActions: ["ship", "cancel"] } } },
     },
+    logArgs: ({ raw }) => hideText(raw.body, "reason"),
     run: async (ctx, { id, raw }) => {
       const { data, invalidation } = await runOrderAction(ctx, { ...raw.body, orderId: id } as RunOrderActionInput);
       // The order can hold the customer's details: only its id is kept for a repeat.

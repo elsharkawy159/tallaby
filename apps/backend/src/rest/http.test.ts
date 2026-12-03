@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   broadcasts: [] as unknown[],
   order: [] as string[],
+  imports: [] as string[],
 }));
 
 vi.mock("@workspace/lib/agents/server", () => ({
@@ -46,7 +47,12 @@ vi.mock("@workspace/cache/broadcast", () => ({
   },
 }));
 vi.mock("@workspace/db/log", () => ({ logServerError: vi.fn() }));
-vi.mock("../mcp/images", () => ({ uploadProductImageFromUrl: vi.fn() }));
+vi.mock("../mcp/images", () => ({
+  importProductImages: (sellerId: string, write: (upload: unknown) => unknown) => {
+    h.imports.push(sellerId);
+    return write(vi.fn());
+  },
+}));
 vi.mock("@workspace/lib/store-api/context/server", () => ({ loadApiStore: async () => ({ currency: "SAR" }) }));
 
 const service = (name: string) => async (...args: unknown[]) => {
@@ -143,7 +149,7 @@ beforeEach(() => {
   h.actor = actor();
   h.rate = { ok: true, limit: 120, remaining: 119, resetSeconds: 30 };
   h.begin = { kind: "run", callId: "call-1" };
-  for (const list of [h.buckets, h.begun, h.finished, h.logs, h.calls, h.broadcasts, h.order]) list.length = 0;
+  for (const list of [h.buckets, h.begun, h.finished, h.logs, h.calls, h.broadcasts, h.order, h.imports]) list.length = 0;
   h.answers = {
     agentListProducts: [],
     agentListStoreCategories: [],
@@ -470,9 +476,22 @@ describe("errors", () => {
     expect(h.logs.at(-1)).toMatchObject({ status: "error", errorCode: "internal_error" });
   });
 
-  it("logs a customer search without the name or phone", async () => {
+  it("logs no words that can name a customer: a search, or why a delivery failed", async () => {
     await call("/customers?search=01012345678");
-    expect(JSON.stringify(h.logs)).not.toContain("01012345678");
+    await call("/orders?search=01012345678&status=new");
+    const body = { action: "fail", reason: "Mona 01012345678 didn't answer" };
+    await call(`/orders/${ID}/actions`, { method: "POST", body });
+    await call(`/orders/${ID}/actions`, { method: "POST", body, headers: { "idempotency-key": "k" } });
+    expect(JSON.stringify([h.logs, h.begun])).not.toMatch(/01012345678|Mona/);
+    expect(h.logs[1]).toMatchObject({ args: { status: "new", search: "…" } });
+    expect(h.begun[0]).toMatchObject({ args: { action: "fail", reason: "…" } });
+    // The service still gets them.
+    expect(h.calls.map((c) => JSON.stringify(c.args)).filter((args) => args.includes("01012345678"))).toHaveLength(4);
+  });
+
+  it("ties a webhook to the key that makes it", async () => {
+    await call("/webhooks", { method: "POST", body: { url: "https://a.example.com", events: ["order.created"] } });
+    expect(h.calls[0]!.args[0]).toMatchObject({ grantId: "grant-1", storeId: STORE });
   });
 
   it("asks for customers.read before a webhook carries customers", async () => {

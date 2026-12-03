@@ -11,7 +11,7 @@
 import { request as httpsRequest, type RequestOptions } from "node:https";
 import type { ClientRequest, IncomingMessage } from "node:http";
 import { isIP } from "node:net";
-import { type HostLookup, resolvePublicHost, type ResolvedAddress, SafeFetchError } from "../agents/safe-fetch.server";
+import { type HostLookup, pinnedOptions, preferredAddress, resolvePublicHost, type ResolvedAddress, SafeFetchError } from "../agents/safe-fetch.server";
 import {
   WEBHOOK_RESPONSE_MAX_BYTES,
   WEBHOOK_TIMEOUT_MS,
@@ -61,8 +61,7 @@ async function resolveWebhookHost(
 ): Promise<{ ok: true; address: ResolvedAddress } | { ok: false; problem: WebhookUrlProblem }> {
   try {
     const addresses = await resolvePublicHost(url.hostname, resolve);
-    // IPv4 first: the server may have no IPv6 route.
-    return { ok: true, address: addresses.find((a) => a.family === 4) ?? addresses[0]! };
+    return { ok: true, address: preferredAddress(addresses) };
   } catch (error) {
     return { ok: false, problem: error instanceof SafeFetchError && error.code === "private_address" ? "private_address" : "not_found" };
   }
@@ -118,7 +117,6 @@ export async function postWebhook(
   const resolved = await withDeadline(resolveWebhookHost(url, resolve), timeoutMs);
   if (resolved === "timeout") return failed("timeout");
   if (!resolved.ok) return failed(resolved.problem);
-  const { address, family } = resolved.address;
   const host = url.hostname.replace(/^\[|\]$/g, "");
   const payload = Buffer.from(body, "utf8");
 
@@ -148,16 +146,9 @@ export async function postWebhook(
         path: `${url.pathname}${url.search}`,
         headers: { ...headers, host: url.host, "content-length": String(payload.byteLength) },
         // The checked address and no other, whatever DNS says now.
-        lookup: ((_hostname: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => {
-          if (options?.all) callback(null, [{ address, family }]);
-          else callback(null, address, family);
-        }) as RequestOptions["lookup"],
-        autoSelectFamily: false,
+        ...pinnedOptions(resolved.address),
         ...(isIP(host) ? {} : { servername: host }),
         rejectUnauthorized: true,
-        // A connection of its own: never a pooled one, never a proxy.
-        agent: false,
-        maxHeaderSize: 16 * 1024,
       } as RequestOptions,
       (response) => {
         answered = { status: response.statusCode ?? 0, chunks: [] };

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { broadcastInvalidation } from "@workspace/cache/broadcast";
 import type { CacheInvalidation } from "@workspace/cache/invalidate";
 import { logServerError } from "@workspace/db/log";
 import { agentCanUseStore, agentHasScope, type AgentActor, type AgentScope } from "@workspace/lib/agents";
-import { findIdempotentResult, hitAgentRateLimits, recordAgentToolCall } from "@workspace/lib/agents/server";
+import { beginIdempotentCall, finishIdempotentCall, hitAgentRateLimits, recordAgentToolCall } from "@workspace/lib/agents/server";
 import { CONFIRM_OVER_ITEMS, proposeChange, readChange, runChangeOnce, withinUnconfirmedLimit } from "./confirmations.server";
 import { knownError, ToolDenied } from "./errors";
 import { inputs } from "./output.lib";
@@ -13,7 +14,7 @@ import { inputs } from "./output.lib";
 /**
  * One MCP tool (ROADMAP.md F-29c, design note §7–§8). The wrapper does what
  * every tool needs, in this order: durable rate limit, scope check,
- * store-in-grant check, idempotent replay, the confirmation of a big change,
+ * store-in-grant check, the claim of the idempotency key, the confirmation of a big change,
  * the call itself, the activity log row, and the cross-app cache broadcast.
  * Tools never see a seller or store id that did not come from the verified
  * token.
@@ -107,6 +108,9 @@ async function previewOf(spec: ToolSpec, args: Record<string, unknown>, actor: A
 
 type Logged = { tool: string; args: Record<string, unknown>; hide?: readonly string[] };
 
+/** A key is one exact request: the same key with another input is refused. */
+const hashOf = (tool: string, { idempotencyKey: _key, ...args }: Record<string, unknown>) => createHash("sha256").update(`${tool}\n${JSON.stringify(args)}`).digest("hex");
+
 function handlerOf(
   actor: AgentActor,
   spec: Pick<ToolSpec, "name" | "scope" | "write" | "hideInLog">,
@@ -116,9 +120,14 @@ function handlerOf(
     const started = Date.now();
     const storeId = typeof args.storeId === "string" ? args.storeId : null;
     const idempotencyKey = spec.write && typeof args.idempotencyKey === "string" ? args.idempotencyKey : null;
+    const shown = (logArgs: Record<string, unknown>, hide?: readonly string[]) =>
+      hide ? Object.fromEntries(Object.entries(logArgs).filter(([key]) => !hide.includes(key))) : logArgs;
+    /** The activity row of a claimed idempotency key, and whether the change is made. */
+    let callId: string | null = null;
+    let closed = false;
     const log = (
       status: "ok" | "error" | "denied" | "rate_limited",
-      extra: { errorCode?: string; resultRef?: Record<string, unknown>; storeId?: string | null; key?: string | null; logged?: Logged } = {},
+      extra: { errorCode?: string; resultRef?: Record<string, unknown>; storeId?: string | null; logged?: Logged } = {},
     ) => {
       const { tool, args: logArgs, hide } = extra.logged ?? { tool: spec.name, args, hide: spec.hideInLog };
       return recordAgentToolCall({
@@ -126,13 +135,19 @@ function handlerOf(
         sellerId: actor.sellerId,
         storeId: extra.storeId ?? (storeId && agentCanUseStore(actor, storeId) ? storeId : null),
         tool,
-        args: hide ? Object.fromEntries(Object.entries(logArgs).filter(([key]) => !hide.includes(key))) : logArgs,
+        args: shown(logArgs, hide),
         status,
         errorCode: extra.errorCode ?? null,
-        idempotencyKey: extra.key ?? null,
         resultRef: extra.resultRef ?? null,
         durationMs: Date.now() - started,
       });
+    };
+
+    /** The end of a call that changed nothing, or of which nobody knows (`unknown`: the key then stays taken). */
+    const refused = async (status: "error" | "denied", errorCode: string, unknown = false) => {
+      if (closed) return;
+      if (callId) await finishIdempotentCall(callId, { status: "error", errorCode, keepKey: unknown, durationMs: Date.now() - started });
+      else await log(status, { errorCode });
     };
 
     try {
@@ -147,32 +162,45 @@ function handlerOf(
         throw new ToolDenied("store_not_allowed", "That store is not one this assistant can use. Call list_stores for the allowed stores.");
       }
 
+      const requestHash = idempotencyKey ? hashOf(spec.name, args) : "";
       if (idempotencyKey) {
-        const previous = await findIdempotentResult(actor.grantId, spec.name, idempotencyKey);
-        if (previous) return result({ ...previous, replayed: true });
+        const start = await beginIdempotentCall({
+          grantId: actor.grantId,
+          sellerId: actor.sellerId,
+          storeId,
+          source: "mcp",
+          tool: spec.name,
+          args: shown(args, spec.hideInLog),
+          idempotencyKey,
+          requestHash,
+        });
+        if (start.kind === "replay") return result({ ...start.resultRef, replayed: true });
+        if (start.kind === "mismatch") throw new ToolDenied("idempotency_key_reused", "This idempotencyKey was already used for a different input. Use a new one.");
+        if (start.kind === "in_progress") {
+          throw new ToolDenied("idempotency_in_progress", "A call with this idempotencyKey is still running or never finished. Check whether it was done; if it wasn't, use a new key.");
+        }
+        callId = start.callId;
       }
 
       const outcome = await run(args, storeId);
-      const fresh = await log("ok", { resultRef: outcome.resultRef, storeId: outcome.storeId, key: idempotencyKey, logged: outcome.logged });
+      // The change is made: close the key first, so nothing after this can make a retry do it twice.
+      closed = true;
+      if (callId) await finishIdempotentCall(callId, { status: "ok", requestHash, resultRef: outcome.resultRef ?? {}, durationMs: Date.now() - started });
+      else await log("ok", { resultRef: outcome.resultRef, storeId: outcome.storeId, logged: outcome.logged });
       if (outcome.invalidation) await broadcastInvalidation(outcome.invalidation, "backend");
-      if (!fresh && idempotencyKey) {
-        // Another call with the same key finished first: answer with its result.
-        const previous = await findIdempotentResult(actor.grantId, spec.name, idempotencyKey);
-        if (previous) return result({ ...previous, replayed: true });
-      }
       return result(outcome.data);
     } catch (error) {
       if (error instanceof ToolDenied) {
-        await log("denied", { errorCode: error.code });
+        await refused("denied", error.code);
         return errorResult(error.code, error.message);
       }
       const known = knownError(error);
       if (known) {
-        await log("error", { errorCode: known.code });
+        await refused("error", known.code);
         return errorResult(known.code, known.message, known.details);
       }
       logServerError("integration", "mcp tool failed", { tool: spec.name, grantId: actor.grantId }, error);
-      await log("error", { errorCode: "internal_error" });
+      await refused("error", "internal_error", true);
       return errorResult("internal_error", "Something went wrong on Tallaby's side. Try again in a moment.");
     }
   };

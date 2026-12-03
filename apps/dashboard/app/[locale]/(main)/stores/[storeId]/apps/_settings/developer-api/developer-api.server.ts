@@ -88,12 +88,14 @@ export async function createStoreApiKey(storeId: string, input: unknown): Promis
   });
 }
 
-export async function revokeStoreApiKey(storeId: string, keyId: string): Promise<DeveloperApiResult<null>> {
+/** `webhooksOff`: the webhooks this key had made, which are off now too. */
+export async function revokeStoreApiKey(storeId: string, keyId: string): Promise<DeveloperApiResult<{ webhooksOff: number }>> {
   return inStore("revoke key", storeId, { light: true }, async (owner) => {
     const id = idSchema.safeParse(keyId);
-    if (!id.success || !(await revokeApiKey(owner, id.data))) return fail("notFound");
+    const result = id.success ? await revokeApiKey(owner, id.data) : null;
+    if (!result?.success) return fail("notFound");
     refreshScreen(owner.storeId);
-    return { success: true, data: null };
+    return { success: true, data: { webhooksOff: result.webhooksOff } };
   });
 }
 

@@ -8,8 +8,9 @@
 -- 2. `store_webhooks`: up to 5 addresses per store (the limit is in code) that
 --    Tallaby posts events to. The signing secret is stored encrypted
 --    (INTEGRATIONS_ENCRYPTION_KEY); `include_customer` says whether orders are
---    sent with the customer's details. `disabled_at` = off, by the seller or
---    after 3 days of only failures.
+--    sent with the customer's details. `disabled_at` = off: by the seller, after
+--    3 days of only failures, or because the API key that made it was stopped
+--    (`created_grant_id`; a trigger on agent_grants, whatever revokes the grant).
 -- 3. `store_webhook_events`: the outbox and delivery state, one row per webhook
 --    and event. Triggers write it in the order's or product's own transaction;
 --    the worker in apps/backend builds the payload when it sends, so no
@@ -17,6 +18,9 @@
 -- 4. Triggers on orders, order_items, shipments, user_addresses, products and
 --    product_variants, and an index on orders.shipping_address_id (an edited
 --    address finds its orders; deleting one did a full scan).
+--
+-- 5. `seller_image_imports`: how many photos, and how many bytes, a seller's API
+--    keys and assistants made Tallaby download on a day (limits in code).
 --
 -- Rules of the triggers:
 --   * They never block a write: every function catches its own errors and only
@@ -27,6 +31,13 @@
 --     `*.updated` per transaction and object, whatever the number of columns,
 --     lines or variants it touched. What happens in the transaction that
 --     created an order or product is part of `*.created`.
+--   * The outbox can't be filled. An `*.updated` is skipped while that webhook
+--     still has a never-tried event of the same order or product: the payload is
+--     built when it is sent, so it already says the new state. (That row is
+--     locked until this transaction ends, so the worker can't send the old state
+--     in between.) And a webhook has at most 2,000 waiting order events and 2,000
+--     waiting product events; over that, new ones of that kind aren't queued,
+--     and the receiver catches up with `updatedSince`.
 --   * An order that waits for an online payment is invisible to the seller, so
 --     `order.created` is written when it leaves `payment_processing`, and never
 --     when it goes from there to `cancelled`.
@@ -81,6 +92,8 @@ CREATE TABLE IF NOT EXISTS public.store_webhooks (
   include_customer boolean NOT NULL DEFAULT false,
   secret_encrypted text NOT NULL,
   created_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  -- The API key's grant, when a key made it.
+  created_grant_id uuid REFERENCES public.agent_grants(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   disabled_at timestamptz,
@@ -99,13 +112,14 @@ CREATE TABLE IF NOT EXISTS public.store_webhooks (
   ),
   CONSTRAINT store_webhooks_disabled_reason_check CHECK (
     (disabled_at IS NULL AND disabled_reason IS NULL)
-    OR (disabled_at IS NOT NULL AND disabled_reason IS NOT NULL AND disabled_reason IN ('seller', 'failures'))
+    OR (disabled_at IS NOT NULL AND disabled_reason IS NOT NULL AND disabled_reason IN ('seller', 'failures', 'key_stopped'))
   ),
   CONSTRAINT store_webhooks_last_error_length CHECK (last_error IS NULL OR char_length(last_error) <= 200)
 );
 
 CREATE INDEX IF NOT EXISTS store_webhooks_store_idx ON public.store_webhooks (store_id, created_at);
 CREATE INDEX IF NOT EXISTS store_webhooks_seller_idx ON public.store_webhooks (seller_id);
+CREATE INDEX IF NOT EXISTS store_webhooks_grant_idx ON public.store_webhooks (created_grant_id) WHERE created_grant_id IS NOT NULL;
 
 ALTER TABLE public.store_webhooks ENABLE ROW LEVEL SECURITY;
 
@@ -149,9 +163,12 @@ CREATE TABLE IF NOT EXISTS public.store_webhook_events (
 
 CREATE UNIQUE INDEX IF NOT EXISTS store_webhook_events_dedupe_key
   ON public.store_webhook_events (webhook_id, dedupe_key);
--- The worker's claim, per webhook.
+-- The worker's claim, per webhook: orders before products. Also counts the waiting ones of a kind.
 CREATE INDEX IF NOT EXISTS store_webhook_events_due_idx
-  ON public.store_webhook_events (webhook_id, next_attempt_at) WHERE status = 'pending';
+  ON public.store_webhook_events (webhook_id, (type LIKE 'product.%'), next_attempt_at) WHERE status = 'pending';
+-- "Is an event of this order or product already waiting?"
+CREATE INDEX IF NOT EXISTS store_webhook_events_waiting_idx
+  ON public.store_webhook_events (webhook_id, resource_id);
 CREATE INDEX IF NOT EXISTS store_webhook_events_sending_idx
   ON public.store_webhook_events (claimed_at) WHERE status = 'sending';
 -- Recent deliveries of a webhook; the 30-day purge.
@@ -178,17 +195,44 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $fn$
+DECLARE
+  v_webhook record;
 BEGIN
-  INSERT INTO public.store_webhook_events (webhook_id, seller_id, store_id, type, resource_id, data, dedupe_key)
-  SELECT w.id, w.seller_id, w.store_id, p_type, p_resource_id, p_data,
-         p_type || ':' || p_resource_id::text
-           -- Created once, ever; the rest once per transaction.
-           || CASE WHEN p_type LIKE '%.created' THEN '' ELSE ':' || pg_current_xact_id()::text END
-  FROM public.store_webhooks w
-  WHERE w.store_id = p_store_id
-    AND w.disabled_at IS NULL
-    AND p_type = ANY (w.events)
-  ON CONFLICT (webhook_id, dedupe_key) DO NOTHING;
+  FOR v_webhook IN
+    SELECT w.id, w.seller_id, w.store_id
+    FROM public.store_webhooks w
+    WHERE w.store_id = p_store_id AND w.disabled_at IS NULL AND p_type = ANY (w.events)
+  LOOP
+    IF p_type LIKE '%.updated' THEN
+      -- A row the worker is taking now is skipped, not waited for: then this change gets its own event.
+      PERFORM 1 FROM public.store_webhook_events e
+      WHERE e.webhook_id = v_webhook.id AND e.resource_id = p_resource_id AND e.status = 'pending' AND e.attempts = 0
+        AND e.type NOT LIKE '%.deleted'
+        -- Back from Trash while its product.deleted is on the way: the last word must be this one.
+        AND NOT EXISTS (
+          SELECT 1 FROM public.store_webhook_events d
+          WHERE d.webhook_id = e.webhook_id AND d.resource_id = e.resource_id
+            AND d.type = 'product.deleted' AND d.created_at >= e.created_at
+        )
+      LIMIT 1
+      FOR SHARE OF e SKIP LOCKED;
+      CONTINUE WHEN FOUND;
+    END IF;
+    -- At most 2,000 waiting of each kind (WEBHOOK_MAX_WAITING in the code).
+    PERFORM 1 FROM public.store_webhook_events e
+    WHERE e.webhook_id = v_webhook.id AND e.status = 'pending' AND (e.type LIKE 'product.%') = (p_type LIKE 'product.%')
+    OFFSET 1999 LIMIT 1;
+    CONTINUE WHEN FOUND;
+
+    INSERT INTO public.store_webhook_events (webhook_id, seller_id, store_id, type, resource_id, data, dedupe_key)
+    VALUES (
+      v_webhook.id, v_webhook.seller_id, v_webhook.store_id, p_type, p_resource_id, p_data,
+      p_type || ':' || p_resource_id::text
+        -- Created once, ever; the rest once per transaction.
+        || CASE WHEN p_type LIKE '%.created' THEN '' ELSE ':' || pg_current_xact_id()::text END
+    )
+    ON CONFLICT (webhook_id, dedupe_key) DO NOTHING;
+  END LOOP;
 END;
 $fn$;
 
@@ -521,9 +565,56 @@ CREATE TRIGGER product_variants_webhook_event
   )
   EXECUTE FUNCTION public.product_variants_webhook_event();
 
+-- ── A stopped key turns its webhooks off ──────────────────────────────────
+-- Not caught: a key must not look stopped while its webhooks still send.
+CREATE OR REPLACE FUNCTION public.agent_grants_stop_webhooks()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+BEGIN
+  WITH off AS (
+    UPDATE public.store_webhooks w
+    SET disabled_at = new.revoked_at, disabled_reason = 'key_stopped', updated_at = now()
+    WHERE w.created_grant_id = new.id AND w.disabled_at IS NULL
+    RETURNING w.id
+  )
+  UPDATE public.store_webhook_events e
+  SET status = 'skipped', error = 'webhook_off'
+  FROM off
+  WHERE e.webhook_id = off.id AND e.status = 'pending';
+  RETURN NULL;
+END;
+$fn$;
+
+DROP TRIGGER IF EXISTS agent_grants_stop_webhooks ON public.agent_grants;
+CREATE TRIGGER agent_grants_stop_webhooks
+  AFTER UPDATE OF revoked_at ON public.agent_grants
+  FOR EACH ROW
+  WHEN (old.revoked_at IS NULL AND new.revoked_at IS NOT NULL)
+  EXECUTE FUNCTION public.agent_grants_stop_webhooks();
+
+-- 5 ────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS public.seller_image_imports (
+  seller_id uuid NOT NULL REFERENCES public.sellers(id) ON DELETE CASCADE,
+  day date NOT NULL,
+  images integer NOT NULL DEFAULT 0,
+  bytes bigint NOT NULL DEFAULT 0,
+  CONSTRAINT seller_image_imports_pkey PRIMARY KEY (seller_id, day),
+  CONSTRAINT seller_image_imports_counts_check CHECK (images >= 0 AND bytes >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS seller_image_imports_day_idx ON public.seller_image_imports (day);
+
+ALTER TABLE public.seller_image_imports ENABLE ROW LEVEL SECURITY;
+
 COMMIT;
 
 -- Rollback:
+--   DROP TABLE seller_image_imports;
+--   DROP TRIGGER agent_grants_stop_webhooks ON agent_grants;
+--   DROP FUNCTION agent_grants_stop_webhooks();
 --   DROP TRIGGER product_variants_webhook_event ON product_variants;
 --   DROP TRIGGER products_webhook_event_update ON products;
 --   DROP TRIGGER products_webhook_event_write ON products;

@@ -41,7 +41,7 @@ The seller can see every connected assistant, what it did (an activity log), and
 | Client | Transport | Auth | Notes |
 | --- | --- | --- | --- |
 | Claude (claude.ai, Desktop, mobile) custom connector | Streamable HTTP | OAuth 2.1 + PKCE; client registration by **CIMD** (if the AS metadata has `client_id_metadata_document_supported: true` **and** `none` in `token_endpoint_auth_methods_supported`) else **DCR** (RFC 7591) | Protected-resource metadata `resource` must equal the URL the user typed, path included. Public client → rotate refresh tokens. Directory listing later needs Anthropic review. |
-| Claude Code / Cursor / VS Code | Streamable HTTP | Same OAuth (loopback redirects on `localhost`/`127.0.0.1`, any port) **or** a personal access token in `Authorization: Bearer` | |
+| Claude Code / Cursor / VS Code | Streamable HTTP | Same OAuth (loopback redirects on `localhost`/`127.0.0.1`, any port) | No personal tokens: an API key (`tby_pat_…`, F-17) works only on REST, never at `/mcp` (security review, 2026-12-03) |
 | ChatGPT (Developer mode / Apps) | Streamable HTTP | OAuth 2.1 + PKCE; prefers CIMD, supports DCR; redirect `https://chatgpt.com/connector/oauth/{callback_id}` (+ legacy `…/connector_platform_oauth_redirect`) | Write tools available in developer mode; plan gating of write actions is reported by third parties — verify before promising sellers. App Directory listing is a later, separate review. Optional Apps SDK UI widgets. |
 
 Sources: Claude connector auth docs (claude.com/docs/connectors/building/authentication), OpenAI Apps SDK auth docs (developers.openai.com/apps-sdk/build/auth).
@@ -193,7 +193,7 @@ Mirror in `schema.ts` / `relations.ts`; record in CLAUDE.md rule 6. Staging firs
 ## 10. Dashboard UI
 
 **Store settings › Apps › AI assistants** (a card in the F-41 apps catalog):
-- "Connect" tabs with copy-paste steps and screenshots for Claude, ChatGPT, Claude Code/Cursor (URL + optional personal token).
+- "Connect" tabs with copy-paste steps and screenshots for Claude, ChatGPT, Claude Code/Cursor (URL).
 - Connected assistants: client name/logo, stores, scopes, connected on, last used, **Revoke**; edit stores/scopes (re-consent).
 - Activity: the `agent_tool_calls` feed in plain language ("Claude confirmed order #1045", "ChatGPT changed 14 prices in Shoes"), filter by assistant and store; links to the order/product.
 - Personal access tokens: create (shown once), name, expiry, revoke.

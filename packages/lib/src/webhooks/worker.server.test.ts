@@ -78,13 +78,15 @@ beforeEach(() => {
 });
 
 describe("claiming", () => {
-  it("locks due rows with SKIP LOCKED, a few per webhook, only of webhooks that are on", async () => {
+  it("locks due rows with SKIP LOCKED, a few per seller, orders first, only of webhooks that are on", async () => {
     await claimWebhookEvents();
     const sql = sqlOf(state.statements[0]);
     expect(sql).toContain("FOR UPDATE SKIP LOCKED");
     expect(sql).toContain("w.disabled_at IS NULL");
     expect(sql).toContain("e.status = 'pending' AND e.next_attempt_at <= now()");
     expect(sql).toContain("attempts = e.attempts + 1");
+    expect(sql).toContain("PARTITION BY seller_id ORDER BY is_product");
+    expect(sql).toMatch(/ORDER BY place, is_product/);
   });
 
   it("takes rows of a dead process back before it claims", async () => {
@@ -98,6 +100,31 @@ describe("claiming", () => {
     expect(await dispatchWebhookEvents()).toMatchObject({ available: false, claimed: 0 });
     state.execute = [new Error("down")];
     expect(await dispatchWebhookEvents()).toMatchObject({ available: true, claimed: 0 });
+  });
+});
+
+describe("many at once", () => {
+  const rows = (count: number, seller: string) => Array.from({ length: count }, (_, i) => claimed({ id: `${seller}-${i}`, seller_id: seller }));
+
+  it("sends a whole pass at the same time, so slow receivers cost one time limit and not many", async () => {
+    const receiver = fakeReceiver();
+    receiver.status = "hang";
+    state.execute = [[], Array.from({ length: 10 }, (_, i) => rows(5, `seller${i}`)).flat()];
+    const started = Date.now();
+    const pass = await dispatchWebhookEvents({ ...receiver.transport, timeoutMs: 150 });
+    expect(pass.retried).toBe(50);
+    expect(Date.now() - started).toBeLessThan(600);
+  });
+
+  it("says when to start again at once: a full pass, or a seller who used all their places", async () => {
+    const more = async (list: unknown[]) => {
+      state.execute = [[], list];
+      return (await dispatchWebhookEvents(fakeReceiver().transport)).more;
+    };
+    expect(await more([])).toBe(false);
+    expect(await more(rows(4, "a"))).toBe(false);
+    expect(await more(rows(5, "a"))).toBe(true);
+    expect(await more(Array.from({ length: 50 }, (_, i) => rows(1, `s${i}`)).flat())).toBe(true);
   });
 });
 

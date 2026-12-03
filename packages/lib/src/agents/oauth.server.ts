@@ -33,6 +33,7 @@ import {
 } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { AGENT_ALLOWED_SELLER_STATUSES, type AgentActor } from "./actor.lib";
+import { purgeInBatches } from "./calls.server";
 import { CIMD_CACHE_SECONDS, type ClientMetadata, isCimdClientId, parseCimdDocument } from "./clients.lib";
 import { checkResource, OAuthError, parseResourceList } from "./oauth.lib";
 import { redirectUriMatches } from "./redirect-uri.lib";
@@ -549,14 +550,24 @@ export async function resolveAgentActor(
   };
 }
 
-/** Housekeeping for a cron (F-29c/k): spent codes and long-expired tokens. */
-export async function purgeExpiredAgentSecrets(now = new Date()): Promise<{ codes: number; tokens: number }> {
+/** Hourly housekeeping (apps/backend/src/server.ts): spent codes and long-expired tokens. API keys stay on their list, marked expired. */
+export async function purgeExpiredAgentSecrets(now = new Date(), batch?: number): Promise<{ codes: number; tokens: number }> {
   const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const codes = await db.delete(oauthAuthCodes).where(sql`${oauthAuthCodes.expiresAt} < ${cutoff}::timestamptz`).returning({ h: oauthAuthCodes.codeHash });
-  // PATs without an expiry are never deleted here.
-  const tokens = await db
-    .delete(agentTokens)
-    .where(sql`${agentTokens.expiresAt} < ${cutoff}::timestamptz`)
-    .returning({ id: agentTokens.id });
-  return { codes: codes.length, tokens: tokens.length };
+  const codes = await purgeInBatches(
+    (limit) =>
+      db.execute(sql`
+        DELETE FROM oauth_auth_codes WHERE code_hash IN (
+          SELECT code_hash FROM oauth_auth_codes WHERE expires_at < ${cutoff}::timestamptz LIMIT ${limit} FOR UPDATE SKIP LOCKED
+        ) RETURNING 1`) as unknown as Promise<Iterable<unknown>>,
+    batch,
+  );
+  const tokens = await purgeInBatches(
+    (limit) =>
+      db.execute(sql`
+        DELETE FROM agent_tokens WHERE id IN (
+          SELECT id FROM agent_tokens WHERE expires_at < ${cutoff}::timestamptz AND kind <> 'pat' LIMIT ${limit} FOR UPDATE SKIP LOCKED
+        ) RETURNING 1`) as unknown as Promise<Iterable<unknown>>,
+    batch,
+  );
+  return { codes, tokens };
 }

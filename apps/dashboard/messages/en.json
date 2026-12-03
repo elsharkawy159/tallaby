@@ -10426,6 +10426,7 @@
       "remove": "Delete",
       "removeLabel": "Delete the key {name}",
       "stopped": "Key stopped.",
+      "stoppedWithWebhooks": "{count, plural, one {Key stopped. The webhook it added is off too.} other {Key stopped. The # webhooks it added are off too.}}",
       "stopConfirm": {
         "title": "Stop this key?",
         "body": "Any program that uses “{name}” stops working right away. The key can't be turned on again.",

@@ -70,7 +70,8 @@ mcpApp.all("/mcp", async (c) => {
 
   const forwarded = getClientIp(c.req.raw.headers);
   const actor = await resolveAgentActor(token, { ip: forwarded, userAgent: c.req.header("user-agent") ?? null });
-  if (!actor) return unauthorized(c.req.url, "invalid_token");
+  // Only an assistant's token, whose stores and permissions the seller chose for an assistant. An API key belongs to REST.
+  if (!actor || actor.tokenKind !== "access") return unauthorized(c.req.url, "invalid_token");
 
   // Stateless: no sessions to resume or close, and no server-to-client stream.
   if (c.req.method !== "POST") {

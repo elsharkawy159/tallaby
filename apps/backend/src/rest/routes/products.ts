@@ -16,7 +16,7 @@ import { currencySchema, cursorSchema, dateTimeSchema, limitSchema, listOf, mone
 import { loadApiStore } from "@workspace/lib/store-api/context/server";
 import { decodeCursor, encodeCursor, pageOf } from "@workspace/lib/store-api/cursor";
 import { toApiProduct, toApiProductRow } from "@workspace/lib/webhooks/server";
-import { uploadProductImageFromUrl } from "../../mcp/images";
+import { importProductImages } from "../../mcp/images";
 import { RestError } from "../errors";
 import { dataOf, defineRoute, type RestContext } from "../route";
 
@@ -308,7 +308,7 @@ export const productRoutes = [
       response: { data: exampleProduct },
     },
     run: async (ctx, { body }) => {
-      const created = await agentCreateProduct(productContext(ctx), { ...body, storeId: ctx.storeId }, uploadProductImageFromUrl);
+      const created = await importProductImages(ctx.sellerId, (upload) => agentCreateProduct(productContext(ctx), { ...body, storeId: ctx.storeId }, upload));
       return {
         ref: { productId: created.productId },
         invalidation: created.wentLive ? await storeGoesLive(ctx, created.invalidation) : created.invalidation,
@@ -349,7 +349,9 @@ export const productRoutes = [
         const wentLive = status === "active" && moved.changed;
         return { ref: { productId: id }, invalidation: wentLive ? await storeGoesLive(ctx, moved.invalidation) : moved.invalidation };
       }
-      const updated = await agentUpdateProduct(productContext(ctx), { ...fields, storeId: ctx.storeId, productId: id }, uploadProductImageFromUrl, { status });
+      const updated = await importProductImages(ctx.sellerId, (upload) =>
+        agentUpdateProduct(productContext(ctx), { ...fields, storeId: ctx.storeId, productId: id }, upload, { status }),
+      );
       return { ref: { productId: id }, invalidation: updated.wentLive ? await storeGoesLive(ctx, updated.invalidation) : updated.invalidation };
     },
     replay: replayProduct,

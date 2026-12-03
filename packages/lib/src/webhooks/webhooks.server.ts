@@ -8,7 +8,7 @@
  * The signing secret is returned once, by `createWebhook`; stored encrypted.
  */
 import { randomUUID } from "node:crypto";
-import { and, db, desc, eq, isNull, sql, stores, storeWebhookEvents, storeWebhooks } from "@workspace/db";
+import { agentGrants, and, db, desc, eq, isNull, sql, stores, storeWebhookEvents, storeWebhooks } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { isUuid } from "../agents/oauth.server";
 import { decryptCredentials, encryptCredentials, IntegrationCryptoError } from "../integrations/crypto.server";
@@ -89,7 +89,7 @@ const toIso = (value: string | null) => (value ? new Date(value).toISOString() :
 
 type WebhookRow = typeof storeWebhooks.$inferSelect;
 
-function toSummary(row: Omit<WebhookRow, "secretEncrypted" | "sellerId" | "storeId" | "createdBy" | "updatedAt">): WebhookSummary {
+function toSummary(row: Omit<WebhookRow, "secretEncrypted" | "sellerId" | "storeId" | "createdBy" | "createdGrantId" | "updatedAt">): WebhookSummary {
   return {
     id: row.id,
     url: row.url,
@@ -142,9 +142,13 @@ export async function getWebhook(owner: WebhookOwner, webhookId: string): Promis
   });
 }
 
-/** Adds a webhook. `secret` is returned here once and never again. */
+/**
+ * Adds a webhook. `secret` is returned here once and never again. `grantId` is
+ * the API key's grant when a key makes it: the webhook goes off when the key is
+ * stopped.
+ */
 export async function createWebhook(
-  owner: WebhookOwner & { userId: string | null },
+  owner: WebhookOwner & { userId: string | null; grantId?: string | null },
   rawInput: CreateWebhookInput,
   transport: WebhookTransport = {},
 ): Promise<WebhookResult<{ webhook: WebhookSummary; secret: string }>> {
@@ -172,6 +176,16 @@ export async function createWebhook(
         .where(and(eq(stores.id, owner.storeId), eq(stores.sellerId, owner.sellerId), isNull(stores.deletedAt)))
         .limit(1);
       if (!store) return fail("not_found");
+      if (owner.grantId) {
+        // Held until the insert: a key stopped at this moment takes the webhook with it, or it isn't made.
+        const [grant] = await tx
+          .select({ id: agentGrants.id })
+          .from(agentGrants)
+          .where(and(eq(agentGrants.id, owner.grantId), eq(agentGrants.sellerId, owner.sellerId), isNull(agentGrants.revokedAt)))
+          .limit(1)
+          .for("share");
+        if (!grant) return fail("not_found");
+      }
       const [counted] = await tx.select({ n: sql<number>`count(*)::int` }).from(storeWebhooks).where(ownedBy(owner));
       if ((counted?.n ?? 0) >= MAX_WEBHOOKS_PER_STORE) return fail("limit_reached");
       const [row] = await tx
@@ -185,6 +199,7 @@ export async function createWebhook(
           includeCustomer: input.includeCustomer,
           secretEncrypted,
           createdBy: owner.userId,
+          createdGrantId: owner.grantId ?? null,
         })
         .returning(summaryColumns);
       return { success: true, data: { webhook: toSummary(row!), secret } };

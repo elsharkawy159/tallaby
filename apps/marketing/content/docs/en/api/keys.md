@@ -56,7 +56,9 @@ A key's permissions don't change. To give it more or less, make a new key.
 | The seller's account is blocked | `401` `unauthorized` |
 | The store was deleted | `403` `store_unavailable` |
 
-To stop a key, press **Stop** next to it. It can't be turned on again.
+To stop a key, press **Stop** next to it. It can't be turned on again. The webhooks it added through the API go off with it. If you still need one of them, turn it on again in the dashboard.
+
+A key works only with the API. AI assistants have [their own connection](/connect/ai-assistants).
 
 An expiry date is optional. Set one for a key you give to someone for a short job. Expired keys don't count in the 10.
 
@@ -66,4 +68,4 @@ An expiry date is optional. Set one for a key you give to someone for a short jo
 2. Put it on your server and check that requests work.
 3. Stop the old one. It stops working at once.
 
-If a key leaked, stop it first, then make the new one. Check your products, orders and coupons for changes you didn't make.
+If a key leaked, stop it first, then make the new one. Check your webhooks, products, orders and coupons for anything you didn't add or change, and delete any webhook you don't know.

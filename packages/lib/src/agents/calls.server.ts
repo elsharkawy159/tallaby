@@ -1,12 +1,12 @@
 /**
  * MCP tool call bookkeeping (ROADMAP.md F-29c, design note §8–§9; tables from
  * 0133): durable per-grant rate limits in agent_rate_windows, the activity log
- * in agent_tool_calls, and idempotent retries of create tools. Server only;
+ * in agent_tool_calls, and idempotency keys. Server only;
  * never cached (CLAUDE.md rule 8).
  */
 import { agentRateWindows, agentToolCalls, and, db, eq, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
-import { AGENT_RATE_LIMITS, isIdempotencyKey, rateRetryAfter, rateWindowStart, summarizeArgs, type RateBucket } from "./calls.lib";
+import { AGENT_RATE_LIMITS, isIdempotencyKey, rateRetryAfter, rateWindowStart, summarizeArgs, wellFormedJson, type RateBucket } from "./calls.lib";
 
 /** `limit`, `remaining` and `resetSeconds` describe the first bucket asked for. */
 export type RateCheck =
@@ -109,7 +109,7 @@ export async function recordAgentToolCall(call: ToolCallRecord): Promise<boolean
       status: call.status,
       errorCode: call.errorCode?.slice(0, 100) ?? null,
       idempotencyKey: key,
-      resultRef: call.resultRef ?? null,
+      resultRef: wellFormedJson(call.resultRef ?? null),
       durationMs: durationOf(call.durationMs),
     });
     return id !== null;
@@ -119,36 +119,7 @@ export async function recordAgentToolCall(call: ToolCallRecord): Promise<boolean
   }
 }
 
-/**
- * The stored result of an earlier successful call with this idempotency key
- * (24 h), or null. Only successful calls keep a key, so a failed create can
- * be retried with the same key.
- */
-export async function findIdempotentResult(
-  grantId: string,
-  tool: string,
-  idempotencyKey: unknown,
-  now = new Date(),
-): Promise<Record<string, unknown> | null> {
-  if (!isIdempotencyKey(idempotencyKey)) return null;
-  const since = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const [row] = await db
-    .select({ resultRef: agentToolCalls.resultRef })
-    .from(agentToolCalls)
-    .where(
-      and(
-        eq(agentToolCalls.grantId, grantId),
-        eq(agentToolCalls.idempotencyKey, idempotencyKey),
-        eq(agentToolCalls.tool, tool),
-        eq(agentToolCalls.status, "ok"),
-        sql`${agentToolCalls.createdAt} > ${since}::timestamptz`,
-      ),
-    )
-    .limit(1);
-  return row?.resultRef ?? null;
-}
-
-// ── REST idempotency (F-17a) ────────────────────────────────────────────────
+// ── Idempotency (F-17a; MCP since 2026-12) ──────────────────────────────────
 
 const IDEMPOTENCY_HOURS = 24;
 const IN_PROGRESS = "in_progress";
@@ -164,15 +135,16 @@ export type IdempotentStart =
   | { kind: "mismatch" };
 
 /**
- * Claims an `Idempotency-Key` before the request runs, so two requests with
- * the same key at the same moment can't both run (the MCP wrapper only checks
- * afterwards). The claim is the activity row itself, marked `in_progress`;
+ * Claims an idempotency key before the request runs (REST's `Idempotency-Key`
+ * header, MCP's `idempotencyKey` input), so two requests with the same key at
+ * the same moment can't both run. The claim is the activity row itself, marked `in_progress`;
  * `requestHash` ties the key to one exact request. Keys work for 24 hours.
  */
 export async function beginIdempotentCall(input: {
   grantId: string;
   sellerId: string;
-  storeId: string;
+  storeId: string | null;
+  source: "api" | "mcp";
   tool: string;
   args?: Record<string, unknown> | null;
   idempotencyKey: string;
@@ -183,7 +155,7 @@ export async function beginIdempotentCall(input: {
   const claim = () =>
     insertToolCall({
       grantId: input.grantId,
-      source: "api",
+      source: input.source,
       sellerId: input.sellerId,
       storeId: input.storeId,
       tool: input.tool.slice(0, 100),
@@ -238,7 +210,7 @@ export async function finishIdempotentCall(
       .update(agentToolCalls)
       .set(
         outcome.status === "ok"
-          ? { status: "ok", errorCode: null, resultRef: { request: outcome.requestHash, result: outcome.resultRef }, durationMs: durationOf(outcome.durationMs) }
+          ? { status: "ok", errorCode: null, resultRef: { request: outcome.requestHash, result: wellFormedJson(outcome.resultRef) }, durationMs: durationOf(outcome.durationMs) }
           : {
               status: "error",
               errorCode: outcome.errorCode.slice(0, 100),
@@ -248,21 +220,44 @@ export async function finishIdempotentCall(
       )
       .where(eq(agentToolCalls.id, callId));
   } catch (error) {
-    logServerError("integration", "api idempotent call not closed", { callId }, error);
+    logServerError("integration", "idempotent call not closed", { callId }, error);
+  }
+}
+
+const PURGE_BATCH = 5_000;
+
+/**
+ * Deletes in batches until a batch comes back short. `remove` picks its rows
+ * FOR UPDATE SKIP LOCKED, so two servers cleaning at once share the work.
+ */
+export async function purgeInBatches(remove: (limit: number) => Promise<Iterable<unknown>>, batch = PURGE_BATCH): Promise<number> {
+  let deleted = 0;
+  for (;;) {
+    const rows = [...(await remove(batch))].length;
+    deleted += rows;
+    if (rows < batch) return deleted;
   }
 }
 
 /** Housekeeping (design note §8, owner: 90 days): old activity rows and spent rate windows. */
-export async function purgeOldAgentActivity(now = new Date()): Promise<{ calls: number; windows: number }> {
+export async function purgeOldAgentActivity(now = new Date(), batch = PURGE_BATCH): Promise<{ calls: number; windows: number }> {
   const callCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString();
   const windowCutoff = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString();
-  const calls = await db
-    .delete(agentToolCalls)
-    .where(sql`${agentToolCalls.createdAt} < ${callCutoff}::timestamptz`)
-    .returning({ id: agentToolCalls.id });
-  const windows = await db
-    .delete(agentRateWindows)
-    .where(sql`${agentRateWindows.windowStart} < ${windowCutoff}::timestamptz`)
-    .returning({ grantId: agentRateWindows.grantId });
-  return { calls: calls.length, windows: windows.length };
+  const calls = await purgeInBatches(
+    (limit) =>
+      db.execute(sql`
+        DELETE FROM agent_tool_calls WHERE id IN (
+          SELECT id FROM agent_tool_calls WHERE created_at < ${callCutoff}::timestamptz ORDER BY created_at LIMIT ${limit} FOR UPDATE SKIP LOCKED
+        ) RETURNING 1`) as unknown as Promise<Iterable<unknown>>,
+    batch,
+  );
+  const windows = await purgeInBatches(
+    (limit) =>
+      db.execute(sql`
+        DELETE FROM agent_rate_windows WHERE (grant_id, bucket, window_start) IN (
+          SELECT grant_id, bucket, window_start FROM agent_rate_windows WHERE window_start < ${windowCutoff}::timestamptz LIMIT ${limit} FOR UPDATE SKIP LOCKED
+        ) RETURNING 1`) as unknown as Promise<Iterable<unknown>>,
+    batch,
+  );
+  return { calls, windows };
 }

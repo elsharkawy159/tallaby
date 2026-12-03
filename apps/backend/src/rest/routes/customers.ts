@@ -1,6 +1,6 @@
 import { listCustomersInputSchema, listCustomersOutputSchema } from "@workspace/lib/store-api";
 import { listCustomers } from "@workspace/lib/store-api/server";
-import { defineRoute, strictInput } from "../route";
+import { defineRoute, hideText, strictInput } from "../route";
 
 /** Customers (ROADMAP.md F-17a). */
 
@@ -39,8 +39,7 @@ export const customerRoutes = [
         nextCursor: null,
       },
     },
-    // A search here is a name or a phone: the activity log keeps only that there was one.
-    logArgs: ({ raw }) => ({ ...raw.query, ...(raw.query.search === undefined ? {} : { search: "…" }) }),
+    logArgs: ({ raw }) => hideText(raw.query, "search"),
     run: async (ctx, { raw }) => ({ body: await listCustomers(ctx, raw.query) }),
   }),
 ];

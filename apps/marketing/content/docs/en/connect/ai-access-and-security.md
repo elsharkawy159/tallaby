@@ -45,7 +45,7 @@ The Tallaby page asks two questions.
 
 ## What waits for your yes
 
-Changing more than 10 items in one go, changing many prices, cancelling orders together and replacing your delivery zones don't run when the assistant asks for them. It gets a preview, and the change runs only when it sends the preview's id back. The id works once, for 10 minutes, for that assistant and that store, and runs exactly what was previewed.
+Changing more than 10 items in one go, changing many prices, cancelling orders together, and changing coupons, delivery prices, contact details, social links or the return policy don't run when the assistant asks for them. It gets a preview, and the change runs only when it sends the preview's id back. The id works once, for 10 minutes, for that assistant and that store, and runs exactly what was previewed.
 
 Many small changes in a row wait too. See [the exact rules](/connect/ai-tools#big-changes-wait-for-a-yes).
 

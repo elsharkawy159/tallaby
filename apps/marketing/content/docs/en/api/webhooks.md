@@ -28,7 +28,7 @@ Add one in **App Center › API and webhooks**, or with [the API](#add-a-webhook
 | `product.updated` | Its details, price, stock, photos or variants changed, or it came back from Trash |
 | `product.deleted` | It went to Trash or was deleted |
 
-An edited address sends the event for orders that are still open. One change of several things at once sends one event.
+An edited address sends the event for orders that are still open. One change of several things at once sends one event. If an order or product changes again before its event was sent, you get one event with the latest data.
 
 An order takes stock, so a sale sends `order.created` and, for a product with counted stock, `product.updated`.
 
@@ -154,6 +154,10 @@ After that the delivery has failed for good. For 30 days you can open the webhoo
 
 If every delivery fails for 3 days, Tallaby turns the webhook off and drops what was waiting. Fix your server, then turn it on again in the dashboard. What you missed isn't sent, so [read the orders that changed](/api/build-a-dashboard#3-check-once-a-night).
 
+## Many events at once
+
+Orders are sent before products, and every store gets its turn. A webhook can have 2,000 order events and 2,000 product events waiting. After that, new ones of that kind aren't queued until some are sent. If your server was slow or off for long, catch up with `updatedSince` on [orders](/api/orders#list-orders) and [products](/api/products#list-products).
+
 ## Duplicates and order
 
 - The same delivery can come twice, for example when your answer got lost. Keep the `id` of the ones you handled, and answer `200` without doing the work again.
@@ -205,7 +209,7 @@ curl https://api.tallaby.com/v1/webhooks \
 
 | Field | Meaning |
 | --- | --- |
-| `enabled`, `disabledReason` | Whether it is on, and who turned it off: `seller`, or `failures` after 3 days of only failures |
+| `enabled`, `disabledReason` | Whether it is on, and who turned it off: `seller`, `failures` after 3 days of only failures, or `key_stopped` when the key that added it was stopped |
 | `failingSince` | The first failure since the last success |
 | `lastStatus` | The HTTP status of the last answer |
 | `lastError` | Why the last delivery failed: `http_error` (an answer that isn't `2xx`), `timeout`, `redirect`, `certificate`, `connection_failed`, `not_found` (no such host), or a problem with the address |

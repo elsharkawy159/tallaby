@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { fetch as handle } from "./vercel-entry";
+import { runHousekeeping } from "./lib/housekeeping";
 import { dispatchWebhookEvents, purgeOldWebhookEvents } from "@workspace/lib/webhooks/worker";
 import { anyWhatsAppProviderConfigured, dispatchWhatsAppMessages } from "@workspace/lib/whatsapp/server";
 
@@ -24,6 +25,8 @@ function withForwardedProto(request: Request): Request {
   if (proto !== "https" || !request.url.startsWith("http://")) return request;
   return new Request(`https://${request.url.slice("http://".length)}`, request);
 }
+
+let stopping = false;
 
 const server = serve({ fetch: (request) => handle(withForwardedProto(request)), port, hostname }, (info) => {
   console.log(`Backend listening on http://${hostname}:${info.port} (API at /api, public API at /v1, MCP at /mcp)`);
@@ -54,8 +57,8 @@ if (process.env.WHATSAPP_WORKER === "1" && anyWhatsAppProviderConfigured()) {
 
 /**
  * Store webhooks (ROADMAP.md F-17c): every 5 s when WEBHOOKS_WORKER=1, one pass
- * at a time, and an hourly purge of deliveries older than 30 days. A pass before
- * migration 0198 does nothing. Two servers can run it: rows are claimed with
+ * at a time, and at once again while anyone has more waiting; and an hourly
+ * purge of deliveries older than 30 days. A pass before migration 0198 does nothing. Two servers can run it: rows are claimed with
  * SKIP LOCKED.
  */
 const WEBHOOKS_TICK_MS = 5_000;
@@ -68,10 +71,13 @@ if (process.env.WEBHOOKS_WORKER === "1") {
     if (inFlight) return;
     inFlight = true;
     void (async () => {
-      await dispatchWebhookEvents();
-      if (Date.now() - purgedAt >= WEBHOOKS_PURGE_MS) {
-        purgedAt = Date.now();
-        await purgeOldWebhookEvents();
+      let more = true;
+      while (more && !stopping) {
+        ({ more } = await dispatchWebhookEvents());
+        if (Date.now() - purgedAt >= WEBHOOKS_PURGE_MS) {
+          purgedAt = Date.now();
+          await purgeOldWebhookEvents();
+        }
       }
     })()
       .catch(() => undefined)
@@ -83,7 +89,21 @@ if (process.env.WEBHOOKS_WORKER === "1") {
   console.log("Webhooks worker started");
 }
 
+/**
+ * Hourly housekeeping, with or without the workers: old activity rows, spent
+ * rate windows, codes and tokens. The first run is a minute after the start, so
+ * a server that restarts often still cleans. Two servers can run it.
+ */
+const HOUSEKEEPING_MS = 60 * 60 * 1000;
+const firstHousekeeping = setTimeout(() => void runHousekeeping(), 60_000);
+const housekeepingTimer = setInterval(() => void runHousekeeping(), HOUSEKEEPING_MS);
+firstHousekeeping.unref();
+housekeepingTimer.unref();
+
 function shutdown(signal: NodeJS.Signals): void {
+  stopping = true;
+  clearTimeout(firstHousekeeping);
+  clearInterval(housekeepingTimer);
   console.log(`Backend received ${signal}, closing`);
   if (whatsAppTimer) clearInterval(whatsAppTimer);
   if (webhooksTimer) clearInterval(webhooksTimer);

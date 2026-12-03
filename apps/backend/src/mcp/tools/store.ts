@@ -29,22 +29,36 @@ function skillTool(name: string): AnyAgentTool {
   return tool;
 }
 
-/** Runs a skill's tool with its own full check of the input. */
-async function runSkill(actor: AgentActor, storeId: string, name: string, args: unknown) {
-  const tool = skillTool(name);
-  const input = tool.input.safeParse(args);
-  if (!input.success) {
-    const [first] = input.error.issues;
-    throw new StoreApiError("validation_failed", first?.message === "nothing_to_change" ? "Send at least one field to change." : `${first?.path.join(".") || "input"}: ${first?.message ?? "not valid"}`);
-  }
-  return tool.run(skillContext(actor, storeId), input.data);
+/** A skill's own full check of the input. */
+function skillInput(name: string, args: unknown): unknown {
+  const input = skillTool(name).input.safeParse(args);
+  if (input.success) return input.data;
+  const [first] = input.error.issues;
+  throw new StoreApiError("validation_failed", first?.message === "nothing_to_change" ? "Send at least one field to change." : `${first?.path.join(".") || "input"}: ${first?.message ?? "not valid"}`);
 }
+
+async function runSkill(actor: AgentActor, storeId: string, name: string, args: unknown) {
+  return skillTool(name).run(skillContext(actor, storeId), skillInput(name, args));
+}
+
+type Settings = { contact: Record<string, string | null>; social: { platform: string; url: string; enabled: boolean }[]; returnPolicy: string | null };
+
+/** The settings as they are, for a preview. The input is checked and the store must be one that can be changed. */
+async function settingsBefore(actor: AgentActor, storeId: string, name: string, args: unknown): Promise<Settings> {
+  skillInput(name, args);
+  await loadApiStore(storeContext(actor, storeId), { forWrite: true });
+  return (await runSkill(actor, storeId, "get_store_settings", {})).data as Settings;
+}
+
+/** A settings change the seller must see first: a wrong phone, link or policy reaches every visitor. */
+const always = { items: () => 0, always: () => true } as const;
 
 /** A skill's input fields, for the tool's own schema: the fonts and social platforms live in the skill. */
 const skillShape = (name: string) => (skillTool(name).input as unknown as z.ZodObject).shape as Record<string, z.ZodType>;
 const choicesOf = (name: string, field: string) => skillShape(name)[field] as z.ZodEnum<Record<string, string>>;
 
 const saved = z.object({ saved: z.literal(true) });
+const savedOrPreview = orPreview(saved.shape);
 
 // ── Delivery ────────────────────────────────────────────────────────────────
 
@@ -79,6 +93,51 @@ const ZONE_ERRORS: Record<string, StoreApiError> = {
   too_many_zones: new StoreApiError("not_allowed", "The store has the most delivery zones it can have."),
   invalid_input: new StoreApiError("validation_failed", "The zone is not valid: check the days (the longest can't be before the shortest) and the price."),
 };
+
+const withoutId = ({ id: _id, ...zone }: z.input<typeof zoneSchema>) => zone;
+
+type ZoneArgs = {
+  storeId: string;
+  zoneId?: string;
+  nameAr?: string;
+  nameEn?: string;
+  placeNames?: string[];
+  price?: number;
+  freeOver?: number | null;
+  deliveryDaysMin?: number;
+  deliveryDaysMax?: number;
+  codEnabled?: boolean;
+  enabled?: boolean;
+};
+
+/** The zone as it is and as it would be saved, or the reason it can't be. Writes nothing. */
+async function zoneChange(actor: AgentActor, { storeId, zoneId, placeNames, ...fields }: ZoneArgs) {
+  const current = zoneId ? (await shippingOf(actor, storeId)).zones.find((zone) => zone.id === zoneId.toLowerCase()) : undefined;
+  if (zoneId && !current) throw ZONE_ERRORS.not_found!;
+  const match = placeNames ? matchPlaceNames(placeNames, { anywhere: true }) : null;
+  // A place left out silently would mean no delivery there.
+  if (match?.unmatched.length) {
+    throw new StoreApiError("validation_failed", "Some places weren't found. Write each as a governorate, a city or a country.", { notFound: match.unmatched });
+  }
+  const places = match?.keys ?? current?.places;
+  const nameAr = fields.nameAr ?? current?.nameAr;
+  const price = fields.price ?? current?.price;
+  if (!places?.length || !nameAr || price === undefined) throw new StoreApiError("validation_failed", "A new zone needs nameAr, placeNames and price.");
+  const deliveryDaysMin = fields.deliveryDaysMin ?? current?.deliveryDaysMin ?? 1;
+  const nameEn = fields.nameEn ?? current?.nameEn;
+  const zone = {
+    nameAr,
+    ...(nameEn && { nameEn }),
+    places,
+    price,
+    freeOver: fields.freeOver === undefined ? (current?.freeOver ?? null) : fields.freeOver,
+    deliveryDaysMin,
+    deliveryDaysMax: fields.deliveryDaysMax ?? Math.max(current?.deliveryDaysMax ?? 3, deliveryDaysMin),
+    codEnabled: fields.codEnabled ?? current?.codEnabled ?? true,
+    enabled: fields.enabled ?? current?.enabled ?? true,
+  };
+  return { current, zone };
+}
 
 const zonePrice = z.number().min(0).max(10_000);
 const zoneDays = z.number().int().min(0).max(60);
@@ -146,7 +205,7 @@ export const storeTools = [
     name: "save_shipping_zone",
     title: "Add or edit a delivery zone",
     description:
-      "Without zoneId it adds a zone (nameAr, placeNames and price are needed). With a zoneId from list_shipping_zones it changes only the fields you send; placeNames replaces the whole list. Prices are in the store's currency. Prices, places and days come from the seller.",
+      "Without zoneId it adds a zone (nameAr, placeNames and price are needed). With a zoneId from list_shipping_zones it changes only the fields you send; placeNames replaces the whole list. Prices are in the store's currency. Prices, places and days come from the seller. A new zone, or another price or free-delivery total, answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({
       storeId: inputs.store,
       zoneId: z.guid().optional(),
@@ -160,35 +219,33 @@ export const storeTools = [
       codEnabled: z.boolean().optional().describe("Cash on delivery."),
       enabled: z.boolean().optional(),
     }),
-    output: zoneSchema,
+    output: orPreview(zoneSchema.shape),
     scope: "settings.write",
     write: true,
     annotations: { ...REPLACE, idempotentHint: false },
-    run: async ({ storeId, zoneId, placeNames, ...fields }, actor) => {
-      const current = zoneId ? (await shippingOf(actor, storeId)).zones.find((zone) => zone.id === zoneId.toLowerCase()) : undefined;
-      if (zoneId && !current) throw ZONE_ERRORS.not_found!;
-      const match = placeNames ? matchPlaceNames(placeNames, { anywhere: true }) : null;
-      // A place left out silently would mean no delivery there.
-      if (match?.unmatched.length) {
-        throw new StoreApiError("validation_failed", "Some places weren't found. Write each as a governorate, a city or a country.", { notFound: match.unmatched });
+    bulk: {
+      items: () => 0,
+      always: ({ zoneId, price, freeOver }) => !zoneId || price !== undefined || freeOver !== undefined,
+      preview: async (args, actor) => {
+        const { current, zone } = await zoneChange(actor, args);
+        // Sent, but as it already is.
+        if (current && zone.price === current.price && zone.freeOver === (current.freeOver ?? null)) return null;
+        const { currency } = await loadApiStore(storeContext(actor, args.storeId), { forWrite: true });
+        const freeOver = zone.freeOver === null ? "" : `, free above ${zone.freeOver} ${currency}`;
+        return {
+          summary: `${current ? "Change" : "Add"} the delivery zone ${zone.nameAr}: ${zone.price} ${currency}${freeOver}.`,
+          details: { currency, before: current ? withoutId(toZone(current)) : null, after: withoutId(toZone({ ...zone, id: "", nameEn: zone.nameEn ?? null })) },
+          guard: { zone: zonesHash([current ?? null]) },
+        };
+      },
+    },
+    run: async (args, actor, guard) => {
+      const { storeId } = args;
+      const { current, zone } = await zoneChange(actor, args);
+      if (guard && guard.zone !== zonesHash([current ?? null])) {
+        throw new StoreApiError("conflict", "The delivery zone changed since the preview, so nothing was saved. Preview it again.", { reason: "preview_changed" });
       }
-      const places = match?.keys ?? current?.places;
-      const nameAr = fields.nameAr ?? current?.nameAr;
-      const price = fields.price ?? current?.price;
-      if (!places?.length || !nameAr || price === undefined) throw new StoreApiError("validation_failed", "A new zone needs nameAr, placeNames and price.");
-      const deliveryDaysMin = fields.deliveryDaysMin ?? current?.deliveryDaysMin ?? 1;
-      const nameEn = fields.nameEn ?? current?.nameEn;
-      const result = await saveStoreShippingZone(actor.sellerId, actor.userId, storeId, current?.id ?? null, {
-        nameAr,
-        ...(nameEn && { nameEn }),
-        places,
-        price,
-        freeOver: fields.freeOver === undefined ? (current?.freeOver ?? null) : fields.freeOver,
-        deliveryDaysMin,
-        deliveryDaysMax: fields.deliveryDaysMax ?? Math.max(current?.deliveryDaysMax ?? 3, deliveryDaysMin),
-        codEnabled: fields.codEnabled ?? current?.codEnabled ?? true,
-        enabled: fields.enabled ?? current?.enabled ?? true,
-      });
+      const result = await saveStoreShippingZone(actor.sellerId, actor.userId, storeId, current?.id ?? null, zone);
       if (!result.success) throw ZONE_ERRORS[result.error] ?? new StoreApiError("conflict", `The zone was refused: ${result.error}.`);
       return { data: toZone(result.data), resultRef: { zoneId: result.data.id, added: !current } };
     },
@@ -217,7 +274,7 @@ export const storeTools = [
         if (zones.length === 0) return null;
         return {
           summary: `Delete the store's ${zones.length} delivery zones and start from the ${args.template} template${args.price === undefined ? "" : ` at ${args.price} EGP`}.`,
-          details: { deleted: zones.slice(0, 20).map(toZone).map(({ id: _id, ...zone }) => zone) },
+          details: { deleted: zones.slice(0, 20).map(toZone).map(withoutId) },
           guard: { zones: zonesHash(zones) },
         };
       },
@@ -256,34 +313,56 @@ export const storeTools = [
   defineTool({
     name: "update_store_contact",
     title: "Change contact details",
-    description: "Changes the phone, WhatsApp number or email shown on the store. Only the fields you send change; an empty text removes one. Use only details the seller gave you.",
+    description: "Changes the phone, WhatsApp number or email shown on the store. Only the fields you send change; an empty text removes one. Use only details the seller gave you. It always answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({
       storeId: inputs.store,
       phone: z.string().trim().max(40).optional(),
       whatsapp: z.string().trim().max(40).optional(),
       email: z.string().trim().max(254).optional(),
     }),
-    output: saved,
+    output: savedOrPreview,
     scope: "settings.write",
     write: true,
     annotations: REPLACE,
+    bulk: {
+      ...always,
+      preview: async ({ storeId, ...args }, actor) => {
+        const { contact } = await settingsBefore(actor, storeId, "update_store_contact", args);
+        const after = compact(args);
+        return {
+          summary: `Change the store's contact details: ${Object.entries(after).map(([field, value]) => `${field} ${value || "removed"}`).join(", ")}.`,
+          details: { before: Object.fromEntries(Object.keys(after).map((field) => [field, contact[field] ?? null])), after },
+        };
+      },
+    },
     run: async ({ storeId, ...args }, actor) => ({ ...(await runSkill(actor, storeId, "update_store_contact", args)), data: { saved: true as const } }),
   }),
 
   defineTool({
     name: "set_social_link",
     title: "Set a social link",
-    description: "Adds or changes one social link of the store. enabled: false hides it.",
+    description: "Adds or changes one social link of the store. enabled: false hides it. It always answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({
       storeId: inputs.store,
       platform: choicesOf("set_social_link", "platform"),
       value: z.string().trim().min(1).max(300).describe("The account's link, name or number on that platform."),
       enabled: z.boolean().default(true),
     }),
-    output: saved,
+    output: savedOrPreview,
     scope: "settings.write",
     write: true,
     annotations: REPLACE,
+    bulk: {
+      ...always,
+      preview: async ({ storeId, ...args }, actor) => {
+        const { social } = await settingsBefore(actor, storeId, "set_social_link", args);
+        const before = social.find((link) => link.platform === args.platform);
+        return {
+          summary: `${args.enabled ? "Show" : "Hide"} this ${args.platform} link on the store: ${args.value}.`,
+          details: { before: before ? { value: before.url, enabled: before.enabled } : null, after: { value: args.value, enabled: args.enabled } },
+        };
+      },
+    },
     run: async ({ storeId, ...args }, actor) => ({ ...(await runSkill(actor, storeId, "set_social_link", args)), data: { saved: true as const } }),
   }),
 
@@ -307,12 +386,23 @@ export const storeTools = [
     name: "set_return_policy",
     title: "Write the return policy",
     description:
-      "Replaces the return and exchange policy on ALL the seller's stores at once. The old text is gone, so read get_store_settings, show the seller the new text and wait for a yes. Plain text, in the store's language.",
+      "Replaces the return and exchange policy on ALL the seller's stores at once. Plain text, in the store's language. It always answers with a preview and changes nothing until confirm_action.",
     input: z.strictObject({ storeId: inputs.store, returnPolicy: z.string().trim().min(1).max(5000) }),
-    output: saved,
+    output: savedOrPreview,
     scope: "settings.write",
     write: true,
     annotations: REPLACE,
+    bulk: {
+      ...always,
+      preview: async ({ storeId, ...args }, actor) => {
+        const subdomains = await everyStoreAllowed(actor);
+        const { returnPolicy } = await settingsBefore(actor, storeId, "set_return_policy", args);
+        return {
+          summary: `Replace the return policy on ${subdomains.length === 1 ? "the seller's store" : `all ${subdomains.length} of the seller's stores`}. The old text is not kept.`,
+          details: { before: returnPolicy, after: args.returnPolicy },
+        };
+      },
+    },
     run: async ({ storeId, ...args }, actor) => {
       const subdomains = await everyStoreAllowed(actor);
       const out = await runSkill(actor, storeId, "set_return_policy", args);

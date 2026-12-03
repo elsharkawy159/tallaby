@@ -5,7 +5,12 @@
  * 1. Rows left in `sending` for 5 minutes (the process died) go back to the
  *    queue. Receivers get the same delivery id, so a repeat is recognisable.
  * 2. Claim: due rows → `sending` with attempts + 1, FOR UPDATE SKIP LOCKED, at
- *    most 5 per webhook in a pass, so one dead address can't hold up the rest.
+ *    most 5 per seller in a pass, orders before products. Every seller's first
+ *    row goes before anyone's second, so a backlog of one seller, however old or
+ *    big, never holds up another's. All rows of a pass are sent at the same time
+ *    (only the database work is limited), so receivers that use their whole 10
+ *    seconds cost everyone else at most one pass. While anyone has more waiting,
+ *    the next pass starts at once (`more`).
  * 3. The payload is built through the API's services, signed and posted. 2xx is
  *    delivered; anything else waits 1 m, 5 m, 30 m, 2 h, 12 h, 24 h, then fails.
  * 4. A webhook with only failures for 3 days is turned off.
@@ -28,8 +33,9 @@ import {
 import { isMissingWebhookTable, sendSignedWebhook, skipWaitingEvents } from "./webhooks.server";
 
 export const WEBHOOK_BATCH = 50;
-export const WEBHOOK_PER_WEBHOOK = 5;
-export const WEBHOOK_CONCURRENCY = 10;
+export const WEBHOOK_PER_SELLER = 5;
+/** Rows whose payload is read or result written at the same time; below the database pool. */
+export const WEBHOOK_DB_CONCURRENCY = 8;
 export const WEBHOOK_STALE_MINUTES = 5;
 const PURGE_BATCH = 5_000;
 
@@ -42,6 +48,8 @@ export type WebhookPass = {
   retried: number;
   failed: number;
   skipped: number;
+  /** More may be waiting: start the next pass now. */
+  more: boolean;
 };
 
 export type ClaimedWebhookEvent = {
@@ -80,19 +88,26 @@ export async function requeueStaleWebhookEvents(): Promise<number> {
 export async function claimWebhookEvents(limit = WEBHOOK_BATCH): Promise<ClaimedWebhookEvent[]> {
   return rowsOf<ClaimedWebhookEvent>(
     await db.execute(sql`
-      WITH due AS (
-        SELECT x.id
+      WITH candidates AS (
+        SELECT x.id, x.is_product, x.next_attempt_at, w.seller_id
           FROM store_webhooks w
          CROSS JOIN LATERAL (
-           SELECT e.id, e.next_attempt_at
+           SELECT e.id, (e.type LIKE 'product.%') AS is_product, e.next_attempt_at
              FROM store_webhook_events e
             WHERE e.webhook_id = w.id AND e.status = 'pending' AND e.next_attempt_at <= now()
-            ORDER BY e.next_attempt_at
-            LIMIT ${WEBHOOK_PER_WEBHOOK}
+            ORDER BY (e.type LIKE 'product.%'), e.next_attempt_at
+            LIMIT ${WEBHOOK_PER_SELLER}
             FOR UPDATE SKIP LOCKED
          ) x
          WHERE w.disabled_at IS NULL
-         ORDER BY x.next_attempt_at
+      ), ranked AS (
+        SELECT id, next_attempt_at, is_product,
+               row_number() OVER (PARTITION BY seller_id ORDER BY is_product, next_attempt_at, id) AS place
+          FROM candidates
+      ), due AS (
+        SELECT id FROM ranked
+         WHERE place <= ${WEBHOOK_PER_SELLER}
+         ORDER BY place, is_product, next_attempt_at
          LIMIT ${Math.max(1, Math.min(WEBHOOK_BATCH, Math.floor(limit)))}
       )
       UPDATE store_webhook_events e
@@ -163,20 +178,42 @@ async function recordOnWebhook(webhookId: string, result: WebhookSendResult): Pr
   if (turnedOff.length) await skipWaitingEvents(db, webhookId);
 }
 
-async function sendOne(row: ClaimedWebhookEvent, transport: WebhookTransport): Promise<Outcome> {
-  if (row.store_deleted || !AGENT_ALLOWED_SELLER_STATUSES.has(row.seller_status ?? "pending")) return markSkipped(row, "store_unavailable");
+/** Runs at most `size` pieces of work at a time; the rest wait their turn. */
+function createGate(size: number) {
+  let free = size;
+  const waiting: (() => void)[] = [];
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    if (free > 0) free -= 1;
+    else await new Promise<void>((resume) => waiting.push(resume));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free += 1;
+    }
+  };
+}
+type Gate = ReturnType<typeof createGate>;
+
+async function sendOne(row: ClaimedWebhookEvent, transport: WebhookTransport, database: Gate): Promise<Outcome> {
+  if (row.store_deleted || !AGENT_ALLOWED_SELLER_STATUSES.has(row.seller_status ?? "pending")) {
+    return database(() => markSkipped(row, "store_unavailable"));
+  }
 
   let result: WebhookSendResult;
   try {
-    const data = await buildWebhookData({
-      type: row.type,
-      sellerId: row.seller_id,
-      storeId: row.store_id,
-      resourceId: row.resource_id,
-      data: row.data,
-      includeCustomer: row.include_customer,
-    });
-    if (!data) return await markSkipped(row, "not_found");
+    const data = await database(() =>
+      buildWebhookData({
+        type: row.type,
+        sellerId: row.seller_id,
+        storeId: row.store_id,
+        resourceId: row.resource_id,
+        data: row.data,
+        includeCustomer: row.include_customer,
+      }),
+    );
+    if (!data) return await database(() => markSkipped(row, "not_found"));
     result = await sendSignedWebhook(
       { id: row.webhook_id, storeId: row.store_id, url: row.url, secretEncrypted: row.secret_encrypted },
       { id: row.id, type: row.type, createdAt: new Date(row.created_at).toISOString(), storeId: row.store_id, data },
@@ -185,9 +222,12 @@ async function sendOne(row: ClaimedWebhookEvent, transport: WebhookTransport): P
   } catch (error) {
     // Our side, not the receiver's: try again later, and don't count it against the webhook.
     logServerError("integration", "webhook payload failed", { deliveryId: row.id, type: row.type }, error);
-    return markFailed(row, { error: "internal" });
+    return database(() => markFailed(row, { error: "internal" }));
   }
+  return database(() => recordResult(row, result));
+}
 
+async function recordResult(row: ClaimedWebhookEvent, result: WebhookSendResult): Promise<Outcome> {
   const outcomeValues = { responseStatus: result.status, responseBody: result.body, error: result.error, durationMs: result.durationMs };
   let outcome: Outcome;
   if (result.ok) {
@@ -204,29 +244,32 @@ async function sendOne(row: ClaimedWebhookEvent, transport: WebhookTransport): P
   return outcome;
 }
 
-async function inPool<T>(items: readonly T[], size: number, run: (item: T) => Promise<void>): Promise<void> {
-  let next = 0;
-  const lane = async () => {
-    while (next < items.length) await run(items[next++]!);
-  };
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, lane));
+/** Nobody has more waiting unless the pass was full or a seller used all of their places. */
+function mayHaveMore(rows: readonly ClaimedWebhookEvent[]): boolean {
+  const perSeller = new Map<string, number>();
+  for (const { seller_id: seller } of rows) perSeller.set(seller, (perSeller.get(seller) ?? 0) + 1);
+  return rows.length >= WEBHOOK_BATCH || Math.max(0, ...perSeller.values()) >= WEBHOOK_PER_SELLER;
 }
 
 /** One pass. Never throws. */
 export async function dispatchWebhookEvents(transport: WebhookTransport = {}): Promise<WebhookPass> {
-  const pass: WebhookPass = { available: true, requeued: 0, claimed: 0, delivered: 0, retried: 0, failed: 0, skipped: 0 };
+  const pass: WebhookPass = { available: true, requeued: 0, claimed: 0, delivered: 0, retried: 0, failed: 0, skipped: 0, more: false };
   try {
     pass.requeued = await requeueStaleWebhookEvents();
     const rows = await claimWebhookEvents();
     pass.claimed = rows.length;
-    await inPool(rows, WEBHOOK_CONCURRENCY, async (row) => {
-      try {
-        pass[await sendOne(row, transport)] += 1;
-      } catch (error) {
-        // A database error after the claim: the row stays `sending` until it is requeued.
-        logServerError("integration", "webhook delivery failed", { deliveryId: row.id }, error);
-      }
-    });
+    const database = createGate(WEBHOOK_DB_CONCURRENCY);
+    await Promise.all(
+      rows.map(async (row) => {
+        try {
+          pass[await sendOne(row, transport, database)] += 1;
+        } catch (error) {
+          // A database error after the claim: the row stays `sending` until it is requeued.
+          logServerError("integration", "webhook delivery failed", { deliveryId: row.id }, error);
+        }
+      }),
+    );
+    pass.more = mayHaveMore(rows);
   } catch (error) {
     if (isMissingWebhookTable(error)) return { ...pass, available: false };
     logServerError("integration", "webhook pass failed", {}, error);

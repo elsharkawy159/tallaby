@@ -181,6 +181,8 @@ curl -X POST https://api.tallaby.com/v1/products \
 
 You get `201` and the whole product, as in [get a product](#get-a-product). Read the `price` there, because the store's [price rounding](/apps/round-prices) may have changed it. Read the `status` too: an account that can't publish gets a `draft`.
 
+One request can bring 30 new photos, the variants' photos included, and an account 1,000 photos or 1 GB a day. Over that, the answer is `image_failed`.
+
 Digital products and bundles are made in the dashboard.
 
 > [!NOTE]

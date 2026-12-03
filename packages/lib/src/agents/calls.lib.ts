@@ -33,9 +33,31 @@ const SUMMARY_ARRAY = 5;
 /** Never written to the log, whatever the tool. */
 const SECRET_KEY = /token|secret|password|key$|authorization/i;
 
+/** Text Postgres accepts in jsonb: no NUL, and no half of a surrogate pair (an emoji cut in two, or sent broken). */
+export function wellFormed(text: string): string {
+  return text.replace(/\u0000/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "\uFFFD");
+}
+
+/** At most `max` characters, never through the middle of one. */
+function cut(text: string, max: number): string {
+  // A character is at most two units, so this slice holds enough of them without spreading a huge text.
+  const characters = [...wellFormed(text.slice(0, max * 2 + 2))];
+  return characters.length > max ? `${characters.slice(0, max).join("")}…` : characters.join("");
+}
+
+/** The same JSON value with every string and key well-formed, for a jsonb column. */
+export function wellFormedJson<T>(value: T): T {
+  if (typeof value === "string") return wellFormed(value) as T;
+  if (Array.isArray(value)) return value.map(wellFormedJson) as T;
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [wellFormed(key), wellFormedJson(item)])) as T;
+  }
+  return value;
+}
+
 function summarizeValue(value: unknown, depth: number): unknown {
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
-  if (typeof value === "string") return value.length > SUMMARY_STRING ? `${value.slice(0, SUMMARY_STRING)}…` : value;
+  if (typeof value === "string") return cut(value, SUMMARY_STRING);
   if (Array.isArray(value)) {
     if (depth >= 2) return `[${value.length} items]`;
     const head = value.slice(0, SUMMARY_ARRAY).map((v) => summarizeValue(v, depth + 1));
@@ -58,7 +80,7 @@ export function summarizeArgs(args: Record<string, unknown> | null | undefined, 
   if (!args || typeof args !== "object") return out;
   for (const [key, value] of Object.entries(args).slice(0, SUMMARY_KEYS)) {
     if (key === "idempotencyKey" || SECRET_KEY.test(key)) continue;
-    out[key] = summarizeValue(value, depth);
+    out[cut(key, SUMMARY_STRING)] = summarizeValue(value, depth);
   }
   return out;
 }

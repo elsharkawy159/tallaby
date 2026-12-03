@@ -25,7 +25,7 @@ import {
   AgentProductError,
   type AgentProductContext,
 } from "@workspace/lib/products/agent/server";
-import { uploadProductImageFromUrl } from "../images";
+import { importProductImages } from "../images";
 import { mapFew } from "../map-few.lib";
 import { ADD, defineTool, orPreview, READ, REPLACE, type ToolPreview } from "../tool";
 
@@ -174,7 +174,7 @@ export const productTools = [
     write: true,
     annotations: { ...ADD, openWorldHint: true },
     run: async (args, actor) => {
-      const created = await agentCreateProduct(contextFor(actor, args.storeId), args, uploadProductImageFromUrl);
+      const created = await importProductImages(actor.sellerId, (upload) => agentCreateProduct(contextFor(actor, args.storeId), args, upload));
       const site = created.wentLive ? await storeGoesLive(actor, args.storeId, created.invalidation) : null;
       // The stored price: the store's price rounding rule (F-112b) may have changed what was sent.
       const data = { productId: created.productId, status: created.status, slug: created.slug, ...created.savedPrice, ...(site?.storeWentLive && { storeWentLive: true }) };
@@ -212,7 +212,7 @@ export const productTools = [
       },
     },
     run: async (args, actor) => {
-      const updated = await agentUpdateProduct(contextFor(actor, args.storeId), args, uploadProductImageFromUrl);
+      const updated = await importProductImages(actor.sellerId, (upload) => agentUpdateProduct(contextFor(actor, args.storeId), args, upload));
       // Only a legacy "pending" product goes live on an edit.
       const site = updated.wentLive ? await storeGoesLive(actor, args.storeId, updated.invalidation) : null;
       const data = { productId: updated.productId, status: updated.status, slug: updated.slug, ...updated.savedPrice, ...(site?.storeWentLive && { storeWentLive: true }) };

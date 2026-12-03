@@ -82,7 +82,7 @@ It can't touch your wallet or payouts, refund or cancel a paid order, publish yo
 
 - **Photos have to be links.** Give it public `https` links to JPEG, PNG or WebP photos of up to 5 MB. A photo attached to the chat has no link.
 - **A new product with a photo goes live at once.** Ask for drafts if you want to check first.
-- **Big changes are shown to you first.** More than 10 items, many prices at once, and cancelling orders together wait for your yes. Tallaby's own server holds them, whatever the assistant does.
+- **Big changes are shown to you first.** More than 10 items, many prices at once, cancelling orders together, coupons, delivery prices and your contact details wait for your yes. Tallaby's own server holds them, whatever the assistant does.
 - **Keep the assistant's own "ask before running" option on.** It also shows you the small changes.
 - **Customer details are off** until you turn on **See customer details** on the Tallaby page.
 - The Claude and ChatGPT steps depend on your plan with them, and they may move their menus.

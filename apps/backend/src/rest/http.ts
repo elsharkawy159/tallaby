@@ -153,7 +153,7 @@ async function handle(route: RouteSpec, request: Request, id: string): Promise<R
         throw new RestError(400, "invalid_idempotency_key", "Idempotency-Key must be 1 to 200 visible ASCII characters, without spaces.");
       }
       requestHash = createHash("sha256").update(`${name}\n${id}\n${new URL(request.url).search}\n${text}`).digest("hex");
-      const start = await beginIdempotentCall({ grantId: actor.grantId, sellerId: ctx.sellerId, storeId: ctx.storeId, tool: name, args, idempotencyKey: key, requestHash });
+      const start = await beginIdempotentCall({ source: "api", grantId: actor.grantId, sellerId: ctx.sellerId, storeId: ctx.storeId, tool: name, args, idempotencyKey: key, requestHash });
       if (start.kind === "mismatch") {
         throw new RestError(409, "idempotency_key_reused", "This Idempotency-Key was already used for a different request. Use a new key.");
       }

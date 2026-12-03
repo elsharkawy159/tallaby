@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createWebhookSchema, WEBHOOK_DELIVERY_STATUSES, WEBHOOK_EVENTS, WEBHOOK_SEND_ERRORS, WEBHOOK_TEST_EVENT } from "@workspace/lib/webhooks";
+import { createWebhookSchema, WEBHOOK_DELIVERY_STATUSES, WEBHOOK_DISABLED_REASONS, WEBHOOK_EVENTS, WEBHOOK_SEND_ERRORS, WEBHOOK_TEST_EVENT } from "@workspace/lib/webhooks";
 import { createWebhook, deleteWebhook, getWebhook, listWebhooks, testWebhook, type WebhookResult } from "@workspace/lib/webhooks/server";
 import { dateTimeSchema } from "@workspace/lib/store-api/common";
 import { RestError, type RestStatus } from "../errors";
@@ -38,7 +38,7 @@ const webhookSchema = z.object({
   events: z.array(z.enum(WEBHOOK_EVENTS)),
   includeCustomer: z.boolean().describe("Orders are sent with the customer's name, phone and address."),
   enabled: z.boolean(),
-  disabledReason: z.enum(["seller", "failures"]).nullable().describe("failures: every delivery failed for 3 days."),
+  disabledReason: z.enum(WEBHOOK_DISABLED_REASONS).nullable().describe("failures: every delivery failed for 3 days. key_stopped: the key that added it was stopped."),
   disabledAt: dateTimeSchema.nullable(),
   failingSince: dateTimeSchema.nullable().describe("First failure since the last success."),
   lastAttemptAt: dateTimeSchema.nullable(),
@@ -100,7 +100,7 @@ export const webhookRoutes = [
     tag: TAG,
     summary: "Add a webhook",
     description:
-      "Tallaby posts each chosen event to `url` as JSON: `{ id, type, createdAt, storeId, data }`, where `data` is what the API answers for that order or product. Check the `Tallaby-Signature` header with `secret`, which is shown only in this answer. Answer 2xx within 10 seconds; anything else is tried again after 1 and 5 minutes, half an hour, 2, 12 and 24 hours. `includeCustomer` needs the customers.read permission.",
+      "Tallaby posts each chosen event to `url` as JSON: `{ id, type, createdAt, storeId, data }`, where `data` is what the API answers for that order or product. Check the `Tallaby-Signature` header with `secret`, which is shown only in this answer. Answer 2xx within 10 seconds; anything else is tried again after 1 and 5 minutes, half an hour, 2, 12 and 24 hours. `includeCustomer` needs the customers.read permission. When the key that added a webhook is stopped, the webhook goes off too.",
     scope: "settings.write",
     body: createWebhookSchema,
     response: dataOf(webhookSchema.extend({ secret: z.string().nullable().describe("The signing secret, only in the first answer: null when the request is repeated with the same Idempotency-Key.") })),
@@ -114,7 +114,7 @@ export const webhookRoutes = [
       if (body.includeCustomer && !ctx.scopes.includes("customers.read")) {
         throw new RestError(403, "scope_missing", 'includeCustomer needs the "customers.read" permission.', { scope: "customers.read" });
       }
-      const { webhook, secret } = dataOrThrow(await createWebhook({ ...ownerOf(ctx), userId: ctx.userId }, body));
+      const { webhook, secret } = dataOrThrow(await createWebhook({ ...ownerOf(ctx), userId: ctx.userId, grantId: ctx.grantId }, body));
       return { body: { data: { ...webhook, secret } }, ref: { webhookId: webhook.id } };
     },
     replay: async (ctx, ref) => ({ data: { ...dataOrThrow(await getWebhook(ownerOf(ctx), String(ref.webhookId))), secret: null } }),

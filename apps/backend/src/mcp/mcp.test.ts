@@ -22,7 +22,10 @@ const h = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
   unconfirmed: 0,
   pending: null as unknown as InMemoryPendingStore,
-  idempotent: null as unknown,
+  /** The answer to the claim of an idempotency key. */
+  begin: null as unknown,
+  begun: [] as Record<string, unknown>[],
+  finished: [] as unknown[][],
 }));
 
 const service = (name: string) => async (...args: unknown[]) => {
@@ -73,9 +76,13 @@ vi.mock("@workspace/lib/agents/server", () => ({
     h.logs.push(call);
     return true;
   },
-  findIdempotentResult: async () => h.idempotent,
+  beginIdempotentCall: async (input: Record<string, unknown>) => {
+    h.begun.push(input);
+    return h.begin;
+  },
+  finishIdempotentCall: async (...args: unknown[]) => void h.finished.push(args),
 }));
-vi.mock("./images", () => ({ uploadProductImageFromUrl: vi.fn() }));
+vi.mock("./images", () => ({ importProductImages: (_sellerId: string, write: (upload: unknown) => unknown) => write(vi.fn()) }));
 vi.mock("@workspace/lib/stores/switches/server", () => ({ isSwitchOn: async () => true }));
 vi.mock("@workspace/lib/stores/scope/server", () => ({ productInStoreOf: () => ({}) }));
 vi.mock("@workspace/lib/store-api/context/server", () => mockAll(["loadApiStore"]));
@@ -270,7 +277,9 @@ beforeEach(() => {
   h.calls = [];
   h.broadcasts = [];
   h.unconfirmed = 0;
-  h.idempotent = null;
+  h.begin = { kind: "run", callId: "call-1" };
+  h.begun = [];
+  h.finished = [];
   h.rows = [storeRow];
   h.answers = {
     loadApiStore: { currency: "EGP" },
@@ -427,15 +436,15 @@ const SAMPLES: Record<string, { args: Record<string, unknown>; calls?: string }>
   update_inventory: { args: { lines: [{ productId: ID, adjust: 5 }] }, calls: "updateInventory" },
   change_prices: { args: { all: true, direction: "increase", mode: "percent", value: "10" }, calls: "previewPriceChange" },
   list_coupons: { args: {}, calls: "listCoupons" },
-  create_coupon: { args: { code: "eid", name: "Eid", discountType: "percentage", discountValue: "10", expiresAt: "2026-12-10T00:00:00Z" }, calls: "createCoupon" },
+  create_coupon: { args: { code: "eid", name: "Eid", discountType: "percentage", discountValue: "10", expiresAt: "2026-12-10T00:00:00Z" }, calls: "loadApiStore" },
   update_coupon: { args: { couponId: ID, isActive: false }, calls: "updateCoupon" },
   delete_coupon: { args: { couponId: ID }, calls: "deleteCoupon" },
   list_shipping_zones: { args: {}, calls: "getStoreShipping" },
-  save_shipping_zone: { args: { nameAr: "الجيزة", placeNames: ["Giza"], price: 60 }, calls: "saveStoreShippingZone" },
+  save_shipping_zone: { args: { nameAr: "الجيزة", placeNames: ["Giza"], price: 60 }, calls: "loadApiStore" },
   apply_shipping_template: { args: { template: "egypt_flat", price: 50, replace: true }, calls: "getStoreShipping" },
   get_store_settings: { args: {} },
-  update_store_contact: { args: { phone: "0500000000" }, calls: "updateStoreSettings" },
-  set_social_link: { args: { platform: "instagram", value: "shop" }, calls: "updateStoreSocialLinks" },
+  update_store_contact: { args: { phone: "0500000000" }, calls: "loadApiStore" },
+  set_social_link: { args: { platform: "instagram", value: "shop" }, calls: "loadApiStore" },
   update_store_seo: { args: { description: "Shirts" }, calls: "updateStoreSeo" },
   set_return_policy: { args: { returnPolicy: "14 days" } },
   get_design_system: { args: {} },
@@ -609,10 +618,40 @@ describe("answers", () => {
   });
 
   it("replay a product already added with the same key", async () => {
-    h.idempotent = { productId: ID, status: "active", slug: "shirt" };
+    h.begin = { kind: "replay", resultRef: { productId: ID, status: "active", slug: "shirt" } };
     const out = await call("create_product", { ...withStore("create_product"), idempotencyKey: "k1" });
     expect(out.data).toMatchObject({ productId: ID, replayed: true });
     expect(names()).toEqual([]);
+  });
+
+  it("claim a key before adding, so two calls at once add one product", async () => {
+    const args = { ...withStore("create_product"), idempotencyKey: "k1" };
+    await call("create_product", args);
+    expect(h.begun[0]).toMatchObject({ source: "mcp", grantId: "grant-1", storeId: STORE, tool: "create_product", idempotencyKey: "k1" });
+    expect(h.finished).toEqual([["call-1", expect.objectContaining({ status: "ok", resultRef: expect.objectContaining({ productId: ID }) })]]);
+    // The claim is the activity row.
+    expect(h.logs).toEqual([]);
+    await call("create_product", { ...args, price: 101 });
+    expect(h.begun[1]!.requestHash).not.toBe(h.begun[0]!.requestHash);
+
+    h.calls = [];
+    for (const [kind, code] of [["in_progress", "idempotency_in_progress"], ["mismatch", "idempotency_key_reused"]]) {
+      h.begin = { kind };
+      expect((await call("create_product", args)).code).toBe(code);
+    }
+    expect(names()).toEqual([]);
+  });
+
+  it("let go of a key after a refusal, and keep it when nobody knows what happened", async () => {
+    const args = { ...withStore("create_product"), idempotencyKey: "k1" };
+    h.answers.agentCreateProduct = new StoreApiError("conflict", "Taken.");
+    await call("create_product", args);
+    h.answers.agentCreateProduct = new Error("connection lost");
+    await call("create_product", args);
+    expect(h.finished.map(([, outcome]) => outcome)).toEqual([
+      expect.objectContaining({ errorCode: "conflict", keepKey: false }),
+      expect.objectContaining({ errorCode: "internal_error", keepKey: true }),
+    ]);
   });
 
   it("refresh the caches after a write", async () => {
@@ -638,6 +677,15 @@ describe("confirm_action", () => {
     ["trash_products", { storeId: STORE, productIds: ids(11) }, "agentTrashProducts"],
     ["restore_products", { storeId: STORE, productIds: ids(11) }, "agentRestoreProducts"],
     ["apply_shipping_template", { storeId: STORE, template: "egypt_flat", price: 50, replace: true }, "applyStoreShippingTemplate"],
+    ["create_coupon", { storeId: STORE, code: "EID", name: "Eid", discountType: "percentage", discountValue: "90", expiresAt: "2026-12-10T00:00:00Z" }, "createCoupon"],
+    ["update_coupon", { storeId: STORE, couponId: ID, discountValue: "90" }, "updateCoupon"],
+    ["update_coupon", { storeId: STORE, couponId: ID, isActive: true }, "updateCoupon"],
+    ["update_coupon", { storeId: STORE, couponId: ID, expiresAt: "2099-01-01T00:00:00Z", name: "x" }, "updateCoupon"],
+    ["update_store_contact", { storeId: STORE, whatsapp: "0509999999" }, "updateStoreSettings"],
+    ["set_social_link", { storeId: STORE, platform: "instagram", value: "other_shop" }, "updateStoreSocialLinks"],
+    ["save_shipping_zone", { storeId: STORE, nameAr: "الجيزة", placeNames: ["Giza"], price: 60 }, "saveStoreShippingZone"],
+    ["save_shipping_zone", { storeId: STORE, zoneId: ID, price: 0 }, "saveStoreShippingZone"],
+    ["save_shipping_zone", { storeId: STORE, zoneId: ID, freeOver: 1 }, "saveStoreShippingZone"],
   ])("%s previews, changes nothing, then runs exactly that once", async (tool, args, write) => {
     const preview = await call(tool, args);
     expect(preview.data.confirmationId).toMatch(/^act_[A-Za-z0-9_-]{24}$/);
@@ -654,6 +702,7 @@ describe("confirm_action", () => {
     const sent = h.calls.find((item) => item.name === write)!.args;
     const { storeId: _storeId, ...input } = args;
     expect(JSON.stringify(sent)).toContain(JSON.stringify(Object.values(input)[0]));
+    expect(JSON.stringify(sent)).toContain(JSON.stringify(Object.values(input).at(-1)));
     expect(h.logs.at(-1)).toMatchObject({ tool, status: "ok", resultRef: { confirmed: true } });
 
     const again = await confirm(preview.data.confirmationId);
@@ -670,6 +719,33 @@ describe("confirm_action", () => {
     // A refused change is spent: the new prices need a new preview.
     h.answers.applyPriceChange = { data: {} };
     expect((await confirm(id)).code).toBe("confirmation_used");
+  });
+
+  it("shows what is there now next to the new value", async () => {
+    const contact = await call("update_store_contact", { storeId: STORE, phone: "0509999999" });
+    expect(contact.data.preview).toEqual({ before: { phone: "0501234567" }, after: { phone: "0509999999" } });
+    const price = await call("save_shipping_zone", { storeId: STORE, zoneId: ID, price: 75 });
+    expect(price.data.preview).toMatchObject({ before: { price: 50, freeOver: 700 }, after: { price: 75, freeOver: 700 } });
+    expect(price.data.summary).toContain("75 EGP");
+    const discount = await call("update_coupon", { storeId: STORE, couponId: ID, discountValue: "90" });
+    expect(discount.data.preview).toMatchObject({ before: { discountValue: "10.00" }, after: { discountValue: "90" } });
+    expect((await call("set_return_policy", { storeId: STORE, returnPolicy: "None" })).data.preview).toEqual({ before: "Old policy", after: "None" });
+    expect(writes()).toEqual([]);
+  });
+
+  it("isn't needed for a coupon's name, for turning one off, or for a zone's days and same price", async () => {
+    expect((await call("update_coupon", { storeId: STORE, couponId: ID, isActive: false, name: "x", showInCart: true })).data.confirmationId).toBeUndefined();
+    expect((await call("save_shipping_zone", { storeId: STORE, zoneId: ID, deliveryDaysMax: 6 })).data.confirmationId).toBeUndefined();
+    expect((await call("save_shipping_zone", { storeId: STORE, zoneId: ID, price: 50, enabled: false })).data.confirmationId).toBeUndefined();
+    expect(writes()).toEqual(["updateCoupon", "saveStoreShippingZone", "saveStoreShippingZone"]);
+  });
+
+  it("refuses a delivery zone that changed since the preview, and a coupon that isn't there", async () => {
+    const id = await propose("save_shipping_zone", { storeId: STORE, zoneId: ID, price: 75 });
+    h.answers.getStoreShipping = { settings: {}, zones: [{ ...zone, price: 99 }] };
+    expect((await confirm(id)).code).toBe("conflict");
+    expect((await call("update_coupon", { storeId: STORE, couponId: FOREIGN_STORE, discountValue: "90" })).code).toBe("not_found");
+    expect(writes()).toEqual([]);
   });
 
   it("refuses to replace delivery zones that changed since the preview", async () => {
@@ -782,12 +858,16 @@ describe("store settings", () => {
     h.rows = [storeRow, { ...storeRow, id: FOREIGN_STORE, subdomain: "other" }];
     expect((await call("set_return_policy", { storeId: STORE, returnPolicy: "14 days" })).code).toBe("not_allowed");
     h.rows = [storeRow, { ...storeRow, id: STORE_B, subdomain: "second" }];
-    expect((await call("set_return_policy", { storeId: STORE, returnPolicy: "14 days" })).isError).toBe(false);
+    const { data } = await call("set_return_policy", { storeId: STORE, returnPolicy: "14 days" });
+    expect(data.summary).toContain("all 2 of the seller's stores");
+    expect(h.broadcasts).toEqual([]);
+    expect((await call("confirm_action", { storeId: STORE, confirmationId: data.confirmationId })).isError).toBe(false);
     expect(JSON.stringify(h.broadcasts)).toContain("second");
   });
 
   it("keeps the fields of a delivery zone that weren't sent", async () => {
-    await call("save_shipping_zone", { storeId: STORE, zoneId: ID, price: 75 });
+    const { data } = await call("save_shipping_zone", { storeId: STORE, zoneId: ID, price: 75 });
+    await call("confirm_action", { storeId: STORE, confirmationId: data.confirmationId });
     expect(h.calls.at(-1)!.args).toEqual([
       SELLER,
       SELLER,
@@ -857,6 +937,19 @@ describe("the endpoint", () => {
     const instructions = (await connect()).getInstructions()!;
     expect(instructions).toContain("https://docs.tallaby.com/llms.txt");
     expect(instructions.length).toBeLessThan(3_000);
+  });
+
+  it("takes only an assistant's token: an API key belongs to REST", async () => {
+    h.actor = actor({ tokenKind: "pat" });
+    const response = await mcpApp.fetch(
+      new Request("https://mcp.tallaby.com/mcp", {
+        method: "POST",
+        headers: { authorization: "Bearer tby_pat_x", "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_stores", arguments: {} } }),
+      }),
+    );
+    expect(response.status).toBe(401);
+    expect(h.logs).toEqual([]);
   });
 
   it("answers 401 without a working token", async () => {
