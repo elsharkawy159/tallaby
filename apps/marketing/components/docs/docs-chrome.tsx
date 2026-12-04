@@ -6,6 +6,7 @@ import { Container } from "@/components/marketing/site/layout-primitives";
 import type { DocsMenuArea } from "@/lib/docs/docs-page-data.server";
 import { docsPath } from "@/lib/docs/docs-urls.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
+import { sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
 import { DASHBOARD_URL } from "@/lib/marketing/site.lib";
 import { DocsLocaleLink, DocsThemeToggle } from "./docs-header-tools.client";
 import { DocsDrawer } from "./docs-menu.client";
@@ -45,11 +46,13 @@ export async function DocsHeader({ menu }: { menu: DocsMenuArea[] }) {
   );
 }
 
-/** One quiet row back to tallaby.com. */
+/** One quiet row back to tallaby.com, the themes and the apps. */
 export async function DocsFooter() {
   const [locale, t, tCookies] = await Promise.all([getLocale(), getTranslations("docs.footer"), getTranslations("trackingConsent")]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
+    { href: sisterSiteHome("themes", locale), label: t("themes") },
+    { href: sisterSiteHome("apps", locale), label: t("apps") },
     { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
     { href: localizedUrl(locale, "/contact"), label: t("contact") },
     { href: localizedUrl(locale, "/privacy"), label: t("privacy") },
