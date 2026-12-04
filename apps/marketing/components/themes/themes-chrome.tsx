@@ -7,6 +7,7 @@ import { Container } from "@/components/marketing/site/layout-primitives";
 import { SubsiteLocaleLink, SubsiteMobileMenu, SubsiteModeToggle, SubsiteNav } from "@/components/marketing/site/subsite-header.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
+import { sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
 import { dashboardUrl, themesPath } from "@/lib/themes/themes-urls.lib";
 import { getThemeIndustries } from "@/lib/themes/themes.server";
 
@@ -48,13 +49,14 @@ export async function ThemesHeader() {
   );
 }
 
-/** One quiet row back to tallaby.com and the docs. */
+/** One quiet row back to tallaby.com, the docs and the apps. */
 export async function ThemesFooter() {
   const [locale, t, tCookies] = await Promise.all([getLocale(), getTranslations("themes.footer"), getTranslations("trackingConsent")]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
     { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
     { href: docsUrl(locale, "/"), label: t("docs") },
+    { href: sisterSiteHome("apps", locale), label: t("apps") },
     { href: localizedUrl(locale, "/contact"), label: t("contact") },
     { href: localizedUrl(locale, "/privacy"), label: t("privacy") },
     { href: localizedUrl(locale, "/terms"), label: t("terms") },

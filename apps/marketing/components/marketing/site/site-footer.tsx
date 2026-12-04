@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { BrandIcon, type BrandIconName } from "./brand-icon";
 import { Container } from "./layout-primitives";
@@ -31,6 +32,7 @@ export async function SiteFooter() {
         { href: "/features", label: t("allFeatures") },
         { href: "/themes", label: t("templates") },
         { href: "/integrations", label: t("integrations") },
+        { href: sisterSiteHome("apps", locale), label: t("apps"), external: true },
         { href: "/pricing", label: t("pricing") },
       ],
     },
