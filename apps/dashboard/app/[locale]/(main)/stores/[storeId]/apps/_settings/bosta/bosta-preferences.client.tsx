@@ -7,7 +7,8 @@ import { LoaderCircle } from "lucide-react";
 import { BOSTA_NOTE_MAX, type BostaSettings } from "@workspace/lib/integrations";
 import type { BostaPickupLocation } from "@workspace/lib/shipping/bosta";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { Field, Note, OptionCard, OptionCards, Segmented, SellerButton, Tag, TextArea, Toggle } from "@/components/seller-ui";
+import { Field, Note, OptionCard, OptionCards, Segmented, SellerButton, Tag, TextArea, Toggle, toggleCardClass } from "@/components/seller-ui";
+import { cn } from "@/lib/utils";
 import type { BostaSettingsForm } from "./bosta.server";
 
 /**
@@ -166,7 +167,7 @@ function SwitchRow({
   body: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5">
+    <div className={cn("flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
       <div className="min-w-0">
         <b className="block text-[13.5px] font-bold text-(--s-text)">{title}</b>
         <small className="mt-0.5 block text-xs leading-normal text-(--s-subtle)">{body}</small>

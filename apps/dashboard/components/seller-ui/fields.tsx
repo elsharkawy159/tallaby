@@ -114,6 +114,14 @@ export function InputGroup({
 }
 
 /**
+ * For a bordered card around one `Toggle`, `Switch` or checkbox: its border
+ * turns to the primary colour while it is on. Put it last in `cn()`, on the
+ * element that has the border.
+ */
+export const toggleCardClass =
+  "transition-[border-color] duration-150 has-[input[role=switch]:checked]:border-(--s-primary) has-[[data-state=checked]:is([role=switch],[role=checkbox])]:border-(--s-primary)";
+
+/**
  * On/off switch (`.tg`) over a real checkbox, so it also works in a plain form.
  * `<Toggle checked={on} onCheckedChange={setOn} label="Show on the store" />`
  */

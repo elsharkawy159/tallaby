@@ -70,6 +70,7 @@ All from `@/components/seller-ui`.
 | `fieldClass` | The same look for anything else: `<SelectTrigger className={fieldClass} />`. |
 | `FieldRow` | Two fields, one column at ≤720px. |
 | `Toggle` | `<Toggle checked={on} onCheckedChange={setOn} label="…" />` or `name` + `defaultChecked` in a plain form. |
+| `toggleCardClass` | On every bordered card that holds one switch: `cn("rounded-2xl border …", toggleCardClass)`. Its border is the primary colour while the switch is on (owner, 2026-12-04). |
 | `CheckRow` | `<CheckRow label="…" description="…" checked=… onChange=… />` |
 | `OptionCards`, `OptionCard` | `<OptionCard name="x" value="a" title="…" description="…" checked=… onChange=… />`. `type="checkbox"` for many. |
 | `Chips`, `Chip` | `<Chip pressed={on} onClick=…>…</Chip>` |

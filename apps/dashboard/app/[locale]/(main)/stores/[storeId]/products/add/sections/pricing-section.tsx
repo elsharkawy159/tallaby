@@ -10,6 +10,7 @@ import { MixedCurrencyNote, useAccountMoney } from "@/components/account-money.c
 import { MoneyText } from "@/components/money";
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib";
 import { cn } from "@/lib/utils";
+import { toggleCardClass } from "@/components/seller-ui";
 import { FieldError, FieldHint, FieldLabel, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { DiscountExpiryField } from "../steps/discount-expiry-field";
 import { MoneyField, useFieldError } from "./fields";
@@ -109,15 +110,15 @@ export function PricingSection({
         </div>
         <div className="flex flex-col gap-1.5">
           {/* Lines the switch up with the input beside it. */}
-          <span className="hidden text-[13.5px] leading-normal select-none sm:block" aria-hidden>
+          <span className="hidden text-[12.5px] leading-normal select-none sm:block" aria-hidden>
             &nbsp;
           </span>
           <label
             htmlFor="price-discount-on"
-            className="flex h-[46px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5"
+            className={cn("flex h-[46px] cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) px-3.5", toggleCardClass)}
           >
             <Switch id="price-discount-on" checked={discountOn} onCheckedChange={toggleDiscount} />
-            <span className="text-[13.5px] font-bold text-(--s-ink)">{t("discount")}</span>
+            <span className="text-[12.5px] font-bold text-(--s-ink)">{t("discount")}</span>
           </label>
         </div>
       </div>

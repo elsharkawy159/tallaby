@@ -22,6 +22,7 @@ import {
   TextInput,
   Toggle,
   type BadgeTone,
+  toggleCardClass,
 } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import {
@@ -588,7 +589,7 @@ function MessagesSwitch({ storeId, customerKey, muted }: { storeId: string; cust
     });
 
   return (
-    <section className="flex items-center gap-3 rounded-[20px] border border-(--s-line) p-3.5">
+    <section className={cn("flex items-center gap-3 rounded-[20px] border border-(--s-line) p-3.5", toggleCardClass)}>
       <div className="min-w-0 flex-1">
         <h3 id="customer-messages-title" className="text-[13.5px] font-bold text-(--s-ink)">
           {t("title")}

@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from '@workspace/ui/components/card'
 import { Switch } from '@workspace/ui/components/switch'
+import { toggleCardClass } from '@/components/seller-ui/fields'
 import { cn } from '@/lib/utils'
 import { ChoiceCheck } from '@/components/seller-ui/choice-check'
 
@@ -382,7 +383,7 @@ export function ToggleRow ({
       htmlFor={id}
       className={cn(
         'flex cursor-pointer items-center gap-3',
-        boxed && 'rounded-xl border bg-muted px-4 py-3.5',
+        boxed && cn('rounded-xl border bg-muted px-4 py-3.5', toggleCardClass),
         disabled && 'cursor-not-allowed opacity-60',
         className
       )}

@@ -21,7 +21,8 @@ import { formatDate } from "@/lib/i18n/format";
 import { CurrencyInput } from "@/components/form/currency-input";
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { MixedCurrencyNote, useAccountMoney } from "@/components/account-money.client";
-import { Field, FieldRow, NativeSelect, OptionCard, OptionCards, Segmented, SellerButton, TextInput, Toggle } from "@/components/seller-ui";
+import { Field, FieldRow, NativeSelect, OptionCard, OptionCards, Segmented, SellerButton, TextInput, Toggle, toggleCardClass } from "@/components/seller-ui";
+import { cn } from "@/lib/utils";
 import { ProductStoreProvider, useProductStoreId } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { CouponProductPicker } from "./coupon-product-picker";
 import { CouponTicketStub } from "./coupon-ticket";
@@ -354,7 +355,7 @@ export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Pr
             </fieldset>
 
             {/* Listed in the store's cart (0149, F-13c) */}
-            <div className="flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) p-3.5">
+            <div className={cn("flex items-start justify-between gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) p-3.5", toggleCardClass)}>
               <div className="min-w-0">
                 <label htmlFor={`${ids}-show-in-cart`} className="text-[13.5px] font-bold text-(--s-text)">
                   {t("showInCart")}

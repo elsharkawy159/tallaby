@@ -9,7 +9,7 @@ import { Check, ClipboardList, LoaderCircle, Mailbox } from "lucide-react";
 import { PACKAGE_VOLUMES } from "@workspace/lib/shipping";
 import { wassalhaSettingsSchema } from "@workspace/lib/integrations";
 import type { WassalhaOverview } from "@workspace/lib/integrations/server";
-import { Field, FieldRow, Note, OptionCard, OptionCards, SectionCard, SellerButton, SellerCard, TextInput, Toggle } from "@/components/seller-ui";
+import { Field, FieldRow, Note, OptionCard, OptionCards, SectionCard, SellerButton, SellerCard, TextInput, Toggle, toggleCardClass } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { disconnectStoreApp } from "../../apps.server";
 import { DisconnectAppButton } from "../../disconnect-button.client";
@@ -140,7 +140,7 @@ export function WassalhaApp({
           </OptionCards>
         </Field>
 
-        <div className="flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5">
+        <div className={cn("flex items-start justify-between gap-4 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
           <div className="min-w-0">
             <b className="block text-[13.5px] font-bold text-(--s-text)">{t("fields.hasPod")}</b>
             <small className="block text-xs text-(--s-subtle)">{t("help.hasPod")}</small>

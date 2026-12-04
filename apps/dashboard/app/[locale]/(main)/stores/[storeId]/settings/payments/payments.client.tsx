@@ -29,7 +29,7 @@ import {
 } from "@workspace/lib/payments/store-methods";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@workspace/ui/components/sheet";
-import { ChoiceCheck, Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput, Toggle, fieldClass } from "@/components/seller-ui";
+import { ChoiceCheck, Field, Note, Rows, SectionCard, SellerButton, Tag, TextArea, TextInput, Toggle, fieldClass, toggleCardClass } from "@/components/seller-ui";
 import { DEFAULT_CURRENCY } from "@workspace/lib";
 import { gatewaySupportsCurrency, isTransferAllowedForCurrency } from "@workspace/lib/payments/store-methods";
 import { CurrencyInput } from "@/components/form/currency-input";
@@ -755,7 +755,7 @@ function DepositSettings({
   const exampleDeposit = computeDepositPiastres(DEPOSIT_EXAMPLE_TOTAL * 100, percent) / 100;
 
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-(--s-line) p-3.5">
+    <div className={cn("mt-3 flex flex-col gap-3 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
           <HandCoins className="size-5" aria-hidden />

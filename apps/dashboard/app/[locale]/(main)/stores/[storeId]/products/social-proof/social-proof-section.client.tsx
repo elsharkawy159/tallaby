@@ -8,7 +8,7 @@ import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Input } from "@workspace/ui/components/input";
 import { Textarea } from "@workspace/ui/components/textarea";
-import { IconButton } from "@/components/seller-ui";
+import { IconButton, toggleCardClass } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { wholeNumberText } from "@/components/form/whole-number.lib";
 import { FIELD_CLASS, FieldError, FieldHint, FieldLabel, SMALL_BUTTON_CLASS, SubHeading, TEXTAREA_CLASS } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
@@ -141,7 +141,7 @@ function LowStockAlert() {
   if (trackStock === false) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5">
+    <div className={cn("flex flex-col gap-3 rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5", toggleCardClass)}>
       <Controller
         control={form.control}
         name="showLowStockBadge"
@@ -149,7 +149,7 @@ function LowStockAlert() {
           <label htmlFor="show-low-stock" className="flex cursor-pointer items-start gap-3">
             <Checkbox id="show-low-stock" checked={!!field.value} onCheckedChange={(checked) => field.onChange(checked === true)} className="mt-0.5" />
             <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <span className="flex items-center gap-1.5 text-[12.5px] font-semibold">
                 <Flame className="size-4 text-muted-foreground" aria-hidden />
                 {t("lowStock")}
               </span>

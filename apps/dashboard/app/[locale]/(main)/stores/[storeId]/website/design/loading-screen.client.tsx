@@ -15,7 +15,7 @@ import {
   loadingScreenBackground,
   type StoreLoadingScreen,
 } from "@workspace/lib/stores/loading-screen";
-import { Note, SellerButton, Segmented, Toggle } from "@/components/seller-ui";
+import { Note, SellerButton, Segmented, Toggle, toggleCardClass } from "@/components/seller-ui";
 import { shrinkPhoto } from "@workspace/lib/images/client";
 import { uploadOwnFolderFile } from "@/components/inputs/use-seller-upload";
 import { createUploadPaths, recordUpload } from "@/components/media/media.server";
@@ -100,7 +100,7 @@ export function LoadingScreenSettings({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5">
+      <div className={cn("flex items-center justify-between gap-3 rounded-[20px] border border-(--s-line) bg-(--s-surface) p-3.5", toggleCardClass)}>
         <div className="min-w-0">
           <b className="block text-sm font-bold text-(--s-ink)">{t("enabled")}</b>
           <small className="block text-xs leading-[1.6] text-(--s-subtle)">{t("enabledHint")}</small>

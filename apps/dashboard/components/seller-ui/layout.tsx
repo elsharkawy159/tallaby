@@ -169,11 +169,13 @@ export function SectionCard({
     <SellerCard
       className={cn(
         "flex scroll-mt-24 flex-col gap-[18px] px-6 pb-6 pt-[22px] max-[720px]:gap-4 max-[720px]:px-4 max-[720px]:pb-5 max-[720px]:pt-[18px]",
+        // A switch in the header turns the whole card on: its border shows it (toggleCardClass's rule).
+        "transition-[border-color] duration-150 has-[>[data-card-head]_input[role=switch]:checked]:border-(--s-primary)",
         className,
       )}
       {...props}
     >
-      <div className="flex items-start gap-3.5 max-[720px]:gap-2.5">
+      <div data-card-head="" className="flex items-start gap-3.5 max-[720px]:gap-2.5">
         {icon && <IconTile icon={icon} tone={tone} className="max-[720px]:size-[34px]" />}
         <div className="min-w-0 flex-1">
           <h2 className="flex flex-wrap items-center gap-2 text-[16.5px] font-bold leading-normal text-(--s-ink)">

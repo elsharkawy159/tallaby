@@ -2501,6 +2501,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Stock:** tracking is off on a new product. The AI turns it on when the seller's text gives a quantity; links and files keep counting, as before.
 - **Hide when out of stock:** DB triggers (0203), because stock is written in many places. The seller's own publish or unpublish always wins.
 - **Photos:** the limit after shrinking is 10 MB (was 20).
+- **Second round (owner, same day):** smaller text, a 1200px page, the content language as a menu (Arabic first), no "Save draft" button (it saves by itself), and `toggleCardClass` in `seller-ui`: every bordered card with one switch, and every `SectionCard` with a switch in its header, gets a primary border while it is on.
 - **Checked:** unit tests; 0203 twice and 20 behaviours on a throwaway local Postgres; the form, the gallery with a video, the advanced options and the one-column checkout in a browser with sample data (desktop and 390 px). Not tried: a real upload, a real save and a real order.
 - **Deploy:** `0203` first, then the dashboard, storefront and backend together.
 

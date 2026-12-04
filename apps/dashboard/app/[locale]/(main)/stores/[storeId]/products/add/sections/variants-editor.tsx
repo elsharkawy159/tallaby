@@ -822,7 +822,7 @@ function CombinationsList({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2 pt-1">
-        <b className="text-[13.5px] font-bold text-(--s-ink)">{t("combinations")}</b>
+        <b className="text-[12.5px] font-bold text-(--s-ink)">{t("combinations")}</b>
         <Tag>{t("combinationsCount", { count: fieldIds.length })}</Tag>
       </div>
 

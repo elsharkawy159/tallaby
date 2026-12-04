@@ -15,11 +15,11 @@ To add a product to your Tallaby store, open **Products** and press **Add new pr
 
 ## Add it by hand
 
-1. Enter the **Product name** in one language or both.
+1. Enter the **Product name** in Arabic. To write it in English too, change the language in the menu at the top of the page.
 2. Upload the photos. The first is the cover. You can add a video too; it shows after them.
 3. Choose one of your store's categories in **Category**, or type a new one.
 4. Enter the **Product price**.
-5. Press **Publish product**, or **Save draft** to finish it later on the same device.
+5. Press **Publish product**. What you write is saved as a draft by itself, so you can finish it later on the same device.
 
 ## Add it with AI
 

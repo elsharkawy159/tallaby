@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { ArrowRight, ExternalLink, FileText, History, ImageIcon, Search, Tags } from "lucide-react";
 import { CMS_ITEM_SLUG_RE, slugifyCms } from "@workspace/lib/cms";
 import { RichTextEditor } from "@workspace/tiptap/editor";
-import { Field, FieldRow, InputGroup, NativeSelect, Note, OptionCard, OptionCards, PageHeader, Row, Rows, SaveBar, SectionCard, SellerButton, StatusBadge, TextAction, TextArea, TextInput, Toggle } from "@/components/seller-ui";
+import { Field, FieldRow, InputGroup, NativeSelect, Note, OptionCard, OptionCards, PageHeader, Row, Rows, SaveBar, SectionCard, SellerButton, StatusBadge, TextAction, TextArea, TextInput, Toggle, toggleCardClass } from "@/components/seller-ui";
 import { MediaPicker } from "@/components/media/media-adapter.client";
 import { cn } from "@/lib/utils";
 import { parseTags, toPostInput } from "./blog.lib";
@@ -289,7 +289,7 @@ export function PostEditor({
         <Field label={t("seo.metaDescription")} htmlFor="post-seo-description" hint={<Count value={form.seo.description.length} max={SEO_DESCRIPTION_MAX} />} note={t("seo.hint")}>
           <TextArea id="post-seo-description" rows={2} maxLength={SEO_DESCRIPTION_MAX} placeholder={form.excerpt} value={form.seo.description} disabled={disabled} onChange={(e) => setSeo("description", e.target.value)} />
         </Field>
-        <div className="flex items-center gap-3.5 rounded-[18px] border border-(--s-line) bg-(--s-tint) px-4 py-3.5">
+        <div className={cn("flex items-center gap-3.5 rounded-[18px] border border-(--s-line) bg-(--s-tint) px-4 py-3.5", toggleCardClass)}>
           <Toggle aria-labelledby="post-index-title" checked={!form.seo.noindex} disabled={disabled} onCheckedChange={(checked) => setSeo("noindex", !checked)} />
           <div className="min-w-0 flex-1">
             <b id="post-index-title" className="block text-sm font-bold text-(--s-text)">

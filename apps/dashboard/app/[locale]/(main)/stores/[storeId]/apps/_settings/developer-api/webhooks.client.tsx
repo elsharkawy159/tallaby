@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ChevronDown, Clock, LoaderCircle, Plus, Send, Trash2, Webhook } from "lucide-react";
 import { MAX_WEBHOOKS_PER_STORE, WEBHOOK_AUTO_OFF_DAYS, type WebhookSummary } from "@workspace/lib/webhooks";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
-import { EmptyState, IconButton, Note, SectionCard, SellerButton, StatusBadge, Tag, Toggle } from "@/components/seller-ui";
+import { EmptyState, IconButton, Note, SectionCard, SellerButton, StatusBadge, Tag, Toggle, toggleCardClass } from "@/components/seller-ui";
 import { useRouter } from "@/i18n/navigation";
 import { formatDate } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
@@ -173,7 +173,7 @@ function WebhookItem({ storeId, webhook, readOnly }: { storeId: string; webhook:
     );
 
   return (
-    <li className="min-w-0 rounded-[20px] border border-(--s-line) bg-(--s-surface)">
+    <li className={cn("min-w-0 rounded-[20px] border border-(--s-line) bg-(--s-surface)", toggleCardClass)}>
       <div className="flex flex-col gap-2.5 p-3.5">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge tone={WEBHOOK_STATE_TONES[state]}>{t(`states.${state}`)}</StatusBadge>

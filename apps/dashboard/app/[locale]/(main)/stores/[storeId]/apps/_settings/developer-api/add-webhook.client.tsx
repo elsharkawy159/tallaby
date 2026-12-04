@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { LoaderCircle } from "lucide-react";
 import { MAX_WEBHOOKS_PER_STORE, WEBHOOK_EVENTS, WEBHOOK_URL_MAX, type WebhookEvent } from "@workspace/lib/webhooks";
-import { CheckRow, Field, Modal, Note, SellerButton, Tag, TextInput, Toggle } from "@/components/seller-ui";
+import { CheckRow, Field, Modal, Note, SellerButton, Tag, TextInput, Toggle, toggleCardClass } from "@/components/seller-ui";
+import { cn } from "@/lib/utils";
 import { hasOrderEvent, messageKey, quickUrlProblem } from "./developer-api.lib";
 import { createStoreWebhook } from "./developer-api.server";
 
@@ -100,7 +101,7 @@ export function AddWebhookDialog({ storeId, onClose, onAdded }: { storeId: strin
         </fieldset>
 
         {withOrders && (
-          <div className="flex items-center justify-between gap-3 rounded-[18px] border border-(--s-line) px-3.5 py-3">
+          <div className={cn("flex items-center justify-between gap-3 rounded-[18px] border border-(--s-line) px-3.5 py-3", toggleCardClass)}>
             <label htmlFor="webhook-customer" className="min-w-0 cursor-pointer">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] font-bold text-(--s-text)">
                 {t("create.customer")}

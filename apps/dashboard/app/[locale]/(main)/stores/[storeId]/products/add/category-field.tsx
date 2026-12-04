@@ -279,7 +279,7 @@ export function CategoryField({ categories }: CategoryFieldProps) {
                 if (!isMobile) commit();
               }}
               onKeyDown={onKeyDown}
-              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-faint md:text-sm"
+              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-faint md:text-[13px]"
             />
             {text && (
               <button

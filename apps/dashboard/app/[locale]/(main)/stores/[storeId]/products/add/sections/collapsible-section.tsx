@@ -91,7 +91,7 @@ export function CollapsibleSection({
         >
           <SectionIcon icon={icon} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-[16.5px] font-bold leading-normal text-(--s-ink) transition-colors group-hover:text-(--s-link) max-[600px]:text-[15px]">
+            <h2 className="text-[15px] font-bold leading-normal text-(--s-ink) transition-colors group-hover:text-(--s-link) max-[600px]:text-[14.5px]">
               {title}
             </h2>
             {description && <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:hidden">{description}</p>}

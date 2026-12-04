@@ -4,7 +4,7 @@ import { cloneElement, isValidElement, type ReactElement } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Minus, Plus } from "lucide-react";
 import { Switch } from "@workspace/ui/components/switch";
-import { fieldClass } from "@/components/seller-ui";
+import { fieldClass, toggleCardClass } from "@/components/seller-ui";
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +15,9 @@ export { FieldError, LengthCount, LengthMeter, toAsciiDigits } from "@/component
  * Same names and props as components/form/form-ui, which the other pages still share.
  */
 
-export const FIELD_CLASS = fieldClass;
-export const TEXTAREA_CLASS = cn(fieldClass, "h-auto min-h-[104px] py-3 leading-relaxed");
+// One step smaller than the dashboard's fields: this form is long (owner, 2026-12-04).
+export const FIELD_CLASS = cn(fieldClass, "text-[13px]");
+export const TEXTAREA_CLASS = cn(FIELD_CLASS, "h-auto min-h-[104px] py-3 leading-relaxed");
 
 const GROUP_CLASS =
   "flex items-stretch overflow-hidden rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) transition-[border-color,box-shadow] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]";
@@ -76,7 +77,7 @@ export function SectionCard({
       <header className={cn("flex flex-wrap gap-3 max-[600px]:gap-2.5", description ? "items-start" : "items-center")}>
         <SectionIcon icon={icon} />
         <div className="min-w-0 flex-1 basis-40">
-          <h2 className="text-[16.5px] font-bold leading-normal text-(--s-ink) max-[600px]:text-[15px]">{title}</h2>
+          <h2 className="text-[15px] font-bold leading-normal text-(--s-ink) max-[600px]:text-[14.5px]">{title}</h2>
           {description && (
             <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:text-[12.5px] max-[600px]:leading-normal">{description}</p>
           )}
@@ -125,7 +126,7 @@ export function FieldLabel({
 }) {
   const Comp = htmlFor ? "label" : "span";
   return (
-    <Comp htmlFor={htmlFor} className={cn("flex items-center gap-1.5 whitespace-nowrap text-[13.5px] font-bold text-(--s-text)", className)}>
+    <Comp htmlFor={htmlFor} className={cn("flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-bold text-(--s-text)", className)}>
       {children}
       {required && (
         <span aria-hidden className="text-destructive">
@@ -167,7 +168,7 @@ export function GroupInput({ className, ...props }: React.ComponentProps<"input"
   return (
     <input
       className={cn(
-        "h-full min-w-0 flex-1 bg-transparent px-3.5 text-sm text-(--s-text) outline-none placeholder:text-(--s-placeholder) disabled:cursor-not-allowed disabled:opacity-60",
+        "h-full min-w-0 flex-1 bg-transparent px-3.5 text-base text-(--s-text) md:text-[13px] outline-none placeholder:text-(--s-placeholder) disabled:cursor-not-allowed disabled:opacity-60",
         className,
       )}
       {...props}
@@ -284,14 +285,14 @@ export function ToggleRow({
       htmlFor={id}
       className={cn(
         "flex cursor-pointer items-center gap-3",
-        boxed && "flex-row-reverse justify-between rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5",
+        boxed && cn("flex-row-reverse justify-between rounded-2xl border-[1.5px] border-(--s-field) bg-(--s-surface) px-4 py-3.5", toggleCardClass),
         disabled && "cursor-not-allowed opacity-60",
         className,
       )}
     >
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
       <span className="min-w-0">
-        <span className="block text-[13.5px] font-bold text-(--s-ink)">{title}</span>
+        <span className="block text-[12.5px] font-bold text-(--s-ink)">{title}</span>
         {description && <span className="block text-xs leading-[1.6] text-(--s-subtle)">{description}</span>}
       </span>
     </label>
@@ -301,7 +302,7 @@ export function ToggleRow({
 /** Heading inside a section body, trailed by a hairline. */
 export function SubHeading({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 pt-1 text-[13.5px] font-bold text-(--s-ink) after:h-px after:flex-1 after:bg-(--s-line-soft)">
+    <div className="flex items-center gap-2 pt-1 text-[12.5px] font-bold text-(--s-ink) after:h-px after:flex-1 after:bg-(--s-line-soft)">
       {children}
     </div>
   );

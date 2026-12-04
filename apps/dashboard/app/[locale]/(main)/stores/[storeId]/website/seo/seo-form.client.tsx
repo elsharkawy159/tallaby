@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { LoaderCircle, Search, Share2, Tags, Trash2 } from "lucide-react";
 import { SEO_DESCRIPTION_RANGE, SEO_KEYWORDS_MAX, SEO_TITLE_RANGE, TITLE_TEMPLATE_TOKEN, applyTitleTemplate, effectiveTitleTemplate } from "@workspace/lib/stores";
-import { DropZone, Field, Note, SaveBar, SectionCard, SellerButton, TextArea, TextInput, Toggle } from "@/components/seller-ui";
+import { DropZone, Field, Note, SaveBar, SectionCard, SellerButton, TextArea, TextInput, Toggle, toggleCardClass } from "@/components/seller-ui";
+import { cn } from "@/lib/utils";
 import { useSellerUpload } from "@/components/inputs/use-seller-upload";
 import { RemoteImage } from "@/components/media/remote-image";
 import { storeLogoSrc } from "@/components/stores/store-logo.client";
@@ -230,7 +231,7 @@ export function StoreSeoForm({
           control={form.control}
           name="indexing"
           render={({ field }) => (
-            <div id="indexing" className="flex flex-col gap-2 rounded-[18px] border border-(--s-line) bg-(--s-tint) px-4 py-3.5">
+            <div id="indexing" className={cn("flex flex-col gap-2 rounded-[18px] border border-(--s-line) bg-(--s-tint) px-4 py-3.5", toggleCardClass)}>
               <div className="flex items-center gap-3.5">
                 <Toggle checked={field.value} onCheckedChange={field.onChange} disabled={disabled} aria-labelledby="seo-indexing-title" />
                 <div className="min-w-0 flex-1">

@@ -27,6 +27,7 @@ import {
 } from "@workspace/ui/components/alert-dialog";
 import { IconButton, PHONE_COMPACT_ACTIONS, SellerButton } from "@/components/seller-ui";
 import { Form } from "@workspace/ui/components/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select";
 import { createProduct, setProductPublished, updateProduct } from "@/actions/products";
 import { cn } from "@/lib/utils";
 import { useLocalizedResolver } from "@/lib/i18n/localized-resolver";
@@ -108,7 +109,7 @@ interface AddProductProps {
 }
 
 /** The page's padding and width, shared by the sticky header and the form so they line up. */
-const COLUMN = "mx-auto w-full max-w-[1040px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
+const COLUMN = "mx-auto w-full max-w-[1200px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
 
 /** "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works. */
 const IMPORT_VISIBLE = false;
@@ -475,10 +476,6 @@ function AddProductForm({
     }
   };
 
-  const saveDraft = () => {
-    draft.saveNow();
-    toast.success(t("draftSaved"));
-  };
 
   /** "Clear": forget the stored draft and empty the form. */
   const clearDraft = () => {
@@ -615,13 +612,13 @@ function AddProductForm({
               <h1
                 id="add-product-title"
                 tabIndex={-1}
-                className="text-[20px] font-bold leading-[1.4] text-(--s-ink) outline-none max-[600px]:text-[15.5px]"
+                className="text-[18px] font-bold leading-[1.4] text-(--s-ink) outline-none max-[600px]:text-[15.5px]"
               >
                 {isEdit ? t("editTitle") : t("newTitle")}
               </h1>
               {!isEdit && <SaveStatus status={draft.status} />}
               <div className="ms-auto flex flex-wrap items-center gap-2 max-[600px]:contents">
-                <LocaleSwitch value={activeLocale} onChange={setActiveLocale} className={cn(!isEdit && "max-[600px]:order-1 max-[600px]:basis-full")} />
+                <LocaleSelect value={activeLocale} onChange={setActiveLocale} />
                 {!isEdit && IMPORT_VISIBLE && (
                   <IconButton
                     type="button"
@@ -633,15 +630,10 @@ function AddProductForm({
                     <FileDown aria-hidden />
                   </IconButton>
                 )}
-                {!isEdit && (
-                  <SellerButton type="button" variant="outline" className="hidden lg:inline-flex" onClick={saveDraft}>
-                    {t("saveDraft")}
-                  </SellerButton>
-                )}
                 {!isEdit && draft.hasDraft && (
-                  <ClearDraftButton className="inline-flex max-[600px]:ms-auto max-[600px]:h-9 sm:max-lg:hidden" disabled={isPending} onConfirm={clearDraft} />
+                  <ClearDraftButton className="inline-flex max-[600px]:h-9 max-[600px]:px-2 sm:max-lg:hidden" disabled={isPending} onConfirm={clearDraft} />
                 )}
-                {!isEdit && <TutorialVideoButton video="T-01" compact className={cn(!draft.hasDraft && "max-[600px]:ms-auto")} />}
+                {!isEdit && <TutorialVideoButton video="T-01" compact />}
                 {/* One scrolling line on phones: this bar is sticky, and two rows of buttons cost a quarter of the screen. */}
                 {headerActions && (
                   <div
@@ -726,11 +718,7 @@ function AddProductForm({
           <ProgressMobileBar
             actions={
               <>
-                {!isEdit && (
-                  <SellerButton type="button" variant="outline" className="hidden sm:inline-flex" onClick={saveDraft}>
-                    {t("draftShort")}
-                  </SellerButton>
-                )}
+
                 {!isEdit && draft.hasDraft && (
                   <ClearDraftButton
                     className="hidden sm:inline-flex"
@@ -855,16 +843,8 @@ function SaveStatus({ status }: { status: DraftStatus }) {
   );
 }
 
-/** Content-language toggle; the dot turns green once that language has a name. */
-function LocaleSwitch({
-  value,
-  onChange,
-  className,
-}: {
-  value: SupportedLocale;
-  onChange: (locale: SupportedLocale) => void;
-  className?: string;
-}) {
+/** The language being written, Arabic first; the dot is green once that language has a name. */
+function LocaleSelect({ value, onChange }: { value: SupportedLocale; onChange: (locale: SupportedLocale) => void }) {
   const t = useTranslations("productForm");
   const form = useFormContext<AddProductFormData>();
   const [enTitle, arTitle] = useWatch({
@@ -877,44 +857,22 @@ function LocaleSwitch({
   };
 
   return (
-    <div
-      className={cn("flex flex-1 items-center gap-1 rounded-full border border-(--s-field) bg-(--s-surface) p-[3px] min-[601px]:flex-none", className)}
-      title={t("page.contentLanguageHint")}
-      role="radiogroup"
-      aria-label={t("contentLanguage")}
-    >
-      <span className="hidden px-1 ps-2 text-xs whitespace-nowrap text-(--s-muted) xl:inline">
-        {t("contentLanguage")}
-      </span>
-      {(["ar", "en"] as const).map((locale) => (
-        <button
-          key={locale}
-          type="button"
-          role="radio"
-          aria-checked={value === locale}
-          onClick={() => onChange(locale)}
-          className={cn(
-            "flex h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 max-[600px]:h-8 max-[600px]:text-[12.5px] min-[601px]:flex-none",
-            value === locale
-              ? "bg-(--s-solid) text-(--s-solid-fg)"
-              : "text-(--s-muted) hover:text-(--s-ink)",
-          )}
-        >
-          <i
-            className={cn(
-              "size-1.5 rounded-full",
-              filled[locale]
-                ? value === locale
-                  ? "bg-[#7ee2a2]"
-                  : "bg-success"
-                : value === locale
-                  ? "bg-white/50"
-                  : "bg-(--s-field-strong)",
-            )}
-          />
-          {LOCALE_LABELS[locale]}
-        </button>
-      ))}
-    </div>
+    <Select value={value} onValueChange={(next) => onChange(next as SupportedLocale)}>
+      <SelectTrigger
+        aria-label={t("contentLanguage")}
+        title={t("page.contentLanguageHint")}
+        className="rounded-full border-(--s-field) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-ink) shadow-none max-[600px]:ms-auto"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {(["ar", "en"] as const).map((locale) => (
+          <SelectItem key={locale} value={locale}>
+            <i className={cn("size-1.5 shrink-0 rounded-full", filled[locale] ? "bg-success" : "bg-(--s-field-strong)")} aria-hidden />
+            {LOCALE_LABELS[locale]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

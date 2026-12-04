@@ -143,7 +143,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
       {digital && (
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[13.5px] font-bold text-(--s-ink)">{t("filesTitle")}</span>
+            <span className="text-[12.5px] font-bold text-(--s-ink)">{t("filesTitle")}</span>
             <SellerButton type="button" variant="mini" size="xs" disabled={full} onClick={() => inputRef.current?.click()}>
               <Plus aria-hidden />
               {t("addFiles")}
@@ -258,7 +258,7 @@ function TypeChoice({
     >
       <Icon className={cn("mt-0.5 size-[18px] shrink-0", selected ? "text-primary-ink" : "text-(--s-faint)")} aria-hidden />
       <span className="min-w-0">
-        <span className="block text-[13.5px] font-bold text-(--s-ink)">{title}</span>
+        <span className="block text-[12.5px] font-bold text-(--s-ink)">{title}</span>
         <span className="block text-xs leading-[1.6] text-(--s-subtle)">{description}</span>
       </span>
       <ChoiceCheck selected={selected} className="end-2.5 top-2.5" />

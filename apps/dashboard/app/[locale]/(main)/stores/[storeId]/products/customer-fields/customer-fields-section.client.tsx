@@ -133,7 +133,7 @@ function FieldCard({ index, count, onRemove, onMove }: { index: number; count: n
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-(--s-surface) text-(--s-subtle)">
           <Icon className="size-4" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-(--s-ink)">
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-bold text-(--s-ink)">
           {field?.label?.ar?.trim() || field?.label?.en?.trim() || t(`types.${type}`)}
         </span>
         <IconButton type="button" disabled={index === 0} onClick={() => onMove(index - 1)} aria-label={t("moveUp")} title={t("moveUp")}>
