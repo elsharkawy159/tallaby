@@ -41,12 +41,12 @@ export function TutorialVideoButton({
           variant="mini"
           size="xs"
           title={compact ? t("button") : undefined}
-          // Brand yellow/orange border so the video button stands out (owner, 2026-11-20).
-          className={cn("border-(--accent) hover:border-(--accent)", "max-[600px]:h-9", compact && "max-[600px]:w-9 max-[600px]:px-0", className)}
+          // Small, with a soft brand yellow/orange border (owner, 2026-11-20; smaller and softer 2026-12-04).
+          className={cn("h-[30px] gap-[5px] px-2.5 text-[12px] border-(--accent)/40 hover:border-(--accent)/70", "max-[600px]:h-9", compact && "max-[600px]:w-9 max-[600px]:px-0", className)}
         >
           {/* The play icon in its own small rounded square, so it reads as a video button (owner, 2026-11-18). */}
-          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-[6px] border border-(--s-field) bg-(--s-fill) text-(--s-ink)">
-            <Play className="size-2.5! fill-current" />
+          <span aria-hidden className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border border-(--s-field) bg-(--s-fill) text-(--s-ink)">
+            <Play className="size-2! fill-current" />
           </span>
           <span className={cn(compact && "max-[600px]:sr-only")}>{t("button")}</span>
         </SellerButton>
