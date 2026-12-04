@@ -12,6 +12,8 @@ import { storeSectionRegistry } from "../sections";
 import { CLASSIC, CLASSIC_DESIGNS, classicConfig } from "./classic";
 import { DEFAULT_TEMPLATE, TEMPLATE_JSON_END, TEMPLATE_JSON_START, getCodeTemplate, templateConfigJson, templateSeedSql } from "./catalog";
 import { FROZEN_SEEDS, migrationSha256 } from "./frozen-seeds.test-utils";
+import { drawChrome } from "../config/header";
+import { templateStarter } from "./essentials";
 import { prepareTemplateForStore, templateFormNeeds } from "./prepare";
 
 /** The product page's product, with content so its content section draws. */
@@ -116,6 +118,11 @@ describe("Tallaby Classic template", () => {
     const header = walk(fitted.header!.componentTree);
     expect(header.find((n) => n.props.role === "storeName")!.props.text).toBe("nour shop");
     expect(header.find((n) => n.props.role === "storeInitial")!.props.text).toBe("N");
+    const welcome = header.filter((n) => n.props.role === "storeWelcome");
+    expect(welcome.length).toBeGreaterThan(1);
+    expect(new Set(welcome.map((n) => n.props.text))).toEqual(new Set(["أهلًا بك في nour shop"]));
+    const english = walk(prepareTemplateForStore(config, { defaultLocale: "en", storeName: "nour shop" }).header!.componentTree);
+    expect(english.find((n) => n.props.role === "storeWelcome")!.props.text).toBe("Welcome to nour shop");
     expect(walk(fitted.footer!.componentTree).find((n) => n.props.role === "copyright")!.props.text).toBe("© ٢٠٢٧ nour shop. كل الحقوق محفوظة.");
     expect(validateSiteConfig(fitted).success).toBe(true);
   });
@@ -138,6 +145,39 @@ describe("Tallaby Classic template", () => {
         expect(html).toContain("/products/p1");
       }
     }
+  });
+
+  it("is what a new store goes live with: a simple home, a short About and nothing made up (owner, 2026-12-04)", () => {
+    const site = templateStarter(classicConfig());
+    const ids = (slug: string) => site.pages.find((p) => p.slug === slug)!.content.sections.map((s) => s.id);
+    expect(ids("home")).toEqual([
+      "tallaby-classic-hero-carousel",
+      "tallaby-classic-categories-photo-tiles",
+      "tallaby-classic-best-sellers",
+      "tallaby-classic-new-arrivals",
+      "tallaby-classic-products-category-carousel",
+      "tallaby-classic-newsletter-big",
+    ]);
+    expect(ids("about")).toEqual(["tallaby-about-header", "tallaby-about-text"]);
+    expect(walk(site.header!.componentTree).some((n) => n.props.href === "/about")).toBe(false);
+    expect(walk(site.footer!.componentTree).some((n) => n.props.href === "/about")).toBe(true);
+    expect(JSON.stringify(site)).not.toMatch(/الزمالك|Zamalek|مواعيد العمل|25K/);
+    expect(templateFormNeeds(site)).toEqual(["newsletter", "contact"]);
+    const lists = site.pages.find((p) => p.isHome)!.content.sections.flatMap((s) => walk(s.componentTree)).filter((n) => n.props.paginate === true);
+    expect(lists).toHaveLength(1);
+    expect(validateSiteConfig(site, { allowedSections: storeSectionRegistry.allowedSections() }).success).toBe(true);
+  });
+
+  it("drops the Blog link from the header, its burger menu and the footer while the store has no post", () => {
+    const { header, footer } = classicConfig();
+    const blogLinks = (part: "header" | "footer", hideBlog: boolean) =>
+      walk(drawChrome(part === "header" ? header : footer, part, { translated: false, hasLogo: false, locale: "ar", hideBlog })!.componentTree).filter((n) => n.props.href === "/blog");
+    expect(blogLinks("header", false).length).toBeGreaterThan(1);
+    expect(blogLinks("footer", false)).toHaveLength(1);
+    expect(blogLinks("header", true)).toEqual([]);
+    expect(blogLinks("footer", true)).toEqual([]);
+    // The stored header keeps its link: it comes back with the first post.
+    expect(walk(header!.componentTree).some((n) => n.props.href === "/blog")).toBe(true);
   });
 
   it("hides product sections for a store with no products", () => {

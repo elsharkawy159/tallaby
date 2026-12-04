@@ -70,6 +70,8 @@ describe("library sections seed", () => {
     ...["about-two-tone"],
     // Classic v9's home (2026-11-25): the category carousel.
     ...["tallaby-classic-products-category-carousel"],
+    // Classic v10 (F-129, 2026-12-04): the short About text.
+    ...["tallaby-about-text"],
   ]);
 
   it("every design from before 0109 was seeded by some migration", () => {

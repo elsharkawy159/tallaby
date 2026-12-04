@@ -4,10 +4,13 @@
  * away, can change anything or use another template, and the live storefront
  * changes only when they publish.
  *
- * These drafts are a PLACEHOLDER, not the seller's choice (owner, 2026-10-27):
- * no `template_installs` row is written, so the store cannot go live until
- * the seller picks a template in Website › Templates
- * (store-sites/template-choice.server.ts, checked by the dashboard publish).
+ * The default template is the store's chosen template (owner, 2026-12-04; it
+ * was only a placeholder from 2026-10-27): a `template_installs` row is
+ * written, so the store goes live by itself with the seller's first published
+ * product (store-sites/auto-publish.server.ts). The row has no
+ * `installed_by` (nobody picked it; the welcome gift counts only the
+ * seller's own installs) and no saved drafts (nothing to undo). Stores seeded
+ * before this have no row and still need a pick.
  *
  * The default template is read from the database (`templates.is_default`
  * and its current version, owner 2026-10-20), in the caller's transaction,
@@ -26,10 +29,10 @@
  * seed twice. Server-only; runs inside the caller's transaction when given one.
  */
 import { logServerError } from "@workspace/db/log";
-import { and, eq, isNull, sql, storeDesignSystems, storePages, stores, type db } from "@workspace/db";
+import { and, eq, isNull, sql, storeDesignSystems, storePages, stores, templateInstalls, type db } from "@workspace/db";
 import { validateSiteConfig, type SiteConfig } from "@workspace/store-sections";
 import { designSystemColumns } from "../store-sites/design-system.lib";
-import { DEFAULT_TEMPLATE, prepareTemplateForStore, templateFormNeeds, templateMeta, type TemplateMeta } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, getCodeTemplate, prepareTemplateForStore, templateFormNeeds, templateMeta, templateStarter, type TemplateMeta } from "@workspace/store-sections/templates";
 import { loadDefaultTemplate } from "../store-sites/template-rows.server";
 import { createStoreForm } from "../store-forms/server";
 import { starterFormInput } from "../store-forms/starter-forms.lib";
@@ -62,7 +65,7 @@ async function starterTemplate(q: Queryable, storeId: string): Promise<{ key: st
  */
 export async function seedStarterSite(q: Queryable, store: StarterStore, withDesignSystem: boolean): Promise<boolean> {
   const template = await starterTemplate(q, store.id);
-  const config = template.config;
+  const config = templateStarter(template.config);
   const pageNames = template.meta.pageNames;
   const home = config.pages.find((p) => p.isHome);
   const [claimed] = await q
@@ -100,6 +103,7 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
 
   // The store remembers which template it started from (the gallery's "current" one).
   await q.update(stores).set({ templateKey: template.key }).where(eq(stores.id, store.id));
+  await q.insert(templateInstalls).values({ templateKey: template.key, templateVersion: getCodeTemplate(template.key)?.version ?? null, storeId: store.id });
 
   let order = 0;
   for (const page of site.pages) {

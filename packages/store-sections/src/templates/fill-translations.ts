@@ -210,6 +210,14 @@ function copyrightIn(text: string, to: SiteLocale): string | undefined {
   return match ? `© ${toArabicDigits(match[1]!)} ${match[2]}. كل الحقوق محفوظة.` : undefined;
 }
 
+const WELCOME: Record<SiteLocale, string> = { ar: "أهلًا بك في ", en: "Welcome to " };
+
+/** The welcome line with the store's name (`role: storeWelcome`, `templates/prepare.ts`) in the other language. */
+function welcomeIn(text: string, to: SiteLocale): string | undefined {
+  const lead = WELCOME[other(to)];
+  return text.startsWith(lead) ? WELCOME[to] + text.slice(lead.length) : undefined;
+}
+
 /** A store's own name (`storeName` / `storeInitial`) reads the same in both languages. */
 const NAME_ROLES = new Set(["storeName", "storeInitial"]);
 
@@ -218,7 +226,9 @@ type FillContext = { defaultLocale: SiteLocale; dictionary: TranslationDictionar
 
 function translate(ctx: FillContext, slot: { name: string; place: number; role: unknown }, text: string, from: SiteLocale): string | undefined {
   const found = lookup(ctx.dictionary, ctx.designId, slot.name, slot.place, text, from);
-  return found ?? (slot.role === "copyright" ? copyrightIn(text, other(from)) : undefined);
+  if (found !== undefined) return found;
+  if (slot.role === "copyright") return copyrightIn(text, other(from));
+  return slot.role === "storeWelcome" ? welcomeIn(text, other(from)) : undefined;
 }
 
 function fillNode(node: ComponentNode, ctx: FillContext): ComponentNode {

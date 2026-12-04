@@ -758,6 +758,9 @@ function withTallabyCredit(tree: Node[], id: string, locale: string): Node[] {
   return appendToFooter(nodes, { id: `${id}-legal`, type: "hFlex", props: {}, style: { justifyContent: "center", marginTop: 24 }, children: [credit] });
 }
 
+/** A link to the store's blog, in either language ("/blog", "/en/blog"); never one post. */
+const isBlogLink = (node: Node) => typeof node.props.href === "string" && /^(\/(ar|en))?\/blog\/?$/.test(node.props.href.trim());
+
 /**
  * The header or footer as it is drawn: its logo, store name and tools as the
  * seller set them (see above). `translated`: the store has more than one
@@ -768,13 +771,15 @@ function withTallabyCredit(tree: Node[], id: string, locale: string): Node[] {
  * the footer gets the store app's Download application button.
  * `hideTallabyCredit`: the store has the Remove Tallaby badge app (F-110),
  * so the footer gets no credit (a credit the tree carries itself is still
- * dropped, so none shows); the caller reads it on the server, per store. Never
+ * dropped, so none shows); the caller reads it on the server, per store.
+ * `hideBlog`: the store has no published post yet, so its blog links are not
+ * drawn, burger menu included (owner, 2026-12-04); the editor keeps them. Never
  * mutates its input, and returns a header unchanged when nothing applies.
  */
 export function drawChrome(
   instance: SectionInstance | null | undefined,
   part: ChromePart,
-  opts: { translated: boolean; hasLogo: boolean; logoPlaceholder?: boolean; locale?: string; appInstall?: boolean; hideTallabyCredit?: boolean },
+  opts: { translated: boolean; hasLogo: boolean; logoPlaceholder?: boolean; locale?: string; appInstall?: boolean; hideTallabyCredit?: boolean; hideBlog?: boolean },
 ): SectionInstance | null | undefined {
   const full = instance?.componentTree;
   if (!instance || !full?.length) return instance;
@@ -785,7 +790,7 @@ export function drawChrome(
   const topBars = part === "header" ? splitTopBars(full) : null;
   const tree = topBars?.rest ?? full;
   const on = (option: ChromeOption) => chromeOptionOn(instance, part, option);
-  let nodes = tree;
+  let nodes = opts.hideBlog && contains(tree, isBlogLink) ? withoutNodes(tree, isBlogLink) : tree;
   if (opts.hasLogo && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, on("storeName"), readLogoHeights(instance));
   else if (opts.logoPlaceholder && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, true, {});
   else nodes = withoutMark(nodes);

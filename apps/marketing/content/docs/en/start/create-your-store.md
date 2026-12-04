@@ -2,7 +2,7 @@
 title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
@@ -26,11 +26,11 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
 5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
 
-You can then top up your wallet with $5, or press **Skip and go to dashboard** and top up later.
+Then press **Add your first product with AI**. You can top up your wallet with $5 now or later.
 
 ## What happens next?
 
-Visitors can't see your store yet. It goes live once you choose a theme and publish your first product. You have 3 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
+Your store already has a ready theme, Tallaby Classic. It goes live as soon as you publish your first product, and you can change the theme at any time. You have 3 days for your first [wallet top-up](/payments/wallet). After that, the store goes offline until you make one.
 
 ## If something goes wrong
 

@@ -2,7 +2,7 @@
 title: Choose a theme
 description: Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
@@ -11,7 +11,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
 ---
 
-A theme is the ready-made design of your Tallaby store: its pages, colors and fonts. Choose one under **Store design › Themes**, and your products and orders stay as they are.
+A theme is the ready-made design of your Tallaby store: its pages, colors and fonts. Choose one under **Store design › Themes**, and your products and orders stay as they are. A new store starts with Tallaby Classic.
 
 ## Apply a theme
 

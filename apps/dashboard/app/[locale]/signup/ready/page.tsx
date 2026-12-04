@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Infinity as InfinityIcon, ReceiptText, WalletCards } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { db, eq, sellers } from "@workspace/db";
+import { aiConfigured } from "@workspace/ai";
+import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { FREE_ORDER_FEE_USD_CENTS, formatEgpApprox } from "@workspace/lib/billing";
 import { orderGraceDays } from "@workspace/lib/billing/order-grace";
+import { FIRST_PRODUCT_PATH } from "@/app/[locale]/(main)/_components/setup-checklist.lib";
 import { SignupPixelData } from "@/app/[locale]/(main)/_components/signup-pixel.data";
 import { DEFAULT_TOP_UP_USD } from "@/app/[locale]/(main)/wallet/store-wallet.lib";
 import { IconTile, SellerButton } from "@/components/seller-ui";
@@ -12,6 +14,7 @@ import { afterSignupPath, withQuery } from "@/lib/auth/after-signup.lib";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
+import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import { AuthShell } from "../../login/auth-shell.client";
 import { AuthHeading, OUTLINE_BUTTON, PRIMARY_BUTTON } from "../../login/auth-ui";
 import { SignupProgress } from "../signup-progress.client";
@@ -26,8 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Signup's last step (owner, 2026-12-03), once the store exists: top up the
- * wallet now, or skip to the dashboard (or to what the seller came for, `next`).
+ * Signup's last step (owner, 2026-12-03), once the store exists: add the first
+ * product with AI, which puts the store live with Tallaby Classic (owner,
+ * 2026-12-04), or top up the wallet now. A seller who came for something else
+ * (`next`) tops up or goes on to it.
  * The first page after signup, so it fires Meta's CompleteRegistration.
  */
 export default async function SignupReadyPage({
@@ -40,7 +45,15 @@ export default async function SignupReadyPage({
   const [seller] = await db.select({ id: sellers.id, createdAt: sellers.createdAt }).from(sellers).where(eq(sellers.id, user.id)).limit(1);
   if (!seller) return redirect({ href: "/signup", locale });
 
-  const [t, billing] = await Promise.all([getTranslations("signup.ready"), loadBillingState()]);
+  const [t, billing, [store]] = await Promise.all([
+    getTranslations("signup.ready"),
+    loadBillingState(),
+    db
+      .select({ id: stores.id })
+      .from(stores)
+      .where(and(eq(stores.sellerId, seller.id), eq(stores.isPrimary, true), isNull(stores.deletedAt)))
+      .limit(1),
+  ]);
   const afterSignup = afterSignupPath(next);
   const rate = billing.marketRate;
   const topUpCents = DEFAULT_TOP_UP_USD * 100;
@@ -73,14 +86,21 @@ export default async function SignupReadyPage({
         ))}
       </ul>
       <div className="flex flex-col gap-2.5">
-        <SellerButton asChild className={PRIMARY_BUTTON}>
+        {!afterSignup && (
+          <SellerButton asChild className={PRIMARY_BUTTON}>
+            <Link href={storeProductsHref(store?.id, FIRST_PRODUCT_PATH)}>{t(aiConfigured() ? "firstProductAi" : "firstProduct")}</Link>
+          </SellerButton>
+        )}
+        <SellerButton asChild variant={afterSignup ? undefined : "outline"} className={afterSignup ? PRIMARY_BUTTON : OUTLINE_BUTTON}>
           <Link href="/wallet">
             {rate ? t("topUpEgp", { usd, egp: formatEgpApprox(topUpCents, rate, locale) }) : t("topUp", { usd })}
           </Link>
         </SellerButton>
-        <SellerButton asChild variant="outline" className={OUTLINE_BUTTON}>
-          <Link href={withQuery(afterSignup ?? "/", { welcome: "1" })}>{afterSignup ? t("skipNext") : t("skip")}</Link>
-        </SellerButton>
+        {afterSignup && (
+          <SellerButton asChild variant="outline" className={OUTLINE_BUTTON}>
+            <Link href={withQuery(afterSignup, { welcome: "1" })}>{t("skipNext")}</Link>
+          </SellerButton>
+        )}
       </div>
     </AuthShell>
   );

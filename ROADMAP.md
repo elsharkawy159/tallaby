@@ -365,6 +365,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 95  | F-126 | 3-day trial for new sellers, the emails around it, Google Search Console after the first top-up | P0 | — | Owner request 2026-12-03 |
 | 96  | F-127 | Order confirmation on WhatsApp and by email for every store by default; paid order status packs | P0 | yes (0202) | Owner request 2026-12-03 |
 | 97  | F-128 | Simpler "Add product" form, product videos, hide when out of stock, and Advanced settings for the product page | P0 | yes (0203) | Owner request 2026-12-04 |
+| 98  | F-129 | A new store live in minutes: simpler Tallaby Classic chosen from the start, first product with AI, published at once | P0 | — | Owner request 2026-12-04 |
 
 ---
 
@@ -1737,6 +1738,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-127a · P0 · deps: F-109, F-63** Defaults, settings, the packs and their charge, customers with messages stopped, SMS hidden, docs and tallaby.com.
 - **F-127b · P1 · deps: F-127a, owner** A price per country (or no pack) for customers outside Egypt.
 
+### F-129 A new store live in minutes — P0 · Owner request 2026-12-04
+
+**Status:** built, not deployed. No migration.
+
+- **F-129a · P0** Simpler Tallaby Classic (v10): no story banner, no FAQ section, a newsletter title that says what it is; About is a few generic words and left the header; Contact has no made-up address, hours or map; the top bar is a moving "Welcome to <store name>" strip.
+- **F-129b · P0** The Blog link shows in a store's header and footer only once it has a published post (every store and theme).
+- **F-129c · P0** Classic is a new store's chosen theme, and signup ends on "Add your first product with AI"; publishing it puts the store live.
+- **F-129d · P0** A new store's banners come from the industry picked at signup, with no people or body parts.
+
 ### F-128 Simpler "Add product" form — P0 · Owner request 2026-12-04
 
 **What:** adding a product opens the form at once (no choice of method, no sidebar link), with one column, few descriptions and every optional part folded. New: product videos, a pre-order with an optional date or days after the order, "hide when out of stock", and **Advanced settings** for the product's own page.
@@ -1754,6 +1764,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-04 | "can we simplify the template … remove «من متجرنا», remove الأسئلة الشائعة section, edit كن أول من يعرف make it subscribe the newsletter, remove المدونة from header while user have no blogs yet … keep this tallaby classic theme selected for new users, make user uploads his first product with ai then make website published directly"; then "remove About us page from header, and simplify the about us page content … on contact us page, don't add random data … automatically add banners to the store once created using store industry, no people or body parts in the image, search using Pexels api"; then "make the top bar to be auto carousel with repeated welcome to ${store name}" | F-129 | Built 2026-12-04, not deployed |
 | 2026-12-04 | "remove «إضافة منتج» page from sidebar … just open add product page manually directly … improve adding new product form UI/UX and simplify it … allow uploading video or image … متابعة المخزون off by default … حجز مسبق: date optional, and days after the order"; then "beside متابعة المخزون add تعطيل المنتج عند نفاد المخزون"; then "إعدادات متقدمة: buy button label, skip cart, static buy button, buy from same page, fake visitors, fake stock, fake countdown, hide header, hide stock, hide from listing, special currency" | F-128 | F-128a–b built 2026-12-04, not deployed; the currency (F-128c) waits for the owner |
 | 2026-12-03 | "always show prices in $ on apps please as seller wallet is in $" | F-47 (`useAppPriceLabel`) | Live 2026-12-03 |
 | 2026-12-03 | Pricing cards: WhatsApp and email order confirmation as two points; Pro drops the status messages and "we set up your whole store"; both cards get 24/7 fast support and Tallaby Pay; unlimited orders, products and visits listed one by one (Pro: no commission); Free button «ابدأ متجرك مجانًا» | Copy (`plan-cards.tsx`, `pricing.{ar,en}.json`) | Live 2026-12-03 |
@@ -2088,6 +2099,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-128b Advanced settings of the product page — 2026-12-04, not deployed; a real order on the page not tried
 - [ ] F-128c Special currency for one product (owner decision)
 - [ ] F-128d Checkout open on the page from the start (if wanted)
+- [x] F-129a Simpler Tallaby Classic (v10) — 2026-12-04, not deployed
+- [x] F-129b Blog link only with a published post — 2026-12-04, not deployed
+- [x] F-129c Classic chosen for new stores, first product with AI, live at once — 2026-12-04, not deployed; a real signup not tried
+- [x] F-129d Banners by industry for new stores — 2026-12-04, not deployed; a real signup not tried
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2494,6 +2509,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-04 — F-129 A new store live in minutes (owner request; no migration)
+
+- **Classic v10:** the home is hero, categories, best sellers, new arrivals, a category row and "Subscribe to our newsletter". About is two short lines and a contact button, off the header menu (the footer keeps it); its "25K+ orders" and "4.8 rating" are gone. Contact lost the sample address, working hours and map. A new store now goes live with this text, so nothing in it may be invented.
+- **Banners:** after signup answers, `addIndustryBanners` puts two or three photos of the store's trade in the home draft's hero. All 17 industries and perfumes use Pexels photos checked by eye (`industry-banners.lib.ts`), because Pexels' descriptions miss people ("wooden toys" gave a father and baby). Other industries with an English name are searched live and filtered by description; with no match, or an industry typed in Arabic, the template's neutral photos stay. `PEXELS_API_KEY` was already set locally and on the live dashboard.
+- **Top bar:** the library's marquee, with the store's name written in when the store is made (role `storeWelcome`), in both languages. It stands still with reduced motion. Renaming the store later doesn't change it, as with the name in the copyright line.
+- **Blog link:** `drawChrome({ hideBlog })` drops links to `/blog` from the header, the burger menu and the footer while the store has no published post (`storeBlogIsEmpty`, cached, cleared when a post is saved). The editor keeps them.
+- **Theme:** `seedStarterSite` writes a `template_installs` row, so the existing automatic publish needs only the first published product. Its `installed_by` is empty, so the welcome gift's rule is unchanged. Stores made before this still need a theme.
+- **Signup:** the last step's main button is "Add your first product with AI" (the wallet top-up is second), and the home's first step opens the same screen. A seller who came for a theme, an app or the AI builder still goes there.
+- **Starter sections** stay Drag & Drop even when `liquid_templates` is turned on (it is off).
 
 ### 2026-12-04 — Admin seller WhatsApp message: simple again (owner request; no migration)
 

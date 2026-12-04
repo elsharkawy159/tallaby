@@ -1,13 +1,11 @@
 /**
- * Has the seller chosen a template for this store? (owner, 2026-10-27: Tallaby
- * Classic is no longer treated as the seller's choice; a store cannot go live
- * until a template is picked.)
+ * Has this store a chosen template? A store cannot go live without one.
  *
- * A new store still gets Tallaby Classic in its DRAFTS as a placeholder
- * (stores/starter-site.server.ts), so the editor and preview work before a
- * pick, but the scaffold writes no `template_installs` row. Only "Use
- * template" (applyStoreTemplate) writes one, so an install that was not
- * undone is the explicit choice. A store that was ever published
+ * A new store starts with Tallaby Classic chosen (owner, 2026-12-04):
+ * stores/starter-site.server.ts writes a `template_installs` row with it, as
+ * "Use template" (applyStoreTemplate) does, and an install that was not undone
+ * is the choice. A store seeded before that day has Classic in its drafts with
+ * no row, and still needs a pick. A store that was ever published
  * (`first_published_at`, or `site_status` published/unpublished) counts as
  * chosen, so stores that are already live are unaffected.
  *

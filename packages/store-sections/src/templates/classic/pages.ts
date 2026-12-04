@@ -76,7 +76,39 @@ function imageText(
 export const classicAboutHeader = pageHeader({
   id: "tallaby-about-header",
   title: L("من نحن", "About us"),
-  text: L("فريق صغير يختار منتجات نشتريها نحن أنفسنا.", "A small team choosing products we would buy ourselves."),
+  text: L("تعرّف على متجرنا ومنتجاتنا.", "Get to know our store and our products."),
+});
+
+/** The whole About page since v10 (owner, 2026-12-04): a few words true for any store, for the seller to replace. */
+export const classicAboutText = defineDesign({
+  id: "tallaby-about-text",
+  version: 1,
+  category: "rich-text",
+  subcategory: "notice",
+  name: L("كلاسيك: نبذة قصيرة", "Classic: short about"),
+  description: L("فقرة قصيرة عن المتجر وزر للتواصل.", "A short paragraph about the store and a contact button."),
+  keywords: ["about", "text", "classic", "tallaby", "من نحن", "كلاسيك"],
+  tree: (t) =>
+    t.section({ label: L("من نحن", "About us"), style: { paddingTop: 28, paddingBottom: 0 } }, [
+      t.container(
+        [
+          t.stack(
+            [
+              t.paragraph(L("أهلًا بك في متجرنا. تجد هنا منتجاتنا بصورها وأسعارها وتفاصيلها، ويمكنك الطلب في أي وقت.", "Welcome to our store. Here you will find our products with their photos, prices and details, and you can order at any time."), {
+                role: "body",
+                style: { color: "foreground", opacity: 88, fontSize: "lg", lineHeight: "relaxed" },
+              }),
+              t.paragraph(L("لأي سؤال عن منتج أو طلب، تواصل معنا.", "For any question about a product or an order, contact us."), {
+                style: { color: "foreground", opacity: 88, fontSize: "lg", lineHeight: "relaxed" },
+              }),
+              pill(t, L("تواصل معنا", "Contact us"), LINKS.contact, "solid", { style: { marginTop: 10 } }),
+            ],
+            { label: L("النص", "Text"), style: { gap: 10, maxWidth: "720px", alignItems: "start" } },
+          ),
+        ],
+        { label: L("الحاوية", "Container") },
+      ),
+    ]),
 });
 
 export const classicAboutStory = defineDesign({
@@ -203,12 +235,14 @@ export const classicContactHeader = pageHeader({
   text: L("تواصل معنا لأي سؤال عن منتج أو طلب.", "Contact us with any question about a product or an order."),
 });
 
+/**
+ * Only what the storefront fills from the store's own settings (`elements/store-contact.ts`; a line the store has no value for is
+ * hidden). No address or working hours: they can't be filled, so a made-up one would go live (owner, 2026-12-04).
+ */
 const CONTACT_LINES: { icon: ElementIconName; label: DesignText; value: DesignText; href?: string }[] = [
   { icon: "chat", label: L("واتساب", "WhatsApp"), value: "+20 100 000 0000", href: "https://wa.me/201000000000" },
   { icon: "phone", label: L("اتصل بنا", "Call us"), value: "+20 100 000 0000", href: "tel:+201000000000" },
   { icon: "mail", label: L("البريد الإلكتروني", "Email"), value: "hello@example.com", href: "mailto:hello@example.com" },
-  { icon: "clock", label: L("مواعيد العمل", "Working hours"), value: L("السبت إلى الخميس، ١٠ ص – ١٠ م", "Sat to Thu, 10am to 10pm") },
-  { icon: "map-pin", label: L("العنوان", "Address"), value: L("١٢ شارع النيل، الزمالك، القاهرة", "12 Nile St, Zamalek, Cairo") },
 ];
 
 function contactLine(t: TreeBuilder, line: (typeof CONTACT_LINES)[number]): NodeTemplate {
@@ -232,11 +266,11 @@ function contactLine(t: TreeBuilder, line: (typeof CONTACT_LINES)[number]): Node
 
 export const classicContact = defineDesign({
   id: "tallaby-contact",
-  version: 1,
+  version: 2,
   category: "contact",
   subcategory: "form",
   name: L("كلاسيك: النموذج والبيانات", "Classic: form and details"),
-  description: L("نموذج التواصل في بطاقة، وبجانبه واتساب والهاتف والبريد والمواعيد والعنوان.", "The contact form in a card, beside WhatsApp, phone, email, hours and address."),
+  description: L("نموذج التواصل في بطاقة، وبجانبه واتساب والهاتف والبريد.", "The contact form in a card, beside WhatsApp, phone and email."),
   keywords: ["contact", "form", "classic", "tallaby", "تواصل", "نموذج", "كلاسيك"],
   tree: (t) =>
     t.section({ label: L("التواصل", "Contact"), style: { paddingTop: 28, paddingBottom: 0 } }, [
@@ -253,13 +287,7 @@ export const classicContact = defineDesign({
                 },
               ),
               t.stack(
-                [
-                  ...CONTACT_LINES.map((line) => contactLine(t, line)),
-                  t.image(CLASSIC_PHOTOS.foldedMap, L("خريطة أو صورة المتجر", "Map or store photo"), {
-                    role: "image",
-                    style: { aspectRatio: "wide", objectFit: "cover", width: "100%", radius: 16 },
-                  }),
-                ],
+                CONTACT_LINES.map((line) => contactLine(t, line)),
                 { label: L("البيانات", "Details"), style: { gap: 12 } },
               ),
             ],

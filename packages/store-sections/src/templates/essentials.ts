@@ -114,9 +114,9 @@ function widenCategoryRails(section: SectionInstance): SectionInstance {
   return { ...section, componentTree: section.componentTree?.map(visit) };
 }
 
-function homeSections(sections: readonly SectionInstance[]): SectionInstance[] {
+function homeSections(sections: readonly SectionInstance[], keepAll = false): SectionInstance[] {
   const hero = sections.find((s) => sectionCategory(s) === "hero") ?? sections[0];
-  const kept = sections.filter((s) => s === hero || listsRecords(s));
+  const kept = keepAll ? [...sections] : sections.filter((s) => s === hero || listsRecords(s));
   const others = kept.filter((s) => s !== hero);
   const isProducts = (s: SectionInstance) => sectionCategory(s) === "products";
   // The home's real grid; else the first product section's list; else the first list after the hero.
@@ -149,5 +149,17 @@ export function templateEssentials(config: SiteConfig): SiteConfig {
       ...page,
       content: { ...page.content, sections: essentialSections(page) },
     })),
+  };
+}
+
+/**
+ * The default template as a new store starts with it, and goes live with it
+ * (owner, 2026-12-04): every section stays, since its copy is true for any
+ * store, and the home's product lists are set up as in `templateEssentials`.
+ */
+export function templateStarter(config: SiteConfig): SiteConfig {
+  return {
+    ...config,
+    pages: config.pages.map((page) => (page.isHome ? { ...page, content: { ...page.content, sections: homeSections(page.content.sections, true) } } : page)),
   };
 }

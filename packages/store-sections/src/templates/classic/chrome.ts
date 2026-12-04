@@ -11,12 +11,16 @@ import { FLUSH, LINKS } from "./_shared";
 
 export const CLASSIC_STORE_NAME = L("كلاسيك ستور", "Classic Store");
 
+/** The top bar's words; `prepareTemplateForStore` writes the store's own name (role `storeWelcome`). */
+const WELCOME = L(`أهلًا بك في ${CLASSIC_STORE_NAME.ar}`, `Welcome to ${CLASSIC_STORE_NAME.en}`);
+/** Enough to fill a wide screen; the strip itself loops without a gap. */
+const WELCOME_REPEATS = 6;
+
 const MENU = [
   { text: L("الرئيسية", "Home"), href: LINKS.home },
   { text: L("المتجر", "Shop"), href: LINKS.shop },
   { text: L("وصل حديثًا", "New arrivals"), href: LINKS.newest },
   { text: L("المدونة", "Blog"), href: LINKS.blog },
-  { text: L("من نحن", "About"), href: LINKS.about },
   { text: L("تواصل معنا", "Contact"), href: LINKS.contact },
 ];
 
@@ -88,25 +92,33 @@ function iconLink(t: TreeBuilder, icon: ElementIconName, href: string, label: De
 
 export const classicHeader = defineDesign({
   id: "tallaby-header",
-  version: 2,
+  version: 3,
   category: "headers",
   subcategory: "commerce",
   name: L("كلاسيك: الهيدر", "Classic: header"),
   description: L(
-    "شريط إعلان، ثم الشعار والقائمة ومربع البحث والحساب والمفضلة والسلة.",
-    "An announcement bar, then the logo, menu, search box, account, wishlist and cart.",
+    "شريط ترحيب متحرك باسم المتجر، ثم الشعار والقائمة ومربع البحث والحساب والمفضلة والسلة.",
+    "A moving welcome strip with the store's name, then the logo, menu, search box, account, wishlist and cart.",
   ),
   keywords: ["header", "classic", "tallaby", "menu", "هيدر", "كلاسيك"],
   tree: (t) =>
     t.section({ label: L("الهيدر", "Header"), style: { paddingTop: 0, paddingBottom: 0, background: "surface" }, mobile: { paddingTop: 0, paddingBottom: 0 } }, [
       t.box(
         [
-          t.text(L("صور وتفاصيل واضحة لكل منتج", "Clear photos and details for every product"), {
-            role: "announcement",
-            style: { color: "background", fontSize: "sm", fontWeight: "medium", textAlign: "center" },
-          }),
+          t.marquee(
+            Array.from({ length: WELCOME_REPEATS }, (_, i) =>
+              t.text(WELCOME, {
+                role: "storeWelcome",
+                label: L("الترحيب", "Welcome"),
+                style: { color: "background", fontSize: "sm", fontWeight: "medium" },
+                // Fewer on phones: they fill the screen, and the strip stays short when animations are off.
+                ...(i >= 4 && { mobile: { hidden: true } }),
+              }),
+            ),
+            { label: L("شريط متحرك", "Moving strip"), speed: 40, style: { gap: 64 } },
+          ),
         ],
-        { label: L("شريط الإعلان", "Announcement bar"), style: { background: "foreground", paddingTop: 8, paddingBottom: 8, paddingStart: 16, paddingEnd: 16 } },
+        { label: L("شريط الإعلان", "Announcement bar"), style: { background: "foreground", paddingTop: 6, paddingBottom: 6 } },
       ),
       t.container(
         [

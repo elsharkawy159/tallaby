@@ -16,7 +16,7 @@ const VIEW = `/api/stores/${STORE}/view`;
 
 describe("pickSetupNextStep", () => {
   it("starts with the product", () => {
-    expect(pickSetupNextStep(none, STORE)).toEqual({ done: false, key: "product", href: `/stores/${STORE}/products/add` });
+    expect(pickSetupNextStep(none, STORE)).toEqual({ done: false, key: "product", href: `/stores/${STORE}/products/add?method=ai` });
   });
 
   it("follows the home order: theme, identity, then wallet (owner, 2026-11-27)", () => {

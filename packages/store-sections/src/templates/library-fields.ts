@@ -19,7 +19,7 @@ import type { NodeTemplate } from "../elements/tree";
 type Props = Record<string, unknown>;
 
 /** Computed by the template build (`library-ref.ts`), so never a name. */
-const COMPUTED_ROLES = new Set(["storeName", "storeInitial", "copyright"]);
+const COMPUTED_ROLES = new Set(["storeName", "storeInitial", "storeWelcome", "copyright"]);
 
 const TYPE_BASE: Readonly<Record<string, string>> = {
   section: "section",

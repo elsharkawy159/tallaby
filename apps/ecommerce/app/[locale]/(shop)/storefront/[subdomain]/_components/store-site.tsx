@@ -31,7 +31,7 @@ import { applyStoreBanner } from "@workspace/store-sections/store-banner";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { formatContentDate, toContentSummary } from "@/lib/store-cms/cms.lib";
-import { getCachedSectionContent } from "@/lib/store-cms/cms.server";
+import { getCachedSectionContent, storeBlogIsEmpty } from "@/lib/store-cms/cms.server";
 import { getCachedPublicStoreForms } from "@/lib/store-forms/public-forms.server";
 import { localizeStarterForm } from "@workspace/lib/store-forms/starter";
 import { resolveStoreCatalog, toProductSummaries, type ResolvedCatalog } from "@/lib/store-site/catalog.server";
@@ -269,6 +269,8 @@ export async function StoreSiteChrome({
     // Store settings › App (ROADMAP.md F-36): the footer's Download application button.
     appInstall: store.app.showDownloadButton,
     hideTallabyCredit,
+    // No published post yet: no Blog link in the menus.
+    hideBlog: await storeBlogIsEmpty(store.id, store.storeId),
   };
   const instance = part === "header" ? drawChrome(flushHeaderOnMobile(site.header), "header", opts) : drawChrome(site.footer, "footer", opts);
   // drawChrome credits the platform in every footer tree; a footer without one (or no footer) gets the line here.

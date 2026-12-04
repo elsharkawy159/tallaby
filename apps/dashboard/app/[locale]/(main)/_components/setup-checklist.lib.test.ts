@@ -26,13 +26,17 @@ describe("buildHomeSteps", () => {
   it("links store steps to the selected store and the wallet to the seller's wallet", () => {
     const hrefs = Object.fromEntries(buildHomeSteps(none, STORE).map((s) => [s.key, s.href]));
     expect(hrefs).toEqual({
-      product: `/stores/${STORE}/products/add`,
+      product: `/stores/${STORE}/products/add?method=ai`,
       theme: `/stores/${STORE}/website/templates`,
       identity: `/stores/${STORE}/website/design`,
       domain: `/stores/${STORE}/website/domain`,
       seo: `/stores/${STORE}/website/seo`,
       wallet: "/wallet",
     });
+  });
+
+  it("opens the plain form once there is a product", () => {
+    expect(buildHomeSteps({ ...none, product: true }, STORE)[0]!.href).toBe(`/stores/${STORE}/products/add`);
   });
 
   it("marks each step done from its own flag", () => {

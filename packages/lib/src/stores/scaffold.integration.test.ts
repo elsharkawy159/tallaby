@@ -51,6 +51,10 @@ describe.skipIf(!TEST_DATABASE_URL)("site scaffold (integration)", { timeout: 60
     expect(forms).toHaveLength(2);
     // The forms are bound in the drafts (newsletter on home, contact on Contact).
     expect(JSON.stringify(content)).toContain(forms.find((f) => f.name.includes("النشرة") || f.name.includes("Newsletter"))!.id);
+    // Classic is the store's chosen template, so its first published product puts it live; nobody picked it and there is nothing to undo.
+    const installs = await db.select().from(s.templateInstalls).where(eq(s.templateInstalls.storeId, w.a.a2));
+    expect(installs).toHaveLength(1);
+    expect(installs[0]).toMatchObject({ templateKey: "tallaby-classic", installedBy: null, previousDraft: null, undoneAt: null });
     // Live site untouched: still unpublished.
     expect(row.publishedRevisionId).toBeNull();
   });

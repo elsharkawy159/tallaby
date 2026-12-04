@@ -41,6 +41,9 @@ export type SetupFlags = StoreSetupFlags;
 
 export type HomeStepKey = StoreSetupStepKey;
 
+/** Where a seller adds their first product: the AI screen of "Add product". Its publish puts a new store live. */
+export const FIRST_PRODUCT_PATH = "/add?method=ai";
+
 export type HomeStep = {
   key: HomeStepKey;
   href: string;
@@ -63,8 +66,8 @@ export function buildHomeSteps(flags: SetupFlags, storeId: string | null): HomeS
       const done = STORE_SETUP_STEP_DONE[key](flags);
       return {
         key,
-        // The product link keeps its no-store fallback (storeProductsHref).
-        href: key === "product" ? storeProductsHref(storeId, "/add") : storeSetupStepHref(key, storeId ?? ""),
+        // The product link keeps its no-store fallback (storeProductsHref). The first one opens on AI (owner, 2026-12-04); without AI that is the form.
+        href: key === "product" ? storeProductsHref(storeId, done ? "/add" : FIRST_PRODUCT_PATH) : storeSetupStepHref(key, storeId ?? ""),
         done,
         optional: STORE_SETUP_OPTIONAL_STEPS.has(key),
         markedByHand: done && !storeSetupStepDoneFromData(key, flags),

@@ -1,18 +1,18 @@
 /**
  * Tallaby Classic home page since v8 (look-first pilot, F-89, 2026-11-11):
- * eight section-library designs through `fromLibrary`, so a library
+ * section-library designs through `fromLibrary`, so a library
  * improvement reaches the default template (docs/systems/plan.md §1 row 3).
  * In order: the banner carousel, photo category tiles, best sellers in the
- * clean grid, the two-tone story banner, new arrivals on the tinted rail,
- * the FAQ split, a carousel of the store's first category and the big-type
- * newsletter. v9 (owner, 2026-11-25: every home has products by category and
- * a carousel) swapped the four promises for the category carousel; the
- * promises design stays for the stores that hold it.
+ * clean grid, new arrivals on the tinted rail, a carousel of the store's
+ * first category and the big-type newsletter. v10 (owner, 2026-12-04: a
+ * simpler template) took off the story banner and the FAQ; v9 (2026-11-25)
+ * had swapped the four promises for the category carousel. All three designs
+ * stay for the stores that hold them.
  *
  * Classic is every new store's first site, so the copy fits any store and
  * promises nothing the seller has not set: no discounts, no typed figures,
- * no reviews. A new store's drafts keep only the hero and the sections that
- * list its own records (`../essentials.ts`).
+ * no reviews: a new store goes live with it as it is (`templateStarter`,
+ * `../essentials.ts`).
  */
 import { getDesign } from "../../designs";
 import type { Design } from "../../designs/builder";
@@ -67,6 +67,7 @@ export const classicHomeBestSellers = { ...classicLib("products-grid", {
   nodes: { "صورة البطاقة": { style: { objectFit: "cover" } }, "صورة المنتج": { style: { borderWidth: 1, borderColor: "border", background: "secondary" } } },
 }), version: 3 };
 
+/** The story banner (v8 and v9; off the v10 home, kept for the stores that hold it). */
 export const classicHomeStory = classicLib("about-two-tone", {
   photo: [undefined, undefined, CLASSIC_PHOTOS.parcelShelf],
   text: {
@@ -114,6 +115,7 @@ export const classicHomePromises = classicLib("features-icon-cards", {
   },
 });
 
+/** The FAQ split (v8 and v9; off the v10 home, kept for the stores that hold it). */
 export const classicHomeFaq = classicLib("faq-side", {
   photo: [undefined, undefined, undefined, CLASSIC_PHOTOS.deskFlatLay],
   text: {
@@ -125,24 +127,21 @@ export const classicHomeNewsletter = classicLib("newsletter-big", {
   // A calm pale panel (the library's is the accent colour), and no space under it: Classic's footer brings its own.
   nodes: { "اللوحة": { style: { background: "secondary" } }, "النشرة": { style: { paddingBottom: 0 }, mobile: { paddingBottom: 0 } } },
   text: {
-    "اشترك في نشرتنا البريدية": L("كن أول من يعرف", "Be the first to know"),
-    "كن أول من يعرف بالمنتجات الجديدة.": L("اشترك ليصلك خبر المنتجات الجديدة أولًا.", "Join the list and hear about new arrivals first."),
+    "اشترك في نشرتنا البريدية": L("اشترك في النشرة البريدية", "Subscribe to our newsletter"),
+    "كن أول من يعرف بالمنتجات الجديدة.": L("لتصلك المنتجات الجديدة على بريدك الإلكتروني.", "Get new products in your inbox."),
   },
 });
 
 /**
- * Hero, categories, then products with a photo-led break between any two
- * product sections (the story banner, then the FAQ beside its photo), and
- * the newsletter last (docs/template-rules.md §2, §2a). One scroll effect:
- * the story banner settles as it enters the screen.
+ * Hero, categories, products, and the newsletter last (docs/template-rules.md
+ * §2, §2a). No photo-led breaks between the product sections: the owner asked
+ * for a simpler home (2026-12-04).
  */
 export const CLASSIC_HOME = [
   classicHomeHero,
   classicHomeCategories,
   classicHomeBestSellers,
-  classicHomeStory,
   classicHomeNewArrivals,
-  classicHomeFaq,
   classicHomeCategoryCarousel,
   classicHomeNewsletter,
 ] as const;

@@ -5,7 +5,7 @@
  * - `storeForm` nodes with a `formTemplate` (`newsletter`, `contact`…) get the
  *   id of the store's form of that kind, which the caller found or created.
  * - Text with role `storeName` becomes the store's name, `storeInitial` its
- *   first letter (a logo mark), and `copyright` its copyright line, in both
+ *   first letter (a logo mark), `storeWelcome` "Welcome to <name>", and `copyright` its copyright line, in both
  *   languages.
  * - For an English-default store, English moves into `props` and Arabic into
  *   `translations.ar` (templates are written Arabic-first).
@@ -68,6 +68,9 @@ function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNod
   if (name && props.role === "storeInitial") {
     const initial = Array.from(name)[0]!.toUpperCase();
     props = { ...props, text: initial, translations: { ...props.translations, en: { ...props.translations?.en, text: initial } } };
+  }
+  if (name && props.role === "storeWelcome") {
+    props = { ...props, text: `أهلًا بك في ${name}`, translations: { ...props.translations, en: { ...props.translations?.en, text: `Welcome to ${name}` } } };
   }
   if (name && props.role === "copyright") {
     props = {

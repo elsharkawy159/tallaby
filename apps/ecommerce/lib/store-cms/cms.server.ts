@@ -27,6 +27,20 @@ export const getCachedBlogPage = createCachedQuery({
     listPublicCmsItems(storeId, "blog", { limit: BLOG_PAGE_SIZE, offset: (page - 1) * BLOG_PAGE_SIZE, tag, category }),
 });
 
+/**
+ * The store has no published post, so its menus drop their Blog link (owner,
+ * 2026-12-04). The same cached read as /blog's first page; a failed read keeps
+ * the link.
+ */
+export async function storeBlogIsEmpty(sellerId: string, storeId: string): Promise<boolean> {
+  try {
+    return (await getCachedBlogPage(sellerId, storeId, 1, null, null)).total === 0;
+  } catch (error) {
+    console.error("[storefront] blog check failed", (error as Error)?.message);
+    return false;
+  }
+}
+
 /** Blog categories that have a published post, in the seller's order (owner, 2026-11-27). */
 export const getCachedBlogCategories = createCachedQuery({
   name: "storefront:blog-categories:v1",

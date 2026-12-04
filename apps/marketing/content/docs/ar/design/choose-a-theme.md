@@ -2,7 +2,7 @@
 title: اختيار الثيم
 description: اختر ثيمًا لمتجرك على طلبي وعاينه، واعرف ما يتغير في موقعك وما يبقى، وكيف تتراجع.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
@@ -11,7 +11,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
 ---
 
-الثيم هو التصميم الجاهز لمتجرك على طلبي: صفحاته وألوانه وخطوطه. اختره من **تصميم المتجر › الثيمات**، وتبقى منتجاتك وطلباتك كما هي.
+الثيم هو التصميم الجاهز لمتجرك على طلبي: صفحاته وألوانه وخطوطه. اختره من **تصميم المتجر › الثيمات**، وتبقى منتجاتك وطلباتك كما هي. يبدأ المتجر الجديد بثيم «طلبي الكلاسيكي».
 
 ## طبّق ثيمًا
 

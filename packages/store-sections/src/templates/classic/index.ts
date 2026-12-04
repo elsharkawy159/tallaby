@@ -17,7 +17,7 @@
  *
  * v8 (look-first pilot, F-89, 2026-11-11; design change approved by the
  * owner for the pilot, CLAUDE.md rule 12). Same colours, fonts and corners.
- * The home page is eight section-library designs (`./home-library.ts`):
+ * The home page was eight section-library designs (`./home-library.ts`):
  *   1. `hero-carousel` v2: three full-width slides with generic copy
  *   2. `categories-photo-tiles` v2
  *   3. `products-grid` v3: best sellers (8), a hairline round each photo
@@ -30,6 +30,12 @@
  * carousel; the owner approved changing Classic for it): the category
  * carousel took the place of v8's `features-icon-cards` promises, and the FAQ
  * moved up to be the photo-led break between the two product rows.
+ * v10 (owner, 2026-12-04: simpler, and live with the seller's first product):
+ * the story banner and the FAQ are off the home, the About page is a few
+ * words true for any store and left the header menu (the footer links it), and
+ * the Contact page has no made-up address, hours or map. The top bar is a
+ * moving strip that welcomes shoppers to the store by name. The menu's Blog link shows only once the store has a post
+ * (`hideBlog`, `../../config/header.ts`).
  * No typed figures (v7's statistics band is gone). The header stays Classic's
  * own (`tallaby-header`: search box, account, wishlist and cart; no library
  * header has all of them, and the renderer keeps its account icon on phones
@@ -57,11 +63,12 @@ import type { TemplateDefinition } from "../types";
 import { classicFooter, classicHeader } from "./chrome";
 import { CLASSIC_DEMO } from "./demo";
 import { CLASSIC_LEGACY_HOME, classicOffers } from "./home";
-import { CLASSIC_HOME, classicHomePromises } from "./home-library";
+import { CLASSIC_HOME, classicHomeFaq, classicHomePromises, classicHomeStory } from "./home-library";
 import {
   classicAboutHeader,
   classicAboutStats,
   classicAboutStory,
+  classicAboutText,
   classicAboutValues,
   classicAboutVisit,
   classicContact,
@@ -118,10 +125,10 @@ export function classicConfig(): SiteConfig {
     settings: { defaultLocale: "ar", locales: ["ar", "en"] },
     pages: [
       page("home", "الرئيسية", CLASSIC_HOME, {}, { isHome: true }),
-      page("about", "من نحن", [classicAboutHeader, classicAboutStory, classicAboutStats, classicAboutValues, classicAboutVisit], {
+      page("about", "من نحن", [classicAboutHeader, classicAboutText], {
         title: "من نحن",
-        description: "فريق صغير يختار منتجات نشتريها نحن أنفسنا.",
-      }),
+        description: "تعرّف على متجرنا ومنتجاتنا.",
+      }, { showInNav: false }),
       page("contact", "تواصل معنا", [classicContactHeader, classicContact], {
         title: "تواصل معنا",
         description: "تواصل معنا لأي سؤال عن منتج أو طلب.",
@@ -143,10 +150,14 @@ export const CLASSIC_DESIGNS: readonly Design[] = [
   ...CLASSIC_HOME,
   // v8's promises (off the v9 home): stores made from v8 still hold it.
   classicHomePromises,
+  // v9's story banner and FAQ (off the v10 home), and below its About story, figures, values and visit block.
+  classicHomeStory,
+  classicHomeFaq,
   // The home page of v3 to v7: stores made from them still hold these.
   ...CLASSIC_LEGACY_HOME,
   classicOffers,
   classicAboutHeader,
+  classicAboutText,
   classicAboutStory,
   classicAboutStats,
   classicAboutValues,
@@ -165,7 +176,7 @@ export const CLASSIC_DESIGNS: readonly Design[] = [
 
 export const CLASSIC: TemplateDefinition = {
   key: CLASSIC_KEY,
-  version: 9,
+  version: 10,
   isDefault: true,
   folder: "classic",
   name: { ar: "طلبي الكلاسيكي", en: "Tallaby Classic" },
@@ -176,7 +187,7 @@ export const CLASSIC: TemplateDefinition = {
   category: "general",
   style: ["classic", "minimal"],
   sortOrder: 0,
-  changelog: "Tallaby Classic v9: a carousel of the store's first category on the home, in place of the four promises",
+  changelog: "Tallaby Classic v10: a simpler home, a short About page, and no made-up address or hours on Contact",
   palette: ["#f7f6f2", "#eef3f3", "#fdad28", "#145163"],
   config: classicConfig,
   pageNames: {

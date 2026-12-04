@@ -15,7 +15,7 @@ vi.mock("@/lib/platform-switches.server", () => ({ readRenderSwitch: async () =>
 vi.mock("@/lib/store-site/remove-branding.server", () => ({ storeHidesTallabyCredit: async () => state.hideCredit }));
 vi.mock("@/lib/store-site/preview.server", () => ({ getStorefrontSite: async () => ({ site: null, preview: null }) }));
 vi.mock("@/lib/store-site/catalog.server", () => ({ resolveStoreCatalog: async () => ({ products: {}, categories: [], withVariants: new Set() }), toProductSummaries: () => ({ products: [], withVariants: new Set() }) }));
-vi.mock("@/lib/store-cms/cms.server", () => ({ getCachedSectionContent: async () => null }));
+vi.mock("@/lib/store-cms/cms.server", () => ({ getCachedSectionContent: async () => null, storeBlogIsEmpty: async () => false }));
 vi.mock("@/lib/store-forms/public-forms.server", () => ({ getCachedPublicStoreForms: async () => ({}) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children) }));
 vi.mock("./storefront-header", () => ({ StorefrontHeader: () => "[plain header]" }));

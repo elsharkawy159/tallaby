@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { and, db, eq, sellers, sql, stores } from "@workspace/db";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
@@ -8,6 +9,7 @@ import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
 import { redirect } from "@/i18n/navigation";
 import { withQuery } from "@/lib/auth/after-signup.lib";
+import { addIndustryBanners } from "@/lib/stores/industry-banners.server";
 import { createClient } from "@/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { completeSignup } from "./signup-complete.server";
@@ -174,6 +176,9 @@ export async function createStoreForCurrentUser(input: StoreSetupInput, next?: s
         }),
       })
       .where(and(eq(stores.id, done.data.storeId), eq(stores.sellerId, user.id)));
+    // Banners of the store's own trade, after the answer so signup never waits for them (owner, 2026-12-04).
+    const { storeId } = done.data;
+    after(() => addIndustryBanners(user.id, storeId, industry));
   }
   // `signup` only for a new account: /signup/ready fires Meta's CompleteRegistration once.
   return redirect({

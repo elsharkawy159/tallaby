@@ -1,15 +1,15 @@
 ---
 title: Publish your store
-description: Your Tallaby store goes live once it has a theme and one published product. How to publish it, pause it and bring it back.
+description: Your Tallaby store goes live with your first published product. How to publish it, pause it and bring it back.
 order: 30
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - packages/lib/src/store-sites/auto-publish.server.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
   - docs/seller-top-up-rules.md
 ---
 
-A new Tallaby store goes live by itself once you choose a theme and publish your first product, in either order. You can also publish it or take it offline yourself.
+A new Tallaby store goes live by itself when you publish your first product. It starts with the Tallaby Classic theme, and you can change it before or after. You can also publish it or take it offline yourself.
 
 ## Publish it yourself
 
@@ -17,7 +17,7 @@ A new Tallaby store goes live by itself once you choose a theme and publish your
 2. Press **Preview on store** to see it before visitors do.
 3. Press **Publish**, or turn on the **Website visibility** switch.
 
-You need a chosen theme and at least one published product. A draft isn't enough.
+You need at least one published product. A draft isn't enough. A store created before 4 December 2026 that was never published also needs a chosen theme.
 
 ## Take it offline for a while
 

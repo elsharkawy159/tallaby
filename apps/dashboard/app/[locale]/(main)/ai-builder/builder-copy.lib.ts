@@ -14,7 +14,7 @@ const COPY_TYPES = new Set(["heading", "paragraph", "text", "badge", "listItem",
 /** A data list's card is filled from store records. */
 const LIST_TYPES = new Set(["productList", "categoryList", "postList"]);
 /** Written by the template build (store name, initial, copyright). */
-const COMPUTED_ROLES = new Set(["storeName", "storeInitial", "copyright"]);
+const COMPUTED_ROLES = new Set(["storeName", "storeInitial", "storeWelcome", "copyright"]);
 
 export const COPY_LIMITS = { slots: 80, shortMax: 90, longMax: 320 } as const;
 

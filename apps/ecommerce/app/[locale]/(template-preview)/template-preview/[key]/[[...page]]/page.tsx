@@ -79,7 +79,8 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
   const catalog = isCatalog ? catalogView(site, meta.demo, locale, one(query.category), one(query.search)) : null;
   const sections = catalog ? (catalog.section && catalog.count ? [catalog.section] : []) : isThumb ? page.content.sections.slice(0, 3) : page.content.sections;
   // Drawn like a live store (burger sheet on phones, Powered by in the footer), so the gallery shows what a store gets.
-  const chrome = { translated: false, hasLogo: false, locale };
+  // No Blog link, as in a new store with no posts.
+  const chrome = { translated: false, hasLogo: false, locale, hideBlog: true };
   const header = drawChrome(flushHeaderOnMobile(site.header), "header", chrome) ?? null;
   const footer = isThumb ? null : (drawChrome(site.footer, "footer", chrome) ?? null);
   const all = [...(header ? [header] : []), ...sections, ...(footer ? [footer] : [])];

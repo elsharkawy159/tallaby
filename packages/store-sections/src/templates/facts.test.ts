@@ -10,7 +10,7 @@ describe("themeFacts", () => {
     const counts = Object.fromEntries(
       THEME_FEATURES.map((feature) => [feature, CODE_TEMPLATES.filter((t) => themeFacts(t).features.includes(feature)).length]),
     );
-    expect(counts).toEqual({ slider: 11, video: 11, movingBar: 4, headerCategories: 7, newsletter: 22, countdown: 2, shopTheLook: 1 });
+    expect(counts).toEqual({ slider: 11, video: 11, movingBar: 5, headerCategories: 7, newsletter: 22, countdown: 2, shopTheLook: 1 });
   });
 
   it("gives every template a colour and one or two styles", () => {
