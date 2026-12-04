@@ -61,7 +61,7 @@
         },
         "shipping": {
           "title": "Shipping",
-          "body": "Zones, Bosta and your own riders."
+          "body": "Zones, shipping companies and your own riders."
         },
         "fake-order-protection": {
           "title": "Fake-order protection",

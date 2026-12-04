@@ -1,9 +1,9 @@
 ---
-title: الشحن مع بوسطة
+title: ربط متجرك ببوسطة
 description: اربط حسابك على بوسطة بمتجرك على طلبي، وأرسل الطلبات إليها بضغطة أو تلقائيًا، واطبع البوالص.
 order: 110
 group: الشحن والتوصيل
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/bosta
   - apps/dashboard/app/[locale]/(main)/orders/bosta-ship.client.tsx

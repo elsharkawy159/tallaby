@@ -1,9 +1,9 @@
 ---
-title: Ship with Bosta
+title: Connect Bosta
 description: Connect your Bosta account to your Tallaby store, send orders in one click or automatically, and print labels.
 order: 110
 group: Shipping and delivery
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/bosta
   - apps/dashboard/app/[locale]/(main)/orders/bosta-ship.client.tsx

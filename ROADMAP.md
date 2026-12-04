@@ -2494,6 +2494,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-04 — Copy: many shipping companies, never only Bosta (owner request; no migration)
+
+- tallaby.com, llms.txt, the docs and the dashboard's general texts now say the seller can connect the store with many shipping companies. Bosta is named only on its own pages and controls, in lists of what is available now, and in competitor facts.
+- "Which shipping companies?" still says what works today: Bosta directly, Wassalha by sheet; Aramex, J&T and Mylerz are coming soon.
+- The rule is in `docs/marketing-site-rules.md`, the content-writer skill and the video rules. Not deployed.
+
 ### 2026-12-04 — F-128 Simpler "Add product" form and Advanced settings (owner request; migration 0203, not applied)
 
 - **Form:** `/products/add` opens the form; `?method=choose` and unknown methods do too. The stored draft is restored into it, with "Start over" and "Clear". The readiness card, the method chooser and most descriptions are gone; "Import product" is hidden behind `IMPORT_VISIBLE` in `add-product.tsx`, so product links (`?method=url`) have no button for now. AI stays, as "Add with AI" in the basics card; a file opens from Products › Import / Export.

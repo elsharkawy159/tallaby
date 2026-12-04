@@ -92,7 +92,7 @@
         "items": [
           {
             "q": "Who ships my orders?",
-            "a": "You do: Tallaby doesn't deliver. Use your own riders, connect your Bosta account and create shipments from your dashboard, or download a Wassalha sheet to upload on their dashboard."
+            "a": "You do: Tallaby doesn't deliver. Connect your store with many shipping companies, using your own accounts, or use your own riders."
           },
           {
             "q": "How is shipping priced?",
@@ -152,7 +152,7 @@
       },
       {
         "q": "Can I use my own couriers?",
-        "a": "Yes. Add your riders, assign them to orders and track each delivery. You can also connect your Bosta account. Tallaby doesn't deliver orders itself."
+        "a": "Yes. Add your riders, assign them to orders and track each delivery. You can also connect your store with many shipping companies. Tallaby doesn't deliver orders itself."
       },
       {
         "q": "Can I connect Meta Pixel or Google Analytics?",

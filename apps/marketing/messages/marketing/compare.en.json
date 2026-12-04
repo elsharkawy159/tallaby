@@ -337,7 +337,7 @@
       },
       {
         "title": "Built for selling in Egypt",
-        "body": "Cash on delivery, Paymob, Kashier and InstaPay, with Bosta and your own riders in one dashboard."
+        "body": "Cash on delivery, Paymob, Kashier and InstaPay, with shipping companies and your own riders in one dashboard."
       },
       {
         "title": "A store under your name",
@@ -363,7 +363,7 @@
       },
       {
         "title": "Connect payments and shipping, then publish",
-        "body": "Cash on delivery is on, and you can connect Paymob or Kashier and Bosta, then connect your domain and publish.",
+        "body": "Cash on delivery is on, and you can connect Paymob or Kashier and your shipping companies, then connect your domain and publish.",
         "link": "How do I connect my domain?"
       }
     ],
@@ -386,7 +386,7 @@
       },
       "methods": {
         "q": "What payment and shipping options does Tallaby have?",
-        "a": "Cash on delivery is on from the start. You can connect Paymob or Kashier for cards and wallets, and take InstaPay and wallet transfers straight to your account. For shipping, connect your Bosta account, download the Wassalha sheet or use your own riders."
+        "a": "Cash on delivery is on from the start. You can connect Paymob or Kashier for cards and wallets, and take InstaPay and wallet transfers straight to your account. For shipping, connect your store with many shipping companies or use your own riders."
       },
       "how": {
         "q": "How did you put this comparison together?",
@@ -428,7 +428,7 @@
     "tallabyName": "Tallaby",
     "tallabyPrice": "Free plan at {orderFee} per order with no monthly fee, or Pro at {pro} a month with no order fee.",
     "tallabyPick": {
-      "bestFor": "Sellers in Egypt who want cash on delivery, Bosta and their own Paymob or Kashier account in one dashboard, without a monthly fee.",
+      "bestFor": "Sellers in Egypt who want cash on delivery, shipping company integrations and their own Paymob or Kashier account in one dashboard, without a monthly fee.",
       "pros": [
         "No monthly subscription on Free, and no share of your sales",
         "Fake-order protection and abandoned checkouts built in",
@@ -469,11 +469,11 @@
       "verdictTallaby": [
         "You want a lower fee per order: Tallaby's Free plan is {orderFee} per order.",
         "You want your store in Arabic and English, and a list of abandoned checkouts to follow up on WhatsApp.",
-        "You want your own Paymob or Kashier account and Bosta waybills in one dashboard."
+        "You want your own Paymob or Kashier account and shipping companies in one dashboard."
       ],
       "verdict": [
         "You run ads to landing pages and funnels: EasyOrders has them ready, with an AI landing page from one line.",
-        "You need many shipping companies or sell outside Egypt: it advertises more than 100 carriers and sites for 10 countries.",
+        "You want a platform that advertises more than 100 carriers and sites for 10 countries.",
         "Your store runs well there and you don't need anything it lacks. Moving takes time, so don't move without a clear reason."
       ],
       "strengths": [
@@ -578,7 +578,7 @@
           },
           {
             "title": "Connect payments and shipping, then publish",
-            "body": "Cash on delivery is on. Connect Paymob or Kashier and Bosta, then connect your domain."
+            "body": "Cash on delivery is on. Connect Paymob or Kashier and your shipping companies, then connect your domain."
           }
         ],
         "faq": [
@@ -596,7 +596,7 @@
       "cost": "Shopify: {shopifyBasic} on Basic, plus {shopifyGatewayFee} of every card or wallet order paid through Paymob, Kashier or another provider, on top of that provider's own fees. Cash-on-delivery orders pay no extra fee.",
       "verdictTallaby": [
         "You sell in Egypt and want Paymob or Kashier with no extra platform fee on card orders.",
-        "You want cash on delivery, fake-order protection and Bosta built in, without paid apps.",
+        "You want cash on delivery, fake-order protection and shipping company integrations built in, without paid apps.",
         "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
       ],
       "verdict": [
@@ -714,7 +714,7 @@
           },
           {
             "title": "Connect payments and shipping, then your domain",
-            "body": "Cash on delivery is on. Connect Paymob or Kashier and Bosta, then point your domain to Tallaby."
+            "body": "Cash on delivery is on. Connect Paymob or Kashier and your shipping companies, then point your domain to Tallaby."
           }
         ],
         "faq": [
@@ -732,7 +732,7 @@
       "cost": "WooCommerce: no fee per order, but hosting costs {wooHostingMin} to {wooHostingMax} a month by its own estimate, plus {wooExtMin} to {wooExtMax} a year for each paid extension.",
       "verdictTallaby": [
         "You want a store that's hosted, secured and updated for you, with no plugins to maintain.",
-        "You want Bosta waybills, fake-order protection and abandoned checkouts built in.",
+        "You want shipping company integrations, fake-order protection and abandoned checkouts built in.",
         "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
       ],
       "verdict": [
@@ -906,7 +906,7 @@
       "priceNote": "Salla's Basic plan is free; Plus is {sallaPlus} a month and Pro {sallaPro} a month, priced in Saudi riyals and converted here at today's rate. A Salla store needs a Saudi commercial registration or freelance document, a Saudi mobile number and a Saudi bank account.",
       "cost": "Salla: nothing on Basic, with no fee per order, but Basic takes only bank transfer and cash on delivery; card payments start on Plus at {sallaPlus} a month, plus the payment fees. A store needs Saudi papers, so it can't open from Egypt.",
       "verdictTallaby": [
-        "You sell from Egypt: Tallaby works with Egyptian documents, Paymob, Kashier and Bosta.",
+        "You sell from Egypt: Tallaby works with Egyptian documents, Paymob, Kashier and shipping companies.",
         "You want cash on delivery with fake-order protection and Egyptian shipping zones.",
         "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
       ],
@@ -998,7 +998,7 @@
       "cost": "Zid: nothing on Starter, with no fee per order, but Starter takes only bank transfer and cash on delivery; card payments start on Rise at {zidRise} a month, plus the payment fees.",
       "verdictTallaby": [
         "You want card payments from the start: on Tallaby you connect your own Paymob or Kashier account on either plan.",
-        "You want fake-order protection, Bosta waybills and email campaigns without a paid plan.",
+        "You want fake-order protection, shipping company integrations and email campaigns without a paid plan.",
         "You want to start with no monthly fee: Tallaby's Free plan is {orderFee} per order."
       ],
       "verdict": [

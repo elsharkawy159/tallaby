@@ -4042,7 +4042,7 @@
       },
       "delivery": {
         "question": "Who delivers my orders?",
-        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders or your own shipping company (you can connect your Bosta account from the App Center), and set your store's shipping areas and rates in Shipping settings."
+        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders, or connect your store with many shipping companies from the App Center, and set your store's shipping areas and rates in Shipping settings."
       },
       "fulfillment": {
         "question": "Can Tallaby store, pack or handle returns for me?",
@@ -5666,7 +5666,7 @@
       },
       "company": {
         "title": "Use a shipping company",
-        "description": "Connect your Bosta account, or export your orders to Egypt Post."
+        "description": "Connect your store with many shipping companies, using your own accounts."
       },
       "choose": "Choose this",
       "keep": "Keep this",
@@ -5691,7 +5691,7 @@
       "description": "Hand your orders to a shipping company instead of delivering them yourself.",
       "connectTitle": "Ship your orders with Bosta",
       "whoTitle": "Your shipping company",
-      "whoDescription": "Connect Bosta or Egypt Post to send orders in one tap.",
+      "whoDescription": "Connect your store with the shipping companies you work with.",
       "connectBody": "Link your Bosta account once. Then send any order to Bosta in one click, or automatically when you confirm it.",
       "connect": "Connect Bosta",
       "finishSetup": "Finish Bosta setup",
@@ -9915,7 +9915,7 @@
     "addApp": "Add an app",
     "suggestedTitle": "Suggested for your store",
     "featuredTitle": "Take payments and ship orders from one place",
-    "featuredBody": "Connect Paymob or Kashier to accept cards and wallets, and Bosta to ship your orders in one click.",
+    "featuredBody": "Connect Paymob or Kashier to accept cards and wallets, and connect your store with many shipping companies.",
     "paidAfterSwitch": "Available after the wallet moves to USD"
   },
   "sellerUi": {

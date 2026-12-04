@@ -3,7 +3,7 @@ title: Ship with Egypt Post
 description: Export your Tallaby store's orders as a file ready for Wassalha, Egypt Post's service, then add the tracking numbers.
 order: 120
 group: Shipping and delivery
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/wassalha
   - apps/dashboard/app/[locale]/(main)/orders/wassalha-export.client.tsx
@@ -35,5 +35,5 @@ The order must be inside Egypt and in Egyptian pounds, ready to ship, with a val
 
 ## What next
 
-- [Ship with Bosta](/orders/bosta)
+- [Connect Bosta](/orders/bosta)
 - [Manage orders](/orders/manage-orders)

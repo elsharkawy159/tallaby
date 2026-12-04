@@ -116,7 +116,7 @@
         "100+ ready templates",
         "Cash on delivery",
         "Paymob and Kashier",
-        "Ship with Bosta",
+        "Shipping company integrations",
         "Email campaigns",
         "WhatsApp follow-up",
         "Unfinished orders",
@@ -226,8 +226,8 @@
       },
       "three": {
         "title": "Connect shipping and payments",
-        "body": "Ship with Bosta, your own riders or a Wassalha sheet, and get paid through Tallaby Pay, Paymob, Kashier or cash on delivery.",
-        "bodyNoPay": "Ship with Bosta, your own riders or a Wassalha sheet, and get paid through Paymob, Kashier or cash on delivery.",
+        "body": "Connect your store with many shipping companies or use your own riders, and get paid through Tallaby Pay, Paymob, Kashier or cash on delivery.",
+        "bodyNoPay": "Connect your store with many shipping companies or use your own riders, and get paid through Paymob, Kashier or cash on delivery.",
         "shipping": "Shipping",
         "payments": "Payments",
         "wassalha": "Wassalha",
@@ -380,7 +380,7 @@
       "items": {
         "tallaby_pay": "Online payments with no gateway account. Withdraw your earnings to your account.",
         "ai_assistants": "Manage your products by chatting with Claude or ChatGPT.",
-        "bosta": "Ship with Bosta in one click, with tracking updates.",
+        "bosta": "Send orders to your Bosta account in one click, with tracking updates.",
         "customer_notifications": "Emails your customer an order confirmation. You can add order status emails.",
         "easykash": "Cards, wallets, Fawry and Aman, paid to your own EasyKash account.",
         "google_analytics": "Your store's traffic and sales in Google Analytics.",

@@ -12,6 +12,7 @@ Goal: every video should look like it came from a serious, well-funded Egyptian 
 - **Pricing:** only say what is live. The Free and Pro plans and USD wallet (`ROADMAP.md` F-55 … F-57) are planned, so don't mention them until they ship.
 - **Brand name:** Arabic **طلبي** (pronounced *ṭalabi*), never **تالابي**. Latin **Tallaby** / **tallaby.com**.
 - **No slogan in videos:** never say or show **"متجرك الشامل"** in a video (voiceover, captions, end card) (owner, 2026-10-24). Don't invent other slogans either.
+- **Never say "we ship with Bosta"** or name Bosta alone (owner, 2026-12-04). Say sellers can connect their store with many shipping companies («اربط متجرك بشركات شحن كتير»). Tallaby doesn't deliver orders.
 - **Never** invent numbers, stats, testimonials, awards, customer names or quotes. Never promise card payment or "free shipping over 500 EGP" (both are switched off). Delivery times are estimates, never guarantees.
 - **No real data on screen:** no real seller, customer, phone number (except the official support number), email or order. Use fictional Egyptian stand-ins (store names like "متجر نور", "بيت الكروشيه", "Koko Kids"; prices like `299 ج.م`).
 - **Link shown everywhere:** **`tallaby.com`** (never `tallaby.com/sell`) on the end card and in post text (owner, 2026-10-25).

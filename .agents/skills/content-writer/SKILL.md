@@ -18,7 +18,7 @@ Before writing, read [`FACTS.md`](FACTS.md) in this folder. It holds the live pr
 - **Owner word choices (2026-11-06):** use الهاتف، التاجر، جنيه، البريد الإلكتروني، النطاق، العلامة التجارية، يمكنك، هل يمكنني. Never use الجوال، موبايل، البائع، إيميل، دومين، براند، إزاي، عشان، مفيش، بتاع, even if a design file does. Currency is "350 جنيه", never ج.م.
 - **English mirrors the meaning, not the words.** Natural English, sentence case, plain verbs, no em dashes in body copy, no emoji. If the Arabic needs two clauses and the English needs one, that is fine.
 - **Short sentences, one idea each.** Lead with the benefit to the seller, then the how. "Take orders from day one" beats "A powerful order management system".
-- **Concrete over clever.** A number, a named tool (Bosta, InstaPay, Paymob) or a short example beats an adjective. No hype words: no "revolutionary", "powerful", "seamless", "best", "ultimate", "ثوري"، "الأقوى"، "الأفضل". Don't invent slogans.
+- **Concrete over clever.** A number, a named tool (InstaPay, Paymob; for shipping never Bosta alone, see `FACTS.md`) or a short example beats an adjective. No hype words: no "revolutionary", "powerful", "seamless", "best", "ultimate", "ثوري"، "الأقوى"، "الأفضل". Don't invent slogans.
 - **No jargon a small seller wouldn't know.** Say "your store's link" before "subdomain", "people who saw your store" before "sessions". Keep brand and tool names in Latin script (Bosta, Kashier, Excel); in JSX they go inside `Ltr`, digits inside `Num`.
 - **Professional, never cute.** No puns, no double meanings, no jokes at the seller's expense.
 

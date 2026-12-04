@@ -10,7 +10,7 @@
     },
     "solution-online-store-egypt": {
       "title": "An ecommerce platform built for Egypt",
-      "description": "An online store made for sellers in Egypt: cash on delivery, Bosta, your own Paymob or Kashier, and shipping zones by governorate."
+      "description": "An online store made for sellers in Egypt: cash on delivery, shipping companies, your own Paymob or Kashier, and shipping zones by governorate."
     },
     "solution-cash-on-delivery-store": {
       "title": "An online store with cash on delivery",
@@ -29,7 +29,7 @@
       "stepsKicker": "4 steps",
       "linkAvailable": "Type the link you want",
       "aiDraft": "Described in Arabic and English",
-      "publishTags": ["Cash on delivery", "Paymob", "Bosta"],
+      "publishTags": ["Cash on delivery", "Paymob", "Shipping companies"],
       "publish": "Publish store",
       "featuresKicker": "Features",
       "featuresTitle": "Everything your store needs, in one place",
@@ -98,7 +98,7 @@
         { "title": "Type your store's name and claim its link", "body": "Sign up with email or a Google account and get a free link for your store." },
         { "title": "Pick a ready-made template", "body": "Start with a template made for what you sell, and edit the text and photos by drag and drop." },
         { "title": "Add your products", "body": "From an Excel file or a product link, and AI writes titles and descriptions in Arabic and English." },
-        { "title": "Turn on payment and shipping, then publish", "body": "Cash on delivery is on from the start, and you can connect Paymob or Kashier and Bosta whenever you like." }
+        { "title": "Turn on payment and shipping, then publish", "body": "Cash on delivery is on from the start, and you can connect Paymob or Kashier and your shipping companies whenever you like." }
       ],
       "features": [
         { "title": "AI for product copy", "body": "Titles and descriptions in Arabic and English, for you to review before publishing." },
@@ -106,7 +106,7 @@
         { "title": "Drag and drop editor", "body": "Edit any text or photo with a click, and preview your store on a phone before publishing." },
         { "title": "Your own domain", "body": "Start on a free yourbrand.tallaby.com link, and connect your domain whenever you like." },
         { "title": "Online payment and cash on delivery", "body": "Cards and wallets through your own Paymob or Kashier account, and InstaPay straight to your account." },
-        { "title": "Shipping connections", "body": "Issue Bosta waybills and tracking numbers from your dashboard, or use your own riders." },
+        { "title": "Shipping connections", "body": "Connect your store with many shipping companies, or use your own riders." },
         { "title": "Meta Pixel and ad measurement", "body": "Connect Meta Pixel, the Conversions API, GA4 and Google Tag Manager without code." },
         { "title": "Search engine settings", "body": "A title and description for each page and product, so your store is easier to find on Google." }
       ],
@@ -135,7 +135,7 @@
         { "q": "Can I use my own domain?", "a": "Yes. Your store starts on a free link like yourbrand.tallaby.com, and you can connect a domain you own to your main store by adding its DNS records." },
         {
           "q": "How do I ship orders?",
-          "a": "Tallaby doesn't deliver orders itself. Connect your Bosta account and issue waybills from your dashboard, download the Wassalha sheet or use your own riders, and set shipping rates by area."
+          "a": "Tallaby doesn't deliver orders itself. Connect your store with many shipping companies, using your own accounts, or use your own riders, and set shipping rates by area."
         },
         { "q": "Can I move my products from another store or page?", "a": "Yes. Import your products from an Excel file, a product link or Shopify." }
       ],
@@ -167,7 +167,7 @@
       "introTitle": "Can I really create a free online store?",
       "intro": [
         "Yes. You can create a free online store on Tallaby with no monthly fee and no setup fee. On the Free plan you pay {orderFee} for each order you get, so if no orders come in, you pay no fees.",
-        "It's a complete store: a ready-made template you edit by drag and drop, a link with your store's name, cash on delivery on from the start, and Bosta, Paymob and Kashier ready to connect from your dashboard. The two plans differ in fees, AI credits and campaign emails, not in the tools you sell with.",
+        "It's a complete store: a ready-made template you edit by drag and drop, a link with your store's name, cash on delivery on from the start, and shipping companies, Paymob and Kashier ready to connect from your dashboard. The two plans differ in fees, AI credits and campaign emails, not in the tools you sell with.",
         "As your orders grow, Pro at {pro} a month with no order fees may cost you less. Check it with the store cost calculator before you decide."
       ],
       "stepsTitle": "Your free store in 4 steps",
@@ -204,7 +204,7 @@
         { "q": "Do I need a credit card to sign up?", "a": "No. Sign up with email or a Google account, and top up your wallet later in EGP.", "aOutsideEgypt": "No. Sign up with email or a Google account, and top up your wallet later by card in USD." },
         {
           "q": "Can I open a free online store in Egypt and sell with cash on delivery?",
-          "a": "Yes. Cash on delivery is on in every store from the start, you set shipping prices by governorate or area, and you can connect your Bosta account whenever you like."
+          "a": "Yes. Cash on delivery is on in every store from the start, you set shipping prices by governorate or area, and you can connect your store with many shipping companies whenever you like."
         },
         {
           "q": "Do apps cost extra?",
@@ -226,7 +226,7 @@
     "online-store-egypt": {
       "crumb": "Online store in Egypt",
       "title": "Your online store in Egypt, <em>with local tools</em>",
-      "lead": "An ecommerce platform made for sellers in Egypt: prices in EGP, cash on delivery, Bosta, and your own Paymob or Kashier account.",
+      "lead": "An ecommerce platform made for sellers in Egypt: prices in EGP, cash on delivery, shipping company integrations, and your own Paymob or Kashier account.",
       "dashboard": {
         "title": "Shipping and delivery",
         "greeting": "Shipping zones",
@@ -237,13 +237,13 @@
         "zones": [["Cairo and Giza", "50 EGP", "1,000 EGP"], ["Alexandria", "60 EGP", "1,200 EGP"], ["Aswan", "85 EGP", "1,500 EGP"]],
         "ordersTitle": "Latest orders",
         "ordersHead": ["Product", "Governorate", "Total", "Status"],
-        "orders": [["Wireless earbuds", "Dakahlia", "430 EGP", "Awaiting confirmation"], ["Fast charger", "Giza", "275 EGP", "With Bosta"], ["Smartwatch", "Alexandria", "620 EGP", "Delivered"]]
+        "orders": [["Wireless earbuds", "Dakahlia", "430 EGP", "Awaiting confirmation"], ["Fast charger", "Giza", "275 EGP", "With the courier"], ["Smartwatch", "Alexandria", "620 EGP", "Delivered"]]
       },
-      "trust": ["Cash on delivery", "Shipping with Bosta", "Paymob and Kashier, your account", "Shipping prices by governorate"],
+      "trust": ["Cash on delivery", "Shipping company integrations", "Paymob and Kashier, your account", "Shipping prices by governorate"],
       "introTitle": "Why build your online store in Egypt on Tallaby?",
       "intro": [
         "An ecommerce platform for Egypt needs more than a nice website. Most customers pay on delivery, shipping costs differ from one governorate to the next, and sellers want card payments to land in their own account. Tallaby is an Egyptian platform built around those details.",
-        "Cash on delivery is on in every store, and you set shipping prices for each governorate or area, with free shipping over an amount you choose. Connect your Bosta account to send orders and print waybills, or use your own riders. For card payments, connect your own Paymob or Kashier account and the money goes to you.",
+        "Cash on delivery is on in every store, and you set shipping prices for each governorate or area, with free shipping over an amount you choose. Connect your store with many shipping companies to send them your orders, or use your own riders. For card payments, connect your own Paymob or Kashier account and the money goes to you.",
         "Tallaby doesn't deliver orders and doesn't hold your sales money. You choose your shipping company and payment provider; we give you the store and the dashboard that brings them together."
       ],
       "stepsTitle": "How to start your store in Egypt",
@@ -251,11 +251,11 @@
         { "title": "Sign up and claim your link", "body": "With email or a Google account, no credit card needed." },
         { "title": "Add products in EGP", "body": "Set prices in EGP, and let AI write the description in Arabic and English." },
         { "title": "Set your shipping zones", "body": "A price for each governorate or area, with cash on delivery per zone as you like." },
-        { "title": "Connect shipping and payments, then publish", "body": "Bosta, Paymob and Kashier from your dashboard, then publish your store." }
+        { "title": "Connect shipping and payments, then publish", "body": "Shipping companies, Paymob and Kashier from your dashboard, then publish your store." }
       ],
       "features": [
         { "title": "Cash on delivery", "body": "On in every store, and you can turn it off for a zone." },
-        { "title": "Shipping with Bosta", "body": "Send an order to your Bosta account and print the waybill from your dashboard." },
+        { "title": "Shipping company integrations", "body": "Connect your store with many shipping companies and send them orders from your dashboard." },
         { "title": "Paymob and Kashier", "body": "Card payments on your own account; your provider sets the payment fees." },
         { "title": "Zones for every governorate", "body": "Different prices by governorate or area, with free shipping over an amount you choose." },
         { "title": "Fake-order protection", "body": "Block numbers, and see a warning on numbers that refused earlier orders." },
@@ -270,7 +270,7 @@
         { "q": "Can I create a free online store in Egypt?", "a": "Yes. The Free plan has no monthly fee, and you pay {orderFee} per order. You top up your wallet in EGP, from {topUpMin}." },
         {
           "q": "Does Tallaby deliver orders to customers?",
-          "a": "No. Tallaby doesn't deliver orders itself. Connect your Bosta account, download the Wassalha sheet for Egypt Post, or use your own riders."
+          "a": "No. Tallaby doesn't deliver orders itself. Connect your store with many shipping companies, using your own accounts, or use your own riders."
         },
         {
           "q": "How do I get paid for card orders?",
@@ -320,14 +320,14 @@
         { "title": "On from the start", "body": "Customers see cash on delivery in every new store, with nothing to set up." },
         { "title": "Set your shipping zones", "body": "A price for each governorate or area, and you can turn cash on delivery off for a zone." },
         { "title": "Confirm the order on WhatsApp", "body": "Your customer gets a WhatsApp message with the order details, and confirms or cancels with a button." },
-        { "title": "Ship the order", "body": "Send it to your Bosta account so Bosta collects the cash, or hand it to your rider." }
+        { "title": "Ship the order", "body": "Send it to your shipping company, which collects the cash, or hand it to your rider." }
       ],
       "features": [
         { "title": "Cash on delivery per zone", "body": "Turn it on or off for each shipping zone." },
         { "title": "WhatsApp confirmation", "body": "An automatic message with every order, and a ready one you can edit and send yourself." },
         { "title": "Risky order warnings", "body": "Numbers that refused earlier orders, and repeat orders within minutes." },
         { "title": "Unfinished checkouts", "body": "People who added an address but didn't order, so you can call or message them." },
-        { "title": "Bosta collects the cash", "body": "Send the order to your Bosta account with the amount to collect." },
+        { "title": "The shipping company collects the cash", "body": "Send the order to your shipping company account with the amount to collect." },
         { "title": "Your own riders", "body": "Add your riders and assign orders to them from your dashboard." }
       ],
       "faqTitle": "Questions about a cash on delivery store",
@@ -347,13 +347,13 @@
         },
         {
           "q": "Who collects the cash from the customer?",
-          "a": "Your shipping company or your rider. With Bosta, you send the amount to collect with the shipment. Tallaby doesn't deliver orders or collect money."
+          "a": "Your shipping company or your rider. You send the company the amount to collect with the shipment. Tallaby doesn't deliver orders or collect money."
         },
         { "q": "Can I offer card payment too?", "a": "Yes. Connect your own Paymob or Kashier account, and card payment shows next to cash on delivery." }
       ],
       "related": [
         { "title": "Fake-order protection", "body": "Number blocking and risky order warnings." },
-        { "title": "Shipping in Egypt", "body": "Shipping zones, Bosta and your riders." },
+        { "title": "Shipping in Egypt", "body": "Shipping zones, shipping companies and your riders." },
         { "title": "Bosta integration", "body": "Send orders with the amount to collect." },
         { "title": "Unfinished checkouts", "body": "Reach people who didn't finish ordering." }
       ],
@@ -405,12 +405,12 @@
     "noneBody": "Try another word or pick a different category.",
     "items": {
       "free-online-store": "A complete store with no monthly fee, and fees on orders only.",
-      "online-store-egypt": "Cash on delivery, Bosta, Paymob, Kashier and shipping zones by governorate.",
+      "online-store-egypt": "Cash on delivery, shipping companies, Paymob, Kashier and shipping zones by governorate.",
       "create-online-store": "Clear steps from claiming your link to publishing your store.",
       "cash-on-delivery-store": "Cash on delivery from day one, with WhatsApp order confirmation."
     },
     "explainerTitle": "Which online store platform fits you?",
-    "explainer": "An online store platform gives you the website and the dashboard together, so you need no developer or hosting. Pick the page closest to where you are: to start with no monthly cost, read about the free store; if you sell in Egypt, read about cash on delivery, Bosta shipping and card payments on your own account; and if you want the steps in order, follow the step-by-step guide.",
+    "explainer": "An online store platform gives you the website and the dashboard together, so you need no developer or hosting. Pick the page closest to where you are: to start with no monthly cost, read about the free store; if you sell in Egypt, read about cash on delivery, shipping company integrations and card payments on your own account; and if you want the steps in order, follow the step-by-step guide.",
     "closingTitle": "Start your online store today",
     "closingBody": "Sign up in minutes, pick a template and add your products."
   }

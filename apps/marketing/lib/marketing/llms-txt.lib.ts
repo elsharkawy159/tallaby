@@ -110,9 +110,9 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
           `Tallaby Pay, for stores selling in Egyptian pounds: shoppers pay online by card, mobile wallet or Meeza, in cash at Fawry and Aman, or in instalments, with no payment gateway account. Tallaby Pay's fee is ${pay.feePercent}%; the seller can withdraw the money once the order is delivered.`,
         ]
       : []),
-    "Tallaby does not deliver orders. Sellers ship with their own riders or a shipping company; Bosta is the built-in carrier integration, and Wassalha orders are exported as an upload sheet.",
+    "Tallaby does not deliver orders. Sellers can connect their store with many shipping companies, using their own accounts, or use their own riders. Available now: Bosta (direct) and Wassalha by Egypt Post (an upload sheet); more are coming.",
     "Sell in Egypt and worldwide: each store chooses its own currency and the countries it ships to.",
-    "Live integrations: Bosta, Paymob, Kashier, Meta Pixel and Conversions API, TikTok Pixel, Snapchat Pixel, Google Analytics 4, Google Tag Manager, Google Sheets, Shopify product import and product feeds.",
+    "Live integrations: shipping companies (Bosta, Wassalha), Paymob, Kashier, Meta Pixel and Conversions API, TikTok Pixel, Snapchat Pixel, Google Analytics 4, Google Tag Manager, Google Sheets, Shopify product import and product feeds.",
     "Stores add optional apps from the App Center, such as a size chart that suggests a shopper's size on the product page. Each app's price is shown in the dashboard before the seller turns it on.",
     "Stores are built from ready-made templates and edited in a visual builder, in Arabic and English. AI writes product titles and descriptions in both languages.",
     "Every store gets a free yourbrand.tallaby.com address and can connect its own domain.",

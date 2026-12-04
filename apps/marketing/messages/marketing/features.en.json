@@ -53,12 +53,12 @@
       "description": "See who started an order and didn't finish, contact them on WhatsApp or by phone from one page, and track who you reached."
     },
     "feature-shipping": {
-      "title": "Ship orders across Egypt: Bosta and your riders",
-      "description": "Ship with Bosta from your dashboard or with your own riders, and set prices per area with free shipping over an amount you choose."
+      "title": "Ship your orders: shipping companies and riders",
+      "description": "Connect your store with many shipping companies or use your own riders, and set prices per area with free shipping over an amount you choose."
     },
     "features": {
       "title": "Online store features: everything you need to sell",
-      "description": "AI that writes your products, cash on delivery, Bosta shipping, fake-order protection and unfinished checkouts, in one dashboard."
+      "description": "AI that writes your products, cash on delivery, shipping company integrations, fake-order protection and unfinished checkouts, in one dashboard."
     }
   },
   "contentPages": {
@@ -243,7 +243,7 @@
       "related": [
         { "title": "Cash on delivery store", "body": "Cash on delivery ready from day one." },
         { "title": "Unfinished checkouts", "body": "Reach people who started an order." },
-        { "title": "Shipping in Egypt", "body": "Shipping zones, Bosta and your riders." },
+        { "title": "Shipping in Egypt", "body": "Shipping zones, shipping companies and your riders." },
         { "title": "Bosta integration", "body": "Send the confirmed order to Bosta." }
       ],
       "faq": [
@@ -346,12 +346,12 @@
       "crumbHub": "Features",
       "crumb": "Shipping",
       "title": "Ship to every governorate, your way",
-      "lead": "Set a shipping price for each governorate or area, then ship with Bosta from your dashboard, with your own riders, or with a Wassalha sheet for Egypt Post.",
+      "lead": "Set a shipping price for each governorate or area, then connect your store with many shipping companies, or use your own riders.",
       "whatTitle": "How does shipping work for online stores in Egypt?",
       "what": [
         "Shipping orders in Egypt comes down to two questions: what the customer pays for shipping, and who delivers. On Tallaby you answer the first with shipping zones: a price for each governorate, area or district, free shipping over an amount you choose, and an optional surcharge by weight.",
-        "You answer the second your way: connect your Bosta account and send orders from your dashboard, add your own riders and assign orders to them, or download a ready sheet and upload it to your Wassalha account for Egypt Post.",
-        "Tallaby doesn't deliver orders itself and doesn't set carrier prices. Your Bosta price is your own account's price."
+        "You answer the second your way: connect your store with the shipping companies you work with, such as Bosta and Wassalha for Egypt Post, or add your own riders and assign orders to them.",
+        "Tallaby doesn't deliver orders itself and doesn't set carrier prices. The shipping price is your own account's price with the company."
       ],
       "usesTitle": "Ways to ship from your store",
       "uses": [
@@ -364,8 +364,8 @@
       "steps": [
         { "title": "Create your shipping zones", "body": "In Shipping and delivery, choose the governorates or areas, each one's price and the delivery time." },
         { "title": "Set free shipping", "body": "Type the amount above which shipping is free, for each zone." },
-        { "title": "Choose how you deliver", "body": "Connect your Bosta account, add your riders, or set up Wassalha." },
-        { "title": "Follow every shipment", "body": "With Bosta, the order's status updates in your dashboard whenever Bosta updates it." }
+        { "title": "Choose how you deliver", "body": "Connect the shipping company you work with, or add your riders." },
+        { "title": "Follow every shipment", "body": "Follow each order's status from your dashboard. With Bosta, it updates by itself." }
       ],
       "relatedTitle": "Related pages",
       "related": [
@@ -375,12 +375,12 @@
         { "title": "Profit margin calculator", "body": "Work out your profit after shipping." }
       ],
       "faq": [
-        { "q": "Does Tallaby deliver orders?", "a": "No. Tallaby doesn't deliver orders itself. You ship with your own Bosta account, your riders, or a Wassalha sheet for Egypt Post." },
+        { "q": "Does Tallaby deliver orders?", "a": "No. Tallaby doesn't deliver orders itself. You connect your store with many shipping companies, using your own accounts, or use your riders." },
         {
           "q": "Which shipping companies can I use?",
-          "a": "Bosta connects directly from your dashboard. Wassalha for Egypt Post works through a sheet you download and upload yourself. Others, such as Aramex, J&T and Mylerz, aren't connected yet."
+          "a": "Tallaby lets you connect your store with many shipping companies. Available now: Bosta, directly from your dashboard, and Wassalha for Egypt Post, through a sheet you download and upload yourself. Coming soon: Aramex, J&T and Mylerz."
         },
-        { "q": "What does shipping with Bosta cost?", "a": "Bosta sets the price for your account with them. Tallaby adds nothing to the shipping price." },
+        { "q": "What does a shipping company cost?", "a": "The shipping company sets the price for your account with them. Tallaby adds nothing to the shipping price." },
         {
           "q": "Can I set a different price for each governorate?",
           "a": "Yes. Create a zone for a governorate, a group of governorates or even a single district, each with its own price and delivery time."
@@ -439,7 +439,7 @@
       "ai-online-store": "Name, description and search fields for every product, in Arabic and English.",
       "fake-order-protection": "Number blocking, a risk badge on orders and WhatsApp confirmation.",
       "abandoned-checkouts": "People who added an address but didn't order, to call or message.",
-      "shipping": "Shipping zones by governorate, plus Bosta, your riders and Wassalha.",
+      "shipping": "Shipping zones by governorate, plus shipping company integrations and your riders.",
       "custom-domain": "Connect your own domain so your store carries your brand."
     },
     "explainerTitle": "Which features does your online store need?",
@@ -1031,7 +1031,7 @@
           "points": [
             "WhatsApp and call buttons on every order",
             "A warning on orders that look suspicious",
-            "Ship with Bosta from the order itself"
+            "Send orders to your shipping company from the dashboard"
           ],
           "mock": {
             "title": "Orders",
@@ -1167,7 +1167,7 @@
       "related": [
         {
           "title": "Shipping",
-          "body": "Bosta, riders and zones."
+          "body": "Shipping companies, riders and zones."
         },
         {
           "title": "Fake-order protection",
@@ -2125,7 +2125,7 @@
           "points": [
             "Block numbers and confirm orders on WhatsApp",
             "A warning on orders that look suspicious",
-            "Bosta collects the cash for your account with them"
+            "The shipping company collects the cash for your account with them"
           ],
           "link": "Cash-on-delivery store",
           "mock": {

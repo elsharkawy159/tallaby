@@ -9,7 +9,7 @@
       "description": "Connect Meta Pixel and the Conversions API to your Tallaby store and measure your Facebook and Instagram ads."
     },
     "integration-bosta": {
-      "title": "Ship with Bosta from your store dashboard",
+      "title": "Connect your store to your Bosta account",
       "description": "Connect your Bosta account to your store, send orders in one click, print waybills and follow each shipment without copy-paste."
     },
     "integration-paymob": {
@@ -184,7 +184,7 @@
       ],
       "faq": [
         { "q": "Is the Bosta integration free?", "a": "Connecting adds no Tallaby fee. You pay Bosta for shipping at your account's rates, and Tallaby's order fee stays what your plan charges." },
-        { "q": "Do I need a Bosta account?", "a": "Yes. Shipping runs on your own Bosta account; Tallaby doesn't ship for you." },
+        { "q": "Do I need a Bosta account?", "a": "Yes. Shipping runs on your own Bosta account; Tallaby doesn't ship for you. You can connect your store with other shipping companies too." },
         { "q": "Does the order status update by itself?", "a": "Yes. The order's status in your dashboard follows Bosta's updates, and you can open tracking on Bosta from the order." },
         { "q": "Can I pick the Bosta area if the address isn't recognised?", "a": "Yes. If the address doesn't match a Bosta area, you choose the area from the list before sending." },
         { "q": "What about orders paid by card?", "a": "They go with nothing to collect. An order that isn't paid yet can't go to Bosta until the payment lands." },

@@ -3,13 +3,13 @@ title: Delivery areas and prices
 description: Set where your Tallaby store delivers and for how much, free delivery, preparation time, and what happens outside your areas.
 order: 80
 group: Shipping and delivery
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/page.tsx
   - packages/lib/src/shipping/store-zones.ts
 ---
 
-In Tallaby you set where you deliver and for how much, under **Shipping & delivery › Shipping settings**. Tallaby doesn't deliver orders: you deliver them yourself or with a shipping company.
+In Tallaby you set where you deliver and for how much, under **Shipping & delivery › Shipping settings**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
 
 ## Add a delivery area
 
@@ -45,5 +45,5 @@ The limit is 30 areas per store.
 
 ## What next
 
-- [Ship with Bosta](/orders/bosta)
+- [Connect Bosta](/orders/bosta)
 - [Your riders](/orders/riders)

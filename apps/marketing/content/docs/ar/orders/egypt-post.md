@@ -3,7 +3,7 @@ title: الشحن مع البريد المصري
 description: صدّر طلبات متجرك على طلبي في ملف جاهز لوصّلها، خدمة البريد المصري، ثم أضف أرقام التتبع.
 order: 120
 group: الشحن والتوصيل
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/wassalha
   - apps/dashboard/app/[locale]/(main)/orders/wassalha-export.client.tsx
@@ -35,5 +35,5 @@ sources:
 
 ## الخطوة التالية
 
-- [الشحن مع بوسطة](/orders/bosta)
+- [ربط متجرك ببوسطة](/orders/bosta)
 - [إدارة الطلبات](/orders/manage-orders)

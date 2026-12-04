@@ -38,7 +38,7 @@
     },
     "industry-car-accessories-store": {
       "title": "Create an online car accessories store",
-      "description": "A car accessories and parts store with specs per product, quick search, card payments into your account and Bosta shipping."
+      "description": "A car accessories and parts store with specs per product, quick search, card payments into your account and shipping company integrations."
     },
     "industry-handmade-store": {
       "title": "Create an online handmade and gifts store",
@@ -207,7 +207,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and Bosta whenever you like."
+          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and your shipping companies whenever you like."
         },
         {
           "title": "Connect your ads",
@@ -385,7 +385,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on. Set a delivery price for each governorate, and connect Paymob or Kashier and Bosta whenever you like."
+          "body": "Cash on delivery is on. Set a delivery price for each governorate, and connect Paymob or Kashier and your shipping companies whenever you like."
         },
         {
           "title": "Launch your offers",
@@ -575,7 +575,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on. Connect Paymob or Kashier for cards and Bosta for shipping."
+          "body": "Cash on delivery is on. Connect Paymob or Kashier for cards, and the shipping company you work with."
         },
         {
           "title": "Promote your scents",
@@ -758,7 +758,7 @@
         },
         {
           "title": "Turn on card payments",
-          "body": "Connect your Paymob or Kashier account. Cash on delivery is on, and you can connect Bosta for shipping."
+          "body": "Connect your Paymob or Kashier account. Cash on delivery is on, and you can connect the shipping company you work with."
         },
         {
           "title": "Connect your ads",
@@ -789,7 +789,7 @@
         },
         {
           "q": "How do I ship orders?",
-          "a": "Connect your Bosta account to create waybills from the dashboard, or assign orders to your own riders. Tallaby doesn't deliver orders itself."
+          "a": "Connect your store with many shipping companies, using your own accounts, or assign orders to your own riders. Tallaby doesn't deliver orders itself."
         }
       ],
       "closingTitle": "Launch your electronics store today"
@@ -938,7 +938,7 @@
         },
         {
           "title": "Set your delivery zones",
-          "body": "A price for each area, free delivery over an amount you choose, and your riders or Bosta to deliver."
+          "body": "A price for each area, free delivery over an amount you choose, and your riders or a shipping company to deliver."
         },
         {
           "title": "Promote your collection",
@@ -965,7 +965,7 @@
         },
         {
           "q": "Who delivers the furniture?",
-          "a": "You choose: your own riders, or a shipping company such as Bosta. Tallaby doesn't deliver orders itself."
+          "a": "You choose: your own riders, or the shipping company you work with. You can connect your store with many shipping companies. Tallaby doesn't deliver orders itself."
         },
         {
           "q": "How do I see the customer's delivery notes?",
@@ -1092,7 +1092,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and Bosta whenever you like."
+          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and your shipping companies whenever you like."
         },
         {
           "title": "Launch your coupon",
@@ -1404,7 +1404,7 @@
         {
           "title": "Delivery to every governorate",
           "pain": "Your customers are everywhere, and delivery costs differ between governorates.",
-          "solution": "Set a delivery price for each governorate, choose where you take cash on delivery, and ship with Bosta or your riders.",
+          "solution": "Set a delivery price for each governorate, choose where you take cash on delivery, and ship with the company you choose or your riders.",
           "rows": [
             {
               "k": "Cairo",
@@ -1459,7 +1459,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on. Set a delivery price for each governorate, and connect Bosta whenever you like."
+          "body": "Cash on delivery is on. Set a delivery price for each governorate, and connect your shipping companies whenever you like."
         },
         {
           "title": "Launch your offers",
@@ -1499,9 +1499,9 @@
       "crumb": "Car accessories store",
       "tag": "For car accessories and parts stores",
       "title": "A car store where buyers find <em>the right part</em>",
-      "lead": "Create an online car accessories store where you write each product's specs and the cars it fits, buyers search quickly, and your orders ship with Bosta.",
-      "checks": ["Specs for every product", "Store search", "Bosta shipping"],
-      "floats": ["Fits phones up to 6.7 in", "Bosta waybill ready"],
+      "lead": "Create an online car accessories store where you write each product's specs and the cars it fits, buyers search quickly, and you connect many shipping companies.",
+      "checks": ["Specs for every product", "Store search", "Shipping company integrations"],
+      "floats": ["Fits phones up to 6.7 in", "Waybill ready"],
       "store": {
         "currency": "EGP",
         "sale": "SALE",
@@ -1577,7 +1577,7 @@
         {
           "title": "Shipping to every governorate",
           "pain": "Car parts are ordered from everywhere, and shipping costs vary.",
-          "solution": "Set a shipping price for each governorate, and connect your Bosta account to create waybills and tracking numbers from the dashboard.",
+          "solution": "Set a shipping price for each governorate, and connect the shipping company you work with to send it your orders.",
           "rows": [
             {
               "k": "Cairo",
@@ -1645,7 +1645,7 @@
         },
         {
           "title": "Connect shipping and payment",
-          "body": "Set a shipping price for each governorate, and connect Bosta and Paymob or Kashier with your own accounts."
+          "body": "Set a shipping price for each governorate, and connect your shipping company and Paymob or Kashier with your own accounts."
         },
         {
           "title": "Show your products in ads",
@@ -1664,7 +1664,7 @@
         },
         {
           "q": "How do I ship orders to other governorates?",
-          "a": "Connect your Bosta account to create waybills and tracking numbers from the dashboard, at your own Bosta rates."
+          "a": "Connect your store with many shipping companies, using your own accounts and rates, or use your own riders."
         },
         {
           "q": "Can buyers pay by card?",
@@ -1973,7 +1973,7 @@
         },
         {
           "title": "Turn on payment and shipping",
-          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and Bosta whenever you like."
+          "body": "Cash on delivery is on, and you can connect Paymob or Kashier and your shipping companies whenever you like."
         },
         {
           "title": "Connect your ads",
@@ -2045,7 +2045,7 @@
       "jewelry-accessories-store": "Close-up photos, a size and colour for each piece, and coupon pop-ups with a countdown.",
       "food-store": "A delivery price per area, your own riders and a phone alert for every order.",
       "kids-store": "Sizes by age, quantity offers and an alert when a product is back.",
-      "car-accessories-store": "Specs and fit for every product, store search and Bosta shipping.",
+      "car-accessories-store": "Specs and fit for every product, store search and shipping company integrations.",
       "handmade-store": "Templates that tell your story, custom requests in the order notes and photos of every piece.",
       "sports-store": "Sizes and colours, quantity offers and a product feed for your ads."
     }
