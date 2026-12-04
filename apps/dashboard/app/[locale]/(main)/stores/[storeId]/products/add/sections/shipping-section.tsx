@@ -98,7 +98,7 @@ export function ShippingSection({
       </div>
       */}
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 @md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="handling-time" note={t("optional")}>
             {t("handling")}
@@ -158,7 +158,7 @@ export function ShippingSection({
       )}
       {showDimensions && <div className="flex flex-col gap-1.5">
         <FieldLabel note={t("dimensionsNote")}>{t("dimensions")}</FieldLabel>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-[repeat(3,minmax(0,1fr))_96px]">
+        <div className="grid grid-cols-3 gap-2.5 @md:grid-cols-[repeat(3,minmax(0,1fr))_96px]">
           {(
             [
               ["dimensions.length", t("lengthShort")],
@@ -179,7 +179,7 @@ export function ShippingSection({
                 aria-label={t("dimensions")}
                 value={field.value ?? "cm"}
                 onChange={(e) => field.onChange(e.target.value)}
-                className={cn(FIELD_CLASS, "col-span-3 cursor-pointer sm:col-span-1")}
+                className={cn(FIELD_CLASS, "col-span-3 cursor-pointer @md:col-span-1")}
               >
                 <option value="cm">{tUnits("cm")}</option>
                 <option value="in">{tUnits("in")}</option>

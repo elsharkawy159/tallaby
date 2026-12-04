@@ -109,7 +109,7 @@ interface AddProductProps {
 }
 
 /** The page's padding and width, shared by the sticky header and the form so they line up. */
-const COLUMN = "mx-auto w-full max-w-[1200px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
+const COLUMN = "mx-auto w-full max-w-[1320px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
 
 /** "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works. */
 const IMPORT_VISIBLE = false;
@@ -633,7 +633,7 @@ function AddProductForm({
                 {!isEdit && draft.hasDraft && (
                   <ClearDraftButton className="inline-flex max-[600px]:h-9 max-[600px]:px-2 sm:max-lg:hidden" disabled={isPending} onConfirm={clearDraft} />
                 )}
-                {!isEdit && <TutorialVideoButton video="T-01" compact />}
+                {!isEdit && <TutorialVideoButton video="T-01" compact className={cn(draft.hasDraft && "max-[600px]:hidden")} />}
                 {/* One scrolling line on phones: this bar is sticky, and two rows of buttons cost a quarter of the screen. */}
                 {headerActions && (
                   <div
@@ -651,8 +651,10 @@ function AddProductForm({
             <ProgressChips activeSection={activeSection} />
           </div>
 
-          <div className={cn(COLUMN, "pt-6 max-[600px]:pt-3")}>
-            <div className="flex min-w-0 flex-col gap-4 max-[600px]:gap-3">
+          {/* Desktop: what every product needs, and the wide editors, beside the short optional sections.
+              Below xl it is one column, with the edit page's own sections (afterForm) last. */}
+          <div className={cn(COLUMN, "flex flex-col gap-4 pt-6 max-[600px]:gap-3 max-[600px]:pt-3 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-5")}>
+            <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4">
               <form
                 id={isEdit ? "edit-product-form" : "add-product-form"}
                 // Bubble, not capture: a state update in the capture phase makes React put the
@@ -705,13 +707,16 @@ function AddProductForm({
                 <PricingSection sellerPricing={sellerPricing} />
                 <ContentSection activeLocale={activeLocale} />
                 <InventorySection sellerPricing={sellerPricing} activeLocale={activeLocale} />
-                {!isDigital && <ShippingSection sellerPricing={sellerPricing} />}
                 <CustomerFieldsSection />
-                <SocialProofSection />
-                <VisibilitySection activeLocale={activeLocale} />
-                <AdvancedSection activeLocale={activeLocale} />
               </form>
-              {afterForm}
+              {afterForm && <div className="order-1 flex min-w-0 flex-col gap-4 max-[600px]:gap-3 xl:order-none">{afterForm}</div>}
+            </div>
+            {/* The same form state (FormProvider), outside <form> only for the layout. @container: the sections fit the column, not the screen. */}
+            <div onInput={markUserEdited} onChange={markUserEdited} className="@container flex min-w-0 flex-col gap-4 max-[600px]:gap-3">
+              {!isDigital && <ShippingSection sellerPricing={sellerPricing} />}
+              <SocialProofSection />
+              <VisibilitySection activeLocale={activeLocale} />
+              <AdvancedSection activeLocale={activeLocale} />
             </div>
           </div>
 

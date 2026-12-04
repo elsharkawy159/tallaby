@@ -134,7 +134,7 @@ export function AdvancedSection({ activeLocale }: { activeLocale: SupportedLocal
         );
       })}
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 @md:grid-cols-2">
         {toggle("directCheckout", "skipCart", true)}
         {toggle("pageOptions.buyOnPage", "buyOnPage", true)}
         {toggle("pageOptions.stickyBuy", "stickyBuy")}
@@ -155,10 +155,10 @@ export function AdvancedSection({ activeLocale }: { activeLocale: SupportedLocal
       )}
 
       {toggle("pageOptions.fakeStock", "fakeStock", true)}
-      {options?.fakeStock && <div className="sm:max-w-xs">{count("pageOptions.fakeStockCount", "fakeStockCount", SHOWN_STOCK_MAX)}</div>}
+      {options?.fakeStock && <div className="@md:max-w-xs">{count("pageOptions.fakeStockCount", "fakeStockCount", SHOWN_STOCK_MAX)}</div>}
 
       {toggle("pageOptions.countdown", "countdown", true)}
-      {options?.countdown && <div className="sm:max-w-xs">{count("pageOptions.countdownHours", "countdownHours", COUNTDOWN_HOURS_MAX)}</div>}
+      {options?.countdown && <div className="@md:max-w-xs">{count("pageOptions.countdownHours", "countdownHours", COUNTDOWN_HOURS_MAX)}</div>}
     </CollapsibleSection>
   );
 }

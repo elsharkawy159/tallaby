@@ -140,7 +140,8 @@ export function BasicSection({ id = "sec-basic", categories, activeLocale, actio
                   // An emptied editor leaves "<p></p>"; store "".
                   onChange={(html: string) => field.onChange(isEmptyHtml(html) ? "" : html)}
                   placeholder={t("shortDescriptionPlaceholder")}
-                  className={EDITOR_PHONE_TOOLBAR_CLASS}
+                  // A short text: it starts low and grows as the seller writes.
+                  className={cn(EDITOR_PHONE_TOOLBAR_CLASS, "[&_[contenteditable]]:!min-h-[112px]")}
                   dir={loc === "ar" ? "rtl" : "ltr"}
                   onImageUpload={uploadContentImage}
                   imageAccept={PRODUCT_IMAGE_ACCEPT_ATTR}

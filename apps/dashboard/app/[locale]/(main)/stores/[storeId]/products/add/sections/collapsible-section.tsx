@@ -15,6 +15,13 @@ const SUMMARY_TONE: Record<SectionSummaryTone, string> = {
   muted: "border-(--s-line) bg-(--s-surface-2) text-(--s-muted)",
 };
 
+const SUMMARY_TEXT: Record<SectionSummaryTone, string> = {
+  ok: "text-success",
+  need: "text-accent-ink",
+  bad: "text-destructive",
+  muted: "text-(--s-muted)",
+};
+
 /**
  * A product-form section that folds to its header and a one-line summary,
  * so the optional details stay out of the way until the seller needs them.
@@ -95,11 +102,13 @@ export function CollapsibleSection({
               {title}
             </h2>
             {description && <p className="mt-0.5 text-pretty text-[13px] leading-relaxed text-(--s-muted) max-[600px]:hidden">{description}</p>}
+            {/* In a narrow column the summary goes under the title, so neither is cut. */}
+            {summary && <p className={cn("hidden truncate text-xs leading-relaxed @max-[440px]:block", SUMMARY_TEXT[summaryTone])}>{summary}</p>}
           </div>
           {summary ? (
             <span
               className={cn(
-                "max-w-[46%] shrink-0 truncate rounded-full border px-2.5 text-xs font-medium leading-6 min-[601px]:max-w-[42%]",
+                "max-w-[46%] shrink-0 truncate rounded-full border px-2.5 text-xs font-medium leading-6 min-[601px]:max-w-[42%] @max-[440px]:hidden",
                 SUMMARY_TONE[summaryTone],
               )}
             >
