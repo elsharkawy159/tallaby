@@ -1,4 +1,4 @@
-import { Check, Info } from "lucide-react";
+import { Check } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { PLANS } from "@workspace/lib/plans";
@@ -6,9 +6,8 @@ import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
-import { PLAN_PRICES, PRICE_TOKENS, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
+import { PLAN_PRICES, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
 import { PlanPrice } from "./plan-price.client";
-import { withPrices } from "./with-prices";
 
 /**
  * The Free and Pro cards, on the home page and /pricing. Every number comes
@@ -28,11 +27,6 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
   const { free, pro } = PLAN_PRICES;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 
-  // F-84i: stores take orders from day one (orders are never hidden, 525c12b4); a first
-  // top-up keeps the store online, and every store goes offline when the trial days end without one.
-  // EGP at the live rate. `{days}` (ORDER_GRACE_DAYS_NEW) comes with PRICE_TOKENS.
-  const activation = withPrices(t("freeActivation", PRICE_TOKENS));
-
   // On both cards (owner, 2026-12-03). Tallaby Pay only while its switch is on (docs/marketing-site-rules.md).
   const shared = [...(tallabyPay?.live ? [t("featureTallabyPay")] : []), t("featureSupport")];
 
@@ -46,7 +40,6 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       usd: usd(free.orderFeeCents),
       per: t("perOrder"),
       note: t("freeNote"),
-      activation,
       cta: t("freeCta"),
       // The most used plan (owner, 2026-11-16): the highlighted card, in the brand colour.
       tone: "amber" as const,
@@ -72,7 +65,6 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
       usd: usd(pro.monthlyCents),
       per: t("perMonth"),
       note: t("proNote"),
-      activation: null,
       cta: t("proCta"),
       tone: "teal" as const,
       featured: false,
@@ -119,12 +111,6 @@ export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
                 <p className={cn("text-sm", card.featured ? "text-white/75" : "text-ink-500")}>{card.tagline}</p>
               </div>
               <PlanPrice cents={card.cents} usd={card.usd} per={card.per} note={card.note} inverted={card.featured} />
-              {card.activation ? (
-                <p className={cn("m-0 flex items-start gap-1.5 text-[12.5px] leading-relaxed text-pretty", card.featured ? "text-white/75" : "text-ink-500")}>
-                  <Info className="mt-0.5 size-3.5 flex-none" aria-hidden />
-                  <span>{card.activation}</span>
-                </p>
-              ) : null}
               <SignupTrigger tone={card.tone} plan={card.plan === "pro" ? "pro" : undefined} className="w-full">
                 {card.cta}
               </SignupTrigger>

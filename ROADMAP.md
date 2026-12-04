@@ -2494,6 +2494,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-04 — Pricing: no top-up note on the Free card (owner request; no migration)
+
+- The Free card (home page and /pricing) no longer shows the "orders from day one, top up within N days" note; the pricing FAQ still explains the first top-up.
+- The WhatsApp and email order confirmation lines now say they are sent automatically (ar, en). Not deployed.
+
 ### 2026-12-04 — Copy: many shipping companies, never only Bosta (owner request; no migration)
 
 - tallaby.com, llms.txt, the docs and the dashboard's general texts now say the seller can connect the store with many shipping companies. Bosta is named only on its own pages and controls, in lists of what is available now, and in competitor facts.
