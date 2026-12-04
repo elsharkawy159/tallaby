@@ -25,8 +25,8 @@ const KNOWN_ERRORS = new Set(["subdomainTaken", "generic"]);
 /**
  * Seller signup (PLAN.md §6.1). Signed out: the account (Google, or email +
  * password). Signed in without a seller row (after that, or an existing
- * customer): the store, in one form; then their first product. Existing
- * sellers go straight to the dashboard.
+ * customer): the store, in one form; then the dashboard home. Existing
+ * sellers go straight there.
  */
 export default async function SignupPage({
   searchParams,

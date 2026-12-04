@@ -54,7 +54,7 @@ const ERROR_FIELD: Partial<Record<SignupErrorKey, keyof FormValues>> = {
 /**
  * Signup once signed in, without a store yet: the store's name, link, phone,
  * industry and language in one form (owner, 2026-12-03). The server then sends
- * the seller to add their first product.
+ * the seller to the home.
  */
 export function StoreSetup({
   signedInEmail,

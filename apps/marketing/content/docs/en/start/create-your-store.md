@@ -26,7 +26,7 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
 5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
 
-Your store is created, and the page to add your first product with AI opens.
+Your store is created, and the dashboard home opens with the steps to get it ready. Start with your first product.
 
 ## What happens next?
 

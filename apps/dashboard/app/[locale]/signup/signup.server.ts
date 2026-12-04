@@ -7,10 +7,8 @@ import { and, db, eq, sellers, sql, stores } from "@workspace/db";
 import { REFERRAL_COOKIE, normalizeReferralCode } from "@workspace/lib/referrals";
 import { storeNameSchema } from "@workspace/lib/stores";
 import { checkStoreSubdomain } from "@workspace/lib/stores/server";
-import { FIRST_PRODUCT_PATH } from "@/app/[locale]/(main)/_components/setup-checklist.lib";
 import { redirect } from "@/i18n/navigation";
 import { withQuery } from "@/lib/auth/after-signup.lib";
-import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import { addIndustryBanners } from "@/lib/stores/industry-banners.server";
 import { createClient } from "@/supabase/server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -146,9 +144,9 @@ async function startStoreStep(prefill: string | null) {
  * Signed-in user without a seller row (after Google, or an existing customer):
  * only the store form (name, address, phone, industry, language). Once the
  * store exists it redirects itself, to what the seller came for (`next`) or to
- * "Add your first product with AI", whose publish puts the store live (owner,
- * 2026-12-04: no top-up step in between). This action sets cookies, so
- * returning would re-render /signup, which sends a seller to the home.
+ * the home and its setup steps (owner, 2026-12-04: no step in between). This
+ * action sets cookies, so returning would re-render /signup, which sends a
+ * seller to the home without `signup`.
  */
 export async function createStoreForCurrentUser(input: StoreSetupInput, next?: string | null): Promise<SignupResult> {
   if (!signupLimiter.check(await clientKey())) return fail("rateLimited");
@@ -186,10 +184,7 @@ export async function createStoreForCurrentUser(input: StoreSetupInput, next?: s
   }
   // `signup` only for a new account: the page it lands on fires Meta's CompleteRegistration once.
   return redirect({
-    href: withQuery(afterSignupPath(next) ?? storeProductsHref(done.data.storeId, FIRST_PRODUCT_PATH), {
-      welcome: "1",
-      signup: done.signup,
-    }),
+    href: withQuery(afterSignupPath(next) ?? "/", { welcome: "1", signup: done.signup }),
     locale: await getLocale(),
   });
 }
