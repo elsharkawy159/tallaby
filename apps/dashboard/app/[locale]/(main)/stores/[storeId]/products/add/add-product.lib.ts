@@ -207,16 +207,13 @@ export function getFirstInvalidSection(
   return null;
 }
 
-/** Bottom edge of the sticky page header (marked `data-sticky-head`), plus breathing room. */
-export function getStickyOffset() {
-  const head = document.querySelector<HTMLElement>("[data-sticky-head]");
-  return (head ? head.getBoundingClientRect().bottom : 64) + 16;
-}
+/** The page header's height once it is stuck (marked `data-sticky-head`), plus breathing room. */
+const topOffset = () => (document.querySelector<HTMLElement>("[data-sticky-head]")?.offsetHeight ?? 0) + 20;
 
 /** Fired on `document` (detail: section id) so a collapsed section opens before we scroll to it. */
 export const OPEN_SECTION_EVENT = "product-form:open-section";
 
-/** Opens the section if it is collapsed, then scrolls it under the sticky header. */
+/** Opens the section if it is collapsed, then scrolls it under the sticky page header. */
 export function scrollToSection(id: string) {
   document.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: id }));
   // Wait a frame so a section that just opened has its full height.
@@ -224,7 +221,7 @@ export function scrollToSection(id: string) {
     const section = document.getElementById(id);
     if (!section) return;
     window.scrollTo({
-      top: section.getBoundingClientRect().top + window.scrollY - getStickyOffset(),
+      top: section.getBoundingClientRect().top + window.scrollY - topOffset(),
       behavior: "smooth",
     });
   });

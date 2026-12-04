@@ -14,7 +14,7 @@ A digital product on Tallaby is a file the customer downloads after paying, such
 ## Add the product
 
 1. Open **Products** and press **Add new product**.
-2. Under **Product type**, choose **Digital**.
+2. In **Basic information**, choose **Digital**.
 3. Press **Add files** and wait for them to finish uploading.
 4. Choose a category for digital products, complete the name, photo and price, then publish.
 

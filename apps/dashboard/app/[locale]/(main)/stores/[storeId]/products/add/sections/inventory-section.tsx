@@ -23,7 +23,7 @@ import { generateSku } from "../add-product.lib";
 import { useFieldError } from "./fields";
 import { VariantsEditor } from "./variants-editor";
 import { CollapsibleSection } from "./collapsible-section";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
+
 import type { AddProductFormData, SupportedLocale } from "../add-product.schema";
 
 export function InventorySection({
@@ -82,7 +82,7 @@ export function InventorySection({
       id={id}
       icon={Boxes}
       title={t("title")}
-      help={<TutorialVideoButton video="T-11" compact />}
+
       summary={summary}
       summaryTone={digital ? "ok" : preorder ? (preorderDateError ? "bad" : "ok") : !trackStock || stock > 0 ? "ok" : "need"}
       invalid={Boolean(quantityError || variantsError || preorderDateError)}

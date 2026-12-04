@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Download, FileText, LoaderCircle, Package, Plus, Shapes, Truck, X } from "lucide-react";
+import { Download, FileText, LoaderCircle, Package, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ChoiceCheck, SellerButton } from "@/components/seller-ui";
+import { Segmented, SellerButton } from "@/components/seller-ui";
 import { putToSignedUrl } from "@/lib/uploads/put-signed.client";
 import { FieldError, FieldHint, SectionCard } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { useFieldError } from "../add/sections/fields";
@@ -23,30 +23,22 @@ import { createDigitalFileUploadUrl } from "./digital-files.server";
 import type { ProductTypeValue } from "./digital-files.dto";
 
 /** Section id: a missing file scrolls here (add-product.tsx). */
-export const PRODUCT_TYPE_SECTION_ID = "sec-product-type";
+export const DIGITAL_FILES_SECTION_ID = "sec-digital-files";
 
 type Uploading = { key: string; name: string; size: number; progress: number };
 
-
 /**
- * The product form's first card (ROADMAP.md F-108a): Physical (the default)
- * or Digital. A digital product has no stock count, no pre-order, no options
- * and no shipping; switching back to Physical gives those values back. Its
- * files upload straight to private storage and are saved with the product.
+ * The product's type (ROADMAP.md F-108a), a small switch in the basics card:
+ * Physical (the default) or Digital. A digital product has no stock count, no
+ * pre-order, no options and no shipping; switching back to Physical gives
+ * those values back.
  */
-export function DigitalProductSection({ onBusyChange }: { /** True while a file is uploading: the form waits before saving. */ onBusyChange?: (busy: boolean) => void }) {
+export function ProductTypeSwitch() {
   const t = useTranslations("productForm.sections.digital");
   const form = useFormContext<AddProductFormData>();
-  const storeId = useProductStoreId();
   const productType = (useWatch({ control: form.control, name: "productType" }) ?? "physical") as ProductTypeValue;
-  const digital = productType === "digital";
-  const { fields, append, remove } = useFieldArray({ control: form.control, name: "digitalFiles", keyName: "key" });
-  const filesError = useFieldError("digitalFiles");
-  const [uploading, setUploading] = useState<Uploading[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
   // What Physical had before Digital took it away; given back on the way back.
   const stash = useRef<Pick<AddProductFormData, "trackStock" | "preorderEnabled" | "preorderShipsAt" | "preorderShipsInDays" | "variants" | "variantTypes"> | null>(null);
-  const [removedOptions, setRemovedOptions] = useState(false);
 
   const setType = (next: ProductTypeValue) => {
     if (next === productType) return;
@@ -62,7 +54,7 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
         variants: values.variants ?? [],
         variantTypes: values.variantTypes ?? [],
       };
-      setRemovedOptions((values.variants ?? []).length > 0);
+      if ((values.variants ?? []).length > 0) toast.message(t("optionsRemoved"));
       set("trackStock", false);
       set("preorderEnabled", false);
       set("preorderShipsAt", null);
@@ -78,7 +70,6 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
       set("variants", saved.variants);
       set("variantTypes", saved.variantTypes);
       stash.current = null;
-      setRemovedOptions(false);
     } else {
       // A product that was saved as digital: stock is counted again as a physical product.
       set("trackStock", true);
@@ -87,6 +78,30 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
     set("productType", next);
     form.clearErrors("digitalFiles");
   };
+
+  return (
+    <Segmented
+      label={t("title")}
+      value={productType}
+      onChange={setType}
+      options={[
+        { value: "physical", label: t("physical") },
+        { value: "digital", label: t("digital") },
+      ]}
+    />
+  );
+}
+
+/** A digital product's files: they upload straight to private storage and are saved with the product. Nothing for a physical one. */
+export function DigitalFilesSection({ onBusyChange }: { /** True while a file is uploading: the form waits before saving. */ onBusyChange?: (busy: boolean) => void }) {
+  const t = useTranslations("productForm.sections.digital");
+  const form = useFormContext<AddProductFormData>();
+  const storeId = useProductStoreId();
+  const digital = useWatch({ control: form.control, name: "productType" }) === "digital";
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: "digitalFiles", keyName: "key" });
+  const filesError = useFieldError("digitalFiles");
+  const [uploading, setUploading] = useState<Uploading[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const uploadOne = async (file: File) => {
     const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`;
@@ -131,23 +146,23 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
   }, [busy, onBusyChange]);
   const full = fields.length + uploading.length >= DIGITAL_FILES_MAX;
 
+  if (!digital) return null;
+
   return (
-    <SectionCard id={PRODUCT_TYPE_SECTION_ID} icon={Shapes} title={t("title")} invalid={Boolean(digital && filesError)}>
-      <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <TypeChoice icon={Truck} title={t("physical")} description={t("physicalHint")} selected={!digital} onSelect={() => setType("physical")} />
-        <TypeChoice icon={Download} title={t("digital")} description={t("digitalHint")} selected={digital} onSelect={() => setType("digital")} />
-      </div>
-
-      {digital && removedOptions && <FieldHint>{t("optionsRemoved")}</FieldHint>}
-
-      {digital && (
+    <SectionCard
+      id={DIGITAL_FILES_SECTION_ID}
+      icon={Download}
+      title={t("filesTitle")}
+      description={t("digitalHint")}
+      invalid={Boolean(filesError)}
+      action={
+        <SellerButton type="button" variant="mini" size="xs" disabled={full} onClick={() => inputRef.current?.click()}>
+          <Plus aria-hidden />
+          {t("addFiles")}
+        </SellerButton>
+      }
+    >
         <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[12.5px] font-bold text-(--s-ink)">{t("filesTitle")}</span>
-            <SellerButton type="button" variant="mini" size="xs" disabled={full} onClick={() => inputRef.current?.click()}>
-              <Plus aria-hidden />
-              {t("addFiles")}
-            </SellerButton>
             <input
               ref={inputRef}
               type="file"
@@ -159,7 +174,6 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
                 event.target.value = "";
               }}
             />
-          </div>
 
           {fields.length === 0 && !busy ? (
             <button
@@ -227,41 +241,6 @@ export function DigitalProductSection({ onBusyChange }: { /** True while a file 
           <FieldHint>{t("limits", { max: DIGITAL_FILES_MAX })}</FieldHint>
           <FieldError>{filesError}</FieldError>
         </div>
-      )}
     </SectionCard>
-  );
-}
-
-function TypeChoice({
-  icon: Icon,
-  title,
-  description,
-  selected,
-  onSelect,
-}: {
-  icon: typeof Truck;
-  title: string;
-  description: string;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={cn(
-        "relative flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] bg-(--s-surface) px-4 py-3.5 pe-10 text-start transition-colors",
-        selected ? "border-(--s-primary) bg-primary-soft" : "border-(--s-field) hover:border-(--s-field-strong)",
-      )}
-    >
-      <Icon className={cn("mt-0.5 size-[18px] shrink-0", selected ? "text-primary-ink" : "text-(--s-faint)")} aria-hidden />
-      <span className="min-w-0">
-        <span className="block text-[12.5px] font-bold text-(--s-ink)">{title}</span>
-        <span className="block text-xs leading-[1.6] text-(--s-subtle)">{description}</span>
-      </span>
-      <ChoiceCheck selected={selected} className="end-2.5 top-2.5" />
-    </button>
   );
 }

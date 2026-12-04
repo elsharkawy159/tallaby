@@ -1910,10 +1910,8 @@
       "draftPartialTitle": "We updated your draft",
       "draftPartialBody": "We filled the empty fields only and left what you wrote as it is",
       "bannerPartial": "We filled the empty fields only and left what you wrote as it is. Check the fields, then publish.",
-      "back": "Back",
       "mode": "Add with AI",
       "title": "Describe your product and we'll get it ready to publish",
-      "body": "Write everything you know about the product in one message. The more detail, the better the result.",
       "placeholder": "Example: Wireless Bluetooth earbuds with noise cancelling, 30-hour battery, black. Price 1200 EGP, after discount 950 EGP",
       "placeholderExamples": {
         "e1": "White cotton shirt, sizes S to XL. Price 450 EGP",
@@ -1925,7 +1923,6 @@
       "sample": "Try an example",
       "sampleText": "Wireless Bluetooth 5.3 earbuds with active noise cancelling, up to 30 hours of battery with the charging case, IPX5 water and sweat resistant, black.\nPrice 1200 EGP, after discount 950 EGP\nReviews: \"Great sound and strong noise cancelling\" 5 stars, \"The battery lasts a whole week\" 5 stars, \"Comfortable but the case is a bit big\" 4 stars",
       "send": "Send",
-      "fineKeys": "Enter to send, Shift + Enter for a new line",
       "percentOff": "{percent}% off",
       "runTitle": "Getting your product ready",
       "waiting": "Reading your message and writing the product details. This can take up to a minute.",
@@ -1982,7 +1979,8 @@
         "reviews": "Sorting the reviews",
         "reviewsDone": "{count, plural, one {1 review} other {# reviews}} · average {average} ★",
         "reviewsSkip": "No reviews in your message"
-      }
+      },
+      "dialogBody": "Tell us about your product and we fill in the form."
     },
     "ai": {
       "title": "Add your product with AI",
@@ -2524,7 +2522,6 @@
       "digital": {
         "title": "Product type",
         "physical": "Physical",
-        "physicalHint": "You ship it to the customer.",
         "digital": "Digital",
         "digitalHint": "The customer downloads files after paying.",
         "optionsRemoved": "A digital product has no options. Its options will be removed when you save. Pick Physical to keep them.",

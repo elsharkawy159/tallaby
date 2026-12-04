@@ -23,10 +23,10 @@ To add a product to your Tallaby store, open **Products** and press **Add new pr
 
 ## Add it with AI
 
-1. In **Basic information**, press **Add with AI**.
+1. At the top of the page, press **Add with AI**. A chat opens.
 2. Write the product and its price in one message, such as “White cotton shirt, sizes S to XL. Price 450 EGP”.
 3. Attach at least one photo, then send the message.
-4. Check the price, sizes and text, then publish.
+4. The chat closes and the form is filled in. Check the price, sizes and text, then publish.
 
 It writes the title, description and search details in Arabic and English, and uses your [AI credits](/payments/ai-credits).
 

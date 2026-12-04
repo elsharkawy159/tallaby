@@ -2,18 +2,17 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useFormContext } from "react-hook-form"
-import Image from "next/image"
 import { useLocale, useTranslations } from "next-intl"
 import { ArrowLeft, ArrowUp, Check, FileText, ImagePlus, Sparkles, Wand2, X } from "lucide-react"
 import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@workspace/ui/components/dialog"
 import { useAccountMoney } from "@/components/account-money.client"
 import { MoneyText } from "@/components/money"
 import { SellerButton } from "@/components/seller-ui"
 import { cn } from "@/lib/utils"
 import { formatMoneyMarked, formatNumber } from "@/lib/i18n/format"
 import type { SellerPricingSettings } from "@/lib/utils/product-pricing.lib"
-import { BackIcon, backClassName, FlowIntro, FlowStage, GenCard, GenFoot, PILL_BUTTON_CLASS, type GenStep } from "../add-flow.client"
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client"
+import { FlowOrb, GenCard, GenFoot, PILL_BUTTON_CLASS, type GenStep } from "../add-flow.client"
 import type { AddProductFormData, CategoryOption, SupportedLocale } from "../add-product.schema"
 import { AUTOFILL_LIMITS, type ProductAutofillOutput } from "./ai-autofill.dto"
 import { checkComposer } from "./ai-composer.lib"
@@ -21,8 +20,9 @@ import { useAiAutofill, type AutofillProgress, type AutofillReview } from "./use
 
 /** How long each finished step takes to appear once its result is really in. */
 const REVEAL_MS = 320
-/** The pause on the finished card before the form opens. */
+/** The pause on the finished card before the dialog closes over the filled form. */
 const AUTO_REVIEW_MS = 2200
+const TEXT_ID = "ai-chat-text"
 
 type Run = {
   text: string
@@ -34,45 +34,41 @@ type Run = {
 }
 
 /**
- * "Add with AI" on a new product (Seller Add Product v4): the seller writes one
- * message, watches it become a product, then reviews it in the form. One call does
+ * "Add with AI" on a new product: a chat over the form (owner, 2026-12-04). The
+ * seller writes one message, watches it become a product, and the dialog closes on
+ * the filled form. Closing it keeps the message, and a running fill goes on. One call does
  * all the writing, so the steps tick off once the form is filled, each showing what
  * really landed in the form (only empty fields are written unless the seller asks to
  * replace); the wait before it isn't dressed up as progress.
  */
-export function AiAddStage ({
-  active,
+export function AiAddDialog ({
+  open: active,
   categories,
   sellerPricing,
   onAppliedChange,
-  onBack,
+  onClose,
   onFilled,
   onReview,
 }: {
-  /** False while the form or the choice is showing: this stays mounted so a running fill survives. */
-  active: boolean
+  /** The component stays mounted while closed, so a running fill survives. */
+  open: boolean
   categories: CategoryOption[]
   sellerPricing: SellerPricingSettings
   onAppliedChange: (delta: 1 | -1) => void
-  onBack: () => void
+  onClose: () => void
   /** The form holds the result now; the banner offers review and undo. */
   onFilled: (review: AutofillReview) => void
   onReview: () => void
 }) {
   const t = useTranslations("productForm.aiStage")
   const tAi = useTranslations("productForm.ai")
+  const tCommon = useTranslations("common")
   const locale = useLocale()
   const { unit } = useAccountMoney()
   const form = useFormContext<AddProductFormData>()
   const [run, setRun] = useState<Run | null>(null)
   const [revealed, setRevealed] = useState(0)
-  const textRef = useRef<HTMLTextAreaElement | null>(null)
-  const composing = active && run === null
-  useTypedPlaceholder(textRef, TYPED_EXAMPLES.map((key) => t(`placeholderExamples.${key}`)), composing)
-  // The box is the first thing to fill: focus it whenever the AI stage opens or a run ends.
-  useEffect(() => {
-    if (composing) textRef.current?.focus({ preventScroll: true })
-  }, [composing])
+  const chatRef = useRef<HTMLDivElement>(null)
 
   const onProgress = (progress: AutofillProgress) => {
     if (progress.phase === "answered") setRun((r) => r && { ...r, answer: { output: progress.output, categoryId: progress.categoryId } })
@@ -246,6 +242,11 @@ export function AiAddStage ({
     return () => clearTimeout(timer)
   }, [finished, active, landedAnything])
 
+  // The newest step stays in view.
+  useEffect(() => {
+    if (run) chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight })
+  }, [run, revealed])
+
   const hint = check.missing ? t(`hint.${check.missing}`) : ""
   const { ref: promptRef, ...promptField } = ai.promptField
   const percent = run?.review ? Math.round((revealed / Math.max(1, steps.length)) * 100) : null
@@ -296,24 +297,27 @@ export function AiAddStage ({
   ]
 
   return (
-    <FlowStage
-      back={
-        <button type="button" className={backClassName} onClick={onBack}>
-          <BackIcon />
-          {t("back")}
-        </button>
-      }
-      icon={Sparkles}
-      label={t("mode")}
-      help={<TutorialVideoButton video="T-02" />}
-      running={run !== null}
-    >
-      {/* Stays mounted through a run: a failed send puts the seller back here with everything intact. */}
-      <div className={cn("flex flex-col gap-[22px]", run && "hidden")}>
-        <FlowIntro
-          orb={<Image src="/illustrations/features/add-ai.png" alt="" aria-hidden width={72} height={72} className="size-[72px] select-none" />}
-          title={t("title")} titleId="ai-stage-title" body={t("body")}>
-          <ul className="mt-1 flex w-full flex-col gap-1.5 text-start">
+    <Dialog open={active} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        closeLabel={tCommon("close")}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          document.getElementById(TEXT_ID)?.focus({ preventScroll: true })
+        }}
+        className="flex h-[min(700px,92dvh)] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0! sm:max-w-[640px]"
+      >
+      <div className="flex shrink-0 items-center gap-3 border-b border-(--s-line) py-3.5 ps-4 pe-12">
+        <FlowOrb icon={Sparkles} amber small />
+        <div className="min-w-0">
+          <DialogTitle className="text-[15px] font-bold leading-normal text-(--s-ink)">{t("mode")}</DialogTitle>
+          <DialogDescription className="text-xs text-(--s-muted)">{t("dialogBody")}</DialogDescription>
+        </div>
+      </div>
+
+      <div ref={chatRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-(--s-surface-2) p-4 [&>*]:shrink-0">
+        <div className="max-w-[92%] self-start rounded-[20px] rounded-es-md border border-(--s-line) bg-(--s-surface) px-4 py-3">
+          <p className="text-[13.5px] font-bold text-(--s-ink)">{t("title")}</p>
+          <ul className="mt-2 flex w-full flex-col gap-1.5 text-start">
             {REQUIREMENTS.map((item) => (
               <li key={item.key} className="flex items-start gap-2 text-xs leading-[1.6]">
                 {/* A tip, not a control: a small dot until the seller has given it, then a check. */}
@@ -332,12 +336,16 @@ export function AiAddStage ({
               </li>
             ))}
           </ul>
-        </FlowIntro>
+        </div>
+        {run && renderRun(run)}
+      </div>
 
+      {/* Stays mounted through a run: a failed send puts the seller back here with everything intact. */}
+      <div className={cn("flex shrink-0 flex-col gap-2 border-t border-(--s-line) bg-(--s-surface) p-3", run && "hidden")}>
         <div
           {...ai.dropzone.getRootProps()}
           className={cn(
-            "rounded-[24px] border border-(--s-field-strong) bg-(--s-surface) p-2 shadow-[0_12px_32px_rgba(20,81,99,.08)] transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft),0_12px_32px_rgba(20,81,99,.08)]",
+            "rounded-[20px] border border-(--s-field-strong) bg-(--s-surface) p-1.5 transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_3px_var(--s-focus-soft)]",
             ai.dropzone.isDragActive && "border-dashed border-(--s-primary) bg-primary-soft",
           )}
         >
@@ -371,15 +379,15 @@ export function AiAddStage ({
             </ul>
           )}
 
-          <textarea
+          <ChatTextarea
             {...promptField}
-            ref={(element) => {
-              promptRef(element)
-              textRef.current = element
-            }}
-            aria-labelledby="ai-stage-title"
+            fieldRef={promptRef}
+            examples={TYPED_EXAMPLES.map((key) => t(`placeholderExamples.${key}`))}
+            composing={run === null}
+            id={TEXT_ID}
+            aria-label={t("title")}
             maxLength={AUTOFILL_LIMITS.maxTextLength}
-            rows={3}
+            rows={2}
             dir="auto"
             placeholder={t("placeholder")}
             onPaste={(event) => {
@@ -396,7 +404,7 @@ export function AiAddStage ({
               event.preventDefault()
               send()
             }}
-            className="field-sizing-content block max-h-[260px] min-h-[84px] w-full resize-none bg-transparent px-3 py-2.5 text-[15px] leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base"
+            className="field-sizing-content block max-h-[180px] min-h-[60px] w-full resize-none bg-transparent px-2.5 py-2 text-sm leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base"
           />
 
           <div className="flex items-center gap-1.5 px-1 py-0.5">
@@ -414,7 +422,7 @@ export function AiAddStage ({
               className={PILL_BUTTON_CLASS}
               onClick={() => {
                 ai.promptForm.setValue("prompt", t("sampleText"), { shouldDirty: true })
-                textRef.current?.focus()
+                document.getElementById(TEXT_ID)?.focus()
               }}
             >
               <Wand2 aria-hidden />
@@ -433,17 +441,16 @@ export function AiAddStage ({
           </div>
         </div>
 
-        {hint && <p className="-mt-3 text-center text-xs text-(--s-muted) min-[641px]:hidden">{hint}</p>}
+        {hint && <p className="text-center text-xs text-(--s-muted) min-[641px]:hidden">{hint}</p>}
 
         {ai.formHasContent && (
-          <label className="-mt-2 flex cursor-pointer items-center justify-center gap-1.5 text-xs text-(--s-muted)">
+          <label className="flex cursor-pointer items-center justify-center gap-1.5 text-xs text-(--s-muted)">
             <Checkbox checked={ai.replace} onCheckedChange={(value) => ai.setReplace(value === true)} />
             {tAi("replaceAll")}
           </label>
         )}
 
-        <div className="-mt-2 flex flex-col items-center gap-1 text-center text-xs text-(--s-faint)">
-          <p className="max-[640px]:hidden">{t("fineKeys")}</p>
+        <div className="flex flex-col items-center gap-1 text-center text-xs text-(--s-faint) empty:hidden">
           {ai.prompt.length >= AUTOFILL_LIMITS.maxTextLength && (
             <p className="text-destructive">{ai.prompt.length} / {AUTOFILL_LIMITS.maxTextLength}</p>
           )}
@@ -452,8 +459,14 @@ export function AiAddStage ({
         </div>
       </div>
 
-      {run && (
-        <div className="flex flex-col gap-4">
+      </DialogContent>
+    </Dialog>
+  )
+
+  /** The seller's message and the card that ticks off what landed in the form. */
+  function renderRun (run: Run) {
+    return (
+        <>
           <div className="max-w-[85%] self-end rounded-[20px] rounded-ee-md bg-primary-soft px-4 py-3 text-sm leading-[1.8] whitespace-pre-wrap text-(--s-ink) motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2" dir="auto">
             {(run.previews.length > 0 || run.pdfName) && (
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -500,9 +513,32 @@ export function AiAddStage ({
               </div>
             )}
           </GenCard>
-        </div>
-      )}
-    </FlowStage>
+        </>
+    )
+  }
+}
+
+/** The message box. Its own component, so its effects run each time the dialog puts it on the page. */
+function ChatTextarea ({
+  fieldRef,
+  examples,
+  composing,
+  ...props
+}: React.ComponentProps<"textarea"> & { fieldRef: (element: HTMLTextAreaElement | null) => void; examples: string[]; composing: boolean }) {
+  const ref = useRef<HTMLTextAreaElement | null>(null)
+  useTypedPlaceholder(ref, examples, composing)
+  // The first thing to fill: focused again when a run ends.
+  useEffect(() => {
+    if (composing) ref.current?.focus({ preventScroll: true })
+  }, [composing])
+  return (
+    <textarea
+      {...props}
+      ref={(element) => {
+        fieldRef(element)
+        ref.current = element
+      }}
+    />
   )
 }
 

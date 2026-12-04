@@ -57,7 +57,7 @@ import { SocialProofSection } from "../social-proof/social-proof-section.client"
 import { saveProductSocialProof } from "../social-proof/social-proof.server";
 import { CustomerFieldsSection } from "../customer-fields/customer-fields-section.client";
 import { saveProductCustomerFields } from "../customer-fields/customer-fields.server";
-import { DigitalProductSection, PRODUCT_TYPE_SECTION_ID } from "../_digital/digital-product-section.client";
+import { DIGITAL_FILES_SECTION_ID, DigitalFilesSection, ProductTypeSwitch } from "../_digital/digital-product-section.client";
 import { saveProductDigital } from "../_digital/digital-files.server";
 import { MobilePublishBar, SectionChips } from "./publish-progress";
 import { ImportDialog } from "./import-dialog";
@@ -76,7 +76,7 @@ import {
 } from "../categories-brands/seller-taxonomy-fields.client";
 import { ProductLinkHostProvider } from "./product-link-host.client";
 import { AiAutofillCard } from "./ai/ai-autofill.client";
-import { AiAddStage } from "./ai/ai-add-stage.client";
+import { AiAddDialog } from "./ai/ai-add-dialog.client";
 import { AiFillBanner } from "./ai/ai-fill-banner.client";
 import { undoAutofill, type AutofillReview } from "./ai/use-ai-autofill";
 import { markProductAiAssisted } from "./ai/ai-source.server";
@@ -86,7 +86,7 @@ import { useAddMethod } from "./use-add-method";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
 import { useProductStoreId, useProductsHref } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { queueProductCreatedToast, showProductSavedToast } from "../_components/product-saved-toast.client";
-import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
+
 
 interface AddProductProps {
   categories: CategoryOption[];
@@ -108,7 +108,7 @@ interface AddProductProps {
   afterForm?: React.ReactNode;
 }
 
-/** The page's padding and width, shared by the sticky header and the form so they line up. */
+/** The page's padding and width, shared by the header and the form so they line up. */
 const COLUMN = "mx-auto w-full max-w-[1320px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
 
 /** "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works. */
@@ -128,7 +128,7 @@ export default function AddProduct(props: AddProductProps) {
   );
 }
 
-/** A new product opens on the form, with its stored draft in it; AI and product links are screens over it. */
+/** A new product opens on the form, with its stored draft in it; the AI chat opens over it, and product links are a screen of their own. */
 function NewProduct(props: AddProductProps) {
   const { view, pick } = useAddMethod(props.aiEnabled ?? false);
   return <AddProductForm {...props} aiStageOpen={view === "ai"} urlStageOpen={view === "url"} onPickMethod={pick} />;
@@ -146,7 +146,7 @@ function AddProductForm({
   urlStageOpen = false,
   onPickMethod,
 }: AddProductProps & {
-  /** The AI screen shows instead of the form; both stay mounted, so a running fill and its result survive. */
+  /** The AI chat is open over the form. */
   aiStageOpen?: boolean;
   /** The product-link screen (?method=url) shows instead of the form. */
   urlStageOpen?: boolean;
@@ -443,8 +443,9 @@ function AddProductForm({
   // scrolls to the first invalid section. Only an in-flight save disables it.
   const validateAndSubmit = form.handleSubmit(handleSubmit, (errors) => {
     toast.error(t("fixRequired"));
-    // The product type card (F-108a) is the first on the page.
-    const first = (errors.digitalFiles ? PRODUCT_TYPE_SECTION_ID : null) ?? getFirstInvalidSection(errors) ?? (errors.customerFields ? "sec-customer-fields" : null) ?? (errors.pageOptions ? ADVANCED_SECTION_ID : null);
+    // The digital files card (F-108a) comes right after the basics.
+    const invalid = getFirstInvalidSection(errors);
+    const first = (errors.digitalFiles && invalid !== "sec-basic" ? DIGITAL_FILES_SECTION_ID : null) ?? invalid ?? (errors.customerFields ? "sec-customer-fields" : null) ?? (errors.pageOptions ? ADVANCED_SECTION_ID : null);
     if (first) {
       // Errors in the other language are invisible until we switch to it.
       const en = errors.localized?.en;
@@ -568,19 +569,17 @@ function AddProductForm({
     <ProductLinkHostProvider value={linkHost}>
       <Form {...form}>
         {!isEdit && aiEnabled && (
-          <div className={cn(!aiStageOpen && "hidden")}>
-            <AiAddStage
-              active={aiStageOpen}
-              categories={categories}
-              sellerPricing={sellerPricing}
-              onAppliedChange={(delta) => {
-                aiFills.current = Math.max(0, aiFills.current + delta);
-              }}
-              onBack={() => onPickMethod?.("manual")}
-              onFilled={setAiReview}
-              onReview={reviewAiFill}
-            />
-          </div>
+          <AiAddDialog
+            open={aiStageOpen}
+            categories={categories}
+            sellerPricing={sellerPricing}
+            onAppliedChange={(delta) => {
+              aiFills.current = Math.max(0, aiFills.current + delta);
+            }}
+            onClose={() => onPickMethod?.("manual")}
+            onFilled={setAiReview}
+            onReview={reviewAiFill}
+          />
         )}
         {!isEdit && urlStageOpen && (
           <UrlAddStage
@@ -595,12 +594,9 @@ function AddProductForm({
             }}
           />
         )}
-        <div className={cn("pb-32 lg:pb-24", (aiStageOpen || urlStageOpen) && "hidden")}>
-          {/* Page header. Sits under the top bar: 68px tall, 60px on phones. */}
-          <div
-            data-sticky-head
-            className="sticky top-[68px] z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[1020px]:top-0"
-          >
+        <div className={cn("pb-32 lg:pb-24", urlStageOpen && "hidden")}>
+          {/* Stays at the top, with Publish; the dashboard's own header scrolls away (owner, 2026-12-04). */}
+          <div data-sticky-head className="sticky top-1 z-20 border-b border-(--s-line) bg-(--s-glass) backdrop-blur-md max-[1020px]:top-0">
             <div className={cn(COLUMN, "flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5 max-[600px]:gap-x-3 max-[600px]:gap-y-2 max-[600px]:py-2")}>
               {!isEdit && (
                 <IconButton asChild className="-me-1.5 max-[600px]:size-9">
@@ -631,10 +627,16 @@ function AddProductForm({
                   </IconButton>
                 )}
                 {!isEdit && draft.hasDraft && (
-                  <ClearDraftButton className="inline-flex max-[600px]:h-9 max-[600px]:px-2 sm:max-lg:hidden" disabled={isPending} onConfirm={clearDraft} />
+                  <ClearDraftButton className="inline-flex max-[600px]:h-9 max-[600px]:px-2 max-[600px]:[&>span]:sr-only sm:max-lg:hidden" disabled={isPending} onConfirm={clearDraft} />
                 )}
-                {!isEdit && <TutorialVideoButton video="T-01" compact className={cn(draft.hasDraft && "max-[600px]:hidden")} />}
-                {/* One scrolling line on phones: this bar is sticky, and two rows of buttons cost a quarter of the screen. */}
+                {!isEdit && aiEnabled && (
+                  <SellerButton type="button" variant="outline" className="max-[600px]:h-10 max-[600px]:px-3" aria-label={t("fillWithAi")} onClick={() => onPickMethod?.("ai")}>
+                    <Sparkles className="text-accent-ink" aria-hidden />
+                    <span className="max-[600px]:hidden">{t("fillWithAi")}</span>
+                    <span className="min-[601px]:hidden">AI</span>
+                  </SellerButton>
+                )}
+                {/* One scrolling line on phones: two rows of buttons cost a quarter of the screen. */}
                 {headerActions && (
                   <div
                     className={cn(
@@ -680,30 +682,23 @@ function AddProductForm({
                 {aiReview && (
                   <AiFillBanner review={aiReview} onUndo={undoAiFill} onDismiss={() => setAiReview(null)} />
                 )}
-                <DigitalProductSection onBusyChange={onDigitalBusy} />
                 <BasicSection
                   categories={categories}
                   activeLocale={activeLocale}
                   onVideoBusyChange={onVideoBusy}
                   action={
-                    isEdit ? undefined : (
-                      <div className="flex flex-wrap gap-2">
-                        {aiEnabled && (
-                          <SellerButton type="button" variant="mini" size="xs" onClick={() => onPickMethod?.("ai")}>
-                            <Sparkles aria-hidden />
-                            {t("fillWithAi")}
-                          </SellerButton>
-                        )}
-                        {IMPORT_VISIBLE && (
-                          <SellerButton type="button" variant="mini" size="xs" onClick={() => setImportOpen(true)}>
-                            <FileDown aria-hidden />
-                            {tBasic("importFromLink")}
-                          </SellerButton>
-                        )}
-                      </div>
-                    )
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!isEdit && IMPORT_VISIBLE && (
+                        <SellerButton type="button" variant="mini" size="xs" onClick={() => setImportOpen(true)}>
+                          <FileDown aria-hidden />
+                          {tBasic("importFromLink")}
+                        </SellerButton>
+                      )}
+                      <ProductTypeSwitch />
+                    </div>
                   }
                 />
+                <DigitalFilesSection onBusyChange={onDigitalBusy} />
                 <PricingSection sellerPricing={sellerPricing} />
                 <ContentSection activeLocale={activeLocale} />
                 <InventorySection sellerPricing={sellerPricing} activeLocale={activeLocale} />
@@ -720,10 +715,10 @@ function AddProductForm({
             </div>
           </div>
 
+
           <ProgressMobileBar
             actions={
               <>
-
                 {!isEdit && draft.hasDraft && (
                   <ClearDraftButton
                     className="hidden sm:inline-flex"
@@ -806,7 +801,7 @@ function ClearDraftButton({
           disabled={disabled}
         >
           <Trash2 aria-hidden />
-          {t("clearDraft")}
+          <span>{t("clearDraft")}</span>
         </button>
       </AlertDialogTrigger>
       <AlertDialogContent>

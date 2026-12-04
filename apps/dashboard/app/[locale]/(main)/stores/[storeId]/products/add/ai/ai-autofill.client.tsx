@@ -24,7 +24,7 @@ import { useAiAutofill } from "./use-ai-autofill"
 
 /**
  * The edit page's AI box: a change request ("make the description longer") for the
- * product as it is. A new product uses the full-screen AiAddStage instead; both run
+ * product as it is. A new product uses the AiAddDialog chat instead; both run
  * on useAiAutofill. The seller reviews and saves; nothing is saved here.
  */
 
