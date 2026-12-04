@@ -54,7 +54,7 @@ const ERROR_FIELD: Partial<Record<SignupErrorKey, keyof FormValues>> = {
 /**
  * Signup once signed in, without a store yet: the store's name, link, phone,
  * industry and language in one form (owner, 2026-12-03). The server then sends
- * the seller to /signup/ready.
+ * the seller to add their first product.
  */
 export function StoreSetup({
   signedInEmail,
@@ -134,7 +134,7 @@ export function StoreSetup({
     }
     setFormError(null);
     startTransition(async () => {
-      // Answers only with an error: once the store exists the server redirects to /signup/ready.
+      // Answers only with an error: once the store exists the server redirects.
       const result = await createStoreForCurrentUser(values, afterSignup);
       if (result?.status !== "error") return;
       const field = ERROR_FIELD[result.error];

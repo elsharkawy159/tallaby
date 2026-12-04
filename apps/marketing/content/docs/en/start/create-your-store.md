@@ -6,7 +6,7 @@ updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
-  - apps/dashboard/app/[locale]/signup/ready/page.tsx
+  - apps/dashboard/app/[locale]/signup/signup.server.ts
   - apps/dashboard/app/[locale]/(main)/_components/setup-checklist.lib.ts
 ---
 
@@ -26,7 +26,7 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
 5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
 
-Then press **Add your first product with AI**. You can top up your wallet with $5 now or later.
+Your store is created, and the page to add your first product with AI opens.
 
 ## What happens next?
 

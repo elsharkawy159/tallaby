@@ -6,7 +6,7 @@ updated: 2026-12-04
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
-  - apps/dashboard/app/[locale]/signup/ready/page.tsx
+  - apps/dashboard/app/[locale]/signup/signup.server.ts
   - apps/dashboard/app/[locale]/(main)/_components/setup-checklist.lib.ts
 ---
 
@@ -26,7 +26,7 @@ sources:
 4. افتح قائمة **مجال المتجر** واختر مجالك. إن لم تجده فاكتبه بكلماتك.
 5. اختر **لغة المتجر الأساسية**: العربية أو English، ثم اضغط **أنشئ متجري**.
 
-بعد ذلك اضغط **أضف أول منتج بالذكاء الاصطناعي**. ويمكنك شحن محفظتك بمبلغ 5 دولارات الآن أو لاحقًا.
+هكذا أُنشئ متجرك، وتفتح لك صفحة إضافة أول منتج بالذكاء الاصطناعي.
 
 ## ماذا بعد ذلك؟
 

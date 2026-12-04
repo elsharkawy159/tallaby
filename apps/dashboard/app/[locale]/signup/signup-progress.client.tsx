@@ -4,10 +4,10 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
-const TOTAL = 3;
+const TOTAL = 2;
 
-/** Signup's three steps: the account, the store, the optional wallet top-up. */
-export function SignupProgress({ step }: { step: 1 | 2 | 3 }) {
+/** Signup's two steps: the account, then the store. */
+export function SignupProgress({ step }: { step: 1 | 2 }) {
   const t = useTranslations("signup");
   return (
     <div>

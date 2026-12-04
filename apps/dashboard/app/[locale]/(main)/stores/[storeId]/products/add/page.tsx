@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { aiConfigured } from "@workspace/ai";
+import { SignupPixelData } from "@/app/[locale]/(main)/_components/signup-pixel.data";
 import AddProduct from "./add-product";
 import { getAllCategories } from "@/actions/categories";
 import { loadProductStorePage, taxonomyScopeOf } from "@/lib/products/product-store.server";
@@ -15,10 +17,17 @@ import type { CategoryOption } from "./add-product.schema";
 export const instant = false;
 
 // Main page component
-export default async function AddProductPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default async function AddProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<{ signup?: string | string[] }>;
+}) {
   // The URL store, checked against the session (F-87c); the form saves into it.
   const access = await loadProductStorePage((await params).storeId);
   const { seller } = access;
+  const { signup } = await searchParams;
   const [categories, sellerPricing, sellerTaxonomy, linkHost, priceRounding] = await Promise.all([
     getAllCategories(),
     loadSellerPricing(),
@@ -29,13 +38,21 @@ export default async function AddProductPage({ params }: { params: Promise<{ sto
   ]);
 
   return (
-    <AddProduct
-      categories={(categories.data || []) as CategoryOption[]}
-      sellerTaxonomy={sellerTaxonomy}
-      linkHost={linkHost}
-      aiEnabled={aiConfigured()}
-      sellerPricing={{ ...sellerPricing, priceRounding }}
-    />
+    <>
+      <AddProduct
+        categories={(categories.data || []) as CategoryOption[]}
+        sellerTaxonomy={sellerTaxonomy}
+        linkHost={linkHost}
+        aiEnabled={aiConfigured()}
+        sellerPricing={{ ...sellerPricing, priceRounding }}
+      />
+      {/* A new seller lands here from signup (?method=ai&welcome=1&signup=…), not on home. */}
+      {signup && (
+        <Suspense fallback={null}>
+          <SignupPixelData signup={signup} />
+        </Suspense>
+      )}
+    </>
   );
 }
 
