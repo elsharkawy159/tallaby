@@ -9,7 +9,7 @@ import type { MarketingSitemapEntry } from "./seo.lib";
  * deploy, so search engines can trust it.
  */
 export const STATIC_PAGE_LASTMOD: Record<string, string> = {
-  "/": "2026-11-14",
+  "/": "2026-12-04",
   "/pricing": "2026-11-08",
   "/affiliates": "2026-11-04",
   "/blog": "2026-11-06",
@@ -46,9 +46,9 @@ export const CONTENT_PAGE_LASTMOD: Record<string, string> = {
   "/solutions": "2026-11-10",
   "/features": "2026-11-16",
   "/tools": "2026-11-10",
-  "/solutions/free-online-store": "2026-11-10",
-  "/solutions/online-store-egypt": "2026-11-10",
-  "/solutions/create-online-store": "2026-11-10",
+  "/solutions/free-online-store": "2026-12-04",
+  "/solutions/online-store-egypt": "2026-12-04",
+  "/solutions/create-online-store": "2026-12-04",
   "/solutions/cash-on-delivery-store": "2026-11-10",
   "/features/ai-online-store": "2026-11-10",
   "/features/fake-order-protection": "2026-11-10",

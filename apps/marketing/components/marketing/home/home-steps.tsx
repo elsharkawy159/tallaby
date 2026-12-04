@@ -6,6 +6,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Container, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger, SlugClaimForm } from "@/components/marketing/signup/signup-trigger.client";
+import { Link } from "@/i18n/navigation";
 import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
 import { loop } from "./home-bento";
 
@@ -152,6 +153,18 @@ export async function HomeSteps() {
             </span>
           </StepCard>
         </ol>
+        <p className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-[14px] text-ink-500">
+          <span>{t("guides.label")}</span>
+          <Link href="/solutions/create-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.create")}
+          </Link>
+          <Link href="/solutions/free-online-store" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.free")}
+          </Link>
+          <Link href="/solutions/online-store-egypt" className="font-bold text-teal-900 underline-offset-4 hover:underline">
+            {t("guides.egypt")}
+          </Link>
+        </p>
       </Container>
     </Section>
   );

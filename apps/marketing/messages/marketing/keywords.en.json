@@ -1,7 +1,7 @@
 {
   "meta": {
     "solution-create-online-store": {
-      "title": "Create an online store step by step",
+      "title": "How to create an online store, step by step",
       "description": "Build your own online store in clear steps: pick a template, add products with AI, turn on payments and shipping, then publish."
     },
     "solution-free-online-store": {
@@ -9,7 +9,7 @@
       "description": "Open your online store with no monthly fee: {orderFee} per order, and orders show from day one. Set it up in minutes."
     },
     "solution-online-store-egypt": {
-      "title": "An ecommerce platform built for Egypt",
+      "title": "Create an online store in Egypt with local tools",
       "description": "An online store made for sellers in Egypt: cash on delivery, shipping companies, your own Paymob or Kashier, and shipping zones by governorate."
     },
     "solution-cash-on-delivery-store": {
@@ -69,8 +69,8 @@
       "crumbHub": "Solutions"
     },
     "create-online-store": {
-      "crumb": "Create an online store",
-      "title": "Create your online store, <em>step by step</em>",
+      "crumb": "How to create an online store",
+      "title": "How to create an online store, <em>step by step</em>",
       "lead": "Clear steps to build your own online store: type your store's name, pick a template, add your products, then turn on payments and shipping and publish.",
       "dashboard": {
         "title": "Home",
@@ -140,8 +140,8 @@
         { "q": "Can I move my products from another store or page?", "a": "Yes. Import your products from an Excel file, a product link or Shopify." }
       ],
       "related": [
-        { "title": "Free online store", "body": "No monthly fee and no credit card." },
-        { "title": "AI that writes your products", "body": "Names and descriptions in Arabic and English." },
+        { "title": "Create a free online store", "body": "No monthly fee and no credit card." },
+        { "title": "Create an online store in Egypt", "body": "Payments and shipping with local tools." },
         { "title": "Integrations", "body": "Shipping, payments and measurement tools." },
         { "title": "Pricing", "body": "Plans and fees in detail." }
       ],
@@ -149,7 +149,7 @@
     },
     "free-online-store": {
       "crumb": "Free online store",
-      "title": "A free online store, <em>with no monthly fee</em>",
+      "title": "Create a free online store <em>with no monthly fee</em>",
       "lead": "Open your store on Tallaby with no monthly fee and no setup fee, and pay only {orderFee} for each order you get.",
       "dashboard": {
         "title": "Plan and wallet",
@@ -217,15 +217,15 @@
       ],
       "related": [
         { "title": "Tallaby pricing", "body": "Both plans and their fees in detail." },
-        { "title": "An online store in Egypt", "body": "Payments and shipping with local tools." },
+        { "title": "Create an online store in Egypt", "body": "Payments and shipping with local tools." },
         { "title": "Store cost calculator", "body": "Compare Free and Pro for your order count." },
-        { "title": "Store themes", "body": "Browse themes by kind of business." }
+        { "title": "How to create an online store", "body": "From claiming your link to publishing your store." }
       ],
       "closingTitle": "Create your free store now"
     },
     "online-store-egypt": {
       "crumb": "Online store in Egypt",
-      "title": "Your online store in Egypt, <em>with local tools</em>",
+      "title": "Create an online store in Egypt <em>with local tools</em>",
       "lead": "An ecommerce platform made for sellers in Egypt: prices in EGP, cash on delivery, shipping company integrations, and your own Paymob or Kashier account.",
       "dashboard": {
         "title": "Shipping and delivery",
@@ -283,8 +283,8 @@
         { "q": "Can I sell to every governorate?", "a": "Yes. You choose the governorates and areas you ship to and the price of each, and the customer sees the shipping cost before ordering." }
       ],
       "related": [
-        { "title": "Free online store", "body": "No monthly fee and no credit card." },
-        { "title": "Bosta integration", "body": "Send orders and print waybills from your dashboard." },
+        { "title": "Create a free online store", "body": "No monthly fee and no credit card." },
+        { "title": "How to create an online store", "body": "From claiming your link to publishing your store." },
         { "title": "Kashier integration", "body": "Card payments on your own account." },
         { "title": "Store cost calculator", "body": "What will your store cost each month?" }
       ],

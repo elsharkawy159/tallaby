@@ -7,7 +7,7 @@
   },
   "home": {
     "hero": {
-      "title": "Create your online store <em>in minutes.</em> Free.",
+      "title": "Create an online store under your brand <em>in minutes.</em>",
       "lead": "Run your store, orders, shipping and payment methods from one dashboard, with no coding skills needed. Our Arabic-speaking support team is with you around the clock, and helps with your marketing campaigns too.",
       "cta": "Create your store free",
       "check1": "Creating your store is free",
@@ -211,6 +211,12 @@
       "kicker": "Get started",
       "title": "Create your store in <em>3 minutes</em>",
       "lead": "Three steps, no technical skills needed.",
+      "guides": {
+        "label": "Learn more:",
+        "create": "How to create an online store",
+        "free": "Create a free online store",
+        "egypt": "Create an online store in Egypt"
+      },
       "one": {
         "title": "Sign up free",
         "body": "With Google or your email, then claim your store link.",
