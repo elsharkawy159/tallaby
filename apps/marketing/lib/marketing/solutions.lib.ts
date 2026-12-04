@@ -26,8 +26,10 @@ import {
 
 /**
  * Keyword landing pages at /solutions/[slug]. One entry here plus one
- * `solutionPages.<slug>` block in the messages adds a page. Keep the money
- * pages first: the footer lists the first three.
+ * `solutionPages.<slug>` block in the messages adds a page. The order here is
+ * the /solutions hub order. Each store-creation page owns one keyword
+ * (free, in Egypt, step by step) and links to the other two through `related`;
+ * see store-creation-keywords.test.ts.
  */
 
 /** The dashboard scene behind the hero's phone (SEO_PLAN.md §9.0). Its words are under `solutionPages.<slug>.dashboard`. */
@@ -73,7 +75,7 @@ export const SOLUTIONS: readonly Solution[] = [
       { href: "/pricing", icon: Receipt },
       { href: "/solutions/online-store-egypt", icon: MapPin },
       { href: "/tools/store-cost-calculator", icon: Calculator },
-      { href: "/themes", icon: LayoutTemplate },
+      { href: "/solutions/create-online-store", icon: MousePointerClick },
     ],
   },
   {
@@ -87,7 +89,7 @@ export const SOLUTIONS: readonly Solution[] = [
     featureHrefs: ["/solutions/cash-on-delivery-store", "/integrations/bosta", "/integrations/paymob", "/features/shipping", "/features/fake-order-protection", null],
     related: [
       { href: "/solutions/free-online-store", icon: Wallet },
-      { href: "/integrations/bosta", icon: Truck },
+      { href: "/solutions/create-online-store", icon: MousePointerClick },
       { href: "/integrations/kashier", icon: CreditCard },
       { href: "/tools/store-cost-calculator", icon: Calculator },
     ],
@@ -103,7 +105,7 @@ export const SOLUTIONS: readonly Solution[] = [
     cost: true,
     related: [
       { href: "/solutions/free-online-store", icon: Wallet },
-      { href: "/features/ai-online-store", icon: Sparkles },
+      { href: "/solutions/online-store-egypt", icon: MapPin },
       { href: "/integrations", icon: PlugZap },
       { href: "/pricing", icon: Receipt },
     ],
