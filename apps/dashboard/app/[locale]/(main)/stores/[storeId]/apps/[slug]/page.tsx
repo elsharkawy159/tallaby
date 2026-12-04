@@ -155,7 +155,7 @@ export default async function AppDetailPage({ params }: { params: Promise<{ stor
         )}
       </div>
 
-      <aside className="flex flex-col gap-4 max-[900px]:order-1 min-[901px]:sticky min-[901px]:top-[88px]">
+      <aside className="flex flex-col gap-4 max-[900px]:order-1 min-[901px]:sticky min-[901px]:top-6">
         <SellerCard className="flex flex-col gap-4 p-5">
           <p className="text-pretty text-[13px] leading-[1.7] text-(--s-muted)">{localize(manifest.summary, locale)}</p>
           <AppActions

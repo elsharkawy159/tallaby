@@ -32,7 +32,7 @@ export function OrderSummary({ pkg, product, action }: Props) {
   ] as const;
 
   return (
-    <aside className="sticky top-22 hidden flex-col gap-3 lg:flex">
+    <aside className="sticky top-6 hidden flex-col gap-3 lg:flex">
       <div className="overflow-hidden rounded-2xl border bg-card shadow-xs">
         <div className="bg-primary px-4.5 py-4 text-primary-foreground">
           <small className="text-xs opacity-75">{t("totalCost")}</small>

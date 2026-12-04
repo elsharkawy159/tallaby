@@ -289,7 +289,7 @@ export function ManualOrderForm({
         </SectionCard>
       </div>
 
-      <SellerCard className="sticky top-[84px] flex flex-col gap-4 p-5 max-[1020px]:static max-[720px]:p-4">
+      <SellerCard className="sticky top-5 flex flex-col gap-4 p-5 max-[1020px]:static max-[720px]:p-4">
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-[13.5px] font-bold text-(--s-text)">{t("payment")}</legend>
           <OptionCards className="grid-cols-1">

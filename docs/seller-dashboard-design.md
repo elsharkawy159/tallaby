@@ -127,7 +127,7 @@ All from `@/components/seller-ui`.
 - Grids between cards use `gap-3.5`. Breakpoints come from the design: 1180, 1020, 720, 600, 480. Write them as `max-[720px]:` rather than `md:`.
 - Saving: forms that hold unsaved state use `SaveBar`. `PageActionBar` still exists for pages not converted yet; don't use it in new work.
 - `<main>` adds bottom padding while a bar marked `data-save-bar data-open` is showing, so the page end stays clear of it.
-- Sticky things sit under the top bar: 68px tall, 60px at ≤600. `PageTabs` handles its own offset.
+- The top bar scrolls away on every screen (owner, 2026-12-04). Sticky things stick to the top: `top-1` (4px, inside the desktop frame) for a full-width bar, `top-0` at ≤1020; side columns leave some air (`top-6`). `PageTabs` handles its own offset.
 - Add every string to both `ar.json` and `en.json`. Arabic stays formal even where the mockup is colloquial.
 
 ## Mobile

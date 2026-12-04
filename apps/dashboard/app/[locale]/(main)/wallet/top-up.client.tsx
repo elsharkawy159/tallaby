@@ -557,7 +557,7 @@ export function TopUpPanel({
       </SellerCard>
 
       {/* Second in the DOM, so one column puts the summary and its button right under the amount. */}
-      <aside className="sui-rise sticky top-[88px] row-span-2 flex min-w-0 flex-col gap-3.5 [animation-delay:.08s] max-[1180px]:static max-[1180px]:row-span-1">
+      <aside className="sui-rise sticky top-6 row-span-2 flex min-w-0 flex-col gap-3.5 [animation-delay:.08s] max-[1180px]:static max-[1180px]:row-span-1">
         <SellerCard aria-labelledby={`${ids}-summary`} className="flex flex-col gap-3.5 p-[22px] max-[720px]:p-4">
           <h3 id={`${ids}-summary`} className="text-[15.5px] font-bold text-(--s-ink)">
             {t("panel.summary.title")}

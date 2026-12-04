@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 /**
  * The bar that holds a page's Save (and Publish / Discard) buttons. Every
  * dashboard page that saves puts its buttons here, so Save is always in the
- * same place: stuck under the dashboard header, at the inline end, which is
+ * same place: stuck to the top of the page, at the inline end, which is
  * the top-left corner in Arabic (top-right in English). The title or a status
  * note sits at the start. Dialogs and side sheets keep Save in their footer.
  *
@@ -24,7 +24,7 @@ export function PageActionBar({
   return (
     <div
       className={cn(
-        "sticky top-[68px] z-20 max-[1020px]:top-0 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6",
+        "sticky top-1 z-20 max-[1020px]:top-0 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6",
         className
       )}
     >

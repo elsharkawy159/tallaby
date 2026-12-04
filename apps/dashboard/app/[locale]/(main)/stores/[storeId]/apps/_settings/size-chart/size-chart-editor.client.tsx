@@ -355,7 +355,7 @@ function TryIt({ chart }: { chart: SizeChartDefinition }) {
   const result = useMemo(() => recommendSize(chart, values, fit), [chart, values, fit]);
 
   return (
-    <SellerCard className="flex flex-col gap-3.5 p-5 lg:sticky lg:top-24">
+    <SellerCard className="flex flex-col gap-3.5 p-5 lg:sticky lg:top-8">
       <div>
         <b className="block text-[14.5px] text-(--s-ink)">{t("tryIt.title")}</b>
         <small className="text-xs text-(--s-subtle)">{t("tryIt.body")}</small>

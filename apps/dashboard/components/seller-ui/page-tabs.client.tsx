@@ -59,7 +59,7 @@ export function PageTabs({
       aria-label={label}
       className={cn(
         "flex gap-1 overflow-x-auto rounded-full border border-(--s-field) bg-(--s-surface) p-1 shadow-[0_6px_18px_rgb(13_55_67/0.04)] [scrollbar-width:none] max-[720px]:-mx-1 max-[720px]:rounded-[18px] [&::-webkit-scrollbar]:hidden",
-        sticky && "sticky top-[76px] z-20 max-[1020px]:top-2",
+        sticky && "sticky top-3 z-20 max-[1020px]:top-2",
         className,
       )}
     >

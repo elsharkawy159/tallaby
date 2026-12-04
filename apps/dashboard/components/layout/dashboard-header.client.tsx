@@ -39,14 +39,6 @@ export function DashboardHeader({
   const t = useTranslations("header");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 0);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   // The search button is hidden for now (owner, 2026-11-18), so its OS shortcut hint is too; Ctrl/⌘K still works.
   // The shortcut hint depends on the OS; resolve after mount to keep SSR markup stable.
   // const [isMac, setIsMac] = useState(false);
@@ -72,13 +64,9 @@ export function DashboardHeader({
   return (
     <header
       className={cn(
-        "z-30 flex h-[68px] items-center gap-2.5 px-7 transition-[background-color,border-color] duration-200 max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 print:hidden",
-        // Drawer widths: clear and in the page flow, so it scrolls away and the page gets the whole screen (owner, 2026-11-28). Desktop: sticky glass.
-        "min-[1021px]:sticky min-[1021px]:border-b min-[1021px]:border-(--s-topbar-line) min-[1021px]:bg-(--s-topbar) min-[1021px]:backdrop-blur-[14px] min-[1021px]:backdrop-saturate-[1.4]",
-        // Desktop: sticks 8px down, inside the viewport frame (MainContentWrapper), and is 60px tall so it still ends at 68px, where the pages' sticky bars start.
-        "min-[1021px]:top-1 min-[1021px]:h-[60px]",
-        // Desktop: clear at the top of the page, its usual glass once the page scrolls (owner, 2026-11-27).
-        !scrolled && "min-[1021px]:border-transparent min-[1021px]:bg-transparent min-[1021px]:backdrop-blur-none",
+        // In the page flow on every screen, so it scrolls away (phones: owner, 2026-11-28; desktop: owner, 2026-12-04).
+        // The pages' sticky bars stick to the top instead: 4px down on desktop, inside the viewport frame (MainContentWrapper).
+        "relative z-30 flex h-[68px] items-center gap-2.5 px-7 max-[1020px]:px-4 max-[600px]:h-[60px] max-[600px]:gap-1.5 max-[600px]:px-2.5 min-[1021px]:h-[60px] print:hidden",
       )}
     >
       <IconButton onClick={() => setMobileOpen(true)} aria-label={t("openMenu")} className={cn(HEADER_ROUND_BUTTON, "min-[1021px]:hidden")}>

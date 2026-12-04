@@ -159,7 +159,7 @@ export function StoreSocialLinks({
           </Rows>
         </SectionCard>
 
-        <aside className="sui-rise flex flex-col gap-3 [animation-delay:.06s] min-[1021px]:sticky min-[1021px]:top-[88px]">
+        <aside className="sui-rise flex flex-col gap-3 [animation-delay:.06s] min-[1021px]:sticky min-[1021px]:top-6">
           <SectionCard id="preview" icon={Eye} title={t("preview.title")} description={t("preview.description")}>
             {/* An always-dark sample of the store's footer. */}
             <div className="flex flex-col gap-3 rounded-[20px] bg-(--tallaby-teal-900) px-[22px] py-5 text-white">

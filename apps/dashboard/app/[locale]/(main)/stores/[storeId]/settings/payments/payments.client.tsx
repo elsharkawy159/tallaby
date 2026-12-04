@@ -293,7 +293,7 @@ export function StorePaymentsSettings({
         icon={Eye}
         title={tSetup("customerSeesTitle")}
         description={t("defaultMethodHint")}
-        className="sticky top-[140px] max-[1020px]:top-[76px] max-[860px]:static"
+        className="sticky top-[76px] max-[860px]:static"
       >
         <div role="radiogroup" aria-label={t("defaultMethodLabel")} className="flex flex-col gap-2 rounded-[18px] border border-(--s-line) bg-(--s-tint) p-3.5">
           <b className="text-sm font-bold text-(--s-ink)">{tSetup("customerSeesHeading")}</b>

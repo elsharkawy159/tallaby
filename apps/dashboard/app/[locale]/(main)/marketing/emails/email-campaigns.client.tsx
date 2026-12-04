@@ -774,7 +774,7 @@ function Composer({
           </div>
         </SectionCard>
 
-        <div className={cn("xl:sticky xl:top-20", pane !== "preview" && "hidden xl:block")}>
+        <div className={cn("xl:sticky xl:top-4", pane !== "preview" && "hidden xl:block")}>
           <EmailCampaignPreview
             storeId={storeId}
             storeName={storeName}

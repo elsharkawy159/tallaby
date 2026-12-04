@@ -298,7 +298,7 @@ export function DesignSystemEditor({
         <div className="sui-rise flex min-w-0 flex-col gap-3.5 [animation-delay:.05s] min-[1181px]:grid min-[1181px]:grid-cols-[176px_minmax(0,1fr)] min-[1181px]:items-start min-[1181px]:gap-4">
           <PageTabs
             sticky={false}
-            className="min-[1181px]:sticky min-[1181px]:top-[88px] min-[1181px]:flex-col min-[1181px]:gap-px min-[1181px]:overflow-visible min-[1181px]:rounded-[18px] min-[1181px]:p-2 min-[1181px]:[&>*]:h-auto min-[1181px]:[&>*]:min-h-[38px] min-[1181px]:[&>*]:flex-none min-[1181px]:[&>*]:justify-start min-[1181px]:[&>*]:whitespace-normal min-[1181px]:[&>*]:rounded-xl min-[1181px]:[&>*]:px-3 min-[1181px]:[&>*]:py-2 min-[1181px]:[&>*]:text-start"
+            className="min-[1181px]:sticky min-[1181px]:top-6 min-[1181px]:flex-col min-[1181px]:gap-px min-[1181px]:overflow-visible min-[1181px]:rounded-[18px] min-[1181px]:p-2 min-[1181px]:[&>*]:h-auto min-[1181px]:[&>*]:min-h-[38px] min-[1181px]:[&>*]:flex-none min-[1181px]:[&>*]:justify-start min-[1181px]:[&>*]:whitespace-normal min-[1181px]:[&>*]:rounded-xl min-[1181px]:[&>*]:px-3 min-[1181px]:[&>*]:py-2 min-[1181px]:[&>*]:text-start"
             label={t("jumpTo")}
             value={tab}
             onChange={(key) => setTab(key as SectionId)}
@@ -542,7 +542,7 @@ export function DesignSystemEditor({
           </SellerCard>
         </div>
 
-        <aside className="sui-rise flex min-w-0 flex-col gap-2.5 [animation-delay:.1s] min-[1181px]:sticky min-[1181px]:top-[88px]">
+        <aside className="sui-rise flex min-w-0 flex-col gap-2.5 [animation-delay:.1s] min-[1181px]:sticky min-[1181px]:top-6">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <b className="flex items-center gap-2 text-sm font-bold text-(--s-ink)">{t("preview.title")}</b>
             <div className="flex gap-1.5">
