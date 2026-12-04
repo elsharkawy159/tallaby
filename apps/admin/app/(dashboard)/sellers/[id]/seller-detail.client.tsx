@@ -91,7 +91,7 @@ export function SellerDetailContent({
    * shows the identity header, so only the contact actions are drawn here.
    */
   account?: AccountRelations | null;
-  /** The step-aware WhatsApp text (seller-message.server.ts); missing = the plain welcome. */
+  /** The WhatsApp text (seller-message.server.ts); missing = the plain welcome. */
   whatsAppMessage?: string | null;
 }) {
   const embedded = account !== undefined;

@@ -7,7 +7,6 @@ import {
   resolveMessageCountry,
   sellerMessageActivation,
   sellerMessageOffline,
-  sellerMessageSteps,
   type MessageDialect,
   type SellerActivation,
   type SellerMessageInput,
@@ -19,9 +18,8 @@ const message = (over: Partial<SellerMessageInput>) =>
     ownerName: "Painto Ali",
     storeName: "Painteg",
     storeLink: "https://painteg.tallaby.com",
-    steps: [],
     activation: "needed",
-    offline: null,
+    offline: false,
     ...over,
   });
 
@@ -58,34 +56,20 @@ describe("country and dialect", () => {
   });
 });
 
-describe("step and activation", () => {
-  it("lists the open setup steps in the checklist's order", () => {
-    const done = { hasActiveProduct: true, templateChosen: true, identitySet: true };
-    expect(sellerMessageSteps(done)).toEqual([]);
-    expect(sellerMessageSteps({ hasActiveProduct: false, templateChosen: false, identitySet: false })).toEqual([
-      "product",
-      "theme",
-      "identity",
-    ]);
-    expect(sellerMessageSteps({ ...done, templateChosen: false })).toEqual(["theme"]);
-    expect(sellerMessageSteps({ ...done, hasActiveProduct: false, identitySet: false })).toEqual(["product", "identity"]);
-  });
-
+describe("activation and offline", () => {
   it("is offline for billing only when not activated, no top-up in review and the trial's days are over", () => {
     const after = new Date("2026-12-01T10:00:00Z");
     // Signed up 2026-11-20 (7-day trial, ended 2026-11-27).
     const shortTrial = "2026-11-20T10:00:00Z";
-    expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: after })).toEqual({ trialDays: 7 });
-    expect(sellerMessageOffline({ activation: "pending", sellerCreatedAt: shortTrial, at: after })).toBeNull();
-    expect(sellerMessageOffline({ activation: "active", sellerCreatedAt: shortTrial, at: after })).toBeNull();
+    expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: after })).toBe(true);
+    expect(sellerMessageOffline({ activation: "pending", sellerCreatedAt: shortTrial, at: after })).toBe(false);
+    expect(sellerMessageOffline({ activation: "active", sellerCreatedAt: shortTrial, at: after })).toBe(false);
     // Still in the trial.
     expect(
       sellerMessageOffline({ activation: "needed", sellerCreatedAt: shortTrial, at: new Date("2026-11-25T10:00:00Z") }),
-    ).toBeNull();
+    ).toBe(false);
     // Signed up before 2026-11-16: 14 days from the 2026-11-09 floor.
-    expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: "2026-10-01T10:00:00Z", at: after })).toEqual({
-      trialDays: 14,
-    });
+    expect(sellerMessageOffline({ activation: "needed", sellerCreatedAt: "2026-10-01T10:00:00Z", at: after })).toBe(true);
   });
 
   it("follows the activation rule", () => {
@@ -106,10 +90,9 @@ describe("buildSellerWhatsAppMessage", () => {
   // Cairo is UTC+2 on these dates (no summer time in November).
   const morning = new Date("2026-11-17T07:00:00Z"); // 09:00 Cairo
   const afternoon = new Date("2026-11-17T13:00:00Z"); // 15:00 Cairo
-  const offline7 = { trialDays: 7 };
   const WALLET = "https://dashboard.tallaby.com/wallet";
 
-  // The "ready" message: three lines, unchanged since 2026-11-17.
+  // The message for everyone but offline stores: three lines, unchanged since 2026-11-17.
   const FULL: Record<MessageDialect, string> = {
     eg: "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nحضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.",
     sa: "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
@@ -119,7 +102,7 @@ describe("buildSellerWhatsAppMessage", () => {
   };
 
   for (const dialect of dialects) {
-    it(`${dialect}: ready, the same three lines whatever the activation, never asking for money`, () => {
+    it(`${dialect}: not offline, the same three lines whatever the activation, never asking for money`, () => {
       const first = message({ dialect, now: afternoon });
       expect(first).toBe(FULL[dialect]);
       expect(first.split("\n")).toHaveLength(3);
@@ -132,84 +115,35 @@ describe("buildSellerWhatsAppMessage", () => {
       expect(message({ dialect, now: morning })).toBe(FULL[dialect].replace("مساء الخير", "صباح الخير"));
     });
 
-    it(`${dialect}: the offline line says the trial's length, 7 or 14 days`, () => {
-      const seven = message({ dialect, offline: offline7, now: afternoon });
-      expect(seven).toMatch(/\(7 أيام\)/);
-      expect(seven).toMatch(/المحفظة/);
-      expect(seven).not.toMatch(/مساعدة/);
-      const fourteen = message({ dialect, offline: { trialDays: 14 }, now: afternoon });
-      expect(fourteen).toContain(dialect === "msa" ? "(14 يومًا)" : "(14 يوم)");
+    it(`${dialect}: offline, says there is no wallet balance and asks for a top-up`, () => {
+      const lines = message({ dialect, offline: true, walletUrl: WALLET, now: afternoon }).split("\n");
+      expect(lines).toHaveLength(5);
+      expect(lines.slice(0, 2)).toEqual(FULL[dialect].split("\n").slice(0, 2));
+      expect(lines[2]).toMatch(/متجر.*رصيد/);
+      expect(lines[3]).toMatch(/اشحن المحفظة/);
+      expect(lines[4]).toBe(WALLET);
     });
 
     it(`${dialect}: no emoji in any case`, () => {
-      for (const offline of [null, offline7])
-        for (const steps of [[], ["product"], ["product", "theme", "identity"]] as const)
-          expect(message({ dialect, offline, steps, walletUrl: WALLET, now: afternoon }).match(EMOJI)).toBeNull();
+      for (const offline of [false, true])
+        expect(message({ dialect, offline, walletUrl: WALLET, now: afternoon }).match(EMOJI)).toBeNull();
     });
   }
 
-  it("eg: offline and steps, the offline part first", () => {
-    expect(
-      message({ offline: offline7, steps: ["product", "theme"], walletUrl: WALLET, now: afternoon }),
-    ).toBe(
+  it("eg: offline, with no link when there is no wallet URL", () => {
+    expect(message({ offline: true, now: afternoon })).toBe(
       [
         "مساء الخير يا فندم",
         "مع حضرتك عمر من منصة طلبي",
-        "فترة التجربة (7 أيام) خلصت من غير شحن للمحفظة، فالمتجر وقف مؤقتًا.",
-        "لو حضرتك شحنت المحفظة، المتجر يرجع يشتغل على طول.",
-        WALLET,
-        "فاضل خطوات بسيطة ومتجر حضرتك يبقى جاهز:",
-        "1. ضيف أول منتج",
-        "2. اختار تصميم للمتجر",
+        "متجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.",
+        "اشحن المحفظة والمتجر يرجع يشتغل على طول.",
       ].join("\n"),
     );
-  });
-
-  it("eg: offline only, with no link when there is no wallet URL", () => {
-    expect(message({ offline: { trialDays: 14 }, now: afternoon })).toBe(
-      [
-        "مساء الخير يا فندم",
-        "مع حضرتك عمر من منصة طلبي",
-        "فترة التجربة (14 يوم) خلصت من غير شحن للمحفظة، فالمتجر وقف مؤقتًا.",
-        "لو حضرتك شحنت المحفظة، المتجر يرجع يشتغل على طول.",
-      ].join("\n"),
-    );
-  });
-
-  it("msa: steps only, numbered, never asking for money", () => {
-    const text = message({ dialect: "msa", steps: ["product", "theme", "identity"], now: afternoon });
-    expect(text).toBe(
-      [
-        "مساء الخير",
-        "معك عمر من منصة طلبي",
-        "بقيت خطوات بسيطة ليصبح متجرك جاهزًا:",
-        "1. أضف أول منتج",
-        "2. اختر تصميمًا لمتجرك",
-        "3. أضف شعار متجرك وألوانه",
-      ].join("\n"),
-    );
-    expect(text).not.toMatch(/محفظ|شحن/);
-  });
-
-  it("one open step: singular intro, no number", () => {
-    expect(message({ steps: ["identity"], now: afternoon }).split("\n").slice(2)).toEqual([
-      "فاضل خطوة واحدة ومتجر حضرتك يبقى جاهز:",
-      "ضيف شعار المتجر وألوانه",
-    ]);
-  });
-
-  it("lists at most three steps", () => {
-    const steps = ["product", "theme", "identity", "product"] as const;
-    expect(message({ steps, now: afternoon }).split("\n")).toHaveLength(6);
   });
 
   it("a top-up in review (or an activated seller) is never asked for money", () => {
-    for (const activation of ["pending", "active"] as const) {
-      expect(message({ activation, offline: offline7, walletUrl: WALLET, now: afternoon })).toBe(FULL.eg);
-      const withSteps = message({ activation, offline: offline7, steps: ["product"], walletUrl: WALLET, now: afternoon });
-      expect(withSteps).not.toMatch(/محفظ|شحن|wallet/i);
-      expect(withSteps).toContain("ضيف أول منتج");
-    }
+    for (const activation of ["pending", "active"] as const)
+      expect(message({ activation, offline: true, walletUrl: WALLET, now: afternoon })).toBe(FULL.eg);
   });
 
   it("defaults to the current time", () => {

@@ -2002,6 +2002,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-02 | "make the signup onboarding page … multi step form: industry and niche; subdomain and phone number; simple, clear, smooth, less content"; a brand name that fills the store address, while editing the address doesn't change the brand name; then the phone number for WhatsApp | Signup (no ID) | **Built** 2026-12-02 (§7), not deployed |
 | 2026-12-03 | Signup again: one store form (store name, URL, phone, industry as a dropdown, default language), then a wallet top-up step ($5) or skip to the dashboard | Signup (no ID) | **Built** 2026-12-03 (§7), not deployed |
 | 2026-12-03 | "Make a shared dialog pop-up once Tallaby AI points end: add more points from the pop-up directly, simple and clear, deducted from the balance directly (only for topped-up wallet users); if the wallet balance is 0 show top-up wallet (for new users)" | F-57e | **Built** 2026-12-03 (§7), not deployed |
+| 2026-12-04 | Admin's WhatsApp message to a seller goes back to the simple three lines; only sellers whose trial ended are told their store is offline because the wallet has no balance, and asked to top up | F-84e | **Built** 2026-12-04 (§7), not deployed |
 
 ---
 
@@ -2493,6 +2494,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-04 — Admin seller WhatsApp message: simple again (owner request; no migration)
+
+- `seller-message.lib.ts`: the open setup steps (2026-12-01) are gone, with their columns in `seller-message.server.ts`. Everyone gets the three lines (greeting, عمر from طلبي, the follow-up sentence).
+- Only when the stores are offline for billing (same rule as before: trial over, not activated, no top-up in review) the last line becomes: the store is offline because the wallet has no balance, top up to bring it back, and the wallet link. All five dialects.
 
 ### 2026-12-04 — Pricing: no top-up note on the Free card (owner request; no migration)
 

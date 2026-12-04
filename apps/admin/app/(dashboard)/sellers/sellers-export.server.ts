@@ -191,7 +191,7 @@ export async function exportSellers(params: RawSearchParams, scopeInput: string)
       storesBySeller.set(store.sellerId, list);
     }
 
-    // Same step-aware text as the sellers list button (seller-message.server.ts).
+    // Same text as the sellers list button (seller-message.server.ts).
     const whatsAppMessages = await getSellerWhatsAppMessages(sellerIds);
 
     const requestHeaders = await headers();

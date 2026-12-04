@@ -9,7 +9,6 @@ import {
   resolveMessageCountry,
   sellerMessageActivation,
   sellerMessageOffline,
-  sellerMessageSteps,
 } from "./seller-message.lib";
 import { sellerHadPositiveBalanceSql, sellerHasTopUpSql, sellerPendingManualTopUpSql } from "./seller-trial.query";
 
@@ -39,20 +38,13 @@ type FactsRow = {
   store_subdomain: string | null;
   store_site_status: string | null;
   store_custom_domain: string | null;
-  template_chosen: boolean;
-  has_active_product: boolean;
-  identity_set: boolean;
   has_top_up: boolean;
   had_positive_balance: boolean;
   has_pending_top_up: boolean;
 };
 
 /**
- * One row per seller. "Template chosen" is storeTemplateChosen
- * (packages/lib/src/store-sites/template-choice.server.ts) over any live store;
- * "Identity set" is the dashboard checklist's identity step (setup_brand in
- * packages/lib/src/sellers/store-setup.server.ts) on the primary store;
- * the activation columns are getOrderLock's (billing/order-lock.server.ts).
+ * One row per seller; the activation columns are getOrderLock's (billing/order-lock.server.ts).
  */
 async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
   const ids = sql.join(sellerIds.map((id) => sql`${id}::uuid`), sql`, `);
@@ -73,28 +65,13 @@ async function loadFacts(sellerIds: string[]): Promise<FactsRow[]> {
       ps.site_status AS store_site_status,
       (SELECT ${customDomainPublicHostRawSql("d")} FROM seller_custom_domains d
         WHERE d.store_id = ps.id AND d.status = 'active' LIMIT 1) AS store_custom_domain,
-      EXISTS (
-        SELECT 1 FROM stores st
-        WHERE st.seller_id = s.id AND st.deleted_at IS NULL
-          AND (st.first_published_at IS NOT NULL
-            OR st.site_status IN ('published', 'unpublished')
-            OR EXISTS (SELECT 1 FROM template_installs ti WHERE ti.store_id = st.id AND ti.undone_at IS NULL))
-      ) AS template_chosen,
-      EXISTS (
-        SELECT 1 FROM products p
-        WHERE p.seller_id = s.id AND p.status = 'active' AND p.deleted_at IS NULL
-      ) AS has_active_product,
-      coalesce(nullif(ps.logo_url, '') IS NOT NULL
-        OR EXISTS (SELECT 1 FROM store_design_systems ds WHERE ds.store_id = ps.id
-          AND ds.updated_at > (SELECT max(ti.installed_at) FROM template_installs ti
-            WHERE ti.store_id = ps.id AND ti.undone_at IS NULL)), false) AS identity_set,
       ${sellerHasTopUpSql(sql`s.id`)} AS has_top_up,
       ${sellerHadPositiveBalanceSql(sql`s.id`)} AS had_positive_balance,
       ${sellerPendingManualTopUpSql(sql`s.id`)} AS has_pending_top_up
     FROM sellers s
     LEFT JOIN users u ON u.id = s.id
     LEFT JOIN LATERAL (
-      SELECT st.id, st.name, st.settings, st.subdomain, st.site_status, st.logo_url FROM stores st
+      SELECT st.id, st.name, st.settings, st.subdomain, st.site_status FROM stores st
       WHERE st.seller_id = s.id AND st.deleted_at IS NULL
       ORDER BY st.is_primary DESC, st.created_at ASC
       LIMIT 1
@@ -151,11 +128,6 @@ export async function getSellerWhatsAppMessages(sellerIds: string[]): Promise<Ma
             row.store_site_status === "published" && row.store_subdomain
               ? storeUrl(row.store_subdomain, row.store_custom_domain)
               : null,
-          steps: sellerMessageSteps({
-            hasActiveProduct: row.has_active_product,
-            templateChosen: row.template_chosen,
-            identitySet: row.identity_set,
-          }),
           activation,
           offline: sellerMessageOffline({ activation, sellerCreatedAt: row.created_at, at: now }),
           walletUrl,
