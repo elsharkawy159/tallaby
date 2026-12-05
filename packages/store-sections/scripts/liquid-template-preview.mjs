@@ -1,4 +1,4 @@
-// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura> <output directory>
+// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura|dafa|mihna> <output directory>
 /* eslint turbo/no-undeclared-env-vars: ["warn", { allowList: ["PLAYWRIGHT_DIR", "LOCALAPPDATA", "CHROME_PATH"] }] -- standalone local tool */
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -10,11 +10,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = fs.realpathSync(path.resolve(pkg, "../.."));
 const require = createRequire(import.meta.url);
-const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"]]);
+const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"], ["dafa", "winter-wear"], ["mihna", "uniforms-scrubs"]]);
 // Keep the original, single-directory Yasmin invocation working.
 const args = process.argv.slice(2);
 const [key, directory] = args.length === 1 && !folders.has(args[0]) ? ["yasmin", args[0]] : args;
-if (!folders.has(key) || !directory) throw new Error("Usage: liquid-template-preview.mjs <yasmin|noura> <outside directory>");
+if (!folders.has(key) || !directory) throw new Error(`Usage: liquid-template-preview.mjs <${[...folders.keys()].join("|")}> <outside directory>`);
 const requested = path.resolve(directory);
 let ancestor = requested;
 while (!fs.existsSync(ancestor)) ancestor = path.dirname(ancestor);

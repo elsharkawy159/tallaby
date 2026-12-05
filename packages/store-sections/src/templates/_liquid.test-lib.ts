@@ -19,7 +19,14 @@ import { resolveDemoCatalog } from "./demo-catalog";
 import { templateDemoProduct } from "./demo-product";
 import type { TemplateDefinition } from "./types";
 
-export function testLiquidTemplate(template: TemplateDefinition) {
+type Options = {
+  /** False while a built theme waits for its release (not in `CODE_TEMPLATES` yet, ROADMAP F-131). */
+  released?: boolean;
+  /** The home sections a store keeps when it applies the theme, without the key prefix. */
+  homeEssentials?: string[];
+};
+
+export function testLiquidTemplate(template: TemplateDefinition, { released = true, homeEssentials = ["hero", "collections", "products", "products-category-carousel", "products-grid"] }: Options = {}) {
   const site = template.config();
 
   it("keeps the text legible on the theme surfaces and buttons", () => {
@@ -30,11 +37,15 @@ export function testLiquidTemplate(template: TemplateDefinition) {
     expect(contrastRatio("#ffffff", colors.primary!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("passes publish checks and is in the catalogue as a Liquid template", () => {
+  it(released ? "passes publish checks and is in the catalogue as a Liquid template" : "passes publish checks and stays outside the catalogue", () => {
     const result = validateSiteConfig(site, { serverChecks: CODE_SERVER_CHECKS });
     expect(result.success ? [] : result.issues).toEqual([]);
-    expect(CODE_TEMPLATES).toContain(template);
-    expect(isLiquidTemplate(template.key)).toBe(true);
+    if (released) {
+      expect(CODE_TEMPLATES).toContain(template);
+      expect(isLiquidTemplate(template.key)).toBe(true);
+    } else {
+      expect(CODE_TEMPLATES.some(entry => entry.key === template.key)).toBe(false);
+    }
   });
 
   it("carries the seller's own name and forms, never the demo shop's", () => {
@@ -67,7 +78,7 @@ export function testLiquidTemplate(template: TemplateDefinition) {
 
   it("keeps its Liquid header, category and product sections when a store applies it, and drops its demo photos sections", () => {
     const ids = (slug: string) => templateEssentials(site).pages.find(page => page.slug === slug)!.content.sections.map(section => section.id.replace(`${template.key}-`, ""));
-    expect(ids("home")).toEqual(["hero", "collections", "products", "products-category-carousel", "products-grid"]);
+    expect(ids("home")).toEqual(homeEssentials);
     expect(ids("about")).toEqual(["about"]);
     expect(ids("contact")).toEqual(["contact", "contact-form"]);
     expect(ids("faq")).toEqual(["faq"]);

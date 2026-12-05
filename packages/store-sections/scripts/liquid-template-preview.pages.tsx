@@ -18,7 +18,7 @@ import { storeSectionRegistry } from "../src/render";
 import { prepareTemplateForStore } from "../src/templates/prepare";
 import { resolveDemoCatalog } from "../src/templates/demo-catalog";
 import { templateDemoProduct } from "../src/templates/demo-product";
-import { YASMIN } from "../src/templates/yasmin";
+import type { TemplateDefinition } from "../src/templates/types";
 
 /** Load the chosen template's exact next/font subsets from the built storefront. */
 function localFonts(out: string, names: (string | null | undefined)[]) {
@@ -46,7 +46,8 @@ it("writes the standalone catalogue pages", async () => {
   // eslint-disable-next-line turbo/no-undeclared-env-vars -- scratch directory chosen by the preview CLI
   const out = process.env.LIQUID_PREVIEW_OUT!;
   // eslint-disable-next-line turbo/no-undeclared-env-vars -- validated by the preview CLI
-  const template = process.env.LIQUID_PREVIEW_KEY === "noura" ? (await import("../src/templates/noura")).NOURA : YASMIN;
+  const key = process.env.LIQUID_PREVIEW_KEY ?? "yasmin";
+  const template = (await import(`../src/templates/${key}/index.ts`))[key.toUpperCase()] as TemplateDefinition;
   const dir = path.dirname(createRequire(import.meta.url).resolve("tailwindcss/package.json"));
   const compiler = await compile('@import "tailwindcss";', {
     base: dir,

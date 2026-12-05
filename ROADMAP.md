@@ -1775,11 +1775,11 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** new fashion niches that no template serves, built like F-130: photos by Codex, hand-written Liquid sections, Arabic and English, reviewed by Claude. Photo prompts: `docs/systems/editions-photos.md` Wave 14.
 
-**Status:** [In progress] 2026-12-05. Codex works in turns, limited by the ChatGPT plan's usage window.
+**Status:** [In progress] 2026-12-05. `noura` released; `dafa` (winter wear) and `mihna` (uniforms) built, not in any gallery yet (F-131d).
 
 - **F-131a · P2 · deps: —** `womens-tops`: blouses, shirts and matching sets. Built: template `noura`.
-- **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear.
-- **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms.
+- **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear. Built: template `dafa`.
+- **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms. Built: template `mihna`.
 - **F-131d · P2 · deps: F-131b–c** Release `winter-wear` and `uniforms-scrubs`; try one Liquid theme on a real store first (cart buttons, forms).
 
 ## 5. Owner feature requests (intake)
@@ -1788,6 +1788,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-05 | "Make landing pages using liquid, good design, for niches, use codex and let him generate the needed images" (then: niche Liquid themes, 2 niches) | F-131b, F-131c | Built 2026-12-05 (`dafa`, `mihna`), not released |
 | 2026-12-05 | "can you continue, and make more templates, focus on fashion templates" | F-131 | In progress 2026-12-05 |
 | 2026-12-04 | "Can you ask codex to create a beatiful template for a niche, using liquid; choose a niche that we don't have and ask codex also to generate the products images and the needed placeholder images" | F-130 | Released 2026-12-05 (`yasmin`) |
 | 2026-12-04 | "most of people are not adding first product or picking a theme, I need to remove the step of Top-up $5 that shows directly after signup step, so user create a store in a less than a minute"; then "make the flow to be normal and simple, just open the dashboard homepage directly after signup so user see the full steps he needs to do" | F-129e | Live 2026-12-04 |
@@ -2136,8 +2137,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-130b Flower shop template in Liquid (2026-12-05), not in the gallery
 - [x] F-130c Released: photos, niche rows, gallery, previews (2026-12-05)
 - [x] F-131a Women's tops template `noura` in Liquid (2026-12-05), released with `yasmin`
-- [ ] F-131b Winter wear template
-- [ ] F-131c Uniforms template
+- [x] F-131b Winter wear template `dafa` in Liquid (2026-12-05), not in the gallery
+- [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
 - [ ] F-131d Release the last two; one Liquid theme tried on a real store
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
@@ -2545,6 +2546,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-131b/c Winter wear `dafa` and uniforms `mihna` in Liquid (owner: "make landing pages using liquid … for niches, use codex … to generate the needed images"; no migration)
+
+- **Photos:** 40 (20 per niche) generated by Codex from `docs/systems/editions-photos.md` Wave 14, checked by eye; in `.editions-inbox/14-wave-14-new-niches/{winter-wear,uniforms-scrubs}/`, not uploaded.
+- **Dafa:** charcoal "stitched label" hero over the coat-stand photo (mirrored in Arabic so the text sits on the empty side), hang-tag categories, 4 new products, a fabric guide (wool, knit, quilted, faux suede: what each is for and its care) as stitched labels over the banner, jackets carousel, story, products grid, newsletter. Markazi Text + Mada; oat, forest, charcoal, camel.
+- **Mihna:** garment-tag hero card on the white rail photo, colour-bar category tiles, 4 new products, a size and fabric guide (how to measure, poly-cotton vs. stretch, washing), lab coats carousel, navy story panel, products grid, newsletter. Readex Pro + IBM Plex Sans Arabic; white, petrol teal, navy. No company, bulk, embroidery or medical claims.
+- **Shared:** `testLiquidTemplate` takes `{ released, homeEssentials }`, so a theme can be checked before it joins `CODE_TEMPLATES`; the Liquid preview script takes any of the four keys.
+- **Checks:** `vitest run src/templates src/code`, typecheck; both previews at 390–1920 px in Arabic and English (no overflow, one h1, 44 px targets). Fixed in review: Mihna's menu (Blog → FAQ, Offers → New in) and newsletter heading, Dafa's fabric labels stacked on small phones, "كنزة" → "بلوفر".
+- **Not done (F-131d, needs the owner):** photo upload, niche rows, gallery, card shots; not tried on a running store.
 
 ### 2026-12-05 — F-130c Yasmin and Noura released (owner: "publish them"; no migration)
 
