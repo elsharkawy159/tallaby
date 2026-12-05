@@ -1,9 +1,9 @@
 ---
-title: الإعدادات
+title: إعدادات القسم
 description: كل أنواع إعدادات القسم وخياراتها والقيمة التي يستلمها Liquid، وكيف تعمل العناصر ومصادر القوائم.
 order: 11
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-05
 sources:
   - packages/store-sections/src/code/section-schema.ts
   - packages/store-sections/src/code/list-source.ts

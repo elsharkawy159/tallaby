@@ -1,9 +1,9 @@
 ---
-title: API طلبي
+title: ابدأ استخدام API طلبي
 description: اقرأ متجرك على طلبي وعدّله من الكود الخاص بك. أرسل أول طلب في دقيقتين، واعرف ما يفعله API وما لا يفعله.
 order: 1
 group: ابدأ هنا
-updated: 2026-12-03
+updated: 2026-12-05
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts
