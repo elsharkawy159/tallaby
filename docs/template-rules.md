@@ -61,6 +61,8 @@ One rule for all templates; the sequence after the categories is chosen per temp
 6. **Short**: at most 9 sections between header and footer; end with a light closing section (reviews, FAQ or newsletter) and then the footer.
 7. Keep each template's identity (look, copy, photos, fonts), its links and its responsive behaviour; only the order and the weak or repeated sections change.
 
+**Landing themes** (one-product home pages, owner 2026-12-05, ROADMAP F-132) follow their own order instead of 1–6: hero, benefits, buy panel by the middle, FAQ, closing call, at most 11 sections, with sample proof allowed in labelled settings. Their rules: `.claude/skills/store-templates/references/landing-pages.md`.
+
 ## 3. Other pages
 
 - **Product page**: every template has one (`store_pages.kind = 'product'`). Order: gallery, title, price with compare-at price and discount badge, variants, quantity, **Add to cart** and **Buy now** (Buy now the more prominent), short shipping/returns note, description, reviews, related products. On phones the buy bar stays on screen (see §4.2 for how it works with the bottom navigation).

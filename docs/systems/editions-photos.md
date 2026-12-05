@@ -67,6 +67,7 @@ For each image (you, or ChatGPT with file access):
   02-wave-2-beauty/<niche>/                   … one folder per wave below, up to
   13-wave-13-books-and-stationery/<niche>/
   14-wave-14-new-niches/<niche>/              not created yet: make the folder when you start one (see "Wave 14")
+  15-landing/<template key>/                  landing themes, one folder per theme (see "Wave 15")
 ```
 
 Every folder up to wave 13 already exists (`.editions-inbox/README.md` lists them). The folder is git-ignored. If renaming is a pain, download them **in the order of this list** into the niche's folder, and I will match them by order and check each one by eye.
@@ -4069,6 +4070,45 @@ Scenes
 - **scene-story**: A small hardware shop with shelves of boxed tools, bins of screws and coiled cables, no signs or labels.
 
 **Later (optional):** the premium kit and second angles (see "Later (optional)" at the end of this file).
+
+---
+
+## Wave 15: landing themes (one-product pages, owner 2026-12-05)
+
+Photos for landing themes (`.claude/skills/store-templates/references/landing-pages.md`, ROADMAP F-132). Each theme has its own folder, `.editions-inbox/15-landing/<template key>/`, and uploads to `library-media/editions/landing/<template key>/` (code: `editionPhoto("landing/<key>", slug)`). Same bar as every wave: packshots on white, scenes with **no people, faces, hands or other body parts, no logos, no lettering**. Packs are plain coloured packs with **no words, no brand marks and no fake labels**.
+
+### khodra (greens drink powder), template `khodra` — Proposed 2026-12-05
+
+**Save to: `.editions-inbox/15-landing/khodra/`**
+
+**Essential: 18 images** (5 products, 7 scenes, 6 ingredients). Palette: _deep leaf green, fresh apple green, cream, warm stone._ Add: _"A plain greens drink powder brand: matte pouches with no writing, real fresh produce, bright morning light, clean and appetising."_
+
+Products (packshots on pure white, the same angle and size)
+
+1. **greens-apple-pouch**: A matte deep green stand-up pouch with a pale apple-green band across the middle and a zip top, plain, no writing.
+2. **greens-mint-pouch**: The same pouch with a mint-green band.
+3. **greens-original-pouch**: The same pouch with a cream band.
+4. **greens-sachets-box**: A plain deep green carton box with five slim single-serve stick sachets fanned in front of it, no writing.
+5. **shaker-bottle**: An empty clear shaker bottle with a deep green screw lid.
+
+Scenes
+
+- **scene-hero-wide**: The green pouch standing on a pale stone counter beside a tall glass of green drink with ice and green apple slices, morning light, the products in the right half and calm space for text on the left.
+- **scene-hero-tall**: The same pouch and glass, portrait, the products in the lower half and space for text at the top.
+- **scene-benefit-1**: A measuring scoop of fine green powder resting on the rim of a glass of water, on a light stone surface.
+- **scene-benefit-2**: A tall glass of green drink with ice and a sprig of mint on a sunny café table.
+- **scene-benefit-3**: The pouch and a shaker bottle inside an open canvas tote bag on a wooden bench.
+- **scene-banner**: A wide flat lay on pale green: fresh spinach, kale, green apples, ginger, mint and one pouch, calm space in the middle.
+- **scene-story**: A bright small kitchen table with glass jars of green powder, a wooden scoop and baskets of fresh greens, no signs.
+
+Ingredients (top-down, each alone on a soft cream background, centred, the same scale)
+
+- **ing-spinach**: A small pile of fresh spinach leaves.
+- **ing-kale**: Two curly kale leaves.
+- **ing-apple**: A green apple and one half of it.
+- **ing-ginger**: A piece of fresh ginger root with one slice cut.
+- **ing-mint**: A sprig of fresh mint.
+- **ing-chia**: A small mound of chia seeds.
 
 ---
 

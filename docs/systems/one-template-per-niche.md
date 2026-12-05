@@ -156,3 +156,7 @@ Beauty, home, kitchen, food, sweets, kids, sports, health, pets, auto, handmade 
 ## 5. Simple boutique looks (owner, 2026-11-16)
 
 The owner likes romana.tallaby.com and janelle-eg.com for being very simple, and wants some templates like them when templates are next updated: a split hero, one products grid, a founder story and a brand-colour header and footer, for small brands with one product line (lip and beauty, perfume, candles, handmade). The recipe, the design-system rule (pale brand colour in `secondary`, dark logo colour in `primary`) and what not to copy from janelle-eg.com are in `.claude/skills/store-templates/references/simple-boutique.md`; Romana's exact build script is `docs/systems/simple-boutique/romana-site.ts.txt`.
+
+## 6. Landing themes (owner, 2026-12-05)
+
+A **landing theme** is a template whose home sells one hero product (ROADMAP F-132). It is a separate kind: a niche may have **one store theme and one landing theme**, so the landing theme never takes the niche's row in `NICHE_TEMPLATES`; landing themes get their own list when the first one is released (F-132c). They may show **sample** reviews, stars, numbers and badges (owner, 2026-12-05), each one a section setting labelled "(sample)" that the seller replaces or hides; real names, brands, certification bodies and health claims stay banned. Every rule is in `.claude/skills/store-templates/references/landing-pages.md`.

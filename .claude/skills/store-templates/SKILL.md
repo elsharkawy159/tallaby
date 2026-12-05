@@ -32,6 +32,7 @@ Ready templates with no card screenshot yet: `furniture-luxe`, `mafrash`, `rokn`
 - **Editions.** A *look* is a template whose sections read copy and photos from a content object; an *edition* (pack) is one niche's data (catalog, photos, copy). `applyEdition(look, edition)` builds the look with the pack. Its default content must build byte-for-byte what it built before.
 - **Tallaby Classic** (`tallaby-classic`, `DEFAULT_TEMPLATE`) is the default starting site, not a niche template. Changing its design needs the owner's approval (`CLAUDE.md` rule 12).
 - **Simple boutique looks wanted** (owner, 2026-11-16): the owner likes romana.tallaby.com and janelle-eg.com because they are very simple (split hero, one products grid, founder story, brand-colour header and footer). Future templates should include some like them, for small one-line brands. Recipe and limits: references/simple-boutique.md.
+- **Landing themes** (owner, 2026-12-05, ROADMAP F-132): one-product home pages in Liquid, a separate kind (a niche may have one store theme and one landing theme), with **sample** reviews, stars and numbers allowed in settings labelled "(sample)". Many more are planned; every one follows references/landing-pages.md, which overrides the store-theme home order and the "no fake facts" bar for these themes only.
 - **No offers.** Templates carry no promotion, bundle or discount-only section and no coupon, sale or "% off" copy (`templates/no-discounts.ts`, `OFFER_COPY`). Product-card discount badges stay (bound to the product's own compare-at price).
 
 ## Quality bar (every template)
@@ -73,6 +74,7 @@ It shoots Arabic and English, desktop (1280 px, stored 600 px wide) and phone (4
 | [references/design-system.md](references/design-system.md) | Choosing or checking a template's palette, fonts, radius, container, product stage, dark pages, motion; contrast rules |
 | [references/photos.md](references/photos.md) | Ordering, checking, naming, uploading or wiring template photos |
 | [references/simple-boutique.md](references/simple-boutique.md) | Building a very simple, premium template for a small one-line brand (the Romana / janelle-eg.com look) |
+| [references/landing-pages.md](references/landing-pages.md) | Building or reviewing a landing theme: a one-product page (section order, sample proof, no health claims, buy panel, checklist) |
 | [references/workflow.md](references/workflow.md) | Converting a look, writing a pack, fixtures, registering, tests, screenshots, docs to update |
 | `template-copywriter` skill | Writing or reviewing any template or section demo copy |
 

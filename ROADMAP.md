@@ -368,6 +368,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 98  | F-129 | A new store live in minutes: simpler Tallaby Classic chosen from the start, first product with AI, published at once | P0 | — | Owner request 2026-12-04 |
 | 99  | F-130 | Flower shop template (new niche) with hand-written Liquid sections and its own photos | P2 | F-119, F-121 | Owner request 2026-12-04 |
 | 100 | F-131 | More fashion templates in Liquid: women's tops and sets, winter wear, uniforms | P2 | F-130 | Owner request 2026-12-05 |
+| 101 | F-132 | Landing themes: one-product pages in Liquid, many to come; the first, `khodra` (greens drink) | P2 | F-130 | Owner request 2026-12-05 |
 
 ---
 
@@ -1782,12 +1783,25 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms. Built: template `mihna`.
 - **F-131d · P2 · deps: F-131b–c** Release `winter-wear` and `uniforms-scrubs`; try one Liquid theme on a real store first (cart buttons, forms).
 
+### F-132 Landing themes (one-product pages) in Liquid — P2 · Owner request 2026-12-05
+
+**What:** templates whose home page sells one hero product, top to bottom, like drinkliquidplus.com (layout only; our own design, copy and photos). Built like F-130/F-131: photos and first build by Codex, review by Claude. Many are planned, so the rules come first: `.claude/skills/store-templates/references/landing-pages.md`.
+
+**Owner decisions (2026-12-05):** a separate kind: a niche may have one store theme **and** one landing theme (the landing theme takes no `NICHE_TEMPLATES` row); sample reviews, stars, numbers and badges are allowed in landing themes, each a setting labelled "(sample)" the seller replaces or hides (still no real names, brands, certification bodies or health claims).
+
+**Status:** [In progress] 2026-12-05.
+
+- **F-132a · P2 · deps: —** Landing rules: skill reference, template rules, niche doc, photo wave 15. Done 2026-12-05.
+- **F-132b · P2 · deps: F-132a** `khodra` (خضرة), a greens drink powder (niche `vitamins-supplements`): 18 photos and the Liquid theme, not in the gallery.
+- **F-132c · P2 · deps: F-132b, owner** Release: a landing list (one per niche) next to `NICHE_TEMPLATES`, how the gallery shows landing themes, photo upload, card shots, the docs page (replace or hide sample proof before going live).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-05 | "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/ and update the templates md files and plans to put landing pages rules as we need to make many landing pages in the near future"; then: landing themes are a separate kind, sample proof allowed | F-132 | In progress 2026-12-05 |
 | 2026-12-05 | "Make landing pages using liquid, good design, for niches, use codex and let him generate the needed images" (then: niche Liquid themes, 2 niches) | F-131b, F-131c | Built 2026-12-05 (`dafa`, `mihna`), not released |
 | 2026-12-05 | "can you continue, and make more templates, focus on fashion templates" | F-131 | In progress 2026-12-05 |
 | 2026-12-04 | "Can you ask codex to create a beatiful template for a niche, using liquid; choose a niche that we don't have and ask codex also to generate the products images and the needed placeholder images" | F-130 | Released 2026-12-05 (`yasmin`) |
@@ -2140,6 +2154,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131b Winter wear template `dafa` in Liquid (2026-12-05), not in the gallery
 - [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
 - [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
+- [x] F-132a Landing theme rules (2026-12-05)
+- [~] F-132b Landing theme `khodra` started 2026-12-05 (Codex)
+- [ ] F-132c Release landing themes (needs the owner)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2546,6 +2563,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-132a Landing theme rules (owner: "update the templates md files and plans to put landing pages rules"; no migration)
+
+- **Rules:** `.claude/skills/store-templates/references/landing-pages.md` (home order of at most 11 sections with hero, benefits, buy panel, FAQ and closing call required; the demo store; sample proof and its limits; no health or medical claims; mobile-first design; Liquid how-to; checklist), linked from the skill, `docs/template-rules.md` §2a and `docs/systems/one-template-per-niche.md` §6.
+- **Photos:** `docs/systems/editions-photos.md` Wave 15 (landing themes; `.editions-inbox/15-landing/<key>/`, uploaded to `editions/landing/<key>/`), with the 18 prompts for `khodra`.
+- **Owner decisions:** landing themes are a separate kind (one store theme and one landing theme per niche); sample proof allowed in labelled settings.
 
 ### 2026-12-05 — F-131d Dafa and Mihna released (owner: "publish them"; no migration)
 
