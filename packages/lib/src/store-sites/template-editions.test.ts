@@ -169,6 +169,6 @@ describe("templates deleted on 2026-11-12", () => {
       expect(await loadOfferedTemplateConfig(key), key).toBeNull();
       expect(cards.some((card) => card.key === key), key).toBe(false);
     }
-    expect(cards).toHaveLength(86);
+    expect(cards).toHaveLength(88);
   });
 });

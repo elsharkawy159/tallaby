@@ -84,6 +84,18 @@ const ROWS: readonly Row[] = [
     "blouse, blouses, women's blouses, women's shirts, women's tops, ladies tops, tunic, tunics, co-ord set, co-ord sets, matching sets, cardigan, cardigans, kimono, women's clothing, womenswear, ladies wear",
     "noura",
   ],
+  [
+    "winter-wear", "fashion", "ملابس شتوي", "Winter wear",
+    "ملابس شتوي, لبس شتوي, ملابس شتوية, بالطو, بلاطي, معطف, معاطف, جاكيت شتوي, جواكت شتوي, جاكيت منفوخ, بافر, جاكيت جلد, بلوفر, بلوفرات, سويتر, سويترات, ملابس صوف, كوفية, ايس كاب, جوانتي",
+    "winter wear, winter clothes, winter clothing, coat, coats, overcoat, wool coat, puffer jacket, puffer, winter jacket, winter jackets, faux leather jacket, sweater, sweaters, knitwear, jumper, beanie, beanies, winter gloves, outerwear",
+    "dafa",
+  ],
+  [
+    "uniforms-scrubs", "fashion", "يونيفورم وسكراب", "Uniforms & scrubs",
+    "يونيفورم, يونيفورمات, زي موحد, ملابس عمل, لبس شغل, سكراب, سكرابات, سكراب طبي, ملابس طبية, لبس طبي, بالطو طبي, بالطو ابيض, ملابس تمريض, جاكيت شيف, لبس شيف, ملابس مطاعم, مريلة, مرايل, يونيفورم مطاعم, يونيفورم شركات",
+    "uniform, uniforms, scrubs, medical scrubs, scrub set, scrub top, nurse uniform, lab coat, lab coats, doctor coat, chef jacket, chef uniform, apron, aprons, work wear, workwear, work uniform, restaurant uniform, hospitality uniform, corporate uniform",
+    "mihna",
+  ],
 
   // ── shoes-bags ──
   [

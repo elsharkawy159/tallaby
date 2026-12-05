@@ -97,6 +97,8 @@ import { WASLA } from "./wasla";
 import { VELLA } from "./vella";
 import { YASMIN } from "./yasmin";
 import { NOURA } from "./noura";
+import { DAFA } from "./dafa";
+import { MIHNA } from "./mihna";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
 import { shotPreview } from "./preview";
@@ -128,7 +130,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   // After the Void Fashion store on EasyOrders (2026-10-30).
   VELLA,
   // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). The AI store builder leaves them out (`isLiquidTemplate`).
-  YASMIN, NOURA,
+  YASMIN, NOURA, DAFA, MIHNA,
 ];
 
 /**

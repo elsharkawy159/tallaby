@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { testLiquidTemplate } from "../_liquid.test-lib";
 import { DAFA } from "./index";
 
-testLiquidTemplate(DAFA, { released: false, homeEssentials: ["hero", "collections", "products", "products-category-carousel", "products-grid"] });
+testLiquidTemplate(DAFA);
 
 it("pairs the twelve winter pieces with their packshots, categories and sizes", () => {
   const { products, categories } = DAFA.demo;

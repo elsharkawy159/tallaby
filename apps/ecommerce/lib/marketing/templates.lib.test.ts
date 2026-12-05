@@ -246,9 +246,9 @@ describe("whole gallery, one template per niche (ROADMAP F-90, 2026-11-12)", () 
   });
   const tabs = buildNicheTabs(niches, gallery.map((e) => e.id), "en");
 
-  it("has one tab per niche (85) and 86 templates: one per niche and Tallaby Classic", () => {
-    expect(tabs).toHaveLength(85);
-    expect(gallery).toHaveLength(86);
+  it("has one tab per niche (87) and 88 templates: one per niche and Tallaby Classic", () => {
+    expect(tabs).toHaveLength(87);
+    expect(gallery).toHaveLength(88);
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(gallery.some((e) => e.id === key), key).toBe(false);
   });
 

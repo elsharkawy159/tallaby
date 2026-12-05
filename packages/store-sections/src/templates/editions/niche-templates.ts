@@ -46,6 +46,8 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "modest-wear", template: "sitara", status: "ready" }, // native, then a new pack
   { niche: "kidswear", template: "fashion-warm", status: "own" }, // new pack
   { niche: "womens-tops", template: "noura", status: "ready" }, // native, Liquid
+  { niche: "winter-wear", template: "dafa", status: "ready" }, // native, Liquid
+  { niche: "uniforms-scrubs", template: "mihna", status: "ready" }, // native, Liquid
   // ── shoes & bags ──
   { niche: "handbags", template: "shanta", edition: "handbags", status: "ready" },
   { niche: "womens-shoes", template: "kasr", edition: "womens-shoes", status: "ready" },

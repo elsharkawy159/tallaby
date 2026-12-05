@@ -49,8 +49,8 @@ function switchProblems(industry: string, rows: readonly NicheTemplate[] = NICHE
 }
 
 describe("NICHE_TEMPLATES", () => {
-  it("has one row per niche: the 30 of wave 1, the 53 of waves 2–13 and the two of 2026-12-05", () => {
-    expect(NICHE_TEMPLATES).toHaveLength(85);
+  it("has one row per niche: the 30 of wave 1, the 53 of waves 2–13 and the four of 2026-12-05", () => {
+    expect(NICHE_TEMPLATES).toHaveLength(87);
     expect(NICHE_TEMPLATES.map((row) => row.niche).sort()).toEqual(NICHES.map((niche) => niche.id).sort());
     // Every row can be shown: no niche waits for a template.
     expect(NICHE_TEMPLATES.filter((row) => row.status === "pending").map((row) => row.niche)).toEqual([]);
@@ -59,7 +59,7 @@ describe("NICHE_TEMPLATES", () => {
   it("every template but Tallaby Classic serves exactly one niche, in the niche's own industry", () => {
     const served = NICHE_TEMPLATES.map((row) => row.template);
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(86);
+    expect(CODE_TEMPLATES).toHaveLength(88);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr keeps "fashion" (its edition-ready output is guarded byte for byte); galleries list it under shoes & bags by its row.
     for (const row of NICHE_TEMPLATES.filter((r) => r.template !== "kasr")) {
@@ -103,7 +103,7 @@ describe("NICHE_TEMPLATES", () => {
 
   it("marks a row with no pack ready only when it is native; the others show the template's own content", () => {
     // Native rows (plan §2): the template's own content is already the niche.
-    const native = ["modest-wear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops"];
+    const native = ["modest-wear", "silver-jewelry", "wearables", "flowers-bouquets", "womens-tops", "winter-wear", "uniforms-scrubs"];
     for (const row of NICHE_TEMPLATES.filter((r) => !r.edition && r.status === "ready")) expect(native).toContain(row.niche);
     // "own": no pack yet, so never an edition.
     for (const row of NICHE_TEMPLATES.filter((r) => r.status === "own")) expect(row.edition, row.niche).toBeUndefined();

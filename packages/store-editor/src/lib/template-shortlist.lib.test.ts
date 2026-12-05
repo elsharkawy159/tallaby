@@ -206,7 +206,7 @@ describe("with the real catalog", { timeout: 30_000 }, () => {
 
   it("never suggests a template written in Liquid, even for its own niche (the builder writes into elements)", () => {
     const liquid = CODE_TEMPLATES.map((t) => t.key).filter(isLiquidTemplate);
-    expect(liquid).toEqual(expect.arrayContaining(["yasmin", "noura"]));
+    expect(liquid).toEqual(expect.arrayContaining(["yasmin", "noura", "dafa", "mihna"]));
     const ranked = rankTemplates({ industryId: "handmade", nicheId: "flowers-bouquets", styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);
     expect(ranked.filter((key) => liquid.includes(key))).toEqual([]);
   });

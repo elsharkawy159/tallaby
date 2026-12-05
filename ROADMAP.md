@@ -1775,7 +1775,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** new fashion niches that no template serves, built like F-130: photos by Codex, hand-written Liquid sections, Arabic and English, reviewed by Claude. Photo prompts: `docs/systems/editions-photos.md` Wave 14.
 
-**Status:** [In progress] 2026-12-05. `noura` released; `dafa` (winter wear) and `mihna` (uniforms) built, not in any gallery yet (F-131d).
+**Status:** [Released] 2026-12-05 (owner: "publish them"): `noura`, `dafa` (winter wear) and `mihna` (uniforms). Cart buttons and forms not tried on a real store yet.
 
 - **F-131a · P2 · deps: —** `womens-tops`: blouses, shirts and matching sets. Built: template `noura`.
 - **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear. Built: template `dafa`.
@@ -2139,7 +2139,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131a Women's tops template `noura` in Liquid (2026-12-05), released with `yasmin`
 - [x] F-131b Winter wear template `dafa` in Liquid (2026-12-05), not in the gallery
 - [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
-- [ ] F-131d Release the last two; one Liquid theme tried on a real store
+- [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2546,6 +2546,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-131d Dafa and Mihna released (owner: "publish them"; no migration)
+
+- **Photos:** 40 WebP files uploaded to `library-media/editions/winter-wear` and `/uniforms-scrubs` (packshots 1200 px, scenes at their own size; no upsert, nothing overwritten); two public URLs checked.
+- **Niches:** `winter-wear` and `uniforms-scrubs` (fashion), each with its own theme. 87 niches, 88 templates. "بالطو" alone matches winter wear; "بالطو طبي" and "بالطو ابيض" match uniforms.
+- **Gallery:** `CODE_TEMPLATES`, card styles (`dafa` quiet, `mihna` framed), card shots (ar/en, desktop and phone) in both apps, share images for themes.tallaby.com; docs page "Choose a theme" names the four Liquid themes.
+- **Checks:** store-sections, lib, store-editor, dashboard, ecommerce and marketing tests; typecheck. Not tried: applying to a real store, cart buttons and forms there.
 
 ### 2026-12-05 — F-131b/c Winter wear `dafa` and uniforms `mihna` in Liquid (owner: "make landing pages using liquid … for niches, use codex … to generate the needed images"; no migration)
 

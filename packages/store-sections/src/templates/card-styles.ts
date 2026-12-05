@@ -50,6 +50,8 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "sports-luxe": "editorial",
   vella: "classic",
   noura: "outline",
+  dafa: "quiet",
+  mihna: "framed",
   // food
   sizzle: "framed",
   loaf: "icon",

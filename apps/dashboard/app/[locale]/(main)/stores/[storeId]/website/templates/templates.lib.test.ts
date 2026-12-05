@@ -291,7 +291,7 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
   it("shows 85 niche cards and Tallaby Classic, nothing else", () => {
-    expect(gallery).toHaveLength(86);
+    expect(gallery).toHaveLength(88);
     expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic").map((tpl) => tpl.key).sort()).toEqual(NICHE_TEMPLATES.map((row) => row.template).sort());
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(keys.has(key), key).toBe(false);
   });

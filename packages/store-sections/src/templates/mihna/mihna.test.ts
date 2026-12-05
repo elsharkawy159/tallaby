@@ -3,7 +3,7 @@ import { testLiquidTemplate } from "../_liquid.test-lib";
 import { SIZES } from "./demo";
 import { MIHNA } from "./index";
 
-testLiquidTemplate(MIHNA, { released: false, homeEssentials: ["hero", "collections", "products", "products-category-carousel", "products-grid"] });
+testLiquidTemplate(MIHNA);
 
 it("pairs the twelve uniforms with their packshots, categories and sizes", () => {
   const { products, categories } = MIHNA.demo;

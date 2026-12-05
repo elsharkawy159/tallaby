@@ -43,7 +43,7 @@ You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/e
 
 ## Themes written in code
 
-Yasmin (flowers) and Noura (women's tops) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
+Yasmin (flowers), Noura (women's tops), Dafa (winter wear) and Mihna (uniforms and scrubs) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
 
 ## When do visitors see it?
 
