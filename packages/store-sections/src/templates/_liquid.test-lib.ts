@@ -22,11 +22,13 @@ import type { TemplateDefinition } from "./types";
 type Options = {
   /** False while a built theme waits for its release (not in `CODE_TEMPLATES` yet, ROADMAP F-131). */
   released?: boolean;
+  /** Single-product home with two purchase points and one cart action. */
+  landing?: boolean;
   /** The home sections a store keeps when it applies the theme, without the key prefix. */
   homeEssentials?: string[];
 };
 
-export function testLiquidTemplate(template: TemplateDefinition, { released = true, homeEssentials = ["hero", "collections", "products", "products-category-carousel", "products-grid"] }: Options = {}) {
+export function testLiquidTemplate(template: TemplateDefinition, { released = true, landing = false, homeEssentials = ["hero", "collections", "products", "products-category-carousel", "products-grid"] }: Options = {}) {
   const site = template.config();
 
   it("keeps the text legible on the theme surfaces and buttons", () => {
@@ -138,7 +140,8 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
         expect(bytes).toBeLessThanOrEqual(300 * 1024);
         expect(html.match(/<h1[ >]/g)).toHaveLength(1);
         if (page.isHome) {
-          expect(html.match(/data-tl-action="add-to-cart"/g) ?? []).toHaveLength(Math.min(4, demo?.products.length ?? 0));
+          expect(html.match(/data-tl-action="add-to-cart"/g) ?? []).toHaveLength(Math.min(landing ? 1 : 4, demo?.products.length ?? 0));
+          if (landing) expect(html.match(/data-tl-action="buy-now"/g) ?? []).toHaveLength(demo ? 2 : 0);
           if (demo) {
             const first = demo.products[0]!;
             expect(html).toContain(`href="${locale === "ar" ? "" : "/en"}/products/${first.slug}"`);
@@ -146,7 +149,7 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
           }
           if (catalogue === "full") {
             expect(html).toContain(template.demo.products[0]!.title[locale]);
-            for (const group of template.demo.categories) expect(html).toContain(group.name[locale]);
+            if (!landing) for (const group of template.demo.categories) expect(html).toContain(group.name[locale]);
           }
         }
       }

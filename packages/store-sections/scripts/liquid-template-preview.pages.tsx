@@ -12,6 +12,7 @@ import { findStoreFont } from "../src/core/fonts";
 import { resolveSectionForLocale } from "../src/core/locale";
 import { collectCatalogQueries } from "../src/core/registry";
 import { CLASSIC_TOKENS, designSystemToTokens, SITE_ROOT_CLASS } from "../src/core/theme";
+import { normalizeShell } from "../src/elements/shell";
 import { renderElementTree } from "../src/elements/render";
 import { collectPageCss } from "../src/elements/style";
 import { storeSectionRegistry } from "../src/render";
@@ -86,7 +87,7 @@ it("writes the standalone catalogue pages", async () => {
     for (const products of Object.values(ctx.catalog.products)) {
       for (const product of products) product.hasOptions = withOptions.has(product.id);
     }
-    const body = sections.map(section => renderToStaticMarkup(<div data-section-id={section.id}>{
+    const body = sections.map(section => renderToStaticMarkup(<div data-section-id={section.id} id={normalizeShell(section.style?.shell)?.anchor}>{
       renderElementTree(resolveSectionForLocale(section, locale, "ar").componentTree, ctx, 1, ctx.product ? { kind: "product", record: ctx.product } : undefined)
     }</div>)).join("");
     const classes = [...body.matchAll(/class="([^"]*)"/g)].flatMap(m => m[1]!.replaceAll("&amp;", "&").replaceAll("&gt;", ">").split(/\s+/));

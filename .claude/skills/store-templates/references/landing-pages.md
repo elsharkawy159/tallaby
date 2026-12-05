@@ -30,7 +30,8 @@ Rules for the order:
 
 - Hero first, buy panel by the middle of the page, closing call last (before the newsletter).
 - Every button on the page does one of three things: `buy-now`, `add-to-cart`, or a link to `#buy` (the buy panel's id) or the product page. No other destinations above the FAQ.
-- A theme still has to pass `testLiquidTemplate` (`templates/_liquid.test-lib.ts`). If a store-wide rule there (category carousel, products grid with page links) does not fit a one-product page, change the test for landing themes in the same change and say so in the ROADMAP log; never weaken it for store themes.
+- A theme passes `testLiquidTemplate(THEME, { landing: true, homeEssentials: ["hero", "buy"] })` (`templates/_liquid.test-lib.ts`): on a landing home it expects one `add-to-cart` and two `buy-now` (hero and buy panel), and no category names. Need another exception? Add it behind `landing` in the same change and log it; never weaken the store-theme checks.
+- Labels say what a field is ("Card 1 title"), never repeat its default text; colours come from the theme tokens (`--sf-ink`, `--sf-paper`, `--sf-shelf`, `--sf-sun` for buy buttons, `--sf-max-width`), so the seller's colours apply. Reference build: `templates/khodra/`.
 - About, contact and FAQ pages: same as the store themes (short, true for any store).
 
 ## 2. The demo store

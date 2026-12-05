@@ -1789,7 +1789,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Owner decisions (2026-12-05):** a separate kind: a niche may have one store theme **and** one landing theme (the landing theme takes no `NICHE_TEMPLATES` row); sample reviews, stars, numbers and badges are allowed in landing themes, each a setting labelled "(sample)" the seller replaces or hides (still no real names, brands, certification bodies or health claims).
 
-**Status:** [In progress] 2026-12-05.
+**Status:** [Built, not released] 2026-12-05: rules and `khodra` (`packages/store-sections/src/templates/khodra/`). F-132c waits for the owner.
 
 - **F-132a · P2 · deps: —** Landing rules: skill reference, template rules, niche doc, photo wave 15. Done 2026-12-05.
 - **F-132b · P2 · deps: F-132a** `khodra` (خضرة), a greens drink powder (niche `vitamins-supplements`): 18 photos and the Liquid theme, not in the gallery.
@@ -2155,7 +2155,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
 - [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
 - [x] F-132a Landing theme rules (2026-12-05)
-- [~] F-132b Landing theme `khodra` started 2026-12-05 (Codex)
+- [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [ ] F-132c Release landing themes (needs the owner)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
@@ -2563,6 +2563,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-132b Landing theme `khodra` in Liquid (owner: "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/"; no migration)
+
+- **Photos:** 18 by Codex from Wave 15 (5 plain pouches and packs, 7 scenes, 6 ingredients), checked by eye: no people, no lettering; in `.editions-inbox/15-landing/khodra/`, not uploaded.
+- **Theme:** a one-product page with our own design and copy: hero with the featured product and Buy now, trait ticker (stops under reduced motion), problem line, 3 numbered steps, ingredient circles, buy panel (`#buy`, Buy now and Add to cart, "Choose options" when the product has options), comparison table of ways to make a green drink, sample reviews (switch to hide, labelled "(sample)"), FAQ, big closing call to `#buy`, newsletter. Alexandria + Cairo; cream, leaf green, ink. Demo: 4 drinks and a shaker, apple pouch featured. No health claims, no offers.
+- **Shared:** `testLiquidTemplate` takes `landing` (one add-to-cart, two buy-now, no category names on the home); the preview script takes `khodra` (wave 15 photos) and checks the hero's photo, h1 and Buy now above the fold at 390 px; preview pages carry the section anchor id.
+- **Review (Claude) fixed:** setting labels that repeated their default text, fixed hex colours instead of theme tokens, category `food` → `health`, the fixed 1440 px width. Codex hit its usage limit during its last test run; Claude ran the checks.
+- **Checks:** `vitest run src/templates src/code` 3,882 passed (a first run had the known flaky `from-tree` countdown failure), `tsc --noEmit` clean, preview at 360–1920 px in Arabic and English (no overflow, one h1, 44 px targets), seen at 390 and 1440 px. Not tried on a running store.
 
 ### 2026-12-05 — F-132a Landing theme rules (owner: "update the templates md files and plans to put landing pages rules"; no migration)
 

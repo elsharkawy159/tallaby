@@ -1,4 +1,4 @@
-// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura|dafa|mihna> <output directory>
+// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura|dafa|mihna|khodra> <output directory>
 /* eslint turbo/no-undeclared-env-vars: ["warn", { allowList: ["PLAYWRIGHT_DIR", "LOCALAPPDATA", "CHROME_PATH"] }] -- standalone local tool */
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = fs.realpathSync(path.resolve(pkg, "../.."));
 const require = createRequire(import.meta.url);
-const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"], ["dafa", "winter-wear"], ["mihna", "uniforms-scrubs"]]);
+const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"], ["dafa", "winter-wear"], ["mihna", "uniforms-scrubs"], ["khodra", "khodra"]]);
 // Keep the original, single-directory Yasmin invocation working.
 const args = process.argv.slice(2);
 const [key, directory] = args.length === 1 && !folders.has(args[0]) ? ["yasmin", args[0]] : args;
@@ -28,7 +28,7 @@ console.log("Preview directory:", out);
 const assets = path.join(out, "assets");
 fs.mkdirSync(assets);
 const sharp = createRequire(path.join(repo, "apps/ecommerce/package.json"))("sharp");
-const inbox = path.join(repo, ".editions-inbox/14-wave-14-new-niches", folders.get(key));
+const inbox = path.join(repo, ".editions-inbox", key === "khodra" ? "15-landing" : "14-wave-14-new-niches", folders.get(key));
 for (const file of fs.readdirSync(inbox).filter(f => f.endsWith(".png"))) {
   await sharp(path.join(inbox, file)).resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 88 }).toFile(path.join(assets, path.basename(file, ".png") + ".webp"));
 }
@@ -50,18 +50,27 @@ try {
     for (const width of slug === "home" ? [360, 390, 768, 1024, 1280, 1440, 1920] : [360, 390, 1440]) {
       await page.setViewportSize({ width, height: width >= 1024 ? 960 : 844 });
       await page.goto(pathToFileURL(path.join(out, `${slug}.${locale}.html`)).href);
-      await page.evaluate(async () => {
+      await page.evaluate(async (landingHome) => {
         await document.fonts.ready;
         const shown = [...document.images].filter(img => img.getClientRects().length);
         for (const img of shown) img.loading = "eager";
         await Promise.all(shown.map(img => img.decode()));
         if (document.documentElement.scrollWidth > innerWidth) throw new Error("Horizontal overflow");
         if (document.querySelectorAll("h1").length !== 1) throw new Error("Expected one page heading");
+        if (landingHome) {
+          const anchor = document.querySelector("#buy");
+          if (!anchor || !document.querySelector('a[href="#buy"]')) throw new Error("Missing buy panel or closing link");
+          if (innerWidth === 390) {
+            const hero = document.querySelector('[data-section-id="khodra-hero"]');
+            const firstScreen = [hero?.querySelector("h1"), hero?.querySelector('[data-tl-action="buy-now"]'), ...shown.filter(img => hero?.contains(img))];
+            if (firstScreen.length < 3 || firstScreen.some(el => !el || el.getBoundingClientRect().bottom > innerHeight)) throw new Error("Hero purchase controls or photo below fold");
+          }
+        }
         for (const target of document.querySelectorAll("[data-node-id^=code-] :is(a,button,summary)")) {
           const rect = target.getBoundingClientRect();
           if (rect.width && rect.height && (rect.width < 44 || rect.height < 44)) throw new Error("Small touch target: " + target.outerHTML.slice(0, 180));
         }
-      });
+      }, key === "khodra" && slug === "home");
       if (slug === "home" ? [390, 1024, 1440, 1920].includes(width) : locale === "ar" && width !== 360) {
         await page.screenshot({ fullPage: true, path: path.join(out, `${slug}.${locale}.${width}.png`) });
       }
