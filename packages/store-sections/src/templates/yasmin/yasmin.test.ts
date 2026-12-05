@@ -1,0 +1,127 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { CODE_SERVER_CHECKS } from "../../code/code-node.server";
+import { readCodeProps } from "../../code/code-props";
+import { storeContext } from "../../code/from-tree/store.test-lib";
+import { renderLiquid } from "../../code/liquid.server";
+import { buildCodeScope, renderCodeHtml } from "../../code/render-code.server";
+import { validateSiteConfig } from "../../config/validate";
+import { resolveSectionForLocale } from "../../core/locale";
+import { contrastRatio } from "../../core/palette";
+import { collectCatalogQueries } from "../../core/registry";
+import { renderElementTree } from "../../elements/render";
+import { storeSectionRegistry } from "../../render";
+import { CODE_TEMPLATES } from "../catalog";
+import { prepareTemplateForStore, templateFormNeeds } from "../prepare";
+import { resolveDemoCatalog } from "../demo-catalog";
+import { templateDemoProduct } from "../demo-product";
+import { YASMIN } from "./index";
+
+const site = YASMIN.config();
+
+it("keeps the text legible on the catalogue paper, blush panels and buttons", () => {
+  const colors = site.designSystem.colors;
+  for (const ink of [colors.primary!, colors.foreground!, colors.muted!]) {
+    for (const paper of [colors.background!, colors.secondary!]) expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(contrastRatio("#ffffff", colors.primary!)).toBeGreaterThanOrEqual(4.5);
+});
+
+it("passes publish checks and stays outside the catalogue", () => {
+  const result = validateSiteConfig(site, { serverChecks: CODE_SERVER_CHECKS });
+  expect(result.success ? [] : result.issues).toEqual([]);
+  expect(CODE_TEMPLATES.some(template => template.key === YASMIN.key)).toBe(false);
+});
+
+it("carries the seller's own name and forms, never the demo shop's", () => {
+  expect(templateFormNeeds(site).sort()).toEqual(["contact", "newsletter"]);
+  const applied = prepareTemplateForStore(site, { defaultLocale: "ar", storeName: "Nada", formIds: { contact: "c1", newsletter: "n1" } });
+  const pages = applied.pages.map(page => page.content.sections.map(section => section.componentTree));
+  const shown = JSON.stringify([applied.header?.componentTree, applied.footer?.componentTree, pages]);
+  expect(shown.match(/"(?:text|alt|title)":"[^"]*(?:ياسمين|Yasmin)[^"]*"/g)).toBeNull();
+  expect(shown).toContain('"formId":"c1"');
+  expect(shown).toContain('"formId":"n1"');
+  for (const page of site.pages) for (const { componentTree } of page.content.sections) {
+    const code = componentTree?.[0]?.children[0];
+    if (code?.type === "code") expect(JSON.stringify(code.props)).not.toMatch(/ياسمين|Yasmin/);
+  }
+});
+
+it("can still be converted and resized: no custom CSS on sections, and every photo says how wide it is", () => {
+  for (const section of [site.header!, site.footer!, ...site.pages.flatMap(page => page.content.sections)]) {
+    expect(section.customCss).toBeUndefined();
+    const code = section.componentTree?.[0]?.children[0];
+    if (code?.type !== "code") continue;
+    for (const [img] of String(code.props.source).matchAll(/<img\b[^>]*>/g)) expect(img).toMatch(/ sizes="/);
+    expect(code.props.source).not.toContain("<source");
+  }
+});
+
+for (const locale of ["ar", "en"] as const) {
+  it(`renders the library chrome and product sections in ${locale}`, () => {
+    const ctx = storeContext(locale, "bare");
+    ctx.product = templateDemoProduct(YASMIN.demo, { locale });
+    ctx.formatPrice = price => String(price);
+    const productPage = site.pages.find(page => page.kind === "product")!;
+    const sections = [site.header!, ...productPage.content.sections, site.footer!];
+    ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product: ctx.product }), YASMIN.demo, locale);
+    for (const section of sections) {
+      const tree = resolveSectionForLocale(section, locale, "ar").componentTree;
+      expect(JSON.stringify(tree)).not.toContain('"type":"code"');
+      const html = renderToStaticMarkup(renderElementTree(tree, ctx, 1, { kind: "product", record: ctx.product }));
+      expect(html).not.toMatch(/Fast delivery|We confirm your order by call/);
+    }
+  });
+
+  it.each(["full", "sparse", "empty"])(`renders every authored section in ${locale} with a %s catalogue`, catalogue => {
+    const sparse = { ...YASMIN.demo, categories: [], products: [{ ...YASMIN.demo.products[0]!, image: null }] };
+    const demo = catalogue === "sparse" ? sparse : catalogue === "full" ? YASMIN.demo : null;
+    for (const page of site.pages.filter(page => page.kind !== "product")) {
+      // The last section of these two pages is a library tree: it holds the form.
+      const sections = page.isHome || page.slug === "contact" ? page.content.sections.slice(0, -1) : page.content.sections;
+      const ctx = storeContext(locale, "bare");
+      ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { codeSections: true }), demo, locale);
+      let html = "";
+      let bytes = 0;
+      for (const section of sections) {
+        expect(section.sectionId).toBe("custom-section");
+        expect(section.componentTree).toHaveLength(1);
+        const root = section.componentTree![0]!;
+        expect(root.type).toBe("section");
+        expect(root.children).toHaveLength(1);
+        const node = root.children[0]!;
+        expect(node.type).toBe("code");
+        expect(node.children).toHaveLength(0);
+        const code = readCodeProps(node.props)!;
+        const bilingual = { ar: expect.stringMatching(/\S/), en: expect.stringMatching(/\S/) };
+        expect(code.schema.name).toMatchObject(bilingual);
+        for (const def of code.schema.settings) {
+          if ("label" in def) expect(def.label).toMatchObject(bilingual);
+          if (def.type === "text" || def.type === "textarea") {
+            expect(code.settings[def.id]).toMatchObject(bilingual);
+          }
+        }
+        expect(Buffer.byteLength(code.source)).toBeLessThanOrEqual(65536);
+        expect(Buffer.byteLength(code.css)).toBeLessThanOrEqual(32768);
+        bytes += Buffer.byteLength(code.source + code.css);
+        const scope = buildCodeScope(node, code, ctx, ctx.codeSections!, undefined);
+        expect(renderLiquid(code.source, scope, { locale, currency: "EGP" }).error, node.id).toBeUndefined();
+        html += renderCodeHtml(node, ctx);
+      }
+      expect(bytes).toBeLessThanOrEqual(300 * 1024);
+      expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+      if (page.isHome) {
+        expect(html.match(/data-tl-action="add-to-cart"/g) ?? []).toHaveLength(Math.min(8, demo?.products.length ?? 0));
+        if (demo) {
+          const first = demo.products[0]!;
+          expect(html).toContain(`href="${locale === "ar" ? "" : "/en"}/products/${first.slug}"`);
+          expect(html).toContain(`data-tl-product="${first.id}"`);
+        }
+        if (catalogue === "full") {
+          expect(html).toContain(YASMIN.demo.products[0]!.title[locale]);
+          for (const group of YASMIN.demo.categories) expect(html).toContain(group.name[locale]);
+        }
+      }
+    }
+  });
+}
