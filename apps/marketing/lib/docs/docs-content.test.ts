@@ -57,6 +57,18 @@ describe("the real docs content", () => {
       expect(sections, locale).toEqual(DOCS_SECTIONS.filter((section) => section.live).map((section) => section.id));
     }
   });
+
+  it("gives every page and section its own title in each language", () => {
+    for (const [locale, messages] of [["ar", ar], ["en", en]] as const) {
+      const titles = [
+        messages.docs.meta.title,
+        ...DOCS_SECTIONS.filter((section) => section.live).map(({ id }) => messages.docs.sections[id].title),
+        ...readDocsPages(locale, { includeDrafts: false }).map((entry) => entry.title),
+      ].map((title) => title.trim().toLowerCase());
+      const repeated = [...new Set(titles.filter((title, index) => titles.indexOf(title) !== index))];
+      expect(repeated, locale).toEqual([]);
+    }
+  });
 });
 
 describe("the dashboard's links to the docs", () => {

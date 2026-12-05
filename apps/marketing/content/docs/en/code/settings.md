@@ -1,9 +1,9 @@
 ---
-title: Settings
+title: Section settings
 description: Every setting type of a section, its options, the value Liquid receives, and how blocks and list sources work.
 order: 11
 group: Reference
-updated: 2026-12-03
+updated: 2026-12-05
 sources:
   - packages/store-sections/src/code/section-schema.ts
   - packages/store-sections/src/code/list-source.ts

@@ -1,9 +1,9 @@
 ---
-title: The Tallaby API
+title: Get started with the Tallaby API
 description: Read and change your Tallaby store from your own code. Send your first request in two minutes, and see what the API can and can't do.
 order: 1
 group: Start here
-updated: 2026-12-03
+updated: 2026-12-05
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts

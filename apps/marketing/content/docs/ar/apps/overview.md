@@ -1,8 +1,8 @@
 ---
-title: التطبيقات
+title: تثبيت التطبيقات وإدارتها
 description: ابحث عن تطبيق لمتجرك وثبّته أو اربطه، واعرف تكلفته قبل التشغيل، وكيف تزيله، وأين تجد شرح كل تطبيق.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-05
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
