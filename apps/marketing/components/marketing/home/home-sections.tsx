@@ -68,6 +68,9 @@ const MARQUEE_ICONS: readonly LucideIcon[] = [
   Import, // Import from Shopify
 ];
 
+/** The "a new store opened … ago" badge above the hero title. Off for now (owner, 2026-12-05). */
+const LIVE_STORE_LINE_ON: boolean = false;
+
 export async function HomeHero() {
   // Prices in the home copy (and the hero demo's wallet) are `{orderFee}`-style tokens or `Money`, shown in the visitor's currency.
   const [t, locale, recent] = await Promise.all([getTranslations("home.hero"), getLocale(), getRecentStores()]);
@@ -80,7 +83,8 @@ export async function HomeHero() {
     { key: "check3", label: t("check3") },
   ];
   const checkIcon = <Check className="size-4 shrink-0 text-[#16a34a]" aria-hidden />;
-  const showLine = selectStoreLine(recent.stores, recent.readAt).kind !== "none";
+  // Hidden for now (owner, 2026-12-05): flip LIVE_STORE_LINE_ON back to true to show it again.
+  const showLine = LIVE_STORE_LINE_ON && selectStoreLine(recent.stores, recent.readAt).kind !== "none";
 
   return (
     <section id="top" aria-labelledby="home-h1" className="relative isolate -mt-[69px] overflow-hidden pt-[calc(2.5rem+69px)] pb-24 min-[641px]:pt-[calc(4rem+69px)]">
