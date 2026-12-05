@@ -2041,7 +2041,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-03 | Signup again: one store form (store name, URL, phone, industry as a dropdown, default language), then a wallet top-up step ($5) or skip to the dashboard | Signup (no ID) | **Built** 2026-12-03 (§7), not deployed |
 | 2026-12-03 | "Make a shared dialog pop-up once Tallaby AI points end: add more points from the pop-up directly, simple and clear, deducted from the balance directly (only for topped-up wallet users); if the wallet balance is 0 show top-up wallet (for new users)" | F-57e | **Built** 2026-12-03 (§7), not deployed |
 | 2026-12-04 | Admin's WhatsApp message to a seller goes back to the simple three lines; only sellers whose trial ended are told their store is offline because the wallet has no balance, and asked to top up | F-84e | **Built** 2026-12-04 (§7), not deployed |
-| 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Built** 2026-12-05 (§7), not deployed; deleting the fake carts is a separate step |
+| 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Live** 2026-12-05 (§7); the 1,941 fake carts and guests are deleted |
 
 ---
 
@@ -2499,7 +2499,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-118b Souq eligibility, dedupe and search queries
 - [x] F-118c Souq host routing
 - [x] F-118d Souq pages
-- [x] F-118e Buy now / Add to cart handoff to the store cart (2026-12-05: crawlers can't fill carts; not deployed)
+- [x] F-118e Buy now / Add to cart handoff to the store cart (2026-12-05: crawlers can't fill carts; live)
 - [x] F-118f Store settings › Tallaby Souq (0195)
 - [x] F-118g Souq SEO
 - [x] F-118h Admin hide from Souq; Souq order source
@@ -2565,7 +2565,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Cause:** Souq's buy buttons are links, and `GET /souq/add` added to the cart. On 2026-12-04 Meta's crawler (`meta-externalagent`) followed them without cookies, so each visit made a guest and a cart: ~1,793 of the 2,092 pending carts. No orders and no emails came of it.
 - **Fix:** the GET adds nothing; it shows a small page that posts back and then opens the cart, checkout or product page. `/go` and `/souq/add` refuse crawlers by user agent; in-app browsers (Facebook, Instagram, TikTok) pass. robots.txt disallows `/go?` on Souq and `/souq/add` on store hosts.
 - **Checked:** ecommerce tests and lint pass; typecheck errors only in `profile.chunks.tsx` (not touched). Locally in a browser with a token for a product that doesn't exist: script, button fallback and Back. A real add was not tried (the local `.env` is the production database).
-- **Left:** deploy the storefront; then delete the fake carts and guests (owner approval).
+- **Live:** storefront deployed 2026-12-05 00:38Z (`7a5fe689`). Checked on the live site: Meta's user agent is refused on both links; Add to cart (subdomain) and Buy now (custom domain) each add once, and Back adds nothing.
+- **Cleanup (owner-approved, production, 2026-12-05 01:07Z):** 1,941 fake carts and their guests deleted with `packages/db/scripts/delete-crawler-carts-2026-12-04.mjs` after a rolled-back dry run; active carts 2,242 → 301, orders unchanged. Backup: `~/tallaby-backups/crawler-carts-2026-12-05.json`.
 
 ### 2026-12-04 — F-129e No top-up step at signup (owner request; no migration)
 
