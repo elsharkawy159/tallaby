@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_TEMPLATES, getCodeTemplate } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "@workspace/store-sections/templates";
 import { colorPenalty, fitPenalty, nextTemplates, rankTemplates, scoreTemplates, SHORTLIST_WEIGHTS, stylesFromWords, type ShortlistTemplate, type TemplateShortlistInput } from "./template-shortlist.lib";
 
 const t = (key: string, category: string, style: ShortlistTemplate["style"], extra: Partial<ShortlistTemplate> = {}): ShortlistTemplate => ({
@@ -204,10 +204,18 @@ describe("with the real catalog", { timeout: 30_000 }, () => {
     for (const p of picks) expect(["pets", "home", "food", "kids", "general"]).toContain(getCodeTemplate(p.key)!.category);
   });
 
+  it("never suggests a template written in Liquid, even for its own niche (the builder writes into elements)", () => {
+    const liquid = CODE_TEMPLATES.map((t) => t.key).filter(isLiquidTemplate);
+    expect(liquid).toEqual(expect.arrayContaining(["yasmin", "noura"]));
+    const ranked = rankTemplates({ industryId: "handmade", nicheId: "flowers-bouquets", styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);
+    expect(ranked.filter((key) => liquid.includes(key))).toEqual([]);
+  });
+
   it("show more walks every template once", () => {
+    const offered = CODE_TEMPLATES.filter((t) => !isLiquidTemplate(t.key));
     const input: TemplateShortlistInput = { industryId: "electronics", styleWords: ["modern"], productCount: 8, categoryCount: 3, seed: "x" };
     const seen: string[] = [];
-    for (let i = 0; i < 60 && seen.length < CODE_TEMPLATES.length; i++) seen.push(...nextTemplates(input, seen).map((p) => p.key));
-    expect(new Set(seen).size).toBe(CODE_TEMPLATES.length);
+    for (let i = 0; i < 60 && seen.length < offered.length; i++) seen.push(...nextTemplates(input, seen).map((p) => p.key));
+    expect(new Set(seen).size).toBe(offered.length);
   });
 });

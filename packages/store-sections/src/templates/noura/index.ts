@@ -1,11 +1,8 @@
 /** F-131a. Store-owned catalogue data in Liquid, with bindable library forms and chrome. */
-import type { SectionInstance } from "../../config/schema";
-import type { Localized } from "../../core/types";
 import { getDesign } from "../../designs";
 import { L } from "../../designs/_kit";
-import type { Design } from "../../designs/builder";
 import { fromLibrary, type LibraryPatch } from "../_library";
-import { liquidSection } from "../_liquid";
+import { libraryPages, liquidSection, placeLiquid, type LiquidPage } from "../_liquid";
 import { libraryTemplate } from "../library-template";
 import type { TemplateDefinition } from "../types";
 import { ABOUT } from "./about";
@@ -37,19 +34,24 @@ const contactForm = lib("contact-form", {
   },
 });
 
-const pages: { slug: string; name: Localized; build: () => SectionInstance[]; form?: Design }[] = [
-  { slug: "home", name: L("الرئيسية", "Home"), build: () => [
+const pages: LiquidPage[] = [
+  { slug: "home", name: L("الرئيسية", "Home"), sections: [
     section("hero", HERO, { wide: photo("scene-hero-wide"), tall: photo("scene-hero-tall") }),
     section("collections", COLLECTIONS), section("products", PRODUCTS),
-    section("care", CARE, { photo: photo("scene-banner") }), section("story", STORY, { photo: photo("scene-story") }),
-  ], form: newsletter },
-  { slug: "about", name: L("من نحن", "About us"), build: () => [section("about", ABOUT, { photo: photo("scene-story"), detail: photo("scene-tile-1") })] },
-  { slug: "contact", name: L("تواصل معنا", "Contact"), build: () => [section("contact", CONTACT)], form: contactForm },
-  { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), build: () => [section("faq", FAQ)] },
+    section("care", CARE, { photo: photo("scene-banner") }),
+    // The matching sets: what a shop like this is asked for most.
+    lib("products-category-carousel", { lists: [{ offset: 2 }, { categoryIndex: 3, limit: 3 }], nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
+    section("story", STORY, { photo: photo("scene-story") }),
+    lib("products-grid", { text: { "وصل حديثًا": L("كل المنتجات", "All products"), "أحدث المنتجات في المتجر.": L("بلوزات وقمصان وأطقم.", "Blouses, shirts and sets.") } }),
+    newsletter,
+  ] },
+  { slug: "about", name: L("من نحن", "About us"), sections: [section("about", ABOUT, { photo: photo("scene-story"), detail: photo("scene-tile-1") })] },
+  { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", CONTACT), contactForm] },
+  { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", FAQ)] },
 ];
 
 const base = libraryTemplate({
-  key: "noura", version: 1, name, description, category: "fashion", style: ["minimal", "playful"], sortOrder: 0,
+  key: "noura", version: 1, name, description, category: "fashion", style: ["minimal", "playful"], sortOrder: 1800,
   changelog: "Noura v1, hand-written Liquid template for women's tops.",
   palette: ["#abd3ed", "#fffdf8", "#f6df94", "#ae6046"],
   colors: { primary: "#183954", foreground: "#182f46", background: "#fffdf8", secondary: "#abd3ed", accent: "#f6df94", muted: "#364d60", border: "#b7c7d3" },
@@ -73,7 +75,7 @@ const base = libraryTemplate({
       "رابط": { style: { minHeight: 44, paddingStart: 6, paddingEnd: 6 } },
     },
   }),
-  pages: pages.map(({ slug, name, form }) => ({ slug, name, sections: form ? [form] : [] })), demo,
+  pages: libraryPages(pages), demo,
 });
 
 export const NOURA: TemplateDefinition = {
@@ -81,10 +83,6 @@ export const NOURA: TemplateDefinition = {
   config() {
     const config = base.config();
     config.designSystem.motion = { reveal: false, hoverZoom: false };
-    for (const page of config.pages) {
-      const authored = pages.find(item => item.slug === page.slug);
-      if (authored) page.content.sections = [...authored.build(), ...page.content.sections];
-    }
-    return config;
+    return placeLiquid(config, pages);
   },
 };

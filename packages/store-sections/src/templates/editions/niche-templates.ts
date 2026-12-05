@@ -45,6 +45,7 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "sportswear", template: "sports-luxe", edition: "sportswear", status: "ready" },
   { niche: "modest-wear", template: "sitara", status: "ready" }, // native, then a new pack
   { niche: "kidswear", template: "fashion-warm", status: "own" }, // new pack
+  { niche: "womens-tops", template: "noura", status: "ready" }, // native, Liquid
   // ── shoes & bags ──
   { niche: "handbags", template: "shanta", edition: "handbags", status: "ready" },
   { niche: "womens-shoes", template: "kasr", edition: "womens-shoes", status: "ready" },
@@ -132,6 +133,7 @@ export const NICHE_TEMPLATES: readonly NicheTemplate[] = [
   { niche: "ceramics", template: "fokhar", status: "own" },
   { niche: "candles-soap", template: "gifts-luxe", status: "own" },
   { niche: "crochet-embroidery", template: "tawla", status: "own" }, // a home template
+  { niche: "flowers-bouquets", template: "yasmin", status: "ready" }, // native, Liquid
   // ── books & stationery (wave 13) ──
   { niche: "books", template: "hekaya", status: "own" },
   { niche: "stationery", template: "doodle", status: "own" }, // a kids template

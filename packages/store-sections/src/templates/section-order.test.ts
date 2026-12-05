@@ -7,12 +7,15 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SectionInstance } from "../config/schema";
+import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES } from "./catalog";
 import type { TemplateDefinition } from "./types";
 
 describe.each(CODE_TEMPLATES.map((template) => [template.key, template] as const))("section order: %s", (_key, template: TemplateDefinition) => {
   const home = template.config().pages.find((p) => p.isHome)!.content.sections;
-  const categoryOf = (section: SectionInstance) => template.designs.find((d) => d.id === section.id)?.category;
+  // A Liquid section has no library category: its id says what it is.
+  const liquid: Record<string, string> = { [`${template.key}-hero`]: "hero", [`${template.key}-collections`]: "categories" };
+  const categoryOf = (section: SectionInstance) => (isLiquidSection(section) ? liquid[section.id] : template.designs.find((d) => d.id === section.id)?.category);
 
   it("opens with the hero, and has only one", () => {
     expect(categoryOf(home[0]!), home[0]!.id).toBe("hero");

@@ -90,6 +90,8 @@ export function TemplatePreview({
   const text = (value: Localized) => (uiLocale === "en" ? value.en || value.ar : value.ar || value.en) || "";
   const page = preview ? (preview.pages.find((p) => p.slug === pageSlug) ?? preview.pages.find((p) => p.isHome) ?? preview.pages[0]) : undefined;
   const demo = preview?.demo ?? null;
+  // Liquid is drawn on the server only, so a page with Liquid sections shows the full-page preview instead.
+  const hasLiquid = Boolean(page?.sections.some((section) => section.componentTree?.some((root) => root.children.some((node) => node.type === "code"))));
   const pageName = (p: { slug: string; name: string }) => (template && demoPageName(template, p, locale)) || p.name;
 
   return (
@@ -138,7 +140,14 @@ export function TemplatePreview({
                 </div>
               </div>
               <div className="min-h-0 flex-1">
-                {preview && page ? (
+                {template && page && hasLiquid ? (
+                  <iframe
+                    key={`${template.key}:${page.slug}:${locale}`}
+                    src={templatePreviewTabUrl(TEMPLATE_PREVIEW_ORIGIN, locale, template.key, page, editionId)}
+                    title={text(template.name)}
+                    className={cn("mx-auto h-full w-full rounded-xl border border-(--s-line) bg-(--s-surface)", device === "mobile" && "max-w-[390px]")}
+                  />
+                ) : preview && page ? (
                   <SitePreview
                     key={`${previewId(template.key, editionId)}:${page.slug}`}
                     className="h-full"

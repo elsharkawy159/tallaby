@@ -11,6 +11,7 @@ import { MAX_ELEMENT_DEPTH, MAX_NODES_PER_SECTION } from "../elements/registry";
 import { countNodes, treeDepth } from "../elements/tree";
 import { SectionRenderer } from "../render/render";
 import { storeSectionRegistry } from "../sections";
+import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, TEMPLATE_JSON_END, TEMPLATE_JSON_START, getCodeTemplate, getTemplateDesign, templateConfigJson, templatesSeedSql } from "./catalog";
 import { FROZEN_SEEDS, migrationSha256 } from "./frozen-seeds.test-utils";
 import { EDITION_MEDIA_HOST } from "./editions/media";
@@ -93,6 +94,7 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
       expect(section.sectionId).toBe("custom-section");
       expect(section.componentTree).toHaveLength(1);
       expect(section.componentTree![0]!.type).toBe("section");
+      if (isLiquidSection(section)) continue; // Written by hand, with its own checks (`_liquid.test-lib.ts`).
       expect(section.source).toMatch(new RegExp(`^${key}-[a-z0-9-]+@\\d+$`));
       expect(getTemplateDesign(section.source!.split("@")[0]!), section.source).toBeTruthy();
       expect(countNodes(section.componentTree!)).toBeLessThanOrEqual(MAX_NODES_PER_SECTION);
@@ -168,7 +170,7 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
     const fitted = prepareTemplateForStore(config, { defaultLocale: "ar", formIds: Object.fromEntries(templateFormNeeds(config).map((n) => [n, "f1"])) });
     // Only the product page's sections get the page's product; the other pages render without one.
     const productSections = new Set(fitted.pages.filter((p) => p.kind === "product").flatMap((p) => p.content.sections));
-    for (const section of sections(fitted)) {
+    for (const section of sections(fitted).filter((s) => !isLiquidSection(s))) {
       const products = productsFor(section, product);
       const html = renderToStaticMarkup(<SectionRenderer instance={section} registry={storeSectionRegistry} ctx={productSections.has(section) ? { ...ctx({ products, categories }), product: PAGE_PRODUCT } : ctx({ products, categories })} defaultLocale="ar" />);
       expect(html.length, section.id).toBeGreaterThan(200);

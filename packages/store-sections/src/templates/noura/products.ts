@@ -37,7 +37,7 @@ h3 { margin-block: 12px 4px; font-weight: 600; font-size: clamp(16px, 1.3vw, 21p
   "name": {"ar":"وصل حديثًا","en":"New in"},
   "settings": [
     {"id":"heading","type":"text","label":{"ar":"العنوان","en":"Heading"},"default":{"ar":"وصل حديثًا","en":"New in"}},
-    {"id":"items","type":"product_list","label":{"ar":"المنتجات","en":"Products"},"default":{"source":"newest","limit":8}},
+    {"id":"items","type":"product_list","label":{"ar":"المنتجات","en":"Products"},"default":{"source":"newest","limit":4}},
     {"id":"all","type":"text","label":{"ar":"رابط الكتالوج","en":"Catalogue label"},"default":{"ar":"كل المنتجات","en":"All products"}},
     {"id":"link","type":"url","label":{"ar":"رابط المنتجات","en":"Products link"},"default":"/products"},
     {"id":"add","type":"text","label":{"ar":"نص الإضافة","en":"Cart action"},"default":{"ar":"أضف إلى السلة","en":"Add to cart"}},

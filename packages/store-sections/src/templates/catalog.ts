@@ -95,6 +95,9 @@ import { SPORTS_BOLD } from "./sports-bold";
 import { SPORTS_LUXE } from "./sports-luxe";
 import { WASLA } from "./wasla";
 import { VELLA } from "./vella";
+import { YASMIN } from "./yasmin";
+import { NOURA } from "./noura";
+import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
 import { shotPreview } from "./preview";
 import type { TemplateDefinition, TemplateDemo } from "./types";
@@ -124,6 +127,8 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   WASLA,
   // After the Void Fashion store on EasyOrders (2026-10-30).
   VELLA,
+  // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). The AI store builder leaves them out (`isLiquidTemplate`).
+  YASMIN, NOURA,
 ];
 
 /**
@@ -138,6 +143,14 @@ function withShots(template: TemplateDefinition): TemplateDefinition {
 }
 
 export const CODE_TEMPLATES: readonly TemplateDefinition[] = [CLASSIC, ...LIBRARY_TEMPLATES].map(withShots);
+
+const LIQUID_KEYS = new Set(CODE_TEMPLATES.filter((template) => isLiquidConfig(template.config())).map((template) => template.key));
+
+/**
+ * A template written in Liquid. The AI store builder never picks one: it
+ * writes its texts and photos into the sections' elements, which code has none of.
+ */
+export const isLiquidTemplate = (key: string): boolean => LIQUID_KEYS.has(key);
 
 /** The default template: a new store's starting site (`templates.is_default`). */
 export const DEFAULT_TEMPLATE: TemplateDefinition = CLASSIC;

@@ -17,6 +17,7 @@ import {
   type ProductDetail,
   type RenderContext,
 } from "@workspace/store-sections/render";
+import { codePageCss, renderCodeHtml } from "@workspace/store-sections/code-render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
 import { prepareTemplateForStore, resolveDemoCatalog, templateDemoProduct, templateFormNeeds, type TemplateDemo, type TemplateMeta } from "@workspace/store-sections/templates";
 import { starterPreviewForm } from "@workspace/lib/store-forms/starter";
@@ -97,7 +98,7 @@ export default async function TemplatePreviewFrame({ params, searchParams }: Pro
       <PhotoToolsRuntime />
       <MotionRuntime />
       <SiteTheme designSystem={site.designSystem} locale={locale} />
-      <PageStyles sections={all} />
+      <PageStyles sections={all} extraCss={codePageCss(all, ctx.codeSections)} />
       {header && <SectionRenderer instance={header} registry={storeSectionRegistry} ctx={chromeCtx} defaultLocale={site.settings.defaultLocale} />}
       <main className="flex-1">
         {catalog && <CatalogHead catalog={catalog} locale={locale} href={previewHrefFor(site, routeLocale, key, edition)} />}
@@ -206,8 +207,12 @@ function buildContext(
   const previewHref = previewHrefFor(site, routeLocale, key, edition);
   return {
     mode: "public",
-    // Code sections (F-101) never draw in the gallery preview: it sets no `renderCodeNode` and adds no seller CSS.
-    codeSections: { enabled: false, storeId: "", pageType: "page", passThrough: false, currency: "EGP" },
+    // Only our own templates' code is drawn here (F-130), never a seller's. `defaultLocale`: Liquid's links stay unprefixed, as `previewHref` reads them.
+    codeSections: { enabled: true, storeId: `template-preview:${key}`, pageType: "page", passThrough: false, currency: "EGP", designSystem: site.designSystem, defaultLocale: locale },
+    renderCodeNode: (node, ctx, scope) => {
+      const html = renderCodeHtml(node, ctx, scope).replace(/ href="(\/[^"]*)"/g, (_, href: string) => ` href="${previewHref(href.replaceAll("&amp;", "&")).replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`);
+      return html ? <div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: html }} /> : null;
+    },
     reveal: true,
     revealDefault: site.designSystem.motion?.default,
     locale,
@@ -222,7 +227,7 @@ function buildContext(
     pages: site.pages
       .filter((p) => !isProductPage(p) && (p.isHome || p.showInNav !== false))
       .map((p) => ({ name: meta.pageNames[p.slug]?.[locale] ?? p.name, href: p.isHome ? "/" : `/${p.slug}`, isHome: p.isHome })),
-    catalog: resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product }), demo, locale),
+    catalog: resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product, codeSections: true }), demo, locale),
     ...(product ? { product } : {}),
     // Still previews of the template's forms (no renderForm: fields drawn, never submitted).
     forms: Object.fromEntries(

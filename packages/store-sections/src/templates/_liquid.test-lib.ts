@@ -11,7 +11,9 @@ import { contrastRatio } from "../core/palette";
 import { collectCatalogQueries } from "../core/registry";
 import { renderElementTree } from "../elements/render";
 import { storeSectionRegistry } from "../render";
-import { CODE_TEMPLATES } from "./catalog";
+import { isLiquidSection } from "./_liquid";
+import { CODE_TEMPLATES, isLiquidTemplate } from "./catalog";
+import { templateEssentials } from "./essentials";
 import { prepareTemplateForStore, templateFormNeeds } from "./prepare";
 import { resolveDemoCatalog } from "./demo-catalog";
 import { templateDemoProduct } from "./demo-product";
@@ -28,10 +30,11 @@ export function testLiquidTemplate(template: TemplateDefinition) {
     expect(contrastRatio("#ffffff", colors.primary!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("passes publish checks and stays outside the catalogue", () => {
+  it("passes publish checks and is in the catalogue as a Liquid template", () => {
     const result = validateSiteConfig(site, { serverChecks: CODE_SERVER_CHECKS });
     expect(result.success ? [] : result.issues).toEqual([]);
-    expect(CODE_TEMPLATES.some(entry => entry.key === template.key)).toBe(false);
+    expect(CODE_TEMPLATES).toContain(template);
+    expect(isLiquidTemplate(template.key)).toBe(true);
   });
 
   it("carries the seller's own name and forms, never the demo shop's", () => {
@@ -62,6 +65,14 @@ export function testLiquidTemplate(template: TemplateDefinition) {
     }
   });
 
+  it("keeps its Liquid header, category and product sections when a store applies it, and drops its demo photos sections", () => {
+    const ids = (slug: string) => templateEssentials(site).pages.find(page => page.slug === slug)!.content.sections.map(section => section.id.replace(`${template.key}-`, ""));
+    expect(ids("home")).toEqual(["hero", "collections", "products", "products-category-carousel", "products-grid"]);
+    expect(ids("about")).toEqual(["about"]);
+    expect(ids("contact")).toEqual(["contact", "contact-form"]);
+    expect(ids("faq")).toEqual(["faq"]);
+  });
+
   for (const locale of ["ar", "en"] as const) {
     it(`renders the library chrome and product sections in ${locale}`, () => {
       const ctx = storeContext(locale, "bare");
@@ -82,8 +93,8 @@ export function testLiquidTemplate(template: TemplateDefinition) {
       const sparse = { ...template.demo, categories: [], products: [{ ...template.demo.products[0]!, image: null }] };
       const demo = catalogue === "sparse" ? sparse : catalogue === "full" ? template.demo : null;
       for (const page of site.pages.filter(page => page.kind !== "product")) {
-        // The last section of these two pages is a library tree: it holds the form.
-        const sections = page.isHome || page.slug === "contact" ? page.content.sections.slice(0, -1) : page.content.sections;
+        // The library sections between them are checked with every other template's.
+        const sections = page.content.sections.filter(isLiquidSection);
         const ctx = storeContext(locale, "bare");
         ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { codeSections: true }), demo, locale);
         let html = "";
@@ -116,7 +127,7 @@ export function testLiquidTemplate(template: TemplateDefinition) {
         expect(bytes).toBeLessThanOrEqual(300 * 1024);
         expect(html.match(/<h1[ >]/g)).toHaveLength(1);
         if (page.isHome) {
-          expect(html.match(/data-tl-action="add-to-cart"/g) ?? []).toHaveLength(Math.min(8, demo?.products.length ?? 0));
+          expect(html.match(/data-tl-action="add-to-cart"/g) ?? []).toHaveLength(Math.min(4, demo?.products.length ?? 0));
           if (demo) {
             const first = demo.products[0]!;
             expect(html).toContain(`href="${locale === "ar" ? "" : "/en"}/products/${first.slug}"`);

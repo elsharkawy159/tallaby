@@ -78,6 +78,12 @@ const ROWS: readonly Row[] = [
     "sportswear, activewear, athletic wear, gym wear, gym clothes, tracksuit, tracksuits, sports clothing, athleisure, sports bra, training wear, workout clothes",
     "sports-luxe, stride, streetwear",
   ],
+  [
+    "womens-tops", "fashion", "بلوزات وقمصان حريمي", "Women's blouses & shirts",
+    "بلوزة, بلوزات, بلوز, بلوزات حريمي, قميص حريمي, قمصان حريمي, قمصان نسائية, قمصان بناتي, توب, توبات, تونيك, تونيكات, طقم حريمي, اطقم حريمي, كارديجان, كارديجان حريمي, كيمونو, ملابس حريمي, لبس حريمي",
+    "blouse, blouses, women's blouses, women's shirts, women's tops, ladies tops, tunic, tunics, co-ord set, co-ord sets, matching sets, cardigan, cardigans, kimono, women's clothing, womenswear, ladies wear",
+    "noura",
+  ],
 
   // ── shoes-bags ──
   [
@@ -274,7 +280,7 @@ const ROWS: readonly Row[] = [
   ],
   [
     "plants-garden", "home", "نباتات وحدائق", "Plants & garden",
-    "نباتات, نبات, نباتات زينة, نباتات داخلية, زرع, مشتل, مشاتل, حدائق, حديقة, جنينة, بذور, تقاوي, اصص, قصاري, سماد, اسمدة, ادوات زراعة, صبار, ورد طبيعي, شتلات",
+    "نباتات, نبات, نباتات زينة, نباتات داخلية, زرع, مشتل, مشاتل, حدائق, حديقة, جنينة, بذور, تقاوي, اصص, قصاري, سماد, اسمدة, ادوات زراعة, صبار, شتلات",
     "plants, plant, garden, gardening, indoor plants, houseplants, seeds, pots, planters, planter, flower pots, fertilizer, succulents, cactus, plant nursery, garden tools",
     "zarea",
   ],
@@ -541,6 +547,13 @@ const ROWS: readonly Row[] = [
     "كروشيه, تطريز, تطريز يدوي, مطرزات, تريكو, صوف, خيوط, خيوط صوف, خيط, ابر كروشيه, عرايس كروشيه, شنط كروشيه, مفارش كروشيه, اميجرومي, كنفاه, ايتامين, باتش ورك, شغل ابرة",
     "crochet, handmade crochet, crochet bags, embroidery, embroidered, knitting, knitted, yarn, yarns, wool, amigurumi, cross stitch, needlework, patchwork, thread, threads",
     "tawla, gifts-warm",
+  ],
+  [
+    // Cut flowers (2026-12-05); potted plants are plants-garden.
+    "flowers-bouquets", "handmade", "ورد وبوكيهات", "Flowers & bouquets",
+    "ورد, ورود, بوكيه ورد, بوكيه, بوكيهات, باقة ورد, باقات ورد, زهور, محل ورد, محل زهور, تنسيق زهور, بوكس ورد, علب ورد, ورد طبيعي, ورد صناعي, ورد مجفف, بوكيه عروسة, توليب, روز",
+    "flowers, flower, bouquet, bouquets, florist, flower shop, fresh flowers, roses, rose box, flower box, flower delivery, dried flowers, preserved roses, tulips, bridal bouquet, flower arrangements",
+    "yasmin",
   ],
 
   // ── books ──

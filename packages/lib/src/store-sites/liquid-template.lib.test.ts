@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateSiteConfig, type PageContent } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { CODE_TEMPLATES, templateEssentials } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, isLiquidTemplate, prepareTemplateForStore, templateEssentials } from "@workspace/store-sections/templates";
 import { findHeroBanners } from "@workspace/store-sections/hero-banners";
 import { isNotHeroDesign } from "@workspace/store-sections/render";
 import { codeSectionNode } from "@workspace/store-sections/agent";
@@ -40,6 +40,17 @@ describe("templates as Liquid for new sellers (F-121f)", () => {
     }
     expect(converted / total).toBeGreaterThan(0.7);
   }, 120_000);
+
+  it("a template written in Liquid passes the publish checks as a store applies it, in either language", () => {
+    const liquid = CODE_TEMPLATES.filter((t) => isLiquidTemplate(t.key));
+    expect(liquid.length).toBeGreaterThanOrEqual(2);
+    for (const template of liquid) for (const defaultLocale of ["ar", "en"] as const) {
+      const fitted = prepareTemplateForStore(templateEssentials(template.config()), { defaultLocale, storeName: "Nada", formIds: { contact: "c", newsletter: "n" } });
+      const checked = validateSiteConfig(fitted, { serverChecks: CODE_SERVER_CHECKS });
+      expect(checked.success ? [] : checked.issues.slice(0, 2), template.key).toEqual([]);
+      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode)).toHaveLength(3);
+    }
+  });
 
   it("is only for sellers who signed up since the switch was turned on, with both code switches on", () => {
     const row = (key: string, enabled = true, changedAt: string | null = "2026-12-03 10:00:00+00") => ({ key, enabled, changedAt });

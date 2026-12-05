@@ -26,6 +26,7 @@ import {
   CODE_TEMPLATES,
   colorContrastRatio,
   editionOnLook,
+  isLiquidTemplate,
   readyNicheTemplate,
   templateTraits,
   TEMPLATE_STYLES,
@@ -195,9 +196,9 @@ export function colorPenalty(template: Pick<ShortlistTemplate, "tone" | "backgro
 }
 
 let codeTraits: readonly ShortlistTemplate[] | null = null;
-/** Every code template's traits, built once. */
+/** Every code template's traits, built once; no Liquid template (the builder writes into elements). */
 function defaultTemplates(): readonly ShortlistTemplate[] {
-  codeTraits ??= CODE_TEMPLATES.map(templateTraits);
+  codeTraits ??= CODE_TEMPLATES.filter(({ key }) => !isLiquidTemplate(key)).map(templateTraits);
   return codeTraits;
 }
 

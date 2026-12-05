@@ -81,13 +81,18 @@ describe("files of a draft", () => {
     expect(files.map((f) => f.id)).toEqual(["theme", "header", "footer", ...draft.pages.flatMap((p) => p.content.sections.map((s) => pageFileId(p.id, s.id)))]);
     expect(new Set(files.map((f) => f.path)).size).toBe(files.length);
     for (const file of files) {
-      expect(file.path, file.id).toMatch(/^(?:theme|parts|pages\/[a-z0-9-]+)\/[a-z0-9-]+\.json$/);
+      expect(file.path, file.id).toMatch(/^(?:theme|parts|pages\/[a-z0-9-]+)\/[a-z0-9-]+\.(?:json|liquid)$/);
       const applied = applyFile(draft, file.id, file.text);
       if (!applied.success) throw new Error(`${file.path}: ${JSON.stringify(applied)}`);
       const change = applied.change;
       if (change.type === "theme") expect(change.designSystem).toEqual(draft.designSystem);
       else if (change.type === "chrome") expect(change.instance).toEqual(draft[change.part]);
-      else if (change.type === "page") expect(change.content).toEqual(draft.pages.find((p) => p.id === change.pageId)!.content);
+      else if (change.type === "page") {
+        const before = draft.pages.find((p) => p.id === change.pageId)!.content;
+        // Code gets its API version back when it is saved.
+        if (file.path.endsWith(".liquid")) expect(change.content.sections.map(stored)).toEqual(before.sections.map(stored));
+        else expect(change.content).toEqual(before);
+      }
       else throw new Error(change.type);
     }
   });

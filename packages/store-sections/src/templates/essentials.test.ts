@@ -4,6 +4,7 @@ import { productPageOf } from "../config/product-page.lib";
 import { validateSiteConfig } from "../config/validate";
 import { nodeCatalogQuery, walkNodes } from "../elements/data";
 import { SECTION_PRESETS } from "../library";
+import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
 import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
 import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
@@ -14,7 +15,7 @@ const nodesOf = (section: SectionInstance) => {
   walkNodes(section.componentTree, (node) => out.push(node));
   return out;
 };
-const lists = (section: SectionInstance) => nodesOf(section).some((n) => ["productList", "categoryList", "postList"].includes(n.type));
+const lists = (section: SectionInstance) => nodesOf(section).some((n) => ["productList", "categoryList", "postList"].includes(n.type)) || liquidListsRecords(section);
 
 describe("templateEssentials (owner, 2026-10-23)", () => {
   for (const template of CODE_TEMPLATES) {
@@ -37,7 +38,7 @@ describe("templateEssentials (owner, 2026-10-23)", () => {
 
       for (const page of essentials.pages.filter((p) => !p.isHome && p.kind !== "product")) {
         for (const section of page.content.sections) {
-          expect(sectionCategory(section) === "page-header" || lists(section) || nodesOf(section).some((n) => n.type === "storeForm")).toBe(true);
+          expect(sectionCategory(section) === "page-header" || isLiquidSection(section) || lists(section) || nodesOf(section).some((n) => n.type === "storeForm")).toBe(true);
         }
       }
       // Header, footer and the page list are the template's.

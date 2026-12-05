@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { libraryRefSchema, type SectionInstance, type SiteConfig } from "../config/schema";
 import { DESIGNS } from "../designs";
 import type { NodeTemplate } from "../elements/tree";
+import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES, TEMPLATE_OWN_DESIGNS, templateConfigJson } from "./catalog";
 import { alignFieldNames, assignFieldNames, libraryFieldsOf, stripFieldNames } from "./library-fields";
 import { applyLibraryProps, applyLibraryRef, libraryValuesFromTree, sameJson } from "./library-ref";
@@ -134,6 +135,8 @@ describe("library values (libraryRef.props)", () => {
       const config = JSON.parse(templateConfigJson(template)) as SiteConfig;
       const sections = [config.header, config.footer, ...config.pages.flatMap((page) => page.content.sections)].filter((s): s is SectionInstance => s !== null);
       for (const section of sections) {
+        // Code has no library copy: it is stored as it is (F-130).
+        if (isLiquidSection(section)) continue;
         expect(section.libraryRef, `${template.key}: ${section.id}`).toBeDefined();
         expect(section.componentTree, `${template.key}: ${section.id}`).toBeUndefined();
         expect(section.libraryRef!.patch, `${template.key}: ${section.id}`).toBeUndefined();

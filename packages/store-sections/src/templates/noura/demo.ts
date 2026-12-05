@@ -32,7 +32,7 @@ const catalogue = demoStore({
     ["light-layers", "قطع خارجية خفيفة", "Light layers", photo("scene-tile-4")],
   ],
   products: garments.map(([slug, category, ar, en, price, detailAr, detailEn]): DemoProductRow => [
-    slug, category, ar, en, photo(slug), price, { description: L(detailAr, detailEn), variants: sizes, sold90: 0 },
+    slug, category, ar, en, photo(slug), price, { isFeatured: category === "blouses", description: L(detailAr, detailEn), variants: sizes, sold90: 0 },
   ]),
 });
 

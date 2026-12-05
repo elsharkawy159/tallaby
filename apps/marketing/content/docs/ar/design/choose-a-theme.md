@@ -2,7 +2,7 @@
 title: اختيار الثيم
 description: اختر ثيمًا لمتجرك على طلبي وعاينه، واعرف ما يتغير في موقعك وما يبقى، وكيف تتراجع.
 order: 10
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
@@ -40,6 +40,10 @@ sources:
 
 > [!WARNING]
 > يستبدل الثيم ألوانك وخطوطك. سجّلها أولًا إذا أردت إعادتها.
+
+## ثيمات مكتوبة بالكود
+
+ثيم ياسمين (ورد) وثيم نورة (بلوزات وقمصان نسائية) فيهما أقسام مكتوبة بـ Liquid. تغيّر نصوصها وروابطها وصورها من إعدادات القسم كالمعتاد، ويمكن للمطوّر تعديل القسم كله من [محرر الأكواد](/code/code-editor).
 
 ## متى يراه الزوار؟
 

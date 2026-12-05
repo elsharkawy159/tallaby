@@ -22,6 +22,9 @@
  *   because the page is useless without them; template copy such as the
  *   `product-perks` and `product-shipping` extras is dropped.
  * - Header and footer stay as they are.
+ * - Liquid templates (ROADMAP F-130) follow the same rules: a Liquid section
+ *   with a list setting lists store records, and a page's first Liquid section
+ *   is its header (its copy is true for any store of the niche).
  *
  * The gallery still previews the whole template; the seller adds the rest
  * from Add › Sections, where the template's own designs come first
@@ -31,6 +34,7 @@ import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schem
 import { isProductPage } from "../config/product-page.lib";
 import { getDesign } from "../designs";
 import type { LibraryCategoryId } from "../library/types";
+import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { getTemplateDesign } from "./catalog";
 
 /** Products per page of the home page's main product grid. */
@@ -73,7 +77,7 @@ function hasNode(nodes: readonly ComponentNode[] | undefined, match: (node: Comp
   return (nodes ?? []).some((node) => match(node) || hasNode(node.children, match));
 }
 
-const listsRecords = (section: SectionInstance) => hasNode(section.componentTree, (node) => RECORD_LISTS.has(node.type));
+const listsRecords = (section: SectionInstance) => hasNode(section.componentTree, (node) => RECORD_LISTS.has(node.type)) || liquidListsRecords(section);
 const hasForm = (section: SectionInstance) => hasNode(section.componentTree, (node) => node.type === "storeForm");
 
 const isProductList = (node: ComponentNode) => node.type === "productList";
@@ -129,7 +133,7 @@ function homeSections(sections: readonly SectionInstance[], keepAll = false): Se
 }
 
 function pageSections(sections: readonly SectionInstance[]): SectionInstance[] {
-  return sections.filter((s) => sectionCategory(s) === "page-header" || listsRecords(s) || hasForm(s));
+  return sections.filter((s, index) => sectionCategory(s) === "page-header" || (index === 0 && isLiquidSection(s)) || listsRecords(s) || hasForm(s));
 }
 
 function productPageSections(sections: readonly SectionInstance[]): SectionInstance[] {

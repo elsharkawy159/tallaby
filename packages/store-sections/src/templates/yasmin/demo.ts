@@ -31,7 +31,7 @@ const catalogue = demoStore({
     ["gifts", "هدايا الورد", "Flower gifts", photo("scene-tile-4")],
   ],
   products: rows.map(([slug, category, ar, en, price, descriptionAr, descriptionEn]): DemoProductRow => [
-    slug, category, ar, en, photo(slug), price, { sold90: 0, description: L(descriptionAr, descriptionEn) },
+    slug, category, ar, en, photo(slug), price, { sold90: 0, isFeatured: category === "bouquets", description: L(descriptionAr, descriptionEn) },
   ]),
 });
 

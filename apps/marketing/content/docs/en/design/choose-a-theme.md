@@ -2,7 +2,7 @@
 title: Choose a theme
 description: Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.
 order: 10
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
@@ -40,6 +40,10 @@ You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/e
 
 > [!WARNING]
 > A theme replaces your colors and fonts. Write them down first if you want them back.
+
+## Themes written in code
+
+Yasmin (flowers) and Noura (women's tops) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
 
 ## When do visitors see it?
 

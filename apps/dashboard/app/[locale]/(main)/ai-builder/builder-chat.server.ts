@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { aiConfigured, aiErrorKind, generateStructured } from "@workspace/ai";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { getCodeTemplate, templateMeta, CODE_TEMPLATES } from "@workspace/store-sections/templates";
+import { getCodeTemplate, isLiquidTemplate, templateMeta, CODE_TEMPLATES } from "@workspace/store-sections/templates";
 import { builderPhotoUrl } from "./builder-upload.lib";
 import {
   BUILDER_FEATURES,
@@ -151,7 +151,7 @@ async function writeBrief(build: BuildRow, state: BuilderState): Promise<{ state
 /** The templates to offer, chosen in code (no catalog in any prompt), once the brief is confirmed. */
 export function withShortlist(state: BuilderState, seed: string): BuilderState {
   if (currentStep(state) !== "template" || state.shortlist.length) return state;
-  const templates = CODE_TEMPLATES.map(({ key, category, name, description }) => ({ key, category, name, description }));
+  const templates = CODE_TEMPLATES.filter(({ key }) => !isLiquidTemplate(key)).map(({ key, category, name, description }) => ({ key, category, name, description }));
   // The store niche's template first (owner, 2026-11-15); the niche is read in code from what the seller said.
   const industryId = state.industryId && state.industryId !== OTHER_INDUSTRY ? state.industryId : null;
   const rank = relevanceRank({ industryId, nicheId: state.nicheId ?? builderNiche(state) });

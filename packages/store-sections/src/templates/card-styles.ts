@@ -49,6 +49,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "fashion-warm": "icon",
   "sports-luxe": "editorial",
   vella: "classic",
+  noura: "outline",
   // food
   sizzle: "framed",
   loaf: "icon",
@@ -61,6 +62,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   tawla: "outline",
   "gifts-luxe": "quiet",
   "gifts-warm": "classic",
+  yasmin: "quiet",
   // health
   nada: "quiet",
   ward: "outline",
