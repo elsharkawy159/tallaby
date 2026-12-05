@@ -1789,7 +1789,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Owner decisions (2026-12-05):** a separate kind: a niche may have one store theme **and** one landing theme (the landing theme takes no `NICHE_TEMPLATES` row); sample reviews, stars, numbers and badges are allowed in landing themes, each a setting labelled "(sample)" the seller replaces or hides (still no real names, brands, certification bodies or health claims).
 
-**Status:** [Built, not released] 2026-12-05: rules and `khodra` (`packages/store-sections/src/templates/khodra/`). F-132c waits for the owner.
+**Status:** [Released] 2026-12-05 (owner: "do the recommended"): rules and `khodra` (`packages/store-sections/src/templates/khodra/`), in every gallery under **Landing pages**. Buy buttons not tried on a real store yet.
 
 - **F-132a · P2 · deps: —** Landing rules: skill reference, template rules, niche doc, photo wave 15. Done 2026-12-05.
 - **F-132b · P2 · deps: F-132a** `khodra` (خضرة), a greens drink powder (niche `vitamins-supplements`): 18 photos and the Liquid theme, not in the gallery.
@@ -2156,7 +2156,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
-- [ ] F-132c Release landing themes (needs the owner)
+- [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2563,6 +2563,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-132c Khodra released with a Landing pages tab (owner: "I agree with you, do the recommended please"; no migration)
+
+- **Gallery:** landing themes use the template category `landing` (`LANDING_CATEGORY`), so the dashboard, Admin's change-theme dialog, themes.tallaby.com (code `la`, collection `/collections/landing-pages`) and tallaby.com list them under **Landing pages** / «صفحات هبوط», always last. `LANDING_TEMPLATES` (`templates/editions/landing-templates.ts`): one landing theme per niche, `vitamins-supplements` → `khodra`; `nada` keeps its niche row.
+- **Where "landing" is not an industry:** photo fallbacks use the general set; relevance puts it in the last group; `templatesForIndustry` (editor Add › Templates, AI builder) leaves it out; store-theme home tests (grid, categories after the hero, ≤ 9 sections, ≥ 8 products) skip landing themes, which get ≤ 11 sections, 4–7 products, ≤ 2 categories; themes.tallaby.com doesn't promise a wishlist button for them.
+- **Photos:** 18 WebP in `library-media/editions/landing/khodra/` (no upsert); two public URLs checked. `apps/ecommerce/.env`'s `SUPABASE_SERVICE_ROLE_KEY` has a stray "." and is refused by Storage; the dashboard's key was used.
+- **Cards:** shots (ar/en, desktop, large, phone) in both apps, manifest, share image; `template-shots.mjs` reads `LANDING_TEMPLATES`. Docs: "Choose a theme" (ar, en) has a Landing pages part (mark the product featured; replace or hide sample proof).
+- **Checks:** store-sections `src/templates src/code` (3,905 passed; `fill-translations` failed once under load, passes alone), store-editor 503, dashboard 2,179, ecommerce 856, admin 208, marketing 1,030, lib 2,973 (`site-files` timed out under load, passes alone); typecheck clean. Built by a Claude subagent, reviewed by Claude.
 
 ### 2026-12-05 — F-132b Landing theme `khodra` in Liquid (owner: "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/"; no migration)
 

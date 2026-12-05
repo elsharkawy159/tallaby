@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { themeCards, themeNicheName, type ThemeNicheTab, type ThemeOption } from "./store-theme.lib";
+import { themeCards, themeCategories, themeCategoryLabel, themeNicheName, type ThemeNicheTab, type ThemeOption } from "./store-theme.lib";
 
 const theme = (key: string, category: string, extra: Partial<ThemeOption> = {}): ThemeOption => ({
   key,
@@ -82,5 +82,13 @@ describe("themeNicheName", () => {
     expect(themeNicheName(THEMES[0]!, "tshirts")).toBe("T-shirts");
     expect(themeNicheName(THEMES[0]!, null)).toBeNull();
     expect(themeNicheName(THEMES[1]!, "tshirts")).toBeNull();
+  });
+});
+
+describe("themeCategories", () => {
+  it("lists industries A–Z and the landing themes last, named Landing pages (ROADMAP F-132)", () => {
+    expect(themeCategories([theme("k", "landing"), theme("b", "fashion"), theme("a", "beauty"), theme("c", "fashion")])).toEqual(["beauty", "fashion", "landing"]);
+    expect(themeCategoryLabel("landing")).toBe("Landing pages");
+    expect(themeCategoryLabel("shoes-bags")).toBe("Shoes bags");
   });
 });

@@ -5,12 +5,10 @@ import { cn } from "@workspace/ui/lib/utils";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { templateFrameSrc } from "@/lib/marketing/templates.lib";
 import { STYLE_COLLECTIONS, collectionPath } from "@/lib/themes/theme-collections";
+import { everyThemeItems } from "@/lib/themes/theme-industries";
 import type { ThemeEntry } from "@/lib/themes/themes.types";
 // Not a hook: renamed so the hooks rule doesn't take it for one.
 import { themesPath, useThemeHref as themeUseHref } from "@/lib/themes/themes-urls.lib";
-
-/** What a store with any theme gets; theme-collections.test.ts checks it in every theme. */
-const EVERY_THEME = ["languages", "phone", "product", "wishlist", "contact"] as const;
 
 /** "Use this theme" (the dashboard asks for the store) and the full demo, both with the content the screenshot shows. */
 export async function ThemeActions({ theme, className, compact }: { theme: ThemeEntry; className?: string; compact?: boolean }) {
@@ -102,7 +100,7 @@ export async function ThemeContents({ theme }: { theme: ThemeEntry }) {
           </>
         ) : null}
         <ul className="mt-2 grid gap-x-12 md:grid-cols-2">
-          {EVERY_THEME.map((item) => (
+          {everyThemeItems(theme.category).map((item) => (
             <li key={item} className="flex items-start gap-2.5 py-1.5 text-[16px] leading-[1.6] text-ink-700">
               <Check aria-hidden className="mt-1 size-[18px] flex-none text-teal-500 dark:text-ink-brand" />
               {t(`every.${item}`)}

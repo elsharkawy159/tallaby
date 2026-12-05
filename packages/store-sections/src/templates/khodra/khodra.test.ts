@@ -8,7 +8,7 @@ import { testLiquidTemplate } from "../_liquid.test-lib";
 import { resolveDemoCatalog } from "../demo-catalog";
 import { KHODRA } from "./index";
 
-testLiquidTemplate(KHODRA, { released: false, landing: true, homeEssentials: ["hero", "buy"] });
+testLiquidTemplate(KHODRA, { landing: true, homeEssentials: ["hero", "buy"] });
 
 it("keeps the purchase button legible and sends configurable products to their options", () => {
   const site = KHODRA.config();

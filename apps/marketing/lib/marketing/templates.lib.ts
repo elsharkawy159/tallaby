@@ -73,6 +73,8 @@ const CATEGORY_CODES: Record<string, IndustryCode> = {
   auto: "au",
   accessories: "ac",
   "mobile-accessories": "ac",
+  // Landing themes (`LANDING_CATEGORY`, ROADMAP F-132): their own tab, never "ge".
+  landing: "la",
 };
 
 export function categoryCode(category: string): IndustryCode {

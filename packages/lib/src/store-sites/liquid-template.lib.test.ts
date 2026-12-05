@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateSiteConfig, type PageContent } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { CODE_TEMPLATES, isLiquidTemplate, prepareTemplateForStore, templateEssentials } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, LANDING_CATEGORY, isLiquidTemplate, prepareTemplateForStore, templateEssentials } from "@workspace/store-sections/templates";
 import { findHeroBanners } from "@workspace/store-sections/hero-banners";
 import { isNotHeroDesign } from "@workspace/store-sections/render";
 import { codeSectionNode } from "@workspace/store-sections/agent";
@@ -48,7 +48,8 @@ describe("templates as Liquid for new sellers (F-121f)", () => {
       const fitted = prepareTemplateForStore(templateEssentials(template.config()), { defaultLocale, storeName: "Nada", formIds: { contact: "c", newsletter: "n" } });
       const checked = validateSiteConfig(fitted, { serverChecks: CODE_SERVER_CHECKS });
       expect(checked.success ? [] : checked.issues.slice(0, 2), template.key).toEqual([]);
-      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode)).toHaveLength(3);
+      // A store theme keeps its hero, collections and products; a landing theme its hero and buy panel (ROADMAP F-132).
+      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode)).toHaveLength(template.category === LANDING_CATEGORY ? 2 : 3);
     }
   });
 

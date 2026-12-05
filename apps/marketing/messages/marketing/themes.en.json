@@ -89,7 +89,8 @@
       "sp": "Sports",
       "au": "Cars",
       "ac": "Phone accessories",
-      "ge": "Other industries"
+      "ge": "Other industries",
+      "la": "Landing pages"
     },
     "styles": {
       "luxe": "Luxury",
@@ -274,6 +275,11 @@
         "title": "Themes for other industries",
         "metaTitle": "Free themes for gifts, books and more",
         "text": "For books, gifts, candles and handmade work, plus a theme that suits any shop."
+      },
+      "landing-pages": {
+        "title": "Landing pages for one product",
+        "metaTitle": "Free landing page themes for one product",
+        "text": "One page that sells one product, from the first line to the buy button."
       },
       "luxury": {
         "title": "Luxury themes",

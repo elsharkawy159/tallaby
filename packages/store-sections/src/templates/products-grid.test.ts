@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance } from "../config/schema";
 import { CODE_TEMPLATES } from "./catalog";
-import { applyEdition, EDITIONS } from "./editions";
+import { applyEdition, EDITIONS, isLandingCategory } from "./editions";
 import type { TemplateDefinition } from "./types";
 
 /** Product sections that are not a grid on their own. */
@@ -47,7 +47,8 @@ function homeGrids(template: TemplateDefinition): string[] {
 }
 
 describe("every template's home has a products grid", () => {
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s", (key, template) => {
+  // A landing theme sells one product: no grid (references/landing-pages.md §1, `testLiquidTemplate` with `landing: true`).
+  it.each(CODE_TEMPLATES.filter((t) => !isLandingCategory(t.category)).map((t) => [t.key, t] as const))("%s", (key, template) => {
     expect(homeGrids(template), `${key}: add a products grid (products-grid, -classic, -tabs-grid, -boxed, -rail, …) to the home`).not.toEqual([]);
   });
 

@@ -51,7 +51,8 @@ export type StoreLook = {
   products: DemoProduct[];
 };
 
-export const TEMPLATE_CATEGORIES = ["all", "fa", "el", "be", "ho", "fo", "jw", "ki", "sp", "au", "ac", "ge"] as const;
+// "la": the landing themes (ROADMAP F-132), a separate kind listed last.
+export const TEMPLATE_CATEGORIES = ["all", "fa", "el", "be", "ho", "fo", "jw", "ki", "sp", "au", "ac", "ge", "la"] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
 export type StoreTemplate = {

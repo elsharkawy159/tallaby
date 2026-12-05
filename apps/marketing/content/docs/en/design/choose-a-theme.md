@@ -43,7 +43,14 @@ You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/e
 
 ## Themes written in code
 
-Yasmin (flowers), Noura (women's tops), Dafa (winter wear) and Mihna (uniforms and scrubs) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
+Yasmin (flowers), Noura (women's tops), Dafa (winter wear), Mihna (uniforms and scrubs) and Khodra (a greens drink landing page) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
+
+## Landing pages
+
+The **Landing pages** tab has themes that sell one product on one long page, like Khodra. Mark the product you sell as featured: the page's **Buy now** buttons use it.
+
+> [!WARNING]
+> Landing pages come with sample reviews, stars and numbers. Change them to your own, or turn the reviews section off, before your store goes live. Their settings say "(sample)".
 
 ## When do visitors see it?
 

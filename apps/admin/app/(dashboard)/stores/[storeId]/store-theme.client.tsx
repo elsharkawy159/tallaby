@@ -22,7 +22,7 @@ import { BuilderIntl } from "@/app/(builder)/builder-intl.client";
 import { templatePreview } from "@/app/(builder)/stores/[storeId]/editor/admin-store-editor.server";
 import { storeFontVariables } from "@/app/(builder)/stores/[storeId]/editor/store-fonts";
 import type { ThemeGallery } from "./store-theme.data";
-import { themeCards, themeNicheName } from "./store-theme.lib";
+import { themeCards, themeCategories, themeCategoryLabel, themeNicheName } from "./store-theme.lib";
 import { applyStoreThemeAction } from "./website-actions.server";
 
 export type { ThemeOption } from "./store-theme.lib";
@@ -62,7 +62,7 @@ function loadThemePreview(storeId: string, key: string, edition: string | null):
   return pending;
 }
 
-const categoryLabel = (category: string) => (category ? category.charAt(0).toUpperCase() + category.slice(1).replace(/[-_]/g, " ") : "Other");
+const categoryLabel = themeCategoryLabel;
 
 type Choice = { key: string; edition: string | null };
 
@@ -97,7 +97,7 @@ export function ChangeThemeButton({
   const [publishNow, setPublishNow] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const categories = useMemo(() => [...new Set(themes.map((theme) => theme.category))].sort(), [themes]);
+  const categories = useMemo(() => themeCategories(themes), [themes]);
   const cards = useMemo(() => themeCards(themes, tabs, { category, niche, query }), [themes, tabs, category, niche, query]);
   const nicheTab = !query.trim() && category ? tabs[category] : undefined;
   const choice = selected ? (themes.find((theme) => theme.key === selected.key) ?? null) : null;

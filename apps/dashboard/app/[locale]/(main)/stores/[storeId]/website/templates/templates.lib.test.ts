@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_TEMPLATES, NICHES, NICHE_TEMPLATES } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, LANDING_CATEGORY, LANDING_TEMPLATES, NICHES, NICHE_TEMPLATES } from "@workspace/store-sections/templates";
 import {
   cardEdition,
   categoryOrder,
@@ -103,6 +103,13 @@ describe("relevance across categories and tabs", () => {
     expect(sorted.slice(6, 9).every((r) => r.category === "jewelry")).toBe(true);
     expect(categoryOrder(many.map((r) => r.category), "fashion")).toEqual(["fashion", "jewelry", "general", "electronics"]);
     expect(pageTemplates(many, { page: 1, category: "all", industryId: "fashion" }).categories).toEqual(["fashion", "jewelry", "general", "electronics"]);
+  });
+
+  it("lists the landing themes' tab last, never as an industry (ROADMAP F-132)", () => {
+    const withLanding = [{ key: "landing-a", category: "landing" }, ...many];
+    expect(categoryOrder(withLanding.map((r) => r.category), "fashion")).toEqual(["fashion", "jewelry", "general", "electronics", "landing"]);
+    expect(categoryOrder(withLanding.map((r) => r.category), null)).toEqual(["general", "fashion", "jewelry", "electronics", "landing"]);
+    expect(pageTemplates(withLanding, { page: 1, category: "landing" }).items.map((r) => r.key)).toEqual(["landing-a"]);
   });
 
   it("puts the niche's template first on its category tab and on a switched tab's list", () => {
@@ -290,9 +297,12 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
   const gallery = galleryTemplates(CODE_TEMPLATES.map((t) => ({ key: t.key, category: t.category })));
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
-  it("shows 85 niche cards and Tallaby Classic, nothing else", () => {
-    expect(gallery).toHaveLength(88);
-    expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic").map((tpl) => tpl.key).sort()).toEqual(NICHE_TEMPLATES.map((row) => row.template).sort());
+  it("shows the niche cards, Tallaby Classic and the landing themes, nothing else", () => {
+    expect(gallery).toHaveLength(89);
+    expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic" && tpl.category !== LANDING_CATEGORY).map((tpl) => tpl.key).sort()).toEqual(NICHE_TEMPLATES.map((row) => row.template).sort());
+    expect(gallery.filter((tpl) => tpl.category === LANDING_CATEGORY).map((tpl) => tpl.key)).toEqual(LANDING_TEMPLATES.map((row) => row.template));
+    // The landing tab has no niche filter.
+    expect(galleryNiches(LANDING_CATEGORY, keys)).toMatchObject({ switched: false, niches: [], tabLooks: null });
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(keys.has(key), key).toBe(false);
   });
 

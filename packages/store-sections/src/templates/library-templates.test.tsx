@@ -15,6 +15,7 @@ import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, TEMPLATE_JSON_END, TEMPLATE_JSON_START, getCodeTemplate, getTemplateDesign, templateConfigJson, templatesSeedSql } from "./catalog";
 import { FROZEN_SEEDS, migrationSha256 } from "./frozen-seeds.test-utils";
 import { EDITION_MEDIA_HOST } from "./editions/media";
+import { isLandingCategory } from "./editions/landing-templates";
 import { prepareTemplateForStore, templateFormNeeds } from "./prepare";
 
 /** Each batch's generated seed migration (regenerate with `template:sql <keys> <file>`). */
@@ -179,8 +180,15 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
   });
 
   it("has a demo store with photos for every product and category", () => {
-    expect(template.demo.products.length).toBeGreaterThanOrEqual(8);
-    expect(template.demo.categories.length).toBeGreaterThanOrEqual(3);
+    if (isLandingCategory(template.category)) {
+      // A landing theme (references/landing-pages.md §2): one hero product and 3–6 others, two categories at most.
+      expect(template.demo.products.length).toBeGreaterThanOrEqual(4);
+      expect(template.demo.products.length).toBeLessThanOrEqual(7);
+      expect(template.demo.categories.length).toBeLessThanOrEqual(2);
+    } else {
+      expect(template.demo.products.length).toBeGreaterThanOrEqual(8);
+      expect(template.demo.categories.length).toBeGreaterThanOrEqual(3);
+    }
     for (const p of template.demo.products) {
       // Pexels, or a niche pack's white packshot in the platform media bucket (a niche template whose demo is its pack's, as `zahra`).
       const packshot = !!p.image?.startsWith(`https://${EDITION_MEDIA_HOST}/storage/v1/object/public/library-media/editions/`);
@@ -194,7 +202,8 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
 });
 
 describe("every code template's home page", () => {
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s has at least one product grid", (_key, template) => {
+  // A landing theme's product lists are its Liquid hero and buy panel (`testLiquidTemplate` with `landing: true`).
+  it.each(CODE_TEMPLATES.filter((t) => !isLandingCategory(t.category)).map((t) => [t.key, t] as const))("%s has at least one product grid", (_key, template) => {
     const home = template.config().pages.find((p) => p.isHome)!;
     const nodes = home.content.sections.flatMap((s) => walk(s.componentTree));
     expect(nodes.some((n) => n.type === "productList")).toBe(true);

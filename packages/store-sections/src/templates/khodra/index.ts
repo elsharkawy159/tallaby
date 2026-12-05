@@ -2,6 +2,7 @@ import { getDesign } from "../../designs";
 import { L } from "../../designs/_kit";
 import { fromLibrary, type LibraryPatch } from "../_library";
 import { libraryPages, liquidSection, placeLiquid, type LiquidPage } from "../_liquid";
+import { LANDING_CATEGORY } from "../editions/landing-templates";
 import { libraryTemplate } from "../library-template";
 import type { TemplateDefinition } from "../types";
 import { ABOUT } from "./about";
@@ -57,7 +58,7 @@ const pages: LiquidPage[] = [
 ];
 
 const base = libraryTemplate({
-  key: "khodra", version: 1, name, description, category: "health", style: ["luxe", "minimal"], sortOrder: 1900,
+  key: "khodra", version: 1, name, description, category: LANDING_CATEGORY, style: ["luxe", "minimal"], sortOrder: 1900,
   changelog: "Khodra v1, a single-product greens drink landing page.",
   palette: ["#faf8ef", "#346519", "#193d2d", "#b2ce76"],
   colors: { primary: "#253f32", foreground: "#193d2d", background: "#faf8ef", secondary: "#e9e5d8", accent: "#346519", muted: "#475746", border: "#bcbfac" },

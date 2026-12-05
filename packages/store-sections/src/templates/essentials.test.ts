@@ -6,6 +6,7 @@ import { nodeCatalogQuery, walkNodes } from "../elements/data";
 import { SECTION_PRESETS } from "../library";
 import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
+import { isLandingCategory } from "./editions/landing-templates";
 import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
 import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
 import { templateFormNeeds } from "./prepare";
@@ -30,11 +31,13 @@ describe("templateEssentials (owner, 2026-10-23)", () => {
       for (const section of home.content.sections) expect(section.id === hero.id || lists(section)).toBe(true);
       expect(home.content.sections.some((s) => nodesOf(s).some((n) => n.type === "storeForm" && s.id !== hero.id))).toBe(false);
 
-      // One main grid of 12 per page.
+      // One main grid of 12 per page; a landing theme sells one product and has none (its hero and buy panel: `testLiquidTemplate`).
       const paginated = home.content.sections.flatMap(nodesOf).filter((n) => n.props?.paginate === true);
-      expect(paginated).toHaveLength(1);
-      expect(paginated[0]!.props.limit).toBe(HOME_GRID_PAGE_SIZE);
-      expect(nodeCatalogQuery(paginated[0]!)).toMatchObject({ paginate: true, limit: HOME_GRID_PAGE_SIZE });
+      expect(paginated).toHaveLength(isLandingCategory(template.category) ? 0 : 1);
+      if (paginated[0]) {
+        expect(paginated[0].props.limit).toBe(HOME_GRID_PAGE_SIZE);
+        expect(nodeCatalogQuery(paginated[0])).toMatchObject({ paginate: true, limit: HOME_GRID_PAGE_SIZE });
+      }
 
       for (const page of essentials.pages.filter((p) => !p.isHome && p.kind !== "product")) {
         for (const section of page.content.sections) {

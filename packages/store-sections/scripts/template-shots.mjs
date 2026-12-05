@@ -70,9 +70,16 @@ function nicheRows() {
   return [...source.matchAll(re)].map(([, niche, template, edition, status]) => ({ niche, template, edition: edition ?? null, status }));
 }
 
-/** Every catalog template with the edition its gallery card shows: the niche rows, then Tallaby Classic. */
+/** LANDING_TEMPLATES rows (landing themes, ROADMAP F-132): their own content, no edition. */
+function landingRows() {
+  const source = fs.readFileSync(path.join(TEMPLATES, "editions/landing-templates.ts"), "utf8");
+  const re = /\{\s*niche:\s*"([^"]+)",\s*template:\s*"([^"]+)"\s*\}/g;
+  return [...source.matchAll(re)].map(([, niche, template]) => ({ niche, template, edition: null, status: "landing" }));
+}
+
+/** Every catalog template with the edition its gallery card shows: the niche rows, the landing themes, then Tallaby Classic. */
 function catalogRows(rows) {
-  return [...rows, { niche: null, template: CLASSIC_KEY, edition: null, status: "default" }];
+  return [...rows, ...landingRows(), { niche: null, template: CLASSIC_KEY, edition: null, status: "default" }];
 }
 
 function filesUnder(dir) {

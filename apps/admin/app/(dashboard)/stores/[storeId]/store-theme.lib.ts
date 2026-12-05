@@ -40,6 +40,24 @@ export type ThemeFilter = { category: string | null; niche: string | null; query
 /** A card in the dialog: the theme and the edition it previews and applies (null: its own content). */
 export type ThemeCard = { theme: ThemeOption; edition: string | null };
 
+/**
+ * The landing themes' category (`LANDING_CATEGORY` in @workspace/store-sections/templates, ROADMAP F-132).
+ * Repeated here because this file runs in the browser and the templates entry brings the whole catalog.
+ */
+const LANDING = "landing";
+
+/** The dialog's category tabs: industries A–Z, the landing themes last. */
+export function themeCategories(themes: readonly ThemeOption[]): string[] {
+  const unique = [...new Set(themes.map((theme) => theme.category))].sort();
+  return [...unique.filter((category) => category !== LANDING), ...unique.filter((category) => category === LANDING)];
+}
+
+/** A category's name in the dialog (English, like the rest of Admin). */
+export function themeCategoryLabel(category: string): string {
+  if (category === LANDING) return "Landing pages";
+  return category ? category.charAt(0).toUpperCase() + category.slice(1).replace(/[-_]/g, " ") : "Other";
+}
+
 const matches = (theme: ThemeOption, q: string) => theme.name.toLowerCase().includes(q) || theme.key.includes(q);
 
 /**

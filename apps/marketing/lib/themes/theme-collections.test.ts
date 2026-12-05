@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { templateEssentials } from "@workspace/store-sections/templates";
+import { LANDING_CATEGORY, templateEssentials } from "@workspace/store-sections/templates";
 import { offeredTemplates } from "@workspace/lib/store-sites/server";
 import ar from "@/messages/marketing/themes.ar.json";
 import en from "@/messages/marketing/themes.en.json";
@@ -7,6 +7,8 @@ import { EMPTY_THEME_FILTERS, filterThemes, parseThemeFilters } from "./theme-fi
 import { collectionListPath, collectionThemes, findCollection, similarThemes, themeCollections, NEW_COLLECTION_SIZE } from "./theme-collections";
 import { HERO_THEMES, INDUSTRY_COVERS, THEME_PICKS } from "./themes-picks";
 import { homeShowcase } from "./theme-showcase.lib";
+import { everyThemeItems } from "./theme-industries";
+import { categoryCode } from "@/lib/marketing/templates.lib";
 import { getThemes } from "./themes.server";
 
 vi.mock("@workspace/cache", async (original) => ({ ...(await original<object>()), createCachedQuery: (options: { query: unknown }) => options.query }));
@@ -16,7 +18,8 @@ describe("collections", { timeout: 120_000 }, () => {
     const collections = themeCollections(await getThemes("ar"));
     const ids = collections.map((collection) => collection.id);
     expect(ids[0]).toBe("new");
-    expect(ids).toHaveLength(1 + 11 + 6);
+    // Industries (11) and the landing themes (ROADMAP F-132), then the styles.
+    expect(ids).toHaveLength(1 + 12 + 6);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
     for (const messages of [ar, en]) {
@@ -30,7 +33,8 @@ describe("collections", { timeout: 120_000 }, () => {
     const themes = await getThemes("en");
     for (const collection of themeCollections(themes)) {
       const own = collectionThemes(themes, collection);
-      expect(own.length, collection.id).toBeGreaterThanOrEqual(2);
+      // The landing themes' collection starts with its first theme (ROADMAP F-132c; more are planned).
+      expect(own.length, collection.id).toBeGreaterThanOrEqual(collection.id === "landing-pages" ? 1 : 2);
       const filters = parseThemeFilters(collectionListPath(collection).split("?")[1]!, themes);
       const listed = filterThemes(themes, filters, "en");
       expect(filters, collection.id).not.toEqual(EMPTY_THEME_FILTERS);
@@ -83,7 +87,7 @@ describe("the home page", { timeout: 120_000 }, () => {
   it("fills every section, and shows a theme again only when there is nothing new to show", async () => {
     const home = homeShowcase(await getThemes("ar"));
     expect(home.hero).toHaveLength(HERO_THEMES.length);
-    expect(home.industries).toHaveLength(11);
+    expect(home.industries).toHaveLength(12);
     expect(home.top.length).toBe(6);
     expect(home.latest.length).toBe(5);
     expect(home.styles).toHaveLength(6);
@@ -99,7 +103,7 @@ describe("the home page", { timeout: 120_000 }, () => {
     const themes = (await getThemes("ar")).filter((theme) => theme.id !== HERO_THEMES[0] && theme.id !== INDUSTRY_COVERS.fa);
     const home = homeShowcase(themes);
     expect(home.hero).toHaveLength(HERO_THEMES.length - 1);
-    expect(home.industries).toHaveLength(11);
+    expect(home.industries).toHaveLength(12);
   });
 });
 
@@ -112,7 +116,10 @@ describe("what every theme has", () => {
       const page = (slug: string) => config.pages.find((entry) => entry.slug === slug);
       for (const type of ["productGallery", "productVariants", "productReviews"]) expect(has(page("product"), type), `${template.key} ${type}`).toBe(true);
       const home = config.pages.find((entry) => entry.isHome);
-      for (const type of ["wishlistButton", "categoryList", "productList"]) expect(has(home, type), `${template.key} ${type}`).toBe(true);
+      // A landing theme sells one product from Liquid sections (ROADMAP F-132): no product cards, and its page doesn't promise a wishlist.
+      const landing = template.category === LANDING_CATEGORY;
+      expect(everyThemeItems(categoryCode(template.category)).includes("wishlist"), template.key).toBe(!landing);
+      if (!landing) for (const type of ["wishlistButton", "categoryList", "productList"]) expect(has(home, type), `${template.key} ${type}`).toBe(true);
       expect(has(page("contact"), "storeForm"), template.key).toBe(true);
     }
   });

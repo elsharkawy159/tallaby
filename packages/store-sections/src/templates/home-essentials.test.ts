@@ -19,7 +19,7 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schema";
 import { CODE_TEMPLATES } from "./catalog";
-import { applyEdition, EDITIONS } from "./editions";
+import { applyEdition, EDITIONS, isLandingCategory } from "./editions";
 import { isGridProductList, sectionCategory, templateEssentials } from "./essentials";
 import type { TemplateDefinition } from "./types";
 
@@ -42,7 +42,8 @@ function check(key: string, template: TemplateDefinition) {
 }
 
 describe("every template's home has a grid with page links, products by category and a carousel", () => {
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s", (key, template) => check(key, template));
+  // A landing theme sells one product: its home essentials are the hero and the buy panel (`testLiquidTemplate` with `landing: true`).
+  it.each(CODE_TEMPLATES.filter((t) => !isLandingCategory(t.category)).map((t) => [t.key, t] as const))("%s", (key, template) => check(key, template));
 
   const pairs = EDITIONS.flatMap((edition) => edition.looks.map((look) => [`${edition.niche} on ${look}`, edition, look] as const));
   it.each(pairs)("%s", (name, edition, look) => check(name, applyEdition(CODE_TEMPLATES.find((t) => t.key === look)!, edition)));

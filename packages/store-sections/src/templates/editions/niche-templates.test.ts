@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { CLASSIC_KEY } from "../classic";
 import { CODE_TEMPLATES } from "../catalog";
 import { EDITIONS, isEditionReady } from "./index";
+import { LANDING_CATEGORY } from "./landing-templates";
 import {
   NICHE_TEMPLATES,
   SWITCHED_INDUSTRIES,
@@ -56,10 +57,11 @@ describe("NICHE_TEMPLATES", () => {
     expect(NICHE_TEMPLATES.filter((row) => row.status === "pending").map((row) => row.niche)).toEqual([]);
   });
 
-  it("every template but Tallaby Classic serves exactly one niche, in the niche's own industry", () => {
+  it("every template but Tallaby Classic and the landing themes serves exactly one niche, in the niche's own industry", () => {
     const served = NICHE_TEMPLATES.map((row) => row.template);
-    expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
-    expect(CODE_TEMPLATES).toHaveLength(88);
+    // Landing themes are a separate kind with their own list (`LANDING_TEMPLATES`, landing-templates.test.ts).
+    expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
+    expect(CODE_TEMPLATES).toHaveLength(89);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
     // kasr keeps "fashion" (its edition-ready output is guarded byte for byte); galleries list it under shoes & bags by its row.
     for (const row of NICHE_TEMPLATES.filter((r) => r.template !== "kasr")) {

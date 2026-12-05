@@ -93,6 +93,8 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   matbakh: "framed",
   qahwa: "icon",
   beity: "classic",
+  // landing (one-product pages, F-132)
+  khodra: "framed",
   // mobile accessories
   volt: "compact",
   kabl: "classic",

@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { SectionInstance } from "../config/schema";
 import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES } from "./catalog";
+import { isLandingCategory } from "./editions/landing-templates";
 import type { TemplateDefinition } from "./types";
 
 describe.each(CODE_TEMPLATES.map((template) => [template.key, template] as const))("section order: %s", (_key, template: TemplateDefinition) => {
@@ -22,11 +23,14 @@ describe.each(CODE_TEMPLATES.map((template) => [template.key, template] as const
     expect(home.filter((s) => categoryOf(s) === "hero")).toHaveLength(1);
   });
 
-  it("shows the categories right after the hero", () => {
+  // A landing theme follows its own order (references/landing-pages.md §1): no categories, at most 11 sections.
+  const landing = isLandingCategory(template.category);
+
+  it.skipIf(landing)("shows the categories right after the hero", () => {
     expect(categoryOf(home[1]!), home[1]?.id).toBe("categories");
   });
 
-  it("keeps the home page short (at most 9 sections)", () => {
-    expect(home.length).toBeLessThanOrEqual(9);
+  it(landing ? "keeps the landing page short (at most 11 sections)" : "keeps the home page short (at most 9 sections)", () => {
+    expect(home.length).toBeLessThanOrEqual(landing ? 11 : 9);
   });
 });

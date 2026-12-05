@@ -11,7 +11,8 @@
       "ki": "Kids",
       "sp": "Sports",
       "au": "Cars",
-      "ac": "Accessories"
+      "ac": "Accessories",
+      "la": "Landing pages"
     },
     "previewNamed": "Preview {name}",
     "categoriesLabel": "Theme categories",

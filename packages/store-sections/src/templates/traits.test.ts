@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode } from "../config/schema";
 import { CODE_TEMPLATES, getCodeTemplate } from "./catalog";
+import { isLandingCategory } from "./editions/landing-templates";
 import { colorContrastRatio, colorLuminance, TEMPLATE_STYLES, templateNeeds, templateTone, templateTraits, toneOfColor, treeNeeds } from "./traits";
 
 const node = (type: string, props: Record<string, unknown> = {}, children: ComponentNode[] = []): ComponentNode =>
@@ -39,7 +40,8 @@ describe("tone and needs", () => {
   });
 
   it("every home shows at least one product list", () => {
-    for (const template of CODE_TEMPLATES) expect(templateNeeds(template).productCards, template.key).toBeGreaterThan(0);
+    // A landing theme's product lists are Liquid settings (the AI builder never picks a Liquid theme).
+    for (const template of CODE_TEMPLATES.filter((t) => !isLandingCategory(t.category))) expect(templateNeeds(template).productCards, template.key).toBeGreaterThan(0);
   });
 
   it("reads dark homes as dark", () => {

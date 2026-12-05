@@ -99,6 +99,7 @@ import { YASMIN } from "./yasmin";
 import { NOURA } from "./noura";
 import { DAFA } from "./dafa";
 import { MIHNA } from "./mihna";
+import { KHODRA } from "./khodra";
 import { isLiquidConfig } from "./_liquid";
 import { templateRefConfig } from "./ref-config";
 import { shotPreview } from "./preview";
@@ -131,6 +132,8 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   VELLA,
   // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). The AI store builder leaves them out (`isLiquidTemplate`).
   YASMIN, NOURA, DAFA, MIHNA,
+  // Landing themes: one-product home pages in Liquid, a separate kind with their own gallery tab (ROADMAP F-132, `LANDING_TEMPLATES`).
+  KHODRA,
 ];
 
 /**

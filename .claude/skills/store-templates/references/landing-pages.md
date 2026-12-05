@@ -4,7 +4,7 @@ A **landing theme** is a whole template whose home page sells **one hero product
 
 Owner decisions (2026-12-05, ROADMAP F-132):
 
-- **A separate kind.** A niche may have **one store theme and one landing theme**. The landing theme does not take the niche's row in `NICHE_TEMPLATES` (one template per niche still holds for store themes); landing themes get their own list when the first one is released (F-132c), one landing theme per niche.
+- **A separate kind.** A niche may have **one store theme and one landing theme**. The landing theme does not take the niche's row in `NICHE_TEMPLATES` (one template per niche still holds for store themes); their category is `landing` (`LANDING_CATEGORY`), not an industry, and each has one row in `LANDING_TEMPLATES` (`templates/editions/landing-templates.ts`), one landing theme per niche. Every gallery shows them under a **Landing pages** tab, last.
 - **Sample proof is allowed.** A landing page may show sample reviews, a star line, numbers and badges, so the seller sees where their own proof goes. This overrides the "no fake facts" bar **for landing themes only**, with the limits below.
 - We will make many of these. Every one follows this file; change the file, not one theme, when a rule turns out wrong.
 
@@ -78,4 +78,4 @@ Everything in `design-system.md` and the "Quality bar" of `SKILL.md` holds, plus
 2. Photos: prompts in `docs/systems/editions-photos.md`, "Wave 15: landing themes"; Codex generates them into `.editions-inbox/15-landing/<key>/`; check each by eye (no people, no lettering, packs plain). They upload to `library-media/editions/landing/<key>/`; the code reads them with `editionPhoto("landing/<key>", slug)`, never from a niche's own folder.
 3. Build the theme (`testLiquidTemplate(THEME, { released: false })` until release); preview with `node scripts/liquid-template-preview.mjs <key> <folder outside the repo>` at 390, 768, 1280 and 1920 px in both languages: no sideways scroll, one h1, 44 px targets, proof settings labelled "(sample)".
 4. Claude reviews against this file (the sample-proof limits first), then commits.
-5. Release (owner's say): upload photos, the landing list row, gallery, card shots, docs page.
+5. Release (owner's say): upload the photos (no upsert) to `editions/landing/<key>/`; add the theme to `LIBRARY_TEMPLATES` (`catalog.ts`), a `LANDING_TEMPLATES` row and a card style; drop `released: false`; shoot the cards with `template-shots.mjs --keys <key>` (it reads the landing list), copy them to `apps/marketing/public/template-previews/` and run `apps/marketing/scripts/theme-share-images.mjs <key>`; name it in docs.tallaby.com "Choose a theme" (ar and en). Reference release: `khodra` (F-132c).

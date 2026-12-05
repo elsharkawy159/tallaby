@@ -2051,7 +2051,8 @@
       "auto": "Automotive",
       "shoes-bags": "Shoes & bags",
       "sweets": "Sweets & coffee",
-      "handmade": "Handmade & gifts"
+      "handmade": "Handmade & gifts",
+      "landing": "Landing pages"
     },
     "confirm": {
       "title": "Use {name}?",

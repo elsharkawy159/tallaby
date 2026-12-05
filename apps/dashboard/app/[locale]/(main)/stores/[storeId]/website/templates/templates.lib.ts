@@ -6,7 +6,7 @@
 import type { StoreTemplateCard } from "@workspace/lib/store-sites/server";
 import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { getDesign, storeSectionRegistry } from "@workspace/store-sections/render";
-import { SWITCHED_INDUSTRIES, getTemplateDesign, isRetiredTemplate, type NicheOption } from "@workspace/store-sections/templates";
+import { LANDING_CATEGORY, SWITCHED_INDUSTRIES, getTemplateDesign, isRetiredTemplate, type NicheOption } from "@workspace/store-sections/templates";
 import { sortByRelevance, type TemplateRelevance } from "@workspace/store-editor/lib/template-relevance.lib";
 import { RELATED_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { templatePreviewSrc } from "@/app/[locale]/(builder)/ai-builder/_components/workspace.lib";
@@ -22,12 +22,17 @@ function sectionName(id: string) {
   return storeSectionRegistry.get(id)?.displayName ?? { ar: id, en: id };
 }
 
-/** The order of template categories for a store: its industry, related industries, then the rest in gallery order. */
+/**
+ * The order of template categories for a store: its industry, related industries, then the rest in gallery order,
+ * and the landing themes' tab last (ROADMAP F-132: a separate kind, not an industry).
+ */
 export function categoryOrder(categories: readonly string[], industryId: string | null | undefined): string[] {
   const unique = [...new Set(categories)];
-  if (!industryId) return unique;
-  const first = [industryId, ...(RELATED_INDUSTRIES[industryId] ?? [])].filter((id) => unique.includes(id));
-  return [...first, ...unique.filter((id) => !first.includes(id))];
+  const last = unique.filter((id) => id === LANDING_CATEGORY);
+  const industries = unique.filter((id) => id !== LANDING_CATEGORY);
+  if (!industryId) return [...industries, ...last];
+  const first = [industryId, ...(RELATED_INDUSTRIES[industryId] ?? [])].filter((id) => industries.includes(id));
+  return [...first, ...industries.filter((id) => !first.includes(id)), ...last];
 }
 
 /** One gallery row → its card view (section names resolved from the library). */
