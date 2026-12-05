@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { type PaymentMethod, PaymentMethodIcons } from "@/components/layout/payment-method-icons";
 import { CookieSettingsButton } from "@/components/layout/tracking-consent-banner.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
-import { sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
+import { footerHubLinks, sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
 import { CONTACT, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { BrandIcon, type BrandIconName } from "./brand-icon";
 import { Container } from "./layout-primitives";
@@ -18,8 +18,9 @@ type FooterLink = { href: string; label: string; external?: boolean };
 
 /**
  * One short link grid, then a darker bar with the legal links, social buttons
- * and payment marks. Only the important links (owner, 2026-12-03): the product
- * pages are in the header menu, and a new page is linked from its hub, not here.
+ * and payment marks. Only the important links (owner, 2026-12-03): the hubs
+ * (features, industries, solutions, compare, integrations) are linked here as
+ * plain server-rendered links, and a new page is linked from its hub, not here.
  * About, Stores and Affiliates have no other link on the site: keep them.
  */
 export async function SiteFooter() {
@@ -32,6 +33,7 @@ export async function SiteFooter() {
         { href: "/features", label: t("allFeatures") },
         { href: "/themes", label: t("templates") },
         { href: "/integrations", label: t("integrations") },
+        ...footerHubLinks().map(({ href, key }) => ({ href, label: t(key) })),
         { href: sisterSiteHome("apps", locale), label: t("apps"), external: true },
         { href: "/pricing", label: t("pricing") },
       ],
