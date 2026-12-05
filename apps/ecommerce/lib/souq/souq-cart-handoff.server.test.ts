@@ -11,6 +11,10 @@ const PRODUCT_ID = "22222222-2222-4222-8222-222222222222";
 const VARIANT_ID = "33333333-3333-4333-8333-333333333333";
 const ATTRIBUTION = "ref=souq&utm_source=tallaby_souq&utm_medium=marketplace";
 
+const META_CRAWLER =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))";
+const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
+
 const store = (overrides: Partial<HandoffStore> = {}): HandoffStore => ({
   storeId: STORE_ID,
   sellerId: "55555555-5555-4555-8555-555555555555",
@@ -37,17 +41,19 @@ const deps = (overrides: Partial<CartHandoffDeps> = {}): CartHandoffDeps => ({
   allow: () => true,
   ip: () => "1.2.3.4",
   now: () => NOW,
+  texts: async () => ({ opening: "Opening <b>…", continue: "Continue" }),
   ...overrides,
 });
 
 const call = (
   token: string | null,
   d: CartHandoffDeps = deps(),
-  { locale = "ar" as "ar" | "en", subdomain = "ward", headers = {} as Record<string, string> } = {},
+  { locale = "ar" as "ar" | "en", subdomain = "ward", method = "POST", headers = {} as Record<string, string> } = {},
 ) =>
   souqCartHandoff(
     new Request(`https://ward.tallaby.com/${locale}/storefront/ward/souq/add${token === null ? "" : `?t=${token}`}`, {
-      headers: { referer: "https://souq.tallaby.com/", ...headers },
+      method,
+      headers: { host: "ward.tallaby.com", "user-agent": CHROME, "sec-fetch-site": "same-origin", ...headers },
     }),
     { subdomain, locale },
     d,
@@ -55,7 +61,85 @@ const call = (
 
 const tokenFor = (overrides: Partial<SouqHandoffInput> = {}, signedAt = NOW) => signSouqHandoff(handoff(overrides), key, signedAt);
 
-describe("store /souq/add (F-118e)", () => {
+describe("store /souq/add, GET: the page that adds (F-118e)", () => {
+  const get = (token: string | null, d = deps(), options: Parameters<typeof call>[2] = {}) =>
+    call(token, d, { ...options, method: "GET", headers: { "sec-fetch-site": "same-site", referer: "https://souq.tallaby.com/", ...options.headers } });
+
+  it("adds nothing: a small page, never cached or indexed, that posts back to its own address", async () => {
+    const d = deps();
+    const res = await get(tokenFor({ buyNow: true }), d);
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain('<meta name="referrer" content="no-referrer">');
+    expect(html).toContain('<form method="post"');
+    expect(html).toContain('method:"POST"');
+    expect(html).toContain("Opening &lt;b&gt;");
+    expect(html).not.toContain(tokenFor({ buyNow: true }));
+    expect(d.addToCart).not.toHaveBeenCalled();
+    expect(d.product).not.toHaveBeenCalled();
+    expect(await (await get(tokenFor(), d, { locale: "en" })).text()).toContain('<html lang="en" dir="ltr">');
+  });
+
+  it("sends a bad token or one for another store home", async () => {
+    for (const token of ["nonsense", null, tokenFor({ storeId: OTHER_STORE })]) {
+      expect((await get(token)).headers.get("location")).toBe(`/?${ATTRIBUTION}`);
+    }
+  });
+
+  it("never reaches the cart for a crawler, by GET or POST", async () => {
+    const allow = vi.fn(() => true);
+    const d = deps({ allow });
+    for (const method of ["GET", "POST"]) {
+      const res = await call(tokenFor(), d, { method, headers: { "user-agent": META_CRAWLER } });
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe("/");
+    }
+    expect((await call(tokenFor(), d, { method: "GET", locale: "en", headers: { "user-agent": META_CRAWLER } })).headers.get("location")).toBe("/en");
+    for (const fn of [allow, d.product, d.addToCart]) expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+describe("store /souq/add, POST (F-118e)", () => {
+  it("answers the page's script with the address to open, as JSON, with the cookie", async () => {
+    const d = deps();
+    const res = await call(tokenFor({ buyNow: true }), d, { headers: { accept: "application/json" } });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ location: `/cart/checkout?${ATTRIBUTION}` });
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("set-cookie")).toContain("tallaby_utm=");
+    expect(d.addToCart).toHaveBeenCalledTimes(1);
+    const refused = deps({ addToCart: async () => ({ success: false }) });
+    expect(await (await call(tokenFor(), refused, { headers: { accept: "application/json" } })).json()).toEqual({
+      location: `/products/red-dress?${ATTRIBUTION}`,
+    });
+  });
+
+  it("adds nothing for a post from another site", async () => {
+    const d = deps();
+    const foreign: Record<string, string>[] = [
+      { "sec-fetch-site": "cross-site" },
+      { "sec-fetch-site": "same-site" },
+      { "sec-fetch-site": "", origin: "https://evil.example" },
+    ];
+    for (const headers of foreign) {
+      expect((await call(tokenFor(), d, { headers })).headers.get("location")).toBe(`/?${ATTRIBUTION}`);
+    }
+    expect(d.addToCart).not.toHaveBeenCalled();
+  });
+
+  it("works in browsers without Sec-Fetch-Site (own origin, or null under no-referrer)", async () => {
+    for (const origin of ["https://ward.tallaby.com", "null"]) {
+      const d = deps();
+      await call(tokenFor(), d, { headers: { "sec-fetch-site": "", origin } });
+      expect(d.addToCart).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("adds to the host's cart and shows the cart, with the attribution, never cached or indexed", async () => {
     const d = deps();
     const res = await call(tokenFor(), d);

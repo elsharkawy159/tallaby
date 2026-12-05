@@ -16,11 +16,14 @@ export const SOUQ_FILTER_PARAMS = ["q", "dept", "store", "min", "max", "rating",
 /**
  * Search and filtered/sorted views are kept out of the crawl; `page=` stays
  * allowed (it is how crawlers reach every store and product, audit H1/H3).
+ * The buy links (`/go?…`) are out too; `?` keeps a page named "go…" crawlable.
  * Each parameter as the first one (`?x=`) and as a later one (`&x=`).
  */
 export const SOUQ_DISALLOW: readonly string[] = [
   "/search",
   "/en/search",
+  "/go?",
+  "/en/go?",
   ...SOUQ_FILTER_PARAMS.flatMap((p) => [`/*?${p}=`, `/*&${p}=`]),
 ];
 

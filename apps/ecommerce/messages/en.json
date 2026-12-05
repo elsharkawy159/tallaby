@@ -3354,6 +3354,10 @@
     }
   },
   "souq": {
+    "handoff": {
+      "opening": "Opening the store…",
+      "continue": "Continue"
+    },
     "brand": "Tallaby Souq",
     "header": {
       "home": "Tallaby Souq, home",

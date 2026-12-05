@@ -9,6 +9,10 @@ const PRODUCT_ID = "22222222-2222-4222-8222-222222222222";
 const V1 = "33333333-3333-4333-8333-333333333333";
 const V2 = "44444444-4444-4444-8444-444444444444";
 
+const META_CRAWLER =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36 (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))";
+const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
+
 const product = (overrides: Partial<SouqGoProduct> = {}): SouqGoProduct => ({
   productId: PRODUCT_ID,
   store: { id: STORE_ID, subdomain: "ward", customDomain: null, defaultLocale: "ar" },
@@ -28,7 +32,7 @@ const deps = (overrides: Partial<SouqGoDeps> = {}): SouqGoDeps => ({
 });
 
 const go = (query: string, d = deps(), init: Record<string, string> = { "sec-fetch-site": "same-origin" }) =>
-  souqGo(new Request(`https://souq.tallaby.com/ar/souq-site/go?${query}`, { headers: init }), "ar", d);
+  souqGo(new Request(`https://souq.tallaby.com/ar/souq-site/go?${query}`, { headers: { "user-agent": CHROME, ...init } }), "ar", d);
 
 const tokenOf = (location: string | null) => {
   const url = new URL(location ?? "");
@@ -88,13 +92,21 @@ describe("Souq /go (F-118e)", () => {
     expect(findProduct).not.toHaveBeenCalled();
   });
 
+  it("signs nothing for a crawler that follows the buy link: the Souq product page", async () => {
+    const d = deps();
+    const res = await go("s=ward&p=red-dress&q=1&buy=1", d, { "user-agent": META_CRAWLER });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/p/ward/red-dress");
+    expect(d.findProduct).not.toHaveBeenCalled();
+  });
+
   it("goes home on a query that names nothing", async () => {
     expect((await go("p=x")).headers.get("location")).toBe("/");
   });
 
   it("uses the store's own domain and the shopper's language", async () => {
     const d = deps({ findProduct: async () => product({ store: { id: STORE_ID, subdomain: "ward", customDomain: "ward.com", defaultLocale: "ar" } }) });
-    const res = await souqGo(new Request("https://souq.tallaby.com/en/souq-site/go?s=ward&p=x"), "en", d);
+    const res = await souqGo(new Request("https://souq.tallaby.com/en/souq-site/go?s=ward&p=x", { headers: { "user-agent": CHROME } }), "en", d);
     expect(res.headers.get("location")).toMatch(/^https:\/\/ward\.com\/en\/souq\/add\?t=/);
   });
 });

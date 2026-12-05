@@ -1,6 +1,7 @@
 import { and, db, eq, isNull, products, productVariants } from "@workspace/db";
 import { getClientIp } from "@workspace/lib/http/client-ip";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
+import { getTranslations } from "next-intl/server";
 import { addToCart } from "@/actions/cart";
 import {
   getRequestStoreSubdomain,
@@ -13,7 +14,8 @@ import type { SouqLocale } from "@/lib/souq/souq-links.lib";
 
 /**
  * <store host>/souq/add?t=<token> (F-118e): Tallaby Souq's Buy now / Add to
- * cart lands here and the item goes into this store's cart. Reached only
+ * cart lands here. The GET only answers a small page; its POST puts the item
+ * into this store's cart (crawlers follow links, so a GET must never add). Reached only
  * through a store host (subdomain or custom domain, lib/storefront-routing.ts);
  * tallaby.com and the Souq host 404 it. Never cached, never indexed.
  */
@@ -52,9 +54,10 @@ async function product(store: HandoffStore, productId: string, locale: SouqLocal
   return { slug, hasVariants: Boolean(variant) };
 }
 
-export async function GET(request: Request, { params }: { params: Promise<{ locale: string; subdomain: string }> }) {
-  const { locale, subdomain } = await params;
-  return souqCartHandoff(request, { subdomain, locale: locale === "en" ? "en" : "ar" }, {
+async function handle(request: Request, { params }: { params: Promise<{ locale: string; subdomain: string }> }) {
+  const { locale: segment, subdomain } = await params;
+  const locale: SouqLocale = segment === "en" ? "en" : "ar";
+  return souqCartHandoff(request, { subdomain, locale }, {
     key: souqHandoffSecretKey,
     hostStore,
     product,
@@ -62,6 +65,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
     allow: (ip) => limiter.check(`souq-add:${ip}`),
     ip: (req) => getClientIp(req.headers),
     now: Date.now,
+    texts: async () => {
+      const t = await getTranslations({ locale, namespace: "souq.handoff" });
+      return { opening: t("opening"), continue: t("continue") };
+    },
   });
 }
+
+export { handle as GET, handle as POST };
 

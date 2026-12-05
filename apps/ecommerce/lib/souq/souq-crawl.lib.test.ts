@@ -22,6 +22,12 @@ describe("souqRobotsFile", () => {
     expect(text).toContain("Sitemap: https://souq.tallaby.com/sitemap.xml\n");
   });
 
+  it("keeps crawlers off the buy links, not off pages whose path starts with go", () => {
+    expect(text).toContain("Disallow: /go?\n");
+    expect(text).toContain("Disallow: /en/go?\n");
+    expect(text).not.toContain("Disallow: /go\n");
+  });
+
   it("never disallows paging or the whole site for search engines", () => {
     expect(text).not.toMatch(/Disallow: \/\*[?&]page=/);
     expect(text.split("User-Agent: GPTBot")[0]).not.toContain("Disallow: /\n");

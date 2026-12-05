@@ -64,17 +64,20 @@ export function accountRobots(): MetadataRoute.Robots {
   return { rules: crawlRules(undefined, ACCOUNT_DOWNLOAD_PATHS) };
 }
 
+/** Tallaby Souq's cart handoff on a store host (F-118e): it fills a cart, there is nothing to crawl. */
+export const STORE_HANDOFF_PATHS = ["/souq/add", ...routing.locales.map((l) => `/${l}/souq/add`)];
+
 /**
  * A store host's robots.txt: its own sitemap and host (custom domain when
  * live). A store kept out of search (no products, indexing off) lists no
  * sitemap; its pages carry `noindex`, which crawlers can only see when the
- * pages stay crawlable, so nothing extra is disallowed.
+ * pages stay crawlable, so nothing more is disallowed for it.
  */
 export function storeRobots(
   baseUrl: string,
   { indexable, defaultLocale }: { indexable: boolean; defaultLocale?: string },
 ): MetadataRoute.Robots {
-  return { rules: crawlRules(defaultLocale), ...(indexable && { sitemap: `${baseUrl}/sitemap.xml` }), host: baseUrl };
+  return { rules: crawlRules(defaultLocale, STORE_HANDOFF_PATHS), ...(indexable && { sitemap: `${baseUrl}/sitemap.xml` }), host: baseUrl };
 }
 
 const list = <T>(value: T | T[] | undefined): T[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);

@@ -26,6 +26,7 @@ import {
   STORE_HANDOFF_PATH,
   handoffEmpty,
   handoffRedirect,
+  isCrawlerRequest,
   isCrossSiteRequest,
   isPrefetchRequest,
   parseSouqGoQuery,
@@ -57,6 +58,8 @@ export async function souqGo(request: Request, locale: SouqLocale, deps: SouqGoD
   const target = parseSouqGoQuery(new URL(request.url).searchParams);
   if (!target) return handoffRedirect(locale === "en" ? "/en" : "/");
   const souqPage = souqProductHref(locale, target.subdomain, target.slug);
+  // A crawler following the buy link: nothing signed, so it never reaches a store's cart.
+  if (isCrawlerRequest(request.headers)) return handoffRedirect(souqPage);
   // A link from another site, or too many clicks from one IP: the Souq page, nothing signed.
   if (isCrossSiteRequest(request.headers)) return handoffRedirect(souqPage);
   if (!deps.allow(deps.ip(request) ?? "unknown")) return handoffRedirect(souqPage);

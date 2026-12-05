@@ -6,8 +6,9 @@
  * address (store subdomain + slug), the chosen variant, the quantity and Buy
  * now. `/go` looks the product up in the Souq catalog on the server (listed,
  * store eligible), signs a short-lived token and sends the shopper to the
- * store's `/souq/add?t=<token>`, which adds it to that store's cart. The
- * client never sends a store or seller id.
+ * store's `/souq/add?t=<token>`, whose page posts back and adds it to that
+ * store's cart. The client never sends a store or seller id. Crawlers follow
+ * these links (`nofollow` or not), so both routes refuse them.
  */
 
 import { souqHref, type SouqLocale } from "./souq-links.lib";
@@ -82,6 +83,28 @@ export function isPrefetchRequest(headers: HeaderReader): boolean {
 export function isCrossSiteRequest(headers: HeaderReader): boolean {
   const site = headers.get("sec-fetch-site");
   return site !== null && site !== "same-origin" && site !== "none";
+}
+
+/**
+ * Crawlers, link previews and headless browsers by name, plus any user agent
+ * with a contact address (`+https://…`), which only crawlers have. In-app
+ * browsers (FBAN/FBAV, Instagram, TikTok) match none of these.
+ */
+const CRAWLER_RE =
+  /bot|crawl|spider|slurp|meta-external|facebookexternalhit|facebookcatalog|mediapartners|googleother|google-inspectiontool|headless|phantomjs|puppeteer|playwright|\+https?:\/\//;
+/** HTTP libraries and WhatsApp's link preview: the whole user agent starts with the name, never "Mozilla/5.0". */
+const HTTP_CLIENT_RE =
+  /^(?:whatsapp|curl|wget|python|aiohttp|httpx|go-http-client|okhttp|axios|node|undici|got|java|libwww|scrapy|ruby|apache-httpclient|guzzlehttp|postmanruntime|php)\b/;
+
+/**
+ * A crawler or script rather than a shopper's browser, by its user agent (none
+ * at all counts). It must never create a guest or a cart: on 2026-12-04 Meta's
+ * crawler followed the buy links and made ~1,800 carts in a day.
+ */
+export function isCrawlerRequest(headers: HeaderReader): boolean {
+  // Cubot is a phone maker. (No lookbehind: this file also runs in older Safari.)
+  const agent = (headers.get("user-agent") ?? "").trim().toLowerCase().replace(/cubot/g, "");
+  return agent === "" || CRAWLER_RE.test(agent) || HTTP_CLIENT_RE.test(agent);
 }
 
 /** Headers on every handoff response: never cached, never indexed. */

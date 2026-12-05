@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountRobots, crawlRules, marketplaceRobots, storeRobots } from "./robots.lib";
+import { STORE_HANDOFF_PATHS, accountRobots, crawlRules, marketplaceRobots, storeRobots } from "./robots.lib";
 
 const disallowed = (rules: ReturnType<typeof crawlRules>) => {
   const first = (Array.isArray(rules) ? rules[0] : rules) as { disallow?: string | string[] };
@@ -11,13 +11,22 @@ describe("robots private paths per default language", () => {
     const list = disallowed(crawlRules());
     expect(list).toEqual(expect.arrayContaining(["/cart", "/en/cart", "/en/orders/"]));
     expect(list).not.toContain("/ar/cart");
-    expect(disallowed(storeRobots("https://x.com", { indexable: true, defaultLocale: "ar" }).rules)).toEqual(list);
+    expect(disallowed(storeRobots("https://x.com", { indexable: true, defaultLocale: "ar" }).rules)).toEqual([...list, ...STORE_HANDOFF_PATHS]);
   });
 
   it("blocks the /ar copies on an English-default store", () => {
     const list = disallowed(storeRobots("https://x.com", { indexable: true, defaultLocale: "en" }).rules);
     expect(list).toEqual(expect.arrayContaining(["/cart", "/ar/cart", "/ar/profile"]));
     expect(list).not.toContain("/en/cart");
+  });
+});
+
+describe("Souq's cart handoff on a store host (F-118e)", () => {
+  it("is blocked in every language, whatever the store's default", () => {
+    for (const defaultLocale of ["ar", "en"]) {
+      const list = disallowed(storeRobots("https://x.com", { indexable: true, defaultLocale }).rules);
+      expect(list).toEqual(expect.arrayContaining(["/souq/add", "/ar/souq/add", "/en/souq/add"]));
+    }
   });
 });
 
