@@ -1777,7 +1777,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Status:** [In progress] 2026-12-05. Codex works in turns, limited by the ChatGPT plan's usage window.
 
-- **F-131a · P2 · deps: —** `womens-tops`: blouses, shirts and matching sets.
+- **F-131a · P2 · deps: —** `womens-tops`: blouses, shirts and matching sets. Built: template `noura`.
 - **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear.
 - **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms.
 - **F-131d · P2 · deps: F-131a–c** One release for all four templates (with F-130c): try one on a real store first (cart buttons, forms), make the gallery preview draw code sections, niche rows, photo upload, gallery, owner review.
@@ -2135,7 +2135,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-130a Flower shop photos (2026-12-05)
 - [x] F-130b Flower shop template in Liquid (2026-12-05), not in the gallery
 - [ ] F-130c Owner review, photo upload, gallery
-- [ ] F-131a Women's tops template
+- [x] F-131a Women's tops template `noura` in Liquid (2026-12-05), not in the gallery
 - [ ] F-131b Winter wear template
 - [ ] F-131c Uniforms template
 - [ ] F-131d Owner review, niche rows, photo upload, gallery
@@ -2545,6 +2545,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-05 — F-131a Women's tops template `noura` in Liquid (owner request; no migration)
+
+- **Built:** 20 photos (Codex; 3 scenes remade because they showed the clothes from the back) and the template: split colour-block hero, colour category index, 8 products, washing guide, shop story, newsletter, about, contact, FAQ. Codex wrote it and hit its usage limit before polishing; Claude finished it.
+- **Shared:** `templates/_liquid.ts` (a section from a Liquid file) and `_liquid.test-lib.ts` (the checks every Liquid template passes). Yasmin's output is byte for byte the same.
+- **Preview:** `node scripts/liquid-template-preview.mjs <yasmin|noura> <folder outside the repo>`.
+- **Checks:** `vitest run src/templates src/code` (3,732 passed), typecheck, eslint; seen at 390, 1024, 1440 and 1920 px in both languages. `from-tree.test.tsx` fails now and then when its countdown ticks between two drawings; not from this change. Not tried on a running store, not in any gallery, photos not uploaded.
 
 ### 2026-12-05 — F-130a/b Flower shop template `yasmin` in Liquid (owner request; no migration)
 

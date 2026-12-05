@@ -1,4 +1,4 @@
-// From store-sections: node scripts/liquid-template-preview.mjs <output directory>
+// From store-sections: node scripts/liquid-template-preview.mjs <yasmin|noura> <output directory>
 /* eslint turbo/no-undeclared-env-vars: ["warn", { allowList: ["PLAYWRIGHT_DIR", "LOCALAPPDATA", "CHROME_PATH"] }] -- standalone local tool */
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -10,8 +10,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repo = fs.realpathSync(path.resolve(pkg, "../.."));
 const require = createRequire(import.meta.url);
-if (!process.argv[2]) throw new Error("Pass an output directory outside the checkout.");
-const requested = path.resolve(process.argv[2]);
+const folders = new Map([["yasmin", "flowers-bouquets"], ["noura", "womens-tops"]]);
+// Keep the original, single-directory Yasmin invocation working.
+const args = process.argv.slice(2);
+const [key, directory] = args.length === 1 && !folders.has(args[0]) ? ["yasmin", args[0]] : args;
+if (!folders.has(key) || !directory) throw new Error("Usage: liquid-template-preview.mjs <yasmin|noura> <outside directory>");
+const requested = path.resolve(directory);
 let ancestor = requested;
 while (!fs.existsSync(ancestor)) ancestor = path.dirname(ancestor);
 const absolute = path.resolve(fs.realpathSync(ancestor), path.relative(ancestor, requested));
@@ -19,33 +23,19 @@ const relative = path.relative(repo, absolute);
 if (!(relative.startsWith(".." + path.sep) || path.isAbsolute(relative))) throw new Error("Choose an output directory outside the repository.");
 fs.mkdirSync(absolute, { recursive: true });
 // An isolated run also avoids overwriting another preview or following existing asset links.
-const out = fs.mkdtempSync(path.join(absolute, "yasmin-"));
+const out = fs.mkdtempSync(path.join(absolute, key + "-"));
 console.log("Preview directory:", out);
 const assets = path.join(out, "assets");
 fs.mkdirSync(assets);
 const sharp = createRequire(path.join(repo, "apps/ecommerce/package.json"))("sharp");
-const inbox = path.join(repo, ".editions-inbox/14-wave-14-new-niches/flowers-bouquets");
+const inbox = path.join(repo, ".editions-inbox/14-wave-14-new-niches", folders.get(key));
 for (const file of fs.readdirSync(inbox).filter(f => f.endsWith(".png"))) {
   await sharp(path.join(inbox, file)).resize({ width: 1800, withoutEnlargement: true }).webp({ quality: 88 }).toFile(path.join(assets, path.basename(file, ".png") + ".webp"));
 }
 
-// Reuse next/font's local subsets when the storefront has been built.
-const chunks = path.join(repo, "apps/ecommerce/.next/static/chunks");
-const faces = new Set();
-for (const file of fs.existsSync(chunks) ? fs.readdirSync(chunks).filter(f => f.endsWith(".css")) : []) {
-  const css = fs.readFileSync(path.join(chunks, file), "utf8");
-  for (const [face] of css.matchAll(/@font-face\{font-family:(?:Amiri|IBM Plex Sans Arabic|Cormorant Garamond);[^}]+\}/g)) {
-    const src = face.match(/url\(\.\.\/media\/([\w.-]+\.woff2)\)/);
-    if (!src) continue;
-    fs.copyFileSync(path.join(chunks, "../media", src[1]), path.join(assets, src[1]));
-    faces.add(face.replace(src[0], `url("assets/${src[1]}")`));
-  }
-}
-if (!faces.size) console.warn("No compiled storefront fonts found. The standalone pages will use system fallbacks.");
-fs.writeFileSync(path.join(out, "fonts.css"), [...faces].join("\n"));
 const vitest = path.join(path.dirname(require.resolve("vitest/package.json")), "vitest.mjs");
 const result = spawnSync(process.execPath, [vitest, "run", "--config", "scripts/liquid-template-preview.vitest.config.ts"], {
-  cwd: pkg, stdio: "inherit", env: { ...process.env, LIQUID_PREVIEW_OUT: out },
+  cwd: pkg, stdio: "inherit", env: { ...process.env, LIQUID_PREVIEW_OUT: out, LIQUID_PREVIEW_KEY: key },
 });
 if (result.status !== 0) throw result.error ?? new Error("Page writer failed.");
 const { chromium } = require(process.env.PLAYWRIGHT_DIR || "playwright-core");
@@ -57,8 +47,8 @@ try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   await page.route(/^https?:/, route => route.abort());
   for (const locale of ["ar", "en"]) for (const slug of ["home", "about", "contact", "faq"]) {
-    for (const width of slug === "home" ? [360, 390, 1440] : [360, 390]) {
-      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 });
+    for (const width of slug === "home" ? [360, 390, 768, 1024, 1280, 1440, 1920] : [360, 390, 1440]) {
+      await page.setViewportSize({ width, height: width >= 1024 ? 960 : 844 });
       await page.goto(pathToFileURL(path.join(out, `${slug}.${locale}.html`)).href);
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -72,7 +62,7 @@ try {
           if (rect.width && rect.height && (rect.width < 44 || rect.height < 44)) throw new Error("Small touch target: " + target.outerHTML.slice(0, 180));
         }
       });
-      if (width !== 360 && (slug === "home" || locale === "ar")) {
+      if (slug === "home" ? [390, 1024, 1440, 1920].includes(width) : locale === "ar" && width !== 360) {
         await page.screenshot({ fullPage: true, path: path.join(out, `${slug}.${locale}.${width}.png`) });
       }
     }

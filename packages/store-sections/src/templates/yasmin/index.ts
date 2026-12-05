@@ -7,14 +7,13 @@
  * photos aren't uploaded, and the gallery preview doesn't draw code sections
  * (F-130c). No React here.
  */
-import { normalizeCodeNodeProps } from "../../code/code-node";
-import { splitSectionFile } from "../../code/section-file";
 import type { SectionInstance } from "../../config/schema";
 import type { Localized } from "../../core/types";
 import { getDesign } from "../../designs";
 import { L } from "../../designs/_kit";
 import type { Design } from "../../designs/builder";
 import { fromLibrary, type LibraryPatch } from "../_library";
+import { liquidSection } from "../_liquid";
 import { libraryTemplate } from "../library-template";
 import type { TemplateDefinition } from "../types";
 import { ABOUT } from "./about";
@@ -27,19 +26,7 @@ import { HERO } from "./hero";
 import { PRODUCTS } from "./products";
 import { STORY } from "./story";
 
-function section(id: string, file: string, settings: Record<string, string> = {}): SectionInstance {
-  const split = splitSectionFile(file);
-  const normalized = normalizeCodeNodeProps({ ...split, settings });
-  if (split.issues.length || normalized.issues.length) throw new Error(`Invalid Yasmin section: ${id}`);
-  return {
-    id: `yasmin-${id}`, sectionId: "custom-section", version: 1, props: {},
-    componentTree: [{
-      id: `section-${id}`, type: "section", props: {}, style: { paddingTop: 0, paddingBottom: 0 },
-      children: [{ id: `code-${id}`, type: "code", props: normalized.props, children: [] }],
-    }],
-  };
-}
-
+const section = liquidSection("yasmin");
 const lib = (id: string, patch: LibraryPatch = {}) => fromLibrary("yasmin", getDesign(id)!, { corners: 0, ...patch });
 
 /** Each page: its Liquid sections, then the library section that holds its form. */
