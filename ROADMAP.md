@@ -369,6 +369,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 99  | F-130 | Flower shop template (new niche) with hand-written Liquid sections and its own photos | P2 | F-119, F-121 | Owner request 2026-12-04 |
 | 100 | F-131 | More fashion templates in Liquid: women's tops and sets, winter wear, uniforms | P2 | F-130 | Owner request 2026-12-05 |
 | 101 | F-132 | Landing themes: one-product pages in Liquid, many to come; the first, `khodra` (greens drink) | P2 | F-130 | Owner request 2026-12-05 |
+| 102 | F-133 | Buy a domain on Website › Domain (name.com), paid from the wallet, connected to the store by itself; renewals from the wallet | P2 | F-78 | Owner request 2026-12-06 |
 
 ---
 
@@ -1796,12 +1797,32 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-132b · P2 · deps: F-132a** `khodra` (خضرة), a greens drink powder (niche `vitamins-supplements`): 18 photos and the Liquid theme, not in the gallery.
 - **F-132c · P2 · deps: F-132b, owner** Release: a landing list (one per niche) next to `NICHE_TEMPLATES`, how the gallery shows landing themes, photo upload, card shots, the docs page (replace or hide sample proof before going live).
 
+### F-133 Buy a domain from the dashboard (name.com) — P2 · Owner request 2026-12-06
+
+**Why:** connecting a domain is the hardest step for a seller (registrar account, DNS records). Selling the domain ourselves removes both and earns a small margin.
+
+**What:** Website › Domain gets a "Buy a domain" card: search, price and renewal price in USD, pay from the wallet, and Tallaby registers it on its name.com account (seller as owner), writes the DNS records and connects it to the primary store. We renew it from the wallet (name.com auto-renew off). Plan: [`docs/plans/buy-domain-namecom.md`](docs/plans/buy-domain-namecom.md).
+
+**Status:** [Planned] 2026-12-06. Waiting for the owner's decisions (plan §3) and the name.com account.
+
+- **F-133a · P2 · deps: owner** Decisions (owner of record, margin, TLD list, who can buy, refunds), Reseller Agreement, name.com account, sandbox token, funded credit.
+- **F-133b · P2 · deps: F-133a** Typed name.com CORE v1 client with throttle and error mapping, tests on recorded sandbox replies.
+- **F-133c · P2 · deps: F-133a** Migration (next free number; `0204` today) (`registered_domains`, `domain_orders`, webhook nonces, `domain_purchase` switch off, bell types).
+- **F-133d · P2 · deps: F-133b, F-133c** Pricing and the purchase state machine: charge, register with an idempotency key, refund only on a definite refusal.
+- **F-133e · P2 · deps: F-133d** Connect by itself: shared connect helper, DNS records on name.com for Vercel and Cloudflare.
+- **F-133f · P2 · deps: F-133d** Dashboard UI: search, checkout, progress, owned domain.
+- **F-133g · P2 · deps: F-133d, F-133e** Crons (orders, renewals) and the signed name.com webhook.
+- **F-133h · P2 · deps: F-133d** Admin › Domains › Bought domains (retry, refund, our credit).
+- **F-133i · P2 · deps: F-133f** Docs (ar/en), terms, F-78 card text.
+- **F-133j · P2 · deps: all, owner** Staging sandbox E2E, production migration with owner approval, owner's store first, then everyone.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-06 | "add on the domains page on dashboard a buy domain page that integrated with name.com, please check their docs well and analyze it and write a plan so seller able to buy a domain from dashboard.tallaby.com using his tallaby wallet balance and auto integrated with his store" | F-133 | Planned 2026-12-06 (`docs/plans/buy-domain-namecom.md`); waiting for owner decisions |
 | 2026-12-05 | "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/ and update the templates md files and plans to put landing pages rules as we need to make many landing pages in the near future"; then: landing themes are a separate kind, sample proof allowed | F-132 | In progress 2026-12-05 |
 | 2026-12-05 | "Make landing pages using liquid, good design, for niches, use codex and let him generate the needed images" (then: niche Liquid themes, 2 niches) | F-131b, F-131c | Built 2026-12-05 (`dafa`, `mihna`), not released |
 | 2026-12-05 | "can you continue, and make more templates, focus on fashion templates" | F-131 | In progress 2026-12-05 |
@@ -2159,6 +2180,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
+- [ ] F-133a Owner decisions and name.com account
+- [ ] F-133b name.com client
+- [ ] F-133c Migration
+- [ ] F-133d Purchase state machine and refunds
+- [ ] F-133e Connect a bought domain by itself
+- [ ] F-133f Buy a domain UI
+- [ ] F-133g Crons and webhook
+- [ ] F-133h Admin bought domains
+- [ ] F-133i Docs and terms
+- [ ] F-133j Sandbox E2E and launch
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2566,6 +2597,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-06 — F-133 planned: buy a domain with name.com (owner request; no code, no migration)
+
+Read name.com's CORE v1 docs and mapped the Domains page, `seller_custom_domains`, the provider code and the store wallet. Plan in `docs/plans/buy-domain-namecom.md`: seller as registrant, wallet charge with a claim, `X-Idempotency-Key` = order id, refund only on a definite refusal, DNS written on name.com, our own renewals. It needs one migration, numbered when built (next free is `0204` today). Open: owner decisions (plan §3) and five unverified points (plan §2).
 
 ### 2026-12-06 — F-122i themes.tallaby.com: newest themes first (owner request; no migration)
 
