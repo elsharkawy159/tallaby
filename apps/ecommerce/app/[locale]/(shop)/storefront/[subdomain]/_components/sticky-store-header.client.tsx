@@ -15,7 +15,7 @@ const JITTER = 8;
  * moves (Tailwind v4's `-translate-y-full` sets `translate`, not `transform`,
  * so that is the property to transition), so the page never jumps.
  *
- * `mode` (the seller's choice, ROADMAP.md F-127): `always` never slides away,
+ * `mode` (the seller's choice, ROADMAP.md F-134): `always` never slides away,
  * `off` scrolls with the page.
  */
 export function StickyStoreHeader({ children, mode = "auto" }: { children: ReactNode; mode?: "auto" | "always" | "off" }) {

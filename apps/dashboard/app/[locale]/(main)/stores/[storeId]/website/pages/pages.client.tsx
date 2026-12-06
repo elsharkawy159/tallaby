@@ -101,7 +101,7 @@ const TABS = ["header", "footer", "pages"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
- * Website › Header & footer (owner, 2026-12-03; ROADMAP.md F-127): the header
+ * Website › Header & footer (owner, 2026-12-03; ROADMAP.md F-134): the header
  * and the footer, each with all its settings beside a live preview, and the
  * store's pages (PLAN.md P4-17). Every change goes through the editor actions,
  * which re-check the store, and is a draft until Publish.

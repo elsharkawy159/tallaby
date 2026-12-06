@@ -138,7 +138,7 @@ export function nodeCatalogQuery(node: ComponentNode, opts?: { product?: Product
     const wide = idsOf(props.categoryIds).length > 0 || categoryListLevel(props.level) !== "all";
     return { kind: "categories", limit: wide ? MAX_STORE_CATEGORIES : clampLimit(props.limit, 8) + offsetOf(props.offset) };
   }
-  // The header's drop-downs and the footer's columns (F-127): a category may sit anywhere in the store's list.
+  // The header's drop-downs and the footer's columns (F-134): a category may sit anywhere in the store's list.
   if (node.type === "navItem" || node.type === "navColumn") {
     const what = node.type === "navItem" ? props.kind : props.source;
     if (what === "category" || what === "categories") return { kind: "categories", limit: MAX_STORE_CATEGORIES };

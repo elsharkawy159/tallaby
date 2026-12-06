@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-/** Website › Header & footer (ROADMAP.md F-127): the header, the footer and the store's pages (PLAN.md P4-17). */
+/** Website › Header & footer (ROADMAP.md F-134): the header, the footer and the store's pages (PLAN.md P4-17). */
 export default async function WebsitePagesPage({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadWebsiteStore(storeId);

@@ -1,6 +1,6 @@
 /**
  * The seller's header and footer settings from the dashboard's Header & footer
- * page (ROADMAP.md F-127): announcement bar, menu with drop-downs, icons per
+ * page (ROADMAP.md F-134): announcement bar, menu with drop-downs, icons per
  * device, colours, size, sticky, phone menu groups, footer columns and texts.
  *
  * Stored on the header or footer instance as `props.chromeDesign` (a draft

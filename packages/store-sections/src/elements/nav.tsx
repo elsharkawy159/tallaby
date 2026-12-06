@@ -1,6 +1,6 @@
 /**
  * The drop-down menu item and the footer column of the seller's header and
- * footer settings (ROADMAP.md F-127, `config/chrome-draw.ts`). Server
+ * footer settings (ROADMAP.md F-134, `config/chrome-draw.ts`). Server
  * components, no script: a drop-down opens on hover or keyboard focus, an
  * accordion is a `<details>` (phone menu, sub-categories) or a checkbox (a
  * footer column, which is always open from 768px up).

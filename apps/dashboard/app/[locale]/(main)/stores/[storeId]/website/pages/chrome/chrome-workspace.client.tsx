@@ -88,7 +88,7 @@ function asTheme(part: SectionInstance): SectionInstance {
 }
 
 /**
- * Website › Header & footer (ROADMAP.md F-127): every setting of one part
+ * Website › Header & footer (ROADMAP.md F-134): every setting of one part
  * beside its live preview. Both parts are drafts until Publish. A part that is
  * the seller's own code is drawn too, with the settings that work around it and
  * the way to its file.

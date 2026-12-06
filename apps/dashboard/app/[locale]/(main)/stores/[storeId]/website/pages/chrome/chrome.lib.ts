@@ -12,7 +12,7 @@ import type { EditorBrand, EditorCategory } from "@workspace/store-editor/editor
 import type { WebsitePageRow } from "../../website.types";
 
 /**
- * Pure helpers of the Header & footer page (ROADMAP.md F-127). The settings
+ * Pure helpers of the Header & footer page (ROADMAP.md F-134). The settings
  * themselves are read, cleaned and drawn by `@workspace/store-sections`.
  */
 

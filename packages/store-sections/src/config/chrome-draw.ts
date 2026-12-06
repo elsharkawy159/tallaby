@@ -1,6 +1,6 @@
 /**
  * Draws the seller's header and footer settings (`chrome-design.ts`, ROADMAP.md
- * F-127) over any theme's element tree. Used by `drawChrome` only, so the
+ * F-134) over any theme's element tree. Used by `drawChrome` only, so the
  * store, the editor and every preview show the same thing. New menu items and
  * columns copy the look of the theme's own links. Pure; a setting the seller
  * never changed leaves the tree as it is.
