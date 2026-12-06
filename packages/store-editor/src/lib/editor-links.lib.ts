@@ -9,6 +9,8 @@ export type EditorLinks = {
   back: string | null;
   /** Brand panel: the store's Website › Design page. */
   design: string | null;
+  /** Header and footer options: the store's Header & footer page (menu, columns, colours). */
+  headerFooter: string | null;
   /** Explore panel: the store settings (industry). */
   settings: string | null;
   /** Inspector form field: "Manage forms". */
@@ -37,6 +39,7 @@ export function defaultEditorLinks(storeId: string): EditorLinks {
   return {
     back: `/stores/${storeId}/website`,
     design: `/stores/${storeId}/website/design`,
+    headerFooter: `/stores/${storeId}/website/pages`,
     settings: `/stores/${storeId}/settings`,
     // Relative to /stores/[storeId]/editor → /stores/[storeId]/website/forms
     manageForms: "website/forms",

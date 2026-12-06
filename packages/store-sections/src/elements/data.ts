@@ -71,6 +71,9 @@ const idsOf = (value: unknown) =>
         .slice(0, MAX_LIST_LIMIT)
     : [];
 
+/** Most brands one menu or footer column shows. */
+const MAX_MENU_BRANDS = 100;
+
 /** A list's "Nth category of the store" (1–8), or null. */
 const categoryIndexOf = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 8 ? value : null);
 
@@ -134,6 +137,12 @@ export function nodeCatalogQuery(node: ComponentNode, opts?: { product?: Product
     // Picked categories, main categories or one's sub-categories may sit anywhere in the store's list: load them all.
     const wide = idsOf(props.categoryIds).length > 0 || categoryListLevel(props.level) !== "all";
     return { kind: "categories", limit: wide ? MAX_STORE_CATEGORIES : clampLimit(props.limit, 8) + offsetOf(props.offset) };
+  }
+  // The header's drop-downs and the footer's columns (F-127): a category may sit anywhere in the store's list.
+  if (node.type === "navItem" || node.type === "navColumn") {
+    const what = node.type === "navItem" ? props.kind : props.source;
+    if (what === "category" || what === "categories") return { kind: "categories", limit: MAX_STORE_CATEGORIES };
+    if (what === "brand" || what === "brands") return { kind: "brands", limit: MAX_MENU_BRANDS };
   }
   return null;
 }

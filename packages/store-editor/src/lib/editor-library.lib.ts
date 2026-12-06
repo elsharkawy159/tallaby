@@ -8,7 +8,11 @@
  */
 import type { ComponentNode, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import {
+  BOTTOM_NAV_ITEMS_PROP,
+  CHROME_DESIGN_PROP,
   CHROME_OPTIONS,
+  LOGO_HEIGHT_MOBILE_PROP,
+  LOGO_HEIGHT_PROP,
   getDesign,
   getPreset,
   instantiateDesign,
@@ -176,6 +180,9 @@ export function presetChromePart(preset: Pick<SectionPreset, "category">): "head
   return preset.category === "headers" ? "header" : preset.category === "footers" ? "footer" : null;
 }
 
+/** The seller's settings of a header or footer, which a new design keeps. (The phone menu's list follows the old design's links.) */
+const KEPT_CHROME_PROPS = [...CHROME_OPTIONS, BOTTOM_NAV_ITEMS_PROP, LOGO_HEIGHT_PROP, LOGO_HEIGHT_MOBILE_PROP, CHROME_DESIGN_PROP];
+
 /** The library designs' placeholder store name, in both languages. */
 const PLACEHOLDER_STORE_NAMES = ["اسم متجرك", "Your store"];
 
@@ -208,7 +215,7 @@ export function chromeFromPreset(
   if (current && current.sectionId === preset.sectionId && !preset.designId && !preset.tree) return applyPresetDesign(current, preset);
   const next = presetInstance(preset, current?.id ?? id, store.defaultLocale, store.industry);
   if (!next) return null;
-  const options = Object.fromEntries(CHROME_OPTIONS.filter((option) => current && option in current.props).map((option) => [option, current!.props[option]]));
+  const options = Object.fromEntries(KEPT_CHROME_PROPS.filter((option) => current && option in current.props).map((option) => [option, current!.props[option]]));
   const name = store.storeName?.trim().slice(0, 80);
   return {
     ...next,

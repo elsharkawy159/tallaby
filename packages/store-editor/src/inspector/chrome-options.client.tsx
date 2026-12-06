@@ -115,6 +115,14 @@ export function ChromeOptions({
         );
       })}
     </fieldset>
+    {links.headerFooter && (
+      <p className="mb-4 text-xs text-muted-foreground">
+        {t("moreOptions")}{" "}
+        <a href={`${links.headerFooter}#${part}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+          {t("openHeaderFooter")}
+        </a>
+      </p>
+    )}
     {part === "header" && (
       // The phone menu sheet and bottom bar (F-74); a click on either on the canvas opens its card.
       <fieldset disabled={readOnly} className="contents">

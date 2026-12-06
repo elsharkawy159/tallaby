@@ -20,6 +20,7 @@ import {
   flushHeaderOnMobile,
   headerTopBars,
   isCodePart,
+  readHeaderDesign,
   storeSectionRegistry,
   type CodeSectionsContext,
   type ProductDetail,
@@ -290,8 +291,8 @@ export async function StoreSiteChrome({
       {credit}
     </>
   );
-  // Sticky; hides on scroll down and shows on scroll up (docs/section-rules.md §5.6).
-  return part === "header" ? <StickyStoreHeader>{chrome}</StickyStoreHeader> : chrome;
+  // Sticky; hides on scroll down and shows on scroll up (docs/section-rules.md §5.6), unless the seller chose otherwise.
+  return part === "header" ? <StickyStoreHeader mode={readHeaderDesign(site.header).sticky}>{chrome}</StickyStoreHeader> : chrome;
 }
 
 /**

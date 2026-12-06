@@ -55,6 +55,20 @@ export const aiEditorHref = (storeId: string) => `/stores/${encodeURIComponent(s
 export const blocksEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/blocks`;
 export const codeEditorHref = (storeId: string) => `/stores/${encodeURIComponent(storeId)}/editor/code`;
 
+/** The Code Editor with one file open (`header`, `footer`, `theme`, `card` or any file id). `convert`: also asks to turn a Drag & Drop header or footer into code. */
+export const codeFileHref = (storeId: string, file: string, { convert = false }: { convert?: boolean } = {}) =>
+  `${codeEditorHref(storeId)}?file=${encodeURIComponent(file)}${convert ? "&convert=1" : ""}`;
+
+/** File ids are short: "header", "page:<page id>:<section id>". */
+const MAX_FILE_ID = 200;
+
+/** What a `codeFileHref` link asks for. The editor ignores a file the store doesn't have. Pure. */
+export function codeFileLink(searchParams: SearchParams): { openFile?: string; askConvert?: true } {
+  const file = first(searchParams.file);
+  if (!file || file.length > MAX_FILE_ID) return {};
+  return { openFile: file, ...(first(searchParams.convert) === "1" && { askConvert: true }) };
+}
+
 /** What those two pages do: 404 without the website builder, the editor with their switches off, else the page. */
 export function codeModeGate({ builderEnabled, codeBlocks }: { builderEnabled: boolean; codeBlocks: boolean }): "notFound" | "editor" | "show" {
   if (!builderEnabled) return "notFound";

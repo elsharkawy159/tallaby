@@ -14,6 +14,28 @@
 import type { SectionInstance } from "./schema";
 import { applyMobileMenu, mobileMenuEntries, readMobileMenu, type MobileMenuConfig, type MobileMenuEntry } from "./mobile-menu";
 import { readLogoHeights, type LogoDevice } from "./logo-size";
+import { readFooterDesign, readHeaderDesign, type HeaderDesign, type HeaderTool } from "./chrome-design";
+import { drawFooterDesign, drawHeaderColours, drawHeaderLayout, isCopyright, keptOnPhones, phoneGroups, withAnnouncementBar, withHeaderTools } from "./chrome-draw";
+import {
+  MENU_LINK_TYPES,
+  TEXT_TYPES,
+  contains,
+  findFirst,
+  hasRole,
+  hasText,
+  iconsIn,
+  insertBeside,
+  isAccount,
+  isCart,
+  isLink,
+  isSearchIcon,
+  isWideSearch,
+  isWishlist,
+  pathTo,
+  replaceFirst,
+  withoutNodes,
+  type Node,
+} from "./chrome-tree";
 
 const FLUSH = { paddingTop: 0, paddingBottom: 0 };
 
@@ -159,28 +181,9 @@ export function headerTopBars(header: SectionInstance): SectionInstance | null {
  */
 export const LANGUAGE_SWITCHER_PROP = "languageSwitcher";
 
-type Node = NonNullable<SectionInstance["componentTree"]>[number];
-
 /** Whether the seller left the switcher on (the default). */
 export function languageSwitcherOn(header: SectionInstance | null | undefined): boolean {
   return header?.props[LANGUAGE_SWITCHER_PROP] !== false;
-}
-
-const isCart = (node: Node) => node.props.role === "cart" || node.props.href === "/cart";
-const hasRole = (role: string) => (node: Node) => node.props.role === role;
-
-/** Inserts `added` next to the first node matching `match` (before or after it); null when none matches. */
-function insertBeside(nodes: Node[], match: (node: Node) => boolean, added: Node, after: boolean): Node[] | null {
-  const index = nodes.findIndex(match);
-  if (index >= 0) {
-    const at = after ? index + 1 : index;
-    return [...nodes.slice(0, at), added, ...nodes.slice(at)];
-  }
-  for (const [i, node] of nodes.entries()) {
-    const children = insertBeside(node.children, match, added, after);
-    if (children) return nodes.map((n, j) => (j === i ? { ...node, children } : n));
-  }
-  return null;
 }
 
 function hasSwitcher(nodes: Node[]): boolean {
@@ -246,12 +249,6 @@ export function setChromeOption(instance: SectionInstance, part: ChromePart, opt
   return { ...instance, props: on === CHROME_DEFAULTS[part][option] ? props : { ...props, [option]: on } };
 }
 
-const TEXT_TYPES = new Set(["text", "heading", "paragraph", "span"]);
-
-function contains(nodes: readonly Node[], match: (node: Node) => boolean): boolean {
-  return nodes.some((node) => match(node) || contains(node.children, match));
-}
-
 /**
  * Puts the logo before the store name inside `nodes`, in place of a mark
  * beside it; with no logo, drops the mark. Null when there is no store name.
@@ -271,16 +268,6 @@ function placeLogo(nodes: Node[], logo: Node | null, showName: boolean): Node[] 
   }
   for (const [i, node] of nodes.entries()) {
     const children = placeLogo(node.children, logo, showName);
-    if (children) return nodes.map((n, j) => (j === i ? { ...node, children } : n));
-  }
-  return null;
-}
-
-/** Replaces the first node matching `match` (depth first); null when none matches. */
-function replaceFirst(nodes: Node[], match: (node: Node) => boolean, replace: (node: Node) => Node): Node[] | null {
-  for (const [i, node] of nodes.entries()) {
-    if (match(node)) return nodes.map((n, j) => (j === i ? replace(node) : n));
-    const children = replaceFirst(node.children, match, replace);
     if (children) return nodes.map((n, j) => (j === i ? { ...node, children } : n));
   }
   return null;
@@ -341,8 +328,6 @@ function appendToFooter(tree: Node[], row: Node): Node[] {
  */
 export const MOBILE_COLLAPSE = "mobile";
 
-const LINK_TYPES = new Set(["linkBlock", "textLink"]);
-
 /** Plain copies of the links inside the header's menus, deduped by href and text. */
 function menuLinks(nodes: readonly Node[], id: string): Node[] {
   const out: Node[] = [];
@@ -350,14 +335,15 @@ function menuLinks(nodes: readonly Node[], id: string): Node[] {
   const strip = (node: Node, prefix: string): Node => ({
     id: `${prefix}-${node.id}`,
     type: node.type,
-    props: node.props,
+    props: node.type === "navItem" ? { ...node.props, sheet: true } : node.props,
     children: node.children.map((child) => strip(child, prefix)),
   });
   const collect = (list: readonly Node[], inMenu: boolean) => {
     for (const node of list) {
       const menu = inMenu || node.props.role === "menu";
-      if (menu && LINK_TYPES.has(node.type)) {
-        const key = `${String(node.props.href)}|${JSON.stringify(node.props.text ?? node.children.map((c) => c.props.text))}`;
+      if (menu && MENU_LINK_TYPES.has(node.type)) {
+        const { href, text } = node.type === "navItem" ? { href: node.children[0]?.props.href, text: textsIn(node) } : node.props;
+        const key = `${String(href)}|${JSON.stringify(text ?? node.children.map((c) => c.props.text))}`;
         if (!seen.has(key)) {
           seen.add(key);
           out.push(strip(node, `${id}-mm`));
@@ -377,16 +363,6 @@ function collapseMenus(nodes: Node[]): Node[] {
     ...(node.props.role === "menu" && { props: { ...node.props, collapse: MOBILE_COLLAPSE } }),
     children: collapseMenus(node.children),
   }));
-}
-
-/** The path (ancestors, outermost first) to the first node matching `match`. */
-function pathTo(nodes: readonly Node[], match: (node: Node) => boolean, trail: Node[] = []): Node[] | null {
-  for (const node of nodes) {
-    if (match(node)) return [...trail, node];
-    const found = pathTo(node.children, match, [...trail, node]);
-    if (found) return found;
-  }
-  return null;
 }
 
 /**
@@ -430,30 +406,15 @@ const hideOnMobile = (node: Node): Node => (node.breakpointStyles?.mobile?.hidde
 /** Shown on phones: not hidden there (`hidden` is per device) and not a collapsed menu. */
 const shownOnMobile = (node: Node) => node.breakpointStyles?.mobile?.hidden !== true && node.props.collapse !== MOBILE_COLLAPSE;
 
-function iconsIn(node: Node): string[] {
-  const out: string[] = [];
-  const walk = (n: Node) => {
-    if (n.type === "icon" && typeof n.props.name === "string") out.push(n.props.name);
-    n.children.forEach(walk);
-  };
-  walk(node);
-  return out;
-}
 function textsIn(node: Node): unknown[] {
   return TEXT_TYPES.has(node.type) ? [node.props.text] : node.children.flatMap(textsIn);
 }
-const hasText = (node: Node): boolean => node.children.some((c) => TEXT_TYPES.has(c.type) || hasText(c));
-const isLink = (node: Node) => node.type === "linkBlock";
-/** A search box drawn wide (an icon and a placeholder), not a search icon. */
-const isWideSearch = (node: Node) => isLink(node) && iconsIn(node).includes("search") && hasText(node);
-const isSearchIcon = (node: Node) => isLink(node) && iconsIn(node).join() === "search" && !hasText(node);
 /** Icons that move into the burger sheet on phones: wishlist, account and a design's own (non-working) menu button. */
 const SHEET_ICONS = new Set(["heart", "user", "menu"]);
 const isSheetIcon = (node: Node) =>
   node.type === "accountLink" || (isLink(node) && !hasText(node) && iconsIn(node).length === 1 && SHEET_ICONS.has(iconsIn(node)[0]!));
 /** Tallaby Classic's header (templates/classic/chrome.ts) keeps its account icon on phones (owner, 2026-10-27). */
 const KEEPS_ACCOUNT_ON_MOBILE = new Set(["tallaby-header"]);
-const isAccount = (node: Node) => node.type === "accountLink" || (isLink(node) && !hasText(node) && iconsIn(node).join() === "user");
 
 /** Drawn tools that move into the phone start cell, beside the burger. */
 const START_TOOLS = new Set(["languageSwitcher", "themeToggle"]);
@@ -468,8 +429,9 @@ const holdsLogo = (node: Node) => node.props.role === "logo" || contains(node.ch
  * moves into the start cell: a search icon (when the bar had a search) and
  * copies of the drawn language switch and theme toggle.
  */
-function compactBar(bar: Node, id: string, locale: string): { bar: Node; start: Node[] } {
-  const keepAccount = KEEPS_ACCOUNT_ON_MOBILE.has(id);
+function compactBar(bar: Node, id: string, locale: string, keep: ReadonlySet<HeaderTool>): { bar: Node; start: Node[] } {
+  const keepAccount = KEEPS_ACCOUNT_ON_MOBILE.has(id) || keep.has("account");
+  const kept = (node: Node) => (keepAccount && isAccount(node)) || (keep.has("wishlist") && isWishlist(node));
   let hadSearch = false;
   const tools: Node[] = [];
   const walk = (node: Node): Node => {
@@ -482,7 +444,7 @@ function compactBar(bar: Node, id: string, locale: string): { bar: Node; start: 
       tools.push({ id: `${node.id}-mobile`, type: node.type, props: node.props, children: [] });
       return hideOnMobile(node);
     }
-    if (isSheetIcon(node) && !(keepAccount && isAccount(node))) return hideOnMobile(node);
+    if (isSheetIcon(node) && !kept(node)) return hideOnMobile(node);
     // A box left with nothing shown (a wide search's sized wrapper) hides with it, so no empty slot or
     // second line is left.
     const children = node.children.map(walk);
@@ -608,25 +570,32 @@ function sheetLinks(tree: Node[], id: string): Node[] {
 export function mobileMenuRows(header: SectionInstance | null | undefined, locale: string): MobileMenuEntry[] {
   const full = header?.componentTree;
   // Rows moved above the header are not part of its menu (as `drawChrome` draws it).
-  const tree = full && (splitTopBars(full)?.rest ?? full);
+  const stored = full && (splitTopBars(full)?.rest ?? full);
+  const design = readHeaderDesign(header);
+  const tree = header && stored?.length ? drawHeaderLayout(stored, header.id, design, locale) : stored;
   // The seller's own code header gets no burger (`drawChrome`), so it has no sheet to edit.
   if (isCodePart(header)) return [];
   if (!header || !tree?.length || contains(tree, (node) => node.type === "mobileMenu")) return [];
-  return mobileMenuEntries(sheetLinks(tree, header.id), readMobileMenu(header), locale, header.id);
+  return mobileMenuEntries(withPhoneGroups(sheetLinks(tree, header.id), header.id, design.phone, locale), readMobileMenu(header), locale, header.id);
 }
 
-function withMobileMenu(tree: Node[], id: string, locale: string, menu: MobileMenuConfig): Node[] {
+/** The sheet's links and the groups the seller added (all categories, all brands). */
+const withPhoneGroups = (links: Node[], id: string, phone: HeaderDesign["phone"], locale: string): Node[] => [...links, ...phoneGroups(links, id, phone, locale)];
+
+function withMobileMenu(tree: Node[], id: string, locale: string, menu: MobileMenuConfig, design: HeaderDesign): Node[] {
   if (contains(tree, (node) => node.type === "mobileMenu")) return tree;
   // The seller's order, names, hidden rows and added pages (config/mobile-menu.ts).
-  const links = applyMobileMenu(sheetLinks(tree, id), menu, locale, id);
+  const own = sheetLinks(tree, id);
+  const links = applyMobileMenu(withPhoneGroups(own, id, design.phone, locale), menu, locale, id);
   let nodes = collapseMenus(tree);
   const path = pathTo(nodes, hasRole("logo"));
   const barAt = path?.findIndex((node) => node.type === "hFlex" || node.type === "grid") ?? -1;
-  const burger: Node = { id: `${id}-mobile-menu`, type: "mobileMenu", props: {}, children: links };
+  // A header with no links of its own lists the store's pages, before any group the seller added.
+  const burger: Node = { id: `${id}-mobile-menu`, type: "mobileMenu", props: !own.length && links.length ? { pages: true } : {}, children: links };
   if (path && barAt >= 0) {
     const old = path[barAt]!;
     nodes = hideAfter(nodes, path.slice(0, barAt + 1));
-    const { bar, start } = compactBar(pathTo(nodes, (node) => node.id === old.id)!.at(-1)!, id, locale);
+    const { bar, start } = compactBar(pathTo(nodes, (node) => node.id === old.id)!.at(-1)!, id, locale, keptOnPhones(design.tools));
     // Phones only: the burger, then the search icon and the language switch.
     const startCell: Node = {
       id: `${id}-mobile-start`,
@@ -680,28 +649,10 @@ export function splitTallabyCredit(words: string): { lead: string; brand: string
   const at = words.trim().lastIndexOf(" ");
   return at < 0 ? { lead: "", brand: words.trim() } : { lead: words.slice(0, at).trim(), brand: words.slice(at + 1).trim() };
 }
-const COPYRIGHT_RE = /©|حقوق|rights reserved/i;
 
 /** A credit the tree carries itself (older templates): a tallaby.com link or the `poweredBy` role. */
 const isTallabyCredit = (node: Node) =>
   node.props.role === "poweredBy" || (typeof node.props.href === "string" && TALLABY_HREF_RE.test(node.props.href.trim()));
-const isCopyright = (node: Node) =>
-  node.props.role === "copyright" ||
-  ((node.type === "text" || node.type === "paragraph") && typeof node.props.text === "string" && COPYRIGHT_RE.test(node.props.text));
-
-function withoutNodes(nodes: Node[], match: (node: Node) => boolean): Node[] {
-  return nodes.filter((node) => !match(node)).map((node) => ({ ...node, children: withoutNodes(node.children, match) }));
-}
-
-function findFirst(nodes: readonly Node[], match: (node: Node) => boolean): Node | null {
-  for (const node of nodes) {
-    if (match(node)) return node;
-    const found = findFirst(node.children, match);
-    if (found) return found;
-  }
-  return null;
-}
-
 /**
  * The Tallaby credit in every footer (owner, 2026-10-26; plain text again since
  * 2026-11-16): «صمم عبر منصة طلبي» / "Built with Tallaby" with only the brand
@@ -785,12 +736,19 @@ export function drawChrome(
   if (!instance || !full?.length) return instance;
   // The seller's own code header brings its own logo, menu and tools: nothing is drawn around it.
   // (Their code footer still gets the tools they turned on and the platform credit, after the code.)
-  if (part === "header" && isCodePart(instance)) return instance;
+  const locale = opts.locale ?? "ar";
+  const header = part === "header" ? readHeaderDesign(instance) : null;
+  // (The seller's announcement bar is a row of its own above it.)
+  if (header && isCodePart(instance)) return header.bar.mode === "on" ? { ...instance, componentTree: withAnnouncementBar(full, instance.id, header.bar, locale) } : instance;
   // Rows moved above the header (TOP_BAR_PROP) are set aside, then put back first as they are.
   const topBars = part === "header" ? splitTopBars(full) : null;
   const tree = topBars?.rest ?? full;
   const on = (option: ChromeOption) => chromeOptionOn(instance, part, option);
-  let nodes = opts.hideBlog && contains(tree, isBlogLink) ? withoutNodes(tree, isBlogLink) : tree;
+  // The seller's own header and footer settings (Header & footer page), over the theme's design.
+  const footer = part === "footer" && !isCodePart(instance) ? readFooterDesign(instance) : null;
+  let nodes = header ? drawHeaderLayout(tree, instance.id, header, locale) : footer ? drawFooterDesign(tree, instance.id, footer, locale) : tree;
+  // After the seller's menus are drawn, so a blog link they added is hidden too until the first post.
+  if (opts.hideBlog && contains(nodes, isBlogLink)) nodes = withoutNodes(nodes, isBlogLink);
   if (opts.hasLogo && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, on("storeName"), readLogoHeights(instance));
   else if (opts.logoPlaceholder && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, true, {});
   else nodes = withoutMark(nodes);
@@ -825,9 +783,13 @@ export function drawChrome(
     const row: Node = { id: `${instance.id}-tools`, type: "hFlex", props: {}, style: { gap: 8, alignItems: "center", marginTop: 16 }, children: tools };
     nodes = appendFooterTools(nodes, row);
   }
-  if (part === "header") nodes = withMobileMenu(nodes, instance.id, opts.locale ?? "ar", readMobileMenu(instance));
+  if (header) {
+    nodes = drawHeaderColours(withHeaderTools(nodes, instance.id, header.tools, locale), header);
+    nodes = withMobileMenu(nodes, instance.id, locale, readMobileMenu(instance), header);
+    nodes = withAnnouncementBar(nodes, instance.id, header.bar, locale);
+  }
   if (part === "footer") {
-    nodes = opts.hideTallabyCredit ? withoutNodes(nodes, isTallabyCredit) : withTallabyCredit(nodes, instance.id, opts.locale ?? "ar");
+    nodes = opts.hideTallabyCredit ? withoutNodes(nodes, isTallabyCredit) : withTallabyCredit(nodes, instance.id, locale);
   }
   if (topBars) return { ...instance, componentTree: joinTopBars(topBars.rows, nodes) };
   return nodes === tree ? instance : { ...instance, componentTree: nodes };

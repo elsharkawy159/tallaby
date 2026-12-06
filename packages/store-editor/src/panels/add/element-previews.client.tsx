@@ -316,6 +316,18 @@ const ELEMENT_PREVIEWS: Record<ElementType, () => ReactNode> = {
       <Pill className="w-8" />
     </Row>
   ),
+  navItem: () => (
+    <Row>
+      <Line className="h-1.5 w-8" />
+    </Row>
+  ),
+  navColumn: () => (
+    <Col className="w-10 gap-1">
+      <Line className="h-1.5 w-8" />
+      <Line className="h-1 w-10" />
+      <Line className="h-1 w-10" />
+    </Col>
+  ),
   mobileMenu: () => (
     <Col className="w-4 gap-0.5">
       <span className="block h-0.5 rounded-full bg-foreground/60" />

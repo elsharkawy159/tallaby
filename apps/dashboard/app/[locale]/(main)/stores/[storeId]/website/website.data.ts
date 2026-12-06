@@ -6,7 +6,11 @@ import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/se
 import type { StoreRow } from "@workspace/lib/stores/server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { loadStorePage } from "@/lib/stores/store-page.server";
-import { designSystemSchema, sectionInstanceSchema, type DesignSystem, type SectionInstance } from "@workspace/store-sections";
+import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { codeBlocksEnabled } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor-entry.data";
+import { loadEditorBrands, loadEditorCategories } from "@/app/[locale]/(builder)/stores/[storeId]/editor/server/editor.data";
+import { designSystemSchema, sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
+import type { ChromeInitial } from "./pages/chrome/chrome-workspace.client";
 import type { WebsiteOverviewData, WebsitePageRow } from "./website.types";
 
 /**
@@ -45,20 +49,43 @@ export async function loadWebsitePages(store: StoreRow): Promise<WebsitePageRow[
   return toPageRows(editor);
 }
 
-/** Website › Pages: the draft pages plus the draft header, footer and look, for their real previews. */
-export async function loadWebsitePagesScreen(
-  store: StoreRow,
-): Promise<{ pages: WebsitePageRow[]; header: SectionInstance | null; footer: SectionInstance | null; designSystem: DesignSystem }> {
-  const editor = await getStoreForEditor(store.sellerId, store.id);
+/**
+ * Website › Header & footer: the draft pages, header, footer and look, the top
+ * of the home page (under the header's preview), and the categories and brands
+ * its menus list. The store must already be checked against the session seller;
+ * every read is scoped to it. Never cached (drafts).
+ */
+export async function loadHeaderFooterScreen(store: StoreRow): Promise<{ pages: WebsitePageRow[]; chrome: Omit<ChromeInitial, "store" | "fontClassName"> }> {
+  const catalog = { storeId: store.id, catalogSplit: await isSwitchOn("stores_catalog_split") };
+  const [editor, groups, brands, codeEditor] = await Promise.all([
+    getStoreForEditor(store.sellerId, store.id),
+    loadEditorCategories(store.sellerId, catalog),
+    loadEditorBrands(store.sellerId, catalog),
+    codeBlocksEnabled(),
+  ]);
   if (!editor) notFound();
-  const header = sectionInstanceSchema.safeParse(editor.store.sharedHeader);
-  const footer = sectionInstanceSchema.safeParse(editor.store.sharedFooter);
+  const section = (value: unknown): SectionInstance | null => {
+    const parsed = sectionInstanceSchema.safeParse(value);
+    return parsed.success ? (parsed.data as SectionInstance) : null;
+  };
   const designSystem = designSystemSchema.safeParse(editor.designSystem);
+  const home = editor.pages.find((page) => page.isHome);
+  const top = ((home?.draftContent as { sections?: unknown[] } | null)?.sections ?? []).slice(0, 2);
+  const locales = [...new Set((editor.store.supportedLocales ?? ["ar"]).map((locale) => (locale === "en" ? ("en" as const) : ("ar" as const))))];
   return {
     pages: toPageRows(editor),
-    header: header.success ? (header.data as SectionInstance) : null,
-    footer: footer.success ? (footer.data as SectionInstance) : null,
-    designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
+    chrome: {
+      header: section(editor.store.sharedHeader),
+      footer: section(editor.store.sharedFooter),
+      version: editor.store.chromeVersion,
+      designSystem: designSystem.success ? designSystem.data : { colors: {}, typography: {}, spacing: {} },
+      top: top.flatMap((value) => section(value) ?? []),
+      categories: groups,
+      brands,
+      locales,
+      defaultLocale: editor.store.defaultLocale === "en" ? "en" : "ar",
+      codeEditor,
+    },
   };
 }
 

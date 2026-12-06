@@ -49,6 +49,10 @@ export type IdeInitial = {
   links: EditorLinks;
   site: IdeSite;
   view: IdePreviewStore;
+  /** A link to one file: it opens in front of the last visit's tabs. A file the store doesn't have is ignored. */
+  openFile?: string;
+  /** With `openFile` the header or footer: asks to turn its Drag & Drop design into code. */
+  askConvert?: boolean;
 };
 
 type DialogState =
@@ -95,6 +99,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
     const tabs = restoreTabs(SAFE_STORAGE.getItem(tabsStorageKey(initial.storeId)), known);
     for (const id of tabs.open) store.open(id);
     if (tabs.active) store.open(tabs.active);
+    if (initial.openFile && known.has(initial.openFile)) store.open(initial.openFile);
     return store;
   });
   const { site, files, buffers, tabs, saving, busy, hasChanges, goTo } = useStore(ide);
@@ -239,6 +244,20 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       },
     });
   };
+
+  // A link to one file (`openFile`) is used once: without its parameters a reload neither asks nor jumps again.
+  const linkUsed = useRef(false);
+  useEffect(() => {
+    if (linkUsed.current || !initial.openFile) return;
+    linkUsed.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("file");
+    url.searchParams.delete("convert");
+    window.history.replaceState(window.history.state, "", url);
+    const row = initial.askConvert && !readOnly ? findRow(folders, initial.openFile) : null;
+    if (row?.part && row.file?.kind === "json") void askConvert(row);
+  });
+
   const onAction = (action: FileAction, row: TreeRow) => {
     const { place } = row;
     const name = rowTitle(row);

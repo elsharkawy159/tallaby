@@ -494,7 +494,7 @@
     "websiteBuilder": "Edit store design",
     "templates": "Themes",
     "designSystem": "Design system",
-    "pages": "Pages",
+    "pages": "Header & footer",
     "domainSeo": "Domain",
     "socialMedia": "Connect social media",
     "blog": "Manage posts",
@@ -7260,26 +7260,14 @@
       "removeImage": "Remove image"
     },
     "pages": {
-      "description": "Your website's pages and addresses, and your header and footer as they appear on your store.",
-      "sectionsLabel": "Sections",
-      "headerSection": "Header and pages",
+      "description": "Control your store's header, footer and pages, and see each change at once.",
+      "sectionsLabel": "Parts of this page",
+      "headerSection": "Header",
       "footerSection": "Footer",
-      "changeHeader": "Change the header in the editor",
-      "changeFooter": "Edit the footer in the editor",
-      "headerPreview": "Header preview",
-      "headerPreviewHint": "Your draft header as it appears above your store's pages. Its links are edited in the editor.",
-      "noHeader": "Your website draft has no header. Add one in the website editor.",
-      "allPages": "All pages",
+      "allPages": "Pages",
       "pageCount": "{count, plural, =1 {1 page} other {# pages}}",
       "contentNote": "Each page's content and sections are added in the website editor.",
       "openEditor": "Open the editor",
-      "footerPreview": "Footer preview",
-      "footerPreviewHint": "Your draft footer as it appears under your store's pages",
-      "noFooter": "Your website draft has no footer. Add one in the website editor.",
-      "socialTitle": "Social accounts",
-      "socialBody": "{count, plural, =0 {No accounts showing yet.} =1 {1 account showing on your store.} other {# accounts showing on your store.}}",
-      "contactTitle": "Contact details",
-      "contactBody": "The phone and email live in store settings.",
       "newDescription": "Choose a common name or write your own, then add the page's content in the website editor.",
       "presets": "Suggested name",
       "blank": "Blank",
@@ -7386,8 +7374,8 @@
         "body": "Colors, fonts, logo and buttons"
       },
       "pages": {
-        "title": "Pages",
-        "body": "Add, rename and order pages, with SEO"
+        "title": "Header & footer",
+        "body": "Logo, menu, footer and your pages"
       },
       "domain": {
         "title": "Domain",
@@ -7436,8 +7424,8 @@
     "showLess": "Show less"
   },
   "websitePages": {
-    "title": "Pages",
-    "description": "Your website's pages, their addresses, menu order and search settings.",
+    "title": "Header & footer",
+    "description": "Control your store's header, footer and pages, and see each change at once.",
     "draftNote": "Changes here are saved as drafts and go live when you publish.",
     "publishLink": "Go to publish",
     "new": "New page",
@@ -7476,6 +7464,288 @@
     "productBadge": "Product page",
     "productSlug": "The product page shows every product at its own address (/products/…), so its address is fixed and it never shows in the menu.",
     "seoAdvanced": "Keywords and advanced SEO"
+  },
+  "headerFooter": {
+    "save": "Save",
+    "saved": "Saved. Publish your website so visitors see it.",
+    "unsaved": "You have unsaved changes",
+    "unfinished": "Finish the links and columns first: each one needs a name and a place to open.",
+    "readOnly": "This store is archived or suspended, so it can't be edited.",
+    "reload": "Reload the page",
+    "useTheme": "Back to the theme's look",
+    "asTheme": "Same as theme",
+    "themeColour": "Theme colour",
+    "pixels": "{value} px",
+    "editCode": "Edit Liquid code",
+    "editDragDrop": "Open Drag & Drop",
+    "languages": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "devices": {
+      "all": "Computer and phone",
+      "desktop": "Computer",
+      "mobile": "Phone"
+    },
+    "none": {
+      "header": "Your store has no header. Pick a ready-made design to start.",
+      "footer": "Your store has no footer. Pick a ready-made design to start."
+    },
+    "start": {
+      "header": "Header design",
+      "footer": "Footer design",
+      "body": "Pick a ready-made design, then change anything in the settings."
+    },
+    "code": {
+      "header": "Your header is Liquid code",
+      "footer": "Your footer is Liquid code",
+      "body": "Change its look in the code. To control everything from here, go back to the original design or pick a ready-made one.",
+      "fields": "Edit texts and links",
+      "restore": "Back to the original design",
+      "restoreTitle": "Back to the original design?",
+      "restoreBody": "The current code leaves your draft and all the settings of this page come back. Your live website doesn't change until you publish.",
+      "noOriginal": "There is no saved original design. Pick a ready-made one instead."
+    },
+    "designs": {
+      "open": "Pick a ready-made design",
+      "header": "Header designs",
+      "footer": "Footer designs",
+      "body": "Each one shows your store's name and colours. Your settings on this page stay.",
+      "replacesCode": "The new design takes the code's place in your draft once you save.",
+      "use": "Use “{name}”"
+    },
+    "reset": {
+      "open": "Back to theme settings",
+      "header": "Put the header back to the theme's settings?",
+      "footer": "Put the footer back to the theme's settings?",
+      "body": "All your changes on this page are removed. Nothing changes until you save."
+    },
+    "preview": {
+      "device": "Preview size",
+      "language": "Preview language",
+      "note": "This is a preview of your draft.",
+      "publish": "Publish your website here"
+    },
+    "groups": {
+      "logo": "Logo",
+      "bar": "Announcement bar",
+      "menu": "Menu",
+      "tools": "Icons",
+      "look": "Colours and space",
+      "sticky": "When scrolling down",
+      "phone": "Phone menu",
+      "bottomNav": "Bottom bar on phones",
+      "columns": "Columns and links",
+      "about": "Logo and about text",
+      "social": "Social links and payment methods",
+      "footerTools": "Extra buttons",
+      "copyright": "Copyright line"
+    },
+    "summaries": {
+      "logo": "Image, and its size on each device",
+      "noLogo": "No logo uploaded yet",
+      "menu": "{count, plural, =0 {No items} one {# item} other {# items}}",
+      "tools": "Search, wishlist, account and language",
+      "look": "Background, text and size",
+      "phone": "Categories and links behind the ☰ button",
+      "columns": "{count, plural, =0 {No columns} one {# column} other {# columns}}",
+      "social": "{count, plural, =0 {No accounts added yet} one {# account} other {# accounts}}",
+      "footerTools": "Language, dark mode and account",
+      "own": "Your own text",
+      "on": "Shown",
+      "off": "Hidden"
+    },
+    "logo": {
+      "show": "Show the logo",
+      "noLogo": "Upload your logo to show it here. Until then your store's name shows.",
+      "name": "Show the store's name beside the logo",
+      "saved": "Logo saved. It shows on your store now.",
+      "size": {
+        "desktop": "Logo height on computers",
+        "mobile": "Logo height on phones"
+      }
+    },
+    "bar": {
+      "modes": {
+        "theme": "Theme's bar",
+        "on": "Your own bar",
+        "off": "No bar"
+      },
+      "message": "Message {number}",
+      "add": "Add a message",
+      "remove": "Remove message {number}",
+      "link": "A click opens",
+      "moving": "Moving text",
+      "movingHint": "The messages move along the bar without stopping.",
+      "where": "Shows on"
+    },
+    "menu": {
+      "modes": {
+        "theme": "Theme's menu",
+        "custom": "Your own menu"
+      },
+      "themeHint": "The theme's links show as they are. Choose “Your own menu” to arrange them and add categories and brands.",
+      "add": "Add to the menu",
+      "full": "The menu is full ({max} items)",
+      "drag": "Move {name}",
+      "remove": "Remove {name}",
+      "unnamed": "New link",
+      "deleted": "{name} (deleted)",
+      "subLinks": "{count, plural, one {Drop-down with # link} other {Drop-down with # links}}",
+      "withChildren": "Category with its sub-categories",
+      "types": {
+        "link": "Link",
+        "category": "Category",
+        "categories": "All categories",
+        "brand": "Brand",
+        "brands": "All brands"
+      },
+      "hints": {
+        "link": "A page or any address; it can open a list",
+        "category": "One category with its sub-categories",
+        "categories": "Updates by itself when you add one",
+        "brand": "One brand's products",
+        "brands": "Updates by itself when you add one"
+      },
+      "empty": {
+        "categories": "Add categories to your store first",
+        "brands": "Add brands first"
+      },
+      "open": "Show sub-categories",
+      "openHint": "A drop-down on computers; on phones it opens in place.",
+      "label": "Another name",
+      "labelHint": "Leave it empty to show the name in your store.",
+      "highlight": "Make it stand out",
+      "highlightHint": "Shown in red, for example: Offers.",
+      "dropdown": "Drop-down links",
+      "panel": "Drop-down style",
+      "panels": {
+        "list": {
+          "title": "List",
+          "hint": "Links under the item"
+        },
+        "columns": {
+          "title": "Columns",
+          "hint": "As wide as the header"
+        }
+      },
+      "size": "Text size",
+      "sizes": {
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      },
+      "weight": "Text weight",
+      "weights": {
+        "normal": "Normal",
+        "semibold": "Semi-bold",
+        "bold": "Bold"
+      }
+    },
+    "links": {
+      "add": "Add a link",
+      "name": "Name",
+      "unnamed": "New link",
+      "drag": "Move {name}",
+      "remove": "Remove {name}"
+    },
+    "link": {
+      "label": "Opens",
+      "choose": "Choose a place",
+      "none": "Nothing",
+      "places": "Places in your store",
+      "pages": "Your pages",
+      "categories": "Categories",
+      "brands": "Brands",
+      "custom": "Another address"
+    },
+    "tools": {
+      "search": "Search",
+      "wishlist": "Wishlist",
+      "account": "Customer account",
+      "language": "Language switch",
+      "oneLanguage": "Your store has one language. Add a second one in Store settings.",
+      "theme": "Dark mode button"
+    },
+    "colours": {
+      "background": "Background",
+      "text": "Text"
+    },
+    "look": {
+      "space": "Space above and below the logo on computers",
+      "fullWidth": "Full screen width",
+      "fullWidthHint": "The logo and icons reach the edges of the screen on computers.",
+      "footerSpace": "Space above and below the footer",
+      "spaces": {
+        "compact": "Small",
+        "normal": "Medium",
+        "roomy": "Large"
+      }
+    },
+    "sticky": {
+      "auto": {
+        "title": "Hides and comes back",
+        "hint": "Hides on the way down, comes back on the way up"
+      },
+      "always": {
+        "title": "Always there",
+        "hint": "Stays at the top of the screen all the time"
+      },
+      "off": {
+        "title": "Not fixed",
+        "hint": "Stays at the start of the page only"
+      }
+    },
+    "phone": {
+      "categories": "Add all categories",
+      "categoriesHint": "Each one opens its sub-categories in place.",
+      "brands": "Add all brands"
+    },
+    "bottomNav": {
+      "show": "Show the bottom bar",
+      "hint": "Quick buttons at the bottom of a phone's screen."
+    },
+    "columns": {
+      "modes": {
+        "theme": "Theme's columns",
+        "custom": "Your own columns"
+      },
+      "themeHint": "The theme's columns show as they are. Choose “Your own columns” to change the links and add categories and brands.",
+      "add": "Add a column",
+      "full": "That's the most you can add ({max} columns)",
+      "drag": "Move {name}",
+      "remove": "Remove {name}",
+      "unnamed": "New column",
+      "title": "Title",
+      "text": "Text",
+      "limit": "How many to show",
+      "linkCount": "{count, plural, =0 {No links} one {# link} other {# links}}",
+      "contactHint": "Shows the phone, WhatsApp and email from Store settings.",
+      "types": {
+        "links": "Links",
+        "categories": "Store categories",
+        "brands": "Brands",
+        "contact": "Contact details",
+        "text": "Text"
+      },
+      "accordion": "Columns open and close on phones",
+      "accordionHint": "Only each column's title shows; a tap opens it."
+    },
+    "about": {
+      "show": "Show the about text",
+      "text": "About text",
+      "hint": "Leave it empty to show the theme's text."
+    },
+    "social": {
+      "show": "Show social links",
+      "manage": "Add and edit accounts",
+      "payments": "Show payment methods",
+      "managePayments": "Payment methods in Store settings"
+    },
+    "copyright": {
+      "text": "Copyright text",
+      "hint": "Write '{year}' to show the current year. Leave it empty to show the theme's text."
+    }
   },
   "domainSeo": {
     "domain": {

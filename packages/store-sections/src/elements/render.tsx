@@ -76,6 +76,7 @@ import { MOTION_V2_ATTR, MOTION_V2_MARK, REVEAL_CHOICES, REVEAL_MAX_STEP, isMoti
 import { CountdownElement } from "./countdown";
 import { BeforeAfterElement } from "./before-after";
 import { HotspotElement } from "./hotspot";
+import { NavColumnElement, NavItemElement } from "./nav";
 import { splitCount } from "@workspace/motion/count";
 import { planScroll } from "./scroll-plan";
 
@@ -297,21 +298,25 @@ export const MOBILE_MENU_BUTTON_CLASS =
  */
 function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number, scope?: DataRecord): ReactNode {
   const label = sectionText("openMenu", ctx.locale);
-  if (ctx.mode === "edit") {
+  if (ctx.mode === "edit" && !ctx.openMenus) {
     return (
       <span className={MOBILE_MENU_BUTTON_CLASS} aria-label={label}>
         <Menu className="size-6" aria-hidden />
       </span>
     );
   }
-  const rows =
-    node.children.length > 0
-      ? renderElementTree(node.children, ctx, depth + 1, scope)
-      : ctx.pages.map((page) => (
+  const pages = node.children.length === 0 || node.props.pages === true;
+  const rows = (
+    <>
+      {pages &&
+        ctx.pages.map((page) => (
           <SmartLink key={page.href} ctx={ctx} href={page.href} className="block">
             {page.name}
           </SmartLink>
-        ));
+        ))}
+      {renderElementTree(node.children, ctx, depth + 1, scope)}
+    </>
+  );
   const links = (
     <nav
       aria-label={sectionText("menu", ctx.locale)}
@@ -769,6 +774,10 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
           {renderMobileMenu(node, ctx, depth, scope)}
         </div>
       );
+    case "navItem":
+      return <NavItemElement node={node} attrs={attrs} ctx={ctx} draw={(child) => renderNode(child, ctx, depth + 1, scope, null)} />;
+    case "navColumn":
+      return <NavColumnElement node={node} attrs={attrs} ctx={ctx} draw={(child) => renderNode(child, ctx, depth + 1, scope, null)} />;
     case "grid":
       return (
         <div {...attrs} className="grid min-w-0">

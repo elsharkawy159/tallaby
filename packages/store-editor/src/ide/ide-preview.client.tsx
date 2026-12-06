@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert, LoaderCircle, Monitor, Smartphone } from "lucide-react";
 import type { SiteLocale } from "@workspace/store-sections";
@@ -185,7 +185,7 @@ export const runCodeActions = (doc: Document) => startCodeActions(doc, { onProdu
 const DESKTOP_WIDTH = 1280;
 
 /** The desktop page at its real width, scaled down to fit its pane. A phone is drawn at its own size. */
-function Scaled({ device, children }: { device: PreviewDevice; children: React.ReactNode }) {
+export function Scaled({ device, children }: { device: PreviewDevice; children: React.ReactNode }) {
   const pane = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
@@ -208,7 +208,21 @@ function Scaled({ device, children }: { device: PreviewDevice; children: React.R
 type CanvasSource = { draft: SiteDraft; target: PreviewTarget; view: IdePreviewStore; adapter: Pick<IdeAdapter, "previewCode" | "previewCard">; locale: SiteLocale };
 
 /** What a page is drawn with besides its sections: the products, and the host's drawings of the open code and the product card. */
-export function useSiteDrawings({ draft, target, view, adapter, locale, onChecked }: CanvasSource & { onChecked?: (text: string, issues: CodeIssueView[]) => void }) {
+export function useSiteDrawings({
+  draft,
+  target,
+  view,
+  adapter,
+  locale,
+  onChecked,
+}: {
+  draft: { pages: Parameters<typeof findCodeCard>[0] };
+  target: Pick<PreviewTarget, "sections" | "live" | "page">;
+  view: Pick<IdePreviewStore, "catalog" | "product">;
+  adapter: CanvasSource["adapter"];
+  locale: SiteLocale;
+  onChecked?: (text: string, issues: CodeIssueView[]) => void;
+}) {
   const catalog = useMemo(() => (view.catalog.products.length || target.live?.kind !== "card" ? view.catalog : { ...view.catalog, products: DEMO_LIST }), [view.catalog, target.live?.kind]);
   const product = target.page?.slug === "product" ? (view.product ?? DEMO_PRODUCT) : undefined;
 
@@ -277,6 +291,37 @@ export function SiteCanvas({
         </DrawingsContext.Provider>
       </CodePreviewProvider>
     </div>
+  );
+}
+
+/**
+ * A read-only preview of the store's own draft outside the editors (the
+ * Website pages): `SitePreview` with the store's code sections and code product
+ * card drawn by the host, as the Code Editor's preview draws them.
+ */
+export function CodeSitePreview({
+  adapter,
+  pageId,
+  onDocument = runCodeActions,
+  ...props
+}: Omit<ComponentProps<typeof SitePreview>, "renderCodeNode"> & {
+  /** The host's drawings (stable between renders). */
+  adapter: CanvasSource["adapter"];
+  /** The page drawn, for code that shows the product page's product. */
+  pageId?: string;
+}) {
+  const { sections, catalog, locale, product } = props;
+  const draft = useMemo(() => ({ pages: [{ content: { sections } }] }), [sections]);
+  const target = useMemo(() => ({ sections, live: null, page: null }), [sections]);
+  const view = useMemo(() => ({ catalog, product: product ?? null }), [catalog, product]);
+  const { drawings } = useSiteDrawings({ draft, target, view, adapter, locale });
+  const code = useMemo(() => ({ preview: adapter.previewCode }), [adapter]);
+  return (
+    <CodePreviewProvider code={code} locale={locale} pageId={pageId} productId={product?.id}>
+      <DrawingsContext.Provider value={drawings}>
+        <SitePreview {...props} renderCodeNode={renderCodeNode} onDocument={onDocument} />
+      </DrawingsContext.Provider>
+    </CodePreviewProvider>
   );
 }
 

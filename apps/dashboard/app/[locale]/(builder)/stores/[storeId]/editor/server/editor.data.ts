@@ -140,7 +140,7 @@ export async function loadEditorStoreData(sellerId: string, catalog: StoreCatalo
     attempt("coupons", failed, () => sellerCoupons(sellerId, catalog?.storeId ?? null)),
   ]);
   return {
-    brands: brandRows?.map((b) => ({ id: b.id, name: { ar: b.nameAr || b.name, en: b.name || b.nameAr || "" }, logo: publicImage(b.logoUrl) })) ?? null,
+    brands: brandRows?.map(toEditorBrand) ?? null,
     reviews:
       reviewRows?.map((r) => ({
         id: r.id,
@@ -157,6 +157,32 @@ export async function loadEditorStoreData(sellerId: string, catalog: StoreCatalo
     coupons,
     failed: [...new Set(failed)],
   };
+}
+
+const toEditorCategory = (g: Awaited<ReturnType<typeof storeCategoryGroups>>[number]): EditorCategory => {
+  const cover = typeof g.productImage === "string" ? g.productImage : (g.productImage as { url?: string } | null)?.url;
+  return {
+    id: g.key,
+    name: { ar: g.nameAr || g.name || "", en: g.name || g.nameAr || "" },
+    // The seller's own category photo first, else the best-rated product's.
+    image: publicImage(g.ownImage, "categories") ?? publicImage(cover),
+    productCount: g.productCount,
+    // Main and sub-categories (F-95): category lists' "Show" option and pickers.
+    parentId: g.parentKey,
+    childCount: g.childKeys.length,
+  };
+};
+
+/** The store's categories alone, as the editor lists them (Website › Header & footer). */
+export async function loadEditorCategories(sellerId: string, catalog: StoreCatalogScope): Promise<EditorCategory[]> {
+  return (await storeCategoryGroups(sellerId, catalog)).map(toEditorCategory);
+}
+
+const toEditorBrand = (b: Awaited<ReturnType<typeof sellerBrandList>>[number]): EditorBrand => ({ id: b.id, name: { ar: b.nameAr || b.name, en: b.name || b.nameAr || "" }, logo: publicImage(b.logoUrl) });
+
+/** The store's brands alone (at most what a menu shows). */
+export async function loadEditorBrands(sellerId: string, catalog: StoreCatalogScope): Promise<EditorBrand[]> {
+  return (await sellerBrandList(sellerId, catalog, 100)).map(toEditorBrand);
 }
 
 /**
@@ -249,18 +275,6 @@ export async function loadEditorCatalog(
   return {
     salesFailed: salesFailed.length > 0,
     products: list,
-    categories: groups.map((g) => {
-      const cover = typeof g.productImage === "string" ? g.productImage : (g.productImage as { url?: string } | null)?.url;
-      return {
-        id: g.key,
-        name: { ar: g.nameAr || g.name || "", en: g.name || g.nameAr || "" },
-        // The seller's own category photo first, else the best-rated product's.
-        image: publicImage(g.ownImage, "categories") ?? publicImage(cover),
-        productCount: g.productCount,
-        // Main and sub-categories (F-95): category lists' "Show" option and pickers.
-        parentId: g.parentKey,
-        childCount: g.childKeys.length,
-      };
-    }),
+    categories: groups.map(toEditorCategory),
   };
 }

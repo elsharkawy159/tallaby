@@ -174,7 +174,7 @@ export function CommandPaletteBody({ open, onOpenChange, storeId }: CommandPalet
             <CommandItem
               key={route.href}
               value={route.parent ? `${tNav(route.parent)} ${tNav(route.title)}` : tNav(route.title)}
-              keywords={[route.href]}
+              keywords={[route.href, ...(route.keywords ?? [])]}
               onSelect={() => run(() => router.push(route.href))}
             >
               <route.icon />

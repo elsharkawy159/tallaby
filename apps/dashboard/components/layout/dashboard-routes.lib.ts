@@ -41,6 +41,7 @@ import {
   MapPinned,
   Package,
   PackagePlus,
+  PanelTop,
   Bell,
   Headphones,
   ShieldCheck,
@@ -163,6 +164,8 @@ export interface DashboardRoute {
   icon: LucideIcon;
   /** Keeps its header title but stays out of the command palette. */
   hiddenFromPalette?: boolean;
+  /** Other words the command palette finds it by. */
+  keywords?: readonly string[];
 }
 
 /**
@@ -203,10 +206,10 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/website/templates", title: "templates", parent: "websiteContent", icon: LayoutGrid },
   { href: "/stores/[storeId]/editor", title: "websiteBuilder", parent: "websiteContent", icon: LayoutTemplate },
   { href: "/stores/[storeId]/website/design", title: "designSystem", parent: "websiteContent", icon: Palette },
+  { href: "/stores/[storeId]/website/pages", title: "pages", parent: "websiteContent", icon: PanelTop, keywords: ["pages", "menu", "navbar", "الصفحات", "القائمة"] },
   { href: "/stores/[storeId]/website/domain", title: "domainSeo", parent: "websiteContent", icon: Globe },
   { href: "/stores/[storeId]/website/seo", title: "seo", parent: "websiteContent", icon: SearchCheck },
   { href: "/stores/[storeId]/website/social", title: "socialMedia", parent: "websiteContent", icon: Share2 },
-  { href: "/stores/[storeId]/website/pages", title: "pages", parent: "websiteContent", icon: FileText },
   { href: "/stores/[storeId]/website/forms", title: "forms", parent: "websiteContent", icon: ClipboardList },
   { href: "/stores/[storeId]/website/media", title: "mediaLibrary", parent: "websiteContent", icon: Images },
   { href: "/stores/[storeId]/website/blog", title: "blog", parent: "blogGroup", icon: Newspaper },

@@ -7,6 +7,7 @@
  * (removing it is a paid app, F-110).
  */
 import { chromeOptionOn, drawChrome, flushHeaderOnMobile, withoutTopBars, type ChromePart } from "../../config/header";
+import { withoutNavElements } from "../../config/chrome-draw";
 import type { ComponentNode, SectionInstance } from "../../config/schema";
 import { treeToCode, type TreeToCodeResult } from "./index";
 import type { Locale } from "./types";
@@ -26,7 +27,8 @@ type Tree = ComponentNode[];
 export function chromeToCode(part: ChromePart, instance: SectionInstance, options: ChromeToCodeOptions): TreeToCodeResult {
   const { defaultLocale, name, translated, hasLogo, appInstall } = options;
   const stored = part === "header" ? flushHeaderOnMobile(withoutTopBars(instance)) : instance;
-  const draw = (from: SectionInstance, logo: boolean, locale: Locale = defaultLocale) => drawChrome(from, part, { translated, hasLogo: logo, locale, appInstall, hideTallabyCredit: true })?.componentTree ?? [];
+  const draw = (from: SectionInstance, logo: boolean, locale: Locale = defaultLocale) =>
+    withoutNavElements(drawChrome(from, part, { translated, hasLogo: logo, locale, appInstall, hideTallabyCredit: true })?.componentTree ?? []);
   const other: Locale = defaultLocale === "ar" ? "en" : "ar";
   const now = inBothLanguages(draw(stored, hasLogo), draw(stored, hasLogo, other), other);
   const { tree, withoutLogo } = withLogoAndName(now, stored, part, hasLogo, () => draw({ ...stored, props: { ...stored.props, storeName: true } }, true));

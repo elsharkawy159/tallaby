@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiEditorHref, blocksEditorHref, codeEditorHref, codeModeGate, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
+import { aiEditorHref, blocksEditorHref, codeEditorHref, codeFileHref, codeFileLink, codeModeGate, EDIT_WITH_AI_AVAILABLE, manualEditorHref, resolveEditorEntry } from "./editor-entry.lib";
 
 const on = { aiEnabled: true, aiAvailable: true };
 const off = { aiEnabled: false, aiAvailable: true };
@@ -93,6 +93,21 @@ describe("codeModeGate", () => {
     expect(codeModeGate({ builderEnabled: false, codeBlocks: true })).toBe("notFound");
     expect(codeModeGate({ builderEnabled: true, codeBlocks: false })).toBe("editor");
     expect(codeModeGate({ builderEnabled: true, codeBlocks: true })).toBe("show");
+  });
+});
+
+describe("a link to one file", () => {
+  it("builds the link and reads it back", () => {
+    expect(codeFileHref("s1", "header")).toBe("/stores/s1/editor/code?file=header");
+    expect(codeFileHref("s1", "page:a&b", { convert: true })).toBe("/stores/s1/editor/code?file=page%3Aa%26b&convert=1");
+    expect(codeFileLink({ file: "header" })).toEqual({ openFile: "header" });
+    expect(codeFileLink({ file: ["footer", "x"], convert: "1" })).toEqual({ openFile: "footer", askConvert: true });
+  });
+  it("ignores anything else", () => {
+    expect(codeFileLink({})).toEqual({});
+    expect(codeFileLink({ convert: "1" })).toEqual({});
+    expect(codeFileLink({ file: "x".repeat(201), convert: "1" })).toEqual({});
+    expect(codeFileLink({ file: "header", convert: "yes" })).toEqual({ openFile: "header" });
   });
 });
 
