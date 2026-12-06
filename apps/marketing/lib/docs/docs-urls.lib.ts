@@ -19,6 +19,15 @@ export function docsUrl(locale: string, path: string): string {
   return `${docsOrigin()}${docsPath(locale, path)}`.replace(/\/$/, "");
 }
 
+/**
+ * The Markdown twin of a docs page. The home page's twin is the index at
+ * /llms.txt, which exists only unprefixed: /ar/llms.txt is a 404.
+ */
+export function docsMarkdownUrl(locale: string, path: string): string {
+  if (path === "/") return `${docsOrigin()}/llms.txt`;
+  return `${docsUrl(locale, path)}.md`;
+}
+
 /** hreflang map; x-default is English. */
 export function docsHreflang(path: string): Record<string, string> {
   return {

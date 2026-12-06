@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { SITE_URL, SOCIAL_LINKS } from "@/lib/marketing/site.lib";
 import { docsNavigation, getDocsPages } from "./docs-content.server";
 import { DOCS_SECTIONS, type DocsAreaId, type DocsSectionId } from "./docs-sections";
-import { docsHreflang, docsUrl } from "./docs-urls.lib";
+import { docsHreflang, docsMarkdownUrl, docsUrl } from "./docs-urls.lib";
 
 /** The menu as the browser gets it: titles and paths only. */
 export type DocsMenuSection = {
@@ -57,7 +57,7 @@ export async function docsMetadata({
     alternates: {
       canonical: url,
       languages: docsHreflang(path),
-      types: { "text/markdown": home ? docsUrl("ar", "/llms.txt") : `${url}.md` },
+      types: { "text/markdown": docsMarkdownUrl(locale, path) },
     },
     openGraph: {
       ...(updated ? { type: "article", modifiedTime: updated } : { type: "website" }),

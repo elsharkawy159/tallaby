@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { config, proxy } from "@/proxy";
 import { DOCS_SECTIONS } from "./docs-sections";
-import { docsHreflang, docsPath, docsUrl } from "./docs-urls.lib";
+import { docsHreflang, docsMarkdownUrl, docsPath, docsUrl } from "./docs-urls.lib";
 
 vi.mock("@/supabase/middleware", () => ({ updateSession: vi.fn(async (_request: unknown, response: Response) => response) }));
 const { updateSession } = await import("@/supabase/middleware");
@@ -114,5 +114,20 @@ describe("docs addresses", () => {
     expect(docsUrl("en", "/")).toBe("https://docs.tallaby.com");
     expect(docsUrl("ar", "/")).toBe("https://docs.tallaby.com/ar");
     expect(docsHreflang("/orders")).toEqual({ en: "https://docs.tallaby.com/orders", ar: "https://docs.tallaby.com/ar/orders", "x-default": "https://docs.tallaby.com/orders" });
+  });
+});
+
+describe("the Markdown twin each docs page advertises", () => {
+  // <link rel="alternate" type="text/markdown"> is read by crawlers and AI assistants: it must never be a 404 (the Arabic home pointed at /ar/llms.txt).
+  it.each(["en", "ar"].flatMap((locale) => ["/", "/orders", "/orders/shipping"].map((path) => [locale, path])))("%s %s", async (locale, path) => {
+    const result = await ask(docsMarkdownUrl(locale, path));
+    expect(result.rewrite).not.toMatch(/_missing$/);
+    if (path === "/") expect(result.rewrite).toBe("/en/docs-site/files/llms");
+  });
+
+  it("is llms.txt for both home pages", () => {
+    expect(docsMarkdownUrl("en", "/")).toBe("https://docs.tallaby.com/llms.txt");
+    expect(docsMarkdownUrl("ar", "/")).toBe("https://docs.tallaby.com/llms.txt");
+    expect(docsMarkdownUrl("ar", "/orders/shipping")).toBe("https://docs.tallaby.com/ar/orders/shipping.md");
   });
 });
