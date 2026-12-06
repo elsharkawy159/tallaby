@@ -9,7 +9,8 @@
  * wallet is the seller's.
  *
  * Until the required steps are done and the seller has no real order yet, the
- * home shows only the setup cards, no metrics (`showSetupOnlyHome`).
+ * home shows the setup cards first, with the metrics under them
+ * (`showSetupOnlyHome`; metrics added under them, owner 2026-12-06).
  *
  * The guided prompts (setup-prompts.lib.ts) still walk the older, finer step
  * list (`buildSetupTasks`: product, template, brand, shipping), keyed as
@@ -87,7 +88,7 @@ export function isSetupDone(flags: SetupFlags, storeId: string | null): boolean 
 }
 
 /**
- * The home shows only the setup cards: setup isn't done and the seller has no
+ * The home leads with the setup cards (the metrics follow under them): setup isn't done and the seller has no
  * real order yet (test orders don't count). A seller with orders always keeps
  * the metrics, even with a step missing.
  */

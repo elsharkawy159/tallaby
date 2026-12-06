@@ -164,25 +164,6 @@ export function HomeLockedLayout(slots: {
   );
 }
 
-/** Setup-only home (ROADMAP.md F-86): no metrics until the store is set up or has an order. */
-export function HomeSetupLayout(slots: {
-  header: React.ReactNode;
-  notices: React.ReactNode;
-  steps: React.ReactNode;
-  affiliate?: React.ReactNode;
-  community: React.ReactNode;
-}) {
-  return (
-    <PageContainer>
-      <div className="sui-rise">{slots.header}</div>
-      {slots.notices}
-      {slots.steps}
-      {slots.affiliate}
-      <div className="sui-rise [animation-delay:.18s]">{slots.community}</div>
-    </PageContainer>
-  );
-}
-
 /**
  * Every store offline: the trial's days ended with no top-up (docs/seller-top-up-rules.md §4).
  * Only the reason and the top-up; no metric or list section, so none of their queries run.

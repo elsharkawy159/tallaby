@@ -2,7 +2,7 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-03
+updated: 2026-12-06
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
@@ -13,7 +13,7 @@ The Tallaby dashboard is where you run your store: products, orders, design and 
 
 ## Home page
 
-At first you see your store's setup steps. After that you see sales, orders and visits, what needs your attention, your latest orders and your best sellers. Choose the period at the top of the page.
+Until your store is ready, its setup steps sit at the top. Under them you see sales, orders and visits, what needs your attention, your latest orders and your best sellers. Choose the period at the top of the page.
 
 ## Side menu
 

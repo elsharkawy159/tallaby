@@ -18,7 +18,6 @@ import {
   HomeLayout,
   HomeLockedLayout,
   HomeOfflineLayout,
-  HomeSetupLayout,
   KpisSkeleton,
   MetricsSkeleton,
   ListCardSkeleton,
@@ -113,20 +112,6 @@ export default async function VendorDashboardPage({
     </>
   );
 
-  // New seller, setup open, no real order yet: only the four setup steps, so no metrics query runs
-  // (ROADMAP.md F-86). The dismiss cookie never hides this; it only hides the checklist card below.
-  if (setupOnly) {
-    return (
-      <HomeSetupLayout
-        header={<HomeHeaderView title={title} subtitle={subtitle} rangeControl={null} />}
-        notices={notices}
-        steps={<SetupHomeData snapshot={snapshot} />}
-        affiliate={<AffiliateCard />}
-        community={<CommunityCard />}
-      />
-    );
-  }
-
   const header = (
     <HomeHeaderView
       title={title}
@@ -139,12 +124,19 @@ export default async function VendorDashboardPage({
       }
     />
   );
+  // New seller, setup open, no real order yet: the setup steps come first, with the store's analytics
+  // under them (owner, 2026-12-06; was steps only, ROADMAP.md F-86). The dismiss cookie never hides the
+  // steps; it only hides the checklist card shown once they are done.
   const setup = (
     <>
       {notices}
-      <Suspense fallback={null}>
-        <SetupChecklistData />
-      </Suspense>
+      {setupOnly ? (
+        <SetupHomeData snapshot={snapshot} />
+      ) : (
+        <Suspense fallback={null}>
+          <SetupChecklistData />
+        </Suspense>
+      )}
     </>
   );
   const attention = (

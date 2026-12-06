@@ -1318,7 +1318,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **Why:** New sellers see empty metrics on the dashboard home and get confused (owner, 2026-11-10).
 **What:** Until the store is set up, a seller with no real order (not `orders.is_test`, any store) sees a clean home: the greeting, the notices (orders locked/grace, welcome, signup pixel, trial) and four step cards: Add your first product, Choose your store design (template and brand, one card), Set up payments, Set up shipping (all required now). No metrics section renders, so their queries never run, and the hide cookie can't hide it. Once every step is done, or the seller has a real order, the home is the normal one, and the dark checklist card follows the same four steps (hidden when all are done or dismissed). "Payments set up" = the selected store saved its payment methods (`stores.settings.payments`, written only by the seller's save) or has a connected Paymob/Kashier gateway. The guided prompts (F-44) keep their own step list.
-**Status:** [Built] 2026-11-10 (§7); no migration. Steps changed 2026-11-27 (owner, §7): product, theme, identity, domain (optional), SEO (optional), wallet; shipping and payments dropped; no step is locked; "set up" = product, theme, identity and wallet. 2026-11-28 (owner, §7): the wallet step is hidden while the wallet is above 0, and every step has "Mark as done" (kept in `seller_metrics.setupMarkedDone`); the store welcome page is removed and signup lands on the home.
+**Status:** [Built] 2026-11-10 (§7); no migration. 2026-12-06 (owner, §7): the analytics show under the steps; the home is no longer steps only. Steps changed 2026-11-27 (owner, §7): product, theme, identity, domain (optional), SEO (optional), wallet; shipping and payments dropped; no step is locked; "set up" = product, theme, identity and wallet. 2026-11-28 (owner, §7): the wallet step is hidden while the wallet is above 0, and every step has "Mark as done" (kept in `seller_metrics.setupMarkedDone`); the store welcome page is removed and signup lands on the home.
 
 - **F-86a · P1 · deps: —** Four home steps, `payments` flag and `hasRealOrders` in the home snapshot, `showSetupOnlyHome` rule with unit tests.
 - **F-86b · P1 · deps: F-86a** Setup-only home layout and step cards (ar + en); checklist card on the four steps.
@@ -2091,6 +2091,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-04 | Admin's WhatsApp message to a seller goes back to the simple three lines; only sellers whose trial ended are told their store is offline because the wallet has no balance, and asked to top up | F-84e | **Built** 2026-12-04 (§7), not deployed |
 | 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Live** 2026-12-05 (§7); the 1,941 fake carts and guests are deleted |
 | 2026-12-06 | "Make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes" | F-122i | **Built** 2026-12-06 (§7), not deployed |
+| 2026-12-06 | "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users" | F-86 | **Built** 2026-12-06 (§7), not deployed |
 
 ---
 
@@ -2612,6 +2613,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-06 — F-86 New sellers see the analytics under the setup steps (owner request; no migration)
+
+- **Owner:** "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users".
+- **Built:** the setup-only home (`HomeSetupLayout`, removed) is gone. While `showSetupOnlyHome` holds (setup not done, no real order), the home uses its normal layout (the locked one while orders are locked) with the setup step cards (`SetupHomeData`) in the setup slot instead of the checklist card, and every metric, list and chart under them. The metric queries now run for new sellers too. Docs: Start › Dashboard tour, both languages.
+- **Checked:** dashboard typecheck (only the stale `.next` cache errors), lint of the changed files, dashboard tests. Not tried in a browser.
 
 ### 2026-12-06 — F-133 planned: buy a domain with name.com (owner request; no code, no migration)
 
