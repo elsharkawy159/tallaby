@@ -34,6 +34,7 @@ A deliberate redesign of a look (not a conversion) bumps its `version`, recaptur
 
 - Add the pack to `EDITIONS` in `editions/index.ts`.
 - In `NICHE_TEMPLATES` (`editions/niche-templates.ts`) add `edition: "<niche>"` to the row and set `status: "ready"`. Keep the row on one line (the screenshot script parses it).
+- Date it in `TEMPLATE_RELEASES` (`templates/releases.ts`): a new template gets `{ version, added: "<ship day>" }`; a version bump sets `version` and `updated: "<ship day>"`. themes.tallaby.com's "newest" order (home Latest row, `/collections/new`) reads it, and `releases.test.ts` fails until it matches.
 
 ## 4. Tests
 

@@ -18,7 +18,8 @@ export type HomeShowcase<T> = {
 
 /**
  * Which themes the home page shows where. A theme isn't repeated from one row
- * to the next while the next row still has others.
+ * to the next while the next row still has others; the latest row always
+ * shows the newest themes.
  */
 export function homeShowcase<T extends ThemeListItem>(themes: readonly T[]): HomeShowcase<T> {
   const shown = new Set<string>();
@@ -30,21 +31,22 @@ export function homeShowcase<T extends ThemeListItem>(themes: readonly T[]): Hom
   const named = (ids: readonly string[]) => ids.flatMap((id) => themes.filter((theme) => theme.id === id));
   const collections = themeCollections(themes);
 
-  // In the page's order: each row leaves out what the rows above it show.
-  return {
-    hero: take(named(HERO_THEMES), HERO_THEMES.length),
-    industries: collections.flatMap((collection) => {
-      if (collection.kind !== "industry") return [];
-      const own = collectionThemes(themes, collection);
-      const [cover] = take([...own.filter(({ id }) => id === INDUSTRY_COVERS[collection.value]), ...own], 1);
-      return cover ? [{ id: collection.id, code: collection.value, cover }] : [];
-    }),
-    top: take(named(THEME_PICKS), TOP),
-    latest: take(collectionThemes(themes, collections[0]!), LATEST),
-    styles: collections.flatMap((collection) => {
-      if (collection.kind !== "style") return [];
-      const own = collectionThemes(themes, collection);
-      return [{ id: collection.id, style: collection.value, total: own.length, themes: take(own, PER_STYLE) }];
-    }),
-  };
+  // The hero is a fixed list. The latest row picks next, so it always shows the newest themes
+  // (just added or given a new version); the other rows, in the page's order, leave out what is
+  // already shown.
+  const hero = take(named(HERO_THEMES), HERO_THEMES.length);
+  const latest = take(collectionThemes(themes, collections[0]!), LATEST);
+  const industries = collections.flatMap((collection) => {
+    if (collection.kind !== "industry") return [];
+    const own = collectionThemes(themes, collection);
+    const [cover] = take([...own.filter(({ id }) => id === INDUSTRY_COVERS[collection.value]), ...own], 1);
+    return cover ? [{ id: collection.id, code: collection.value, cover }] : [];
+  });
+  const top = take(named(THEME_PICKS), TOP);
+  const styles = collections.flatMap((collection) => {
+    if (collection.kind !== "style") return [];
+    const own = collectionThemes(themes, collection);
+    return [{ id: collection.id, style: collection.value, total: own.length, themes: take(own, PER_STYLE) }];
+  });
+  return { hero, industries, top, latest, styles };
 }

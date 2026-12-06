@@ -31,6 +31,7 @@ function theme(id: string, category: ThemeListItem["category"], facts: Partial<T
     facts: { styles: [], features: [], color: "black", ...facts },
     niches: niche ? [{ id: niche.id, name: niche.en }] : [],
     search: themeSearchText([id, niche?.ar, niche?.en]),
+    releasedAt: null,
     ...more,
   };
 }
@@ -121,6 +122,12 @@ describe("filterThemes", () => {
     expect(ids({})).toEqual(["Classic", "Hareer", "Vella", "Glow", "Garagy"]);
     expect(ids({ sort: "newest" })).toEqual(["Vella", "Garagy", "Hareer", "Glow", "Classic"]);
     expect(ids({ sort: "name" })).toEqual(["Classic", "Garagy", "Glow", "Hareer", "Vella"]);
+  });
+
+  it("newest: the last added or given a new version first, then a higher sortOrder, undated last", () => {
+    const dated = { Classic: "2026-12-04", Glow: "2026-12-05", Hareer: "2026-11-26", Garagy: "2026-11-26" } as Record<string, string>;
+    const list = themes.map((item) => ({ ...item, releasedAt: dated[item.id] ?? null }));
+    expect(filterThemes(list, { ...EMPTY_THEME_FILTERS, sort: "newest" }, "en").map(({ id }) => id)).toEqual(["Glow", "Classic", "Garagy", "Hareer", "Vella"]);
   });
 });
 

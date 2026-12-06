@@ -7,6 +7,7 @@ export * from "./essentials";
 export * from "./library-order";
 export * from "./no-discounts";
 export * from "./catalog";
+export * from "./releases";
 export * from "./traits";
 export * from "./facts";
 export * from "./meta";

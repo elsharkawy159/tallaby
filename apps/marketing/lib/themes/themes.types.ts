@@ -10,7 +10,9 @@ export type ThemeEntry = GalleryEntry & {
   edition: string | null;
   /** Its names, trades and descriptions in both languages, ready for searchIn (theme-filters.lib.ts). */
   search: string;
+  /** The day it or its latest version went public (TEMPLATE_RELEASES), for the "newest" order. Null: no record. */
+  releasedAt: string | null;
 };
 
 /** What the list page sends to the browser for each theme: its card and what the filters read. */
-export type ThemeListItem = Pick<ThemeEntry, "id" | "name" | "category" | "sortOrder" | "shot" | "facts" | "niches" | "edition" | "search">;
+export type ThemeListItem = Pick<ThemeEntry, "id" | "name" | "category" | "sortOrder" | "shot" | "facts" | "niches" | "edition" | "search" | "releasedAt">;

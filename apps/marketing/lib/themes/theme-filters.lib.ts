@@ -132,10 +132,14 @@ function passes(theme: ThemeListItem, filters: ThemeFilters, skip?: ThemeFacet |
   );
 }
 
-/** The themes the filters list. "featured" is the order they came in (getThemes), "newest" a higher sortOrder first, "name" A to Z. */
+/**
+ * The themes the filters list. "featured" is the order they came in (getThemes); "newest" the
+ * last added or given a new version first (TEMPLATE_RELEASES), a higher sortOrder first on the
+ * same day; "name" A to Z.
+ */
 export function filterThemes<T extends ThemeListItem>(themes: readonly T[], filters: ThemeFilters, locale: string): T[] {
   const list = themes.filter(searchIn(themes, filters.q)).filter((theme) => passes(theme, filters));
-  if (filters.sort === "newest") return list.sort((a, b) => b.sortOrder - a.sortOrder);
+  if (filters.sort === "newest") return list.sort((a, b) => (b.releasedAt ?? "").localeCompare(a.releasedAt ?? "") || b.sortOrder - a.sortOrder);
   if (filters.sort === "name") {
     const collator = new Intl.Collator(locale, { sensitivity: "base", numeric: true });
     return list.sort((a, b) => collator.compare(a.name, b.name));

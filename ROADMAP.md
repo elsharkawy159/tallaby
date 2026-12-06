@@ -1683,6 +1683,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-122f · P2 · deps: F-122b, F-122d** Reviews from sellers who published the theme.
 - **F-122g · P1 · deps: F-122d** The first premium themes.
 - **F-122h · P1 · deps: F-122a–c** Go live (owner approval).
+- **F-122i · P1 · deps: F-122a** "Newest" means the last added or given a new version: `TEMPLATE_RELEASES` (`packages/store-sections/src/templates/releases.ts`) dates every template; the home page's Latest row, `/collections/new` and `?sort=newest` sort by it. Done 2026-12-06.
 
 ### F-124 apps.tallaby.com — P1 · Owner request 2026-12-03
 
@@ -2057,6 +2058,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-03 | "Make a shared dialog pop-up once Tallaby AI points end: add more points from the pop-up directly, simple and clear, deducted from the balance directly (only for topped-up wallet users); if the wallet balance is 0 show top-up wallet (for new users)" | F-57e | **Built** 2026-12-03 (§7), not deployed |
 | 2026-12-04 | Admin's WhatsApp message to a seller goes back to the simple three lines; only sellers whose trial ended are told their store is offline because the wallet has no balance, and asked to top up | F-84e | **Built** 2026-12-04 (§7), not deployed |
 | 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Live** 2026-12-05 (§7); the 1,941 fake carts and guests are deleted |
+| 2026-12-06 | "Make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes" | F-122i | **Built** 2026-12-06 (§7), not deployed |
 
 ---
 
@@ -2548,6 +2550,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-122f Reviews (later, owner)
 - [ ] F-122g First premium themes, made with Liquid (later, owner)
 - [ ] F-122h Go live (owner approval): 0197, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real "Use this theme"
+- [x] F-122i "Newest" = last added or given a new version (home Latest row, /collections/new, sort=newest)
 - [x] F-124a Reserved name, host and routing (2026-12-03; migration 0200 applied on production 2026-12-03)
 - [x] F-124b App store pages (2026-12-03)
 - [x] F-124c Install pop-up (2026-12-03)
@@ -2563,6 +2566,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-06 — F-122i themes.tallaby.com: newest themes first (owner request; no migration)
+
+- **Owner:** "make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes".
+- **Dates:** `TEMPLATE_RELEASES` in `packages/store-sections/src/templates/releases.ts`: per template its `version`, the day it was `added` and the day its current version shipped (`updated`), seeded from git (folder added; last `version:` change). `releases.test.ts` fails when a template has no row or its version moved without the row, so a new theme or version bump must date itself.
+- **Order:** "newest" (`filterThemes`) sorts by `updated ?? added`, then the higher `sortOrder` on the same day; it drives the home page's Latest row, `/collections/new` and `/themes?sort=newest` (before: `sortOrder` only, so Vella sat above themes added later). The home Latest row now picks right after the hero, so the newest themes are never pushed out by other rows; an industry cover may repeat one only when its industry has nothing else (Landing pages → Khodra).
+- **Now:** Latest shows Mihna, Dafa, Khodra, Noura and Yasmin (2026-12-05), then Tallaby Classic (v10, 2026-12-04).
+- **Checks:** store-sections `releases.test.ts` 3 pass; marketing `lib/themes` 127 pass; typecheck clean (both); lint 0 errors.
 
 ### 2026-12-05 — F-132c Khodra released with a Landing pages tab (owner: "I agree with you, do the recommended please"; no migration)
 

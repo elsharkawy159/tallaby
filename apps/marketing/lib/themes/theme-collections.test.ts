@@ -46,9 +46,11 @@ describe("collections", { timeout: 120_000 }, () => {
     const themes = await getThemes("en");
     const own = collectionThemes(themes, findCollection(themes, "new")!);
     expect(own).toHaveLength(12);
-    const oldest = own.at(-1)!.sortOrder;
-    expect(own.map((theme) => theme.sortOrder)).toEqual(own.map((theme) => theme.sortOrder).sort((a, b) => b - a));
-    expect(themes.filter((theme) => theme.sortOrder > oldest && !own.includes(theme))).toEqual([]);
+    for (const theme of themes) expect(theme.releasedAt, theme.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const day = (theme: (typeof themes)[number]) => theme.releasedAt!;
+    const oldest = day(own.at(-1)!);
+    expect(own.map(day)).toEqual(own.map(day).sort().reverse());
+    expect(themes.filter((theme) => day(theme) > oldest && !own.includes(theme))).toEqual([]);
   });
 
   it("an unknown collection, or an object's own property name, is not one", async () => {
@@ -95,8 +97,23 @@ describe("the home page", { timeout: 120_000 }, () => {
       expect(row.themes, row.style).toHaveLength(4);
       for (const theme of row.themes) expect(theme.facts.styles).toContain(row.style);
     }
-    const shown = [...home.hero, ...home.industries.map((industry) => industry.cover), ...home.top, ...home.latest, ...home.styles.flatMap((row) => row.themes)].map((theme) => theme.id);
+    // An industry cover repeats a theme of the rows above it only when that industry has nothing else.
+    const before = new Set([...home.hero, ...home.latest].map((theme) => theme.id));
+    const covers = home.industries.map((industry) => industry.cover).filter((cover) => !before.has(cover.id));
+    const shown = [...home.hero, ...home.latest, ...covers, ...home.top, ...home.styles.flatMap((row) => row.themes)].map((theme) => theme.id);
     expect(new Set(shown).size).toBe(shown.length);
+    for (const { id, cover } of home.industries) {
+      if (!before.has(cover.id)) continue;
+      const collection = findCollection(await getThemes("ar"), id)!;
+      expect(collectionThemes(await getThemes("ar"), collection).every((theme) => before.has(theme.id)), id).toBe(true);
+    }
+  });
+
+  it("the latest row shows the newest themes, whatever the other rows show", async () => {
+    const themes = await getThemes("ar");
+    const home = homeShowcase(themes);
+    const newest = collectionThemes(themes, findCollection(themes, "new")!).filter((theme) => !home.hero.includes(theme));
+    expect(home.latest.map(({ id }) => id)).toEqual(newest.slice(0, 5).map(({ id }) => id));
   });
 
   it("a removed pick leaves its place out instead of breaking the page", async () => {

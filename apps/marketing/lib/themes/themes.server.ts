@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cacheProfiles, createCachedQuery, templateTags } from "@workspace/cache";
 import { offeredTemplates } from "@workspace/lib/store-sites/server";
-import { getNiche, themeFacts, type ThemeFacts } from "@workspace/store-sections/templates";
+import { getNiche, templateReleasedAt, themeFacts, type ThemeFacts } from "@workspace/store-sections/templates";
 import { getTemplateGallery, getTemplateNicheTabs } from "@/lib/marketing/templates.server";
 import { THEME_INDUSTRIES, themeSearchText } from "./theme-filters.lib";
 import { INDUSTRY_COLLECTIONS } from "./theme-industries";
@@ -42,13 +42,13 @@ export const getThemes = cache(async (locale: string): Promise<ThemeEntry[]> => 
         return niche ? [niche.name.ar, niche.name.en, ...niche.keywords.ar, ...niche.keywords.en] : [];
       }),
     ]);
-    return [{ ...entry, category: shownAs?.category ?? entry.category, facts: themeFact, niches, edition: entry.shot?.edition ?? null, search }];
+    return [{ ...entry, category: shownAs?.category ?? entry.category, facts: themeFact, niches, edition: entry.shot?.edition ?? null, search, releasedAt: templateReleasedAt(entry.id) }];
   });
   return picksFirst(themes);
 });
 
 /** The part of a theme the list page sends to the browser. */
-export const themeListItem = ({ id, name, category, sortOrder, shot, facts, niches, edition, search }: ThemeEntry): ThemeListItem => ({
+export const themeListItem = ({ id, name, category, sortOrder, shot, facts, niches, edition, search, releasedAt }: ThemeEntry): ThemeListItem => ({
   id,
   name,
   category,
@@ -58,6 +58,7 @@ export const themeListItem = ({ id, name, category, sortOrder, shot, facts, nich
   niches,
   edition,
   search,
+  releasedAt,
 });
 
 /** The industries that have themes, in the filters' order, with their collection pages (header menu, home page). */
