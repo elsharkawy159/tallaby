@@ -14,7 +14,7 @@ import { StoreScene, isSceneApp } from "@/components/apps-site/store-scene";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { SITE_APPS, findSiteApp, relatedApps } from "@/lib/apps-site/apps-catalog";
-import { appsMetadata } from "@/lib/apps-site/apps-seo.lib";
+import { appPageTitle, appsMetadata } from "@/lib/apps-site/apps-seo.lib";
 import { appPath, categoryPath, installHref } from "@/lib/apps-site/apps-urls.lib";
 import { getApps } from "@/lib/apps-site/apps.server";
 
@@ -33,11 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const app = findSiteApp(slug);
   if (!app) return {};
   const t = await getTranslations({ locale, namespace: "apps" });
+  const name = localize(app.name, locale);
+  const siteName = t("meta.siteName");
   return appsMetadata({
     locale,
     path: appPath(slug),
-    siteName: t("meta.siteName"),
-    title: t("app.metaTitle", { name: localize(app.name, locale) }),
+    siteName,
+    title: appPageTitle({ full: t("app.metaTitle", { name }), name, siteName }),
     description: localize(app.summary, locale),
   });
 }

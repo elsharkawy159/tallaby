@@ -10,6 +10,14 @@ import { appPath, appsHreflang, appsUrl, categoryPath } from "./apps-urls.lib";
 
 /** What search engines and link previews read on apps.tallaby.com. */
 
+/** The department's title limit, " | {siteName}" included. */
+export const APPS_TITLE_MAX = 62;
+
+/** An app page's title before the layout adds " | {siteName}": the full "{name} for your online store" when the whole title fits, the app's name alone when it would not. */
+export function appPageTitle({ full, name, siteName }: { full: string; name: string; siteName: string }): string {
+  return `${full} | ${siteName}`.length <= APPS_TITLE_MAX ? full : name;
+}
+
 /** Title, description, canonical, hreflang and share data. */
 export function appsMetadata({
   locale,
