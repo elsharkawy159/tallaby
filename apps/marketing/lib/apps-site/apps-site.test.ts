@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { APPS, usedCategories } from "@workspace/apps";
+import { APPS, localize, usedCategories } from "@workspace/apps";
 import { searchIn } from "@/lib/themes/theme-filters.lib";
 import ar from "@/messages/marketing/apps.ar.json";
 import en from "@/messages/marketing/apps.en.json";
 import { proxy } from "@/proxy";
 import { APP_GOALS, SITE_APPS, appList, appLogoSrc, findSiteApp, isOpen, relatedApps } from "./apps-catalog";
 import { RESERVED_APP_SLUGS, appsDecision } from "./apps-routing";
-import { appsRobots, appsSitemap } from "./apps-seo.lib";
+import { APPS_TITLE_MAX, appPageTitle, appsRobots, appsSitemap } from "./apps-seo.lib";
 import { appsPath, appsUrl, installHref } from "./apps-urls.lib";
 
 vi.mock("@/supabase/middleware", () => ({ updateSession: vi.fn(async (_request: unknown, response: Response) => response) }));
@@ -141,6 +141,37 @@ describe("its words", () => {
   it("never shows a price (owner, 2026-11-05)", () => {
     const site = JSON.stringify([ar.apps.app, en.apps.app, ar.apps.home, en.apps.home, ar.apps.list, en.apps.list]);
     expect(site).not.toMatch(/\$|\bfree\b|مجان|جنيه|دولار/i);
+  });
+});
+
+describe("titles", () => {
+  const languages = [["ar", ar], ["en", en]] as const;
+  const appTitle = (locale: "ar" | "en", slug: string) => {
+    const { apps } = locale === "ar" ? ar : en;
+    const app = findSiteApp(slug)!;
+    const name = localize(app.name, locale);
+    return appPageTitle({ full: apps.app.metaTitle.replace("{name}", name), name, siteName: apps.meta.siteName });
+  };
+
+  it(`every app page's title, " | {siteName}" included, is ${APPS_TITLE_MAX} characters or fewer`, () => {
+    for (const [locale, { apps }] of languages) {
+      expect(apps.meta.titleTemplate).toBe(`%s | ${apps.meta.siteName}`);
+      for (const { slug } of SITE_APPS) expect(`${appTitle(locale, slug)} | ${apps.meta.siteName}`.length, `${locale} ${slug}`).toBeLessThanOrEqual(APPS_TITLE_MAX);
+    }
+  });
+
+  it("the list and every category title fit too", () => {
+    for (const [locale, { apps }] of languages) {
+      const suffix = ` | ${apps.meta.siteName}`;
+      expect(`${apps.list.metaTitle}${suffix}`.length, `${locale} list`).toBeLessThanOrEqual(APPS_TITLE_MAX);
+      const categories = apps.categories as Record<string, { title: string }>;
+      for (const id of usedCategories()) expect(`${categories[id]!.title}${suffix}`.length, `${locale} ${id}`).toBeLessThanOrEqual(APPS_TITLE_MAX);
+    }
+  });
+
+  it("keeps the full title for short names and falls back to the name for long ones", () => {
+    expect(appTitle("en", "bosta")).toBe("Bosta for your online store");
+    expect(appTitle("ar", "cross-sell")).toBe("المنتجات المكملة (Cross-selling)");
   });
 });
 
