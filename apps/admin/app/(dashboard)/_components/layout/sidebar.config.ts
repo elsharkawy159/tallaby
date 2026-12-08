@@ -13,6 +13,7 @@ import {
   Package,
   MessageSquarePlus,
   MessageCircle,
+  MessageCircleQuestionMark,
   LayoutTemplate,
   PlugZap,
   Settings,
@@ -230,6 +231,8 @@ export const sidebarSections: SidebarSection[] = [
         countLabel: "Ad requests waiting for review",
       },
       { key: "aiUsage", title: "AI usage", href: "/ai-usage", icon: Sparkles },
+      // Questions sellers ask Tallaby Mate, the dashboard help chat (F-135e).
+      { key: "mateQuestions", title: "Mate questions", href: "/mate-questions", icon: MessageCircleQuestionMark },
     ],
   },
   // Design library (Templates, Sections): code-only since 2026-10-27 (0109); its admin screens are disabled.

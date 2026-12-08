@@ -146,6 +146,7 @@ Already portable: `after()` works when self-hosted; the cross-app cache broadcas
   | Manual order links   | `/api/cron/manual-order-links`   | `35 5 * * *`   | 300 s               |
   | Aged order fees      | `/api/cron/aged-order-fees`      | `40 5 * * *`   | 300 s (not yet a Coolify task: the token has no write access; until it is added, `manual-order-links` runs the same job right after its own work) |
   | Top-up reminders     | `/api/cron/top-up-reminders`     | `50 * * * *`   | 60 s                |
+  | Mate questions cleanup | `/api/cron/mate-questions-cleanup` | `55 1 * * *` | 300 s (not yet a Coolify task: the owner adds it on the dashboard app, same command, timeout 330 s; until 0204 is applied it answers `{ deleted: 0, reason: "migration_missing" }`) |
 
   `aged-order-fees` (added 2026-11-26, fee on delivery, PLAN.md §13.3) is **not a Coolify task yet**: the owner adds it on the dashboard app (same command, timeout 330 s). It does nothing while `fee_on_delivery` is off, so adding it early is safe. **2026-12-01 (owner):** the switch is being turned off again (fee back at order creation), so this task is not needed while it stays off.
 
