@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calculator, Link2, MessageCircle } from "lucide-react";
+import { Calculator, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { BrandIcon } from "@/components/marketing/site/brand-icon";
@@ -52,12 +52,20 @@ export function ArticleToc({ title, sections }: { title: string; sections: { id:
   );
 }
 
-/** Share links plus "copy link". */
-export function ShareBar({ title }: { title: string }) {
+/**
+ * Share links (WhatsApp, Facebook, X, LinkedIn), "copy link", and the device's
+ * own share sheet where the browser has one. `layout="rail"` is the blog's
+ * sticky column on wide screens; "row" stays one wrapping row (the changelog).
+ */
+export function ShareBar({ title, layout = "rail" }: { title: string; layout?: "rail" | "row" }) {
   const t = useTranslations("blog.post");
   const [copied, setCopied] = React.useState(false);
   const [url, setUrl] = React.useState("");
-  React.useEffect(() => setUrl(window.location.href), []);
+  const [canShare, setCanShare] = React.useState(false);
+  React.useEffect(() => {
+    setUrl(window.location.href);
+    setCanShare(typeof navigator.share === "function");
+  }, []);
 
   const btn = "grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink-brand hover:bg-tint";
   const enc = encodeURIComponent;
@@ -65,18 +73,37 @@ export function ShareBar({ title }: { title: string }) {
   return (
     <aside
       data-print="hide"
-      className="col-span-full flex flex-wrap items-center gap-2 lg:sticky lg:top-[110px] lg:col-span-1 lg:grid lg:justify-items-start lg:self-start"
+      className={cn(
+        "flex flex-wrap items-center gap-2",
+        layout === "rail" && "col-span-full lg:sticky lg:top-[110px] lg:col-span-1 lg:grid lg:justify-items-start lg:self-start",
+      )}
     >
-      <small className="text-xs font-semibold text-neutral-500 dark:text-ink-500 lg:mb-1">{t("share")}</small>
+      <small className={cn("text-xs font-semibold text-neutral-500 dark:text-ink-500", layout === "rail" && "lg:mb-1")}>{t("share")}</small>
+      <a className={btn} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${enc(`${title} ${url}`)}`}>
+        <BrandIcon name="whatsapp" className="size-4" />
+      </a>
       <a className={btn} aria-label="Facebook" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`}>
         <BrandIcon name="facebook" className="size-4" />
+      </a>
+      <a className={btn} aria-label="X" target="_blank" rel="noopener noreferrer" href={`https://x.com/intent/post?text=${enc(title)}&url=${enc(url)}`}>
+        <BrandIcon name="x" className="size-4" />
       </a>
       <a className={btn} aria-label="LinkedIn" target="_blank" rel="noopener noreferrer" href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`}>
         <BrandIcon name="linkedin" className="size-4" />
       </a>
-      <a className={btn} aria-label="WhatsApp" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${enc(`${title} ${url}`)}`}>
-        <MessageCircle className="size-[18px]" aria-hidden />
-      </a>
+      {canShare ? (
+        <button
+          type="button"
+          className={btn}
+          aria-label={t("share")}
+          onClick={() => {
+            // A closed share sheet rejects; nothing to do then.
+            navigator.share({ title, url: window.location.href }).catch(() => undefined);
+          }}
+        >
+          <Share2 className="size-4" aria-hidden />
+        </button>
+      ) : null}
       <button
         type="button"
         className={cn(btn, "flex w-auto gap-1.5 px-3.5 text-[13px] font-semibold")}
@@ -86,7 +113,7 @@ export function ShareBar({ title }: { title: string }) {
         }}
       >
         <Link2 className="size-[15px]" aria-hidden />
-        <span>{copied ? t("copied") : t("copy")}</span>
+        <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
       </button>
     </aside>
   );

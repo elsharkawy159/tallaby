@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "changelog": {
+      "title": "Changelog: new features and improvements",
+      "description": "Every new Tallaby feature and improvement, with its date and a short guide to using it."
+    }
+  },
+  "siteFooter": {
+    "changelog": "Changelog"
+  },
+  "changelog": {
+    "eyebrow": "Changelog",
+    "title": "What we <em>added</em> to your store lately",
+    "lead": "We add features and improvements to Tallaby all the time. Here is every update, with its date and how to use it.",
+    "timeline": "Updates, newest first",
+    "rss": "Follow updates by RSS",
+    "kind": {
+      "new": "New",
+      "improved": "Improved"
+    },
+    "entry": {
+      "lead": "In short",
+      "guide": "Read the guide in Tallaby docs",
+      "newer": "Newer update",
+      "older": "Older update",
+      "all": "All updates",
+      "imageAlt": "Update image: {title}",
+      "more": "More updates"
+    },
+    "band": {
+      "title": "Try all of this in your store",
+      "body": "Create your store on Tallaby, and every new update reaches it by itself."
+    },
+    "blogLink": "See what's new in Tallaby"
+  }
+}

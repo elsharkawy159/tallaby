@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Mail } from "lucide-react";
+import { Mail, Sparkles } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { BlogIndex } from "@/components/marketing/blog/blog-index.client";
@@ -21,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function BlogPage() {
   const t = await getTranslations("blog");
+  const tc = await getTranslations("changelog");
   const locale = await getLocale();
   const posts = await getMarketingPosts(locale);
   const featured = posts[0];
@@ -36,6 +37,10 @@ export default async function BlogPage() {
                 {t.rich("index.title", richTags)}
               </h1>
               <p className="mt-2.5 max-w-[600px] text-[clamp(16px,2vw,19px)] text-pretty text-[#56696e] dark:text-ink-500">{t("index.lead")}</p>
+              <Link href="/changelog" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-brand hover:text-ink-900">
+                <Sparkles className="size-4" aria-hidden />
+                {tc("blogLink")}
+              </Link>
             </div>
             <CtaButton asChild tone="outline">
               <a href="#news">

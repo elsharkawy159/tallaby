@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "changelog:card": "node scripts/changelog-card.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",

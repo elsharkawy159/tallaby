@@ -82,6 +82,7 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
     links: [
       { path: "/faq", metaKey: "faq" },
       { path: "/blog", metaKey: "blog" },
+      { path: "/changelog", metaKey: "changelog" },
       { path: "/stores", metaKey: "stores" },
       { path: "/about", metaKey: "about" },
       { path: "/contact", metaKey: "contact" },

@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  The 1080×1080 changelog card (ROADMAP.md F-137), filled and shot by
+  scripts/changelog-card.mjs. {{…}} are replaced by the script, already
+  escaped. Homepage look: white to #f3f8f9, soft teal and amber glow, the
+  home hero pattern faint behind. Text is real text, never part of the art.
+-->
+<html lang="{{LANG}}" dir="{{DIR}}">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Kufi+Arabic:wght@500;700;800&display=block"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { width: 1080px; height: 1080px; overflow: hidden; }
+      body {
+        position: relative;
+        font-family: {{FONT}};
+        color: #0d3743;
+        background:
+          radial-gradient(760px 620px at 0% 0%, rgb(20 81 99 / 0.16), transparent 70%),
+          radial-gradient(700px 640px at 100% 100%, rgb(253 173 40 / 0.22), transparent 70%),
+          radial-gradient(600px 500px at 100% 0%, rgb(20 81 99 / 0.08), transparent 70%),
+          linear-gradient(160deg, #ffffff 0%, #f3f8f9 100%);
+      }
+      .pattern {
+        position: absolute; inset: 0;
+        background: url("{{PATTERN}}") center top / cover no-repeat;
+        opacity: 0.22;
+        mask-image: linear-gradient(to bottom, #000 30%, transparent 85%);
+      }
+      .card { position: absolute; inset: 0; padding: 84px; display: flex; flex-direction: column; }
+      .top { display: flex; align-items: center; justify-content: space-between; }
+      .logo { height: 64px; width: auto; display: block; }
+      .badge {
+        display: inline-flex; align-items: center; height: 56px; padding: 0 28px;
+        border-radius: 999px; font-size: 26px; font-weight: 800; letter-spacing: 0;
+      }
+      .badge.new { background: #fdad28; color: #0d3743; }
+      .badge.improved { background: #145163; color: #ffffff; }
+      .title-box { margin-top: 72px; height: 400px; display: flex; align-items: flex-start; }
+      h1 { font-weight: 800; font-size: 86px; line-height: 1.32; text-wrap: balance; max-width: 912px; }
+      html[lang="en"] h1 { line-height: 1.12; letter-spacing: -0.02em; }
+      .bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+      .meta { display: grid; gap: 10px; padding-bottom: 12px; }
+      .url { font-family: "Montserrat", sans-serif; font-size: 30px; font-weight: 700; color: #145163; direction: ltr; unicode-bidi: isolate; }
+      .date { font-size: 26px; font-weight: 500; color: #56696e; }
+      .slot {
+        width: 400px; height: 400px; flex: none; border-radius: 48px; overflow: hidden;
+        display: grid; place-items: center;
+        box-shadow: 0 30px 70px rgb(13 55 67 / 0.18), 0 0 0 1px rgb(13 55 67 / 0.06);
+      }
+      .slot.art { background: #ffffff; }
+      .slot.art img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+      .slot.icon { background: linear-gradient(135deg, #1d6a7e, #0d3743); position: relative; }
+      .slot.icon::before {
+        content: ""; position: absolute; width: 300px; height: 300px; top: -90px; inset-inline-end: -90px;
+        border-radius: 50%; background: rgb(64 160 186 / 0.45); filter: blur(40px);
+      }
+      .slot.icon svg { position: relative; width: 170px; height: 170px; color: #fdad28; }
+    </style>
+  </head>
+  <body>
+    <div class="pattern"></div>
+    <main class="card">
+      <div class="top">
+        <img class="logo" src="{{LOGO}}" alt="" />
+        <span class="badge {{KIND}}">{{BADGE}}</span>
+      </div>
+      <div class="title-box"><h1 id="title">{{TITLE}}</h1></div>
+      <div class="bottom">
+        <div class="meta">
+          <span class="url">tallaby.com/changelog</span>
+          <span class="date">{{DATE}}</span>
+        </div>
+        {{SLOT}}
+      </div>
+    </main>
+    <script>
+      // Max three lines: shrink until the title fits its box.
+      (async () => {
+        await document.fonts.ready;
+        const title = document.getElementById("title");
+        const box = title.parentElement;
+        let size = 86;
+        const lines = () => Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight));
+        while (size > 44 && (lines() > 3 || title.offsetHeight > box.clientHeight)) {
+          size -= 2;
+          title.style.fontSize = `${size}px`;
+        }
+        document.body.dataset.ready = "1";
+      })();
+    </script>
+  </body>
+</html>

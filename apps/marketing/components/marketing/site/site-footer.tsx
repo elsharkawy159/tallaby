@@ -45,6 +45,7 @@ export async function SiteFooter() {
         { href: "/stores", label: t("stores") },
         { href: "/affiliates", label: t("affiliates") },
         { href: "/blog", label: t("blog") },
+        { href: "/changelog", label: t("changelog") },
       ],
     },
     {
