@@ -2,7 +2,7 @@
 
 Owner request, 2026-12-08: "analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3)."
 
-Status: **plan, waiting for the owner's decisions (§5).** Nothing is changed yet.
+Status: **built 2026-12-08, not deployed.** The owner chose every recommended option in §5 ("implement the discussed AI cost"). PDF reading uses 4 pages a call (2 credits) so each call matches the 1-per-2-pages price.
 
 ## 1. Today
 

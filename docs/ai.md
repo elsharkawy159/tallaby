@@ -2,7 +2,7 @@
 
 Every AI feature (the product autofill today; field helpers, bulk products, credits and the store agent later: `PLAN.md` §22 AI-2 … AI-5) goes through `packages/ai` and follows the cost rules below. Read this before adding or changing an AI call.
 
-**Planned (owner, 2026-11-03; not live):** monthly AI credits replace today's free daily cap: 100 on Free, 2,000 on Pro, 1 credit = 1 action, shared by the seller account, with extra packs from the wallet (`ROADMAP.md` F-57). Before giving a new action a 1-credit price, measure its cost. The AI Store Builder needs a cost study first (F-54a).
+**Planned (owner, 2026-11-03; not live):** monthly AI credits replace today's free daily cap: 100 on Free, 2,000 on Pro, shared by the seller account; each action costs its price in `AI_CREDIT_COSTS` (`@workspace/lib/billing/credit-costs`, F-136: 1 point covers up to $0.003 of p90 model cost, so most actions are 1 and bigger ones 2–3), with extra packs from the wallet (`ROADMAP.md` F-57). Before pricing a new action, measure its p90 cost and add it to the table (`docs/plans/ai-credit-costs.md`). The AI Store Builder needs a cost study first (F-54a).
 
 ## 1. The building blocks (`packages/ai`)
 
@@ -79,4 +79,4 @@ What keeps it cheap: the code reads the file and every price, stock count and SK
 
 **Checks on what the model can't be trusted with:** the code rates the category match, and only a strong one can go live (`matchCategory`; on a 24-row test 3 went live, all right, and 11 of 14 correct products became drafts). A name that doesn't look like a product never reaches the model (`looksLikeProductName`), a name the seller gave is never replaced, and a translation that looks taken from another row is held back (`findBorrowedTitles`). None of this adds a model call.
 
-**Credits (F-57):** 1 credit per product AI writes copy for (`BULK_CREDITS_PER_AI_PRODUCT`); rows needing no AI, the mapping and PDF reading cost none. This is a default the owner has not decided. **Daily caps** per Cairo day, in model calls, ×10 on Pro: 100 copy calls (`AI_PRODUCT_BULK_DAILY_LIMIT`, about 1,000 products), 20 mappings (`AI_PRODUCT_BULK_MAP_DAILY_LIMIT`), 40 PDF batches (`AI_PRODUCT_BULK_PDF_DAILY_LIMIT`).
+**Credits (F-136):** 1 credit per 5 products AI writes copy for (`BULK_PRODUCTS_PER_CREDIT`), given back only when a whole group fails; PDF reading 1 credit per 2 pages (4 pages a call); rows needing no AI and the mapping cost none. **Daily caps** per Cairo day, in model calls, ×10 on Pro: 100 copy calls (`AI_PRODUCT_BULK_DAILY_LIMIT`, about 1,000 products), 20 mappings (`AI_PRODUCT_BULK_MAP_DAILY_LIMIT`), 40 PDF batches (`AI_PRODUCT_BULK_PDF_DAILY_LIMIT`).

@@ -373,7 +373,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 102 | F-133 | Buy a domain on Website › Domain (name.com), paid from the wallet, connected to the store by itself; renewals from the wallet | P2 | F-78 | Owner request 2026-12-06 |
 | 103 | F-134 | Header & footer page: menu with categories and brands, announcement bar, footer columns, per-device settings, Liquid previews and file link | P1 | F-119 | Owner request 2026-12-03 |
 | 104 | F-135 | Tallaby Mate: a help chat beside every dashboard page that answers "how / where" questions from the docs and checks store health, 1 AI point per question | P1 | F-57, F-83a | Owner request 2026-12-08 |
-| 105 | F-136 | AI points by real cost: each AI action costs 1–2 points from its measured model cost (bulk file text 1 per 5 products, PDF 1 per 2 pages, translation per batch, agent per message); plan `docs/plans/ai-credit-costs.md` | P1 | F-57 | Owner request 2026-12-08 · waiting for D1–D5 |
+| 105 | F-136 | AI points by real cost: each AI action costs 1–2 points from its measured model cost (bulk file text 1 per 5 products, PDF 1 per 2 pages, translation per batch, agent per message); plan `docs/plans/ai-credit-costs.md` | P1 | F-57 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 | 106 | F-137 | tallaby.com/changelog: centred timeline of what we ship, a page per entry with share buttons, a brand card image per entry for the WhatsApp channel (Codex illustration), and a rule that every live feature adds its entry | P1 | — | Owner request 2026-12-08 |
 
 ---
@@ -1843,6 +1843,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-135f · P1 · deps: F-135a–e** Eval set (60 questions + injection cases), live cost run, docs page, owner review, turn on.
 - **F-135g · P2 · deps: F-83a, F-135f** Later: Mate hands actions to the page agents with confirm cards; streaming; screenshots.
 
+### F-136 AI points by real cost — P1 · Owner request 2026-12-08 · Approved 2026-12-08
+
+**Status:** [Built] 2026-12-08, not deployed; no migration. Plan and measurements: `docs/plans/ai-credit-costs.md`. The owner chose the recommended D1–D5 ("implement the discussed AI cost"): 1 point covers up to $0.003 of p90 model cost, a point sells at $0.01. Prices live in `AI_CREDIT_COSTS` (`@workspace/lib/billing/credit-costs`).
+
+- **F-136a · P1 · deps: F-57** Price table and `claimAiCredits(seller, feature, n)` (monthly first, all or nothing, one ledger row, one refund).
+- **F-136b · P1 · deps: F-136a** Every AI call site charges its table price: file text 1 per 5 products, PDF 1 per 2 pages (4 pages a call), translation per model batch, Edit with AI store agent per message (products 3, others 1) with free confirms, builder brief and site copy 2, review free.
+- **F-136c · P1 · deps: F-136b** Prices shown where they apply (file estimate, translate dialog, Plan & usage help, PDF out-of-points message); ar/en.
+- **F-136d · P1 · deps: —** docs.tallaby.com AI credits page with the price list (ar/en) and the docs bundle.
+- **F-136f · P2 · deps: F-136b live** Re-run the cost query 30 days after launch; measure site translation and the builder brief, shipping and policies; adjust the table (code only).
+
 ### F-137 tallaby.com/changelog — P1 · Owner request 2026-12-08
 
 **What:** `tallaby.com/changelog` (and `/en/changelog`): a centred vertical timeline, entries on the left and right (image, date, New/Improved, title, summary), each linking to `/changelog/<slug>`, a short blog-like page with share buttons. Entries are Markdown files in the repo (ar + en), no Supabase. Each entry has a brand card image (homepage gradient, logo, the title as real text, a Codex illustration in a fixed slot) used on the page, as its OG image and on the Tallaby WhatsApp channel. Static pages, JSON-LD, sitemap, hreflang, RSS and llms.txt for SEO/GEO/AEO. CLAUDE.md rule 24 and the `changelog-entry` skill make every live feature add its entry. Design: `docs/superpowers/specs/2026-12-08-changelog-design.md` (owner picked approach A for the images).
@@ -2119,7 +2129,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Live** 2026-12-05 (§7); the 1,941 fake carts and guests are deleted |
 | 2026-12-06 | "Make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes" | F-122i | **Built** 2026-12-06 (§7), not deployed |
 | 2026-12-06 | "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users" | F-86 | **Built** 2026-12-06 (§7), not deployed |
-| 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | Planned 2026-12-08: costs measured on production, map in `docs/plans/ai-credit-costs.md`; waiting for the owner (D1–D5) |
+| 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | **Built** 2026-12-08 (§7), not deployed; owner chose the recommended D1–D5 |
 | 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
 
 ---
@@ -2243,6 +2253,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [~] F-135f started 2026-12-08: retrieval eval 93.4% top-3 (`50436652`); left: browser check, live AI cost run, migration 0204, docs page live, turn on
 - [ ] F-135f Evals, live cost run, docs page, turn on
 - [ ] F-135g Mate hands actions to page agents (later)
+- [x] F-136a Price table and multi-credit claim — 2026-12-08 (`7f374c33`)
+- [x] F-136b Call sites charge their table price — 2026-12-08 (`9ac77c3a`, `e1be99cb`)
+- [x] F-136c Prices shown in the dashboard (ar/en) — 2026-12-08 (`e1be99cb`)
+- [x] F-136d Docs page with the price list — 2026-12-08 (`9c276ec0`)
+- [ ] F-136f Re-measure 30 days after launch and adjust the table
 - [x] F-137a Changelog pages, SEO, share buttons (2026-12-08, b9d3a186)
 - [x] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, 54938d88, b9d3a186)
 - [x] F-137c Seed entries with cards (2026-12-08, 1d02fbca)
@@ -2653,6 +2668,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-08 — F-136 AI points by real cost (owner request; no migration; not deployed)
+
+- **Measured:** production `ai_usage_logs`, 90 days, per feature (table in `docs/plans/ai-credit-costs.md` §2): autofill $0.0024 avg / $0.0029 p90; file text ~$0.0004 a product (was charged 1 each); PDF $0.0035 per 5 pages (was free); store-agent message $0.0036 avg / $0.0063 p90 for products, ≤ $0.0007 for the others (only confirmed writes were charged).
+- **Built:** `AI_CREDIT_COSTS` and `claimAiCredits` (`7f374c33`); Edit with AI store agent per message, free confirms (`chargeWrites: false`), builder prices (`9ac77c3a`); autofill, SEO, delivery areas, editor agent, file text per 5, PDF per 2 pages (4 a call), translation per batch with the total in the dialog, copy (`e1be99cb`); docs page (`9c276ec0`).
+- **Checks:** lib, agent and dashboard typecheck clean (dashboard only stale `.next/dev/types`); dashboard AI folders 785 tests, agent 67, lib store-sites/billing 455 pass. One lib and one dashboard test fail only because of another session's uncommitted `AI_CREDITS_MONTHLY_NOT_ACTIVATED` 5 → 10. The new multi-credit integration tests need `TEST_DATABASE_URL` and did not run.
+- **Notes:** the translate dialog shows the most a run can cost (before the translation memory); a file row that got AI text but failed to save still leaves its group, so a fully failed group is refunded.
 
 ### 2026-12-08 — F-137 tallaby.com/changelog (owner request; no migration)
 
