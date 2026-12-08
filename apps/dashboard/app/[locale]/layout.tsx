@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/providers/theme";
 import QueryProvider from "@/providers/use-query";
 import { MetaPixel } from "@/components/meta-pixel.client";
 import { ClarityScript } from "@/components/clarity.client";
+import { ServiceWorkerRegister } from "@/components/sw-register.client";
 import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { routing } from "@/i18n/routing";
 
@@ -97,6 +98,7 @@ export default async function RootLayout({ children, params }: RootLayoutProps) 
           <MetaPixel />
         </Suspense>
         {clarityId && <ClarityScript projectId={clarityId} />}
+        <ServiceWorkerRegister />
         <DirectionProvider dir={direction}>
           <NextIntlClientProvider>
             <ZodLocale />

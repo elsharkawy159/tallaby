@@ -13,7 +13,7 @@ const handleI18nRouting = createMiddleware(routing);
 
 /**
  * Root files outside app/[locale] that still pass through this proxy (the
- * matcher skips api/, sw.js, manifest, robots, sitemap and images). They get
+ * matcher skips api/, sw.js, offline.html, manifest, robots, sitemap and images). They get
  * the session step only, exactly as before [locale]; the locale rewrite would
  * send them to /ar/... and 404.
  */
@@ -83,9 +83,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // api/, sw.js, manifest, robots, sitemap and images live outside
+  // api/, sw.js, offline.html, manifest, robots, sitemap and images live outside
   // app/[locale] and never reach the proxy (see skipsLocaleRouting for the rest).
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon.png|robots.txt|sitemap.xml|manifest.webmanifest|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.png|robots.txt|sitemap.xml|manifest.webmanifest|sw.js|offline.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
