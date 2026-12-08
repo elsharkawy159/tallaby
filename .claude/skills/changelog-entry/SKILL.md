@@ -12,6 +12,7 @@ Every live, seller- or visitor-visible change gets one entry, in the same change
 Yes: a new feature, app, page, integration, setting, limit raised, or a clear improvement a seller would notice.
 No: refactors, tests, internal tools, Admin-only screens, fixes of bugs we introduced, anything not live (switch off, `coming_soon`, migration not applied on production). A feature that goes live later gets its entry the day it goes live.
 Several small improvements on the same day can share one entry ("Improvements to the product form").
+`apps/marketing/lib/changelog/changelog-roadmap.test.ts` fails while a ROADMAP.md feature whose Status reads `[Live] <date>` with a date on or after 2026-12-08 has no entry with `roadmap: F-xxx` (or one of its tasks, like `F-xxxa`). For a feature sellers and visitors can't see, write "no changelog" in its Status instead.
 
 ## 2. Write the two files
 

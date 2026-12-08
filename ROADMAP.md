@@ -52,6 +52,7 @@
    - When something blocks a task: write the blocker under the task and in §7.
    - When the owner asks for a new feature: add it to §5 (intake) the same turn, then turn it into a §4 feature with tasks and place it in the §3 priority order.
    - Move a feature in §2 (inventory) from "missing" to "live" when it ships.
+   - Marking a feature Live (`**Status:** [Live] YYYY-MM-DD …`) means adding its changelog entry with `roadmap: F-xxx` in the same change (CLAUDE.md rule 24); write "no changelog" in the Status if sellers and visitors can't see it. A test in `apps/marketing/lib/changelog/` fails otherwise.
 4. **Migrations:** hand-written, idempotent SQL in `packages/db/migrations/NNNN_name.sql`, mirrored in `packages/db/src/drizzle/schema.ts` and `relations.ts`. Check the next free number in `CLAUDE.md` rule 6 and in `packages/db/migrations/` (at 2026-11-01 the next is **`0136`**). New server-only tables: RLS on, no policies. Record every new migration in CLAUDE.md rule 6 and here. Apply to staging first; production only with owner approval. Never run `drizzle-kit generate`.
 5. Every store-scoped table has `store_id` (and a check that the store belongs to the session seller). Every new string goes in both `ar.json` and `en.json` (Arabic first). Use the feature file split (`*.server.ts`, `*.data.tsx`, `*.client.tsx`, `*.dto.ts`, `*.types.ts`, `*.lib.ts`).
 6. Verify each task with `pnpm lint`, `pnpm typecheck`, `pnpm test` (or `--filter`), and record manual E2E checks in §7.
