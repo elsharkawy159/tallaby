@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   logAiUsage: vi.fn(),
-  claimAiCredit: vi.fn(),
+  claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
   getBillingState: vi.fn(),
   isSwitchOn: vi.fn(),
@@ -44,7 +44,7 @@ vi.mock("@workspace/db", () => ({
 }));
 vi.mock("@workspace/lib", () => ({ currencyLabelText: () => "ج.م", parseStoreCurrency: () => ({ currency: "EGP", label: null }) }));
 vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
-vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredit: mocks.claimAiCredit, refundAiCredit: mocks.refundAiCredit }));
+vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
 vi.mock("@workspace/lib/store-sites/preview-product", () => ({ getStorePreviewProduct: async () => null }));
 vi.mock("@workspace/lib/storefront", () => ({ storeUrl: () => "https://shop.example" }));
@@ -110,7 +110,7 @@ describe("editorAgentTurn", () => {
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
-    mocks.claimAiCredit.mockResolvedValue({ ok: true, reference: "ref-1" });
+    mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.loadCodePreviewCatalog.mockResolvedValue({ products: {}, categories: [] });
@@ -123,6 +123,7 @@ describe("editorAgentTurn", () => {
     if (!result.success) throw new Error("expected success");
     expect(result.data.ops).toEqual([{ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "اطلب الآن", en: "Order now" }]);
     expect(result.data.applied).toHaveLength(1);
+    expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "editor_agent", 1);
     expect(mocks.refundAiCredit).not.toHaveBeenCalled();
     expect(mocks.generateStructured.mock.calls[0]?.[0]).toMatchObject({ feature: "editor_agent", tier: "fast", thinkingLevel: "minimal", refId: STORE_ID, cacheMs: 600_000 });
     expect(mocks.requireStore).toHaveBeenCalledWith(STORE_ID, { forWrite: true });
@@ -183,7 +184,7 @@ describe("editorAgentTurn", () => {
     const result = await editorAgentTurn(STORE_ID, input({ section: { ...hero, componentTree: [{ id: "bad id!", type: "nope", props: {}, children: [] }] } }));
     expect(result).toEqual({ success: false, error: "invalidContent" });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 
   it("refuses inputs over the caps", async () => {
@@ -195,7 +196,7 @@ describe("editorAgentTurn", () => {
   it("stops at the daily cap and without credits", async () => {
     mocks.checkDailyCap.mockResolvedValueOnce({ allowed: false, remaining: 0 });
     expect(await editorAgentTurn(STORE_ID, input())).toEqual({ success: false, error: "aiDailyLimit" });
-    mocks.claimAiCredit.mockResolvedValueOnce({ ok: false, error: "no_credits" });
+    mocks.claimAiCredits.mockResolvedValueOnce({ ok: false, error: "no_credits" });
     expect(await editorAgentTurn(STORE_ID, input())).toEqual({ success: false, error: "aiNoCredits" });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
@@ -221,6 +222,6 @@ describe("editorAgentTurn", () => {
       inCode.available = true;
     }
     expect(mocks.generateStructured).not.toHaveBeenCalled();
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 });

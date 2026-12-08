@@ -15,19 +15,15 @@ export const BULK_FEATURES = {
   copy: "product_bulk_copy",
 } as const;
 
-/**
- * What one product costs when AI writes its copy. This is a default the owner
- * has not decided yet (ROADMAP.md §7), so it lives here alone. Rows that need
- * no AI cost nothing, and so do the mapping and reading a PDF.
- */
-export const BULK_CREDITS_PER_AI_PRODUCT = 1;
-
 export const BULK_LIMITS = {
   maxFileBytes: 5 * 1024 * 1024,
   maxProducts: 500,
   maxPdfPages: 20,
-  /** Every PDF page is billed like an image, so a call reads a few at a time. */
-  pdfPagesPerCall: 5,
+  /**
+   * Every PDF page is billed like an image, so a call reads a few at a time. A call
+   * costs creditsForItems(pages, PDF_PAGES_PER_CREDIT) (F-136): 2 for a full call.
+   */
+  pdfPagesPerCall: 4,
   /** Under Vercel's 4.5 MB request body limit. */
   maxPdfChunkBytes: 4.4 * 1024 * 1024,
   /** Rows one PDF call may return (output is billed at six times the input). */
@@ -37,7 +33,10 @@ export const BULK_LIMITS = {
   samplesPerColumn: 3,
   maxSampleChars: 60,
   maxHeaderChars: 60,
-  /** Rows sent to the server, and to the model, at a time. */
+  /**
+   * Rows sent to the server, and to the model, at a time. A whole number of
+   * credit groups (BULK_PRODUCTS_PER_CREDIT), so a full batch wastes no credit.
+   */
   batchSize: 10,
   maxCellChars: 5000,
   /** Sheet row numbers the server accepts: the 500 products plus blank lines between them. */
@@ -197,6 +196,8 @@ export type BulkErrorCode =
   | "pdfTooLong"
   | "rateLimited"
   | "dailyLimit"
+  /** Reading a PDF: the seller's AI credits ran out. */
+  | "noCredits"
   | "busy"
   | "timeout"
   | "failed";

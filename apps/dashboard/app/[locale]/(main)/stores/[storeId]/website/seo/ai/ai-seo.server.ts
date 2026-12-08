@@ -3,7 +3,8 @@
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, db, eq, sellers, storePages } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { storeCategoryFor } from "@workspace/lib/stores";
 import { getStore } from "@workspace/lib/stores/server";
@@ -103,8 +104,10 @@ export async function writeSeoWithAi(storeId: string, target: AiSeoTarget): Prom
 
   // Credits (F-57): take one before the call, give it back if it fails or was cached.
   let creditReference: string | null = null;
-  if (billing.usdLive) {
-    const claim = await claimAiCredit(sellerId, AI_SEO_FEATURE).catch((error: unknown) => {
+  // The price comes from the credit table (F-136); a free feature takes nothing.
+  const creditCost = aiCreditCost(AI_SEO_FEATURE);
+  if (billing.usdLive && creditCost > 0) {
+    const claim = await claimAiCredits(sellerId, AI_SEO_FEATURE, creditCost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
       return null;
     });

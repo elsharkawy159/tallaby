@@ -15,8 +15,8 @@ import { downloadXlsx, PRODUCT_EXCEL_COLUMNS, PRODUCT_EXCEL_TEMPLATE_ROW, todayS
 import { IconButton, Note, SellerButton } from "@/components/seller-ui";
 import { BackIcon, backClassName, FlowIntro, FlowOrb, FlowStage, GenCard, GenFoot, PILL_BUTTON_CLASS, type GenStep } from "../add-flow.client";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
+import { BULK_PRODUCTS_PER_CREDIT } from "@workspace/lib/billing/credit-costs";
 import {
-  BULK_CREDITS_PER_AI_PRODUCT,
   BULK_FIELDS,
   BULK_LIMITS,
   type BulkErrorCode,
@@ -38,6 +38,7 @@ import {
   estimateCredits,
   importSku,
   needsAiCopy,
+  nextRunBatch,
   orderForRun,
   summarizeRows,
   willBeDraft,
@@ -264,6 +265,8 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
     } catch (error) {
       const code = error instanceof FileReadError || error instanceof PdfReadFailure ? error.code : "failed";
       setReadError(t(`errors.${code}`));
+      // Reading a PDF is paid once credits are on (F-136): offer more, like a stopped run does.
+      if (code === "noCredits") void askForAiPoints();
       setStage("pick");
     }
   };
@@ -318,7 +321,7 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
     setPausedOn(null);
 
     while (pending.current.length > 0) {
-      const batch = pending.current.slice(0, BULK_LIMITS.batchSize);
+      const batch = nextRunBatch(pending.current);
       let answer;
       try {
         answer = await addBatchAction(productStoreId, { fileKey: file.key, source: file.source, rows: batch });
@@ -746,9 +749,9 @@ export function FromFile({ aiEnabled }: { aiEnabled: boolean }) {
               {aiRows === 0
                 ? t("estimate.none")
                 : status?.creditsLive
-                  ? t("estimate.credits", { rows: number(aiRows), credits: number(credits), left: number(status.creditsLeft ?? 0), each: number(BULK_CREDITS_PER_AI_PRODUCT) })
+                  ? t("estimate.credits", { rows: number(aiRows), credits: number(credits), left: number(status.creditsLeft ?? 0), each: number(BULK_PRODUCTS_PER_CREDIT) })
                   : t("estimate.free", { rows: number(aiRows) })}
-              {creditsShort && <div className="mt-1 text-destructive">{t("estimate.short", { covered: number(Math.floor((status?.creditsLeft ?? 0) / BULK_CREDITS_PER_AI_PRODUCT)) })}</div>}
+              {creditsShort && <div className="mt-1 text-destructive">{t("estimate.short", { covered: number(Math.max(0, status?.creditsLeft ?? 0) * BULK_PRODUCTS_PER_CREDIT) })}</div>}
               {dailyShort && <div className="mt-1 text-destructive">{t("estimate.dailyShort", { covered: number((status?.callsLeftToday ?? 0) * BULK_LIMITS.batchSize) })}</div>}
             </div>
           </div>

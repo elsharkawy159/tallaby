@@ -7,6 +7,7 @@ import {
   createStorePage,
   deleteStorePage,
   discardStoreDrafts,
+  collectStoreSiteUntranslated,
   fillStoreSiteTranslations,
   getStoreDraftVersions,
   getStoreSiteStatus,
@@ -39,7 +40,7 @@ import { aiConfigured } from "@workspace/ai";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { SITE_TRANSLATE_CREDITS_PER_RUN } from "@workspace/lib/store-sites/ai-translate";
+import { siteTranslateBatchCount, siteTranslateCredits } from "@workspace/lib/store-sites/ai-translate";
 
 /**
  * Website editor actions (PLAN.md P4-04). Every action takes the store id
@@ -106,19 +107,25 @@ export async function fillTranslations(storeId: string) {
     if (!saveLimiter.check(`editor:${seller.sellerId}`)) return fail("rateLimited");
     const result = await fillStoreSiteTranslations(seller.sellerId, store.id);
     if (!result.success) return fail(result.error);
-    const ai = result.data.untranslated > 0 ? await aiTranslateOffer(seller.sellerId) : null;
+    const ai = result.data.untranslated > 0 ? await aiTranslateOffer(seller.sellerId, store.id) : null;
     return { success: true, data: { ...result.data, ai } };
   });
 }
 
-/** The AI step's price and the seller's credits (null when credits don't apply); null when AI is off. Not exported: never a client-callable action. */
-async function aiTranslateOffer(sellerId: string): Promise<{ credits: number | null; cost: number } | null> {
+/**
+ * The AI step's price and the seller's credits (null when credits don't apply); null when AI is off.
+ * The price is the most the run can cost (F-136): one per planned model batch. Not exported: never a client-callable action.
+ */
+async function aiTranslateOffer(sellerId: string, storeId: string): Promise<{ credits: number | null; cost: number } | null> {
   if (!DRAG_DROP_AI_AVAILABLE || !aiConfigured()) return null;
   const billing = await getBillingState().catch(() => null);
   if (!billing) return null;
-  if (!billing.usdLive) return { credits: null, cost: SITE_TRANSLATE_CREDITS_PER_RUN };
+  const collected = await collectStoreSiteUntranslated(sellerId, storeId).catch(() => null);
+  if (!collected?.success) return null;
+  const cost = siteTranslateCredits(siteTranslateBatchCount(collected.data.texts));
+  if (!billing.usdLive) return { credits: null, cost };
   const status = await getAiCreditStatus(sellerId).catch(() => null);
-  return status ? { credits: status.total, cost: SITE_TRANSLATE_CREDITS_PER_RUN } : null;
+  return status ? { credits: status.total, cost } : null;
 }
 
 export async function saveDesignSystem(storeId: string, designSystem: unknown, clientVersion: number) {

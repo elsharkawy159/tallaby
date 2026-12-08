@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BULK_LIMITS, type ColumnMapping, type MappedRow } from "./from-file.dto";
+import { BULK_PRODUCTS_PER_CREDIT } from "@workspace/lib/billing/credit-costs";
 import {
   applyMapping,
   buildPlainVariants,
@@ -26,6 +27,7 @@ import {
   mergeCopy,
   needsAiCopy,
   normalizeDigits,
+  nextRunBatch,
   orderForRun,
   parsePriceToPiastres,
   parseStock,
@@ -341,8 +343,25 @@ describe("needsAiCopy and credits", () => {
   it("a description column in one language only needs AI", () => {
     expect(needsAiCopy(valid({ nameAr: "حذاء", nameEn: "Shoe", description: both.descriptionAr, price: "1" }))).toBe(true);
   });
-  it("estimates credits only for rows AI writes", () => {
-    expect(estimateCredits([valid(both), valid({ name: "قميص", price: "1" }), valid({ name: "طقم", price: "1" })])).toBe(2);
+  it("estimates 1 credit per 5 rows AI writes, rounded up, and none for rows it doesn't", () => {
+    const paid = (n: number) => Array.from({ length: n }, (_, i) => valid({ name: "قميص", price: "1" }, i + 2));
+    expect(estimateCredits([valid(both), ...paid(2)])).toBe(1);
+    expect(estimateCredits(paid(5))).toBe(1);
+    expect(estimateCredits(paid(6))).toBe(2);
+    expect(estimateCredits(paid(15))).toBe(3);
+    expect(estimateCredits([valid(both)])).toBe(0);
+  });
+  it("a full batch is a whole number of credit groups", () => {
+    expect(BULK_LIMITS.batchSize % BULK_PRODUCTS_PER_CREDIT).toBe(0);
+  });
+  it("never sends rows with and without AI copy in one batch, so paid batches stay full", () => {
+    const free = (n: number) => ({ row: n, ...both });
+    const paid = (n: number) => ({ row: n, name: "قميص", price: "1" });
+    const queue = [free(2), free(3), free(4), ...Array.from({ length: 12 }, (_, i) => paid(5 + i))];
+    expect(nextRunBatch(queue).map((r) => r.row)).toEqual([2, 3, 4]);
+    expect(nextRunBatch(queue.slice(3)).map((r) => r.row)).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(nextRunBatch(queue.slice(13)).map((r) => r.row)).toEqual([15, 16]);
+    expect(nextRunBatch([])).toEqual([]);
   });
   it("sends rows that need no AI first, so running out of credits never holds them back", () => {
     const ordered = orderForRun([
@@ -387,13 +406,13 @@ describe("limits", () => {
     expect(checkDeclaredFile({ fileBytes: BULK_LIMITS.maxFileBytes + 1, totalRows: 1 })).toBe("tooLarge");
     expect(checkDeclaredFile({ fileBytes: 1, totalRows: BULK_LIMITS.maxProducts + 1 })).toBe("tooManyProducts");
   });
-  it("splits a PDF into page batches and refuses more than 20 pages", () => {
-    expect(chunkPdfPages(12)).toEqual([
-      { from: 0, to: 5 },
-      { from: 5, to: 10 },
-      { from: 10, to: 12 },
+  it("splits a PDF into page batches of 4 and refuses more than 20 pages", () => {
+    expect(chunkPdfPages(9)).toEqual([
+      { from: 0, to: 4 },
+      { from: 4, to: 8 },
+      { from: 8, to: 9 },
     ]);
-    expect(chunkPdfPages(BULK_LIMITS.maxPdfPages)).toHaveLength(4);
+    expect(chunkPdfPages(BULK_LIMITS.maxPdfPages)).toHaveLength(5);
     expect(chunkPdfPages(BULK_LIMITS.maxPdfPages + 1)).toBeNull();
     expect(chunkPdfPages(0)).toBeNull();
   });

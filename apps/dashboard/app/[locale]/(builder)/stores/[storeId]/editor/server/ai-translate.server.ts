@@ -12,12 +12,13 @@ import {
 } from "@workspace/ai";
 import { db, eq, sellers } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import {
   runSiteAiTranslation,
   SITE_TRANSLATE_FEATURE,
   SITE_TRANSLATE_SYSTEM_RULES,
+  siteTranslateCredits,
   siteTranslateMaxOutputTokens,
   siteTranslateOutputSchema,
   type TranslationMemory,
@@ -37,9 +38,9 @@ import { createRateLimiter } from "@/lib/rate-limit.lib";
  * Cost (docs/ai.md): the code finds, dedupes and skips what needs no model
  * (`ai-translate.ts`), a translation memory answers text seen before in any
  * store for free, the rest goes in capped batches (200 texts, 10,000
- * characters a run) to the `fast` tier with thinking `minimal`. 1 AI credit
- * per run that calls the model, given back when nothing usable came back;
- * the daily cap counts model calls.
+ * characters a run) to the `fast` tier with thinking `minimal`. One price per
+ * model batch (F-136), claimed at once for the whole run that calls the model and
+ * given back when nothing usable came back; the daily cap counts model calls.
  */
 
 /** A retry of the same batch within this window is free (`generateStructured` cache). */
@@ -100,12 +101,14 @@ export async function translateSiteWithAi(storeId: string): Promise<EditorResult
   });
   if (!cap) return fail("generic");
 
-  // Credits (F-57): one per run, taken just before the first model call (none when memory knows it all).
+  // Credits (F-57, F-136): one price per model batch, all taken at once just before the first
+  // model call (none when memory knows it all), all or nothing.
   let creditReference: string | null = null;
   let stoppedBy: AiTranslateSummary["stoppedBy"];
-  const beforeAi = async () => {
-    if (!billing.usdLive) return true;
-    const claim = await claimAiCredit(sellerId, SITE_TRANSLATE_FEATURE).catch((error: unknown) => {
+  const beforeAi = async (batches: number) => {
+    const cost = siteTranslateCredits(batches);
+    if (!billing.usdLive || cost <= 0) return true;
+    const claim = await claimAiCredits(sellerId, SITE_TRANSLATE_FEATURE, cost).catch((error: unknown) => {
       console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
       return null;
     });

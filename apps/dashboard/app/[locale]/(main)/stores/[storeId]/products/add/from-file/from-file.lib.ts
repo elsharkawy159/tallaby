@@ -4,8 +4,8 @@ import { paragraphsToHtml, seoDescription, seoTitle } from "../ai/ai-autofill.li
 import { flattenCategoryTree, normalizeSearchText, suggestCategories, tokenize } from "../add-product.lib";
 import type { CategoryOption } from "../add-product.schema";
 import { cleanKeywords } from "../meta-keywords.lib";
+import { BULK_PRODUCTS_PER_CREDIT, creditsForItems } from "@workspace/lib/billing/credit-costs";
 import {
-  BULK_CREDITS_PER_AI_PRODUCT,
   BULK_FIELDS,
   BULK_LIMITS,
   type BulkCopyOutput,
@@ -434,7 +434,8 @@ export function needsAiCopy(row: ValidRow): boolean {
   return !(good(row.name.ar, row.description.ar) && good(row.name.en, row.description.en));
 }
 
-export const estimateCredits = (rows: readonly ValidRow[]) => rows.filter(needsAiCopy).length * BULK_CREDITS_PER_AI_PRODUCT;
+/** One credit per BULK_PRODUCTS_PER_CREDIT products that need AI copy, rounded up (F-136). */
+export const estimateCredits = (rows: readonly ValidRow[]) => creditsForItems(rows.filter(needsAiCopy).length, BULK_PRODUCTS_PER_CREDIT);
 
 /** Would be saved as a draft even if everything goes well. The category can add more; only the server knows the categories. */
 export const willBeDraft = (row: ValidRow) => row.images.length === 0 || row.stock === null || row.flagged;
@@ -502,15 +503,29 @@ export function countVariantLikeRows(rows: readonly ValidRow[]): number {
   return [...groups.values()].filter((total) => total > 1).reduce((sum, total) => sum + total, 0);
 }
 
+const needsCredit = (row: MappedRow) => {
+  const check = validateRow(row);
+  return check.ok && needsAiCopy(check.value);
+};
+
 /** Rows that need no AI go first: running out of credits never holds them back. */
 export function orderForRun(rows: readonly MappedRow[]): MappedRow[] {
   const free: MappedRow[] = [];
   const paid: MappedRow[] = [];
-  for (const row of rows) {
-    const check = validateRow(row);
-    (check.ok && needsAiCopy(check.value) ? paid : free).push(row);
-  }
+  for (const row of rows) (needsCredit(row) ? paid : free).push(row);
   return [...free, ...paid];
+}
+
+/**
+ * The next rows to send: up to batchSize, never rows with and without AI copy
+ * together. In orderForRun's order every batch that needs AI is then full, so its
+ * rows fill whole credit groups and the run costs what estimateCredits said.
+ */
+export function nextRunBatch<T extends MappedRow>(pending: readonly T[]): T[] {
+  const batch = pending.slice(0, BULK_LIMITS.batchSize);
+  const paid = batch.map(needsCredit);
+  const cut = paid.findIndex((value) => value !== paid[0]);
+  return cut === -1 ? batch : batch.slice(0, cut);
 }
 
 function shortHash(text: string): string {

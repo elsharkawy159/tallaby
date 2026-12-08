@@ -25,6 +25,7 @@ const STATUS: Record<BulkErrorCode, number> = {
   pdfTooLong: 413,
   rateLimited: 429,
   dailyLimit: 429,
+  noCredits: 402,
   busy: 503,
   timeout: 504,
   failed: 502,

@@ -3,7 +3,8 @@ import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsag
 import { and, count, db, desc, eq, inArray, isNull, products, sellers } from "@workspace/db";
 import { fetchPublicImage } from "@workspace/lib/agents/server";
 import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { BULK_PRODUCTS_PER_CREDIT, creditsForItems, PDF_PAGES_PER_CREDIT } from "@workspace/lib/billing/credit-costs";
+import { claimAiCredits, getAiCreditStatus, refundAiCredit, type AiCreditClaim } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { createProduct, setProductPublished } from "@/actions/products";
 import { getServiceClient } from "@workspace/db/supabase/service";
@@ -11,7 +12,6 @@ import { shrinkStoredPhoto } from "@/lib/images/shrink-photo.server";
 import { ensureTaxonomyItem } from "../../categories-brands/categories-brands.server";
 import { loadAllCategories } from "./from-file-categories.server";
 import {
-  BULK_CREDITS_PER_AI_PRODUCT,
   BULK_FEATURES,
   bulkCopyOutputSchema,
   columnMappingOutputSchema,
@@ -188,7 +188,9 @@ export async function mapColumns(sellerId: string, input: MapColumnsInput): Prom
 /**
  * One batch of PDF pages. The code can't read a PDF, so the model copies the
  * rows; what it returns is checked like any cell. Medium resolution, on purpose:
- * it must read small prices in a price list (docs/ai.md rule 6).
+ * it must read small prices in a price list (docs/ai.md rule 6). Once credits
+ * are on, a call costs 1 credit per PDF_PAGES_PER_CREDIT pages, claimed before
+ * it and given back if it fails or came from the result cache (F-136).
  */
 export async function extractPdfRows(
   sellerId: string,
@@ -203,8 +205,28 @@ export async function extractPdfRows(
     await blocked(sellerId, BULK_FEATURES.pdf, "daily_limit");
     return { ok: false, error: "dailyLimit" };
   }
+
+  let creditReference: string | null = null;
+  if (billing.usdLive) {
+    const claim = await claimAiCredits(sellerId, BULK_FEATURES.pdf, creditsForItems(input.to - input.from, PDF_PAGES_PER_CREDIT)).catch(
+      (error: unknown) => {
+        logError("credit claim failed", error);
+        return null;
+      },
+    );
+    if (!claim) return { ok: false, error: "failed" };
+    if (!claim.ok) {
+      await blocked(sellerId, BULK_FEATURES.pdf, "no_credits");
+      return { ok: false, error: "noCredits" };
+    }
+    creditReference = claim.reference;
+  }
+  const giveBack = async () => {
+    if (creditReference) await refundAiCredit(sellerId, creditReference).catch((error: unknown) => logError("credit refund failed", error));
+  };
+
   try {
-    const { object } = await generateStructured({
+    const { object, cached } = await generateStructured({
       feature: BULK_FEATURES.pdf,
       sellerId,
       tier: "fast",
@@ -219,8 +241,11 @@ export async function extractPdfRows(
       cacheMs: RESULT_CACHE_MS,
       maxOutputTokens: 8192,
     });
+    // A stored answer made no model call, so it costs no credit.
+    if (cached) await giveBack();
     return { ok: true, rows: cleanPdfRows(object) };
   } catch (error) {
+    await giveBack();
     logError("bulk PDF reading failed", error);
     return { ok: false, error: aiErrorKind(error) };
   }
@@ -240,42 +265,58 @@ export async function findExistingSkus(sellerId: string, skus: readonly string[]
 
 // ── Credits ─────────────────────────────────────────────────────────────────
 
-type RowClaim = { row: number; references: string[] };
+/** One credit for up to BULK_PRODUCTS_PER_CREDIT rows (F-136). `rows` are the ones still using it. */
+type GroupClaim = { reference: string | null; rows: Set<number> };
 
-async function refundClaim(sellerId: string, claim: RowClaim | undefined): Promise<void> {
-  if (!claim) return;
-  await Promise.all(claim.references.map((reference) => refundAiCredit(sellerId, reference).catch((error: unknown) => logError("credit refund failed", error))));
-  claim.references = [];
+async function refundGroup(sellerId: string, group: GroupClaim): Promise<void> {
+  const reference = group.reference;
+  if (!reference) return;
+  // Cleared before the await, so two callers never give back the same credit.
+  group.reference = null;
+  await refundAiCredit(sellerId, reference).catch((error: unknown) => logError("credit refund failed", error));
 }
 
 /**
- * Credits for each row, one claim at a time, so a seller with 3 credits gets 3
- * products written and not an error. `claimFailed` is the database failing, which
- * a retry can fix; running out is the normal stop.
+ * A row that got no AI copy, or was not saved, leaves its group. The group's
+ * credit goes back only when its last row leaves: none of them got anything.
  */
-async function claimRows(sellerId: string, rows: readonly ValidRow[]): Promise<{ claims: Map<number, RowClaim>; ranOut: boolean; claimFailed: boolean }> {
-  const claims = new Map<number, RowClaim>();
-  for (const row of rows) {
-    const claim: RowClaim = { row: row.row, references: [] };
-    for (let i = 0; i < BULK_CREDITS_PER_AI_PRODUCT; i++) {
-      let result;
-      try {
-        result = await claimAiCredit(sellerId, BULK_FEATURES.copy);
-      } catch (error) {
-        logError("credit claim failed", error);
-        await refundClaim(sellerId, claim);
-        return { claims, ranOut: false, claimFailed: true };
-      }
-      if (!result.ok) {
-        await refundClaim(sellerId, claim);
-        await blocked(sellerId, BULK_FEATURES.copy, "no_credits");
-        return { claims, ranOut: true, claimFailed: false };
-      }
-      claim.references.push(result.reference);
+async function releaseRow(sellerId: string, groups: ReadonlyMap<number, GroupClaim>, row: number): Promise<void> {
+  const group = groups.get(row);
+  if (!group || !group.rows.delete(row)) return;
+  if (group.rows.size === 0) await refundGroup(sellerId, group);
+}
+
+/** Each group once, for counting and refunding. */
+const distinctGroups = (groups: ReadonlyMap<number, GroupClaim>) => [...new Set(groups.values())];
+
+/**
+ * One credit per group of up to BULK_PRODUCTS_PER_CREDIT rows, one claim at a
+ * time, so a seller with 3 credits gets 15 products written and not an error.
+ * `claimFailed` is the database failing, which a retry can fix; running out is
+ * the normal stop.
+ */
+async function claimGroups(
+  sellerId: string,
+  rows: readonly ValidRow[],
+): Promise<{ groups: Map<number, GroupClaim>; ranOut: boolean; claimFailed: boolean }> {
+  const groups = new Map<number, GroupClaim>();
+  for (let start = 0; start < rows.length; start += BULK_PRODUCTS_PER_CREDIT) {
+    const members = rows.slice(start, start + BULK_PRODUCTS_PER_CREDIT);
+    let result: AiCreditClaim;
+    try {
+      result = await claimAiCredits(sellerId, BULK_FEATURES.copy, 1);
+    } catch (error) {
+      logError("credit claim failed", error);
+      return { groups, ranOut: false, claimFailed: true };
     }
-    claims.set(row.row, claim);
+    if (!result.ok) {
+      await blocked(sellerId, BULK_FEATURES.copy, "no_credits");
+      return { groups, ranOut: true, claimFailed: false };
+    }
+    const group: GroupClaim = { reference: result.reference, rows: new Set(members.map((row) => row.row)) };
+    for (const row of members) groups.set(row.row, group);
   }
-  return { claims, ranOut: false, claimFailed: false };
+  return { groups, ranOut: false, claimFailed: false };
 }
 
 // ── Photos ──────────────────────────────────────────────────────────────────
@@ -395,8 +436,8 @@ const isSkuClash = (message: string | undefined) => /\bSKU\b/.test(message ?? ""
 /**
  * One batch of rows, start to finish. Safe to run twice: rows whose SKU exists
  * are reported as already added before any AI is used, and the unique index on
- * (seller, SKU) stops two runs at the same moment (see `importSku`). A row that
- * fails gets its credit back. Each product saved stays saved, whatever happens next.
+ * (seller, SKU) stops two runs at the same moment (see `importSku`). A group of
+ * rows whose every row failed gets its credit back. Each product saved stays saved, whatever happens next.
  */
 /**
  * How the AI Store Builder runs a batch inside a build (ROADMAP.md F-82f). The
@@ -447,7 +488,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
 
   const aiRows = todo.map((entry) => entry.row).filter(needsAiCopy);
   const copies = new Map<number, RowCopy>();
-  const claims = new Map<number, RowClaim>();
+  const claims = new Map<number, GroupClaim>();
   const toWrite = new Set<number>();
   let borrowed = new Set<number>();
   let stop: BulkStop | null = null;
@@ -474,10 +515,10 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
     } else {
       let writable = aiRows;
       if (billing.usdLive && options.credits !== false) {
-        const claimed = await claimRows(sellerId, aiRows);
-        for (const [row, claim] of claimed.claims) claims.set(row, claim);
-        writable = aiRows.filter((row) => claimed.claims.has(row.row));
-        const unclaimed = aiRows.filter((row) => !claimed.claims.has(row.row));
+        const claimed = await claimGroups(sellerId, aiRows);
+        for (const [row, group] of claimed.groups) claims.set(row, group);
+        writable = aiRows.filter((row) => claimed.groups.has(row.row));
+        const unclaimed = aiRows.filter((row) => !claimed.groups.has(row.row));
         if (claimed.ranOut) {
           stop = "noCredits";
           markRows(unclaimed, "remaining");
@@ -506,7 +547,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
           });
           // A stored answer made no model call, so it costs no credit (same as the autofill).
           if (cached) {
-            await Promise.all([...claims.values()].map((claim) => refundClaim(sellerId, claim)));
+            await Promise.all(distinctGroups(claims).map((group) => refundGroup(sellerId, group)));
           }
           for (const [row, copy] of cleanCopyOutput(object, writable.map((row) => row.row))) {
             copies.set(row, copy);
@@ -514,14 +555,14 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
           }
           borrowed = findBorrowedTitles(writable, copies);
           const unanswered = writable.filter((row) => !copies.has(row.row));
-          await Promise.all(unanswered.map((row) => refundClaim(sellerId, claims.get(row.row))));
+          await Promise.all(unanswered.map((row) => releaseRow(sellerId, claims, row.row)));
           if (unanswered.length) {
             retryable = true;
             markRows(unanswered, "failed");
           }
         } catch (error) {
           logError("bulk copy failed", error);
-          await Promise.all(writable.map((row) => refundClaim(sellerId, claims.get(row.row))));
+          await Promise.all(writable.map((row) => releaseRow(sellerId, claims, row.row)));
           retryable = true;
           markRows(writable, "failed");
         }
@@ -554,7 +595,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
       const photos = images.get(row.row) ?? { paths: [], failed: false };
       const giveUp = async () => {
         await removeImages(storage, photos.paths);
-        await refundClaim(sellerId, claims.get(row.row));
+        await releaseRow(sellerId, claims, row.row);
       };
 
       const categoryId = pick?.id ?? fallbackCategory;
@@ -618,7 +659,7 @@ export async function runBulkBatch(sellerId: string, input: AddBatchInput, optio
     }
   }
 
-  const creditsUsed = [...claims.values()].reduce((sum, claim) => sum + claim.references.length, 0);
+  const creditsUsed = distinctGroups(claims).filter((group) => group.reference !== null).length;
   return { ok: true, results: results.sort((a, b) => a.row - b.row), creditsUsed, stop, retryable };
 }
 

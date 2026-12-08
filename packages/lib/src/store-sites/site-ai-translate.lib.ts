@@ -7,6 +7,7 @@
  * apart from the injected calls. Cost rules: docs/ai.md.
  */
 import { z } from "zod";
+import { aiCreditCost } from "../billing/ai-credit-costs.lib";
 import {
   acceptAiTranslation,
   planAiTranslationRun,
@@ -16,8 +17,17 @@ import {
 } from "@workspace/store-sections";
 
 export const SITE_TRANSLATE_FEATURE = "site_translate";
-/** One run, whatever its size: the caps keep it under the price of a credit (docs/ai.md §6). */
-export const SITE_TRANSLATE_CREDITS_PER_RUN = 1;
+
+/** What a run costs (F-136): the price of one model batch times the batches, claimed at once. */
+export const siteTranslateCredits = (batches: number): number => batches * aiCreditCost(SITE_TRANSLATE_FEATURE);
+
+/**
+ * The model batches a run of these texts plans before the translation memory
+ * and the daily cap, which can only make it fewer: the most a run can cost.
+ */
+export function siteTranslateBatchCount(texts: readonly UntranslatedText[], limits?: AiTranslateLimits): number {
+  return planAiTranslationRun(texts, { maxCalls: Number.POSITIVE_INFINITY, limits }).batches.length;
+}
 
 /** Fixed rules (cached prefix, docs/ai.md rule 8); the store's texts follow in the request. */
 export const SITE_TRANSLATE_SYSTEM_RULES = [

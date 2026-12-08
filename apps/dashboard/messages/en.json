@@ -342,7 +342,7 @@
     },
     "estimate": {
       "none": "No AI credits needed: every product already has its name and description in both languages.",
-      "credits": "AI will write Arabic and English copy for {rows} products, using {credits} credits ({each} per product). You have {left} credits.",
+      "credits": "AI will write Arabic and English copy for {rows} products, using {credits} credits (1 credit for every {each} products). You have {left} credits.",
       "free": "AI will write Arabic and English copy for {rows} products.",
       "short": "Your credits cover {covered} products. The rest stay waiting, and you can continue after getting more.",
       "dailyShort": "Today's AI limit covers {covered} products. You can add the rest tomorrow by uploading the same file."
@@ -428,6 +428,7 @@
       "pdfTooLong": "The PDF has more than 20 pages. Please split it into smaller files.",
       "rateLimited": "Too many requests in a short time. Please wait a minute and try again.",
       "dailyLimit": "Today's AI limit has been reached. Please try again tomorrow.",
+      "noCredits": "You ran out of AI credits. Get more, then upload the file again.",
       "busy": "The AI service is busy right now. Please try again shortly.",
       "timeout": "This took too long. Please try again.",
       "failed": "Something went wrong. Please try again.",
@@ -5052,7 +5053,7 @@
     "upgraded": "You're on Pro.",
     "cancelled": "Pro won't renew.",
     "creditsTitle": "AI credits",
-    "creditsHelp": "Each AI action uses 1 credit. Everyone on your account shares them.",
+    "creditsHelp": "Most AI actions use 1 credit, bigger ones use more. Everyone on your account shares them.",
     "monthlyLeft": "{left, number} of {total, number} monthly credits left.",
     "purchasedLeft": "Plus {count, number} bought credits, which don't expire.",
     "resetsFree": "Monthly credits reset on the 1st.",

@@ -3,7 +3,8 @@
 import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredit, refundAiCredit } from "@workspace/lib/billing/credits";
+import { claimAiCredits, refundAiCredit } from "@workspace/lib/billing/credits";
+import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { getBillingState } from "@workspace/lib/billing/server";
 import type { EditorAdapter, EditorAgentTurnView } from "@workspace/store-editor";
 import type { EditorErrorKey, EditorResult } from "@workspace/store-editor/editor.dto";
@@ -134,8 +135,10 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
       return fail("aiDailyLimit");
     }
 
-    if (billing.usdLive) {
-      const claim = await claimAiCredit(sellerId, EDITOR_AGENT_FEATURE).catch((error: unknown) => {
+    // The price comes from the credit table (F-136); a free feature takes nothing.
+    const creditCost = aiCreditCost(EDITOR_AGENT_FEATURE);
+    if (billing.usdLive && creditCost > 0) {
+      const claim = await claimAiCredits(sellerId, EDITOR_AGENT_FEATURE, creditCost).catch((error: unknown) => {
         console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
         return null;
       });
@@ -196,7 +199,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
 
     // A turn that changed nothing, or came back from the cache, is free.
     if (result.applied.length === 0 || cachedCalls === calls) await giveBack();
-    const creditsUsed = creditReference ? 1 : 0;
+    const creditsUsed = creditReference ? creditCost : 0;
 
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes).catch(() => ({}))

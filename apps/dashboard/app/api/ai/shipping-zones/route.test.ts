@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   logAiUsage: vi.fn(),
-  claimAiCredit: vi.fn(),
+  claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
   getAiCreditStatus: vi.fn(),
   getBillingState: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("@workspace/db", () => ({
 }));
 vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({
-  claimAiCredit: mocks.claimAiCredit,
+  claimAiCredits: mocks.claimAiCredits,
   refundAiCredit: mocks.refundAiCredit,
   getAiCreditStatus: mocks.getAiCreditStatus,
 }));
@@ -58,7 +58,7 @@ describe("POST /api/ai/shipping-zones", () => {
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 5 });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
-    mocks.claimAiCredit.mockResolvedValue({ ok: true, reference: "ref-1" });
+    mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.getAiCreditStatus.mockResolvedValue({ total: 99 });
     mocks.generateStructured.mockResolvedValue({ object: OUTPUT, cached: false });
@@ -79,6 +79,8 @@ describe("POST /api/ai/shipping-zones", () => {
       thinkingLevel: "minimal",
       cacheMs: 600_000,
     });
+    // The price comes from the credit table (F-136).
+    expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "shipping_zones", 1);
     expect(mocks.refundAiCredit).not.toHaveBeenCalled();
   });
 
@@ -89,7 +91,7 @@ describe("POST /api/ai/shipping-zones", () => {
     expect((await post({ storeId: STORE_ID, text: "Cairo 60" })).status).toBe(403);
     mocks.requireStore.mockRejectedValueOnce(new FakeAccessError("unauthorized"));
     expect((await post({ storeId: STORE_ID, text: "Cairo 60" })).status).toBe(401);
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     expect(mocks.generateStructured).not.toHaveBeenCalled();
   });
 
@@ -100,7 +102,7 @@ describe("POST /api/ai/shipping-zones", () => {
   });
 
   it("returns noCredits when the claim is refused", async () => {
-    mocks.claimAiCredit.mockResolvedValue({ ok: false });
+    mocks.claimAiCredits.mockResolvedValue({ ok: false });
     const response = await post({ storeId: STORE_ID, text: "Cairo 60" });
     expect(response.status).toBe(402);
     expect(await response.json()).toEqual({ ok: false, error: "noCredits" });
@@ -110,7 +112,7 @@ describe("POST /api/ai/shipping-zones", () => {
   it("takes no credit while the switch is off", async () => {
     mocks.getBillingState.mockResolvedValue({ usdLive: false });
     expect((await post({ storeId: STORE_ID, text: "Cairo 60" })).status).toBe(200);
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 
   it("gives the credit back on a cached answer, a failure and an empty answer", async () => {
@@ -134,7 +136,7 @@ describe("POST /api/ai/shipping-zones", () => {
   it("stops at the daily cap, before taking a credit", async () => {
     mocks.checkDailyCap.mockResolvedValue({ allowed: false, remaining: 0 });
     expect((await post({ storeId: STORE_ID, text: "Cairo 60" })).status).toBe(429);
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     expect(mocks.logAiUsage).toHaveBeenCalledWith(expect.objectContaining({ errorCode: "daily_limit" }));
   });
 });

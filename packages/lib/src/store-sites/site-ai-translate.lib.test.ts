@@ -3,6 +3,8 @@ import { AI_TRANSLATE_LIMITS, type UntranslatedText } from "@workspace/store-sec
 import {
   normalizeTranslationSource,
   runSiteAiTranslation,
+  siteTranslateBatchCount,
+  siteTranslateCredits,
   siteTranslateMaxOutputTokens,
   siteTranslateOutputSchema,
   siteTranslateRequest,
@@ -43,6 +45,25 @@ describe("siteTranslateRequest", () => {
   it("has a short schema", () => {
     expect(siteTranslateOutputSchema.safeParse({ items: [{ id: "1", text: "Hi" }] }).success).toBe(true);
     expect(siteTranslateOutputSchema.safeParse({ items: Array.from({ length: 81 }, () => ({ id: "1", text: "x" })) }).success).toBe(false);
+  });
+});
+
+describe("the price of a run (F-136)", () => {
+  const small = { ...AI_TRANSLATE_LIMITS, batchTexts: 2 };
+  const texts = [text("واحد"), text("اتنين"), text("تلاتة"), text("أربعة"), text("خمسة")];
+
+  it("costs one credit per model batch", () => {
+    expect(siteTranslateCredits(0)).toBe(0);
+    expect(siteTranslateCredits(1)).toBe(1);
+    expect(siteTranslateCredits(3)).toBe(3);
+  });
+
+  it("the offer's batch count is what the run asks credits for", async () => {
+    expect(siteTranslateBatchCount(texts, small)).toBe(3);
+    const beforeAi = vi.fn(async () => true);
+    await runSiteAiTranslation({ texts, from: "ar", to: "en", storeName: "x", maxCalls: 10, memory: memory(), translateBatch: echo, beforeAi, limits: small });
+    expect(beforeAi).toHaveBeenCalledTimes(1);
+    expect(beforeAi).toHaveBeenCalledWith(3);
   });
 });
 
