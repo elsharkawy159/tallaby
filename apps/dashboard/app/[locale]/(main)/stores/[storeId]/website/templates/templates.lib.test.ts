@@ -298,7 +298,7 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
   it("shows the niche cards, Tallaby Classic and the landing themes, nothing else", () => {
-    expect(gallery).toHaveLength(89);
+    expect(gallery).toHaveLength(90);
     expect(gallery.filter((tpl) => tpl.key !== "tallaby-classic" && tpl.category !== LANDING_CATEGORY).map((tpl) => tpl.key).sort()).toEqual(NICHE_TEMPLATES.map((row) => row.template).sort());
     expect(gallery.filter((tpl) => tpl.category === LANDING_CATEGORY).map((tpl) => tpl.key)).toEqual(LANDING_TEMPLATES.map((row) => row.template));
     // The landing tab has no niche filter.

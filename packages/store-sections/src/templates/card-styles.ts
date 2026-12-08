@@ -52,6 +52,7 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   noura: "outline",
   dafa: "quiet",
   mihna: "framed",
+  jouri: "classic",
   // food
   sizzle: "framed",
   loaf: "icon",

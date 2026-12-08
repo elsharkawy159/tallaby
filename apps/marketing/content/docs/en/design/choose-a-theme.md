@@ -2,7 +2,7 @@
 title: Choose a theme
 description: Choose a theme for your Tallaby store, preview it, and see what changes, what stays and how to undo it.
 order: 10
-updated: 2026-12-05
+updated: 2026-12-08
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/templates.client.tsx
   - packages/store-sections/src/templates/apply.ts
@@ -43,7 +43,7 @@ You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/e
 
 ## Themes written in code
 
-Yasmin (flowers), Noura (women's tops), Dafa (winter wear), Mihna (uniforms and scrubs) and Khodra (a greens drink landing page) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
+Yasmin (flowers), Noura (women's tops), Dafa (winter wear), Mihna (uniforms and scrubs), Jouri (women's boutique) and Khodra (a greens drink landing page) have sections written in Liquid. You still change their texts, links and photos from the section's settings, and a developer can edit the whole section in the [Code Editor](/code/code-editor).
 
 ## Landing pages
 

@@ -3933,6 +3933,12 @@ Scenes
 
 ---
 
+### womens-boutique, template `jouri` — done 2026-12-08 (Pexels photos, owner's exception for this template, checked by eye, uploaded)
+
+**Save to: `.editions-inbox/14-wave-14-new-niches/womens-boutique/`** (the Pexels ids are in `pexels-sources.txt` there)
+
+The owner asked for Pexels photos for this one template (2026-12-08: "use images from pexels"); every other template keeps the rule above. 8 scenes and 12 products, no people, mannequins, logos or lettering. Pexels has no abaya without a model, so the abaya tile and products are hanging robes and kaftans: replace them with generated abaya packshots when the owner wants (new names, never overwrite).
+
 ### homemade-food, needs a template — Proposed
 
 **Save to: `.editions-inbox/14-wave-14-new-niches/homemade-food/`**

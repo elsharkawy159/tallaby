@@ -16,9 +16,9 @@ const SHARED_KEYWORDS: Record<string, string[]> = {
 };
 
 describe("niche list", () => {
-  it("has the 83 niches of the plan and the four of 2026-12-05, each id once", () => {
-    expect(NICHES).toHaveLength(87);
-    expect(new Set(NICHES.map((niche) => niche.id)).size).toBe(87);
+  it("has the 83 niches of the plan the four of 2026-12-05 and womens-boutique (2026-12-08), each id once", () => {
+    expect(NICHES).toHaveLength(88);
+    expect(new Set(NICHES.map((niche) => niche.id)).size).toBe(88);
     for (const niche of NICHES) expect(niche.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
   });
 
@@ -86,7 +86,7 @@ describe("niche list", () => {
     }
     expect(NICHE_LOOKS.dresses).toEqual(["fashion-luxe", "vella", "kasr"]);
     // 197 editions in the plan (§2.2 totals); mahr and jewelry-bold left with the accessories switch, and 32 more
-    // templates with the switch of every other industry (2026-11-12): 172 looks left; yasmin, noura, dafa and mihna added (2026-12-05).
-    expect(Object.values(NICHE_LOOKS).reduce((sum, looks) => sum + looks.length, 0)).toBe(176);
+    // templates with the switch of every other industry (2026-11-12): 172 looks left; yasmin, noura, dafa and mihna added (2026-12-05), jouri (2026-12-08).
+    expect(Object.values(NICHE_LOOKS).reduce((sum, looks) => sum + looks.length, 0)).toBe(177);
   });
 });

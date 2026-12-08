@@ -170,6 +170,6 @@ describe("templates deleted on 2026-11-12", () => {
       expect(cards.some((card) => card.key === key), key).toBe(false);
     }
     // 87 niche templates, Tallaby Classic and the landing theme Khodra (ROADMAP F-132c).
-    expect(cards).toHaveLength(89);
+    expect(cards).toHaveLength(90);
   });
 });

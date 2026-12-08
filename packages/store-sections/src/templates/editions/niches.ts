@@ -96,6 +96,12 @@ const ROWS: readonly Row[] = [
     "uniform, uniforms, scrubs, medical scrubs, scrub set, scrub top, nurse uniform, lab coat, lab coats, doctor coat, chef jacket, chef uniform, apron, aprons, work wear, workwear, work uniform, restaurant uniform, hospitality uniform, corporate uniform",
     "mihna",
   ],
+  [
+    "womens-boutique", "fashion", "بوتيك حريمي", "Women's boutique",
+    "بوتيك, بوتيك حريمي, بوتيكات, بوتيك ملابس, هدوم حريمي, ملابس نسائية, لبس بيتي, جلابيات بيتي, عبايات وجينز, محل ملابس حريمي",
+    "women's boutique, boutique, ladies boutique, women's fashion store, ladies fashion, ladies clothes, home wear, lounge wear, house dresses, clothing boutique",
+    "jouri",
+  ],
 
   // ── shoes-bags ──
   [
