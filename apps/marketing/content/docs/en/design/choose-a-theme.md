@@ -20,7 +20,7 @@ A theme is the ready-made design of your Tallaby store: its pages, colors and fo
 3. Press **Preview** to see it on desktop and phone.
 4. Press **Use theme** and confirm.
 
-We show the best fit for your industry first. You can change the industry in the [general settings](/settings/general).
+We show the most recently updated themes first, and your industry's category comes first among the categories. You can change the industry in the [general settings](/settings/general).
 
 ## From the theme store
 

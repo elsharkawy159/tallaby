@@ -139,9 +139,9 @@ describe("tallaby.com/templates moved here (F-122)", () => {
     ["/templates?industry=be,fa", "/themes?industry=fa%2Cbe"],
     ["/templates?industry=be&category=fa", "/themes?industry=fa%2Cbe"],
     ["/templates?category=all", "/themes"],
-    ["/templates?industry=all&sort=newest", "/themes?sort=newest"],
+    ["/templates?industry=all&sort=newest", "/themes"],
     ["/templates?category=nope&sort=price", "/themes"],
-    ["/templates?sort=featured", "/themes"],
+    ["/templates?sort=featured", "/themes?sort=featured"],
     ["/templates?niche=", "/themes"],
     ["/templates?utm_source=a&utm_campaign=b%20c&ref=omar&fbclid=1", "/themes?utm_source=a&utm_campaign=b+c&ref=omar&fbclid=1"],
     // Never a theme: the themes 404.

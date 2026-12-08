@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GalleryEntry } from "@/lib/marketing/templates.lib";
-import { HOME_TEMPLATE_COUNT, pickHomeTemplates } from "./home-templates.lib";
+import { HOME_TEMPLATE_COUNT, latestHomeTemplates, pickHomeTemplates } from "./home-templates.lib";
 
 const entry = (id: string, category: string, shot = true) => ({ id, category, shot: shot ? {} : null }) as unknown as GalleryEntry;
 
@@ -52,5 +52,13 @@ describe("pickHomeTemplates", () => {
   it("returns what there is when the catalog is small", () => {
     expect(pickHomeTemplates([entry("a1", "a")])).toHaveLength(1);
     expect(pickHomeTemplates([])).toEqual([]);
+  });
+});
+
+describe("latestHomeTemplates (owner, 2026-12-08: the most updated first)", () => {
+  it("shows the last added or updated templates first, at most HOME_TEMPLATE_COUNT", () => {
+    const entry = (id: string, sortOrder: number) => ({ id, category: "fa", sortOrder, shot: null }) as unknown as GalleryEntry;
+    const picked = latestHomeTemplates([entry("vella", 900), entry("no-release-row", 9999), entry("jouri", 1), entry("tallaby-classic", 5)], 3);
+    expect(picked.map((item) => item.id)).toEqual(["jouri", "tallaby-classic", "vella"]);
   });
 });

@@ -44,7 +44,7 @@ import { templateFrameSrc, type GalleryEntry } from "@/lib/marketing/templates.l
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
 import { HeroDemo } from "./hero-demo";
 import { HomeTemplateCarousel, type HomeCarouselCard } from "./home-template-carousel.client";
-import { pickHomeTemplates } from "./home-templates.lib";
+import { latestHomeTemplates } from "./home-templates.lib";
 import { LiveStoreLine } from "./live-store-line.client";
 import { StoreLogoStrip } from "./store-logo-strip";
 
@@ -248,7 +248,7 @@ async function TemplateGrid({ entries, locale }: { entries: GalleryEntry[]; loca
 }
 
 /**
- * Templates and the builder in one section: 9 random industries, one design each (pickHomeTemplates), then a link to the full gallery (owner, 2026-11-17).
+ * Templates and the builder in one section: the 9 last added or updated templates, newest first (latestHomeTemplates; owner, 2026-12-08), then a link to the full gallery.
  * The heading keeps the old builder section's id for the "/#builder" links in the footer and feature pages.
  */
 export async function TemplatesSection() {
@@ -261,8 +261,8 @@ export async function TemplatesSection() {
           <SectionHeading id="templates-title" kicker={t("kicker")} title={t("title")} description={t("body", { count: entries.length })} centered />
         </Reveal>
         {/* Grid instead of carousel (owner, 2026-11-13). */}
-        {/* <TemplateCarousel entries={pickHomeTemplates(entries)} /> */}
-        <TemplateGrid entries={pickHomeTemplates(entries)} locale={locale} />
+        {/* <TemplateCarousel entries={latestHomeTemplates(entries)} /> */}
+        <TemplateGrid entries={latestHomeTemplates(entries)} locale={locale} />
         <div className="mt-10 flex justify-center min-[641px]:mt-12">
           <CtaButton asChild tone="outline">
             <a href={themesUrl(locale, "/themes")} aria-label={t("moreCount", { count: entries.length })}>

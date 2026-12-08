@@ -6,8 +6,7 @@
 import type { StoreTemplateCard } from "@workspace/lib/store-sites/server";
 import { templatePreviewOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { getDesign, storeSectionRegistry } from "@workspace/store-sections/render";
-import { LANDING_CATEGORY, SWITCHED_INDUSTRIES, getTemplateDesign, isRetiredTemplate, type NicheOption } from "@workspace/store-sections/templates";
-import { sortByRelevance, type TemplateRelevance } from "@workspace/store-editor/lib/template-relevance.lib";
+import { LANDING_CATEGORY, SWITCHED_INDUSTRIES, getTemplateDesign, isRetiredTemplate, sortByLatestRelease, type NicheOption } from "@workspace/store-sections/templates";
 import { RELATED_INDUSTRIES } from "@/lib/stores/industries.lib";
 import { templatePreviewSrc } from "@/app/[locale]/(builder)/ai-builder/_components/workspace.lib";
 import type { TemplateCardView } from "./templates.dto";
@@ -61,9 +60,9 @@ export function toTemplateCardView(template: StoreTemplateCard): TemplateCardVie
   };
 }
 
-/** Gallery rows → card views, most relevant first (`sortRelevantNewest`; owner, 2026-11-15). */
-export function toTemplateCardViews(templates: StoreTemplateCard[], relevance: TemplateRelevance = {}): TemplateCardView[] {
-  return sortRelevantNewest(templates, relevance).map(toTemplateCardView);
+/** Gallery rows → card views, the last added or updated first (`sortNewest`; owner, 2026-12-08). */
+export function toTemplateCardViews(templates: StoreTemplateCard[]): TemplateCardView[] {
+  return sortNewest(templates).map(toTemplateCardView);
 }
 
 /** Cards per gallery page: fills whole rows of the 2, 3 and 4-column grids. */
@@ -111,35 +110,27 @@ export function servedCategory(requested: string | null): string {
   return requested ?? "all";
 }
 
-/** Newest first (owner request 2026-10-28): a higher `sortOrder` is a newer template; ties keep their order. */
-export function sortNewest<T extends { sortOrder?: number }>(templates: T[]): T[] {
-  return [...templates].sort((a, b) => (b.sortOrder ?? 0) - (a.sortOrder ?? 0));
-}
-
 /**
- * Most relevant first (owner requests 2026-10-28 and 2026-11-15:
- * `sortByRelevance`, the store niche's template, then its industry, its
- * related industries in their order, then the rest), and the newest first
- * inside each of those groups.
+ * The last added or updated first (owner, 2026-12-08: "always sort the themes
+ * by most updated"; `sortByLatestRelease`), then the newer template (a higher
+ * `sortOrder`). It replaced the store-relevance order of 2026-11-15.
  */
-export function sortRelevantNewest<T extends { key: string; category: string; sortOrder?: number }>(templates: readonly T[], relevance: TemplateRelevance = {}): T[] {
-  return sortByRelevance(sortNewest([...templates]), relevance);
+export function sortNewest<T extends { key: string; sortOrder?: number }>(templates: readonly T[]): T[] {
+  return sortByLatestRelease(templates, (tpl) => tpl.key, (tpl) => tpl.sortOrder ?? 0);
 }
 
 /**
  * One page of the gallery (owner request 2026-10-24): the category filter,
- * then the page. Every tab is most relevant first (`sortByRelevance` with
- * the store's industry and niche; owner request 2026-11-15), newest first
- * inside a group. The page is clamped to the last one, since a template
+ * then the page. Every tab and niche filter lists the last added or updated
+ * first (`sortNewest`; owner, 2026-12-08). The page is clamped to the last one, since a template
  * change can shrink the list. `categories` lists every category of the whole
  * gallery, the store's industry and its related ones first (for the tabs).
  * With no category asked for (`null`) the tab is `all` (owner, 2026-11-15);
  * `category` is the tab served. A niche tab filters like a category tab
  * (owner request 2026-11-11): with `nicheLooks` (a chosen niche's looks,
- * best first) a category tab lists only those looks, in that order,
- * whatever their own category; "All" ignores them. `tabLooks` (a switched
- * industry's niche templates, in niche order; ROADMAP F-90) replaces a
- * category tab's own list the same way, then is sorted by relevance.
+ * best first) a category tab lists only those looks, whatever their own
+ * category; "All" ignores them. `tabLooks` (a switched industry's niche
+ * templates; ROADMAP F-90) replaces a category tab's own list the same way.
  */
 export function pageTemplates<T extends { category: string; sortOrder?: number; key: string }>(
   templates: T[],
@@ -147,13 +138,11 @@ export function pageTemplates<T extends { category: string; sortOrder?: number; 
     page,
     category: requested,
     industryId,
-    nicheId,
     pageSize = TEMPLATES_PAGE_SIZE,
     nicheLooks = [],
     tabLooks = null,
-  }: { page: number; category: string | null; industryId?: string | null; nicheId?: string | null; pageSize?: number; nicheLooks?: readonly string[]; tabLooks?: readonly string[] | null },
+  }: { page: number; category: string | null; industryId?: string | null; pageSize?: number; nicheLooks?: readonly string[]; tabLooks?: readonly string[] | null },
 ): { items: T[]; page: number; pageCount: number; total: number; categories: string[]; category: string } {
-  const relevance = { industryId, nicheId };
   // The tabs keep the store's industry and its related ones first.
   const categories = categoryOrder(
     templates.map((tpl) => tpl.category),
@@ -163,15 +152,12 @@ export function pageTemplates<T extends { category: string; sortOrder?: number; 
   const byKeys = (keys: readonly string[]) => [...new Set(keys)].flatMap((key) => templates.filter((tpl) => tpl.key === key));
   const inTab =
     category === "all"
-      ? sortRelevantNewest(templates, relevance)
+      ? sortNewest(templates)
       : tabLooks
-        ? sortByRelevance(byKeys(tabLooks), relevance)
-        : sortRelevantNewest(
-            templates.filter((tpl) => tpl.category === category),
-            relevance,
-          );
+        ? sortNewest(byKeys(tabLooks))
+        : sortNewest(templates.filter((tpl) => tpl.category === category));
   const byNiche = category !== "all" && nicheLooks.length > 0;
-  const filtered = byNiche ? byKeys(nicheLooks) : inTab;
+  const filtered = byNiche ? sortNewest(byKeys(nicheLooks)) : inTab;
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(Math.max(1, page), pageCount);
   return {

@@ -12,7 +12,7 @@ import {
   parseTemplatesPage,
   resolveNicheFilter,
   servedCategory,
-  sortRelevantNewest,
+  sortNewest,
   templatePreviewTabUrl,
   toTemplateCardViews,
 } from "./templates.lib";
@@ -21,38 +21,36 @@ import {
 const rows = [
   { key: "classic", category: "general", sortOrder: 10 },
   { key: "mode", category: "fashion", sortOrder: 20 },
-  { key: "techhub", category: "electronics", sortOrder: 50 },
+  { key: "tech-one", category: "electronics", sortOrder: 50 },
   { key: "vogue", category: "fashion", sortOrder: 40 },
   { key: "spark", category: "electronics", sortOrder: 60 },
 ];
 
-describe("sortRelevantNewest", () => {
-  it("puts the industry's templates first, newest first inside each group", () => {
-    expect(sortRelevantNewest(rows, { industryId: "electronics" }).map((r) => r.key)).toEqual(["spark", "techhub", "vogue", "mode", "classic"]);
+describe("sortNewest (owner, 2026-12-08: always the most updated first)", () => {
+  it("lists the last added or updated template first, by TEMPLATE_RELEASES", () => {
+    const real = [
+      { key: "vella", sortOrder: 900 },
+      { key: "no-release-row", sortOrder: 9999 },
+      { key: "jouri", sortOrder: 1 },
+      { key: "tallaby-classic", sortOrder: 5 },
+    ];
+    // jouri 2026-12-08, Classic updated 2026-12-04, vella updated 2026-11-26; no row goes last.
+    expect(sortNewest(real).map((r) => r.key)).toEqual(["jouri", "tallaby-classic", "vella", "no-release-row"]);
   });
 
-  it("is newest first when the store has no industry or none of its templates", () => {
-    const newest = ["spark", "techhub", "vogue", "mode", "classic"];
-    expect(sortRelevantNewest(rows).map((r) => r.key)).toEqual(newest);
-    expect(sortRelevantNewest(rows, { industryId: "pets" }).map((r) => r.key)).toEqual(newest);
-  });
-
-  it("puts the store niche's own template first, even when it is older", () => {
-    const list = [...rows, { key: "streetwear", category: "fashion", sortOrder: 1 }];
-    expect(sortRelevantNewest(list, { industryId: "fashion", nicheId: "tshirts" }).map((r) => r.key)).toEqual(["streetwear", "vogue", "mode", "spark", "techhub", "classic"]);
+  it("breaks a tie with the newer template (a higher sortOrder)", () => {
+    expect(sortNewest(rows).map((r) => r.key)).toEqual(["spark", "tech-one", "vogue", "mode", "classic"]);
   });
 });
 
 describe("pageTemplates", () => {
-  it("lists All by relevance then newest, pages, with the industry's tab first", () => {
+  it("lists All the most updated first, pages, with the industry's tab first", () => {
     const first = pageTemplates(rows, { page: 1, category: "all", industryId: "electronics", pageSize: 2 });
-    expect(first.items.map((r) => r.key)).toEqual(["spark", "techhub"]);
+    expect(first.items.map((r) => r.key)).toEqual(["spark", "tech-one"]);
     expect(first).toMatchObject({ page: 1, pageCount: 3, total: 5, categories: ["electronics", "general", "fashion"] });
     expect(pageTemplates(rows, { page: 3, category: "all", industryId: "electronics", pageSize: 2 }).items.map((r) => r.key)).toEqual(["classic"]);
-    // The store's industry leads even when other templates are newer.
-    expect(pageTemplates(rows, { page: 1, category: "all", industryId: "fashion" }).items.map((r) => r.key)).toEqual(["vogue", "mode", "spark", "techhub", "classic"]);
-    // No industry: newest first.
-    expect(pageTemplates(rows, { page: 1, category: "all" }).items.map((r) => r.key)).toEqual(["spark", "techhub", "vogue", "mode", "classic"]);
+    // The store's industry no longer moves its templates ahead (owner, 2026-12-08).
+    expect(pageTemplates(rows, { page: 1, category: "all", industryId: "fashion" }).items.map((r) => r.key)).toEqual(["spark", "tech-one", "vogue", "mode", "classic"]);
   });
 
   it("filters by category before paging", () => {
@@ -67,13 +65,17 @@ describe("pageTemplates", () => {
     expect(pageTemplates(rows, { page: 2, category: "pets", pageSize: 2 })).toMatchObject({ items: [], page: 1, pageCount: 1, total: 0 });
   });
 
-  it("opens on All, most relevant first, whatever the store's industry (owner, 2026-11-15)", () => {
+  it("opens on All whatever the store's industry (owner, 2026-11-15)", () => {
     const fashion = pageTemplates(rows, { page: 1, category: null, industryId: "fashion" });
     expect(fashion).toMatchObject({ category: "all", total: 5 });
-    expect(fashion.items.map((r) => r.key)).toEqual(["vogue", "mode", "spark", "techhub", "classic"]);
     expect(pageTemplates(rows, { page: 1, category: null, industryId: "pets" })).toMatchObject({ category: "all", total: 5 });
     expect(pageTemplates(rows, { page: 1, category: null })).toMatchObject({ category: "all", total: 5 });
-    expect(pageTemplates(rows, { page: 1, category: "all", industryId: "fashion" })).toMatchObject({ category: "all", total: 5 });
+  });
+
+  it("orders a niche filter and a switched tab's list the most updated first too", () => {
+    const real = [{ key: "vella", category: "fashion" }, { key: "jouri", category: "fashion" }, { key: "noura", category: "fashion" }];
+    expect(pageTemplates(real, { page: 1, category: "fashion", nicheLooks: ["vella", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "vella"]);
+    expect(pageTemplates(real, { page: 1, category: "fashion", tabLooks: ["vella", "noura", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "noura", "vella"]);
   });
 });
 
@@ -89,7 +91,7 @@ describe("URL parsing", () => {
   });
 });
 
-describe("relevance across categories and tabs", () => {
+describe("tabs across categories", () => {
   const many = [
     { key: "classic", category: "general" },
     ...["a", "b", "c", "d", "e", "f"].map((k) => ({ key: `fashion-${k}`, category: "fashion" })),
@@ -97,10 +99,7 @@ describe("relevance across categories and tabs", () => {
     ...["a", "b", "c"].map((k) => ({ key: `tech-${k}`, category: "electronics" })),
   ];
 
-  it("puts the store's industry, then related industries, first, in tabs and cards", () => {
-    const sorted = pageTemplates(many, { page: 1, category: "all", industryId: "fashion", pageSize: 100 }).items;
-    expect(sorted.slice(0, 6).every((r) => r.category === "fashion")).toBe(true);
-    expect(sorted.slice(6, 9).every((r) => r.category === "jewelry")).toBe(true);
+  it("puts the store's industry, then related industries, first in the tabs", () => {
     expect(categoryOrder(many.map((r) => r.category), "fashion")).toEqual(["fashion", "jewelry", "general", "electronics"]);
     expect(pageTemplates(many, { page: 1, category: "all", industryId: "fashion" }).categories).toEqual(["fashion", "jewelry", "general", "electronics"]);
   });
@@ -112,16 +111,8 @@ describe("relevance across categories and tabs", () => {
     expect(pageTemplates(withLanding, { page: 1, category: "landing" }).items.map((r) => r.key)).toEqual(["landing-a"]);
   });
 
-  it("puts the niche's template first on its category tab and on a switched tab's list", () => {
-    const list = [...many, { key: "streetwear", category: "fashion" }];
-    const tab = pageTemplates(list, { page: 1, category: "fashion", industryId: "fashion", nicheId: "tshirts" });
-    expect(tab.items[0]!.key).toBe("streetwear");
-    const switched = pageTemplates(list, { page: 1, category: "fashion", industryId: "fashion", nicheId: "tshirts", tabLooks: ["fashion-a", "streetwear", "fashion-b"] });
-    expect(switched.items.map((r) => r.key)).toEqual(["streetwear", "fashion-a", "fashion-b"]);
-  });
-
   it("pages without repeats", () => {
-    const seen = [1, 2, 3, 4].flatMap((page) => pageTemplates(many, { page, category: "all", industryId: "fashion", nicheId: "tshirts", pageSize: 4 }).items.map((r) => r.key));
+    const seen = [1, 2, 3, 4].flatMap((page) => pageTemplates(many, { page, category: "all", industryId: "fashion", pageSize: 4 }).items.map((r) => r.key));
     expect(new Set(seen).size).toBe(many.length);
   });
 });
@@ -159,9 +150,9 @@ describe("the niche filter", () => {
     for (const value of [null, "", "<script>", "T-Shirts", "-x", "a".repeat(64)]) expect(parseTemplatesNiche(value)).toBe("all");
   });
 
-  it("lists only the niche's looks on a niche tab, best look first, like a category filter", () => {
+  it("lists only the niche's looks on a niche tab, the most updated first, like a category filter", () => {
     const withNiche = pageTemplates(rows, { page: 1, category: "fashion", nicheLooks: ["mode", "vogue"] });
-    expect(withNiche.items.map((r) => r.key)).toEqual(["mode", "vogue"]);
+    expect(withNiche.items.map((r) => r.key)).toEqual(["vogue", "mode"]);
     // Only the niche's looks: the rest of the tab is not listed.
     const one = pageTemplates(rows, { page: 1, category: "fashion", nicheLooks: ["mode"] });
     expect(one.items.map((r) => r.key)).toEqual(["mode"]);
@@ -173,7 +164,7 @@ describe("the niche filter", () => {
     expect(across.total).toBe(2);
     // Looks that are not in the gallery are skipped; no repeats across pages.
     const paged = [1, 2].flatMap((page) => pageTemplates(rows, { page, category: "fashion", nicheLooks: ["gone", "mode", "vogue", "mode"], pageSize: 1 }).items.map((r) => r.key));
-    expect(paged).toEqual(["mode", "vogue"]);
+    expect(paged).toEqual(["vogue", "mode"]);
   });
 
   it("leaves the list as it is with no niche, and on All", () => {
@@ -215,16 +206,16 @@ describe("one template per niche (ROADMAP F-90)", () => {
   ];
   const keys = new Set(gallery.map((tpl) => tpl.key));
 
-  it("a switched industry lists one card per ready niche, in niche order, and hides its other templates", () => {
+  it("a switched industry lists one card per ready niche, the most updated first, and hides its other templates", () => {
     const visible = galleryTemplates(gallery, SWITCHED);
     expect(visible.map((tpl) => tpl.key)).toEqual(["volt", "kabl", "zaki", "arena", "rokn", "tallaby-classic"]);
     const filter = galleryNiches("mobile-accessories", keys, SWITCHED);
     expect(filter.switched).toBe(true);
     expect(filter.niches.map((n) => n.id)).toEqual(["phone-cases", "chargers-cables"]);
     expect(filter.tabLooks).toEqual(["volt", "kabl"]);
-    // "All <industry>": every niche card, in niche order (not newest first).
+    // "All <industry>": every niche card, the most updated first (owner, 2026-12-08).
     const all = pageTemplates(visible, { page: 1, category: "mobile-accessories", nicheLooks: filter.looksOf(null), tabLooks: filter.tabLooks });
-    expect(all.items.map((tpl) => tpl.key)).toEqual(["volt", "kabl"]);
+    expect(all.items.map((tpl) => tpl.key)).toEqual(sortNewest(visible.filter((tpl) => ["volt", "kabl"].includes(tpl.key))).map((tpl) => tpl.key));
     // A niche tab: its one card.
     const one = pageTemplates(visible, { page: 1, category: "mobile-accessories", nicheLooks: filter.looksOf("chargers-cables"), tabLooks: filter.tabLooks });
     expect(one.items.map((tpl) => tpl.key)).toEqual(["kabl"]);
@@ -306,7 +297,7 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
     for (const key of ["kettan", "nour", "mobilia", "kohl", "pace", "drive", "gifts-bold"]) expect(keys.has(key), key).toBe(false);
   });
 
-  it("every industry tab lists one card per niche, in niche order, with the niche's name", () => {
+  it("every industry tab lists one card per niche, the most updated first, with the niche's name", () => {
     for (const industry of new Set(NICHES.map((niche) => niche.industry))) {
       const niches = NICHES.filter((niche) => niche.industry === industry);
       const filter = galleryNiches(industry, keys);
@@ -315,7 +306,7 @@ describe("every industry switched to one template per niche (ROADMAP F-90, 2026-
       const looks = niches.map((niche) => NICHE_TEMPLATES.find((row) => row.niche === niche.id)!.template);
       expect(filter.tabLooks, industry).toEqual(looks);
       const all = pageTemplates(gallery, { page: 1, category: industry, nicheLooks: filter.looksOf(null), tabLooks: filter.tabLooks, pageSize: 100 });
-      expect(all.items.map((tpl) => tpl.key), industry).toEqual(looks);
+      expect(all.items.map((tpl) => tpl.key), industry).toEqual(sortNewest(looks.flatMap((key) => gallery.filter((tpl) => tpl.key === key))).map((tpl) => tpl.key));
       const cards = nicheCards(looks);
       for (const [i, key] of looks.entries()) expect(cards[key]?.niche, key).toBe(niches[i]!.id);
     }
@@ -347,12 +338,10 @@ describe("toTemplateCardViews", () => {
   const card = (key: string, category: string, sortOrder: number) =>
     ({ key, category, sortOrder, name: { en: key }, description: {}, outline: [], palette: [], formKinds: [], pageNames: {} }) as never;
 
-  it("orders the cards by relevance, newest first inside a group", () => {
-    const views = toTemplateCardViews([card("classic", "general", 1), card("vogue", "fashion", 2), card("streetwear", "fashion", 1), card("volt", "electronics", 9)], {
-      industryId: "fashion",
-      nicheId: "tshirts",
-    });
-    expect(views.map((view) => view.key)).toEqual(["streetwear", "vogue", "volt", "classic"]);
+  it("orders the cards the most updated first (owner, 2026-12-08), then the newer template", () => {
+    // jouri 2026-12-08; volt and streetwear both updated 2026-11-26 (volt's sortOrder is higher); no release row last.
+    const views = toTemplateCardViews([card("classic", "general", 1), card("vogue", "fashion", 2), card("streetwear", "fashion", 1), card("volt", "electronics", 9), card("jouri", "fashion", 0)]);
+    expect(views.map((view) => view.key)).toEqual(["jouri", "volt", "streetwear", "vogue", "classic"]);
     expect(toTemplateCardViews([card("a", "general", 1), card("b", "fashion", 2)]).map((view) => view.key)).toEqual(["b", "a"]);
   });
 });

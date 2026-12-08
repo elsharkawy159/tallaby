@@ -11,7 +11,6 @@ import {
   templateEditionId,
   undoStoreTemplate,
 } from "@workspace/lib/store-sites/server";
-import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { getStore } from "@workspace/lib/stores/server";
 import { contentOverrideKeys, isNotHeroDesign, storeSectionRegistry } from "@workspace/store-sections/render";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
@@ -134,8 +133,6 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
     if (!row || !gallery) return { success: false, error: "notFound" };
 
     const industry = findIndustry({ en: row.storeCategory, ar: row.storeCategoryAr });
-    // The seller's niche (Store settings › General, signup) orders every tab; until one is saved, today's guess.
-    const nicheId = effectiveStoreNiche(row, industry?.id);
     // A niche-only industry (ROADMAP F-90) leaves out its templates that serve no niche (none until one switches).
     const templates = galleryTemplates(gallery.templates);
     // A search looks through every category; the tabs always list the whole gallery.
@@ -153,7 +150,6 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
       page: parseTemplatesPage(query?.page),
       category: requestedCategory,
       industryId: industry?.id,
-      nicheId,
       nicheLooks: filter.looksOf(niche),
       tabLooks: q ? null : filter.tabLooks,
     });

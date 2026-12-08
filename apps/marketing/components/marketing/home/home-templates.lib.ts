@@ -1,4 +1,5 @@
 import type { GalleryEntry } from "@/lib/marketing/templates.lib";
+import { sortByLatestRelease } from "@workspace/store-sections/templates";
 
 /** How many templates the home page shows before its "See more templates" button (owner, 2026-11-17: 9 industries, three full rows of 3 on desktop). */
 export const HOME_TEMPLATE_COUNT = 9;
@@ -41,4 +42,13 @@ export function pickHomeTemplates(
     picked.push(...shuffled(entries.filter((entry) => !ids.has(entry.id)), random).slice(0, count - picked.length));
   }
   return picked;
+}
+
+/**
+ * The home page's template grid (owner, 2026-12-08: "always sort the themes by
+ * most updated"): the `count` last added or updated templates, newest first
+ * (`sortByLatestRelease`). The hero phone keeps its random mix (`pickHomeTemplates`).
+ */
+export function latestHomeTemplates(entries: readonly GalleryEntry[], count: number = HOME_TEMPLATE_COUNT): GalleryEntry[] {
+  return sortByLatestRelease(entries, (entry) => entry.id, (entry) => entry.sortOrder).slice(0, count);
 }

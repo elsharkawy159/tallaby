@@ -7,7 +7,6 @@ import { getStoreForEditor, getStoreSiteStatus, getStoreTemplateLibraryKeys, lis
 import { storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
 import { publicStoreSocialLinks } from "@workspace/lib/stores";
-import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
@@ -82,8 +81,8 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
   const industry = findIndustry(storeCategory);
   // No "current" template until the seller picks one (the new-store Classic drafts are a placeholder).
   const templatesCurrentKey = gallery?.templateChosen ? gallery.currentKey : "";
-  // Most relevant first: the store niche's template, its industry, related industries (owner, 2026-11-15).
-  const templateItems = toTemplateCardViews(gallery?.templates ?? [], { industryId: industry?.id, nicheId: effectiveStoreNiche(store, industry?.id) });
+  // The last added or updated first (owner, 2026-12-08: always sort the themes by most updated).
+  const templateItems = toTemplateCardViews(gallery?.templates ?? []);
 
   const header = sectionInstanceSchema.safeParse(editor.store.sharedHeader);
   const footer = sectionInstanceSchema.safeParse(editor.store.sharedFooter);

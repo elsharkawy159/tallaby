@@ -37,7 +37,8 @@ describe("collections", { timeout: 120_000 }, () => {
       expect(own.length, collection.id).toBeGreaterThanOrEqual(collection.id === "landing-pages" ? 1 : 2);
       const filters = parseThemeFilters(collectionListPath(collection).split("?")[1]!, themes);
       const listed = filterThemes(themes, filters, "en");
-      expect(filters, collection.id).not.toEqual(EMPTY_THEME_FILTERS);
+      // "new" is the default list itself: every list is the most updated first (owner, 2026-12-08).
+      if (collection.kind !== "new") expect(filters, collection.id).not.toEqual(EMPTY_THEME_FILTERS);
       expect(collection.kind === "new" ? listed.slice(0, NEW_COLLECTION_SIZE) : listed, collection.id).toEqual(own);
     }
   });

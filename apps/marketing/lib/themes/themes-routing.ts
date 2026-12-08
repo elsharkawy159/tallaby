@@ -111,7 +111,7 @@ export function templatesRedirect(pathname: string, search: string): string | nu
     const sort = THEME_SORTS.find((value) => value === old.get("sort"));
     if (industries.length) query.set("industry", industries.join(","));
     if (niche) query.set("niche", niche);
-    if (sort && sort !== "featured") query.set("sort", sort);
+    if (sort && sort !== "newest") query.set("sort", sort);
   }
   for (const [name, value] of old) if (!GALLERY_PARAMS.includes(name)) query.append(name, value);
 

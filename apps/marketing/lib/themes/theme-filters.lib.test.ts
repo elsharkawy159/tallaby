@@ -102,11 +102,12 @@ describe("writeThemeFilters", () => {
 });
 
 describe("filterThemes", () => {
+  // The default order is the most updated first (owner, 2026-12-08).
   it("any of a group, all of the groups", () => {
-    expect(ids({ styles: ["luxe", "bold"] })).toEqual(["Hareer", "Glow", "Garagy"]);
-    expect(ids({ styles: ["luxe", "bold"], features: ["newsletter"] })).toEqual(["Glow", "Garagy"]);
+    expect(ids({ styles: ["luxe", "bold"] })).toEqual(["Garagy", "Hareer", "Glow"]);
+    expect(ids({ styles: ["luxe", "bold"], features: ["newsletter"] })).toEqual(["Garagy", "Glow"]);
     expect(ids({ styles: ["luxe", "bold"], features: ["newsletter"], colors: ["red"], industries: ["au", "be"] })).toEqual(["Garagy"]);
-    expect(ids({ features: ["video", "slider"] })).toEqual(["Classic", "Hareer", "Vella", "Garagy"]);
+    expect(ids({ features: ["video", "slider"] })).toEqual(["Vella", "Garagy", "Hareer", "Classic"]);
   });
 
   it("a trade lists its own themes", () => {
@@ -118,9 +119,10 @@ describe("filterThemes", () => {
     expect(ids({ q: "zzz" })).toEqual([]);
   });
 
-  it("sorts", () => {
-    expect(ids({})).toEqual(["Classic", "Hareer", "Vella", "Glow", "Garagy"]);
-    expect(ids({ sort: "newest" })).toEqual(["Vella", "Garagy", "Hareer", "Glow", "Classic"]);
+  it("sorts, the most updated first by default (owner, 2026-12-08)", () => {
+    expect(EMPTY_THEME_FILTERS.sort).toBe("newest");
+    expect(ids({})).toEqual(["Vella", "Garagy", "Hareer", "Glow", "Classic"]);
+    expect(ids({ sort: "featured" })).toEqual(["Classic", "Hareer", "Vella", "Glow", "Garagy"]);
     expect(ids({ sort: "name" })).toEqual(["Classic", "Garagy", "Glow", "Hareer", "Vella"]);
   });
 

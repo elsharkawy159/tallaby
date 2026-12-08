@@ -114,3 +114,13 @@ export function templateReleasedAt(key: string): string | null {
   const release = TEMPLATE_RELEASES[key];
   return release ? (release.updated ?? release.added) : null;
 }
+
+/**
+ * Every theme list's order (owner, 2026-12-08: "always sort the themes by most
+ * updated" on the dashboard Templates page, tallaby.com and themes.tallaby.com):
+ * the last added or updated first (`templateReleasedAt`), then the newer
+ * template (a higher `sortOrder`); a template with no row goes last. Stable.
+ */
+export function sortByLatestRelease<T>(items: readonly T[], key: (item: T) => string, sortOrder: (item: T) => number = () => 0): T[] {
+  return [...items].sort((a, b) => (templateReleasedAt(key(b)) ?? "").localeCompare(templateReleasedAt(key(a)) ?? "") || sortOrder(b) - sortOrder(a));
+}

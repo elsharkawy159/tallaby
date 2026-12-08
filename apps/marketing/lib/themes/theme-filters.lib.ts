@@ -21,7 +21,8 @@ export const THEME_STYLES: readonly TemplateStyle[] = ["luxe", "bold", "warm", "
 export const THEME_COLORS: readonly ThemeColor[] = ["black", "brown", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"];
 export const THEME_FEATURES: readonly ThemeFeature[] = ["slider", "video", "movingBar", "headerCategories", "newsletter", "countdown", "shopTheLook"];
 export const THEME_INDUSTRIES: readonly IndustryCode[] = INDUSTRY_CODES;
-export const THEME_SORTS = ["featured", "newest", "name"] as const;
+/** "newest" (the last added or updated first) is the default (owner, 2026-12-08: always sort the themes by most updated). */
+export const THEME_SORTS = ["newest", "featured", "name"] as const;
 export type ThemeSort = (typeof THEME_SORTS)[number];
 
 export type ThemeFilters = {
@@ -35,7 +36,7 @@ export type ThemeFilters = {
   sort: ThemeSort;
 };
 
-export const EMPTY_THEME_FILTERS: ThemeFilters = { q: "", industries: [], niche: null, styles: [], colors: [], features: [], sort: "featured" };
+export const EMPTY_THEME_FILTERS: ThemeFilters = { q: "", industries: [], niche: null, styles: [], colors: [], features: [], sort: "newest" };
 
 /** The longest search we keep; the search field has the same limit. */
 export const THEME_SEARCH_MAX = 80;
@@ -64,7 +65,7 @@ export function parseThemeFilters(search: string | URLSearchParams, themes: read
     styles: picked("styles", THEME_STYLES),
     colors: picked("colors", THEME_COLORS),
     features: picked("features", THEME_FEATURES),
-    sort: THEME_SORTS.find((sort) => sort === params.get("sort")) ?? "featured",
+    sort: THEME_SORTS.find((sort) => sort === params.get("sort")) ?? "newest",
   };
 }
 
@@ -75,7 +76,7 @@ export function writeThemeFilters(filters: ThemeFilters): URLSearchParams {
   if (filters.industries.length) params.set("industry", filters.industries.join(","));
   if (filters.niche) params.set("niche", filters.niche);
   for (const facet of ["styles", "colors", "features"] as const) if (filters[facet].length) params.set(PARAMS[facet], filters[facet].join(","));
-  if (filters.sort !== "featured") params.set("sort", filters.sort);
+  if (filters.sort !== "newest") params.set("sort", filters.sort);
   return params;
 }
 
