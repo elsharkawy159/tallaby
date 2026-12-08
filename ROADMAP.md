@@ -373,6 +373,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 103 | F-134 | Header & footer page: menu with categories and brands, announcement bar, footer columns, per-device settings, Liquid previews and file link | P1 | F-119 | Owner request 2026-12-03 |
 | 104 | F-135 | Tallaby Mate: a help chat beside every dashboard page that answers "how / where" questions from the docs and checks store health, 1 AI point per question | P1 | F-57, F-83a | Owner request 2026-12-08 |
 | 105 | F-136 | AI points by real cost: each AI action costs 1–2 points from its measured model cost (bulk file text 1 per 5 products, PDF 1 per 2 pages, translation per batch, agent per message); plan `docs/plans/ai-credit-costs.md` | P1 | F-57 | Owner request 2026-12-08 · waiting for D1–D5 |
+| 106 | F-137 | tallaby.com/changelog: centred timeline of what we ship, a page per entry with share buttons, a brand card image per entry for the WhatsApp channel (Codex illustration), and a rule that every live feature adds its entry | P1 | — | Owner request 2026-12-08 |
 
 ---
 
@@ -1841,6 +1842,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-135f · P1 · deps: F-135a–e** Eval set (60 questions + injection cases), live cost run, docs page, owner review, turn on.
 - **F-135g · P2 · deps: F-83a, F-135f** Later: Mate hands actions to the page agents with confirm cards; streaming; screenshots.
 
+### F-137 tallaby.com/changelog — P1 · Owner request 2026-12-08
+
+**What:** `tallaby.com/changelog` (and `/en/changelog`): a centred vertical timeline, entries on the left and right (image, date, New/Improved, title, summary), each linking to `/changelog/<slug>`, a short blog-like page with share buttons. Entries are Markdown files in the repo (ar + en), no Supabase. Each entry has a brand card image (homepage gradient, logo, the title as real text, a Codex illustration in a fixed slot) used on the page, as its OG image and on the Tallaby WhatsApp channel. Static pages, JSON-LD, sitemap, hreflang, RSS and llms.txt for SEO/GEO/AEO. CLAUDE.md rule 24 and the `changelog-entry` skill make every live feature add its entry. Design: `docs/superpowers/specs/2026-12-08-changelog-design.md` (owner picked approach A for the images).
+**Status:** [In progress] 2026-12-08.
+
+- **F-137a · P1 · deps: —** Content loader, `/changelog` timeline, `/changelog/<slug>` with share buttons, SEO (metadata, JSON-LD, sitemap, RSS, llms.txt), footer link, messages.
+- **F-137b · P1 · deps: F-137a** Card script `changelog:card` (Playwright) and the Codex illustration prompt; rule 24 and the `changelog-entry` skill.
+- **F-137c · P1 · deps: F-137a, F-137b** Seed entries for recent live features, with illustrations and cards.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2109,6 +2119,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-06 | "Make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes" | F-122i | **Built** 2026-12-06 (§7), not deployed |
 | 2026-12-06 | "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users" | F-86 | **Built** 2026-12-06 (§7), not deployed |
 | 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | Planned 2026-12-08: costs measured on production, map in `docs/plans/ai-credit-costs.md`; waiting for the owner (D1–D5) |
+| 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
 
 ---
 
@@ -2230,6 +2241,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-135e Admin › Mate questions, cleanup cron
 - [ ] F-135f Evals, live cost run, docs page, turn on
 - [ ] F-135g Mate hands actions to page agents (later)
+- [~] F-137a Changelog pages, SEO, share buttons (2026-12-08, main)
+- [~] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, main)
+- [ ] F-137c Seed entries with cards
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
