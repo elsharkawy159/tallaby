@@ -13,8 +13,8 @@
       "description": "An online store made for sellers in Egypt: cash on delivery, shipping companies, your own Paymob or Kashier, and shipping zones by governorate."
     },
     "solution-cash-on-delivery-store": {
-      "title": "An online store with cash on delivery",
-      "description": "Cash on delivery is on for every store from the start, with fake-order protection, WhatsApp confirmation and shipping zones."
+      "title": "Online store builder with cash on delivery",
+      "description": "Sell with cash on delivery wherever you are, from day one: a one-step order form, WhatsApp confirmation and fake-order checks. No monthly fee on Free."
     },
     "solutions": {
       "title": "Online store solutions for every seller",
@@ -180,7 +180,7 @@
       "features": [
         { "title": "AI that writes your products", "body": "Names, descriptions and search fields in two languages, with monthly credits included on Free." },
         { "title": "Ready-made themes", "body": "Themes for every kind of business, edited without code and changed whenever you like." },
-        { "title": "Cash on delivery", "body": "On in every store, with number blocking and WhatsApp order confirmation." },
+        { "title": "An online store with cash on delivery", "body": "On in every store, with number blocking and WhatsApp order confirmation." },
         { "title": "A free link or your own domain", "body": "Start on a tallaby.com link, and connect your domain whenever you like." }
       ],
       "costTitle": "What does a free store really cost?",
@@ -292,8 +292,8 @@
     },
     "cash-on-delivery-store": {
       "crumb": "Cash on delivery store",
-      "title": "Cash on delivery, <em>ready in your store</em>",
-      "lead": "Every Tallaby store takes cash on delivery from day one, with tools that cut the orders refused at the door.",
+      "title": "Online store builder <em>with cash on delivery</em>",
+      "lead": "Build your store and take cash on delivery orders from day one, wherever you sell, with WhatsApp confirmation and checks that cut orders refused at the door.",
       "dashboard": {
         "title": "Orders",
         "greeting": "Cash on delivery orders",
@@ -308,12 +308,32 @@
         "ordersHead": ["Product", "Governorate", "Total", "Status"],
         "orders": [["Mug set", "Qalyubia", "340 EGP", "Awaiting confirmation"], ["Bed sheet set", "Sharqia", "520 EGP", "With the rider"], ["Clay vase", "Cairo", "260 EGP", "Confirmed"]]
       },
-      "trust": ["Cash on delivery on", "WhatsApp order confirmation", "Block problem numbers", "Shipping by governorate"],
-      "introTitle": "Why does your store need cash on delivery?",
+      "trust": ["Cash on delivery on", "WhatsApp order confirmation", "Block problem numbers", "Shipping price per zone"],
+      "introTitle": "Why build your store around cash on delivery?",
       "intro": [
-        "Cash on delivery is how most shoppers in Egypt prefer to pay, because they see the product before paying. So every online store on Tallaby takes cash on delivery from the start, with nothing to set up.",
+        "In many countries shoppers would rather pay when the order reaches them, because they see the product first. So every Tallaby store takes cash on delivery from the start, with nothing to set up, whatever currency your store sells in.",
         "Cash on delivery has a cost, though: an order refused at the door means shipping both ways. So your dashboard has a button that opens WhatsApp with a ready confirmation message, a warning on numbers that refused earlier orders, number blocking, and an automatic limit on repeat orders from the same number.",
-        "You can turn cash on delivery off for a shipping zone, and offer card payment through your own Paymob or Kashier account, or InstaPay transfers."
+        "You can turn cash on delivery off for a shipping zone. In Egypt you can also offer card payment through your own Paymob or Kashier account, or InstaPay and wallet transfers."
+      ],
+      "questions": [
+        {
+          "title": "How do I cover the cost of cash on delivery orders?",
+          "body": "You can ask for a deposit on cash on delivery orders: the customer pays part of the total to you first, and the rest at the door. In Egypt they can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. An order whose deposit isn't paid is cancelled after 48 hours. You also set a shipping price for each zone, and the customer sees it in the total before ordering."
+        },
+        {
+          "title": "Is the order form one step?",
+          "body": "Yes. Your customer fills in one form with their name, phone number and address, and can fill the address from their location with one button. In Egypt they pick the governorate and then the area."
+        },
+        {
+          "title": "How are fake orders checked?",
+          "body": "Your dashboard has a button that opens WhatsApp with a ready confirmation message, which you send to the customer. It also warns you about numbers that refused earlier orders and lets you block numbers.",
+          "link": "How fake-order protection works"
+        },
+        {
+          "title": "Which countries and couriers are covered?",
+          "body": "Cash on delivery works in every store, whatever country you sell in and whatever currency you use. Tallaby doesn't deliver orders: you deliver with your own riders, assigned from your dashboard, or with a courier you work with. In Egypt you can also send orders to Bosta from your dashboard, or download a ready sheet for Wassalha (Egypt Post). Outside Egypt there is no courier connection yet, so you arrange delivery and collection with your courier.",
+          "link": "Shipping and riders"
+        }
       ],
       "stepsTitle": "How cash on delivery works in your store",
       "steps": [
