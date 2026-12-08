@@ -371,6 +371,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 101 | F-132 | Landing themes: one-product pages in Liquid, many to come; the first, `khodra` (greens drink) | P2 | F-130 | Owner request 2026-12-05 |
 | 102 | F-133 | Buy a domain on Website › Domain (name.com), paid from the wallet, connected to the store by itself; renewals from the wallet | P2 | F-78 | Owner request 2026-12-06 |
 | 103 | F-134 | Header & footer page: menu with categories and brands, announcement bar, footer columns, per-device settings, Liquid previews and file link | P1 | F-119 | Owner request 2026-12-03 |
+| 104 | F-135 | Tallaby Mate: a help chat beside every dashboard page that answers "how / where" questions from the docs and checks store health, 1 AI point per question | P1 | F-57, F-83a | Owner request 2026-12-08 |
 
 ---
 
@@ -1826,12 +1827,26 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-134c · P1 · deps: F-119** Liquid is always drawn in the dashboard's previews (this page and Design); "Edit Liquid code" opens the header's or footer's file in the Code Editor.
 - **F-134d · P2** Next, if the owner wants: photos and a promo card in the columns drop-down, a newsletter form column, a transparent header over the home hero, a different header for one page, app store badges, scheduled announcement messages with a countdown, drop-downs kept when converting to code.
 
+### F-135 Tallaby Mate (dashboard help chat) — P1 · Owner request 2026-12-08 · Needs approval (D1–D5)
+
+**What:** a chat column on the end side of the dashboard (Arabic: | Mate | Page | Sidebar |), opened from a fixed button in the bottom corner; a sheet on phones. It answers any "how do I / where is" question from the docs.tallaby.com pages, with buttons to the right dashboard page and guide, checks the store's health in code, and hands off to WhatsApp. Read-only in v1. 1 AI point per answered question; greetings, off-topic, cached repeats and failures are free. It is F-83d's global assistant (Help and Insights skills), built as one AI call per question. Plan: `docs/plans/tallaby-mate.md`.
+**Status:** [Planned] 2026-12-08. Owner decisions D1–D5 (plan §10) first. Migration `mate_questions` (next free number) when F-135c is built.
+
+- **F-135a · P1 · deps: —** Docs bundle for the dashboard (generated, freshness test) and docs search moved to `packages/lib`.
+- **F-135b · P1 · deps: —** Store health checks (code only) and the health card data.
+- **F-135c · P1 · deps: F-135a, F-135b** Migration (`mate_questions`, `mate_enabled` switch off), `POST /api/mate`: checks, sorting in code, 1-point claim and refund, one `generateStructured` call, cache, log; Help skill prompt.
+- **F-135d · P1 · deps: F-135c** The panel: launcher, desktop column, phone sheet, chips per page, health card, points, WhatsApp, feedback; ar/en copy.
+- **F-135e · P2 · deps: F-135c** Admin › Mate questions (👎 and "no docs found"); 90-day cleanup cron.
+- **F-135f · P1 · deps: F-135a–e** Eval set (60 questions + injection cases), live cost run, docs page, owner review, turn on.
+- **F-135g · P2 · deps: F-83a, F-135f** Later: Mate hands actions to the page agents with confirm cards; streaming; screenshots.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-08 | "I need to write a plan for Tallaby Mate, it's an AI that handles anything and respond to any inquiry for the seller on dashboard, similar to the AI that on Shopify and the one that on Easy orders … on desktop, it shows on side as column … \|Tallaby Mate\|Main Page\|Side Nav Bar\| … a fixed icon on side bottom of the screen, on clicking it opens the chat on the side smoothly … it takes 1 point of the AI balance per inquiry … it's mainly for inquiries, for example, how to add a product? how to add a coupon, how to edit my website, what is my store health" (pasted Easy Mate's welcome screen as an example) | F-135 | Planned 2026-12-08 (`docs/plans/tallaby-mate.md`); D1–D5 need the owner |
 | 2026-12-06 | "add on the domains page on dashboard a buy domain page that integrated with name.com, please check their docs well and analyze it and write a plan so seller able to buy a domain from dashboard.tallaby.com using his tallaby wallet balance and auto integrated with his store" | F-133 | Planned 2026-12-06 (`docs/plans/buy-domain-namecom.md`); waiting for owner decisions |
 | 2026-12-05 | "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/ and update the templates md files and plans to put landing pages rules as we need to make many landing pages in the near future"; then: landing themes are a separate kind, sample proof allowed | F-132 | In progress 2026-12-05 |
 | 2026-12-05 | "Make landing pages using liquid, good design, for niches, use codex and let him generate the needed images" (then: niche Liquid themes, 2 niches) | F-131b, F-131c | Built 2026-12-05 (`dafa`, `mihna`), not released |
@@ -2206,6 +2221,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-134b The Header & footer page — 2026-12-03, not deployed; tried in a browser with test data, not on a real store
 - [x] F-134c Liquid in previews, "Edit Liquid code" — 2026-12-03, not deployed
 - [ ] F-134d Promo card, newsletter column, transparent header, per-page header, countdown (if wanted)
+- [ ] F-135a Docs bundle and shared docs search
+- [ ] F-135b Store health checks
+- [ ] F-135c Mate API, credits, log table (migration)
+- [ ] F-135d Mate panel (desktop column, phone sheet)
+- [ ] F-135e Admin › Mate questions, cleanup cron
+- [ ] F-135f Evals, live cost run, docs page, turn on
+- [ ] F-135g Mate hands actions to page agents (later)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2613,6 +2635,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-08 — F-135 Tallaby Mate planned (owner request; no migration yet)
+
+- **Plan:** `docs/plans/tallaby-mate.md`. A help chat column on the dashboard's end side (sheet on phones), opened from a fixed bottom-corner button; answers from the docs bundle with links to the right page and guide, store health checked in code, WhatsApp handoff; read-only; 1 AI point per answered question through `claimAiCredit`/`refundAiCredit`.
+- **Reuses:** F-57 credits and the AI points dialog, the `packages/agent` router (Mate is F-83d's Help and Insights skills), `docs-links.ts`, `dashboard-routes.lib.ts`, the docs.tallaby.com search, `SUPPORT_WHATSAPP_URL`.
+- **Waiting on the owner:** D1 Arabic name («ميت» reads as "dead"), D2 free questions for new sellers, D3 hand-written chip answers, D4 store health in v1, D5 same on Free and Pro.
 
 ### 2026-12-08 — Checkout now honours per-product free delivery (seller bug report; owner option A; no migration)
 
