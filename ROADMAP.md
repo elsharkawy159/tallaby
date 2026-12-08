@@ -1835,7 +1835,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-135 Tallaby Mate (dashboard help chat) — P1 · Owner request 2026-12-08 · Approved 2026-12-08
 
 **What:** a chat column on the end side of the dashboard (Arabic: | Mate | Page | Sidebar |), opened from a fixed button in the bottom corner; a sheet on phones. It answers any "how do I / where is" question from the docs.tallaby.com pages, with buttons to the right dashboard page and guide, checks the store's health in code, and hands off to WhatsApp. Read-only in v1. 1 AI point per answered question; greetings, off-topic, cached repeats and failures are free. It is F-83d's global assistant (Help and Insights skills), built as one AI call per question. Plan: `docs/plans/tallaby-mate.md`.
-**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. [In progress] 2026-12-08: F-135a–e built and the retrieval eval passes (not deployed, off behind the `mate_enabled` switch); migration `0204_mate_questions` not applied anywhere. To launch (F-135f): see the browser check, the live AI cost run, 0204 on staging then production, the Coolify cron task, the docs page from `docs/plans/tallaby-mate-docs/`, then the switch.
+**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. [In progress] 2026-12-08: F-135a–e built and the retrieval eval passes (not deployed, off behind the `mate_enabled` switch); migration `0204_mate_questions` applied on production 2026-12-08 17:05Z and deployed (the switch stays off). To launch (F-135f): see the browser check, the live AI cost run, 0204 on staging then production, the Coolify cron task, the docs page from `docs/plans/tallaby-mate-docs/`, then the switch.
 
 - **F-135a · P1 · deps: —** Docs bundle for the dashboard (generated, freshness test) and docs search moved to `packages/lib`.
 - **F-135b · P1 · deps: —** Store health checks (code only) and the health card data.
@@ -1867,7 +1867,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-138 WhatsApp to sellers whose store went offline — P1 · Owner request 2026-12-08 · Approved 2026-12-08
 
 **What:** an automatic WhatsApp message (our Twilio number, template `tallaby_seller_store_offline`, Arabic) to each seller whose stores are offline because the trial ended without a top-up: top up the wallet once and the store is back online at once, for good. Two URL buttons: «اشحن المحفظة» (the wallet top-up page with the store-offline notice) and «تواصل مع الدعم» (`tallaby.com/wa/support`, a redirect to `wa.me/@tallaby`). Once per seller, ever. The hourly seller-reminders cron asks the backend for one run: at most 10 a run and 40 a Cairo day, 10:00 to 21:00 Cairo, sellers with a real order first, then the most recently offline, so today's backlog (~138) drains over about 4 days. Only a seller with a published store that has an active product, and a phone that WhatsApp accepts (account phone, else the store support phone) and that didn't opt out. Nothing is queued until the template is approved on the active provider. Design: `docs/whatsapp.md` §11.
-**Status:** [Built] 2026-12-08, not deployed; no changelog (an internal nudge to sellers, not a feature they use). Migration `0205_whatsapp_seller_messages` not applied anywhere. To launch: apply 0205 (staging, then production with owner approval), deploy, Admin › WhatsApp › Templates › Submit, wait for approval, then Sync (the run needs the stored `approved` status).
+**Status:** [Built] 2026-12-08, not deployed; no changelog (an internal nudge to sellers, not a feature they use). Migration `0205_whatsapp_seller_messages` applied on production 2026-12-08 17:05Z, deployed the same day. To launch: apply 0205 (staging, then production with owner approval), deploy, Admin › WhatsApp › Templates › Submit, wait for approval, then Sync (the run needs the stored `approved` status).
 
 - **F-138a · P1 · deps: F-109f** Migration 0205 (event and row checks, partial index), the seller event, the template (Twilio call-to-action and Meta, two static URL buttons), the send-time gates in the dispatcher.
 - **F-138b · P1 · deps: F-138a** The run: candidates in SQL (the trial emails' account and activation rules), `readOrderLockStrict` per seller, caps and hours, template and migration gates; backend `POST /api/whatsapp/seller-store-offline`; a best-effort step in the hourly cron.
@@ -2145,7 +2145,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | **Built** 2026-12-08 (§7), not deployed; owner chose the recommended D1–D5 |
 | 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
 | 2026-12-08 | "For the store's banners on Store design › Brand and design, allow user to add video as banner too; it should be muted and autoplay" | Store banner (no ID) | **Built** 2026-12-08 (§7), not deployed |
-| 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7), not deployed; 0205 not applied |
+| 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7); 0205 applied on production and deployed 2026-12-08 |
 
 ---
 
@@ -2263,10 +2263,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-134d Promo card, newsletter column, transparent header, per-page header, countdown (if wanted)
 - [x] F-135a Docs bundle and shared docs search — 2026-12-08 (`d6aafddc`)
 - [x] F-135b Store health checks — 2026-12-08 (`c04c9c36`)
-- [x] F-135c Mate API, credits, log table — 2026-12-08 (`5011bc70`); migration 0204 not applied anywhere; off behind `mate_enabled`
+- [x] F-135c Mate API, credits, log table — 2026-12-08 (`5011bc70`); migration 0204 applied on production 2026-12-08; off behind `mate_enabled`
 - [x] F-135d Mate panel (desktop column, phone sheet) — 2026-12-08 (`f0ea4ef4`); not yet seen in a browser
 - [x] F-135e Admin › Mate questions, cleanup cron — 2026-12-08 (`cd93b371`); the cron still needs a Coolify task
-- [~] F-135f started 2026-12-08: retrieval eval 93.4% top-3 (`50436652`); left: browser check, live AI cost run, migration 0204, docs page live, turn on
+- [~] F-135f started 2026-12-08: retrieval eval 93.4% top-3 (`50436652`); left: browser check, live AI cost run, docs page live, turn on
 - [ ] F-135f Evals, live cost run, docs page, turn on
 - [ ] F-135g Mate hands actions to page agents (later)
 - [x] F-136a Price table and multi-credit claim — 2026-12-08 (`7f374c33`)
@@ -2277,7 +2277,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-137a Changelog pages, SEO, share buttons (2026-12-08, b9d3a186)
 - [x] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, 54938d88, b9d3a186)
 - [x] F-137c Seed entries with cards (2026-12-08, 1d02fbca)
-- [x] F-138a Migration 0205, seller event, template, send-time gates — 2026-12-08 (not deployed; 0205 not applied)
+- [x] F-138a Migration 0205, seller event, template, send-time gates — 2026-12-08 (0205 applied on production and deployed 2026-12-08)
 - [x] F-138b The run, backend route, cron step — 2026-12-08 (not deployed)
 - [ ] F-138c Launch: 0205, template approval, first runs
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
@@ -2687,6 +2687,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-08 — Deploy: F-135, F-136, F-137, F-138, Jouri, PWA, banner video; migrations 0204 and 0205 on production (owner: "push all to live and update supabase")
+
+- **Migrations:** `0204_mate_questions` and `0205_whatsapp_seller_messages` applied on production 2026-12-08 17:05Z, before the push, after a rolled-back dry run (staging not reachable). Checked after: `mate_questions` exists (RLS on, no policies); the `whatsapp_messages` checks allow `seller_store_offline`; the partial index exists; the 33 message rows are unchanged.
+- **Pushed `main`** (33 commits, `ffaaea21`…`3229f055`, plus this note). Tallaby Mate stays off (`mate_enabled`); F-138 sends nothing until its WhatsApp template is submitted and approved.
 
 ### 2026-12-08 — Themes sorted by most updated everywhere (owner request; no migration; not deployed; no changelog)
 
