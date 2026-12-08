@@ -5408,3 +5408,38 @@ export const sellerImageImports = pgTable("seller_image_imports", {
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "seller_image_imports_seller_id_fkey" }).onDelete("cascade"),
 	check("seller_image_imports_counts_check", sql`images >= 0 AND bytes >= 0`),
 ]);
+
+/**
+ * Tallaby Mate's question log (0204, ROADMAP.md F-135c, docs/plans/tallaby-mate.md
+ * §5.4): one row per question, its intent, answer, docs pages, point and 👍/👎.
+ * Kept 90 days. Server-only: RLS on, no policies.
+ */
+export const mateQuestions = pgTable("mate_questions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	storeId: uuid("store_id"),
+	userId: uuid("user_id"),
+	/** 'ar' | 'en' */
+	locale: text().notNull(),
+	pagePath: text("page_path"),
+	/** 'help' | 'health' | 'canned' | 'off_topic' */
+	intent: text().notNull(),
+	question: text().notNull(),
+	answer: text(),
+	docPaths: text("doc_paths").array().default([]).notNull(),
+	charged: boolean().default(false).notNull(),
+	cached: boolean().default(false).notNull(),
+	/** -1, 0 or 1. */
+	feedback: smallint().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("mate_questions_created_idx").using("btree", table.createdAt),
+	index("mate_questions_seller_created_idx").using("btree", table.sellerId, table.createdAt),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "mate_questions_seller_id_fkey" }).onDelete("cascade"),
+	foreignKey({ columns: [table.storeId], foreignColumns: [stores.id], name: "mate_questions_store_id_fkey" }).onDelete("set null"),
+	foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "mate_questions_user_id_fkey" }).onDelete("set null"),
+	check("mate_questions_locale_check", sql`locale IN ('ar', 'en')`),
+	check("mate_questions_intent_check", sql`intent IN ('help', 'health', 'canned', 'off_topic')`),
+	check("mate_questions_feedback_check", sql`feedback IN (-1, 0, 1)`),
+	check("mate_questions_text_length", sql`char_length(question) <= 500 AND (answer IS NULL OR char_length(answer) <= 2000) AND (page_path IS NULL OR char_length(page_path) <= 300)`),
+]);

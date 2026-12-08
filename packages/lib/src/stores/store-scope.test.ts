@@ -31,7 +31,7 @@ const PRODUCT = "33333333-3333-4333-8333-333333333333";
 
 describe("platform switch keys", () => {
   it("knows exactly the two F-87 switches, the Tallaby Pay launch switch and the code sections switch", () => {
-    expect(PLATFORM_SWITCHES).toEqual(["stores_catalog_split", "stores_wallet_split", "tallaby_pay_live", "code_sections", "editor_agent", "fee_on_delivery", "souq_indexable", "code_blocks", "liquid_templates"]);
+    expect(PLATFORM_SWITCHES).toEqual(["stores_catalog_split", "stores_wallet_split", "tallaby_pay_live", "code_sections", "editor_agent", "fee_on_delivery", "souq_indexable", "code_blocks", "liquid_templates", "mate_enabled"]);
     expect(isPlatformSwitchKey("souq_indexable")).toBe(true);
     expect(isPlatformSwitchKey("stores_catalog_split")).toBe(true);
     expect(isPlatformSwitchKey("stores_wallet_split")).toBe(true);
@@ -131,5 +131,7 @@ describe("isLocallyOn", () => {
     expect(isLocallyOn("stores_wallet_split", { NODE_ENV: "development", LOCAL_SWITCHES_ON })).toBe(false);
     expect(isLocallyOn("code_blocks", { NODE_ENV: "development" })).toBe(false);
     for (const NODE_ENV of ["production", "test", undefined]) expect(isLocallyOn("code_blocks", { NODE_ENV, LOCAL_SWITCHES_ON })).toBe(false);
+    expect(isLocallyOn("mate_enabled", { NODE_ENV: "development", LOCAL_SWITCHES_ON: "mate_enabled" })).toBe(true);
+    expect(isLocallyOn("mate_enabled", { NODE_ENV: "production", LOCAL_SWITCHES_ON: "mate_enabled" })).toBe(false);
   });
 });

@@ -27,6 +27,9 @@ export const PLATFORM_SWITCHES = [
   // A template is applied as Liquid for sellers who sign up after this is turned on (F-121f, owner 2026-12-02); needs
   // `code_sections` and `code_blocks` too. Off until the owner turns it on; `changed_at` is the moment that counts.
   "liquid_templates",
+  // Tallaby Mate, the dashboard help chat (F-135, docs/plans/tallaby-mate.md §8): the kill switch. Every Mate route
+  // answers "disabled" while it is off. Off until the owner turns it on. A missing row reads as off, so it needs no migration.
+  "mate_enabled",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];
@@ -41,7 +44,7 @@ export function switchEnabled(row: { enabled: unknown } | null | undefined): boo
 }
 
 /** Screens that may be tried on a dev server before launch. Never a switch that moves data or money. */
-const LOCAL_SWITCHES: readonly PlatformSwitchKey[] = ["code_blocks"];
+const LOCAL_SWITCHES: readonly PlatformSwitchKey[] = ["code_blocks", "mate_enabled"];
 
 /**
  * On for this computer's dev server only: `LOCAL_SWITCHES_ON=code_blocks` (comma-separated) under `next dev`.

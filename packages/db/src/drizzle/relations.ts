@@ -7,6 +7,7 @@ import { productBundleItems } from "./schema";
 import { storeSizeCharts, storeSizeChartTargets } from "./schema";
 import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
+import { mateQuestions } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
@@ -1662,4 +1663,10 @@ export const storeWebhookEventsRelations = relations(storeWebhookEvents, ({one})
 	webhook: one(storeWebhooks, { fields: [storeWebhookEvents.webhookId], references: [storeWebhooks.id] }),
 	seller: one(sellers, { fields: [storeWebhookEvents.sellerId], references: [sellers.id] }),
 	store: one(stores, { fields: [storeWebhookEvents.storeId], references: [stores.id] }),
+}));
+
+export const mateQuestionsRelations = relations(mateQuestions, ({one}) => ({
+	seller: one(sellers, { fields: [mateQuestions.sellerId], references: [sellers.id] }),
+	store: one(stores, { fields: [mateQuestions.storeId], references: [stores.id] }),
+	user: one(users, { fields: [mateQuestions.userId], references: [users.id] }),
 }));

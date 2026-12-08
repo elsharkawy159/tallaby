@@ -11069,5 +11069,14 @@
       "rateLimited": "Too many tries. Wait a little and try again.",
       "generic": "Something went wrong. Try again."
     }
+  },
+  "mate": {
+    "greeting": "Hi, I'm Tallaby Mate. Ask me anything about your dashboard, like adding a product, making a coupon or connecting your domain.",
+    "thanks": "You're welcome. Anything else I can help with?",
+    "offTopic": "I can only help with your Tallaby dashboard and store. For anything else, talk to our team on WhatsApp.",
+    "needStore": "Open one of your stores first, then ask me about its health.",
+    "noAnswer": "I couldn't find an answer to that. Talk to our team on WhatsApp and we'll help.",
+    "healthSummary": "Your store health is {score}%. Start with the red items.",
+    "error": "Something went wrong. Please try again in a moment."
   }
 }
