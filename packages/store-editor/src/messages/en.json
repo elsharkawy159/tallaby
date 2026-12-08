@@ -1968,7 +1968,13 @@
       "phoneCropHint": "Phones show a narrower part of the photo, so keep the important part in the middle and text away from the edges.",
       "single": "Banner photo",
       "item": "Banner {number}",
-      "add": "Add banner"
+      "add": "Add banner",
+      "videoHint": "You can upload an MP4 video instead of a photo. It plays on its own, muted, on repeat.",
+      "empty": "Drag a photo or video here or click to upload",
+      "formats": "PNG, JPG or WebP photo up to 5 MB, or MP4 video up to {max} MB",
+      "videoType": "Use an MP4 video.",
+      "videoTooLarge": "A video can be up to {max} MB.",
+      "videoFailed": "Couldn't upload the video. Try again."
     },
     "buttons": {
       "radius": "Corner roundness",

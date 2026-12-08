@@ -4,15 +4,18 @@ import { useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
+import { toast } from "sonner";
 import { ImagePlus, ImageUp, LoaderCircle, Trash2, Upload, UploadCloud } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import { Button } from "@workspace/ui/components/button";
 import { FieldHint, LabelNote, SMALL_BUTTON_CLASS } from "@/components/form/form-ui";
 import { SellerButton } from "@/components/seller-ui";
-import { SELLER_IMAGE_ACCEPT, SELLER_IMAGE_ACCEPT_ATTR, useSellerUpload } from "@/components/inputs/use-seller-upload";
+import { SELLER_IMAGE_ACCEPT, SELLER_IMAGE_ACCEPT_ATTR, uploadProductVideo, useSellerUpload } from "@/components/inputs/use-seller-upload";
+import { PRODUCT_VIDEO_MAX_MB, isVideoFile, productVideoProblem } from "@workspace/lib/products/product-videos";
+import { isHeroBannerVideo } from "@workspace/store-sections/hero-banners";
 import { storeLogoSrc } from "@/components/stores/store-logo.client";
 import { isOptimizableImage } from "@/lib/image-hosts";
-import { cn } from "@/lib/utils";
+import { cn, getPublicUrl } from "@/lib/utils";
 
 /**
  * Logo and banner pickers for store settings, as controlled fields
@@ -32,6 +35,34 @@ function useUploadPreview(folder: "logos" | "banners", onUploaded: (url: string)
     URL.revokeObjectURL(blob);
   };
   return { pick, preview, isUploading };
+}
+
+/**
+ * One MP4 video for a banner that takes video (Website › Design › Store
+ * banner): checked like a product video, uploaded the same way (the seller's
+ * folder of the public `products` bucket, 50 MB), and handed on as its public URL.
+ */
+function useVideoUpload(onUploaded: (url: string) => void) {
+  const t = useTranslations("websiteDesign.banners");
+  const [progress, setProgress] = useState<number | null>(null);
+  const pick = async (file: File) => {
+    const problem = productVideoProblem(file);
+    if (problem) {
+      toast.error(t(problem === "type" ? "videoType" : "videoTooLarge", { max: PRODUCT_VIDEO_MAX_MB }));
+      return;
+    }
+    setProgress(0);
+    try {
+      const path = await uploadProductVideo(file, setProgress);
+      onUploaded(getPublicUrl(path, "products"));
+    } catch (error) {
+      console.error("Banner video upload failed:", error);
+      toast.error(t("videoFailed"));
+    } finally {
+      setProgress(null);
+    }
+  };
+  return { pick, progress, isUploading: progress !== null };
 }
 
 export function LogoField({
@@ -116,6 +147,7 @@ export function BannerField({
   label,
   sizeNote,
   removable = true,
+  video = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -125,18 +157,27 @@ export function BannerField({
   sizeNote?: string;
   /** False hides the remove button (an image that must stay, like a hero photo). */
   removable?: boolean;
+  /** Also takes an MP4 video (shown muted and looping); the value is then the video's URL. */
+  video?: boolean;
 }) {
   const t = useTranslations("settings");
+  const tv = useTranslations("websiteDesign.banners");
   const banner = useUploadPreview("banners", onChange);
+  const clip = useVideoUpload(onChange);
+  const busy = banner.isUploading || clip.isUploading;
   const src = banner.preview ?? storeLogoSrc(value);
   const drop = useDropzone({
-    accept: SELLER_IMAGE_ACCEPT,
+    // "video/*" so another video format gets a clear message instead of vanishing.
+    accept: video ? { ...SELLER_IMAGE_ACCEPT, "video/*": [".mp4"] } : SELLER_IMAGE_ACCEPT,
     multiple: false,
-    disabled: disabled || banner.isUploading,
+    disabled: disabled || busy,
     noClick: Boolean(src),
     noKeyboard: Boolean(src),
-    onDrop: ([file]) => {
-      if (file) void banner.pick(file);
+    onDrop: ([file], [rejected]) => {
+      const picked = file ?? (video ? rejected?.file : undefined);
+      if (!picked) return;
+      if (video && isVideoFile(picked)) void clip.pick(picked);
+      else if (file) void banner.pick(file);
     },
   });
 
@@ -147,7 +188,7 @@ export function BannerField({
         <LabelNote>{sizeNote ?? t("identity.bannerSize")}</LabelNote>
       </p>
       <div
-        {...drop.getRootProps({ "aria-label": src ? undefined : t("identity.bannerEmpty") })}
+        {...drop.getRootProps({ "aria-label": src ? undefined : video ? tv("empty") : t("identity.bannerEmpty") })}
         className={cn(
           "relative aspect-[2.4/1] overflow-hidden rounded-xl border bg-muted outline-none sm:aspect-[4/1]",
           !src &&
@@ -158,20 +199,24 @@ export function BannerField({
         <input {...drop.getInputProps()} />
         {src ? (
           <>
-            <Image
-              src={src}
-              alt={t("fields.banner")}
-              fill
-              sizes="(max-width: 768px) 100vw, 880px"
-              className="object-cover"
-              unoptimized={src.startsWith("blob:") || !isOptimizableImage(src)}
-            />
+            {video && isHeroBannerVideo(src) ? (
+              <video src={src} autoPlay muted loop playsInline preload="metadata" aria-label={t("fields.banner")} className="absolute inset-0 size-full object-cover" />
+            ) : (
+              <Image
+                src={src}
+                alt={t("fields.banner")}
+                fill
+                sizes="(max-width: 768px) 100vw, 880px"
+                className="object-cover"
+                unoptimized={src.startsWith("blob:") || !isOptimizableImage(src)}
+              />
+            )}
             <div className="absolute end-3 bottom-3 flex gap-2">
               <Button
                 type="button"
                 variant="neutral"
                 className={cn(SMALL_BUTTON_CLASS, "border-transparent bg-white/95 text-[#1f2a2e] hover:bg-white dark:bg-white/95")}
-                disabled={disabled || banner.isUploading}
+                disabled={disabled || busy}
                 onClick={drop.open}
               >
                 <ImageUp />
@@ -182,7 +227,7 @@ export function BannerField({
                   type="button"
                   variant="neutral"
                   className={cn(SMALL_BUTTON_CLASS, "border-transparent bg-white/95 px-2.5 text-[#c62828] hover:bg-[#fdecec] dark:bg-white/95")}
-                  disabled={disabled || banner.isUploading}
+                  disabled={disabled || busy}
                   onClick={() => onChange("")}
                   aria-label={t("identity.removeBanner")}
                 >
@@ -190,21 +235,31 @@ export function BannerField({
                 </Button>
               )}
             </div>
-            {banner.isUploading && (
+            {busy && (
               <div className="absolute inset-0 grid place-items-center bg-black/40">
-                <LoaderCircle className="size-6 animate-spin text-white" />
+                <UploadProgress progress={clip.progress} className="text-white" />
               </div>
             )}
           </>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center text-muted-foreground">
-            {banner.isUploading ? <LoaderCircle className="size-7 animate-spin" /> : <ImagePlus className="size-7" />}
-            <span className="text-sm">{t("identity.bannerEmpty")}</span>
-            <FieldHint>{t("identity.formats")}</FieldHint>
+            {busy ? <UploadProgress progress={clip.progress} /> : <ImagePlus className="size-7" />}
+            <span className="text-sm">{video ? tv("empty") : t("identity.bannerEmpty")}</span>
+            <FieldHint>{video ? tv("formats", { max: PRODUCT_VIDEO_MAX_MB }) : t("identity.formats")}</FieldHint>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** A spinner, with the percentage while a video uploads. */
+function UploadProgress({ progress, className }: { progress: number | null; className?: string }) {
+  return (
+    <span className={cn("flex items-center gap-2 text-sm font-semibold tabular-nums", className)}>
+      <LoaderCircle className="size-6 animate-spin" />
+      {progress !== null && <bdi dir="ltr">{Math.round(progress * 100)}%</bdi>}
+    </span>
   );
 }
 

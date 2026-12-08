@@ -8,7 +8,8 @@ import { MAX_HERO_BANNERS, type HeroBanners } from "@workspace/store-sections/he
 /**
  * The home page hero's photos as a list (`@workspace/store-sections/hero-banners`). A carousel
  * hero adds and removes banners (one slide each, at least one); any other
- * hero only replaces its fixed photos.
+ * hero only replaces its fixed photos. A banner can be an MP4 video instead
+ * of a photo; the hero plays it muted and looping.
  */
 export function HeroBannerList({
   kind,
@@ -38,6 +39,7 @@ export function HeroBannerList({
         <p className="text-sm font-semibold">{t("title")}</p>
         <FieldHint>{carousel ? t("carouselHint", { max: MAX_HERO_BANNERS }) : t("fixedHint")}</FieldHint>
         {size?.cropsOnPhones && <FieldHint>{t("phoneCropHint")}</FieldHint>}
+        <FieldHint>{t("videoHint")}</FieldHint>
       </div>
       {value.map((src, index) => (
         <BannerField
@@ -49,10 +51,11 @@ export function HeroBannerList({
           label={value.length > 1 ? t("item", { number: index + 1 }) : t("single")}
           sizeNote={sizeNote}
           removable={carousel && value.length > 1}
+          video
         />
       ))}
       {carousel && value.length < MAX_HERO_BANNERS && (
-        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} />
+        <BannerField value="" onChange={(src) => src && onChange([...value, src])} disabled={disabled} label={t("add")} sizeNote={sizeNote} video />
       )}
     </div>
   );

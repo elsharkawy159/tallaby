@@ -15,6 +15,11 @@ import { recommendedImageSize, type RecommendedImageSize } from "./image-size";
  * saved banners there keeps the hero's own photos. No React and no design
  * catalog here (the dashboard client and both apps' servers share it): the
  * caller says which design ids are not heroes.
+ *
+ * A banner can be a video file (an `.mp4` link, owner 2026-12-08): its photo
+ * node becomes a background `video` node (muted, autoplay, loop, no controls)
+ * with the same id, style and role, marked `heroBanner` so it stays a banner
+ * slot and turns back into a photo when a photo is chosen again.
  */
 
 export type HeroBanners = {
@@ -24,6 +29,7 @@ export type HeroBanners = {
   kind: "carousel" | "fixed";
   /** Image node ids, in order (the slide's photo for a carousel). */
   imageIds: string[];
+  /** Each slot's banner: a photo URL, or a video file URL (`isHeroBannerVideo`). */
   srcs: string[];
   /** What to tell the seller to upload, from the first photo's ratio. */
   size?: RecommendedImageSize;
@@ -50,8 +56,30 @@ const find = (nodes: readonly ComponentNode[], test: (node: ComponentNode) => bo
   return found;
 };
 
-const isImage = (node: ComponentNode) => node.type === "image";
-const srcOf = (node: ComponentNode) => (typeof node.props.src === "string" ? node.props.src : "");
+/** A banner that is a video file (an `.mp4` link): the hero plays it muted and looping, like a cover photo. */
+export function isHeroBannerVideo(src: string): boolean {
+  return /.mp4$/i.test(src.split(/[?#]/)[0] ?? "");
+}
+
+/** A banner slot: a photo, or a photo a video banner replaced. */
+const isImage = (node: ComponentNode) => node.type === "image" || (node.type === "video" && node.props.heroBanner === true);
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const srcOf = (node: ComponentNode) => (node.type === "video" ? str(node.props.url) : str(node.props.src));
+
+/** The props only a video banner has, dropped when it turns back into a photo. */
+const VIDEO_BANNER_PROPS = ["url", "background", "autoplay", "muted", "loop", "controls", "poster", "heroBanner"] as const;
+
+/** The slot showing `src`: a background video for a video file, else a photo (its alt, role and style kept). */
+function asBanner(node: ComponentNode, src: string): ComponentNode {
+  if (isHeroBannerVideo(src)) {
+    const { src: _photo, ...props } = node.props;
+    return { ...node, type: "video", props: { ...props, url: src, background: true, autoplay: true, muted: true, loop: true, controls: false, poster: "", heroBanner: true } };
+  }
+  if (node.type !== "video") return { ...node, props: { ...node.props, src } };
+  const props: Record<string, unknown> = { ...node.props, src };
+  for (const key of VIDEO_BANNER_PROPS) delete props[key];
+  return { ...node, type: "image", props };
+}
 
 /** The slide's main photo: its `role: "image"` photo, else its first photo. */
 const slidePhoto = (slide: ComponentNode) => find([slide], (n) => isImage(n) && n.props.role === "image") ?? find([slide], isImage);
@@ -92,22 +120,15 @@ export function findHeroBanners(sections: readonly SectionInstance[], isNotHero:
 
 const setSrc = (node: ComponentNode, ids: ReadonlyMap<string, string>): ComponentNode => {
   const src = ids.get(node.id);
-  return {
-    ...node,
-    props: src === undefined ? node.props : { ...node.props, src },
-    children: (node.children ?? []).map((child) => setSrc(child, ids)),
-  };
+  const next = src === undefined ? node : asBanner(node, src);
+  return { ...next, children: (node.children ?? []).map((child) => setSrc(child, ids)) };
 };
 
 /** A copy of `node` with fresh ids (`<id>-b<n>`, cut to the 64-character id limit). */
 const cloneWithIds = (node: ComponentNode, suffix: string, imageId: string, src: string): ComponentNode => {
   const id = `${node.id.slice(0, 60 - suffix.length)}-${suffix}`;
-  return {
-    ...node,
-    id,
-    props: node.id === imageId ? { ...node.props, src } : node.props,
-    children: (node.children ?? []).map((child) => cloneWithIds(child, suffix, imageId, src)),
-  };
+  const next = node.id === imageId ? asBanner(node, src) : node;
+  return { ...next, id, children: (node.children ?? []).map((child) => cloneWithIds(child, suffix, imageId, src)) };
 };
 
 /** Every node id in the sections, so new slide ids never collide. */

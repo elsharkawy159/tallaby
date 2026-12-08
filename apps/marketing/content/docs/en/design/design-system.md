@@ -2,7 +2,7 @@
 title: Design system
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
-updated: 2026-12-03
+updated: 2026-12-08
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts
@@ -16,7 +16,7 @@ The design system in Tallaby is the set of values your whole store takes its loo
 
 | Part | What you set |
 | --- | --- |
-| **Brand** | Logo, favicon and banner photos |
+| **Brand** | Logo, favicon and banner photos or videos |
 | **Colors** | Main color, highlight, backgrounds, text and lines |
 | **Fonts** | A heading font and a text font for each language |
 | **Buttons & corners** | How round buttons, cards and images are |
@@ -32,6 +32,10 @@ The design system in Tallaby is the set of values your whole store takes its loo
 **Publish** here puts everything in your website draft live. The brand and the loading screen each have their own save button, and show on your store right away.
 
 The same colors and fonts are in the editor under **Brand**, along with motion: sections appearing on scroll, their speed and intensity.
+
+## Can a banner be a video?
+
+Yes. Under **Store banner**, upload an MP4 video (up to 50 MB) instead of a photo. It plays on its own, muted and on repeat, at the top of your home page. It shows as soon as you press save.
 
 ## How does a change reach every section?
 

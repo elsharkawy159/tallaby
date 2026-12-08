@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance } from "../config/schema";
-import { applyHeroBanners, findHeroBanners, heroBannerSrcs, withHeroBanners } from "./hero-banners";
+import { applyHeroBanners, findHeroBanners, heroBannerSrcs, isHeroBannerVideo, withHeroBanners } from "./hero-banners";
 
 const node = (id: string, type: string, props: Record<string, unknown> = {}, children: ComponentNode[] = []) =>
   ({ id, type, props, children }) as ComponentNode;
@@ -104,5 +104,42 @@ describe("withHeroBanners (Design always wins)", () => {
     const about = [section("a", node("s", "section", {}, [node("p", "image", { src: "x.jpg", role: "image" })]), "about-split@1")];
     expect(withHeroBanners(video, ["https://a/1.jpg"], notHero)).toBe(video);
     expect(withHeroBanners(about, ["https://a/1.jpg"], notHero)).toBe(about);
+  });
+});
+
+describe("video banners", () => {
+  const MP4 = "https://cdn.example.com/products/s/2026-12-08/clip.mp4";
+  const photo = (sections: readonly SectionInstance[], i: number) => sections[0]!.componentTree![0]!.children[0]!.children[i]!.children[0]!;
+
+  it("knows a video file by its .mp4 path", () => {
+    expect(isHeroBannerVideo(MP4)).toBe(true);
+    expect(isHeroBannerVideo(`${MP4}?v=2#t=1`)).toBe(true);
+    expect(isHeroBannerVideo("https://cdn.example.com/a.jpg")).toBe(false);
+    expect(isHeroBannerVideo("https://cdn.example.com/mp4/a.webp")).toBe(false);
+  });
+
+  it("turns the slide photo into a muted looping background video, and back", () => {
+    const hero = findHeroBanners([carouselHero], notHero)!;
+    const withVideo = applyHeroBanners([carouselHero], hero, [MP4, "2.jpg", MP4]);
+    const video = photo(withVideo, 0);
+    expect(video).toMatchObject({ id: "a-img", type: "video", props: { url: MP4, background: true, autoplay: true, muted: true, loop: true, controls: false, heroBanner: true, role: "image" } });
+    expect(video.props.src).toBeUndefined();
+    expect(photo(withVideo, 1)).toMatchObject({ type: "image", props: { src: "2.jpg" } });
+    expect(photo(withVideo, 2)).toMatchObject({ id: "b-img-b1", type: "video", props: { url: MP4 } });
+
+    // The saved draft still reads as the same banner list, and a photo brings the image back.
+    const again = findHeroBanners(withVideo, notHero)!;
+    expect(again).toMatchObject({ kind: "carousel", imageIds: ["a-img", "b-img", "b-img-b1"], srcs: [MP4, "2.jpg", MP4] });
+    const back = photo(applyHeroBanners(withVideo, again, ["5.jpg"]), 0);
+    expect(back).toEqual({ id: "a-img", type: "image", props: { src: "5.jpg", role: "image" }, children: [] });
+  });
+
+  it("plays in a fixed hero and keeps a plain design video out", () => {
+    const fixedHero = section("h", node("s", "section", {}, [node("p", "image", { src: "x.jpg", role: "image", alt: "Shop" })]));
+    const out = withHeroBanners([fixedHero], [MP4], notHero);
+    expect(out[0]!.componentTree![0]!.children[0]).toMatchObject({ type: "video", props: { url: MP4, alt: "Shop", role: "image" } });
+    expect(withHeroBanners(out, [MP4], notHero)).toBe(out);
+    const designVideo = section("v", node("s", "section", {}, [node("vid", "video", { url: MP4, role: "image" })]));
+    expect(findHeroBanners([designVideo], notHero)).toBeNull();
   });
 });

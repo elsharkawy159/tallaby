@@ -54,7 +54,7 @@ import {
   type ColorKey,
 } from "./design.lib";
 import { HeroBannerList } from "./hero-banners.client";
-import { applyHeroBanners, type HeroBanners } from "@workspace/store-sections/hero-banners";
+import { applyHeroBanners, isHeroBannerVideo, type HeroBanners } from "@workspace/store-sections/hero-banners";
 import { saveHeroBanners } from "./hero-banners.server";
 import { LoadingScreenSettings } from "./loading-screen.client";
 
@@ -163,7 +163,7 @@ export function DesignSystemEditor({
   }, [dirty, brandDirty]);
 
   const previewStore = useMemo<StoreProfile>(
-    () => ({ ...store, logoUrl: brand.logoUrl || null, bannerUrl: banners[0] || brand.bannerUrl || null }),
+    () => ({ ...store, logoUrl: brand.logoUrl || null, bannerUrl: banners.find((banner) => !isHeroBannerVideo(banner)) || brand.bannerUrl || null }),
     [store, brand.logoUrl, brand.bannerUrl, banners],
   );
   // The preview shows the banners before they are saved.

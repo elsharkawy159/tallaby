@@ -127,7 +127,8 @@ const itemStill = (options: VideoOptions | null, props: Record<string, unknown>,
  * A background video (`background` on, a video file): it fills its frame like
  * a cover photo, muted, looping and without controls. The poster image is
  * drawn first (it is the page's largest content), and the video plays over
- * it; with reduce motion, on the canvas or without a file only the poster shows.
+ * it; with reduce motion, on the canvas or without a file only the poster shows
+ * (without a poster, the file's first frame).
  */
 function BackgroundVideo({ attrs, props, ctx }: { attrs: Attrs; props: Record<string, unknown>; ctx: RenderContext }) {
   const options = readVideoOptions({ ...props, autoplay: true, muted: true, loop: true, controls: false });
@@ -138,6 +139,18 @@ function BackgroundVideo({ attrs, props, ctx }: { attrs: Attrs; props: Record<st
       {poster && (
         // eslint-disable-next-line @next/next/no-img-element -- shared by both apps; the host optimizes through ctx.optimizeImage
         <img {...imageSource(ctx, poster, IMAGE_SIZES.full)} alt="" className="absolute inset-0 size-full object-cover" fetchPriority="high" decoding="async" />
+      )}
+      {file && !poster && (
+        // No poster (a video Store banner): the file's first frame is the still, always on the canvas, else only with reduce motion.
+        <video
+          src={`${videoEmbedUrl(file)}#t=0.1`}
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden
+          tabIndex={-1}
+          className={cn("absolute inset-0 size-full object-cover", ctx.mode !== "edit" && "hidden motion-reduce:block")}
+        />
       )}
       {file && ctx.mode !== "edit" && (
         <video

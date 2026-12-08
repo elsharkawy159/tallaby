@@ -1783,12 +1783,13 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** new fashion niches that no template serves, built like F-130: photos by Codex, hand-written Liquid sections, Arabic and English, reviewed by Claude. Photo prompts: `docs/systems/editions-photos.md` Wave 14.
 
-**Status:** [Released] 2026-12-05 (owner: "publish them"): `noura`, `dafa` (winter wear) and `mihna` (uniforms). Cart buttons and forms not tried on a real store yet.
+**Status:** [Released] 2026-12-05 (owner: "publish them"): `noura`, `dafa` (winter wear) and `mihna` (uniforms); `jouri` (women's boutique) added 2026-12-08, not deployed. Cart buttons and forms not tried on a real store yet.
 
 - **F-131a · P2 · deps: —** `womens-tops`: blouses, shirts and matching sets. Built: template `noura`.
 - **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear. Built: template `dafa`.
 - **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms. Built: template `mihna`.
 - **F-131d · P2 · deps: F-131b–c** Release `winter-wear` and `uniforms-scrubs`; try one Liquid theme on a real store first (cart buttons, forms).
+- **F-131e · P2 · deps: —** `womens-boutique`: a women's boutique (abayas, sets, jeans, home wear), after the khan-wrd store's EasyOrders look, with Pexels photos (owner, 2026-12-08). Built: template `jouri`, in the gallery.
 
 ### F-132 Landing themes (one-product pages) in Liquid — P2 · Owner request 2026-12-05
 
@@ -1868,6 +1869,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 | Date       | Request (owner's words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Feature ID                                                                                       | Status                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-08 | "can you use this template on our templates fashion themes library, and use images from pexels" (the khan-wrd design) | F-131e | Built 2026-12-08 (`jouri`), not deployed |
 | 2026-12-08 | "I need to write a plan for Tallaby Mate, it's an AI that handles anything and respond to any inquiry for the seller on dashboard, similar to the AI that on Shopify and the one that on Easy orders … on desktop, it shows on side as column … \|Tallaby Mate\|Main Page\|Side Nav Bar\| … a fixed icon on side bottom of the screen, on clicking it opens the chat on the side smoothly … it takes 1 point of the AI balance per inquiry … it's mainly for inquiries, for example, how to add a product? how to add a coupon, how to edit my website, what is my store health" (pasted Easy Mate's welcome screen as an example) | F-135 | Planned 2026-12-08 (`docs/plans/tallaby-mate.md`); D1–D5 decided by the owner 2026-12-08 |
 | 2026-12-06 | "add on the domains page on dashboard a buy domain page that integrated with name.com, please check their docs well and analyze it and write a plan so seller able to buy a domain from dashboard.tallaby.com using his tallaby wallet balance and auto integrated with his store" | F-133 | Planned 2026-12-06 (`docs/plans/buy-domain-namecom.md`); waiting for owner decisions |
 | 2026-12-05 | "use codex and please work together on making liquid landing page theme like this https://www.drinkliquidplus.com/ and update the templates md files and plans to put landing pages rules as we need to make many landing pages in the near future"; then: landing themes are a separate kind, sample proof allowed | F-132 | In progress 2026-12-05 |
@@ -2131,6 +2133,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-06 | "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users" | F-86 | **Built** 2026-12-06 (§7), not deployed |
 | 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | **Built** 2026-12-08 (§7), not deployed; owner chose the recommended D1–D5 |
 | 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
+| 2026-12-08 | "For the store's banners on Store design › Brand and design, allow user to add video as banner too; it should be muted and autoplay" | Store banner (no ID) | **Built** 2026-12-08 (§7), not deployed |
 
 ---
 
@@ -2228,6 +2231,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131b Winter wear template `dafa` in Liquid (2026-12-05), not in the gallery
 - [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
 - [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
+- [x] F-131e Women's boutique template `jouri` in Liquid, Pexels photos (2026-12-08), in the gallery; not deployed
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
@@ -2668,6 +2672,17 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-08 — F-131e Jouri, women's boutique theme in Liquid (owner request; no migration; not deployed)
+
+- Owner: "can you use this template on our templates fashion themes library, and use images from pexels", after the khan-wrd home page rebuilt from its EasyOrders store the same day. New niche `womens-boutique` (بوتيك حريمي) and template `jouri` (جوري): full-bleed hero (optional background video setting), four large category tiles, a four-card New in row, quick questions, a category row, the shop story, the products grid and a photo sign-up; burgundy #591D25 with a deeper rose (#B4585C, 4.68:1 with white) than the source's #CE7D7F (3.06:1).
+- Photos: 20 Pexels photos (owner's exception to the editions-photos rule for this template), no people, uploaded to `library-media/editions/womens-boutique/` without overwrite; sources in `.editions-inbox/14-wave-14-new-niches/womens-boutique/pexels-sources.txt`. Pexels has no plain abayas without models, so the abaya slots are hanging robes and kaftans. The Pexels video was left out (it can't be checked frame by frame here, and `library-media` takes images only).
+- Gallery: niche row, card style, release row, card shots in both apps, share image, docs "Choose a theme" (ar/en) and the docs bundle. Checks: store-sections templates, marketing, ecommerce, lib, dashboard and store-editor tests pass.
+
+### 2026-12-08 — Video Store banner (owner request; no migration; not deployed)
+
+- **Built:** a Store banner on Website › Design can be an MP4 video (≤ 50 MB, uploaded like a product video into the seller's folder of the public `products` bucket). `applyHeroBanners` turns that slot's photo into a background `video` node (muted, autoplay, loop, no controls, same id/style/role, `heroBanner: true`), and back to a photo when one is chosen again; `findHeroBanners` still reads it as a slot. A background video with no poster shows its first frame on the editor canvas and with reduce motion. `stores.banner_url` takes the first photo banner only, never a video. Docs: Design system page (ar/en).
+- **No changelog entry yet:** it gets one the day it goes live (rule 24).
 
 ### 2026-12-08 — F-136 AI points by real cost (owner request; no migration; not deployed)
 
