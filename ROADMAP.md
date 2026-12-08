@@ -372,6 +372,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 102 | F-133 | Buy a domain on Website › Domain (name.com), paid from the wallet, connected to the store by itself; renewals from the wallet | P2 | F-78 | Owner request 2026-12-06 |
 | 103 | F-134 | Header & footer page: menu with categories and brands, announcement bar, footer columns, per-device settings, Liquid previews and file link | P1 | F-119 | Owner request 2026-12-03 |
 | 104 | F-135 | Tallaby Mate: a help chat beside every dashboard page that answers "how / where" questions from the docs and checks store health, 1 AI point per question | P1 | F-57, F-83a | Owner request 2026-12-08 |
+| 105 | F-136 | AI points by real cost: each AI action costs 1–2 points from its measured model cost (bulk file text 1 per 5 products, PDF 1 per 2 pages, translation per batch, agent per message); plan `docs/plans/ai-credit-costs.md` | P1 | F-57 | Owner request 2026-12-08 · waiting for D1–D5 |
 
 ---
 
@@ -2107,6 +2108,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-05 | "Check why we have so many pending carts", then "go ahead" with the fix | F-118e | Meta's crawler followed Souq's buy links. **Live** 2026-12-05 (§7); the 1,941 fake carts and guests are deleted |
 | 2026-12-06 | "Make themes.tallaby.com homepage to be updated with latest added themes, sorted by created at or latest updated new version themes" | F-122i | **Built** 2026-12-06 (§7), not deployed |
 | 2026-12-06 | "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users" | F-86 | **Built** 2026-12-06 (§7), not deployed |
+| 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | Planned 2026-12-08: costs measured on production, map in `docs/plans/ai-credit-costs.md`; waiting for the owner (D1–D5) |
 
 ---
 
