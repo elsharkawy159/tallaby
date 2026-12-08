@@ -1832,7 +1832,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-135 Tallaby Mate (dashboard help chat) — P1 · Owner request 2026-12-08 · Approved 2026-12-08
 
 **What:** a chat column on the end side of the dashboard (Arabic: | Mate | Page | Sidebar |), opened from a fixed button in the bottom corner; a sheet on phones. It answers any "how do I / where is" question from the docs.tallaby.com pages, with buttons to the right dashboard page and guide, checks the store's health in code, and hands off to WhatsApp. Read-only in v1. 1 AI point per answered question; greetings, off-topic, cached repeats and failures are free. It is F-83d's global assistant (Help and Insights skills), built as one AI call per question. Plan: `docs/plans/tallaby-mate.md`.
-**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. Migration `mate_questions` (next free number) when F-135c is built.
+**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. [In progress] 2026-12-08: F-135a–c built (not deployed, off behind the `mate_enabled` switch); migration `0204_mate_questions` not applied anywhere.
 
 - **F-135a · P1 · deps: —** Docs bundle for the dashboard (generated, freshness test) and docs search moved to `packages/lib`.
 - **F-135b · P1 · deps: —** Store health checks (code only) and the health card data.
@@ -2234,9 +2234,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-134b The Header & footer page — 2026-12-03, not deployed; tried in a browser with test data, not on a real store
 - [x] F-134c Liquid in previews, "Edit Liquid code" — 2026-12-03, not deployed
 - [ ] F-134d Promo card, newsletter column, transparent header, per-page header, countdown (if wanted)
-- [ ] F-135a Docs bundle and shared docs search
-- [ ] F-135b Store health checks
-- [ ] F-135c Mate API, credits, log table (migration)
+- [x] F-135a Docs bundle and shared docs search — 2026-12-08 (`d6aafddc`)
+- [x] F-135b Store health checks — 2026-12-08 (`c04c9c36`)
+- [x] F-135c Mate API, credits, log table — 2026-12-08 (`5011bc70`); migration 0204 not applied anywhere; off behind `mate_enabled`
 - [ ] F-135d Mate panel (desktop column, phone sheet)
 - [ ] F-135e Admin › Mate questions, cleanup cron
 - [ ] F-135f Evals, live cost run, docs page, turn on
@@ -2659,6 +2659,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Images (approach A):** `changelog:card` renders a fixed brand card (homepage gradient, logo, badge, the title as real text) with Playwright to `public/changelog/<slug>.<ar|en>.webp` and `<slug>.ar.png` (WhatsApp); the illustration comes from Codex image generation with the fixed prompt in `.claude/skills/changelog-entry/art-prompt.md`.
 - **Rule:** CLAUDE.md rule 24 and the `changelog-entry` skill: every live seller- or visitor-visible change adds its entry in the same change.
 - **Noticed:** F-116, F-122, F-123, F-124 and F-125 status lines still say "not deployed/applied" although the log and CLAUDE.md show them live.
+
+### 2026-12-08 — F-135a–c Tallaby Mate: docs knowledge, store health, API (owner request; migration 0204 not applied)
+
+- **F-135a** (`d6aafddc`): the docs.tallaby.com search moved to `@workspace/lib/docs/docs-search` (site unchanged); `docs:bundle` writes `packages/lib/src/docs/docs-bundle.generated.json` (120 pages per language) and a test fails while it is stale (CLAUDE.md rule 22 now says to rebuild it with every docs change); `findDocsForQuestion` adds synonyms and a boost for the current page's guide.
+- **F-135b** (`c04c9c36`): `getStoreHealth` reads one store in one scoped query: the Home setup steps (same done rules), website live, more than 10 products, photos, delivery, contact, return policy, orders waiting over 24 h, low stock (the Inventory page's rule), unanswered questions, wallet below zero (yes/no only).
+- **F-135c** (`5011bc70`): `POST /api/mate` (one `fast` AI call, 1 point only when the AI answered, refunds on failure, cache or empty; greetings, off-topic and "no docs" are free; links built in code), `GET /api/mate/health` (free card), `POST /api/mate/feedback`; switch `mate_enabled` (off; no row needed); migration `0204_mate_questions` (server-only log, RLS on, no policies; additive; **not applied anywhere**, the code skips logging without it).
+- **Checked:** lib, db and dashboard typecheck clean; 38 docs, 14 health and 120 Mate tests pass; marketing tests pass. Not yet run against a real AI model (F-135f).
 
 ### 2026-12-08 — F-135 Tallaby Mate planned (owner request; no migration yet)
 

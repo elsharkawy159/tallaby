@@ -111,7 +111,7 @@ The answer comes back in one piece (no streaming in v1, since `generateStructure
 - Search: reuse `normalizeDocsSearch` and the scoring of `apps/marketing/lib/docs/docs-search.lib.ts`, moved to `packages/lib/src/docs/docs-search.lib.ts`. The marketing app imports it from there. Add a small synonyms list (e.g. كوبون/خصم/كود, دومين/نطاق/رابط) and a boost for the current page's guide.
 - Server only. Never shipped to the browser.
 
-### 5.2 Prompt (`packages/agent/src/skills/help.ts`, the F-83d Help skill)
+### 5.2 Prompt (`apps/dashboard/lib/mate/mate-prompt.lib.ts`; built there instead of `packages/agent`, since Mate makes one call and uses no tools)
 
 Fixed rules, short:
 - Answer only about Tallaby and selling on it, using only the pages and facts given. If they don't answer it, say so and set `needsHuman`.
@@ -176,7 +176,7 @@ Estimate: system ~700 tokens, 3 docs pages ~2,500, history ~600, question ~100, 
 - No writes in v1. No wallet amounts, no customer details, no secrets in the prompt.
 - Prompt injection: docs are ours; seller-made text is cleaned and fenced as data; outputs that link anywhere unknown are dropped.
 - Questions are kept 90 days, server-only, for improving answers. The docs page says so.
-- Kill switch: a `platform_switches` row `mate_enabled` (inserted off by the migration). Admin can turn Mate off for everyone at once.
+- Kill switch: the platform switch `mate_enabled` (a missing row reads as off, so it needs no migration row; `LOCAL_SWITCHES_ON=mate_enabled` turns it on under `next dev`). Admin can turn Mate off for everyone at once.
 
 ## 9. Tasks (ROADMAP.md F-135)
 
