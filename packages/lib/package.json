@@ -542,6 +542,10 @@
       "types": "./src/support/contact.lib.ts",
       "default": "./src/support/contact.lib.ts"
     },
+    "./whatsapp/messages-catalog": {
+      "types": "./src/whatsapp/messages-catalog.ts",
+      "default": "./src/whatsapp/messages-catalog.ts"
+    },
     "./whatsapp/events": {
       "types": "./src/whatsapp/events.lib.ts",
       "default": "./src/whatsapp/events.lib.ts"

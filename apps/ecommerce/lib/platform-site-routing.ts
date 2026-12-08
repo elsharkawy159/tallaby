@@ -22,8 +22,8 @@ const pagesPattern = (roots: readonly string[]) => new RegExp(`^${LOCALE_PREFIX}
 const SITE_PAGES: Record<PlatformSite, RegExp> = {
   // Shared customer pages (app/[locale]/(shop)/{auth,cart,(main)/…}).
   account: pagesPattern(["auth", "cart", "orders", "profile", "returns", "shipping", "payment", "cookies"]),
-  // app/[locale]/(template-preview) and (dev-library).
-  preview: pagesPattern(["template-preview", "dev-library"]),
+  // app/[locale]/(template-preview) and (dev-library): the section library and the WhatsApp messages.
+  preview: pagesPattern(["template-preview", "dev-library", "whatsapp-messages"]),
 };
 
 /** Which reserved subdomain `host` is, or null for every other host. */

@@ -33,6 +33,8 @@ describe("platformRedirects", () => {
     expect(target("/en/template-preview/:path*")).toBe("https://preview.tallaby.com/en/template-preview/:path*");
     expect(target("/dev-library")).toBe("https://preview.tallaby.com/dev-library");
     expect(target("/en/dev-library/:path*")).toBe("https://preview.tallaby.com/en/dev-library/:path*");
+    expect(target("/whatsapp-messages")).toBe("https://preview.tallaby.com/whatsapp-messages");
+    expect(target("/en/whatsapp-messages")).toBe("https://preview.tallaby.com/en/whatsapp-messages");
   });
 
   it("sends the storefront API routes that old links and callbacks reach to account.<root>", () => {
@@ -44,7 +46,7 @@ describe("platformRedirects", () => {
   });
 
   it("is permanent, never touches this app's own routes and never overlaps redirects.mjs", () => {
-    expect(rows).toHaveLength(47);
+    expect(rows).toHaveLength(51);
     expect(rows.every((row) => row.permanent === true)).toBe(true);
     const sources = rows.map((row) => row.source);
     for (const own of ["/api/auth/signup-callback", "/template-previews/:path*", "/pricing", "/"]) {

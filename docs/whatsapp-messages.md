@@ -610,7 +610,7 @@ Sample:
 ```text
 مرحباً 👋
 
-متجرك *Artisanalscent* على طلبي متوقف الآن، لأن أيام التجربة المجانية انتهت. لا يستطيع العملاء الطلب منه.
+متجرك *متجر الورد* على طلبي متوقف الآن، لأن أيام التجربة المجانية انتهت. لا يستطيع العملاء الطلب منه.
 
 اشحن محفظتك مرة واحدة، ويعود متجرك للعمل فوراً ويبقى مفعّلاً دائماً.
 
@@ -642,7 +642,7 @@ Sample:
 ```text
 Hello 👋
 
-Your store *Artisanalscent* on Tallaby is offline because your free trial days ended. Customers can't order from it.
+Your store *Rose Shop* on Tallaby is offline because your free trial days ended. Customers can't order from it.
 
 Top up your wallet once and your store is back online right away, for good.
 

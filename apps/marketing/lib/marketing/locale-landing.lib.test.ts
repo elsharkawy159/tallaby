@@ -117,6 +117,7 @@ describe("isArabicMarketingPath", () => {
     "/auth/login",
     "/storefront/x",
     "/dev-library",
+    "/whatsapp-messages",
     "/template-preview/x",
     "/products/x",
     "pricing",

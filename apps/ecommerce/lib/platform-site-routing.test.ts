@@ -66,7 +66,7 @@ describe("platformSiteOf / isPlatformSitePath", () => {
   });
 
   it("allows the preview pages with or without a locale prefix", () => {
-    for (const path of ["/template-preview/sage", "/en/template-preview/sage/about", "/dev-library", "/en/dev-library/section/x"]) {
+    for (const path of ["/template-preview/sage", "/en/template-preview/sage/about", "/dev-library", "/en/dev-library/section/x", "/whatsapp-messages", "/en/whatsapp-messages"]) {
       expect(isPlatformSitePath("preview", path)).toBe(true);
     }
     for (const path of ["/", "/auth", "/templates", "/template-previews/sage.ar.webp", "/robots.txt"]) {

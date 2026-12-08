@@ -1,0 +1,1005 @@
+{
+  "generatedBy": "pnpm --filter @workspace/lib whatsapp:catalog",
+  "messages": [
+    {
+      "id": "tallaby_order_placed",
+      "title": "tallaby_order_placed",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "An order is placed and is `pending` (waits for confirmation). The shopper confirms or cancels with the buttons.",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Free for the seller (the order confirmation).",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "🛍️ *متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\nمج حراري استانلس - وردي ×1، شنطة قماش ×2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390 جنيه\nرسوم التوصيل: 60 جنيه\nالخصم: 0 جنيه\nالإجمالي: *450 جنيه*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس، مصر الجديدة، القاهرة\n\nمن فضلك أكد الطلب بالضغط على «تأكيد الطلب»، أو «إلغاء الطلب» إذا لم تعد تريده.",
+            "buttons": [
+              {
+                "kind": "quick_reply",
+                "label": "تأكيد الطلب"
+              },
+              {
+                "kind": "quick_reply",
+                "label": "إلغاء الطلب"
+              }
+            ]
+          },
+          "en": {
+            "text": "🛍️ *Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\nStainless travel mug - Pink ×1, Canvas tote bag ×2\n\n*Invoice summary:*\nSubtotal: EGP 390\nDelivery fee: EGP 60\nDiscount: EGP 0\nTotal: *EGP 450*\n\n*Delivery address:*\nIhsan Abdel Quddous St, Heliopolis, Cairo\n\nPlease confirm your order by tapping Confirm order, or Cancel order if you no longer want it.",
+            "buttons": [
+              {
+                "kind": "quick_reply",
+                "label": "Confirm order"
+              },
+              {
+                "kind": "quick_reply",
+                "label": "Cancel order"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_received",
+      "title": "tallaby_order_received",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "An order is placed that needs no confirmation (already confirmed, or paid online).",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Free for the seller (the order confirmation).",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nتم استلام طلبك رقم TB-10234 من متجر متجر الورد على طلبي.\nالإجمالي: 450 جنيه\n\nسنرسل لك هنا كل تحديث على طلبك.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby has been received.\nTotal: EGP 450\n\nWe will send every update on your order here.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_confirmed",
+      "title": "tallaby_order_confirmed",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The seller or admin confirms the order. Not sent when the shopper confirmed by button (they get the free reply instead).",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Status pack: $0.05 per order from the store wallet, once per order.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nتم تأكيد طلبك رقم TB-10234 من متجر متجر الورد على طلبي، والمتجر يجهزه الآن.\nالإجمالي: 450 جنيه\n\nسنرسل لك رسالة عند شحن الطلب.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby is confirmed, and the store is preparing it now.\nTotal: EGP 450\n\nWe will message you when it ships.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_shipped",
+      "title": "tallaby_order_shipped",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The order goes `shipped` (shipment picked up, or Bosta).",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Status pack: $0.05 per order from the store wallet, once per order.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nتم شحن طلبك رقم TB-10234 من متجر متجر الورد على طلبي.\nشركة الشحن: Bosta\nرقم الشحنة: 7834521190\nالإجمالي: 450 جنيه\n\nيمكنك متابعة الشحنة من الزر بالأسفل.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "تتبع الطلب",
+                "url": "https://tallaby.com/wa/t/sample-token"
+              }
+            ]
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby has shipped.\nCarrier: Bosta\nTracking number: 7834521190\nTotal: EGP 450\n\nYou can follow the shipment with the button below.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "Track order",
+                "url": "https://tallaby.com/wa/t/sample-token"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_out_for_delivery",
+      "title": "tallaby_order_out_for_delivery",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The order or its shipment goes `out_for_delivery`.",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Status pack: $0.05 per order from the store wallet, once per order.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nطلبك رقم TB-10234 من متجر متجر الورد على طلبي خرج مع المندوب للتوصيل.\nالإجمالي: 450 جنيه\n\nمن فضلك أبقِ هاتفك متاحًا لاستلام الطلب.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "تتبع الطلب",
+                "url": "https://tallaby.com/wa/t/sample-token"
+              }
+            ]
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby is out for delivery.\nTotal: EGP 450\n\nPlease keep your phone nearby to receive it.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "Track order",
+                "url": "https://tallaby.com/wa/t/sample-token"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_delivered",
+      "title": "tallaby_order_delivered",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The order goes `delivered`.",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Status pack: $0.05 per order from the store wallet, once per order.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nتم توصيل طلبك رقم TB-10234 من متجر متجر الورد على طلبي.\nالإجمالي: 450 جنيه\n\nإذا كان لديك سؤال عن الطلب، تواصل مع المتجر مباشرة.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby has been delivered.\nTotal: EGP 450\n\nIf you have a question about the order, please contact the store.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_order_cancelled",
+      "title": "tallaby_order_cancelled",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The order goes `cancelled` (seller, admin or system). Not sent when the shopper cancelled by button.",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Status pack: $0.05 per order from the store wallet, once per order.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا منى،\nتم إلغاء طلبك رقم TB-10234 من متجر متجر الورد على طلبي.\nالإجمالي: 450 جنيه\n\nإذا كان لديك سؤال عن الإلغاء، تواصل مع المتجر مباشرة.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Mona,\nYour order TB-10234 from Rose Shop on Tallaby has been cancelled.\nTotal: EGP 450\n\nIf you have a question about the cancellation, please contact the store.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "tallaby_seller_store_offline",
+      "title": "tallaby_seller_store_offline",
+      "group": "automated_template",
+      "from": "Tallaby",
+      "recipient": "Seller",
+      "sender": "Tallaby · طلبي",
+      "trigger": "Once ever per seller: their stores went offline because the trial ended without a top-up (hourly job, 10:00 to 21:00 Cairo, Arabic). See docs/whatsapp.md §11.",
+      "cost": "≈ $0.0086 (Twilio $0.005 + Meta utility $0.0036, Egypt). Tallaby pays.",
+      "source": "packages/lib/src/whatsapp/templates.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحباً 👋\n\nمتجرك *متجر الورد* على طلبي متوقف الآن، لأن أيام التجربة المجانية انتهت. لا يستطيع العملاء الطلب منه.\n\nاشحن محفظتك مرة واحدة، ويعود متجرك للعمل فوراً ويبقى مفعّلاً دائماً.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "اشحن المحفظة",
+                "url": "https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline"
+              },
+              {
+                "kind": "url",
+                "label": "تواصل مع الدعم",
+                "url": "https://tallaby.com/wa/support"
+              }
+            ]
+          },
+          "en": {
+            "text": "Hello 👋\n\nYour store *Rose Shop* on Tallaby is offline because your free trial days ended. Customers can't order from it.\n\nTop up your wallet once and your store is back online right away, for good.",
+            "buttons": [
+              {
+                "kind": "url",
+                "label": "Top up wallet",
+                "url": "https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline"
+              },
+              {
+                "kind": "url",
+                "label": "Contact support",
+                "url": "https://tallaby.com/wa/support"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-confirmed",
+      "title": "Reply: confirmed",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps Confirm order and the order is confirmed.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم تأكيد طلبك رقم TB-10234 من متجر متجر الورد. سيبدأ المتجر في تجهيزه، وسنرسل لك رسالة عند شحنه.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Your order TB-10234 from Rose Shop is confirmed. The store will start preparing it, and we will message you when it ships.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-cancelled",
+      "title": "Reply: cancelled",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps Cancel order and the order is cancelled.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم إلغاء طلبك رقم TB-10234 من متجر متجر الورد.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Your order TB-10234 from Rose Shop has been cancelled.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-already_confirmed",
+      "title": "Reply: already_confirmed",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps Confirm order on an order that is already confirmed.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "طلبك رقم TB-10234 من متجر متجر الورد مؤكد بالفعل.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Your order TB-10234 from Rose Shop is already confirmed.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-already_cancelled",
+      "title": "Reply: already_cancelled",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps Cancel order on an order that is already cancelled.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "طلبك رقم TB-10234 من متجر متجر الورد ملغي بالفعل.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Your order TB-10234 from Rose Shop is already cancelled.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-deposit_due",
+      "title": "Reply: deposit_due",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps Confirm order on an order that waits for its COD deposit.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "شكرًا لك. سيُؤكَّد طلبك رقم TB-10234 من متجر متجر الورد بعد أن يستلم المتجر العربون.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Thank you. Your order TB-10234 from Rose Shop will be confirmed once the store receives the deposit.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-refused",
+      "title": "Reply: refused",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper taps a button but the order can no longer change that way.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "لا يمكن تغيير طلبك رقم TB-10234 من هنا الآن، لأن حالته تغيّرت. من فضلك تواصل مع متجر متجر الورد مباشرة.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Your order TB-10234 can't be changed from here now, because its status has changed. Please contact Rose Shop directly.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-opted_out",
+      "title": "Reply: opted_out",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper sends STOP, إيقاف, إلغاء الاشتراك or unsubscribe.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم إيقاف رسائل طلبي على هذا الرقم. لن نرسل لك رسائل الطلبات بعد الآن. لتفعيلها مرة أخرى أرسل: تفعيل",
+            "buttons": []
+          },
+          "en": {
+            "text": "You won't get Tallaby order messages on this number anymore. To turn them back on, reply START.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "reply-opted_in",
+      "title": "Reply: opted_in",
+      "group": "automated_reply",
+      "from": "Tallaby",
+      "recipient": "Shopper",
+      "sender": "Tallaby · طلبي",
+      "trigger": "The shopper sends START, تفعيل or ابدأ after opting out.",
+      "cost": "$0.005 (Twilio fee; Meta is free inside the 24 h window)",
+      "source": "packages/lib/src/whatsapp/order-message.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تم تفعيل رسائل الطلبات على هذا الرقم. لإيقافها أرسل: إيقاف",
+            "buttons": []
+          },
+          "en": {
+            "text": "Order messages are on again for this number. To stop them, reply STOP.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-order-confirm",
+      "title": "Ask the customer to confirm a new order",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders: the WhatsApp confirm button on a new order (order card, order details, quick actions).",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts",
+      "note": "The default. A store can save its own text in Settings › Protection (`stores.settings.orderConfirm.template`, same `{placeholders}`).",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة\n\nمن فضلك أكد الطلب بالرد بكلمة *نعم*",
+            "buttons": []
+          },
+          "en": {
+            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo\n\nPlease confirm the order by replying *Yes*",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-order-details",
+      "title": "Order details (order no longer new)",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders: the WhatsApp button on an order past “new”.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/orders/order-confirm.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "*متجر الورد*\n\nمرحباً *منى*\n\nتفاصيل طلبك رقم #TB-10234\n\nالمنتجات المطلوبة:\n- مج حراري استانلس - وردي x1\n- شنطة قماش x2\n\n*ملخص الفاتورة:*\nالمجموع الفرعي: 390.00 EGP\nرسوم التوصيل: 60.00 EGP\nالإجمالي: *450.00 EGP*\n\n*عنوان التوصيل:*\nشارع إحسان عبد القدوس , مصر الجديدة، القاهرة",
+            "buttons": []
+          },
+          "en": {
+            "text": "*Rose Shop*\n\nHello *Mona*\n\nYour order #TB-10234 details\n\nItems:\n- Stainless travel mug - Pink x1\n- Canvas tote bag x2\n\n*Invoice summary:*\nSubtotal: 390.00 EGP\nDelivery fee: 60.00 EGP\nTotal: *450.00 EGP*\n\n*Delivery address:*\nIhsan Abdel Quddous St , Heliopolis, Cairo",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-order-chat",
+      "title": "Order chat (fallback)",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders: the WhatsApp button when the order has no confirm or details message.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/orders/order-details-dialog.client.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "أهلًا، بخصوص طلبك رقم #TB-10234",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, about your order #TB-10234",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-digital-links",
+      "title": "Digital product download links",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders › order › Digital downloads: “Send on WhatsApp”.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/orders/digital/digital-delivery.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحباً *منى*\n\nشكراً لطلبك من *متجر الورد*. هذا رابط تحميل طلبك:\n\n*كتاب الوصفات*\nhttps://tallaby.com/d/sample-token\n\nالرابط يعمل مرة واحدة فقط، وينتهي في 15 ديسمبر 2026.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hello *Mona*\n\nThanks for your order from *Rose Shop*. Here is your download link:\n\n*Recipe e-book*\nhttps://tallaby.com/d/sample-token\n\nThe link works once and expires on 15 December 2026.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-manual-order-link",
+      "title": "Manual order link",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders › New order: after creating an order link, “Send on WhatsApp”.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/orders/new/manual-order.client.tsx",
+      "note": "Text from `manualOrder.linkMessage` in the dashboard's messages files.",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "أهلًا، معك متجر الورد. يُرجى تأكيد طلبك TB-10234 من الرابط: https://rose-shop.tallaby.com/o/sample-token",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, this is Rose Shop. Please confirm your order TB-10234 from this link: https://rose-shop.tallaby.com/o/sample-token",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-missed-order",
+      "title": "Missed order and pending cart reminder",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Shopper",
+      "sender": "Seller → Shopper",
+      "trigger": "Dashboard › Orders › Not completed and Pending carts: the WhatsApp button on a lead.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "packages/lib/src/checkout-leads/checkout-leads.lib.ts",
+      "note": "The default. A store can save its own text on the Not completed page (`stores.settings.missedOrders.whatsappTemplate`).",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "أهلاً منى 👋\nلاحظنا إنك كنت بتطلب مج حراري استانلس، شنطة قماش من متجر الورد وما كملتش الطلب. لو محتاج مساعدة أو عندك سؤال إحنا موجودين.\nتقدر تكمل طلبك من هنا: https://rose-shop.tallaby.com/cart",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Mona 👋\nWe noticed you were ordering Stainless travel mug, Canvas tote bag from Rose Shop but didn't finish. If you need help or have a question, we're here.\nYou can complete your order here: https://rose-shop.tallaby.com/cart",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "shopper-thank-you",
+      "title": "Confirm my order (thank-you page)",
+      "group": "manual",
+      "from": "Shopper",
+      "recipient": "Seller",
+      "sender": "Shopper → Seller",
+      "trigger": "Store website › thank-you page after checkout: the WhatsApp button to the store.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "packages/lib/src/stores/checkout-form.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "أهلًا متجر الورد، عملت طلب رقم #TB-10234 وعايز أأكده.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Rose Shop, I placed order #TB-10234 and would like to confirm it.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "shopper-catalog-share",
+      "title": "Share a store catalog",
+      "group": "manual",
+      "from": "Shopper",
+      "recipient": "Anyone",
+      "sender": "Shopper → Anyone",
+      "trigger": "Store website › catalog page (`/catalog/<token>`): Share › WhatsApp.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/catalog/[token]/page.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "منتجات الشتاء من متجر الورد\nhttps://rose-shop.tallaby.com/catalog/sample-token",
+            "buttons": []
+          },
+          "en": {
+            "text": "Winter picks from Rose Shop\nhttps://rose-shop.tallaby.com/catalog/sample-token",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "shopper-product-share",
+      "title": "Share a product",
+      "group": "manual",
+      "from": "Shopper",
+      "recipient": "Anyone",
+      "sender": "Shopper → Anyone",
+      "trigger": "Store website › product page: Share › WhatsApp (text, then the product link).",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/ecommerce/components/product/share-product-popover.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "شاهد مج حراري استانلس https://rose-shop.tallaby.com/products/travel-mug",
+            "buttons": []
+          },
+          "en": {
+            "text": "Check out Stainless travel mug https://rose-shop.tallaby.com/products/travel-mug",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-catalog-share",
+      "title": "Share a catalog",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Anyone",
+      "sender": "Seller → Anyone",
+      "trigger": "Dashboard › Marketing › Catalog: “Share on WhatsApp” after creating a catalog link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx",
+      "note": "The catalog's title when it has one, else this default.",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "تصفّح منتجاتنا\nhttps://rose-shop.tallaby.com/catalog/sample-token",
+            "buttons": []
+          },
+          "en": {
+            "text": "Take a look at our products\nhttps://rose-shop.tallaby.com/catalog/sample-token",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-ai-builder-share",
+      "title": "Share my new store (AI Store Builder)",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Anyone",
+      "sender": "Seller → Anyone",
+      "trigger": "Dashboard › AI Store Builder: the done card's WhatsApp share.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(builder)/ai-builder/_components/done-card.client.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "افتحوا متجري الجديد: https://rose-shop.tallaby.com",
+            "buttons": []
+          },
+          "en": {
+            "text": "Check out my new store: https://rose-shop.tallaby.com",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-referral-share",
+      "title": "Invite sellers (affiliate link)",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Anyone",
+      "sender": "Seller → Anyone",
+      "trigger": "Dashboard › Earn: the WhatsApp share of the referral link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "ابدأ متجرك أونلاين على طلبي: https://tallaby.com/?ref=ROSE10",
+            "buttons": []
+          },
+          "en": {
+            "text": "Start your online store on Tallaby: https://tallaby.com/?ref=ROSE10",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-support-chat",
+      "title": "Contact Tallaby support",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Tallaby support",
+      "sender": "Seller → Tallaby support",
+      "trigger": "Dashboard sidebar: the WhatsApp support link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/components/dashboard/support-chat-link.client.tsx",
+      "note": "Opens https://wa.me/@tallaby. Without a store: the “no store” first line instead.",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا فريق دعم طلبي 👋\nأنا صاحب متجر \"متجر الورد\" على منصة طلبي.\nرابط المتجر: https://rose-shop.tallaby.com\n\nأريد الاستفسار عن: ",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi Tallaby support 👋\nI own the store \"Rose Shop\" on Tallaby.\nStore link: https://rose-shop.tallaby.com\n\nI have a question about: ",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-login-help",
+      "title": "Help signing in",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Tallaby support",
+      "sender": "Seller → Tallaby support",
+      "trigger": "Dashboard › sign-in and sign-up pages: the WhatsApp help link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/login/auth-shell.client.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا، أحتاج مساعدة في تسجيل الدخول إلى حساب التاجر على طلبي.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, I need help signing in to my Tallaby seller account.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-custom-theme",
+      "title": "Ask for a custom theme",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Tallaby support",
+      "sender": "Seller → Tallaby support",
+      "trigger": "Dashboard › Website › Templates: the custom theme card.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/templates/custom-theme-cta.tsx",
+      "note": "Without a store name: the same sentence without the name (`messageNoStore`).",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "أهلًا، أريد ثيمًا خاصًا بمتجري \"متجر الورد\" على طلبي.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, I'd like a custom theme for my store \"Rose Shop\" on Tallaby.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-affiliate-question",
+      "title": "Question about affiliate commission",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Tallaby support",
+      "sender": "Seller → Tallaby support",
+      "trigger": "Dashboard › Earn: the withdraw card's WhatsApp link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/app/[locale]/(main)/earn/earn.data.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا، لدي سؤال عن عمولة التسويق بالعمولة في طلبي.",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, I have a question about my Tallaby affiliate commission.",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller-mate-escalation",
+      "title": "Ask a person (Tallaby Mate)",
+      "group": "manual",
+      "from": "Seller",
+      "recipient": "Tallaby support",
+      "sender": "Seller → Tallaby support",
+      "trigger": "Dashboard › Tallaby Mate: “Ask on WhatsApp” under an answer (the question, max 500 characters).",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/dashboard/components/mate/mate-messages.client.tsx",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحبًا، لدي سؤال عن لوحة تحكم طلبي: كيف أضيف كوبون خصم؟",
+            "buttons": []
+          },
+          "en": {
+            "text": "Hi, I have a question about my Tallaby dashboard: How do I add a coupon?",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "admin-seller-message",
+      "title": "Admin follow-up to a seller",
+      "group": "manual",
+      "from": "Admin (Tallaby team)",
+      "recipient": "Seller",
+      "sender": "Admin (Tallaby team) → Seller",
+      "trigger": "Admin › Sellers: the WhatsApp button on the list and the seller page, and the sellers export link.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/admin/app/(dashboard)/sellers/seller-message.lib.ts",
+      "note": "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.",
+      "variants": [
+        {
+          "label": "eg, follow-up",
+          "ar": {
+            "text": "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nحضرتك سجلت معانا، وبتابع معاك لو محتاج أي مساعدة.",
+            "buttons": []
+          }
+        },
+        {
+          "label": "eg, offline",
+          "ar": {
+            "text": "مساء الخير يا فندم\nمع حضرتك عمر من منصة طلبي\nمتجر حضرتك وقف مؤقتًا لأن المحفظة مفيهاش رصيد.\nاشحن المحفظة والمتجر يرجع يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "buttons": []
+          }
+        },
+        {
+          "label": "sa, follow-up",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+            "buttons": []
+          }
+        },
+        {
+          "label": "sa, offline",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "buttons": []
+          }
+        },
+        {
+          "label": "gulf, follow-up",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت معنا، وأتابع معك إذا احتجت أي مساعدة.",
+            "buttons": []
+          }
+        },
+        {
+          "label": "gulf, offline",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك توقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة ويرجع متجرك يشتغل على طول.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "buttons": []
+          }
+        },
+        {
+          "label": "levant, follow-up",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nسجّلت عنا، وعم تابع معك إذا بدك أي مساعدة.",
+            "buttons": []
+          }
+        },
+        {
+          "label": "levant, offline",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nمتجرك وقف مؤقتًا لأن المحفظة ما فيها رصيد.\nاشحن المحفظة وبيرجع متجرك يشتغل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "buttons": []
+          }
+        },
+        {
+          "label": "msa, follow-up",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nلقد سجّلت معنا، وأتابع معك إن احتجت أي مساعدة.",
+            "buttons": []
+          }
+        },
+        {
+          "label": "msa, offline",
+          "ar": {
+            "text": "مساء الخير\nمعك عمر من منصة طلبي\nتوقف متجرك مؤقتًا لعدم وجود رصيد في المحفظة.\nاشحن المحفظة ليعود متجرك إلى العمل فورًا.\nhttps://dashboard.tallaby.com/wallet?topup=1&notice=store-offline",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "admin-seller-welcome",
+      "title": "Admin welcome to a seller (fallback)",
+      "group": "manual",
+      "from": "Admin (Tallaby team)",
+      "recipient": "Seller",
+      "sender": "Admin (Tallaby team) → Seller",
+      "trigger": "Admin › Sellers: used when the follow-up message above could not be built.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/admin/app/(dashboard)/sellers/sellers.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "مرحباً منى،\nشكراً لفتح متجرك «متجر الورد» على طلبي (Tallaby.com).\nنحن هنا لمساعدتك في أي استفسار أو مشكلة تواجهك، ونرحب باقتراحاتك لتطوير المنصة.\n\nفريق طلبي",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "admin-external-order",
+      "title": "Admin order confirmation (external orders)",
+      "group": "manual",
+      "from": "Admin (Tallaby team)",
+      "recipient": "Shopper",
+      "sender": "Admin (Tallaby team) → Shopper",
+      "trigger": "Admin › External orders: the invoice's “Send on WhatsApp” (the admin can edit the text first).",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/admin/app/(dashboard)/external-orders/_components/arabic-invoice.lib.ts",
+      "variants": [
+        {
+          "label": null,
+          "ar": {
+            "text": "شكراً على طلبك من tallaby.com 🌟\nبأكد مع حضرتك الطلب رقم TB-10234:\n\n• 1 مج حراري استانلس (وردي) — 190 EGP\n• 2 شنطة قماش — 200 EGP\n\nالمنتجات: 390 EGP\nالشحن: 60 EGP\n*الإجمالي: 450 EGP* (الدفع عند الاستلام)\n\n📍 العنوان: شارع إحسان عبد القدوس، مصر الجديدة، القاهرة\n📞 رقم التواصل: 01012345678\n\nبرجاء تأكيد البيانات، وشكراً لثقتك في طلبي 🙏",
+            "buttons": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "admin-cart-reminder",
+      "title": "Admin pending cart reminder",
+      "group": "manual",
+      "from": "Admin (Tallaby team)",
+      "recipient": "Shopper",
+      "sender": "Admin (Tallaby team) → Shopper",
+      "trigger": "Admin › Pending carts: the cart's WhatsApp reminder button.",
+      "cost": "Free (sent from the sender's own WhatsApp)",
+      "source": "apps/admin/app/(dashboard)/pending-carts/pending-carts.lib.ts",
+      "note": "Shown as its source code: the module imports app-only paths, so the generator can't run it. Arabic only.",
+      "variants": [],
+      "excerpt": "export const buildCartReminderMessage = (cart: PendingCart): string => {\n  const firstName = cart.user?.fullName?.trim().split(/\\s+/)[0];\n  const greeting = firstName ? `أهلاً ${firstName}` : \"أهلاً بيك\";\n\n  const activeItems = cart.items.filter((item) => !item.savedForLater);\n  const listed = activeItems.slice(0, REMINDER_ITEM_LIMIT).map((item) => {\n    const variant =\n      item.variantTitle && item.variantTitle !== item.productTitle\n        ? ` (${item.variantTitle})`\n        : \"\";\n    return `• ${item.productTitle}${variant} × ${item.quantity}`;\n  });\n  const remaining = activeItems.length - listed.length;\n  if (remaining > 0) listed.push(`• و${remaining} منتجات تانية`);\n\n  return [\n    greeting,\n    \"معاك فريق طلبي\",\n    \"\",\n    \"لاحظنا إن عندك منتجات لسه مستنياك في سلة التسوق ولسه الطلب ما اكتملش\",\n    ...(listed.length ? [\"\", ...listed] : []),\n    \"\",\n    \"لو واجهتك أي مشكلة وانت بتعمل الطلب، أو محتاج أي مساعدة أو استفسار، رد علينا هنا على طول وهنساعدك فوراً\",\n    \"\",\n    `تقدر تكمل طلبك من هنا: ${getStorefrontBaseUrl()}/cart`,\n    \"\",\n    \"شكراً ليك\",\n  ].join(\"\\n\");\n};"
+    }
+  ]
+}

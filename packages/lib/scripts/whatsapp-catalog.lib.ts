@@ -34,6 +34,13 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateName,
 } from "../src/whatsapp/templates.lib";
+import type {
+  WhatsAppCatalogButton,
+  WhatsAppCatalogData,
+  WhatsAppCatalogMessage,
+  WhatsAppCatalogText,
+  WhatsAppCatalogVariant,
+} from "../src/whatsapp/messages-catalog.types";
 
 /**
  * The apps' pure message builders (their own imports are @workspace packages
@@ -65,6 +72,8 @@ const LOCALES: readonly Locale[] = ["ar", "en"];
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 export const WHATSAPP_CATALOG_FILE = "docs/whatsapp-messages.md";
+/** The same catalog as data, for the internal preview page (apps/ecommerce `/whatsapp-messages`). */
+export const WHATSAPP_CATALOG_JSON_FILE = "packages/lib/src/whatsapp/messages-catalog.generated.json";
 export const WHATSAPP_CATALOG_COMMAND = "pnpm --filter @workspace/lib whatsapp:catalog";
 
 /** Twilio fee + Meta utility rate per message to an Egyptian number (docs/whatsapp.md D3). */
@@ -126,11 +135,9 @@ export const WHATSAPP_TEMPLATE_TRIGGERS: Record<WhatsAppTemplateName, TemplateTr
   },
 };
 
-/** The seller-offline sample uses a real-looking store name (owner, 2026-12-08). */
-function templateSample(template: WhatsAppTemplate, locale: Locale): TemplateParams {
-  const sample: TemplateParams = { ...TEMPLATE_EXAMPLES[locale] };
-  if (template.name === "tallaby_seller_store_offline") sample.store_name = "Artisanalscent";
-  return sample;
+/** Every template uses the shared neutral sample (never a real seller's or customer's data). */
+function templateSample(locale: Locale): TemplateParams {
+  return { ...TEMPLATE_EXAMPLES[locale] };
 }
 
 function templateButtonRows(template: WhatsAppTemplate, locale: Locale): string[] {
@@ -172,6 +179,13 @@ interface ManualMessage {
   note?: string;
   /** The text per language (Arabic only when the message has no English). */
   texts: (app: AppMessageBuilders) => Partial<Record<Locale, string>> | { excerpt: string };
+  /** Separate forms of one message for the JSON (the doc shows them joined in `texts`). */
+  variants?: (app: AppMessageBuilders) => ManualVariant[];
+}
+
+interface ManualVariant {
+  label: string;
+  texts: Partial<Record<Locale, string>>;
 }
 
 const STORE: Record<Locale, string> = { ar: TEMPLATE_EXAMPLES.ar.store_name, en: TEMPLATE_EXAMPLES.en.store_name };
@@ -278,6 +292,27 @@ function sourceExcerpt(file: string, anchor: string, end: string): string {
 const DASH_ORDERS = "apps/dashboard/app/[locale]/(main)/orders";
 const ADMIN = "apps/admin/app/(dashboard)";
 const DIALECTS: readonly MessageDialect[] = ["eg", "sa", "gulf", "levant", "msa"];
+
+/** The admin follow-up in each dialect, as a follow-up and with the offline ending. */
+function adminSellerVariants(app: AppMessageBuilders): ManualVariant[] {
+  return DIALECTS.flatMap((dialect) =>
+    [false, true].map((offline) => ({
+      label: `${dialect}, ${offline ? "offline" : "follow-up"}`,
+      texts: {
+        ar: app.buildSellerWhatsAppMessage({
+          dialect,
+          ownerName: null,
+          storeName: STORE.ar,
+          storeLink: null,
+          activation: "needed",
+          offline,
+          walletUrl: offline ? SELLER_TOP_UP_URL : null,
+          now: FIXED_NOW,
+        }),
+      },
+    })),
+  );
+}
 
 const MANUAL_MESSAGES: readonly ManualMessage[] = [
   {
@@ -515,22 +550,11 @@ const MANUAL_MESSAGES: readonly ManualMessage[] = [
     source: { file: `${ADMIN}/sellers/seller-message.lib.ts`, anchor: "export function buildSellerWhatsAppMessage" },
     note: "Arabic only, in the seller's dialect (from the store currency or phone). The greeting follows the Cairo hour (صباح الخير before noon). A seller whose stores are offline for billing gets the offline ending with the wallet link; everyone else gets the follow-up.",
     texts: (app) => ({
-      ar: DIALECTS.flatMap((dialect) =>
-        [false, true].map((offline) => {
-          const text = app.buildSellerWhatsAppMessage({
-            dialect,
-            ownerName: null,
-            storeName: STORE.ar,
-            storeLink: null,
-            activation: "needed",
-            offline,
-            walletUrl: offline ? SELLER_TOP_UP_URL : null,
-            now: FIXED_NOW,
-          });
-          return `[${dialect}, ${offline ? "offline" : "follow-up"}]\n${text}`;
-        }),
-      ).join("\n\n"),
+      ar: adminSellerVariants(app)
+        .map((variant) => `[${variant.label}]\n${variant.texts.ar}`)
+        .join("\n\n"),
     }),
+    variants: adminSellerVariants,
   },
   {
     id: "admin-seller-welcome",
@@ -652,7 +676,7 @@ export function buildWhatsAppCatalog(app: AppMessageBuilders): string {
         "",
         "Sample:",
         "",
-        fence(renderTemplatePreview(template, locale, templateSample(template, locale))),
+        fence(renderTemplatePreview(template, locale, templateSample(locale))),
         "",
         ...templateButtonRows(template, locale),
         "",
@@ -700,6 +724,112 @@ export function buildWhatsAppCatalog(app: AppMessageBuilders): string {
 
   push("## 4. Links without text", "", ...LINKS_WITHOUT_TEXT.map((line) => `- ${line}`), "");
   return out.join("\n");
+}
+
+// ── Data (JSON) ──────────────────────────────────────────────────────────
+
+const TALLABY_SENDER = WHATSAPP_FOOTER;
+
+/** The tracking button's sample URL (the real one carries a signed order token). */
+const SAMPLE_TRACKING_URL = WHATSAPP_TRACKING_URL.replace("{{1}}", "sample-token");
+
+/** The body as the recipient sees it: the preview without the footer (Twilio drops it) and the buttons. */
+function templateBody(template: WhatsAppTemplate, locale: Locale): string {
+  const preview = renderTemplatePreview(template, locale, templateSample(locale));
+  const footer = preview.lastIndexOf(`\n\n${WHATSAPP_FOOTER}`);
+  if (footer < 0) throw new Error(`whatsapp catalog: no footer in the ${template.name} preview`);
+  return preview.slice(0, footer);
+}
+
+function templateButtons(template: WhatsAppTemplate, locale: Locale): WhatsAppCatalogButton[] {
+  return templateButtonLabels(template, locale).map((label, i): WhatsAppCatalogButton => {
+    if (template.buttons === "confirm_cancel") return { kind: "quick_reply", label };
+    if (template.buttons === "track") return { kind: "url", label, url: SAMPLE_TRACKING_URL };
+    return { kind: "url", label, url: i === 0 ? SELLER_TOP_UP_URL : SELLER_SUPPORT_URL };
+  });
+}
+
+function manualVariant(label: string | null, texts: Partial<Record<Locale, string>>): WhatsAppCatalogVariant {
+  const variant: WhatsAppCatalogVariant = { label };
+  for (const locale of LOCALES) {
+    const text = texts[locale];
+    if (text !== undefined) variant[locale] = { text, buttons: [] } satisfies WhatsAppCatalogText;
+  }
+  return variant;
+}
+
+/** Every message as data (messages-catalog.generated.json), from the same sources as the doc. */
+export function buildWhatsAppCatalogData(app: AppMessageBuilders): WhatsAppCatalogData {
+  const messages: WhatsAppCatalogMessage[] = [];
+
+  for (const template of WHATSAPP_TEMPLATE_LIST) {
+    const info = WHATSAPP_TEMPLATE_TRIGGERS[template.name as WhatsAppTemplateName];
+    const variant: WhatsAppCatalogVariant = { label: null };
+    for (const locale of LOCALES) variant[locale] = { text: templateBody(template, locale), buttons: templateButtons(template, locale) };
+    messages.push({
+      id: template.name,
+      title: template.name,
+      group: "automated_template",
+      from: "Tallaby",
+      recipient: info.recipient,
+      sender: TALLABY_SENDER,
+      trigger: info.trigger,
+      cost: `${COST_TEMPLATE}. ${info.billing}`,
+      source: "packages/lib/src/whatsapp/templates.lib.ts",
+      variants: [variant],
+    });
+  }
+
+  for (const kind of REPLY_KINDS) {
+    const variant: WhatsAppCatalogVariant = { label: null };
+    for (const locale of LOCALES) {
+      variant[locale] = { text: whatsAppReplyText(kind, locale, { orderNumber: ORDER_NUMBER, storeName: STORE[locale] }), buttons: [] };
+    }
+    messages.push({
+      id: `reply-${kind}`,
+      title: `Reply: ${kind}`,
+      group: "automated_reply",
+      from: "Tallaby",
+      recipient: "Shopper",
+      sender: TALLABY_SENDER,
+      trigger: REPLY_TRIGGERS[kind],
+      cost: COST_REPLY,
+      source: "packages/lib/src/whatsapp/order-message.lib.ts",
+      variants: [variant],
+    });
+  }
+
+  for (const message of MANUAL_MESSAGES) {
+    const texts = message.texts(app);
+    const base: WhatsAppCatalogMessage = {
+      id: message.id,
+      title: message.title,
+      group: "manual",
+      from: message.from,
+      recipient: message.to,
+      sender: `${message.from} → ${message.to}`,
+      trigger: message.where,
+      cost: COST_MANUAL,
+      source: message.source.file,
+      ...(message.note ? { note: message.note } : {}),
+      variants: [],
+    };
+    if ("excerpt" in texts) {
+      messages.push({ ...base, excerpt: texts.excerpt });
+      continue;
+    }
+    base.variants = message.variants
+      ? message.variants(app).map((variant) => manualVariant(variant.label, variant.texts))
+      : [manualVariant(null, texts as Partial<Record<Locale, string>>)];
+    messages.push(base);
+  }
+
+  return { generatedBy: WHATSAPP_CATALOG_COMMAND, messages };
+}
+
+/** The JSON file's text (stable key order, trailing newline). */
+export function buildWhatsAppCatalogJson(app: AppMessageBuilders): string {
+  return `${JSON.stringify(buildWhatsAppCatalogData(app), null, 2)}\n`;
 }
 
 /** Counts for the report and the test. */

@@ -57,8 +57,8 @@ const nextConfig = {
         has: [{ type: "host", value: "(?:www\\.)?tallaby\\.com" }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
       })),
-      // The section and template library is open but never indexed (also a noindex meta).
-      ...["/dev-library", "/dev-library/:path*", "/:locale(ar|en)/dev-library", "/:locale(ar|en)/dev-library/:path*"].map((source) => ({
+      // The section and template library and the WhatsApp messages page are open but never indexed (also a noindex meta).
+      ...["dev-library", "whatsapp-messages"].flatMap((page) => [`/${page}`, `/${page}/:path*`, `/:locale(ar|en)/${page}`, `/:locale(ar|en)/${page}/:path*`]).map((source) => ({
         source,
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
       })),

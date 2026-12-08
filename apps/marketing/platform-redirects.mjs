@@ -44,7 +44,7 @@ export const ACCOUNT_API_ROUTES = [
   "/api/store-payments/:path*",
 ];
 /** Pages served on preview.<root>. The card screenshots (/template-previews) stay in this app's public/. */
-export const PREVIEW_PAGES = ["template-preview", "dev-library"];
+export const PREVIEW_PAGES = ["template-preview", "dev-library", "whatsapp-messages"];
 
 /** docs.tallaby.com has its own /orders pages (lib/docs/docs-sections.ts), so these rows skip it. */
 const DOCS_HOST = { type: "host", value: "docs\\..+" };
