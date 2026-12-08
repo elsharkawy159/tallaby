@@ -54,6 +54,8 @@ export type Solution = {
   featureIcons: readonly LucideIcon[];
   /** A feature card's own page, in the same order; null = no page yet. */
   featureHrefs?: readonly (string | null)[];
+  /** Show the question sections (`questions` in the messages, `{title, body, link?}`), each with its page or null. */
+  questionHrefs?: readonly (string | null)[];
   /** Show the "Tallaby vs a developer" cost table (`cost`, `costTitle` in the messages). */
   cost?: boolean;
   /** Only real pages. Titles are in the messages, in this order. */
@@ -119,6 +121,7 @@ export const SOLUTIONS: readonly Solution[] = [
     trustIcons: [Banknote, MessageCircle, Ban, MapPin],
     featureIcons: [Banknote, MessageCircle, ShieldCheck, ShoppingCart, Truck, Bike],
     featureHrefs: [null, "/features/fake-order-protection", "/features/fake-order-protection", "/features/abandoned-checkouts", "/integrations/bosta", "/features/shipping"],
+    questionHrefs: [null, null, "/features/fake-order-protection", "/features/shipping"],
     related: [
       { href: "/features/fake-order-protection", icon: ShieldCheck },
       { href: "/features/shipping", icon: Truck },

@@ -214,6 +214,7 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
   const steps = t.raw("steps") as Titled[];
   const features = t.raw("features") as Titled[];
   const cost = solution.cost ? (t.raw("cost") as CostRow[]) : [];
+  const questions = solution.questionHrefs ? (t.raw("questions") as (Titled & { link?: string })[]) : [];
   const faq = t.raw("faq") as FaqItem[];
   const related = t.raw("related") as Titled[];
   const gallery = await getTemplateGallery(locale);
@@ -277,6 +278,28 @@ export async function SolutionPageView({ solution }: { solution: Solution }) {
           </Reveal>
         </Container>
       </Section>
+
+      {questions.length > 0 && (
+        <Section>
+          <Container className="mx-auto grid max-w-[860px] gap-10">
+            {questions.map((question, i) => {
+              const href = solution.questionHrefs?.[i];
+              return (
+                <article key={question.title} className="grid gap-3">
+                  <h2 className="text-[clamp(22px,3vw,30px)] leading-[1.4] font-bold text-balance text-ink-900">{question.title}</h2>
+                  <p className="text-[17px] leading-[1.95] text-pretty text-[#3d5055] dark:text-ink-700">{withPrices(question.body, bidi)}</p>
+                  {href && question.link ? (
+                    <PageLink href={href} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-brand">
+                      {question.link}
+                      <ForwardArrow />
+                    </PageLink>
+                  ) : null}
+                </article>
+              );
+            })}
+          </Container>
+        </Section>
+      )}
 
       <Section>
         <Container>
