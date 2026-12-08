@@ -1,5 +1,5 @@
 {
- "version": "fcd48963e288487b7446b71ed758be198025ef4ee0b7178c77039e5d5cf2d865",
+ "version": "c1503c665b323f6f0243b4c64669662945c52c6fb6dbfd3329e7e458d1337ff2",
  "pages": {
   "ar": [
    {
@@ -1020,6 +1020,10 @@
     "description": "كم رصيدًا تستخدم أدوات الذكاء الاصطناعي في طلبي، وكم لديك كل شهر، ومتى تتجدد، وكيف تشتري المزيد.",
     "headings": [
      {
+      "id": "what-each-action-costs",
+      "text": "كم يكلف كل إجراء؟"
+     },
+     {
       "id": "how-many-do-you-have",
       "text": "كم لديك؟"
      },
@@ -1040,7 +1044,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "أدوات الذكاء الاصطناعي في طلبي، مثل كتابة منتج من رسالة، تستخدم أرصدة. كل إجراء يستخدم رصيدًا واحدًا، وترى العدد قبل الإجراءات الكبيرة مثل ملف المنتجات.\n\n## كم لديك؟\n\n| حسابك | الأرصدة كل شهر |\n| --- | --- |\n| قبل أول شحن للمحفظة | 5 |\n| الباقة المجانية | 100 |\n| Pro | 2,000 |\n\nافتح **الحساب والمساعدة › الباقة والاستخدام** لترى المتبقي. تتشاركه كل متاجرك.\n\n## متى تتجدد؟\n\nفي الباقة المجانية أول كل شهر، والمتبقي لا ينتقل إلى الشهر التالي. أما الأرصدة التي تشتريها فلا تنتهي.\n\n## اشترِ المزيد\n\n1. في **الباقة والاستخدام** انزل إلى **رصيد الذكاء الاصطناعي**.\n2. اختر العدد. ترى السعر قبل الشراء.\n3. اضغط زر الشراء، ويُدفع من [محفظتك](/payments/wallet).\n\n## إذا توقفت الأداة\n\n- **نفد الرصيد:** تظهر لك نافذة. اختر 100 أو 300 أو 500، ويُدفع المبلغ من محفظتك. إذا لم يكفِ رصيد المحفظة، اشحنها أولًا.\n- **وصلت إلى حد اليوم:** لبعض الأدوات حد يومي. حاول غدًا.\n- **انتهت أيامك المجانية:** اشحن محفظتك أول مرة.\n\n## الخطوة التالية\n\n- [إضافة منتج بالذكاء الاصطناعي](/products/add-products)\n- [الباقات](/payments/plans)"
+    "body": "أدوات الذكاء الاصطناعي في طلبي، مثل كتابة منتج من رسالة، تستخدم أرصدة. معظم الإجراءات تستخدم رصيدًا واحدًا. الإجراءات الأكبر تستخدم أكثر، وترى العدد قبل أن تبدأ.\n\n## كم يكلف كل إجراء؟\n\n| الإجراء | الأرصدة |\n| --- | --- |\n| ملء منتج بالذكاء الاصطناعي | 1 |\n| كتابة نصوص البحث (SEO) | 1 |\n| إعداد مناطق التوصيل بالذكاء الاصطناعي | 1 |\n| كل رسالة في **التعديل بالذكاء الاصطناعي** تغيّر الموقع | 1 |\n| محادثة **التعديل بالذكاء الاصطناعي** عن المنتجات | 3 لكل رسالة |\n| محادثة **التعديل بالذكاء الاصطناعي** عن الشحن أو الإعدادات أو الثيم | 1 لكل رسالة |\n| تأكيد التغييرات التي تقترحها المحادثة | مجانًا |\n| منتجات من ملف، مع نصوص بالذكاء الاصطناعي | 1 لكل 5 منتجات |\n| قراءة ملف PDF | 1 لكل صفحتين |\n| قراءة أسماء أعمدة الملف | مجانًا |\n| ترجمة الموقع | 1 لكل جزء من النص، وترى المجموع أولًا |\n| بناء أول متجر لك بالذكاء الاصطناعي | مجانًا |\n| بناء متجر آخر بالذكاء الاصطناعي | انظر تحت الجدول |\n| مساعدات الذكاء الاصطناعي التي تربطها، مثل Claude أو ChatGPT | مجانًا |\n\nبناء متجر آخر بالذكاء الاصطناعي يستخدم 2 للخطة، و2 لنصوص الموقع، و1 لكل منتج، و1 للتوصيل، و1 للسياسات. المراجعة الأخيرة والمحادثة مجانًا.\n\nإذا فشل إجراء، أو أعاد نتيجة صنعها من قبل، تعود إليك الأرصدة.\n\n## كم لديك؟\n\n| حسابك | الأرصدة كل شهر |\n| --- | --- |\n| قبل أول شحن للمحفظة | 5 |\n| الباقة المجانية | 100 |\n| Pro | 2,000 |\n\nافتح **الحساب والمساعدة › الباقة والاستخدام** لترى المتبقي. تتشاركه كل متاجرك.\n\n## متى تتجدد؟\n\nفي الباقة المجانية أول كل شهر، والمتبقي لا ينتقل إلى الشهر التالي. أما الأرصدة التي تشتريها فلا تنتهي. تُستخدم أرصدة الشهر أولًا، ثم الأرصدة التي اشتريتها.\n\n## اشترِ المزيد\n\n1. في **الباقة والاستخدام** انزل إلى **رصيد الذكاء الاصطناعي**.\n2. اختر العدد. كل 100 رصيد بدولار واحد، وترى السعر قبل الشراء.\n3. اضغط زر الشراء، ويُدفع من [محفظتك](/payments/wallet).\n\n## إذا توقفت الأداة\n\n- **نفد الرصيد:** تظهر لك نافذة. اختر 100 أو 300 أو 500، ويُدفع المبلغ من محفظتك. إذا لم يكفِ رصيد المحفظة، اشحنها أولًا.\n- **وصلت إلى حد اليوم:** لبعض الأدوات حد يومي. حاول غدًا.\n- **انتهت أيامك المجانية:** اشحن محفظتك أول مرة.\n\n## الخطوة التالية\n\n- [إضافة منتج بالذكاء الاصطناعي](/products/add-products)\n- [الباقات](/payments/plans)"
    },
    {
     "path": "/design/choose-a-theme",
@@ -4866,6 +4870,10 @@
     "description": "How many credits Tallaby's AI tools use, how many you get each month, when they reset and how to buy more.",
     "headings": [
      {
+      "id": "what-each-action-costs",
+      "text": "What each action costs"
+     },
+     {
       "id": "how-many-do-you-have",
       "text": "How many do you have?"
      },
@@ -4886,7 +4894,7 @@
       "text": "What next"
      }
     ],
-    "body": "Tallaby's AI tools, such as writing a product from a message, use credits. Each action uses one credit, and you see the number before large actions such as a products file.\n\n## How many do you have?\n\n| Your account | Credits a month |\n| --- | --- |\n| Before your first wallet top-up | 5 |\n| Free plan | 100 |\n| Pro | 2,000 |\n\nOpen **Account & help › Plan & usage** to see what's left. All your stores share them.\n\n## When do they reset?\n\nOn the Free plan, on the 1st of each month, and what's left doesn't carry over. Credits you buy don't expire.\n\n## Buy more\n\n1. In **Plan & usage**, scroll to **AI credits**.\n2. Choose how many. You see the price before you buy.\n3. Press the buy button, and it's paid from your [wallet](/payments/wallet).\n\n## If a tool stops\n\n- **You're out of credits:** a window opens. Choose 100, 300 or 500 and they're paid from your wallet. If your balance isn't enough, top up first.\n- **You reached today's limit:** some tools have a daily limit. Try again tomorrow.\n- **Your free days are over:** top up your wallet for the first time.\n\n## What next\n\n- [Add a product with AI](/products/add-products)\n- [Plans](/payments/plans)"
+    "body": "Tallaby's AI tools, such as writing a product from a message, use credits. Most actions use 1 credit. Bigger ones use more, and you see the number before they start.\n\n## What each action costs\n\n| Action | Credits |\n| --- | --- |\n| Fill a product with AI | 1 |\n| Write search (SEO) text | 1 |\n| Set up delivery areas with AI | 1 |\n| Each **Edit with AI** message that changes the website | 1 |\n| **Edit with AI** chat about products | 3 a message |\n| **Edit with AI** chat about shipping, settings or the theme | 1 a message |\n| Confirm the changes the chat suggests | Free |\n| Products from a file, with AI text | 1 for every 5 products |\n| Read a PDF file | 1 for every 2 pages |\n| Read a file's column names | Free |\n| Translate the website | 1 for each part of the text, and you see the total first |\n| Build your first store with AI | Free |\n| Build another store with AI | See below |\n| AI assistants you connect, such as Claude or ChatGPT | Free |\n\nBuilding another store with AI uses 2 for the plan, 2 for the website text, 1 for each product, 1 for delivery and 1 for the policies. The final check and the chat are free.\n\nIf an AI action fails, or gives back a result it made before, you get the credits back.\n\n## How many do you have?\n\n| Your account | Credits a month |\n| --- | --- |\n| Before your first wallet top-up | 5 |\n| Free plan | 100 |\n| Pro | 2,000 |\n\nOpen **Account & help › Plan & usage** to see what's left. All your stores share them.\n\n## When do they reset?\n\nOn the Free plan, on the 1st of each month, and what's left doesn't carry over. Credits you buy don't expire. Your monthly credits are used first, then the ones you bought.\n\n## Buy more\n\n1. In **Plan & usage**, scroll to **AI credits**.\n2. Choose how many. 100 credits cost $1, and you see the price before you buy.\n3. Press the buy button, and it's paid from your [wallet](/payments/wallet).\n\n## If a tool stops\n\n- **You're out of credits:** a window opens. Choose 100, 300 or 500 and they're paid from your wallet. If your balance isn't enough, top up first.\n- **You reached today's limit:** some tools have a daily limit. Try again tomorrow.\n- **Your free days are over:** top up your wallet for the first time.\n\n## What next\n\n- [Add a product with AI](/products/add-products)\n- [Plans](/payments/plans)"
    },
    {
     "path": "/design/choose-a-theme",
