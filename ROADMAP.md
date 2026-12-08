@@ -2699,6 +2699,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Migration `0205_whatsapp_seller_messages.sql`:** widens `whatsapp_messages_event_check` from its live definition, lets a seller row have no store and no order, and adds a partial index for the daily count. Additive, no row changes. Without it the run reports `migration_missing` and queues nothing.
 - **Copy:** the brief's "your balance never expires" line was left out: it isn't a checked fact for the wallet (only for bought credits).
 - **No changelog:** an internal nudge, not a feature sellers use (rule 24).
+- **WhatsApp messages catalog** (owner request): `docs/whatsapp-messages.md` lists every WhatsApp message, automated (templates and free replies) and manual (wa.me prefilled text), in Arabic and English with samples, generated from the code and i18n files by `pnpm --filter @workspace/lib whatsapp:catalog`; `src/whatsapp/messages-catalog.test.ts` fails while it is stale or a template has no trigger. No message changed.
 
 ### 2026-12-08 — F-131e Jouri, women's boutique theme in Liquid (owner request; no migration; not deployed)
 

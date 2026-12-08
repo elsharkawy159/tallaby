@@ -8,6 +8,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "bosta:geo": "tsx scripts/bosta-geo-snapshot.ts",
+    "whatsapp:catalog": "tsx scripts/whatsapp-catalog.ts",
     "docs:bundle": "tsx --tsconfig ../../apps/marketing/tsconfig.json ../../apps/marketing/scripts/docs-bundle.ts"
   },
   "keywords": [],

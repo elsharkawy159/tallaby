@@ -4,6 +4,8 @@ Design and architecture of Tallaby's WhatsApp Business integration. Owner reques
 
 Official APIs only: Twilio's WhatsApp API (a BSP) and Meta's Graph API (`graph.facebook.com`). No unofficial API, no browser automation.
 
+Every message's full text (templates, free replies and the manual wa.me messages, Arabic and English): [`whatsapp-messages.md`](whatsapp-messages.md). It is generated: after changing any WhatsApp message or prefilled wa.me text, run `pnpm --filter @workspace/lib whatsapp:catalog` (a test fails while it is stale), and add a new prefilled message to its registry in `packages/lib/scripts/whatsapp-catalog.lib.ts`.
+
 ## 1. Decisions
 
 | # | Decision | Why |
