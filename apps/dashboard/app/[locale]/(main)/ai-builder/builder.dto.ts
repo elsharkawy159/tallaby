@@ -1,3 +1,4 @@
+import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
 import { z } from "zod";
 
 /**
@@ -59,8 +60,12 @@ export const BUILDER_DAILY_CAPS: Record<BuilderFeature, number> = {
   store_builder_intake: 10,
 };
 
-/** Model calls a paid build never takes a credit for: reading the seller's words (capped by turns and the daily cap). */
-export const BUILDER_FREE_FEATURES: ReadonlySet<BuilderFeature> = new Set<BuilderFeature>(["store_builder_chat", "store_builder_intake"]);
+/**
+ * Model calls a paid build never takes a credit for: the features priced 0 in
+ * the credit table (F-136: chat, intake and the final review), capped by turns
+ * and the daily cap.
+ */
+export const BUILDER_FREE_FEATURES: ReadonlySet<BuilderFeature> = new Set<BuilderFeature>(Object.values(BUILDER_FEATURES).filter((feature) => aiCreditCost(feature) === 0));
 
 export const BUILDER_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 

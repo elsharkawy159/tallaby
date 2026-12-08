@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { checkDailyCap, logAiUsage, modelIdForTier } from "@workspace/ai";
 import { aiUsageLogs, and, count, db, desc, eq, gte, inArray, ne, sql, storeBuildClaims, storeBuildItems, storeBuilds } from "@workspace/db";
-import { claimAiCredit, refundAiCredit } from "@workspace/lib/billing/credits";
+import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
+import { claimAiCredits, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { BUILDER_DAILY_CAPS, BUILDER_FREE_FEATURES, BUILDER_LIMITS, parseBuilderState, type BuilderErrorCode, type BuilderFeature, type BuilderState, type BuilderStatus } from "./builder.dto";
 import { canSpend, platformBudgetMicroUsd, type BuildItem } from "./builder.lib";
@@ -253,7 +254,7 @@ export type ModelGate = { ok: true; creditReference: string | null } | { ok: fal
 
 /**
  * May this build make one more model call? Hard stop first, then the daily
- * cap, then a credit on a paid build (chat turns are free, capped). Fails closed:
+ * cap, then the step's credits on a paid build (features priced 0 are free, capped). Fails closed:
  * if a check can't run, the call doesn't either.
  */
 export async function checkModelCall(build: Pick<BuildRow, "id" | "sellerId" | "createdAt" | "state">, feature: BuilderFeature): Promise<ModelGate> {
@@ -270,7 +271,8 @@ export async function checkModelCall(build: Pick<BuildRow, "id" | "sellerId" | "
     if (!build.state.paid || BUILDER_FREE_FEATURES.has(feature)) return { ok: true, creditReference: null };
     const billing = await getBillingState();
     if (!billing.usdLive) return blocked("noCredits");
-    const claim = await claimAiCredit(sellerId, feature);
+    // The step's price from the credit table (F-136): brief and site copy 2, the others 1; one reference refunds them all.
+    const claim = await claimAiCredits(sellerId, feature, aiCreditCost(feature));
     return claim.ok ? { ok: true, creditReference: claim.reference } : blocked("noCredits");
   } catch (error) {
     console.error("[ai-builder] limit check failed", error instanceof Error ? error.message : error);

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { saveStoreShippingZone } from "@workspace/lib/stores/server";
 import { createAgentRegistry, createRegistry } from "./registry";
 import { InMemoryPendingStore } from "./pending";
-import { createAgentRuntime } from "./runtime";
+import { createAgentRuntime, type AgentRuntimeOptions } from "./runtime";
 import { InMemoryReadCap, type CreditGateway, type ToolCallLogger } from "./services.server";
 import { resetTables, tables } from "./test/fake-db";
 import type { AgentContext, AnyAgentTool } from "./types";
@@ -28,7 +28,7 @@ function seed() {
   });
 }
 
-function harness(run: AnyAgentTool["run"] = async (_ctx, input) => ({ data: { saved: input } })) {
+function harness(run: AnyAgentTool["run"] = async (_ctx, input) => ({ data: { saved: input } }), extra: Partial<AgentRuntimeOptions> = {}) {
   const runSpy = vi.fn(run);
   const write: AnyAgentTool = {
     name: "save_note",
@@ -65,6 +65,7 @@ function harness(run: AnyAgentTool["run"] = async (_ctx, input) => ({ data: { sa
     readCap: new InMemoryReadCap(),
     readsPerDay: 2,
     now: () => clock,
+    ...extra,
   });
   return { runtime, runSpy, credits, logs, advance: (ms: number) => (clock += ms) };
 }
@@ -138,6 +139,23 @@ describe("plan, then confirm", () => {
     const b = await h.runtime.proposeAction(ctx, "save_note", { note: "y" });
     expect((await h.runtime.confirmAction(ctx, b.actionId, { creditPolicy: "free" })).creditsCharged).toBe(1);
     expect(h.credits.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it("a runtime with chargeWrites off proposes and confirms at 0 credits; the default still charges", async () => {
+    const free = harness(undefined, { chargeWrites: false });
+    const proposal = await free.runtime.proposeAction(ctx, "save_note", { note: "x" });
+    expect(proposal.credits).toBe(0);
+    const done = await free.runtime.confirmAction(ctx, proposal.actionId);
+    expect(done).toMatchObject({ creditsCharged: 0, replayed: false });
+    expect(free.runSpy).toHaveBeenCalledTimes(1);
+    expect(free.credits.claim).not.toHaveBeenCalled();
+
+    const builder: AgentContext = { ...ctx, source: "builder" };
+    const paid = harness();
+    const b = await paid.runtime.proposeAction(builder, "save_note", { note: "y" });
+    expect(b.credits).toBe(1);
+    expect((await paid.runtime.confirmAction(builder, b.actionId)).creditsCharged).toBe(1);
+    expect(paid.credits.claim).toHaveBeenCalledTimes(1);
   });
 
   it("expires after the TTL", async () => {

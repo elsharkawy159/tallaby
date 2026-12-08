@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
   logAiUsage: vi.fn(),
-  claimAiCredit: vi.fn(),
+  claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
   getBillingState: vi.fn(),
   getStoreForEditor: vi.fn(),
@@ -49,7 +49,7 @@ vi.mock("@workspace/db", () => ({
 }));
 vi.mock("@workspace/lib", () => ({ parseStoreCurrency: () => ({ currency: "EGP", label: null }) }));
 vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
-vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredit: mocks.claimAiCredit, refundAiCredit: mocks.refundAiCredit, getAiCreditStatus: mocks.getAiCreditStatus }));
+vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit, getAiCreditStatus: mocks.getAiCreditStatus }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
 vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
@@ -160,7 +160,7 @@ describe("editWithAiTurn", () => {
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
-    mocks.claimAiCredit.mockResolvedValue({ ok: true, reference: "ref-1" });
+    mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
     mocks.getStoreForEditor.mockImplementation(async () => editorData());
     mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });
@@ -185,10 +185,10 @@ describe("editWithAiTurn", () => {
     expect(applied.applied).toHaveLength(1);
     expect((applied.content.sections[0] as unknown as ReturnType<typeof heroSection>).componentTree[0]!.children[1]!.props.src).toBe(PHOTO);
     expect(applied.content.sections[1]).toEqual(faqSection());
-    expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
     expect(mocks.refundAiCredit).not.toHaveBeenCalled();
     // The credits left are read after the claim settled.
-    expect(mocks.getAiCreditStatus.mock.invocationCallOrder[0]!).toBeGreaterThan(mocks.claimAiCredit.mock.invocationCallOrder[0]!);
+    expect(mocks.getAiCreditStatus.mock.invocationCallOrder[0]!).toBeGreaterThan(mocks.claimAiCredits.mock.invocationCallOrder[0]!);
     expect(mocks.revalidate).toHaveBeenCalledWith(`/stores/${STORE_ID}/website/media`);
   });
 
@@ -285,7 +285,7 @@ describe("editWithAiTurn", () => {
     const result = await editWithAiTurn(STORE_ID, input({ message: "make it say 14 days instead", attachments: [] }));
     expect(result).toMatchObject({ success: true, data: { siteChanges: { target: { kind: "page", sectionId: "s-faq" } }, creditsUsed: 1 } });
     expect(mocks.generateStructured.mock.calls[0]![0].content[0].text).toContain('1. s-faq | "Returns" | tree | photo: no | "Easy returns"');
-    expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
 
     mocks.generateStructured.mockReset();
     mocks.generateStructured.mockResolvedValueOnce({ object: { route: "site", target: "page", sectionId: "s-made-up", reply: null }, cached: false });
@@ -319,7 +319,7 @@ describe("editWithAiTurn", () => {
       expect(result.data.siteChanges.ops.map((op) => (op as { sectionId: string }).sectionId)).toEqual(["s-hero", "s-faq"]);
       // Still one credit, and the suggestions are cleaned, capped and deduplicated.
       expect(result.data).toMatchObject({ creditsUsed: 1, suggestions: ["Make the headline shorter", "Add trust points", "Four"], links: [] });
-      expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
+      expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
       // The editor applies the same ops to its drafts with the returned target.
       const drafts = { sections: [heroSection(), faqSection()] } as unknown as Parameters<typeof applySectionOps>[0];
       expect(applySectionOps(drafts, result.data.siteChanges.ops, { target: result.data.siteChanges.target, defaultLocale: "ar", allowCode: true }).applied).toHaveLength(2);
@@ -389,7 +389,7 @@ describe("editWithAiTurn", () => {
       // The outline only: no section's elements, no catalog.
       expect(text).not.toContain("TREE SECTION");
       expect(mocks.checkDailyCap).toHaveBeenCalledTimes(1);
-      expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
       expect(mocks.refundAiCredit).not.toHaveBeenCalled();
     });
 
@@ -399,7 +399,7 @@ describe("editWithAiTurn", () => {
       expect(mocks.generateStructured).not.toHaveBeenCalled();
       mocks.generateStructured.mockRejectedValue(new Error("busy"));
       expect(await editWithAiTurn(STORE_ID, input({ message: "review my page", attachments: [] }))).toEqual({ success: false, error: "aiFailed" });
-      expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     });
 
     it("is reached through the router too", async () => {
@@ -409,7 +409,7 @@ describe("editWithAiTurn", () => {
       const result = await editWithAiTurn(STORE_ID, input({ message: "is it good enough to launch", attachments: [] }));
       expect(result).toMatchObject({ success: true, data: { route: "advice", reply: "1. Make the headline say what you sell.", suggestions: [], creditsUsed: 0 } });
       expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
-      expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     });
   });
 
@@ -423,7 +423,7 @@ describe("editWithAiTurn", () => {
       expect(coupon).toMatchObject({ success: true, data: { route: "help", links: [{ key: "coupons", href: "/coupons" }] } });
       expect(mocks.generateStructured).not.toHaveBeenCalled();
       expect(mocks.checkDailyCap).not.toHaveBeenCalled();
-      expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
       expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
     });
 
@@ -451,21 +451,69 @@ describe("editWithAiTurn", () => {
     mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: SCRIPT }, IMAGE_OP]));
     const result = await editWithAiTurn(STORE_ID, input());
     expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
-    expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
     expect(result).toMatchObject({ success: true, data: { creditsUsed: 1 } });
   });
 
-  it("routes a product to the store agent: confirm cards only, no draft save and no turn credit", async () => {
-    const proposal = { actionId: "act_abcdefghijklmnopqrstuvwx", tool: "create_product", skill: "products", card: { title: "agent.card.products.create.title", lines: [], risk: "low" }, credits: 1, expiresAt: "x" };
+  it("routes a product to the store agent: confirm cards only, no draft save, and the message costs 3 credits", async () => {
+    const proposal = { actionId: "act_abcdefghijklmnopqrstuvwx", tool: "create_product", skill: "products", card: { title: "agent.card.products.create.title", lines: [], risk: "low" }, credits: 0, expiresAt: "x" };
     mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [proposal], rejected: [], reads: [], steps: 2 });
     const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
-    expect(result).toMatchObject({ success: true, data: { route: "products", proposals: [proposal], siteChanges: null, creditsUsed: 0 } });
+    expect(result).toMatchObject({ success: true, data: { route: "products", proposals: [proposal], siteChanges: null, creditsUsed: 3, creditsRemaining: 41 } });
     const [, ctx, turn] = mocks.runStoreAgentTurn.mock.calls[0]!;
     expect(ctx).toMatchObject({ source: "in_app", publishProducts: false });
     expect(turn).toMatchObject({ skillId: "products", stateSummary: `photos: ${PHOTO}` });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+    expect(mocks.claimAiCredits.mock.calls[0]!.slice(1)).toEqual(["agent_products", 3]);
+    // Claimed before the agent ran.
+    expect(mocks.claimAiCredits.mock.invocationCallOrder[0]!).toBeLessThan(mocks.runStoreAgentTurn.mock.invocationCallOrder[0]!);
+    expect(mocks.refundAiCredit).not.toHaveBeenCalled();
     expect(mocks.confirmAction).not.toHaveBeenCalled();
+  });
+
+  describe("store agent credits", () => {
+    const shipping = () => input({ message: "set delivery to Cairo at 50 pounds", attachments: [] });
+
+    it("a shipping message costs 1 credit", async () => {
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "Here is the zone", proposals: [], rejected: [], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, shipping());
+      expect(result).toMatchObject({ success: true, data: { route: "shipping", creditsUsed: 1 } });
+      expect(mocks.claimAiCredits.mock.calls[0]!.slice(1)).toEqual(["agent_shipping", 1]);
+      expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+    });
+
+    it("gives the credits back when the agent turn fails", async () => {
+      mocks.runStoreAgentTurn.mockRejectedValue(new Error("boom"));
+      const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
+      expect(result).toEqual({ success: false, error: "aiFailed" });
+      expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+      expect(mocks.refundAiCredit.mock.calls[0]![1]).toBe("ref-1");
+    });
+
+    it("gives the credits back when the model answered nothing and proposed nothing", async () => {
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "  ", proposals: [], rejected: [{ tool: "create_product", code: "invalid_input" }], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
+      expect(result).toMatchObject({ success: true, data: { route: "products", creditsUsed: 0 } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses with no credits before running the agent, and logs the block", async () => {
+      mocks.claimAiCredits.mockResolvedValue({ ok: false, error: "no_credits" });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
+      expect(result).toEqual({ success: false, error: "aiNoCredits" });
+      expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
+      expect(mocks.logAiUsage).toHaveBeenCalledWith(expect.objectContaining({ feature: "agent_products", status: "blocked", errorCode: "no_credits" }));
+    });
+
+    it("claims nothing before the USD switch", async () => {
+      mocks.getBillingState.mockResolvedValue({ usdLive: false });
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [], rejected: [], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
+      expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    });
   });
 
   it("turns a products file into an import card without any model or credit", async () => {
@@ -478,14 +526,14 @@ describe("editWithAiTurn", () => {
     });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
     expect(mocks.checkDailyCap).not.toHaveBeenCalled();
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 
   it("reports no credits before the USD switch", async () => {
     mocks.getBillingState.mockResolvedValue({ usdLive: false });
     const result = await editWithAiTurn(STORE_ID, input());
     expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     expect(mocks.getAiCreditStatus).not.toHaveBeenCalled();
   });
 
@@ -529,7 +577,7 @@ describe("editWithAiTurn", () => {
     expect(mocks.fileLink).not.toHaveBeenCalled();
     expect(mocks.verify).not.toHaveBeenCalled();
     expect(mocks.checkDailyCap).not.toHaveBeenCalled();
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     expect(mocks.generateStructured).not.toHaveBeenCalled();
     expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
     expect(mocks.pendingPublishes).not.toHaveBeenCalled();
@@ -540,7 +588,7 @@ describe("editWithAiTurn", () => {
   it("stops at the daily cap", async () => {
     mocks.checkDailyCap.mockResolvedValueOnce({ allowed: false, remaining: 0 });
     expect(await editWithAiTurn(STORE_ID, input())).toEqual({ success: false, error: "aiDailyLimit" });
-    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
   });
 
   it("maps access errors", async () => {
@@ -559,12 +607,13 @@ describe("confirmEditWithAiAction", () => {
     mocks.getAiCreditStatus.mockResolvedValue({ total: 40 });
   });
 
-  it("runs the seller's own pending action through the core, which charges its credit", async () => {
+  it("runs the seller's own pending action through the core, free (the message paid)", async () => {
     mocks.pendingPublishes.mockResolvedValue(true);
-    mocks.confirmAction.mockResolvedValue({ actionId: "act_x", tool: "create_product", result: { productId: "p" }, creditsCharged: 1, replayed: false });
+    mocks.confirmAction.mockResolvedValue({ actionId: "act_x", tool: "create_product", result: { productId: "p" }, creditsCharged: 0, replayed: false });
     const result = await confirmEditWithAiAction(STORE_ID, "act_abcdefghijklmnopqrstuvwx");
-    expect(result).toEqual({ success: true, data: { tool: "create_product", result: { productId: "p" }, creditsUsed: 1, creditsRemaining: 40 } });
-    // The credits left are read after the core charged the confirmed write.
+    expect(result).toEqual({ success: true, data: { tool: "create_product", result: { productId: "p" }, creditsUsed: 0, creditsRemaining: 40 } });
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    // The credits left are read after the confirmed write.
     expect(mocks.getAiCreditStatus.mock.invocationCallOrder[0]!).toBeGreaterThan(mocks.confirmAction.mock.invocationCallOrder[0]!);
     expect(mocks.confirmAction.mock.calls[0]![0]).toMatchObject({ publishProducts: true, source: "in_app" });
   });

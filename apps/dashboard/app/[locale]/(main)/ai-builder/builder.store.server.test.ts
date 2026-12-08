@@ -8,11 +8,11 @@ const mocks = vi.hoisted(() => ({
   logAiUsage: vi.fn(async () => {}),
   checkDailyCap: vi.fn(),
   getBillingState: vi.fn(),
-  claimAiCredit: vi.fn(),
+  claimAiCredits: vi.fn(),
 }));
 
 vi.mock("@workspace/ai", () => ({ checkDailyCap: mocks.checkDailyCap, logAiUsage: mocks.logAiUsage, modelIdForTier: () => "fast-model" }));
-vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredit: mocks.claimAiCredit, refundAiCredit: vi.fn() }));
+vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: vi.fn() }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
 vi.mock("@workspace/db", () => {
   const sql = (strings: TemplateStringsArray, ...values: unknown[]) => {
@@ -56,7 +56,7 @@ beforeEach(() => {
   mocks.sqlValues = [];
   mocks.checkDailyCap.mockResolvedValue({ allowed: true });
   mocks.getBillingState.mockResolvedValue({ usdLive: true });
-  mocks.claimAiCredit.mockResolvedValue({ ok: true, reference: "ref-1" });
+  mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
   delete process.env.AI_STORE_BUILDER_DAILY_BUDGET_USD;
 });
 
@@ -87,5 +87,37 @@ describe("the gate before each model call", () => {
   it("doesn't hold a paid build to the platform's free budget", async () => {
     mocks.sums = [0];
     await expect(checkModelCall(build(true), "store_builder_product")).resolves.toEqual({ ok: true, creditReference: "ref-1" });
+  });
+});
+
+describe("a paid build's step prices (F-136)", () => {
+  it("claims each step's price from the credit table in one claim", async () => {
+    await expect(checkModelCall(build(true), "store_builder_brief")).resolves.toEqual({ ok: true, creditReference: "ref-1" });
+    await expect(checkModelCall(build(true), "store_builder_site_copy")).resolves.toEqual({ ok: true, creditReference: "ref-1" });
+    await expect(checkModelCall(build(true), "store_builder_product")).resolves.toEqual({ ok: true, creditReference: "ref-1" });
+    expect(mocks.claimAiCredits.mock.calls).toEqual([
+      ["seller-1", "store_builder_brief", 2],
+      ["seller-1", "store_builder_site_copy", 2],
+      ["seller-1", "store_builder_product", 1],
+    ]);
+  });
+
+  it("claims nothing for a step priced 0: review, chat and intake", async () => {
+    for (const feature of ["store_builder_review", "store_builder_chat", "store_builder_intake"] as const) {
+      await expect(checkModelCall(build(true), feature)).resolves.toEqual({ ok: true, creditReference: null });
+    }
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    expect(mocks.getBillingState).not.toHaveBeenCalled();
+  });
+
+  it("a free build claims nothing, whatever the step costs", async () => {
+    await expect(checkModelCall(build(false), "store_builder_brief")).resolves.toEqual({ ok: true, creditReference: null });
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+  });
+
+  it("blocks a paid step when the seller can't cover its price", async () => {
+    mocks.claimAiCredits.mockResolvedValue({ ok: false, error: "no_credits" });
+    await expect(checkModelCall(build(true), "store_builder_site_copy")).resolves.toEqual({ ok: false, reason: "noCredits" });
+    expect(mocks.logAiUsage).toHaveBeenCalledWith(expect.objectContaining({ feature: "store_builder_site_copy", status: "blocked", errorCode: "noCredits" }));
   });
 });

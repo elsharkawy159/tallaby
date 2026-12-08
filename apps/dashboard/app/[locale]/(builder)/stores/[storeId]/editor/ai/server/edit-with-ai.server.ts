@@ -4,7 +4,8 @@ import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsag
 import { db, eq, sellers } from "@workspace/db";
 import { parseStoreCurrency } from "@workspace/lib";
 import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
+import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
@@ -84,8 +85,8 @@ import { signEditWithAiFileLink, signEditWithAiUploads, verifyEditWithAiAttachme
  * attachments (uploaded, this seller's and store's, real type), the daily
  * cap, then 1 AI credit for a site turn (claimed before the edit call, given
  * back when no op applied or the answer came from the result cache).
- * Store-data turns cost nothing here: the core charges 1 credit when the
- * seller confirms a card. Logs ids and counts only.
+ * A store-data turn costs its skill's price per message (`storeTurn`, F-136),
+ * and confirming a card it proposed is free. Logs ids and counts only.
  *
  * Cost (docs/ai.md): code routes, picks the section and tells a page-wide
  * request when it can; else one `fast`, thinking-minimal router call on a
@@ -394,7 +395,16 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     }
 
     if (route !== "site") {
-      const answered = await storeTurn({ who, route: route as StoreRoute, message: turn.message, uiLocale: turn.uiLocale, history: turn.history, images: verified.images, currency: parseStoreCurrency(row.settings).currency });
+      const answered = await storeTurn({
+        who,
+        route: route as StoreRoute,
+        message: turn.message,
+        uiLocale: turn.uiLocale,
+        history: turn.history,
+        images: verified.images,
+        currency: parseStoreCurrency(row.settings).currency,
+        usdLive: billing.usdLive,
+      });
       return answered.success ? { success: true, data: await withCredits(answered.data) } : answered;
     }
 
@@ -415,8 +425,10 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     ];
     const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
 
-    if (billing.usdLive) {
-      const claim = await claimAiCredit(sellerId, EDIT_WITH_AI_FEATURE).catch(() => null);
+    // The price comes from the credit table (F-136); a free feature takes nothing.
+    const siteCreditCost = aiCreditCost(EDIT_WITH_AI_FEATURE);
+    if (billing.usdLive && siteCreditCost > 0) {
+      const claim = await claimAiCredits(sellerId, EDIT_WITH_AI_FEATURE, siteCreditCost).catch(() => null);
       if (!claim) return fail("generic");
       if (!claim.ok) {
         await logAiUsage({ sellerId, feature: EDIT_WITH_AI_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits", refId: ownStoreId });
@@ -484,7 +496,7 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     // Nothing is written here: the editor applies the ops to its drafts (one undo step) and autosave saves them.
     // A turn that came back from the result cache is free.
     if (calls > 0 && cachedCalls === calls) await giveBack();
-    const creditsUsed = creditReference ? 1 : 0;
+    const creditsUsed = creditReference ? siteCreditCost : 0;
     // The code elements the ops wrote, rendered for the canvas exactly as the editor's own agent does.
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes).catch(() => ({}))
@@ -518,7 +530,13 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
 
 type StoreRoute = "products" | "settings" | "shipping" | "design";
 
-/** A store-data turn on the agent core: confirm cards only, nothing written. */
+/**
+ * A store-data turn on the agent core: confirm cards only, nothing written.
+ * Credits (F-136): the message costs `aiCreditCost("agent_<skill>")` (products
+ * 3, the others 1), claimed before the agent runs once credits are live and
+ * given back when the turn fails or the model answered nothing; confirming a
+ * card it proposed is free (`chargeWrites: false` on the runtime).
+ */
 async function storeTurn(input: {
   who: Access;
   route: StoreRoute;
@@ -527,28 +545,52 @@ async function storeTurn(input: {
   history: readonly { role: "user" | "assistant"; text: string }[];
   images: readonly { src: string }[];
   currency: string;
+  usdLive: boolean;
 }): Promise<EditWithAiResult<EditWithAiTurnView>> {
+  const { sellerId, storeId } = input.who;
+  const feature = `agent_${input.route}` as const;
+  const price = aiCreditCost(feature);
+  let reference: string | null = null;
+  const refund = async () => {
+    if (reference) await refundAiCredit(sellerId, reference).catch(() => {});
+    reference = null;
+  };
+  if (input.usdLive && price > 0) {
+    const claim = await claimAiCredits(sellerId, feature, price).catch(() => null);
+    if (!claim) return fail("generic");
+    if (!claim.ok) {
+      await logAiUsage({ sellerId, feature, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits", refId: storeId });
+      return fail("aiNoCredits");
+    }
+    reference = claim.reference;
+  }
+
   const publishProducts = input.route === "products" && wantsPublish(input.message);
-  const ctx = editWithAiContext({ sellerId: input.who.sellerId, storeId: input.who.storeId, userId: input.who.userId, locale: input.uiLocale, publishProducts });
-  const runtime = editWithAiRuntime(input.who.sellerId, input.who.storeId);
+  const ctx = editWithAiContext({ sellerId, storeId, userId: input.who.userId, locale: input.uiLocale, publishProducts });
+  const runtime = editWithAiRuntime(sellerId, storeId);
   try {
     const result = await runStoreAgentTurn(runtime, ctx, {
       skillId: input.route,
       message: input.message,
       stateSummary: storeTurnSummary({ images: input.images, currency: input.currency, publishProducts, history: input.history }),
     });
-    console.info("[edit-with-ai] turn", { storeId: input.who.storeId, route: input.route, proposals: result.proposals.length, rejected: result.rejected.length, steps: result.steps });
+    // No answer and no card: the seller got nothing, so the message is free.
+    if (!result.text.trim() && result.proposals.length === 0) await refund();
+    const creditsUsed = reference ? price : 0;
+    console.info("[edit-with-ai] turn", { storeId, route: input.route, proposals: result.proposals.length, rejected: result.rejected.length, steps: result.steps, credits: creditsUsed });
     return {
       success: true,
       data: {
         ...emptyView(input.route, result.text),
         proposals: result.proposals.map(toProposalView),
         // Nothing proposed: when the request names something done elsewhere, say where.
-        links: result.proposals.length ? [] : outOfReach(input.message, input.who.storeId),
+        links: result.proposals.length ? [] : outOfReach(input.message, storeId),
         rejected: result.rejected.map(({ tool, code }) => ({ tool, code })),
+        creditsUsed,
       },
     };
   } catch (error) {
+    await refund();
     const key = agentErrorKey(error);
     console.error("[edit-with-ai] agent turn failed", { storeId: input.who.storeId, route: input.route, error: key });
     return fail(key === "actionFailed" ? "aiFailed" : key);
@@ -592,7 +634,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 // Confirm and cancel (the agent core's pending actions)
 // ---------------------------------------------------------------------------
 
-/** Runs one proposed store change the seller confirmed. The core charges its credit (1 per write) and refunds it when the run fails. */
+/** Runs one proposed store change the seller confirmed. Free (F-136): the message that proposed it was charged; the runtime doesn't charge writes. */
 export async function confirmEditWithAiAction(storeId: string, actionId: string): Promise<EditWithAiResult<EditWithAiConfirmView>> {
   const who = await access(storeId);
   if (typeof who === "string") return fail(who);

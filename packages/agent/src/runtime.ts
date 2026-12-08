@@ -19,7 +19,9 @@ import { AgentError, type AgentContext, type AnyAgentTool, type ConfirmCard } fr
  * card in code and keeps the action pending; only `confirmAction`, called when
  * the seller presses Confirm, runs it. Reads run directly (`runRead`), free
  * and capped per day. Credits (D11): 1 per confirmed write, claimed before the
- * run and refunded when it fails; reads and questions are free.
+ * run and refunded when it fails; reads and questions are free. A runtime made
+ * with `chargeWrites: false` (the in-app "Edit with AI" chat, which charges per
+ * message instead, F-136) proposes and confirms every write at 0 credits.
  */
 
 /** Direct reads per seller per Cairo day (model calls have their own cap). */
@@ -37,6 +39,11 @@ export type AgentRuntimeOptions = {
   /** Defaults to the DB (agent_read_counts, 0158); tests pass an InMemoryReadCap. */
   readCap?: ReadCap;
   readsPerDay?: number;
+  /**
+   * False: confirmed writes cost nothing and proposals say 0 credits (F-136: the
+   * in-app chat charges per message instead). Defaults to true (1 credit per write).
+   */
+  chargeWrites?: boolean;
   /** Applies a tool's cache invalidation (the app picks the mode: action, route or backend broadcast). */
   applyInvalidation?: (invalidation: CacheInvalidation) => Promise<void>;
   ttlMs?: number;
@@ -91,6 +98,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
   const readsPerDay = options.readsPerDay ?? AGENT_READS_PER_DAY;
   const ttlMs = options.ttlMs ?? PENDING_TTL_MS;
   const now = options.now ?? Date.now;
+  const chargeWrites = options.chargeWrites ?? true;
 
   const log = (ctx: AgentContext, tool: AnyAgentTool, entry: Omit<Parameters<ToolCallLogger["record"]>[1], "tool" | "skill" | "kind">) =>
     logger.record(ctx, { tool: tool.name, skill: tool.skill, kind: tool.kind === "read" ? "read" : "write", ...entry }).catch(() => undefined);
@@ -130,6 +138,8 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       await requireOwnedStore(ctx, { forWrite: true });
       const card = await tool.preview(ctx, parsed);
       const created = now();
+      // The price on the card is the price charged on confirm.
+      const price = chargeWrites ? tool.credits : 0;
       const action: PendingAction = {
         id: newActionId(),
         sellerId: ctx.sellerId,
@@ -139,7 +149,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         tool: tool.name,
         input: parsed,
         card,
-        credits: tool.credits,
+        credits: price,
         createdAt: created,
         expiresAt: created + ttlMs,
         status: "pending",
@@ -150,7 +160,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
         tool: tool.name,
         skill: tool.skill,
         card,
-        credits: tool.credits,
+        credits: price,
         expiresAt: new Date(action.expiresAt).toISOString(),
       };
     },
@@ -177,8 +187,8 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
 
       const tool = registry.tool(action.tool);
       const started = now();
-      // Free only for the store builder's free build; everyone else pays per write.
-      const charge = !(confirmOptions.creditPolicy === "free" && ctx.source === "builder") && action.credits > 0;
+      // Free for the store builder's free build and on a runtime that doesn't charge writes; everyone else pays per write.
+      const charge = chargeWrites && !(confirmOptions.creditPolicy === "free" && ctx.source === "builder") && action.credits > 0;
       const claimed: string[] = [];
       try {
         await requireOwnedStore(ctx, { forWrite: true });
