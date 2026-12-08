@@ -1845,7 +1845,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-137 tallaby.com/changelog — P1 · Owner request 2026-12-08
 
 **What:** `tallaby.com/changelog` (and `/en/changelog`): a centred vertical timeline, entries on the left and right (image, date, New/Improved, title, summary), each linking to `/changelog/<slug>`, a short blog-like page with share buttons. Entries are Markdown files in the repo (ar + en), no Supabase. Each entry has a brand card image (homepage gradient, logo, the title as real text, a Codex illustration in a fixed slot) used on the page, as its OG image and on the Tallaby WhatsApp channel. Static pages, JSON-LD, sitemap, hreflang, RSS and llms.txt for SEO/GEO/AEO. CLAUDE.md rule 24 and the `changelog-entry` skill make every live feature add its entry. Design: `docs/superpowers/specs/2026-12-08-changelog-design.md` (owner picked approach A for the images).
-**Status:** [In progress] 2026-12-08.
+**Status:** [Built] 2026-12-08, not deployed (commits 54938d88, b9d3a186, 1d02fbca).
 
 - **F-137a · P1 · deps: —** Content loader, `/changelog` timeline, `/changelog/<slug>` with share buttons, SEO (metadata, JSON-LD, sitemap, RSS, llms.txt), footer link, messages.
 - **F-137b · P1 · deps: F-137a** Card script `changelog:card` (Playwright) and the Codex illustration prompt; rule 24 and the `changelog-entry` skill.
@@ -2241,9 +2241,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-135e Admin › Mate questions, cleanup cron
 - [ ] F-135f Evals, live cost run, docs page, turn on
 - [ ] F-135g Mate hands actions to page agents (later)
-- [~] F-137a Changelog pages, SEO, share buttons (2026-12-08, main)
-- [~] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, main)
-- [ ] F-137c Seed entries with cards
+- [x] F-137a Changelog pages, SEO, share buttons (2026-12-08, b9d3a186)
+- [x] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, 54938d88, b9d3a186)
+- [x] F-137c Seed entries with cards (2026-12-08, 1d02fbca)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
