@@ -11077,6 +11077,122 @@
     "needStore": "Open one of your stores first, then ask me about its health.",
     "noAnswer": "I couldn't find an answer to that. Talk to our team on WhatsApp and we'll help.",
     "healthSummary": "Your store health is {score}%. Start with the red items.",
-    "error": "Something went wrong. Please try again in a moment."
+    "error": "Something went wrong. Please try again in a moment.",
+    "panel": {
+      "title": "Tallaby Mate",
+      "open": "Open Tallaby Mate",
+      "close": "Close Tallaby Mate",
+      "newChat": "New chat",
+      "points": "{count, plural, =0 {No AI credits left} one {# AI credit} other {# AI credits}}",
+      "welcomeTitle": "Hi, I'm Tallaby Mate 👋",
+      "welcomeBody": "Ask me anything about your dashboard: adding a product, making a coupon, connecting your domain, and more.",
+      "tryAsking": "Try asking",
+      "placeholder": "Ask Tallaby Mate…",
+      "send": "Send",
+      "hintKeys": "Enter to send · Shift + Enter for a new line",
+      "hintPoint": "1 AI credit per question",
+      "counter": "{count} of {max}",
+      "disclaimer": "Tallaby Mate can make mistakes, so check important details.",
+      "typing": "Tallaby Mate is writing an answer",
+      "you": "You",
+      "openPage": "Open the page",
+      "readGuide": "Read the guide",
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "feedbackThanks": "Thanks for telling us.",
+      "whatsapp": "Talk to our team on WhatsApp",
+      "whatsappMessage": "Hi, I have a question about my Tallaby dashboard: {question}",
+      "errors": {
+        "noCredits": "You're out of AI credits. Ready questions are still free.",
+        "rateLimited": "Too many questions at once. Wait a minute, then try again.",
+        "dailyLimit": "You've reached today's limit. Try again tomorrow.",
+        "disabled": "Tallaby Mate isn't available right now.",
+        "tooLong": "That's too long. Make your question shorter.",
+        "unauthorized": "Sign in again, then ask.",
+        "notFound": "We couldn't find this store. Open one of your stores, then ask again.",
+        "timeout": "The answer took too long. Try again.",
+        "network": "Check your internet connection, then try again.",
+        "failed": "Something went wrong. Try again in a moment."
+      },
+      "health": {
+        "title": "Store health",
+        "score": "Store health {score}%",
+        "passed": "{passed} of {total} done",
+        "fix": "Fix",
+        "done": "Done ({count})",
+        "status": {
+          "fail": "Needs fixing",
+          "warn": "Check this",
+          "tip": "Tip",
+          "ok": "Done"
+        },
+        "checks": {
+          "setup_product": {
+            "ok": "Products added",
+            "todo": "Add your products"
+          },
+          "setup_theme": {
+            "ok": "Theme chosen",
+            "todo": "Choose your theme"
+          },
+          "setup_identity": {
+            "ok": "Logo, colors and fonts set",
+            "todo": "Set your logo, colors and fonts"
+          },
+          "setup_domain": {
+            "ok": "Your own domain is connected",
+            "todo": "Connect your own domain"
+          },
+          "setup_seo": {
+            "ok": "Google title and description set",
+            "todo": "Set your title and description for Google"
+          },
+          "setup_wallet": {
+            "ok": "Wallet topped up",
+            "todo": "Top up your wallet once"
+          },
+          "website_live": {
+            "ok": "Your website is live",
+            "todo": "Your website is offline"
+          },
+          "products": {
+            "ok": "{count, plural, one {# published product} other {# published products}}",
+            "todo": "{count, plural, =0 {No published products yet} one {Only # published product. Aim for more than 10} other {Only # published products. Aim for more than 10}}"
+          },
+          "product_photos": {
+            "ok": "Every product has a photo",
+            "todo": "{count, plural, one {# product has no photo} other {# products have no photo}}"
+          },
+          "shipping": {
+            "ok": "Delivery is set up",
+            "todo": "Set up your delivery areas"
+          },
+          "contact": {
+            "ok": "Phone or WhatsApp added",
+            "todo": "Add a phone or WhatsApp number"
+          },
+          "return_policy": {
+            "ok": "Return policy written",
+            "todo": "Write your return policy"
+          },
+          "orders_waiting": {
+            "ok": "No orders waiting too long",
+            "todo": "{count, plural, one {# order waiting over 24 hours} other {# orders waiting over 24 hours}}"
+          },
+          "stock": {
+            "ok": "Stock is fine",
+            "todo": "{count, plural, one {# product sold out or running low} other {# products sold out or running low}}"
+          },
+          "questions": {
+            "ok": "No unanswered questions",
+            "todo": "{count, plural, one {# product question waits for an answer} other {# product questions wait for an answer}}"
+          },
+          "wallet_negative": {
+            "ok": "Wallet balance is fine",
+            "todo": "Your wallet is below zero"
+          }
+        }
+      }
+    }
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { selectMateShown, useMateStore } from "@/stores/mate.store";
 import { useSidebarStore } from "@/stores/sidebar.store";
 
 interface MainContentWrapperProps {
@@ -9,6 +10,9 @@ interface MainContentWrapperProps {
 
 export function MainContentWrapper({ children }: MainContentWrapperProps) {
   const { isCollapsed } = useSidebarStore();
+  // Tallaby Mate open on desktop: the page and its frame end 380px + 4px earlier,
+  // beside the panel (components/mate/mate-panel.client.tsx). Closed or off: unchanged.
+  const mateShown = useMateStore(selectMateShown);
 
   // min-w-0 lets wide content (tables) scroll inside the page instead of
   // stretching it past the viewport. The mobile menu button lives in
@@ -21,7 +25,8 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
         data-shell-content
         className={cn(
           "flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-[cubic-bezier(.2,.7,.2,1)]",
-          isCollapsed ? "min-[1021px]:ms-[76px]" : "min-[1021px]:ms-[264px]"
+          isCollapsed ? "min-[1021px]:ms-[76px]" : "min-[1021px]:ms-[264px]",
+          mateShown && "min-[1021px]:me-[384px]"
         )}
       >
         {children}
@@ -37,8 +42,9 @@ export function MainContentWrapper({ children }: MainContentWrapperProps) {
           aria-hidden
           data-dark-frame
           className={cn(
-            "pointer-events-none fixed inset-y-1 end-1 z-[35] hidden rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] transition-[inset-inline-start] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:block print:hidden",
-            isCollapsed ? "start-[76px]" : "start-[264px]"
+            "pointer-events-none fixed inset-y-1 z-[35] hidden rounded-3xl border border-(--s-line) shadow-[0_0_0_100vmax_var(--s-frame)] transition-[inset-inline-start,inset-inline-end] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] min-[1021px]:block print:hidden",
+            isCollapsed ? "start-[76px]" : "start-[264px]",
+            mateShown ? "end-[388px]" : "end-1"
           )}
         />
       </div>

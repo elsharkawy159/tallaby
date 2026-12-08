@@ -762,6 +762,22 @@
   }
 }
 
+/*
+ * Tallaby Mate's launcher on phones and tablets (components/mate/mate-launcher.client.tsx):
+ * it sits above the bottom nav, steps aside with it for the drawer or an open
+ * save or bulk bar, and drops to the corner where there is no bottom nav.
+ */
+@media (max-width: 1020px) {
+  :root[data-drawer="open"] [data-mate-launcher],
+  :root[data-drawer-dragging] [data-mate-launcher],
+  :root:has([data-save-bar][data-open]) [data-mate-launcher] {
+    display: none;
+  }
+  :root:not(:has([data-bottom-nav])) [data-mate-launcher] {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* A page's end stays clear of an open save or bulk bar. */
 :root:has([data-save-bar][data-open]) .seller-shell main {
   padding-bottom: 96px;

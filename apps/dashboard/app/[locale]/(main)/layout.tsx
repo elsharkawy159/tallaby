@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { SidebarSkeleton } from "@/components/dashboard/sidebar-skeleton.client";
 import { HeaderSkeleton } from "@/components/layout/header-skeleton";
 import { MainContentWrapper } from "@/components/layout/main-content-wrapper";
+import { MateData } from "@/components/mate/mate.data";
 import {
   AccountMoneyShell,
   BottomNavData,
@@ -59,6 +60,10 @@ export default function DashboardLayout({
         {/* Phones and tablets: Home, Products, Orders, Search (owner, 2026-11-18). Fixed, so no fallback is needed for layout. */}
         <Suspense fallback={null}>
           <BottomNavData />
+        </Suspense>
+        {/* Tallaby Mate, the help chat (F-135d): renders nothing while its switch is off. */}
+        <Suspense fallback={null}>
+          <MateData />
         </Suspense>
         <Suspense fallback={null}>
           <ShellDialogs />
