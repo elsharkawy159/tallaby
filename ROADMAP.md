@@ -1789,7 +1789,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-131b · P2 · deps: —** `winter-wear`: coats, jackets and knitwear. Built: template `dafa`.
 - **F-131c · P2 · deps: —** `uniforms-scrubs`: medical scrubs, kitchen and work uniforms. Built: template `mihna`.
 - **F-131d · P2 · deps: F-131b–c** Release `winter-wear` and `uniforms-scrubs`; try one Liquid theme on a real store first (cart buttons, forms).
-- **F-131e · P2 · deps: —** `womens-boutique`: a women's boutique (abayas, sets, jeans, home wear), after the khan-wrd store's EasyOrders look, with Pexels photos (owner, 2026-12-08). Built: template `jouri`, in the gallery.
+- **F-131e · P2 · deps: —** `womens-boutique`: a women's boutique (abayas, sets, jeans, home wear), after the khan-wrd store's EasyOrders look, with Pexels photos (owner, 2026-12-08). Built: template `jouri`, in the gallery; photos by Codex (they replaced the first Pexels set).
 
 ### F-132 Landing themes (one-product pages) in Liquid — P2 · Owner request 2026-12-05
 
@@ -2231,7 +2231,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-131b Winter wear template `dafa` in Liquid (2026-12-05), not in the gallery
 - [x] F-131c Uniforms template `mihna` in Liquid (2026-12-05), not in the gallery
 - [x] F-131d Released `dafa` and `mihna` (2026-12-05); a Liquid theme on a real store is still to try
-- [x] F-131e Women's boutique template `jouri` in Liquid, Pexels photos (2026-12-08), in the gallery; not deployed
+- [x] F-131e Women's boutique template `jouri` in Liquid, Codex photos (2026-12-08), in the gallery; not deployed
 - [x] F-132a Landing theme rules (2026-12-05)
 - [x] F-132b Landing theme `khodra` (2026-12-05), not in the gallery
 - [x] F-132c Released `khodra` with a Landing pages tab (2026-12-05); a real store still to try
@@ -2675,6 +2675,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ### 2026-12-08 — F-131e Jouri, women's boutique theme in Liquid (owner request; no migration; not deployed)
 
+- Photos replaced the same day (owner: "generate the needed photos for that theme using codex … and apply them on the theme"): 20 Codex images (12 flat-lay packshots, true abayas now, and 8 `scene-*-v2` scenes in one burgundy and rose shoot), checked by eye, uploaded to `library-media/editions/womens-boutique/` under new names (nothing overwritten); demo products renamed to match the photos; card shots and share image re-shot.
 - Owner: "can you use this template on our templates fashion themes library, and use images from pexels", after the khan-wrd home page rebuilt from its EasyOrders store the same day. New niche `womens-boutique` (بوتيك حريمي) and template `jouri` (جوري): full-bleed hero (optional background video setting), four large category tiles, a four-card New in row, quick questions, a category row, the shop story, the products grid and a photo sign-up; burgundy #591D25 with a deeper rose (#B4585C, 4.68:1 with white) than the source's #CE7D7F (3.06:1).
 - Photos: 20 Pexels photos (owner's exception to the editions-photos rule for this template), no people, uploaded to `library-media/editions/womens-boutique/` without overwrite; sources in `.editions-inbox/14-wave-14-new-niches/womens-boutique/pexels-sources.txt`. Pexels has no plain abayas without models, so the abaya slots are hanging robes and kaftans. The Pexels video was left out (it can't be checked frame by frame here, and `library-media` takes images only).
 - Gallery: niche row, card style, release row, card shots in both apps, share image, docs "Choose a theme" (ar/en) and the docs bundle. Checks: store-sections templates, marketing, ecommerce, lib, dashboard and store-editor tests pass.

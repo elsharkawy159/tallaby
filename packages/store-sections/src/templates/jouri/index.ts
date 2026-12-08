@@ -3,7 +3,7 @@
  * jeans and home wear, after the khan-wrd store's EasyOrders look: a
  * full-bleed hero, four large category tiles, a four-card row, quick
  * questions, a category row, the shop story and a photo sign-up. Hand-written
- * Liquid sections with library chrome, forms and product lists; Pexels photos.
+ * Liquid sections with library chrome, forms and product lists; photos by Codex.
  */
 import { getDesign } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -26,7 +26,7 @@ const radius = 4;
 const lib = (id: string, patch: LibraryPatch = {}) => fromLibrary("jouri", getDesign(id)!, { corners: radius, ...patch });
 const brand = { "اسم متجرك": name };
 const hidden = { style: { hidden: true }, tablet: { hidden: true }, mobile: { hidden: true } };
-const newsletter = lib("newsletter-banner", { form: "newsletter", photo: [undefined, undefined, undefined, undefined, photo("scene-banner")] });
+const newsletter = lib("newsletter-banner", { form: "newsletter", photo: [undefined, undefined, undefined, undefined, photo("scene-banner-v2")] });
 const contactForm = lib("contact-form", {
   form: "contact",
   text: { "املأ البيانات وسنتواصل معك في أقرب وقت.": L("اكتب بياناتك ورسالتك.", "Write your details and your message.") },
@@ -35,17 +35,17 @@ const contactForm = lib("contact-form", {
 
 const pages: LiquidPage[] = [
   { slug: "home", name: L("الرئيسية", "Home"), sections: [
-    section("hero", HERO, { wide: photo("scene-hero-wide"), tall: photo("scene-hero-tall") }),
+    section("hero", HERO, { wide: photo("scene-hero-wide-v2"), tall: photo("scene-hero-tall-v2") }),
     section("collections", COLLECTIONS),
     section("products", PRODUCTS),
     section("questions", QUESTIONS),
     // New in the sets: the row under the questions, as the boutique it follows.
     lib("products-category-carousel", { lists: [{ offset: 1 }, { categoryIndex: 2, limit: 3 }], nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
-    section("story", STORY, { photo: photo("scene-story") }),
+    section("story", STORY, { photo: photo("scene-story-v2") }),
     lib("products-grid", { text: { "وصل حديثًا": L("كل المنتجات", "All products"), "أحدث المنتجات في المتجر.": L("عبايات وأطقم وجينز وملابس بيتي.", "Abayas, sets, jeans and home wear.") } }),
     newsletter,
   ] },
-  { slug: "about", name: L("من نحن", "About us"), sections: [section("about", ABOUT, { photo: photo("scene-hero-wide"), detail: photo("scene-story") })] },
+  { slug: "about", name: L("من نحن", "About us"), sections: [section("about", ABOUT, { photo: photo("scene-hero-wide-v2"), detail: photo("scene-story-v2") })] },
   { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", CONTACT), contactForm] },
   { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", FAQ)] },
 ];
