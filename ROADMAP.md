@@ -1833,7 +1833,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-135 Tallaby Mate (dashboard help chat) — P1 · Owner request 2026-12-08 · Approved 2026-12-08
 
 **What:** a chat column on the end side of the dashboard (Arabic: | Mate | Page | Sidebar |), opened from a fixed button in the bottom corner; a sheet on phones. It answers any "how do I / where is" question from the docs.tallaby.com pages, with buttons to the right dashboard page and guide, checks the store's health in code, and hands off to WhatsApp. Read-only in v1. 1 AI point per answered question; greetings, off-topic, cached repeats and failures are free. It is F-83d's global assistant (Help and Insights skills), built as one AI call per question. Plan: `docs/plans/tallaby-mate.md`.
-**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. [In progress] 2026-12-08: F-135a–c built (not deployed, off behind the `mate_enabled` switch); migration `0204_mate_questions` not applied anywhere.
+**Status:** [Planned] 2026-12-08; owner decided D1–D5 the same day (plan §10): the name stays "Tallaby Mate" in Latin letters in Arabic too; no separate free allowance (new sellers have 10 points a month before their first top-up); ready questions with hand-written answers are free; store health in v1, calculated from the setup steps done and simple counts; the same on Free and Pro. [In progress] 2026-12-08: F-135a–e built and the retrieval eval passes (not deployed, off behind the `mate_enabled` switch); migration `0204_mate_questions` not applied anywhere. To launch (F-135f): see the browser check, the live AI cost run, 0204 on staging then production, the Coolify cron task, the docs page from `docs/plans/tallaby-mate-docs/`, then the switch.
 
 - **F-135a · P1 · deps: —** Docs bundle for the dashboard (generated, freshness test) and docs search moved to `packages/lib`.
 - **F-135b · P1 · deps: —** Store health checks (code only) and the health card data.
@@ -2238,8 +2238,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-135a Docs bundle and shared docs search — 2026-12-08 (`d6aafddc`)
 - [x] F-135b Store health checks — 2026-12-08 (`c04c9c36`)
 - [x] F-135c Mate API, credits, log table — 2026-12-08 (`5011bc70`); migration 0204 not applied anywhere; off behind `mate_enabled`
-- [ ] F-135d Mate panel (desktop column, phone sheet)
-- [ ] F-135e Admin › Mate questions, cleanup cron
+- [x] F-135d Mate panel (desktop column, phone sheet) — 2026-12-08 (`f0ea4ef4`); not yet seen in a browser
+- [x] F-135e Admin › Mate questions, cleanup cron — 2026-12-08 (`cd93b371`); the cron still needs a Coolify task
+- [~] F-135f started 2026-12-08: retrieval eval 93.4% top-3 (`50436652`); left: browser check, live AI cost run, migration 0204, docs page live, turn on
 - [ ] F-135f Evals, live cost run, docs page, turn on
 - [ ] F-135g Mate hands actions to page agents (later)
 - [x] F-137a Changelog pages, SEO, share buttons (2026-12-08, b9d3a186)
@@ -2661,6 +2662,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Rule:** CLAUDE.md rule 24 and the `changelog-entry` skill: every live seller- or visitor-visible change adds its entry in the same change.
 - **Noticed:** F-116, F-122, F-123, F-124 and F-125 status lines still say "not deployed/applied" although the log and CLAUDE.md show them live.
 - **More entries and the guard (same day):** 12 entries for features live since 2026-11-12, each checked against this log, `git` push history, `platform_switches` on production and the app manifests: `size-chart` (F-92, 11-12), `tallaby-pay` (F-100, switch on 11-20), `tiktok-snapchat-pixels` (F-103, 11-22), `pre-order` (F-23b, 11-25), `whatsapp-button` (11-27), `cod-deposit-rules` (F-21d, 11-28), `store-fonts` (11-28), `tallaby-souq` (F-118, 12-02), `code-editor` (F-119, `code_blocks` on 12-03), `public-api` (F-17, 12-03), `header-footer-page` (F-134, 12-03), `new-themes` (F-130–F-132, 12-05), with Codex art and cards. `apps/marketing/lib/changelog/changelog-roadmap.test.ts` now fails while a feature whose Status reads `[Live] <date>` on or after 2026-12-08 has no entry with its `roadmap` id, unless the Status says "no changelog" (CLAUDE.md rule 24, §0). Not added: digital products (marketing rules: not presented as live), webhooks in the API entry (no delivery seen on production yet), and smaller tweaks.
+
+### 2026-12-08 — F-135d–f Tallaby Mate: panel, Admin, eval (owner request; migration 0204 not applied)
+
+- **F-135d** (`f0ea4ef4`): launcher in the bottom end corner (Ctrl/Cmd+I), a 380 px column on the end side that moves the page and its frame over on desktop, a sheet on phones; 37 ready questions with written answers (free) and the health card; AI answers shown with paragraphs, lists and bold only, never as HTML; link buttons, 👍/👎, WhatsApp. Renders nothing while `mate_enabled` is off. English says "AI credits" and Arabic «نقطة», like the existing points pop-up. **Not yet seen in a browser** (no local login).
+- **Docs page:** written, but kept in `docs/plans/tallaby-mate-docs/` (rule 22: no public page before launch; the docs site can only hide whole sections). At launch: move to `apps/marketing/content/docs/<ar|en>/start/tallaby-mate.md`, point the health ready question at it, run `docs:bundle`.
+- **F-135e** (`cd93b371`): Admin › Mate questions (tabs: not helpful, no docs found, off-topic, health; 30-day counters); `/api/cron/mate-questions-cleanup` deletes rows older than 90 days in batches; in `vercel.json`, but production needs a Coolify task (`docs/plans/hetzner-migration.md`).
+- **F-135f, part** (`50436652`): 61 seller-style questions (ar/en) + 14 intent and injection cases, no AI needed; top-3 hit rate 78.7% → 93.4% after retrieval fixes; off-topic questions now get the free refusal instead of reaching the AI.
+- **Left for launch:** a browser check at 360/768/1440/1920 px in ar/en; a live AI cost run (30 questions, tokens and cost in `PLAN.md` §23; needs a safe database for the usage rows); 0204 on staging then production (owner); the Coolify cron task; the docs page; then turn on `mate_enabled`.
 
 ### 2026-12-08 — F-135a–c Tallaby Mate: docs knowledge, store health, API (owner request; migration 0204 not applied)
 
