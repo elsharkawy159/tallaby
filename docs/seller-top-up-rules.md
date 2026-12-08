@@ -70,6 +70,8 @@ Sellers with a 7 or 14 day trial get the same emails around their own end date,
 and also the older 7-day setup reminder. Caps and details:
 [`email-inventory.md`](email-inventory.md).
 
+A WhatsApp message also goes once, ever, to a seller whose stores went offline this way (only with a published store that has an active product), asking for one top-up, between 10:00 and 21:00 Cairo (ROADMAP.md F-138, [`whatsapp.md`](whatsapp.md) §11).
+
 ## 4. When the trial ends without a top-up
 
 - **Every store of the seller goes offline**: all storefront routes show the

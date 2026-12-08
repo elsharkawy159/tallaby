@@ -42,8 +42,12 @@ const ymd = (value: unknown) => (value instanceof Date ? value.toISOString().sli
 /** Line items that never turned into revenue (same as the dashboard home and Reports). */
 const NON_REVENUE = sql`('cancelled', 'refunded', 'returned')`;
 
-/** Same account rules as the setup reminders (F-94) and F-104: real, reachable sellers only. */
-const accountFilters = sql`
+/**
+ * Same account rules as the setup reminders (F-94) and F-104: real, reachable
+ * sellers only. Reads the aliases `s` (sellers), `u` (users) and `au`
+ * (auth.users); shared with the store-offline WhatsApp message (F-138).
+ */
+export const accountFilters = sql`
   au.email_confirmed_at IS NOT NULL
   AND au.deleted_at IS NULL
   AND (au.banned_until IS NULL OR au.banned_until < now())
@@ -55,8 +59,8 @@ const accountFilters = sql`
   AND s.referral_excluded_at IS NULL
   AND EXISTS (SELECT 1 FROM stores st WHERE st.seller_id = s.id AND st.deleted_at IS NULL)`;
 
-/** Activated (order-lock.lib.ts `isActivated`): active Pro, an approved top-up, or a balance ever above zero. */
-const activated = sql`(
+/** Activated (order-lock.lib.ts `isActivated`): active Pro, an approved top-up, or a balance ever above zero. Alias `s`. */
+export const activated = sql`(
   (s.plan = 'pro'
     AND ((s.plan_expires_at IS NULL AND s.plan_grace_until IS NULL)
          OR greatest(coalesce(s.plan_expires_at, '-infinity'::timestamptz), coalesce(s.plan_grace_until, '-infinity'::timestamptz)) > now()))
@@ -65,6 +69,14 @@ const activated = sql`(
   OR EXISTS (SELECT 1 FROM seller_wallet sw WHERE sw.seller_id = s.id AND sw.balance > 0)
   OR EXISTS (SELECT 1 FROM wallet_transactions w WHERE w.seller_id = s.id AND w.currency = 'USD' AND w.balance_after > 0)
 )`;
+
+/** A manual top-up of seller `s` waits for review (it keeps the stores online). */
+export const manualTopUpInReview = sql`EXISTS (SELECT 1 FROM seller_wallet_top_ups t
+  WHERE t.seller_id = s.id AND t.status = 'pending'
+    AND t.provider IN (${sql.join(
+      MANUAL_TOP_UP_METHODS.map((method) => sql`${method}`),
+      sql`, `,
+    )}))`;
 
 const cairoInstant = (day: string) => sql`((${day}::date)::timestamp AT TIME ZONE ${INSIGHTS_TIME_ZONE}::text)`;
 
@@ -132,10 +144,6 @@ const trialStageWindow = (stage: TrialEmailStage) => {
  */
 export async function loadTrialEmailCandidates(stage: TrialEmailStage, limit: number, q: Queryable = db): Promise<TrialEmailCandidate[]> {
   if (limit <= 0) return [];
-  const manual = sql.join(
-    MANUAL_TOP_UP_METHODS.map((method) => sql`${method}`),
-    sql`, `,
-  );
   const rows = rowsOf(
     await q.execute(sql`
       WITH base AS (
@@ -146,8 +154,7 @@ export async function loadTrialEmailCandidates(stage: TrialEmailStage, limit: nu
           JOIN auth.users au ON au.id = s.id
          WHERE ${accountFilters}
            AND NOT ${activated}
-           AND NOT EXISTS (SELECT 1 FROM seller_wallet_top_ups t
-                            WHERE t.seller_id = s.id AND t.status = 'pending' AND t.provider IN (${manual}))
+           AND NOT ${manualTopUpInReview}
            AND NOT EXISTS (SELECT 1 FROM email_deliveries ed
                             WHERE ed.email_type = ${TRIAL_EMAILS[stage].type}::text AND ed.reference_id = s.id)
       )

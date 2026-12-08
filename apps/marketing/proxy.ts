@@ -53,8 +53,9 @@ export async function proxy(request: NextRequest) {
     // scoped to the store; on tallaby.com they would show the wrong cart.
     return new NextResponse(null, { status: 404 });
   }
-  if (request.nextUrl.pathname.startsWith("/wa/t/")) {
-    // WhatsApp tracking links (F-109, app/wa/t/[token]/route.ts): a redirect, no locale, no session.
+  if (request.nextUrl.pathname.startsWith("/wa/t/") || request.nextUrl.pathname === "/wa/support") {
+    // WhatsApp button links (F-109 tracking, app/wa/t/[token]/route.ts; F-138
+    // support, app/wa/support/route.ts): a redirect, no locale, no session.
     return NextResponse.next();
   }
   if (isCrawlFilePath(request.nextUrl.pathname) || request.nextUrl.pathname === LLMS_TXT_PATH) {

@@ -33,12 +33,13 @@ import {
   type WhatsAppProviderConfigs,
 } from "./config.server";
 import { classifyGraphError, classifyTwilioError, sendErrorOutcome } from "./errors.lib";
-import { isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider, isWhatsAppStatusEvent } from "./events.lib";
+import { isSellerWhatsAppEvent, isWhatsAppEvent, isWhatsAppLocale, isWhatsAppProvider, isWhatsAppStatusEvent } from "./events.lib";
 import { sendWhatsAppMessage, type GraphError, type GraphMessageBody, type WhatsAppConfig } from "./graph.server";
 import { isOrderCustomerMuted } from "../order-messages/order-messages.server";
 import { canPayWhatsAppStatus } from "./charge.server";
 import { isStaleConfirmation, isWhatsAppOptedOut, type WhatsAppGlobalSettings } from "./order-message.lib";
 import { signQuickReplyPayload } from "./payload.lib";
+import { sellerOfflineSendTimeSkip } from "./seller-offline.server";
 import { getStoreWhatsAppSettings, getWhatsAppSettings } from "./settings.server";
 import {
   buildTemplateSendComponents,
@@ -237,8 +238,10 @@ export function buildTwilioSendForm(row: ClaimedMessage, config: TwilioConfig, c
 }
 
 /** The send gates again, at send time (§4 Gates). Null = send. */
-async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSettings): Promise<string | null> {
+export async function sendTimeSkip(row: ClaimedMessage, settings: WhatsAppGlobalSettings): Promise<string | null> {
   if (row.kind !== "template") return null;
+  // A message to a seller (F-138): no store or order, and not an order event switch.
+  if (isSellerWhatsAppEvent(row.event)) return sellerOfflineSendTimeSkip(row);
   if (!isWhatsAppEvent(row.event) || !settings.eventsEnabled.includes(row.event)) return "event_disabled";
   if (!row.store_id || !row.order_id) return "no_store";
   const store = await getStoreWhatsAppSettings(row.store_id, settings);

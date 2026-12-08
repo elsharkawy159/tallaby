@@ -218,3 +218,23 @@ The ecommerce app needs nothing new (the tracking route uses the existing order-
   - `templates-sync.server.ts`: submit and sync templates on the active provider.
   - `dispatch.server.ts`: sending through each row's provider. `admin.server.ts`: provider switch, retry on the active provider.
   - `apps/backend/src/routes/twilio-whatsapp.ts`: the two webhook routes.
+- Seller messages (F-138, §11):
+  - `packages/db/migrations/0205_whatsapp_seller_messages.sql`.
+  - `events.lib.ts`: `SELLER_WHATSAPP_EVENTS`, `sellerStoreOfflineDedupeKey`.
+  - `templates.lib.ts`: `tallaby_seller_store_offline`, buttons `topup_support`, `SELLER_TOP_UP_URL`, `SELLER_SUPPORT_URL` (from `@workspace/lib/support/contact`).
+  - `seller-offline.lib.ts`: caps, Cairo hours, phone choice, `isOfflineForTrial`, the template gate.
+  - `seller-offline.server.ts`: `runSellerStoreOfflineWhatsApp` and `sellerOfflineSendTimeSkip` (used by `dispatch.server.ts`).
+  - `apps/backend/src/routes/whatsapp.ts` `POST /api/whatsapp/seller-store-offline`; `apps/ecommerce/app/api/cron/seller-setup-reminders/route.ts` calls it.
+
+## 11. Seller messages (F-138)
+
+Messages to **sellers**, not shoppers. One so far: `seller_store_offline` (owner, 2026-12-08).
+
+- **Who:** a seller whose stores are offline because the trial ended without a top-up: not activated, no manual top-up in review, trial end passed (the trial emails' rules: `accountFilters`, `activated`, `manualTopUpInReview` and `trialEndSql`), confirmed per seller with `readOrderLockStrict` (`isOfflineForTrial`; an error skips the seller for that run). They must have a store with `site_status = 'published'` (not deleted) that has an active product in it, so a store the seller unpublished doesn't count. Phone: `users.phone`, else `sellers.support_phone`, normalised by `toWhatsAppPhone`; an opted-out phone is skipped.
+- **Once, ever:** dedupe key `seller:<sellerId>:store_offline`, `ON CONFLICT (dedupe_key) DO NOTHING`. It is not limited to sellers who went offline recently, so the same run drains the backlog.
+- **When and how many:** the hourly ecommerce job `/api/cron/seller-setup-reminders` (Coolify) makes one best-effort `POST /api/whatsapp/seller-store-offline` to the backend (Bearer `INTERNAL_API_SECRET`; callable by hand the same way). Its failure never stops the emails. A run queues at most 10 (`SELLER_STORE_OFFLINE_PER_RUN`), at most 40 a Cairo day counted from `whatsapp_messages` (`SELLER_STORE_OFFLINE_DAILY_CAP`), only from 10:00 to 21:00 Cairo. Sellers with a real order (`orders.is_test = false`) first, then the most recently offline. It then sends them at once (`dispatchWhatsAppMessages({ ids })`); the 15 s worker picks up the rest.
+- **Gates before queueing:** a provider env; `whatsapp_settings.enabled`; the active provider's env; migration 0205 (both checks know the event; else `migration_missing`, also if an insert hits the old check); the template's `ar` row for the active provider is `approved` (Twilio: with its content SID), else `template_not_approved`. The approval gate matters: the dispatcher fails a template still pending after 24 h and the dedupe makes the message once ever, so queueing early would lose it. After Twilio or Meta approves, press **Sync** in Admin › WhatsApp › Templates so the stored status is `approved`. `events_enabled` and the store switches don't apply: they list order events only.
+- **Gates at send** (`sellerOfflineSendTimeSkip`): the phone opted out → `opted_out`; the seller topped up or a top-up is in review → `seller_not_offline`; the lock can't be read → `lock_unreadable` (all `skipped`).
+- **Template** `tallaby_seller_store_offline` (utility, Arabic for every seller, English defined too): one parameter `store_name` (the primary, else oldest, published store with an active product, max 60). Two static URL buttons, no variables: **اشحن المحفظة** → `https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline` and **تواصل مع الدعم** → `https://tallaby.com/wa/support` (our own redirect, `apps/marketing/app/wa/support/route.ts`, to `https://wa.me/@tallaby`: a button URL is fixed at approval and Meta may refuse wa.me links). Twilio: `twilio/call-to-action` with two `URL` actions; Meta: a `BUTTONS` component with two URL buttons. The payload stores only `{ params: { store_name } }`.
+- **Rows:** `seller_id` set, `store_id` and `order_id` NULL, `price_usd_cents` 0 (Tallaby pays). No seller's store history or stats shows them (they filter `store_id`); Admin's usage, failed list and retry show them (event label "Store offline (to seller)"), and a retried row passes the send gates again.
+

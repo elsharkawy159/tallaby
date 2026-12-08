@@ -10,6 +10,7 @@
  * An approved template's text can't be changed freely: when the copy changes,
  * add a new template with a `_v2` name instead of editing one in place.
  */
+import { STORE_OFFLINE_WALLET_PATH, SUPPORT_WHATSAPP_BUTTON_URL, TALLABY_DASHBOARD_ORIGIN } from "../support/contact.lib";
 import type { WhatsAppEvent, WhatsAppLocale } from "./events.lib";
 
 /** Meta's template limits (Cloud API, message templates). */
@@ -28,6 +29,13 @@ export const WHATSAPP_FOOTER = "Tallaby · طلبي";
 /** Where a tracking button points; `{{1}}` is the signed order token (docs/whatsapp.md §4). */
 export const WHATSAPP_TRACKING_URL = "https://tallaby.com/wa/t/{{1}}";
 const TRACKING_URL_BASE = "https://tallaby.com/wa/t/";
+
+/**
+ * The two static URL buttons of the store-offline seller message (F-138). Fixed
+ * at approval, so the production origin is written out, not read from env.
+ */
+export const SELLER_TOP_UP_URL = `${TALLABY_DASHBOARD_ORIGIN}${STORE_OFFLINE_WALLET_PATH}`;
+export const SELLER_SUPPORT_URL = SUPPORT_WHATSAPP_BUTTON_URL;
 
 export const TEMPLATE_PARAMS = [
   "customer_name",
@@ -62,7 +70,8 @@ export const PARAM_MAX_LENGTH: Readonly<Record<TemplateParam, number>> = {
   address: 200,
 };
 
-export type TemplateButtons = "none" | "confirm_cancel" | "track";
+/** `topup_support`: two static URL buttons, top up the wallet and contact support (F-138). */
+export type TemplateButtons = "none" | "confirm_cancel" | "track" | "topup_support";
 
 export interface TemplateCopy {
   body: string;
@@ -70,6 +79,8 @@ export interface TemplateCopy {
   quickReplies?: readonly [string, string];
   /** The URL button's label. */
   urlButton?: string;
+  /** The static URL buttons' labels in index order: [top up, support] (topup_support). */
+  urlButtons?: readonly [string, string];
 }
 
 export interface WhatsAppTemplate {
@@ -282,6 +293,29 @@ export const WHATSAPP_TEMPLATES = {
       },
     },
   },
+  // To the SELLER, not a shopper (F-138): their stores went offline because the trial ended without a top-up.
+  tallaby_seller_store_offline: {
+    name: "tallaby_seller_store_offline",
+    category: "UTILITY",
+    params: ["store_name"],
+    buttons: "topup_support",
+    copy: {
+      ar: {
+        body:
+          "مرحباً 👋\n\n" +
+          "متجرك *{{store_name}}* على طلبي متوقف الآن، لأن أيام التجربة المجانية انتهت. لا يستطيع العملاء الطلب منه.\n\n" +
+          "اشحن محفظتك مرة واحدة، ويعود متجرك للعمل فوراً ويبقى مفعّلاً دائماً.",
+        urlButtons: ["اشحن المحفظة", "تواصل مع الدعم"],
+      },
+      en: {
+        body:
+          "Hello 👋\n\n" +
+          "Your store *{{store_name}}* on Tallaby is offline because your free trial days ended. Customers can't order from it.\n\n" +
+          "Top up your wallet once and your store is back online right away, for good.",
+        urlButtons: ["Top up wallet", "Contact support"],
+      },
+    },
+  },
 } as const satisfies Record<string, WhatsAppTemplate>;
 
 export type WhatsAppTemplateName = keyof typeof WHATSAPP_TEMPLATES;
@@ -338,6 +372,7 @@ export function templateButtonLabels(template: WhatsAppTemplate, locale: WhatsAp
   const copy = template.copy[locale];
   if (template.buttons === "confirm_cancel") return [...(copy.quickReplies ?? [])];
   if (template.buttons === "track") return copy.urlButton ? [copy.urlButton] : [];
+  if (template.buttons === "topup_support") return [...(copy.urlButtons ?? [])];
   return [];
 }
 
@@ -395,6 +430,7 @@ export function buildTemplateSendComponents(input: SendComponentsInput): GraphTe
     if (!token || !TOKEN_RE.test(token)) throw new Error(`whatsapp: ${template.name} needs a URL-safe tracking token`);
     components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: token }] });
   }
+  // topup_support: static URLs, nothing to send for the buttons.
   return components;
 }
 
@@ -441,7 +477,8 @@ export interface MetaTemplateDefinition {
     | { type: "FOOTER"; text: string }
     | {
         type: "BUTTONS";
-        buttons: Array<{ type: "QUICK_REPLY"; text: string } | { type: "URL"; text: string; url: string; example: [string] }>;
+        /** `example` only for a URL with a `{{1}}` suffix; a static URL has none. */
+        buttons: Array<{ type: "QUICK_REPLY"; text: string } | { type: "URL"; text: string; url: string; example?: [string] }>;
       }
   >;
 }
@@ -464,6 +501,14 @@ export function toMetaTemplateDefinition(template: WhatsAppTemplate, language: W
     components.push({
       type: "BUTTONS",
       buttons: [{ type: "URL", text: copy.urlButton, url: WHATSAPP_TRACKING_URL, example: [`${TRACKING_URL_BASE}sample-token`] }],
+    });
+  } else if (template.buttons === "topup_support" && copy.urlButtons) {
+    components.push({
+      type: "BUTTONS",
+      buttons: [
+        { type: "URL", text: copy.urlButtons[0], url: SELLER_TOP_UP_URL },
+        { type: "URL", text: copy.urlButtons[1], url: SELLER_SUPPORT_URL },
+      ],
     });
   }
   return { name: template.name, language, category: template.category, parameter_format: "NAMED", components };
@@ -561,6 +606,14 @@ export function toTwilioContentDefinition(template: WhatsAppTemplate, language: 
     types["twilio/call-to-action"] = {
       body,
       actions: [{ type: "URL", title: copy.urlButton, url: `${TRACKING_URL_BASE}{{${keys.token}}}` }],
+    };
+  } else if (template.buttons === "topup_support" && copy.urlButtons) {
+    types["twilio/call-to-action"] = {
+      body,
+      actions: [
+        { type: "URL", title: copy.urlButtons[0], url: SELLER_TOP_UP_URL },
+        { type: "URL", title: copy.urlButtons[1], url: SELLER_SUPPORT_URL },
+      ],
     };
   } else {
     types["twilio/text"] = { body };

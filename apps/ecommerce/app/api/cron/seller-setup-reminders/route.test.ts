@@ -37,11 +37,17 @@ describe("hourly seller reminders", () => {
 
   it("runs the trial emails first, then the setup reminders with what's left of the shared cap", async () => {
     Object.assign(counts, { setup: 10, all: 55 });
-    const fetch = vi.fn(async () => Response.json({ soon: { sent: 2 } }));
+    const fetch = vi.fn(async (url: string) =>
+      Response.json(url.endsWith("/seller-store-offline") ? { status: "done", queued: 3 } : { soon: { sent: 2 } }),
+    );
     vi.stubGlobal("fetch", fetch);
     const body = await (await GET(request("cron-only"))).json();
     expect(fetch).toHaveBeenCalledWith("https://backend.example/api/emails/seller-insights", expect.objectContaining({ method: "POST" }));
-    expect(body).toEqual({ sent: 1, insights: { soon: { sent: 2 } } });
+    expect(fetch).toHaveBeenCalledWith(
+      "https://backend.example/api/whatsapp/seller-store-offline",
+      expect.objectContaining({ method: "POST", headers: { Authorization: "Bearer email-only" } }),
+    );
+    expect(body).toEqual({ sent: 1, insights: { soon: { sent: 2 } }, whatsapp: { status: "done", queued: 3 } });
     // 10 already went out and 5 are left of the day's 60.
     expect(vi.mocked(runSetupReminders).mock.calls[0]![0].dailyCap).toBe(15);
   });
@@ -51,7 +57,22 @@ describe("hourly seller reminders", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 500 })));
     const res = await GET(request("cron-only"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ sent: 1, insights: { error: true } });
+    expect(await res.json()).toEqual({ sent: 1, insights: { error: true }, whatsapp: { error: true } });
     expect(vi.mocked(runSetupReminders).mock.calls[0]![0].dailyCap).toBe(25);
+  });
+
+  it("still sends the emails when only the WhatsApp step fails", async () => {
+    Object.assign(counts, { setup: 0, all: 0 });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/seller-store-offline")) throw new Error("network down");
+        return Response.json({ soon: { sent: 1 } });
+      }),
+    );
+    const res = await GET(request("cron-only"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: 1, insights: { soon: { sent: 1 } }, whatsapp: { error: true } });
+    expect(runSetupReminders).toHaveBeenCalledTimes(1);
   });
 });

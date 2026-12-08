@@ -537,6 +537,10 @@
       "types": "./src/order-messages/order-messages.server.ts",
       "default": "./src/order-messages/order-messages.server.ts"
     },
+    "./support/contact": {
+      "types": "./src/support/contact.lib.ts",
+      "default": "./src/support/contact.lib.ts"
+    },
     "./whatsapp/events": {
       "types": "./src/whatsapp/events.lib.ts",
       "default": "./src/whatsapp/events.lib.ts"

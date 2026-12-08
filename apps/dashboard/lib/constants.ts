@@ -1,3 +1,5 @@
+import { SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
+
 export const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "";
 
 /**
@@ -13,10 +15,8 @@ export const getStorefrontProductUrl = (slug: string) =>
 export const getStorefrontStoreUrl = (slug: string) =>
   `${STOREFRONT_URL}/stores/${slug}`;
 
-/** Tallaby seller-support WhatsApp username. Our mobile number is never shown. */
-export const SUPPORT_WHATSAPP_HANDLE = "@tallaby";
-
-export const SUPPORT_WHATSAPP_URL = `https://wa.me/${SUPPORT_WHATSAPP_HANDLE}`;
+/** Tallaby seller-support WhatsApp username and link, shared with the WhatsApp templates. Our mobile number is never shown. */
+export { SUPPORT_WHATSAPP_HANDLE, SUPPORT_WHATSAPP_URL } from "@workspace/lib/support/contact";
 
 /** Tallaby seller-support inbox. */
 export const SUPPORT_EMAIL = "omar@tallaby.com";

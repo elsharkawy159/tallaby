@@ -22,6 +22,7 @@ export const EVENT_LABELS: Record<string, string> = {
   order_out_for_delivery: "Out for delivery",
   order_delivered: "Order delivered",
   order_cancelled: "Order cancelled",
+  seller_store_offline: "Store offline (to seller)",
   reply: "Reply",
 };
 

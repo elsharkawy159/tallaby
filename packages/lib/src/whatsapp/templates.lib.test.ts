@@ -4,6 +4,9 @@ import {
   META_LIMITS,
   TWILIO_LIMITS,
   PARAM_MAX_LENGTH,
+  SELLER_SUPPORT_URL,
+  SELLER_TOP_UP_URL,
+  TEMPLATE_EXAMPLES,
   TEMPLATE_PARAMS,
   WHATSAPP_FOOTER,
   WHATSAPP_TEMPLATES,
@@ -34,7 +37,7 @@ const PARAMS: TemplateParams = {
 const LONGEST = Object.fromEntries(TEMPLATE_PARAMS.map((p) => [p, "x".repeat(500)])) as TemplateParams;
 
 describe("WhatsApp templates", () => {
-  it("has the seven code templates, all utility", () => {
+  it("has the eight code templates, all utility", () => {
     expect(Object.keys(WHATSAPP_TEMPLATES).sort()).toEqual([
       "tallaby_order_cancelled",
       "tallaby_order_confirmed",
@@ -43,6 +46,7 @@ describe("WhatsApp templates", () => {
       "tallaby_order_placed",
       "tallaby_order_received",
       "tallaby_order_shipped",
+      "tallaby_seller_store_offline",
     ]);
     for (const t of WHATSAPP_TEMPLATE_LIST) expect(t.category).toBe("UTILITY");
   });
@@ -279,8 +283,75 @@ describe("Twilio content", () => {
           expect(a.title.length).toBeLessThanOrEqual(type === "twilio/quick-reply" ? TWILIO_LIMITS.quickReplyTitle : TWILIO_LIMITS.urlTitle);
         }
         expect(def).toMatchObject({ friendly_name: template.name, language: lang });
-        expect(type).toBe({ confirm_cancel: "twilio/quick-reply", track: "twilio/call-to-action", none: "twilio/text" }[template.buttons]);
+        expect(type).toBe(
+          {
+            confirm_cancel: "twilio/quick-reply",
+            track: "twilio/call-to-action",
+            topup_support: "twilio/call-to-action",
+            none: "twilio/text",
+          }[template.buttons],
+        );
       }
     }
+  });
+});
+
+describe("tallaby_seller_store_offline (F-138)", () => {
+  const t = WHATSAPP_TEMPLATES.tallaby_seller_store_offline;
+
+  it("has one parameter and two static URL buttons", () => {
+    expect(t.params).toEqual(["store_name"]);
+    expect(t.buttons).toBe("topup_support");
+    expect(SELLER_TOP_UP_URL).toBe("https://dashboard.tallaby.com/wallet?topup=1&notice=store-offline");
+    expect(SELLER_SUPPORT_URL).toBe("https://tallaby.com/wa/support");
+    expect(templateButtonLabels(t, "ar")).toEqual(["اشحن المحفظة", "تواصل مع الدعم"]);
+    expect(templateButtonLabels(t, "en")).toEqual(["Top up wallet", "Contact support"]);
+  });
+
+  it.each(WHATSAPP_LOCALES)("builds the Twilio call-to-action (%s)", (lang) => {
+    const def = toTwilioContentDefinition(t, lang);
+    expect(Object.keys(def.types)).toEqual(["twilio/call-to-action"]);
+    const content = def.types["twilio/call-to-action"] as { body: string; actions: { type: string; title: string; url: string }[] };
+    // Twilio's call-to-action body is capped at 640 characters; titles at 20.
+    expect(content.body.length).toBeLessThanOrEqual(640);
+    expect(content.body).toContain("{{1}}");
+    expect(content.actions).toEqual([
+      { type: "URL", title: t.copy[lang].urlButtons![0], url: SELLER_TOP_UP_URL },
+      { type: "URL", title: t.copy[lang].urlButtons![1], url: SELLER_SUPPORT_URL },
+    ]);
+    for (const a of content.actions) expect(a.title.length).toBeLessThanOrEqual(20);
+    expect(def.variables).toEqual({ "1": TEMPLATE_EXAMPLES[lang].store_name });
+  });
+
+  it.each(WHATSAPP_LOCALES)("builds the Meta definition with static URLs (%s)", (lang) => {
+    const def = toMetaTemplateDefinition(t, lang);
+    expect(def.category).toBe("UTILITY");
+    expect(def.components[0]).toMatchObject({
+      type: "BODY",
+      example: { body_text_named_params: [{ param_name: "store_name", example: TEMPLATE_EXAMPLES[lang].store_name }] },
+    });
+    expect(def.components[2]).toEqual({
+      type: "BUTTONS",
+      buttons: [
+        { type: "URL", text: t.copy[lang].urlButtons![0], url: SELLER_TOP_UP_URL },
+        { type: "URL", text: t.copy[lang].urlButtons![1], url: SELLER_SUPPORT_URL },
+      ],
+    });
+  });
+
+  it("sends only the store name: no button values", () => {
+    expect(buildTwilioContentVariables({ template: t, params: { store_name: "  Rose\nShop " } })).toEqual({ "1": "Rose Shop" });
+    expect(buildTemplateSendComponents({ template: t, params: { store_name: "Rose Shop" } })).toEqual([
+      { type: "body", parameters: [{ type: "text", parameter_name: "store_name", text: "Rose Shop" }] },
+    ]);
+    expect(twilioVariableKeys(t)).toEqual({ params: { store_name: "1" } });
+  });
+
+  it("leaves the order templates unchanged", () => {
+    expect(templateForEvent("order_placed", "pending").buttons).toBe("confirm_cancel");
+    expect(toTwilioContentDefinition(WHATSAPP_TEMPLATES.tallaby_order_shipped, "en").types["twilio/call-to-action"]).toMatchObject({
+      actions: [{ type: "URL", title: "Track order", url: "https://tallaby.com/wa/t/{{7}}" }],
+    });
+    expect(toMetaTemplateDefinition(WHATSAPP_TEMPLATES.tallaby_order_delivered, "ar").components).toHaveLength(2);
   });
 });

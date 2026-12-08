@@ -23,8 +23,22 @@ export function isWhatsAppStatusEvent(value: unknown): value is WhatsAppEvent {
   return (WHATSAPP_STATUS_EVENTS as readonly unknown[]).includes(value);
 }
 
-/** `whatsapp_messages.event`: an order event, or `reply` for a free in-session reply. */
-export type WhatsAppMessageEvent = WhatsAppEvent | "reply";
+/**
+ * Messages to SELLERS, not shoppers (ROADMAP.md F-138, docs/whatsapp.md
+ * "Seller messages"). Never in WHATSAPP_EVENTS: `whatsapp_settings.events_enabled`
+ * (its CHECK), the admin and store event switches and the store message
+ * history list order events only. Their rows have no store and no order.
+ */
+export const SELLER_WHATSAPP_EVENTS = ["seller_store_offline"] as const;
+
+export type SellerWhatsAppEvent = (typeof SELLER_WHATSAPP_EVENTS)[number];
+
+export function isSellerWhatsAppEvent(value: unknown): value is SellerWhatsAppEvent {
+  return typeof value === "string" && (SELLER_WHATSAPP_EVENTS as readonly string[]).includes(value);
+}
+
+/** `whatsapp_messages.event`: an order event, a seller event, or `reply` for a free in-session reply. */
+export type WhatsAppMessageEvent = WhatsAppEvent | SellerWhatsAppEvent | "reply";
 
 export const WHATSAPP_LOCALES = ["ar", "en"] as const;
 /** The WhatsApp senders (F-109f): Meta's Cloud API directly, or Twilio's WhatsApp channel. */
@@ -65,6 +79,11 @@ export function isWhatsAppLocale(value: unknown): value is WhatsAppLocale {
 /** `whatsapp_messages.dedupe_key` of an order event: one message per order and event. */
 export function orderEventDedupeKey(orderId: string, event: WhatsAppEvent): string {
   return `order:${orderId}:${event}`;
+}
+
+/** `whatsapp_messages.dedupe_key` of the store-offline message (F-138): once per seller, ever. */
+export function sellerStoreOfflineDedupeKey(sellerId: string): string {
+  return `seller:${sellerId}:store_offline`;
 }
 
 /** `whatsapp_messages.dedupe_key` of an in-session reply: one reply per inbound message. */

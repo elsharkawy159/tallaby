@@ -41,6 +41,7 @@ import {
   type InsightsStore,
 } from "@workspace/lib/emails/seller-insights/server";
 import { EMAIL_TYPES } from "../email-delivery";
+import { STORE_OFFLINE_WALLET_PATH } from "@workspace/lib/support/contact";
 import { DASHBOARD_URL, joinUrl, minTopUpEgpText } from "./format";
 import { sendOnce, type SendOnceResult } from "./send-once";
 
@@ -53,7 +54,7 @@ import { sendOnce, type SendOnceResult } from "./send-once";
  */
 
 /** Where Publish sends a seller whose stores are offline for billing (TOP_UP_TO_GO_ONLINE_HREF). */
-const OFFLINE_WALLET_PATH = "/wallet?topup=1&notice=store-offline";
+const OFFLINE_WALLET_PATH = STORE_OFFLINE_WALLET_PATH;
 
 type Counts = { sent: number; failed: number; skipped: number };
 

@@ -5,6 +5,7 @@ import { countSellerRemindersToday } from "@workspace/lib/emails/seller-insights
 import { SETUP_REMINDER_DAILY_CAP, runSetupReminders } from "@workspace/lib/sellers";
 import { countSetupRemindersSentToday, loadSetupReminderSellers } from "@workspace/lib/sellers/setup-reminders/server";
 import { runSellerInsights } from "@/lib/seller-emails/seller-insights-run.server";
+import { runSellerStoreOfflineWhatsApp } from "@/lib/seller-emails/seller-store-offline-whatsapp-run.server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -19,6 +20,10 @@ export const maxDuration = 300;
  * cap; the rest go next run. The backend re-checks and claims each one, so a
  * doubled or retried run never sends twice. A failure of one part doesn't stop
  * the other. Logs counts only.
+ *
+ * Between the two, one best-effort step asks the backend to queue the
+ * store-offline WhatsApp message to sellers (F-138; once per seller, capped
+ * per run and per day, Cairo daytime only). Its failure never stops the emails.
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -42,6 +47,15 @@ export async function GET(request: NextRequest) {
     insights = { error: true };
   }
 
+  let whatsapp: unknown;
+  try {
+    whatsapp = await runSellerStoreOfflineWhatsApp(backendUrl, apiSecret);
+    console.info("[whatsapp] seller store-offline", whatsapp);
+  } catch (error) {
+    logServerError("email", "seller store-offline WhatsApp run failed", {}, error);
+    whatsapp = { error: true };
+  }
+
   try {
     const [setupToday, remindersToday] = await Promise.all([countSetupRemindersSentToday(), countSellerRemindersToday()]);
     const summary = await runSetupReminders({
@@ -61,7 +75,7 @@ export async function GET(request: NextRequest) {
       },
     });
     console.info("[email] setup reminders", summary);
-    return NextResponse.json({ ...summary, insights });
+    return NextResponse.json({ ...summary, insights, whatsapp });
   } catch (error) {
     logServerError("email", "setup reminders run failed", {}, error);
     return NextResponse.json({ error: "Setup reminders run failed" }, { status: 500 });

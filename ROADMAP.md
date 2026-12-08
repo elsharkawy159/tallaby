@@ -375,6 +375,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 104 | F-135 | Tallaby Mate: a help chat beside every dashboard page that answers "how / where" questions from the docs and checks store health, 1 AI point per question | P1 | F-57, F-83a | Owner request 2026-12-08 |
 | 105 | F-136 | AI points by real cost: each AI action costs 1–2 points from its measured model cost (bulk file text 1 per 5 products, PDF 1 per 2 pages, translation per batch, agent per message); plan `docs/plans/ai-credit-costs.md` | P1 | F-57 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 | 106 | F-137 | tallaby.com/changelog: centred timeline of what we ship, a page per entry with share buttons, a brand card image per entry for the WhatsApp channel (Codex illustration), and a rule that every live feature adds its entry | P1 | — | Owner request 2026-12-08 |
+| 107 | F-138 | A daily WhatsApp message to sellers whose stores went offline because the trial ended without a top-up: top up once to come back online for good; buttons Top up wallet and Contact support; once per seller, ever | P1 | F-109f, F-113 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 
 ---
 
@@ -1863,6 +1864,15 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-137b · P1 · deps: F-137a** Card script `changelog:card` (Playwright) and the Codex illustration prompt; rule 24 and the `changelog-entry` skill.
 - **F-137c · P1 · deps: F-137a, F-137b** Seed entries for recent live features, with illustrations and cards.
 
+### F-138 WhatsApp to sellers whose store went offline — P1 · Owner request 2026-12-08 · Approved 2026-12-08
+
+**What:** an automatic WhatsApp message (our Twilio number, template `tallaby_seller_store_offline`, Arabic) to each seller whose stores are offline because the trial ended without a top-up: top up the wallet once and the store is back online at once, for good. Two URL buttons: «اشحن المحفظة» (the wallet top-up page with the store-offline notice) and «تواصل مع الدعم» (`tallaby.com/wa/support`, a redirect to `wa.me/@tallaby`). Once per seller, ever. The hourly seller-reminders cron asks the backend for one run: at most 10 a run and 40 a Cairo day, 10:00 to 21:00 Cairo, sellers with a real order first, then the most recently offline, so today's backlog (~138) drains over about 4 days. Only a seller with a published store that has an active product, and a phone that WhatsApp accepts (account phone, else the store support phone) and that didn't opt out. Nothing is queued until the template is approved on the active provider. Design: `docs/whatsapp.md` §11.
+**Status:** [Built] 2026-12-08, not deployed; no changelog (an internal nudge to sellers, not a feature they use). Migration `0205_whatsapp_seller_messages` not applied anywhere. To launch: apply 0205 (staging, then production with owner approval), deploy, Admin › WhatsApp › Templates › Submit, wait for approval, then Sync (the run needs the stored `approved` status).
+
+- **F-138a · P1 · deps: F-109f** Migration 0205 (event and row checks, partial index), the seller event, the template (Twilio call-to-action and Meta, two static URL buttons), the send-time gates in the dispatcher.
+- **F-138b · P1 · deps: F-138a** The run: candidates in SQL (the trial emails' account and activation rules), `readOrderLockStrict` per seller, caps and hours, template and migration gates; backend `POST /api/whatsapp/seller-store-offline`; a best-effort step in the hourly cron.
+- **F-138c · P1 · deps: F-138b** Launch: 0205 on staging then production, template submitted and approved, first runs watched in Admin › WhatsApp.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2135,6 +2145,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-08 | "Analyze the actual cost of each feature that uses AI and remap the AI points for each feature, as each costs differently (one 2 points, another 1, another 3); make the plan and map" | F-136 | **Built** 2026-12-08 (§7), not deployed; owner chose the recommended D1–D5 |
 | 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
 | 2026-12-08 | "For the store's banners on Store design › Brand and design, allow user to add video as banner too; it should be muted and autoplay" | Store banner (no ID) | **Built** 2026-12-08 (§7), not deployed |
+| 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7), not deployed; 0205 not applied |
 
 ---
 
@@ -2266,6 +2277,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-137a Changelog pages, SEO, share buttons (2026-12-08, b9d3a186)
 - [x] F-137b Card script, Codex prompt, rule 24, skill (2026-12-08, 54938d88, b9d3a186)
 - [x] F-137c Seed entries with cards (2026-12-08, 1d02fbca)
+- [x] F-138a Migration 0205, seller event, template, send-time gates — 2026-12-08 (not deployed; 0205 not applied)
+- [x] F-138b The run, backend route, cron step — 2026-12-08 (not deployed)
+- [ ] F-138c Launch: 0205, template approval, first runs
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2678,6 +2692,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - Owner: "please always sort the themes by most updated, on dashboard templates page and on tallaby.com homepage and themes.tallaby.com". One rule, `sortByLatestRelease` in `packages/store-sections/src/templates/releases.ts`: the day a template was added or last given a new version (`TEMPLATE_RELEASES`) first, then a higher `sortOrder`; no row last.
 - Dashboard Website › Templates and the editor's Templates tab: every tab, niche filter and switched tab lists the most updated first; the store-relevance order of 2026-11-15 (the store niche's template and industry first) is gone, while the industry's tab still leads the category tabs. tallaby.com home: the 9 most updated templates (were 9 random industries; the hero phone keeps its random mix). themes.tallaby.com: "Recently updated" («الأحدث تحديثًا», the old "newest") is the default and first sort, `?sort=featured` keeps the old order; the old `/templates?sort=newest` now lands on `/themes`. Docs "Choose a theme" (ar/en) updated, docs bundle rebuilt.
+
+### 2026-12-08 — F-138 WhatsApp to sellers whose store went offline (owner request; migration 0205 not applied anywhere; not deployed)
+
+- **Built:** template `tallaby_seller_store_offline` (utility, `store_name` only, two static URL buttons: `SELLER_TOP_UP_URL` = dashboard `/wallet?topup=1&notice=store-offline`, `SELLER_SUPPORT_URL` = `tallaby.com/wa/support` (redirect to `wa.me/@tallaby`, since Meta may refuse wa.me button links), both from the new `@workspace/lib/support/contact`); seller event `seller_store_offline` kept out of `WHATSAPP_EVENTS`; `runSellerStoreOfflineWhatsApp` (`packages/lib/src/whatsapp/seller-offline.server.ts`) and its rules (`seller-offline.lib.ts`); the dispatcher's seller branch (opted out, `seller_not_offline`, `lock_unreadable` → skipped); backend `POST /api/whatsapp/seller-store-offline`; a best-effort step in `/api/cron/seller-setup-reminders`.
+- **Migration `0205_whatsapp_seller_messages.sql`:** widens `whatsapp_messages_event_check` from its live definition, lets a seller row have no store and no order, and adds a partial index for the daily count. Additive, no row changes. Without it the run reports `migration_missing` and queues nothing.
+- **Copy:** the brief's "your balance never expires" line was left out: it isn't a checked fact for the wallet (only for bought credits).
+- **No changelog:** an internal nudge, not a feature sellers use (rule 24).
 
 ### 2026-12-08 — F-131e Jouri, women's boutique theme in Liquid (owner request; no migration; not deployed)
 

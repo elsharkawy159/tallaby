@@ -11,6 +11,7 @@ import {
   getWhatsAppConfig,
   getWhatsAppPhoneInfo,
   handleWhatsAppWebhook,
+  runSellerStoreOfflineWhatsApp,
   submitWhatsAppTemplates,
   syncWhatsAppTemplates,
   whatsAppEnvPresence,
@@ -59,6 +60,21 @@ internal.post("/dispatch", async (c) => {
   if (!anyWhatsAppProviderConfigured()) return c.json({ accepted: false, reason: "not_configured" });
   void dispatchWhatsAppMessages({ limit });
   return c.json({ accepted: true }, 202);
+});
+
+/**
+ * The store-offline message to sellers (ROADMAP.md F-138): one bounded run,
+ * called by the hourly ecommerce cron (or by hand for a test, with the same
+ * secret). Queues at most 10 (40 a Cairo day, 10:00 to 21:00 Cairo), then
+ * tries to send them without waiting. Answers and logs counts only.
+ */
+internal.post("/seller-store-offline", async (c) => {
+  const result = await runSellerStoreOfflineWhatsApp();
+  if (result.status !== "done") return c.json({ status: result.status }, result.status === "error" ? 500 : 200);
+  const { ids, ...summary } = result;
+  if (ids.length > 0) void dispatchWhatsAppMessages({ ids });
+  console.info("[whatsapp] seller store-offline", JSON.stringify(summary));
+  return c.json(summary);
 });
 
 internal.post("/templates/submit", async (c) => {
