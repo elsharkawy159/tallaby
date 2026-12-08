@@ -7,7 +7,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "bosta:geo": "tsx scripts/bosta-geo-snapshot.ts"
+    "bosta:geo": "tsx scripts/bosta-geo-snapshot.ts",
+    "docs:bundle": "tsx --tsconfig ../../apps/marketing/tsconfig.json ../../apps/marketing/scripts/docs-bundle.ts"
   },
   "keywords": [],
   "author": "",
@@ -59,6 +60,22 @@
     "./docs/docs-links": {
       "types": "./src/docs/docs-links.ts",
       "default": "./src/docs/docs-links.ts"
+    },
+    "./docs/docs-search": {
+      "types": "./src/docs/docs-search.lib.ts",
+      "default": "./src/docs/docs-search.lib.ts"
+    },
+    "./docs/docs-bundle-types": {
+      "types": "./src/docs/docs-bundle.types.ts",
+      "default": "./src/docs/docs-bundle.types.ts"
+    },
+    "./docs/docs-bundle-source/server": {
+      "types": "./src/docs/docs-bundle-source.server.ts",
+      "default": "./src/docs/docs-bundle-source.server.ts"
+    },
+    "./docs/docs-knowledge/server": {
+      "types": "./src/docs/docs-knowledge.server.ts",
+      "default": "./src/docs/docs-knowledge.server.ts"
     },
     "./digital": {
       "types": "./src/digital/index.ts",

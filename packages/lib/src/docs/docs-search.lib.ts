@@ -1,4 +1,8 @@
-/** Docs search, in the browser over one JSON file per language (docs-files.server.ts writes it). */
+/**
+ * Docs search, in the browser over one JSON file per language (apps/marketing
+ * docs-files.server.ts writes it), and on the dashboard server for Tallaby Mate
+ * (docs-knowledge.server.ts). Pure, with no Node imports: it ships to the browser.
+ */
 
 export type DocsSearchEntry = {
   /** "/section/slug", without a language. */
@@ -39,7 +43,7 @@ export function normalizeDocsSearch(value: string): string {
     .trim();
 }
 
-type PreparedEntry = {
+export type PreparedDocsEntry = {
   entry: DocsSearchEntry;
   title: string;
   headings: string[];
@@ -48,7 +52,7 @@ type PreparedEntry = {
   text: string;
 };
 
-export function prepareDocsSearch(entries: readonly DocsSearchEntry[]): PreparedEntry[] {
+export function prepareDocsSearch(entries: readonly DocsSearchEntry[]): PreparedDocsEntry[] {
   return entries.map((entry) => ({
     entry,
     title: normalizeDocsSearch(entry.title),
@@ -60,29 +64,36 @@ export function prepareDocsSearch(entries: readonly DocsSearchEntry[]): Prepared
 }
 
 /** The words of a search. "المنتجات" also finds "منتجات": a longer word drops its article. */
-function searchTerms(query: string): string[] {
+export function docsSearchTerms(query: string): string[] {
   return normalizeDocsSearch(query)
     .split(" ")
     .filter(Boolean)
     .map((term) => (term.length > 4 && term.startsWith("ال") ? term.slice(2) : term));
 }
 
+const startsWord = (value: string, term: string) => value === term || value.startsWith(term) || value.includes(` ${term}`) || value.includes(` ال${term}`);
+
+/** One word's score on one page, 0 when the page doesn't have it: title most, then headings, code, description, text. */
+export function scoreDocsTerm(item: PreparedDocsEntry, term: string): number {
+  return (
+    (item.title.includes(term) ? (startsWord(item.title, term) ? 40 : 25) : 0) +
+    (item.headings.some((heading) => heading.includes(term)) ? 12 : 0) +
+    (item.code.includes(term) ? 8 : 0) +
+    (item.description.includes(term) ? 6 : 0) +
+    (item.text.includes(term) ? 2 : 0)
+  );
+}
+
 /** Every word must be somewhere on the page; words in the title count most, then headings, code, description, text. */
-export function searchDocs(index: readonly PreparedEntry[], query: string, limit = 8): DocsSearchResult[] {
-  const terms = searchTerms(query);
+export function searchDocs(index: readonly PreparedDocsEntry[], query: string, limit = 8): DocsSearchResult[] {
+  const terms = docsSearchTerms(query);
   if (!terms.length) return [];
-  const startsWord = (value: string, term: string) => value === term || value.startsWith(term) || value.includes(` ${term}`) || value.includes(` ال${term}`);
 
   return index
     .map((item) => {
       let score = 0;
       for (const term of terms) {
-        const found =
-          (item.title.includes(term) ? (startsWord(item.title, term) ? 40 : 25) : 0) +
-          (item.headings.some((heading) => heading.includes(term)) ? 12 : 0) +
-          (item.code.includes(term) ? 8 : 0) +
-          (item.description.includes(term) ? 6 : 0) +
-          (item.text.includes(term) ? 2 : 0);
+        const found = scoreDocsTerm(item, term);
         if (!found) return null;
         score += found;
       }

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
-import { prepareDocsSearch, searchDocs, type DocsSearchEntry, type DocsSearchResult } from "@/lib/docs/docs-search.lib";
+import { prepareDocsSearch, searchDocs, type DocsSearchEntry, type DocsSearchResult } from "@workspace/lib/docs/docs-search";
 import { docsPath } from "@/lib/docs/docs-urls.lib";
 
 const OpenSearchContext = React.createContext<() => void>(() => {});

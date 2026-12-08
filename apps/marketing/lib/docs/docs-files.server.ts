@@ -4,7 +4,7 @@ import { serializeMarketingSitemap } from "@/lib/marketing/sitemap.lib";
 import { serializeRobots } from "@/lib/sitemap/robots.lib";
 import type { DocsNavSection, DocsPage } from "./docs-content.server";
 import { docsPlainText, mapDocsLinks } from "./docs-markdown.server";
-import type { DocsSearchEntry } from "./docs-search.lib";
+import type { DocsSearchEntry } from "@workspace/lib/docs/docs-search";
 import { DOCS_SECTIONS, type DocsSectionId } from "./docs-sections";
 import { docsHreflang, docsUrl } from "./docs-urls.lib";
 

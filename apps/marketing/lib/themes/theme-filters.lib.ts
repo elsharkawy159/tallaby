@@ -1,5 +1,5 @@
 import type { TemplateStyle, ThemeColor, ThemeFeature } from "@workspace/store-sections/templates";
-import { normalizeDocsSearch } from "@/lib/docs/docs-search.lib";
+import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import { INDUSTRY_CODES, type IndustryCode } from "@/lib/marketing/templates.data";
 import type { ThemeListItem } from "./themes.types";
 
