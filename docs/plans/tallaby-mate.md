@@ -1,6 +1,6 @@
 # Tallaby Mate — the dashboard's help assistant (ROADMAP.md F-135)
 
-Status: **Planned 2026-12-08** (owner request). Nothing built yet. Decisions D1–D5 in §10 need the owner before work starts.
+Status: **Planned 2026-12-08** (owner request). Nothing built yet. Owner decided D1–D5 the same day (§10); ready to build.
 
 ## 1. What it is
 
@@ -58,7 +58,9 @@ English (LTR):  | Sidebar | Main page | Tallaby Mate |
 6. **Input:** "Ask Tallaby Mate…" with a send button, 500 characters max. Under it: "Enter to send · Shift + Enter for a new line" and "1 point per question".
 7. **Footer:** "Tallaby Mate can make mistakes, so check important details."
 
-All copy goes through the `content-writer` skill, in `ar.json` and `en.json` (rule 13). See D1 for the Arabic name.
+All copy goes through the `content-writer` skill, in `ar.json` and `en.json` (rule 13). The name is always **Tallaby Mate** in Latin letters, in Arabic text too (D1); never «طلبي ميت» or any Arabic spelling. Example Arabic welcome: «مرحبًا، أنا Tallaby Mate 👋».
+
+**Ready questions (D3):** each chip is a ready question with a hand-written answer in Arabic and English, kept in code (`apps/dashboard/components/mate/mate-ready-questions.lib.ts`): the question, the answer, its page key and docs path. Answering one costs no point and no AI call. Start with about 40: 4 for Home and 2–4 for each main page (Products, Orders, Coupons, Shipping, Website, Domain, Payments, Apps, Wallet, Settings). "What is my store health?" is a ready question too: it shows the health card from code, with no point and no AI call. A test checks that every ready question's page key and docs path exist.
 
 ## 3. What Mate knows (no guessing)
 
@@ -81,8 +83,9 @@ Mate never sees customer names, phones or addresses, wallet amounts, keys or sec
 2. **Server checks:** signed-in seller (`requireSeller`). If there's a `storeId`, it must be the seller's (`requireOwnedStore`, rule 5); the client's ID is never trusted. Input capped (500 characters per message, 3,000 for the history). Rate limit: 10 questions a minute, plus a daily abuse cap per seller (`docs/ai.md`).
 3. **Sort in code** (no AI):
    - greeting or thanks → a written reply, **free**
-   - a page chip with a written answer → **free** (D3)
-   - "store health" words → health intent
+   - a ready question (chip) → its hand-written answer, **free** (D3)
+   - the health chip → the health card from code, **free**
+   - "store health" words typed in a question → health intent (the card plus a short AI note on what to fix first, 1 point)
    - otherwise → help intent; search the docs bundle
    - help intent with no docs match and no Tallaby words → "I can only help with your Tallaby dashboard" plus WhatsApp, **free**
 4. **Claim 1 point:** `claimAiCredit(sellerId, "mate")`. No points → `{ error: "no_credits" }` and the panel opens the existing AI points dialog (`ai-points-dialog.client.tsx`, F-57e).
@@ -118,13 +121,14 @@ Fixed rules, short:
 
 ### 5.3 Store health (`packages/lib/src/stores/store-health.lib.ts` + `.server.ts`)
 
-Pure checks over facts read for one store (reuse `setup-checklist.lib.ts` and `attention.data.tsx` queries, no new heavy queries):
+Owner (2026-12-08): store health comes from the **setup steps the seller has done**, plus a few simple counts such as "more than 10 products". No AI computes it. Pure checks over facts read for one store, reusing the Home setup steps (`setup-checklist.lib.ts`, same "done" rules, so Home and Mate always agree) and the `attention.data.tsx` queries, with no new heavy queries:
 
 | Check | Fix link |
 | --- | --- |
+| Every setup step done (each step not done is one row, from `setup-checklist.lib.ts`) | the step's own link |
 | Website live (not draft/unpublished/offline for top-up) | Website / Wallet |
 | A template chosen | Templates |
-| At least 1 published product; products with no photo | Products |
+| More than 10 published products (fewer is amber, 0 is red); products with no photo | Products |
 | Delivery set up (zones or a carrier) | Shipping |
 | A payment method on | Payment methods |
 | Store contact (phone/WhatsApp) and return policy set | Settings |
@@ -154,10 +158,11 @@ Server-only table `mate_questions` (RLS on, no policies, rule 6): `id`, `seller_
 ## 6. Points (AI credits)
 
 - 1 point per question that reaches the AI, charged only when it succeeds (F-57b rule: an atomic claim first, a refund on failure).
-- Free: greetings and thanks, off-topic refusals, written chip answers (D3), cached repeats, failures.
+- Free: greetings and thanks, off-topic refusals, ready questions and the health chip (D3), cached repeats, failures.
 - Points left show in the panel header and update after each answer.
 - No points: the existing AI points dialog (buy 100, 300 or 500, or top up).
-- Not-activated sellers have 5 points (F-68c). See D2.
+- Sellers who haven't topped up yet have 10 points a month (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`, raised from 5 by the owner, 2026-12-08). Mate has no separate free allowance; ready questions cover the common ones for free (D2).
+- The same on Free and Pro (D5).
 
 ## 7. Cost
 
@@ -191,10 +196,10 @@ Estimate: system ~700 tokens, 3 docs pages ~2,500, history ~600, question ~100, 
 - The panel opens and closes smoothly in Arabic and English at 360, 768, 1440 and 1920 px; the page under it stays usable on desktop; the keyboard doesn't hide the input on phones.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` pass (rule 15); manual checks logged in `PLAN.md` §23.
 
-## 10. Decisions for the owner
+## 10. Owner decisions (2026-12-08)
 
-- **D1 — Arabic name.** «طلبي ميت»: «ميت» reads as "dead" in Arabic. Recommended: write **Tallaby Mate** in Latin letters inside Arabic text too (as Easy Mate does), and never transliterate it. Alternative: an Arabic name such as «مساعد طلبي».
-- **D2 — New sellers.** They have only 5 points before their first top-up, and they ask the most questions. Recommended: the first **10 questions a month are free** for every seller, then 1 point each. Or keep 1 point from the first question, as asked. (Money rule 4: owner decides.)
-- **D3 — Chips.** Recommended: the default and per-page chips have **hand-written answers**: free, instant and always right. Other questions use the AI.
-- **D4 — Store health in v1.** Recommended: yes, read-only, as in §5.3.
-- **D5 — Free plan vs Pro.** Recommended: same for both; Pro's monthly points cover it.
+- **D1 — Name:** **Tallaby Mate** in Latin letters everywhere, Arabic text included. Never «طلبي ميت» («ميت» reads as "dead").
+- **D2 — New sellers:** no separate Mate allowance. New sellers have 10 AI points a month before their first top-up (`AI_CREDITS_MONTHLY_NOT_ACTIVATED`, raised from 5 by the owner), and every AI question costs 1 point.
+- **D3 — Ready questions:** the chips are ready questions with hand-written answers: free, instant, always right. Other questions use the AI.
+- **D4 — Store health in v1:** yes, read-only, calculated in code from the setup steps done and simple counts (e.g. more than 10 products), §5.3.
+- **D5 — Plans:** the same on Free and Pro.
