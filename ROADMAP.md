@@ -2614,6 +2614,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-08 — Checkout now honours per-product free delivery (seller bug report; owner option A; no migration)
+
+- **Bug:** a seller turned on **Free delivery on this product**; the product page said "Free delivery" but checkout still charged delivery, since every waiver read only `sellers.free_delivery`.
+- **Fix:** delivery is waived for a shipment when every physical item in it has free delivery (the product's flag or the seller's); digital items don't count; a mixed cart pays the normal price. Changed in `packages/lib/src/shipping/shipping.lib.ts`, so the store zone quote, the marketplace per-seller breakdown, manual orders, admin external orders, `placeOrderFromCart` and the order summary all follow it. Still a shipping discount line; fees, ledger and schema unchanged.
+- **Copy and docs:** the product form's toggle description and the storefront's free-delivery line now say it applies when the whole cart has free delivery; docs `orders/shipping` and `marketing/free-shipping-and-minimum-order` (ar, en) updated.
+- **Checked:** `@workspace/lib` shipping tests (new cases pass) and `ecommerce` tests pass; `marketing` tests pass; typecheck clean for lib, admin and marketing (dashboard and ecommerce fail only on a stale `.next` cache and `profile.chunks.tsx`, untouched). Not tried in a browser.
+
 ### 2026-12-06 — F-86 New sellers see the analytics under the setup steps (owner request; no migration)
 
 - **Owner:** "on dashboard homepage I see we show only the steps for new users, we need to show the analytics too under the steps that user should do for new users".

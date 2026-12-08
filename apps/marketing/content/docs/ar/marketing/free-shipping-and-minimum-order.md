@@ -3,7 +3,7 @@ title: الشحن المجاني والحد الأدنى للطلب
 description: اجعل التوصيل مجانيًا فوق مبلغ، وحدد أقل مبلغ للطلب، واعرف الفرق بينهما ومتى تستخدم كلًا منهما.
 order: 70
 group: العروض والخصومات
-updated: 2026-12-03
+updated: 2026-12-08
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/shipping.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
@@ -40,7 +40,7 @@ sources:
 
 ## إعدادات أخرى قريبة
 
-- توصيل مجاني لمنتج واحد: من صفحة المنتج.
+- توصيل مجاني لمنتج واحد: من صفحة المنتج. يكون التوصيل مجانيًا فقط إذا كان كل ما في السلة بتوصيل مجاني.
 - أقل عدد قطع من منتج: **الحد الأدنى للطلب** في صفحة المنتج.
 
 ## الخطوة التالية

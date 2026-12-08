@@ -37,9 +37,10 @@ export function cartHasPhysicalItems (items: ShippingCartItem[]): boolean {
 }
 
 /**
- * True when a seller group has a free-delivery *offer* (seller flag or all
- * products free). Kept for admin/product UI; checkout free shipping is
- * threshold-based via getThresholdShippingDiscount.
+ * True when one seller's shipment ships free: the seller is flagged
+ * sellers.free_delivery, or every physical item has products.free_delivery.
+ * Digital items are ignored. calculateShippingBySeller waives the shipment
+ * with it (see calculateSellerFreeDeliveryDiscount).
  */
 export function sellerGroupHasFreeDeliveryOffer (
   items: ShippingCartItem[],
@@ -240,8 +241,9 @@ export function calculateRawShippingAmount(
 }
 
 /**
- * True when every physical item ships free because its seller is flagged
- * sellers.free_delivery — nothing in the cart has shipping left to bill.
+ * True when every physical item ships free: the product has
+ * products.free_delivery or its seller has sellers.free_delivery. One item
+ * without it means the cart pays delivery. Digital items are ignored.
  */
 export function cartFullyCoveredBySellerFreeDelivery (
   items: ShippingCartItem[],
@@ -255,7 +257,9 @@ export function cartFullyCoveredBySellerFreeDelivery (
   }
 
   return physicalItems.every(
-    (item) => item.product?.seller?.freeDelivery === true,
+    (item) =>
+      item.product?.freeDelivery === true ||
+      item.product?.seller?.freeDelivery === true,
   )
 }
 
@@ -270,7 +274,10 @@ export interface SellerShippingBreakdown {
   sellerId: string
   /** Calculated shipping for this seller's shipment (fees applied + rounded). */
   shippingCost: number
-  /** Seller is flagged sellers.free_delivery — this shipment is fully waived. */
+  /**
+   * This shipment is fully waived: the seller is flagged sellers.free_delivery
+   * or every physical item in it has products.free_delivery.
+   */
   hasSellerFreeDelivery: boolean
 }
 
@@ -324,9 +331,7 @@ export function calculateShippingBySeller (
     breakdown.push({
       sellerId,
       shippingCost: applyShippingFeesAndRound(rawAmount),
-      hasSellerFreeDelivery: sellerGroupHasSellerFreeDelivery(
-        groupPhysicalItems,
-      ),
+      hasSellerFreeDelivery: sellerGroupHasFreeDeliveryOffer(groupItems),
     })
   }
 
@@ -335,8 +340,8 @@ export function calculateShippingBySeller (
 
 /**
  * Shipping cost is computed per seller (weight/rate per shipment) and summed.
- * Waivers — the FREE_DELIVERY_MIN_SUBTOTAL threshold and sellers flagged
- * sellers.free_delivery — are applied separately as a shippingDiscount (see
+ * Waivers — the FREE_DELIVERY_MIN_SUBTOTAL threshold and free delivery from
+ * sellers.free_delivery or products.free_delivery — are applied separately as a shippingDiscount (see
  * getThresholdShippingDiscount / calculateSellerFreeDeliveryDiscount), so this
  * always returns the calculated rate and checkout can show cost + discount.
  */
@@ -353,8 +358,9 @@ export function calculateLocationShippingCost (
 }
 
 /**
- * Shipping waived for sellers flagged sellers.free_delivery = true — the buyer
- * pays only for the products. Returned as a discount (like a free-shipping
+ * Shipping waived for a seller's shipment when the seller is flagged
+ * sellers.free_delivery or every physical item in it has
+ * products.free_delivery — the buyer pays only for the products. Returned as a discount (like a free-shipping
  * promocode) so checkout keeps showing the shipping line next to its waiver.
  * Only that seller's shipment is covered; other sellers still bill normally.
  */

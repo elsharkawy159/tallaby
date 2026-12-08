@@ -155,6 +155,23 @@ describe("zoneSellerFreeDeliveryDiscount", () => {
     expect(zoneSellerFreeDeliveryDiscount(zoneResult, flagged)).toBe(55);
   });
 
+  it("equals the shipping cost when every physical item has product free delivery", () => {
+    const freeProducts: ShippingCartItem[] = [
+      { quantity: 1, sellerId: "s1", product: { productType: "physical", freeDelivery: true } },
+      { quantity: 2, sellerId: "s1", product: { productType: "physical", freeDelivery: true } },
+      { quantity: 1, sellerId: "s1", product: { productType: "digital" } },
+    ];
+    expect(zoneSellerFreeDeliveryDiscount(zoneResult, freeProducts)).toBe(55);
+  });
+
+  it("is 0 when only some items have product free delivery", () => {
+    const mixed: ShippingCartItem[] = [
+      { quantity: 1, sellerId: "s1", product: { productType: "physical", freeDelivery: true } },
+      ...items,
+    ];
+    expect(zoneSellerFreeDeliveryDiscount(zoneResult, mixed)).toBe(0);
+  });
+
   it("is 0 for an unflagged cart and for other kinds", () => {
     expect(zoneSellerFreeDeliveryDiscount(zoneResult, items)).toBe(0);
     expect(zoneSellerFreeDeliveryDiscount({ kind: "tallaby_rates", shippingCost: 70, place: null }, flagged)).toBe(0);

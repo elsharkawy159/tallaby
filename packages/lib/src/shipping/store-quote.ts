@@ -155,7 +155,8 @@ export function resolveStoreOrderShipping(
 
 /**
  * Seller-funded free delivery for a zone quote: the whole cost is waived when
- * every physical item is from a seller flagged `free_delivery`. Other kinds
+ * every physical item has free delivery (`products.free_delivery`, or its
+ * seller's `free_delivery`). Other kinds
  * keep the existing seller discount path.
  */
 export function zoneSellerFreeDeliveryDiscount(result: StorefrontShipping, items: ShippingCartItem[]): number {

@@ -4910,3 +4910,9 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Code:** switch and its code kept. New `chargeFeeOnDeliveryBacklog` / `chargeBacklogOrderFee` (`packages/db/src/wallet/fee-backlog.ts`, `fee-backlog.lib.ts`, moment `backlog`) and `packages/db/scripts/charge-fee-backlog.ts`. tallaby.com copy back to "per order" (05839d18 and f11e2759 undone by hand, later copy kept).
 - **Checks:** `@workspace/db` typecheck and tests (new unit tests pass; the backlog integration test is skipped without `TEST_DATABASE_URL`); `@workspace/lib` switch tests; marketing copy tests and typecheck in `apps/marketing` and `apps/ecommerce`.
 - **Not done (controller with the owner):** switch off on production, then the script's dry run, then `--apply`. No database was touched.
+
+### 2026-12-08 — Checkout honours per-product free delivery (seller bug report; owner option A; no migration)
+
+- **Bug:** `products.free_delivery` showed "Free delivery" on the product page but checkout still charged delivery; every waiver read only `sellers.free_delivery`.
+- **Fix:** a shipment is waived when every physical item has free delivery (product flag or seller flag); digital items ignored; a mixed cart pays as before. `cartFullyCoveredBySellerFreeDelivery` (zone quotes, order summary) and `calculateShippingBySeller` (now via `sellerGroupHasFreeDeliveryOffer`) in `packages/lib/src/shipping/shipping.lib.ts`. Still recorded as the shipping discount; no fee, ledger or schema change.
+- **Checks:** see ROADMAP.md §7 2026-12-08. Not tried in a browser.

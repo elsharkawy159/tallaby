@@ -130,6 +130,19 @@ describe("getCheckoutShipping on a store website", () => {
     expect(summary.totalAfterDiscount).toBe(200);
   });
 
+  it("waives the zone price when every product has free delivery", async () => {
+    const free = (price: string) => {
+      const item = physical(price);
+      return { ...item, product: { ...item.product, freeDelivery: true } };
+    };
+    const shipping = await getCheckoutShipping([free("120.00"), free("80.00")], cairo, scope);
+    expect(shipping.shippingCost).toBe(55);
+    expect(shipping.sellerFreeDeliveryDiscount).toBe(55);
+
+    const mixed = await getCheckoutShipping([free("120.00"), physical("80.00")], cairo, scope);
+    expect(mixed.sellerFreeDeliveryDiscount).toBe(0);
+  });
+
   it("reports a refused place with no price", async () => {
     const shipping = await getCheckoutShipping([physical("200.00")], { country: "Egypt", state: "Aswan" }, scope);
     expect(shipping).toEqual({ shippingCost: null, sellerFreeDeliveryDiscount: 0, storeShipping: { kind: "not_covered" }, addressPlace: "EG/ASWAN" });

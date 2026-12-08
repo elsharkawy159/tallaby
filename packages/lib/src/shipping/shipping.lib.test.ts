@@ -353,19 +353,59 @@ describe('calculateSellerFreeDeliveryDiscount', () => {
     ).toBe(0)
   })
 
-  it('ignores product-level freeDelivery — only the seller flag waives', () => {
+  const freeProduct = {
+    ...payingSeller,
+    product: { ...payingSeller.product, freeDelivery: true },
+  }
+
+  it('waives the shipment when every item has product-level freeDelivery', () => {
+    const options = {
+      items: [freeProduct, { ...freeProduct, price: 50 }],
+      destinationState: 'Giza',
+      cartSubtotal: 150,
+    }
+    const cost = calculateLocationShippingCost(options)
+
+    expect(cost).toBeGreaterThan(0)
+    expect(calculateSellerFreeDeliveryDiscount(options)).toBe(cost)
+  })
+
+  it('returns 0 when only some of one seller\'s items have freeDelivery', () => {
+    expect(
+      calculateSellerFreeDeliveryDiscount({
+        items: [freeProduct, payingSeller],
+        destinationState: 'Giza',
+        cartSubtotal: 200,
+      }),
+    ).toBe(0)
+  })
+
+  it('ignores digital items next to a free-delivery product', () => {
     expect(
       calculateSellerFreeDeliveryDiscount({
         items: [
+          freeProduct,
           {
             ...payingSeller,
-            product: { ...payingSeller.product, freeDelivery: true },
+            product: { ...payingSeller.product, productType: 'digital' },
           },
         ],
         destinationState: 'Giza',
-        cartSubtotal: 100,
+        cartSubtotal: 200,
       }),
-    ).toBe(0)
+    ).toBe(60)
+  })
+
+  it('still waives a flagged seller whose products are not flagged', () => {
+    const options = {
+      items: [flaggedSeller, { ...flaggedSeller, price: 50 }],
+      destinationState: 'Giza',
+      cartSubtotal: 150,
+    }
+    const cost = calculateLocationShippingCost(options)
+
+    expect(cost).toBeGreaterThan(0)
+    expect(calculateSellerFreeDeliveryDiscount(options)).toBe(cost)
   })
 
   it('returns 0 when the destination is unknown or the cart is digital-only', () => {

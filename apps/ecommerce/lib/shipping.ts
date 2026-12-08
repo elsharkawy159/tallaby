@@ -72,7 +72,8 @@ export function calculateOrderShippingCost (
 }
 
 /**
- * Shipping waived for sellers flagged sellers.free_delivery — their shipment is
+ * Shipping waived for a seller flagged sellers.free_delivery, or when every
+ * physical item of that seller has products.free_delivery — the shipment is
  * discounted 100% so the buyer pays only the product price. Applied as a
  * shippingDiscount, so the shipping line stays visible next to its waiver.
  */

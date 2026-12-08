@@ -3,7 +3,7 @@ title: Free shipping and minimum order
 description: Make delivery free over an amount, set the smallest order you accept, and see when to use each.
 order: 70
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-08
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/shipping.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
@@ -40,7 +40,7 @@ For example, if your average order is EGP 400, try free delivery over EGP 500.
 
 ## Related settings
 
-- Free delivery on one product: on the product's page.
+- Free delivery on one product: on the product's page. Delivery is free only when every item in the cart has it.
 - The fewest units of a product: **Minimum order** on the product's page.
 
 ## What next

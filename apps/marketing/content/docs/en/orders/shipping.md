@@ -3,7 +3,7 @@ title: Delivery areas and prices
 description: Set where your Tallaby store delivers and for how much, free delivery, preparation time, and what happens outside your areas.
 order: 80
 group: Shipping and delivery
-updated: 2026-12-04
+updated: 2026-12-08
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/page.tsx
   - packages/lib/src/shipping/store-zones.ts
@@ -31,6 +31,8 @@ The more specific place comes first: a New Cairo area beats a Cairo area. In Egy
 ## Free delivery
 
 Choose **Free over an amount** or **Free on every order**. You pay the cost. Each area can have its own amount.
+
+You can also turn on **Free delivery on this product** on a product's page. The customer pays no delivery only when every item in the cart has free delivery. One item without it, and the normal price applies.
 
 ## Preparation time
 

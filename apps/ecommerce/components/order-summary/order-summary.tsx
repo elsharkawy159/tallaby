@@ -40,7 +40,7 @@ export function OrderSummary ({
 
   const currencyCode = useCurrencyCode()
   const subtotal = summary.subtotal ?? 0
-  // Sellers flagged free_delivery already waive shipping in full, so the
+  // A cart where every item has free delivery already waives shipping, so the
   // "spend more to unlock" nudge would contradict the totals below it.
   // Tallaby's free delivery is in EGP.
   const showFreeDeliveryProgress =
