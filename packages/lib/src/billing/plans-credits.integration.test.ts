@@ -144,6 +144,75 @@ describe.skipIf(!TEST_DATABASE_URL)("plans and credits (integration)", { timeout
     expect((await getAiCreditStatus(sellerId)).monthlyRemaining).toBe(1);
   });
 
+  describe("several credits in one claim (F-136)", () => {
+    const setCredits = async (monthly: number, purchased: number) => {
+      const { db, sellerAiCredits, eq } = await load();
+      await db.update(sellerAiCredits).set({ monthlyRemaining: monthly, purchasedRemaining: purchased }).where(eq(sellerAiCredits.sellerId, sellerId));
+    };
+    const credits = async () => {
+      const { db, sellerAiCredits, eq } = await load();
+      const [row] = await db
+        .select({ monthly: sellerAiCredits.monthlyRemaining, purchased: sellerAiCredits.purchasedRemaining })
+        .from(sellerAiCredits)
+        .where(eq(sellerAiCredits.sellerId, sellerId));
+      return row!;
+    };
+    const ledgerOf = async (reference: string) => {
+      const { db, aiCreditLedger, sql } = await load();
+      return db
+        .select({ kind: aiCreditLedger.kind, monthly: aiCreditLedger.monthlyDelta, purchased: aiCreditLedger.purchasedDelta, feature: aiCreditLedger.feature })
+        .from(aiCreditLedger)
+        .where(sql`${aiCreditLedger.sellerId} = ${sellerId} AND ${aiCreditLedger.reference} = ${reference}`)
+        .orderBy(aiCreditLedger.createdAt);
+    };
+
+    it("takes monthly first, then bought, in one ledger row, and refunds both once", async () => {
+      const { claimAiCredits, refundAiCredit, getAiCreditStatus } = await load();
+      await getAiCreditStatus(sellerId);
+      await setCredits(2, 5);
+      const claim = await claimAiCredits(sellerId, "qa_multi", 3);
+      expect(claim).toMatchObject({ ok: true, credits: 3 });
+      if (!claim.ok) return;
+      expect(await credits()).toEqual({ monthly: 0, purchased: 4 });
+      expect(await ledgerOf(claim.reference)).toEqual([{ kind: "use", monthly: -2, purchased: -1, feature: "qa_multi" }]);
+
+      await refundAiCredit(sellerId, claim.reference);
+      await refundAiCredit(sellerId, claim.reference);
+      expect(await credits()).toEqual({ monthly: 2, purchased: 5 });
+      expect((await ledgerOf(claim.reference)).map((r) => r.kind)).toEqual(["use", "refund"]);
+    });
+
+    it("takes nothing when the total is short", async () => {
+      const { claimAiCredits } = await load();
+      await setCredits(2, 1);
+      expect(await claimAiCredits(sellerId, "qa_multi", 4)).toEqual({ ok: false, error: "no_credits" });
+      expect(await credits()).toEqual({ monthly: 2, purchased: 1 });
+    });
+
+    it("never overspends under parallel claims", async () => {
+      const { claimAiCredits } = await load();
+      await setCredits(3, 4);
+      const claims = await Promise.all(Array.from({ length: 4 }, () => claimAiCredits(sellerId, "qa_multi", 3)));
+      expect(claims.filter((c) => c.ok)).toHaveLength(2);
+      expect(await credits()).toEqual({ monthly: 0, purchased: 1 });
+    });
+
+    it("rejects a count outside 1..100", async () => {
+      const { claimAiCredits } = await load();
+      for (const bad of [0, -1, 1.5, 101, Number.NaN]) await expect(claimAiCredits(sellerId, "qa_multi", bad)).rejects.toThrow(RangeError);
+    });
+
+    it("claimAiCredit still takes 1, monthly first", async () => {
+      const { claimAiCredit } = await load();
+      await setCredits(1, 2);
+      const first = await claimAiCredit(sellerId, "qa");
+      expect(first).toMatchObject({ ok: true, credits: 1 });
+      expect(await credits()).toEqual({ monthly: 0, purchased: 2 });
+      expect((await claimAiCredit(sellerId, "qa")).ok).toBe(true);
+      expect(await credits()).toEqual({ monthly: 0, purchased: 1 });
+    });
+  });
+
   it("buys packs from the wallet, and refuses to go below zero", async () => {
     const { buyAiCreditPacks, getAiCreditStatus } = await load();
     await setBalance("2.50");

@@ -127,44 +127,68 @@ export async function getAiCreditStatus(sellerId: string): Promise<AiCreditStatu
   });
 }
 
-export type AiCreditClaim = { ok: true; reference: string } | { ok: false; error: "no_credits" };
+export type AiCreditClaim = { ok: true; reference: string; credits: number } | { ok: false; error: "no_credits" };
+
+/** The most one claim may take; a larger count is a bug in the caller. */
+const MAX_CREDITS_PER_CLAIM = 100;
 
 /** Takes 1 credit before an AI call. Give it back with refundAiCredit if the call doesn't complete. */
 export async function claimAiCredit(sellerId: string, feature: string): Promise<AiCreditClaim> {
+  return claimAiCredits(sellerId, feature, 1);
+}
+
+/**
+ * Takes `count` credits at once (F-136), monthly first, then bought: all or nothing.
+ * One ledger row holds both parts, so refundAiCredit gives back exactly what was taken.
+ */
+export async function claimAiCredits(sellerId: string, feature: string, count: number): Promise<AiCreditClaim> {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_CREDITS_PER_CLAIM) {
+    throw new RangeError(`claimAiCredits: count must be an integer 1..${MAX_CREDITS_PER_CLAIM}, got ${count}`);
+  }
   const state = await aiLockState(sellerId);
   return db.transaction(async (tx) => {
     const { stopped } = await ensureCurrentPeriod(tx, sellerId, state);
     // The trial's days are over and the seller isn't activated: no AI request at all (F-84i).
     if (stopped) return { ok: false, error: "no_credits" } as const;
-    const monthly = await tx
+    const own = eq(sellerAiCredits.sellerId, sellerId);
+    const [row] = await tx
+      .select({ monthly: sellerAiCredits.monthlyRemaining, purchased: sellerAiCredits.purchasedRemaining })
+      .from(sellerAiCredits)
+      .where(own)
+      .for("update");
+    if (!row) return { ok: false, error: "no_credits" } as const;
+    const fromMonthly = Math.min(Math.max(row.monthly, 0), count);
+    const fromPurchased = count - fromMonthly;
+    if (row.purchased < fromPurchased) return { ok: false, error: "no_credits" } as const;
+
+    const taken = await tx
       .update(sellerAiCredits)
-      .set({ monthlyRemaining: sql`${sellerAiCredits.monthlyRemaining} - 1`, updatedAt: sql`now()` })
-      .where(sql`${sellerAiCredits.sellerId} = ${sellerId} AND ${sellerAiCredits.monthlyRemaining} > 0`)
+      .set({
+        monthlyRemaining: sql`${sellerAiCredits.monthlyRemaining} - ${fromMonthly}`,
+        purchasedRemaining: sql`${sellerAiCredits.purchasedRemaining} - ${fromPurchased}`,
+        updatedAt: sql`now()`,
+      })
+      .where(
+        // fromMonthly = 0 skips the monthly guard, so a negative monthly balance never blocks bought credits.
+        sql`${sellerAiCredits.sellerId} = ${sellerId} AND (${fromMonthly} = 0 OR ${sellerAiCredits.monthlyRemaining} >= ${fromMonthly}) AND ${sellerAiCredits.purchasedRemaining} >= ${fromPurchased}`,
+      )
       .returning({ id: sellerAiCredits.sellerId });
-    let source: "monthly" | "purchased" = "monthly";
-    if (monthly.length === 0) {
-      const purchased = await tx
-        .update(sellerAiCredits)
-        .set({ purchasedRemaining: sql`${sellerAiCredits.purchasedRemaining} - 1`, updatedAt: sql`now()` })
-        .where(sql`${sellerAiCredits.sellerId} = ${sellerId} AND ${sellerAiCredits.purchasedRemaining} > 0`)
-        .returning({ id: sellerAiCredits.sellerId });
-      if (purchased.length === 0) return { ok: false, error: "no_credits" } as const;
-      source = "purchased";
-    }
+    if (taken.length === 0) return { ok: false, error: "no_credits" } as const;
+
     const reference = randomUUID();
     await tx.insert(aiCreditLedger).values({
       sellerId,
       kind: "use",
-      monthlyDelta: source === "monthly" ? -1 : 0,
-      purchasedDelta: source === "purchased" ? -1 : 0,
+      monthlyDelta: 0 - fromMonthly,
+      purchasedDelta: 0 - fromPurchased,
       feature,
       reference,
     });
-    return { ok: true, reference } as const;
+    return { ok: true, reference, credits: count } as const;
   });
 }
 
-/** A failed or cached call costs nothing. Works once per claim; a monthly credit from a past period isn't restored. */
+/** A failed or cached call costs nothing. Works once per claim (one or many credits); a monthly credit from a past period isn't restored. */
 export async function refundAiCredit(sellerId: string, reference: string): Promise<void> {
   await db.transaction(async (tx) => {
     const [use] = await tx
