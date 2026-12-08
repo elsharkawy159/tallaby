@@ -44,16 +44,41 @@ const SYNONYM_GROUPS: readonly { spellings: readonly string[]; weight?: number }
   { spellings: ["كوبون", "كود خصم", "كود الخصم", "خصم", "coupon", "discount code", "promo code", "promo", "discount"] },
   { spellings: ["دومين", "نطاق", "domain"] },
   { spellings: ["شحن", "توصيل", "مناطق التوصيل", "delivery", "shipping", "ship", "zone"] },
+  // "my delivery guys" are riders: two words, so they win over shipping's "delivery".
+  { spellings: ["مندوب", "مناديب", "rider", "courier", "driver", "delivery guy", "delivery boy", "delivery man"] },
   { spellings: ["منتج", "product"] },
   { spellings: ["طلب", "اوردر", "order"] },
   { spellings: ["ثيم", "قالب", "تصميم", "theme", "template"] },
   { spellings: ["محفظه", "رصيد", "شحن الرصيد", "شحن رصيد", "wallet", "balance", "top up"] },
-  { spellings: ["دفع", "payment", "pay"] },
+  { spellings: ["دفع", "payment", "pay", "paid"] },
+  { spellings: ["بطاقه", "فيزا", "كارت", "card", "visa"] },
   { spellings: ["بيكسل", "بكسل", "pixel", "تتبع", "tracking"] },
   { spellings: ["فيسبوك", "ميتا", "facebook", "meta"] },
+  // The docs say «الفئات»; sellers say «تصنيفات».
+  { spellings: ["فئه", "فئات", "تصنيف", "category", "categories", "collection"] },
+  { spellings: ["مرتجع", "استرجاع", "يرجع", "ترجيع", "الغاء", "return", "refund", "cancel"] },
+  { spellings: ["محذوف", "حذف", "مسح", "اتمسح", "delete", "trash", "removed"] },
+  { spellings: ["نشر", "انشر", "publish"] },
+  { spellings: ["رقمي", "digital", "ebook", "e-book", "pdf", "download"] },
+  { spellings: ["رسوم", "عموله", "fee", "commission"] },
+  // "add the order myself": the docs say "yourself" / «بنفسك».
+  { spellings: ["بنفسي", "بنفسك", "يدوي", "myself", "yourself", "manually"] },
+  { spellings: ["لون", "الوان", "color", "colour"] },
+  // Every page is about the store: the word only breaks ties, like the verbs.
+  { spellings: ["متجر", "store", "shop"], weight: 0.5 },
   { spellings: ["اضافه", "اضيف", "اضف", "ضيف", "add"], weight: 0.5 },
   { spellings: ["ربط", "اربط", "connect", "link"], weight: 0.5 },
+  { spellings: ["تعديل", "اعدل", "عدل", "اغير", "edit", "change", "modify"], weight: 0.5 },
+  { spellings: ["اكتب", "write"], weight: 0.5 },
 ];
+
+/**
+ * A page answers only when the question's topic words (not the verbs or
+ * "store" above) reach this score on it: one word in its description, or
+ * three in its text. Less is a passing mention, so "who won the match" finds
+ * nothing and Mate can refuse it for free.
+ */
+const MIN_TOPIC_SCORE = 6;
 
 /** Another spelling than the one typed counts this much. */
 const SYNONYM_FACTOR = 0.8;
@@ -74,11 +99,12 @@ const STOP_WORDS = new Set(
     "for", "from", "with", "and", "or", "is", "are", "was", "be", "can", "could", "should", "would", "will", "where", "what", "when",
     "why", "which", "who", "it", "its", "this", "that", "there", "here", "please", "want", "need", "help", "tallaby", "find", "see",
     "get", "i'm", "im", "dashboard", "set", "up", "one", "make", "use", "using", "new", "not", "cant", "can't",
+    "whats", "what's", "hows", "how's", "it's", "much", "many", "per", "r", "u", "pls", "plz", "something",
     // Arabic (normalized: ا for أإآ, ه for ة, ي for ى)
     "كيف", "ازاي", "فين", "اين", "وين", "هل", "ما", "ماذا", "ايه", "اي", "في", "من", "الي", "علي", "عن", "مع", "انا", "اني", "عايز",
     "عاوز", "اريد", "ابغي", "محتاج", "ممكن", "يمكن", "لو", "هو", "هي", "ده", "دي", "دا", "هذا", "هذه", "ثم", "او", "و", "يا", "طلبي",
-    "لوحه", "التحكم", "بتاعي", "بتاعتي", "بتاع", "جديد", "جديده", "اعمل",
-  ].map(normalizeDocsSearch),
+    "لوحه", "التحكم", "بتاعي", "بتاعتي", "بتاع", "جديد", "جديده", "اعمل", "مش", "ليه", "بس", "كده",
+  ].flatMap(docsSearchTerms),
 );
 
 /** One word of the question, or one synonym group: `typed` are the spellings found in the question. */
@@ -91,9 +117,36 @@ const SYNONYMS: readonly Synonym[] = SYNONYM_GROUPS.flatMap(({ spellings }, grou
   spellings.map((raw) => ({ group, spelling: normalizeDocsSearch(raw), words: docsSearchTerms(raw) })),
 ).sort((a, b) => b.words.length - a.words.length || b.spelling.length - a.spelling.length);
 
+/**
+ * «للمنتجات», «والالوان», «بالسحب» → «المنتجات», «الالوان», «السحب»: a joined
+ * «لل» or و/ف/ب/ك before «ال» becomes «ال», which docsSearchTerms then drops.
+ */
+const stripArabicPrefix = (word: string) => normalizeDocsSearch(word).replace(/^(?:لل|[وفبك]ال)(?=\p{L}{3})/u, "ال");
+
+/**
+ * A light stem for a word outside the synonym groups. Page words are matched
+ * as substrings, so a shorter stem only widens the match. English: "policy" →
+ * "polic" (finds "policies"), "orders" → "order". Arabic: «سياسه» → «سياس»
+ * (finds «سياسات»), «تصنيفات» → «تصنيف».
+ */
+function stem(token: string): string {
+  if (/\p{Script=Arabic}/u.test(token)) {
+    if (token.length >= 5 && token.endsWith("ات")) return token.slice(0, -2);
+    if (token.length >= 4 && token.endsWith("ه")) return token.slice(0, -1);
+    return token;
+  }
+  if (!/^[a-z]+$/.test(token)) return token;
+  if (token.length > 5 && (token.endsWith("ies") || token.endsWith("ing"))) return token.slice(0, -3);
+  if (token.length > 4 && token.endsWith("ed")) return token.slice(0, -2);
+  if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) return token.slice(0, -1);
+  if (token.length > 4 && token.endsWith("y")) return token.slice(0, -1);
+  return token;
+}
+
 /** The question's topic words, stop words out, synonyms grouped. */
 export function docsQuestionConcepts(question: string): DocsQuestionConcept[] {
-  const tokens = docsSearchTerms(question.replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, " ")).filter((token) => !STOP_WORDS.has(token));
+  const raw = question.replace(/[^\p{L}\p{M}\p{N}\s'-]/gu, " ").split(/\s+/).map(stripArabicPrefix);
+  const tokens = docsSearchTerms(raw.join(" ")).filter((token) => !STOP_WORDS.has(token));
   const used = new Array<boolean>(tokens.length).fill(false);
   const typed = new Map<number, string[]>();
 
@@ -112,6 +165,7 @@ export function docsQuestionConcepts(question: string): DocsQuestionConcept[] {
   });
   const words = tokens
     .filter((token, index) => !used[index] && token.length > 1)
+    .map(stem)
     .map((token): DocsQuestionConcept => ({ terms: [token], typed: [token], weight: 1 }));
   return [...groups, ...words];
 }
@@ -187,9 +241,11 @@ const knowledgePage = (page: DocsBundlePage): DocsKnowledgePage => ({
 
 /**
  * The docs pages that best answer a question, best first, at most `limit`.
- * Each word (or synonym group) adds its best score on the page; the guide of
- * the dashboard page the seller is on gets a boost. A question with no topic
- * words returns that guide alone; nothing that matches returns [].
+ * Each word (or synonym group) adds its best score on the page, times its
+ * rarity (a word on fewer pages counts more, so "categories" beats "products");
+ * the guide of the dashboard page the seller is on gets a boost. A page whose
+ * topic words score under MIN_TOPIC_SCORE doesn't match. A question with no
+ * topic words returns that guide alone; nothing that matches returns [].
  */
 export function findDocsForQuestion({
   question,
@@ -208,15 +264,24 @@ export function findDocsForQuestion({
   // Only the words outside a synonym group: "discount code" is a coupon, not code.
   const technical = concepts.some(({ terms }) => terms.length === 1 && TECH_WORDS.some((word) => terms[0]!.startsWith(word)));
 
-  if (!concepts.length) {
+  // Only verbs or "store" ("how do I add one?") say no more than no words at all.
+  if (!concepts.some((concept) => concept.weight >= 1)) {
     return [...boosted].flatMap((path) => index.byPath.get(path) ?? []).slice(0, limit).map(knowledgePage);
   }
 
-  return index.prepared
-    .map((item, position) => {
-      let score = 0;
-      for (const concept of concepts) score += conceptScore(item, concept);
-      if (!technical && TECH_SECTIONS.has(item.entry.section)) score /= 2;
+  // scores[page][concept]; a word on fewer pages says more about which page is meant.
+  const scores = index.prepared.map((item) => concepts.map((concept) => conceptScore(item, concept)));
+  const rarity = concepts.map((_, c) => {
+    const pagesWithIt = scores.filter((row) => row[c]! > 0).length;
+    return Math.log((1 + scores.length) / (1 + pagesWithIt)) + 1;
+  });
+
+  return scores
+    .map((row, position) => {
+      const item = index.prepared[position]!;
+      const halved = !technical && TECH_SECTIONS.has(item.entry.section) ? 0.5 : 1;
+      const topic = row.reduce((sum, found, c) => (concepts[c]!.weight >= 1 ? sum + found : sum), 0) * halved;
+      let score = topic < MIN_TOPIC_SCORE ? 0 : row.reduce((sum, found, c) => sum + found * rarity[c]!, 0) * halved;
       if (boosted.has(item.entry.path)) score *= PAGE_BOOST;
       return { score, page: index.pages[position]! };
     })

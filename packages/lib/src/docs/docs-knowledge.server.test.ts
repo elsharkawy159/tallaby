@@ -41,6 +41,17 @@ describe("findDocsForQuestion", () => {
     expect(paths("", "en")).toEqual([]);
   });
 
+  it("returns nothing when only verbs match or the topic words are passing mentions", () => {
+    expect(paths("write me a poem", "en")).toEqual([]);
+    expect(paths("who won the match", "en")).toEqual([]);
+    expect(paths("what's the weather", "en")).toEqual([]);
+  });
+
+  it("reads joined Arabic prefixes and plurals", () => {
+    expect(paths("اعمل تصنيفات للمنتجات ازاي", "ar")).toContain("/products/categories");
+    expect(paths("فين اكتب سياسة الاسترجاع للمتجر", "ar")).toContain("/settings/policies");
+  });
+
   it("puts seller pages before the API pages unless the question is about the API", () => {
     expect(paths("how do I create a discount code", "en")[0]).toBe("/marketing/coupons");
     expect(paths("coupons api", "en")[0]).toBe("/developers/coupons");
