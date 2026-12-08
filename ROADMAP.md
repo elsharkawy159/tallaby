@@ -2652,6 +2652,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-08 — F-137 tallaby.com/changelog (owner request; no migration)
+
+- **Pages:** `/changelog` (centred timeline, entries left and right, month headings, one column on phones) and `/changelog/<slug>` (summary first, body, docs link, share buttons: WhatsApp, Facebook, X, LinkedIn, copy link, device share; newer/older). Static, `CollectionPage`/`ItemList` and `BlogPosting` JSON-LD, sitemap with hreflang, RSS per language (`/changelog/rss.xml`), llms.txt, footer link. The blog's `ShareBar` gained WhatsApp's brand icon, X, device share and a `row` layout.
+- **Content:** Markdown in `apps/marketing/content/changelog/<ar|en>/<slug>.md` (no Supabase); 8 seed entries for live features (F-128, F-127, F-123, F-122, F-124, F-125, F-07f, F-116).
+- **Images (approach A):** `changelog:card` renders a fixed brand card (homepage gradient, logo, badge, the title as real text) with Playwright to `public/changelog/<slug>.<ar|en>.webp` and `<slug>.ar.png` (WhatsApp); the illustration comes from Codex image generation with the fixed prompt in `.claude/skills/changelog-entry/art-prompt.md`.
+- **Rule:** CLAUDE.md rule 24 and the `changelog-entry` skill: every live seller- or visitor-visible change adds its entry in the same change.
+- **Noticed:** F-116, F-122, F-123, F-124 and F-125 status lines still say "not deployed/applied" although the log and CLAUDE.md show them live.
+
 ### 2026-12-08 — F-135 Tallaby Mate planned (owner request; no migration yet)
 
 - **Plan:** `docs/plans/tallaby-mate.md`. A help chat column on the dashboard's end side (sheet on phones), opened from a fixed bottom-corner button; answers from the docs bundle with links to the right page and guide, store health checked in code, WhatsApp handoff; read-only; 1 AI point per answered question through `claimAiCredit`/`refundAiCredit`.

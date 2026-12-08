@@ -25,7 +25,7 @@ date: 2026-12-03
 kind: new            # new | improved
 roadmap: F-127       # optional
 docs: /sell/whatsapp-messages   # optional: docs.tallaby.com page path
-icon: message-circle # lucide icon name, card fallback
+icon: message-circle # card fallback: one of CHANGELOG_ICONS
 ---
 
 ## ما الجديد
@@ -38,6 +38,7 @@ icon: message-circle # lucide icon name, card fallback
 ```
 
 English file: same fields, `## What changed` / `## How to use it`.
+`icon` must be in `CHANGELOG_ICONS` (`apps/marketing/lib/changelog/changelog.types.ts`); to add one, add it there and to the map in `components/marketing/changelog/changelog-parts.tsx`.
 Copy: load the `content-writer` skill. Benefit first, short sentences, `summary` ≤ 160 characters, no invented numbers, nothing that isn't live (`docs/marketing-site-rules.md` § Facts). `date` is the day it went live (Cairo).
 
 ## 3. Make the illustration (Codex)
