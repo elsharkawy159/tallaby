@@ -69,9 +69,9 @@ describe("PlanLive prices in dollars (paid from the USD wallet)", () => {
 });
 
 describe("PlanLive AI credits before activation (docs/seller-top-up-rules.md)", () => {
-  it("says 5 a month during the trial", () => {
+  it("says 10 a month during the trial", () => {
     const html = render({});
-    expect(html).toContain("لديك الآن 5 نقاط ذكاء اصطناعي شهريًا");
+    expect(html).toContain("لديك الآن 10 نقاط ذكاء اصطناعي شهريًا");
     expect(html).not.toContain("توقفت طلبات الذكاء الاصطناعي");
   });
 

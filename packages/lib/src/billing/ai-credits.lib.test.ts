@@ -8,9 +8,9 @@ describe("aiCreditAllowance", () => {
     expect(aiCreditAllowance(base)).toEqual({ plan: "free", allowance: 100, period: "free:2026-11", notActivated: false, stopped: false });
   });
 
-  it("gives 5 under its own key when locked", () => {
-    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 5, period: "free-locked:2026-11", notActivated: true, stopped: false });
-    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(5);
+  it("gives 10 under its own key when locked", () => {
+    expect(aiCreditAllowance({ ...base, locked: true })).toEqual({ plan: "free", allowance: 10, period: "free-locked:2026-11", notActivated: true, stopped: false });
+    expect(aiCreditAllowance({ ...base, locked: true, trialOver: false }).allowance).toBe(10);
   });
 
   it("gives 0 under its own key once the trial's days are over (not activated)", () => {

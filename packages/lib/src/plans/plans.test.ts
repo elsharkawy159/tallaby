@@ -73,7 +73,7 @@ describe("hasFeature", () => {
     expect(hasFeature("free", "advancedSettings")).toBe(false);
     expect(getPlanLimits("free").aiCreditsMonthly).toBe(100);
     expect(getPlanLimits("pro").aiCreditsMonthly).toBe(2000);
-    expect(AI_CREDITS_MONTHLY_NOT_ACTIVATED).toBe(5);
+    expect(AI_CREDITS_MONTHLY_NOT_ACTIVATED).toBe(10);
     expect(getPlanLimits("free").emailsMonthly).toBe(500);
     expect(getPlanLimits("pro").emailsMonthly).toBe(10000);
     expect(hasFeature("pro", "removeTallabyBadge")).toBe(false);
