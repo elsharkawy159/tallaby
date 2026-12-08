@@ -692,6 +692,14 @@
       "types": "./src/stores/store-niche.lib.ts",
       "default": "./src/stores/store-niche.lib.ts"
     },
+    "./stores/health": {
+      "types": "./src/stores/store-health.lib.ts",
+      "default": "./src/stores/store-health.lib.ts"
+    },
+    "./stores/health/server": {
+      "types": "./src/stores/store-health.server.ts",
+      "default": "./src/stores/store-health.server.ts"
+    },
     "./stores/server": {
       "types": "./src/stores/server.ts",
       "default": "./src/stores/server.ts"
