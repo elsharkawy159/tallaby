@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tallaby.dashboard.twa",
+      "sha256_cert_fingerprints": [
+        "B9:D4:34:A4:FC:A4:2A:FC:5C:4B:7B:BC:FE:6B:9B:28:64:90:75:39:5E:7F:EF:C9:5A:28:4F:73:A8:06:13:AE"
+      ]
+    }
+  }
+]
