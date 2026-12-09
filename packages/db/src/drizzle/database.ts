@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 
 import { connectionStringForEnv } from "./connection-guard";
+import { startPoolWatchdog } from "./pool-watchdog";
 import * as DB_SCHEMA from "./schema";
 import * as DB_RELATIONS from "./relations";
 
@@ -54,6 +55,21 @@ const client = postgres(connectionString, {
    */
   connection: { statement_timeout: 30_000 },
 });
+
+/**
+ * Incident 2026-12-09: the pool wedged as described above and every DB-backed
+ * dashboard page hung until the container was restarted. On long-running
+ * Docker servers (`DB_POOL_WATCHDOG=1` in their Dockerfiles) a watchdog probes
+ * the pool and exits the process when it is wedged but the database answers,
+ * so Docker restarts it. Never on serverless, never during `next build`.
+ */
+if (
+  process.env.DB_POOL_WATCHDOG === "1" &&
+  !isServerless &&
+  process.env.NEXT_PHASE !== "phase-production-build"
+) {
+  startPoolWatchdog(client, connectionString);
+}
 
 // Instantiate Drizzle client with pg driver and schema.
 export const db = drizzle(client, { schema });

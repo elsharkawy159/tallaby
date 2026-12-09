@@ -4916,3 +4916,9 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Bug:** `products.free_delivery` showed "Free delivery" on the product page but checkout still charged delivery; every waiver read only `sellers.free_delivery`.
 - **Fix:** a shipment is waived when every physical item has free delivery (product flag or seller flag); digital items ignored; a mixed cart pays as before. `cartFullyCoveredBySellerFreeDelivery` (zone quotes, order summary) and `calculateShippingBySeller` (now via `sellerGroupHasFreeDeliveryOffer`) in `packages/lib/src/shipping/shipping.lib.ts`. Still recorded as the shipping discount; no fee, ledger or schema change.
 - **Checks:** see ROADMAP.md §7 2026-12-08. Not tried in a browser.
+
+### 2026-12-09 — Dashboard hang: DB pool watchdog (incident fix; no migration)
+
+- **Incident:** the dashboard container (Coolify) hung forever on every DB-backed page; the shared postgres-js pool had wedged under Supabase's transaction pooler (the database was healthy). A container restart fixed it.
+- **Fix:** `packages/db/src/drizzle/pool-watchdog.ts`, started from `database.ts` when `DB_POOL_WATCHDOG=1` (not serverless, not during `next build`): `select 1` through the pool every 30 s; after 3 failures, if a fresh connection works, the process exits so Docker restarts it; if the fresh connection fails too, it only warns. `ENV DB_POOL_WATCHDOG=1` in the runner stage of the dashboard, admin, ecommerce, marketing and backend Dockerfiles. Notes in `docs/plans/hetzner-migration.md` §9.
+- **Ships** with the next owner-approved deploy. Unit tests in `pool-watchdog.test.ts`; not tried against a wedged pool.

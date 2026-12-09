@@ -309,3 +309,7 @@ The questions as first asked:
 
 - Compare the real Vercel bill with Hetzner + Cloudflare for SaaS + the ops time a self-managed server needs.
 - Owner decisions: custom-domain provider (Cloudflare for SaaS vs Caddy), where staging runs, whether `apps/shipping` moves.
+
+## 9. Reliability
+
+- **DB pool watchdog (2026-12-09).** The dashboard hung on every DB-backed page because the shared postgres-js pool wedged under the transaction pooler (the database was fine; a restart fixed it). `packages/db/src/drizzle/pool-watchdog.ts` runs `select 1` through the pool every 30 s (10 s timeout); after 3 failures in a row it tries one fresh connection, and if that works it exits the process so Docker restarts the container (if the fresh connection fails too, the database is down and it keeps probing). It runs only when `DB_POOL_WATCHDOG=1`, set in the runner stage of the dashboard, admin, ecommerce, marketing and backend Dockerfiles; never on serverless or during `next build`.

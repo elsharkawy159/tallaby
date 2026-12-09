@@ -52,6 +52,9 @@ ARG DEPLOY_ID
 ENV DEPLOY_ID=${DEPLOY_ID}
 ENV NODE_ENV=production \
     PORT=3000
+# Exit when the shared DB pool wedges so Docker restarts the container
+# (packages/db/src/drizzle/pool-watchdog.ts, incident 2026-12-09).
+ENV DB_POOL_WATCHDOG=1
 
 # The official image ships an unprivileged `node` user (uid 1000).
 COPY --from=builder --chown=node:node /repo/apps/backend/dist/server.mjs ./dist/server.mjs
