@@ -10,7 +10,7 @@ Tallaby Mate is a chat that answers any seller question about the dashboard, in 
 - "How do I edit my website?" "Why is my store offline?"
 - "What is my store health?" (a check of their own store, with what to fix)
 
-Each answer is short, says where to click, and ends with buttons: **Open the page** (the right dashboard page, in the right store) and **Read the guide** (the docs.tallaby.com page). When Mate can't help, it offers **Talk to our team on WhatsApp**.
+Each answer is short, says where to click, and appears word by word, and ends with one **Open the page** button (the right dashboard page, in the right store) and a **Sources** row: one small numbered circle per docs.tallaby.com page, with the page title on hover (owner, 2026-12-09). A WhatsApp button shows only when the seller asks to talk to the team (detected in code, free); the sidebar keeps its own WhatsApp card.
 
 Like Shopify Sidekick and Easy Mate, but v1 only **answers and points**. It changes nothing in the store. Making changes stays with the page agents (F-83b/c), which ask before every write.
 
@@ -54,9 +54,9 @@ English (LTR):  | Sidebar | Main page | Tallaby Mate |
    - How do I connect my domain?
    - What is my store health?
 4. **Messages:** the seller's bubble and Mate's answer (simple formatting only: paragraphs, numbered steps, bold), then the link buttons, then 👍 / 👎.
-5. **Need a person?** "Talk to our team on WhatsApp" (`SUPPORT_WHATSAPP_URL`, with the last question filled in).
-6. **Input:** "Ask Tallaby Mate…" with a send button, 500 characters max. Under it: "Enter to send · Shift + Enter for a new line" and "1 point per question".
-7. **Footer:** "Tallaby Mate can make mistakes, so check important details."
+5. **Need a person?** Only when the seller asks for support, customer service or WhatsApp: a short written reply and a WhatsApp button (`SUPPORT_WHATSAPP_URL`, with the question filled in). No WhatsApp line in the panel otherwise (owner, 2026-12-09).
+6. **Input:** "Ask Tallaby Mate…" with a send button, 500 characters max. Under it: "Enter to send · Shift + Enter for a new line" (the point hint was removed, owner 2026-12-09).
+7. **Footer:** "Tallaby Mate can make mistakes, so check important details." (ar: «قد يخطئ Tallaby Mate، لذا تحقّق من التفاصيل المهمة.»)
 
 All copy goes through the `content-writer` skill, in `ar.json` and `en.json` (rule 13). The name is always **Tallaby Mate** in Latin letters, in Arabic text too (D1); never «طلبي ميت» or any Arabic spelling. Example Arabic welcome: «مرحبًا، أنا Tallaby Mate 👋».
 
@@ -87,7 +87,8 @@ Mate never sees customer names, phones or addresses, wallet amounts, keys or sec
    - the health chip → the health card from code, **free**
    - "store health" words typed in a question → health intent (the card plus a short AI note on what to fix first, 1 point)
    - otherwise → help intent; search the docs bundle
-   - help intent with no docs match and no Tallaby words → "I can only help with your Tallaby dashboard" plus WhatsApp, **free**
+   - help intent with no docs match and no Tallaby words → "I can only help with your Tallaby dashboard", **free**
+   - asks for our team (support, customer service, WhatsApp; not a question about the WhatsApp feature) → a written reply and the WhatsApp button, **free**
 4. **Claim 1 point:** `claimAiCredit(sellerId, "mate")`. No points → `{ error: "no_credits" }` and the panel opens the existing AI points dialog (`ai-points-dialog.client.tsx`, F-57e).
 5. **One AI call:** `generateStructured`, feature `mate`, `fast` tier, `thinkingLevel: "minimal"`, rules in `system`, docs pages and facts in the content. Output schema:
    ```ts
