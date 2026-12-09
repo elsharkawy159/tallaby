@@ -1494,6 +1494,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-102a · P1 · deps: —** Store-less links: `/settings/payments`, `/website`, `/stores/website`, `/analytics` … open that page for the seller's selected store (the sidebar's store; for a seller who never switched it is the primary or first store), like `/welcome` and `/products` already do. Mapping in `apps/dashboard/lib/navigation/storeless-routes.lib.ts` (both directions, tested); account pages unchanged; no open redirect.
 - **F-102b · P1 · deps: F-102a** Support account only (`seller@tallaby.com`): a copy icon on hover on each sidebar item copies the page's store-less link.
 - **F-102c · P1 · deps: —** Admin › Seller notifications audiences: Tallaby Pay not connected, no active product, site not published, no shipping zones, Free plan, Pro plan, joined in the last 7 days. No migration.
+- **F-102d · P1 · deps: —** (owner request 2026-12-09; built 2026-12-09, not deployed) Admin › Seller notifications "Send to: A group | One seller": "One seller" searches by business, display, owner or store name, owner email, `<sub>.tallaby.com` subdomain or custom domain (a pasted store link works), then sends through the seller page's audited one-seller write (`sendSellerMessageByAdmin`). Search in `@workspace/lib/admin` `seller-search.{lib,server}.ts`. Admin only: no docs page, no changelog. No migration.
 
 ---
 
@@ -2162,6 +2163,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-08 | "Make tallaby.com/changelog page that has all changes we do every day … a centred vertical timeline, posts on left and right (image, title, short description), a link that opens /changelog/slug like a blog page; update the plan so any feature we do automatically makes its changelog; a feature image generator with one design system for the WhatsApp channel, made with the Codex plugin; local in the codebase, no Supabase; indexable, fast, SEO/GEO/AEO", then "share buttons for each changelog/slug page" | F-137 | In progress 2026-12-08 (approach A for images) |
 | 2026-12-08 | "For the store's banners on Store design › Brand and design, allow user to add video as banner too; it should be muted and autoplay" | Store banner (no ID) | **Built** 2026-12-08 (§7), not deployed |
 | 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7); 0205 applied on production and deployed 2026-12-08 |
+| 2026-12-09 | "allow sending notification to specific seller using search about seller by name or domain, on page https://admin.tallaby.com/seller-notifications" | F-102d | **Built** 2026-12-09 (§7), not deployed |
 
 ---
 
@@ -2316,6 +2318,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-102a Store-less dashboard links — 2026-11-20 (`4cc9c9d2`); dashboard build passes; not tried signed in
 - [x] F-102b Support account copy-link icon in the sidebar (`seller@tallaby.com`) — 2026-11-20; not tried signed in
 - [x] F-102c Seven more Admin seller-notification audiences — 2026-11-20 (`24e1d99c`); SQL checked with read-only counts on production
+- [x] F-102d Admin seller notifications: send to one seller found by name or domain — 2026-12-09; search checked read-only on production; not tried signed in
 - [x] F-103a TikTok Pixel and Snapchat Pixel apps (browser pixels) — 2026-11-22; no migration; unit tests, typecheck and lint pass
 - [ ] F-103b Real-pixel check on a store host (TikTok and Snap pixel helpers)
 - [x] F-104a First-week seller insights email and hourly batch — built locally, no migration
@@ -2710,6 +2713,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — Admin seller notifications to one seller (F-102d, owner request; no migration)
+
+- **Done:** admin.tallaby.com/seller-notifications gets "Send to: A group | One seller". "One seller" is a search (300 ms debounce, 8 results, exact name/subdomain/domain matches first) over business, display, owner and store names, owner email, Tallaby subdomains and custom domains; a pasted `https://nour.tallaby.com/…` or `www.shop.com/ar` link is reduced to its host. Picking a seller shows their stores and domains and a Suspended badge; the confirm says "Send to <name>?". The send is the seller page dialog's audited write (`sendSellerMessageByAdmin`: admin re-checked in the transaction, dedupe key from the form's idempotency key, one audit row), so the bell and push work unchanged. Group sends are unchanged.
+- **Checked:** lib/admin typecheck, folder lint, `seller-search.lib.test.ts` (6). The search ran in a READ ONLY rolled-back transaction on production: a subdomain, a pasted store link, a custom domain and a pasted `https://www.<domain>/ar` each found exactly their seller, `store` 8 rows, `50%` 0 (wildcards escaped), about 130 ms each. Not tried signed in.
 
 ### 2026-12-09 — Public /roadmap cards updated on production (owner: "update dashboard /roadmap page"; no migration)
 

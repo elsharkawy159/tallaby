@@ -2,11 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { logServerError } from "@workspace/db/log";
-import { countSellerAudience, sendSellerBroadcastByAdmin, type SellerAudienceCount } from "@workspace/lib/admin/server";
+import {
+  countSellerAudience,
+  searchSellersForAdmin,
+  sendSellerBroadcastByAdmin,
+  sendSellerMessageByAdmin,
+  type SellerAudienceCount,
+} from "@workspace/lib/admin/server";
+import type { SellerSearchResult } from "@workspace/lib/admin";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 
 /**
- * Admin › Seller notifications: the live audience count and the group send.
+ * Admin › Seller notifications: the live audience count and the group send,
+ * and for "One seller" the seller search and the one-seller send (the same
+ * audited write as the seller page's "Send notification" dialog).
  * Both check the admin session (`canManageUsers`, like the one-seller dialog);
  * the send re-checks the admin in the database, refuses a count that changed
  * since the admin confirmed it, and audits every recipient
@@ -62,6 +71,41 @@ export async function sendSellerBroadcastAction(input: unknown): Promise<SellerB
     };
   } catch (error) {
     logServerError("admin", "seller broadcast failed", {}, error);
+    return { success: false, error: "Something went wrong. Nothing was sent. Try again." };
+  }
+}
+
+export async function searchSellersAction(
+  query: unknown,
+): Promise<{ success: true; data: SellerSearchResult[] } | { success: false; error: string }> {
+  if (!(await adminActor())) return { success: false, error: "Only verified admins can do this." };
+  try {
+    return { success: true, data: await searchSellersForAdmin(query) };
+  } catch (error) {
+    logServerError("admin", "seller search failed", {}, error);
+    return { success: false, error: "Couldn't search sellers. Try again." };
+  }
+}
+
+const ONE_SELLER_ERRORS: Record<string, string> = {
+  not_admin: ERRORS.not_admin!,
+  invalid_input: ERRORS.invalid_input!,
+  not_found: "This seller no longer exists. Search again.",
+  already_sent: "This message was already sent to this seller.",
+};
+
+export async function sendOneSellerNotificationAction(input: unknown): Promise<SellerBroadcastActionResult> {
+  const actorId = await adminActor();
+  if (!actorId) return { success: false, error: ERRORS.not_admin! };
+  try {
+    const result = await sendSellerMessageByAdmin(actorId, input);
+    if (!result.success) {
+      return { success: false, error: ONE_SELLER_ERRORS[result.error] ?? "Something went wrong. Try again." };
+    }
+    revalidatePath("/audit");
+    return { success: true, message: "Sent. The seller sees it in their bell and on their devices." };
+  } catch (error) {
+    logServerError("admin", "seller notification failed", {}, error);
     return { success: false, error: "Something went wrong. Nothing was sent. Try again." };
   }
 }

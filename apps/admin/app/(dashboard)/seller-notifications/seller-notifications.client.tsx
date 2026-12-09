@@ -19,14 +19,18 @@ import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { cn } from "@workspace/ui/lib/utils";
-import type { SellerAudience } from "@workspace/lib/admin";
+import type { SellerAudience, SellerSearchResult } from "@workspace/lib/admin";
 import {
   ADMIN_MESSAGE_BODY_MAX,
   ADMIN_MESSAGE_LINK_MAX,
   ADMIN_MESSAGE_TITLE_MAX,
   isDashboardPath,
 } from "@workspace/lib/notifications";
-import { countSellerAudienceAction, sendSellerBroadcastAction } from "./seller-notifications.server";
+import {
+  countSellerAudienceAction,
+  sendOneSellerNotificationAction,
+  sendSellerBroadcastAction,
+} from "./seller-notifications.server";
 import {
   SELLER_AUDIENCE_GROUPS,
   SELLER_AUDIENCE_LABELS,
@@ -34,9 +38,18 @@ import {
   templateFields,
   type SellerMessageLanguage,
 } from "./seller-notification-templates.lib";
+import { SellerPicker } from "./seller-picker.client";
 import { TemplatePicker } from "./template-picker.client";
 
 type Count = { count: number; sample: string[] } | null;
+type Target = "group" | "one";
+
+const TARGETS: { value: Target; label: string }[] = [
+  { value: "group", label: "A group" },
+  { value: "one", label: "One seller" },
+];
+
+const sellerName = (seller: SellerSearchResult) => seller.businessName || seller.ownerName || "this seller";
 
 /** The bell's "from" line in the seller dashboard (notifications.types.admin_message.from). */
 const FROM_LINE: Record<SellerMessageLanguage, string> = { ar: "من فريق طلبي", en: "From the Tallaby team" };
@@ -44,7 +57,9 @@ const FROM_LINE: Record<SellerMessageLanguage, string> = { ar: "من فريق ط
 /**
  * Admin › Seller notifications: pick a template (or write one), choose the
  * audience, check the live count and the preview, then confirm "Send to N
- * sellers?". The message is sent as written in one language.
+ * sellers?". Or pick "One seller", find them by name or domain and confirm
+ * "Send to <name>?" (ROADMAP.md F-102d). The message is sent as written in
+ * one language.
  */
 export function SellerNotificationsForm() {
   const [templateId, setTemplateId] = useState<string | null>(null);
@@ -53,6 +68,8 @@ export function SellerNotificationsForm() {
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
   const [audience, setAudience] = useState<SellerAudience>("all");
+  const [target, setTarget] = useState<Target>("group");
+  const [seller, setSeller] = useState<SellerSearchResult | null>(null);
   const [count, setCount] = useState<Count>(null);
   const [countError, setCountError] = useState<string | null>(null);
   const [key, setKey] = useState(() => crypto.randomUUID());
@@ -96,12 +113,38 @@ export function SellerNotificationsForm() {
 
   const trimmedLink = link.trim();
   const linkOk = trimmedLink === "" || isDashboardPath(trimmedLink);
-  const recipients = count?.count ?? 0;
+  const oneSeller = target === "one";
+  const recipients = oneSeller ? (seller ? 1 : 0) : (count?.count ?? 0);
+  const sendLabel = oneSeller && seller ? sellerName(seller) : `${recipients} seller${recipients === 1 ? "" : "s"}`;
   const busy = sending || counting;
-  const canSend = title.trim().length > 0 && body.trim().length > 0 && linkOk && recipients > 0 && !busy;
+  const canSend =
+    title.trim().length > 0 &&
+    body.trim().length > 0 &&
+    linkOk &&
+    recipients > 0 &&
+    !sending &&
+    (oneSeller || !counting);
 
   const send = () =>
     startSending(async () => {
+      if (oneSeller) {
+        if (!seller) return;
+        const result = await sendOneSellerNotificationAction({
+          sellerId: seller.id,
+          title,
+          body,
+          link: trimmedLink || undefined,
+          idempotencyKey: key,
+        });
+        setConfirming(false);
+        if (result.success) {
+          toast.success(result.message);
+          setKey(crypto.randomUUID());
+        } else {
+          toast.error(result.error);
+        }
+        return;
+      }
       const result = await sendSellerBroadcastAction({
         audience,
         title,
@@ -178,7 +221,28 @@ export function SellerNotificationsForm() {
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Send to</legend>
-            {SELLER_AUDIENCE_GROUPS.map((group) => (
+            <div role="radiogroup" aria-label="Send to" className="inline-flex rounded-lg border p-0.5">
+              {TARGETS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={target === option.value}
+                  onClick={() => setTarget(option.value)}
+                  disabled={sending}
+                  className={cn(
+                    "rounded-md px-3 py-1 text-sm",
+                    target === option.value
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {oneSeller && <SellerPicker seller={seller} onPick={setSeller} disabled={sending} />}
+            {!oneSeller && SELLER_AUDIENCE_GROUPS.map((group) => (
               <div key={group.label} className="space-y-2">
                 <p className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{group.label}</p>
                 {group.audiences.map((value) => (
@@ -211,12 +275,23 @@ export function SellerNotificationsForm() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="text-base">Recipients</CardTitle>
-            <Button variant="ghost" size="sm" onClick={() => refreshCount(audience)} disabled={busy} aria-label="Count again">
-              <RefreshCw className={cn("size-4", counting && "animate-spin")} />
-            </Button>
+            {!oneSeller && (
+              <Button variant="ghost" size="sm" onClick={() => refreshCount(audience)} disabled={busy} aria-label="Count again">
+                <RefreshCw className={cn("size-4", counting && "animate-spin")} />
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            {countError ? (
+            {oneSeller ? (
+              seller ? (
+                <>
+                  <p className="font-semibold">{sellerName(seller)}</p>
+                  {seller.suspended && <p className="text-xs text-destructive">This seller is suspended.</p>}
+                </>
+              ) : (
+                <p className="text-muted-foreground">Find a seller to send to.</p>
+              )
+            ) : countError ? (
               <p className="text-destructive">{countError}</p>
             ) : count === null ? (
               <p className="text-muted-foreground">Counting…</p>
@@ -260,19 +335,19 @@ export function SellerNotificationsForm() {
 
         <Button className="w-full" onClick={() => setConfirming(true)} disabled={!canSend}>
           <BellRing className="size-4" />
-          Send to {recipients} seller{recipients === 1 ? "" : "s"}
+          <span className="truncate">Send to {sendLabel}</span>
         </Button>
       </div>
 
       <AlertDialog open={confirming} onOpenChange={(next) => !sending && setConfirming(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Send to {recipients} seller{recipients === 1 ? "" : "s"}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Send to {sendLabel}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {SELLER_AUDIENCE_LABELS[audience].label}. Each one gets it in their dashboard bell and as an alert on every
-              device where they turned alerts on. This can&apos;t be undone.
+              {oneSeller
+                ? "They get it in their dashboard bell and as an alert on every device where they turned alerts on."
+                : `${SELLER_AUDIENCE_LABELS[audience].label}. Each one gets it in their dashboard bell and as an alert on every device where they turned alerts on.`}{" "}
+              This can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -15,7 +15,7 @@ export default async function SellerNotificationsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Seller notifications</h1>
         <p className="text-sm text-muted-foreground">
-          Send one message to a group of sellers. It appears in their dashboard bell and as a phone or browser alert,
+          Send one message to a group of sellers, or to one seller you find by name or domain. It appears in their dashboard bell and as a phone or browser alert,
           exactly as written, so pick the language your sellers read (usually Arabic). Every send is logged in each
           seller&apos;s audit tab.
         </p>
