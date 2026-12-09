@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { LayoutTemplate, Store } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { listStoreTemplates, templateEditionId } from "@workspace/lib/store-sites/server";
+import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
+import { getStore } from "@workspace/lib/stores/server";
 import { storeHostname } from "@workspace/lib/storefront";
+import { findIndustry } from "@/lib/stores/industries.lib";
 import { themesOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { EmptyState, PageContainer, SellerButton, SellerCard } from "@/components/seller-ui";
@@ -81,6 +84,19 @@ export default async function UseThemePage({ searchParams }: { searchParams: Pro
       writable.length === 1 ? false : ((await listStoreTemplates(seller.sellerId, store.id, undefined, loadCachedTemplateCards))?.templateChosen ?? true),
     ),
   );
+  // The niche edition each store gets: the link's when the theme offers it, else the store's own niche
+  // when the theme offers it (owner, 2026-12-08; F-139), else the theme's own content. Worked out here, per store.
+  const linkEdition = templateEditionId(theme.key, edition);
+  const editions = Object.fromEntries(
+    await Promise.all(
+      writable.map(async (store) => {
+        if (linkEdition) return [store.id, linkEdition] as const;
+        const row = await getStore(seller.sellerId, store.id);
+        const niche = row ? effectiveStoreNiche(row, findIndustry({ en: row.storeCategory, ar: row.storeCategoryAr })?.id ?? null) : null;
+        return [store.id, templateEditionId(theme.key, niche)] as const;
+      }),
+    ),
+  ) as Record<string, string | null>;
   const name = (locale === "en" ? theme.name.en : theme.name.ar) || theme.name.ar || theme.name.en || theme.key;
   const description = (locale === "en" ? theme.description.en : theme.description.ar) || theme.description.ar || theme.description.en || "";
 
@@ -90,8 +106,8 @@ export default async function UseThemePage({ searchParams }: { searchParams: Pro
         // Another theme's link starts over.
         key={link}
         theme={{ key: theme.key, name, description, preview: theme.preview ?? null, thumbnailUrl: theme.thumbnailUrl }}
-        // A niche edition the theme offers, else its own content.
-        edition={templateEditionId(theme.key, edition)}
+        // Per store: a niche edition the theme offers, else its own content.
+        editions={editions}
         stores={stores.map((store) => ({
           id: store.id,
           name: store.name,

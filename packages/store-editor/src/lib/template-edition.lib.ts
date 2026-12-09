@@ -7,16 +7,27 @@
 import type { NicheCardView } from "../templates.dto";
 
 /**
- * The edition a card shows and installs: the niche tab's when the template
- * has that edition, else none (the template's own content). A niche card of
- * a switched industry always shows its own niche (its edition, or none when
- * the template is already that niche). A niche tab lists only templates with
- * its edition, so every card there shows it; there is no per-card choice
- * (owner, 2026-11-11).
+ * The edition a card shows and installs, the first that applies:
+ * 1. the niche tab the seller picked (`niche`), when the template has that edition;
+ * 2. the store's own niche (`storeNiche`, worked out on the server), when the
+ *    template has that edition (owner, 2026-12-08; ROADMAP F-139: it replaced
+ *    "the store's niche is never preselected" of 2026-11-15);
+ * 3. a switched industry's niche card's own edition (none when the template is
+ *    already that niche);
+ * 4. none: the template's own content.
+ * A niche tab lists only templates with its edition, so every card there shows
+ * it. Admin's change-theme dialog passes no store niche.
  */
-export function cardEdition(template: { editions?: readonly { id: string }[] }, niche: string | null, card?: NicheCardView | null): string | null {
-  if (card) return card.edition;
-  return niche && (template.editions ?? []).some((edition) => edition.id === niche) ? niche : null;
+export function cardEdition(
+  template: { editions?: readonly { id: string }[] },
+  niche: string | null,
+  card?: NicheCardView | null,
+  storeNiche?: string | null,
+): string | null {
+  const offers = (id: string | null | undefined): id is string => Boolean(id) && (template.editions ?? []).some((edition) => edition.id === id);
+  if (offers(niche)) return niche;
+  if (offers(storeNiche)) return storeNiche;
+  return card ? card.edition : null;
 }
 
 /**

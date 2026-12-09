@@ -59,7 +59,8 @@ async function fetchTemplatesPage(storeId: string, page: number, category: strin
  * 2026-11-11). A category tab whose niches have editions gets a second row of
  * tabs (`?niche=`): "All <category>", then each niche. A niche tab lists only
  * the templates made for that niche, and its tiles, its preview and "Use
- * template" all use that niche's edition. "All <category>" shows each
+ * template" all use that niche's edition. Elsewhere a card shows the store's own
+ * niche when it offers it (owner, 2026-12-08; F-139), else each
  * template's own content. With no edition registered the row does not exist.
  */
 export function TemplateGallery({
@@ -87,7 +88,7 @@ export function TemplateGallery({
   // No `?category=`: the server serves "All", most relevant first (owner, 2026-11-15).
   const categoryParam = searchParams.get("category");
   const requestedCategory = categoryParam === null ? null : parseTemplatesCategory(categoryParam);
-  // No `?niche=`: no niche filter (the store's niche only orders the list).
+  // No `?niche=`: no niche filter (the store's own niche only picks the cards' edition, F-139).
   const nicheParam = searchParams.get("niche");
   const requestedNiche = nicheParam === null ? null : parseTemplatesNiche(nicheParam);
   const listRef = useRef<HTMLDivElement>(null);
@@ -186,15 +187,16 @@ export function TemplateGallery({
     router.refresh();
   };
 
-  // A niche tab shows (and installs) that niche's edition on every card; elsewhere a card shows its own content.
-  // In a niche-only industry (ROADMAP F-90) every card is its niche's card, on every tab (`nicheCards`).
+  // A niche tab shows (and installs) that niche's edition on every card; else the store's own niche when the
+  // card offers it (owner, 2026-12-08; F-139); else a niche card's own edition (ROADMAP F-90, `nicheCards`).
   const nicheCardOf = (template: TemplateCardView) => data?.nicheCards?.[template.key] ?? null;
-  const editionOf = (template: TemplateCardView) => cardEdition(template, niche, nicheCardOf(template));
+  const storeNiche = data?.storeNiche ?? null;
+  const editionOf = (template: TemplateCardView) => cardEdition(template, niche, nicheCardOf(template), storeNiche);
   const editionName = (template: TemplateCardView, edition: string | null) => {
-    const card = nicheCardOf(template);
-    if (card) return text(card.name);
     const found = edition ? template.editions?.find((option) => option.id === edition) : undefined;
-    return found ? text(found.name) : "";
+    if (found) return text(found.name);
+    const card = nicheCardOf(template);
+    return card ? text(card.name) : "";
   };
 
   const onApply = (template: TemplateCardView, edition: string | null) =>

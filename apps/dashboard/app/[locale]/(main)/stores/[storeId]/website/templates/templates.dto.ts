@@ -14,7 +14,7 @@ export type TemplatesPageQuery = {
   category: string;
   /** Search over every template's name and description; it looks in all categories. */
   q: string;
-  /** A niche id, or `all`. Left out: the store's own niche when the tab offers it. */
+  /** A niche id, or `all`. Left out: no niche filter (the store's own niche only picks the cards' edition). */
   niche: string;
 };
 
@@ -38,6 +38,12 @@ export type TemplatesPageView = {
   niches: NicheOptionView[];
   /** The niche tab served (only its looks are listed, each with its edition), or null for all. */
   niche: string | null;
+  /**
+   * The store's own niche (`effectiveStoreNiche`, from the database), or null.
+   * Every card that offers its edition shows and installs it unless a niche tab is picked
+   * (`cardEdition`; owner, 2026-12-08, ROADMAP F-139). It never filters the list.
+   */
+  storeNiche: string | null;
   /** The page's niche cards by template key (switched industries only; empty otherwise). */
   nicheCards: Record<string, NicheCardView>;
   currentKey: string;

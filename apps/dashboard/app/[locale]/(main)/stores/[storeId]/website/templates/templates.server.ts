@@ -11,6 +11,7 @@ import {
   templateEditionId,
   undoStoreTemplate,
 } from "@workspace/lib/store-sites/server";
+import { effectiveStoreNiche } from "@workspace/lib/stores/niche";
 import { getStore } from "@workspace/lib/stores/server";
 import { contentOverrideKeys, isNotHeroDesign, storeSectionRegistry } from "@workspace/store-sections/render";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
@@ -95,6 +96,8 @@ export async function applyTemplate(storeId: string, templateKey: string, editio
       formInput: templateFormInput,
       // New sellers start with Liquid (F-121f); who is new is decided on the server, by the switch.
       liquid: { isNotHero: isNotHeroDesign },
+      // The seller's own colours and fonts stay once they changed them (owner, 2026-12-08; F-139).
+      keepSellerDesign: true,
       // Checked by applyStoreTemplate: an edition the template does not offer fails the apply.
       ...(editionId != null && editionId !== "" && { editionId: String(editionId) }),
     });
@@ -144,7 +147,9 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
     // A switched industry has one niche tab per niche template, each listing that one card.
     const filter = galleryNiches(tab, new Set(templates.map((tpl) => tpl.key)));
     const niches = filter.niches;
-    // Only a niche the seller picks filters: the store's own niche is never preselected (owner, 2026-11-15).
+    // Only a niche the seller picks filters the list (owner, 2026-11-15). The store's own niche is the
+    // cards' default edition instead (owner, 2026-12-08; F-139), worked out here, never sent by the client.
+    const storeNiche = effectiveStoreNiche(row, industry?.id ?? null);
     const niche = resolveNicheFilter(niches, query?.niche == null ? null : parseTemplatesNiche(query.niche));
     const paged = pageTemplates(q ? templates.filter((tpl) => matchesTemplateSearch(tpl, q)) : templates, {
       page: parseTemplatesPage(query?.page),
@@ -168,6 +173,7 @@ export async function listTemplatesPage(storeId: string, query: Partial<Template
         category: paged.category,
         niches,
         niche,
+        storeNiche,
         nicheCards: nicheCards(paged.items.map((tpl) => tpl.key)),
         // A new store's placeholder Tallaby Classic drafts are not the seller's
         // choice (owner 2026-10-27): no "current" template until one is picked.
@@ -196,7 +202,8 @@ export async function templatePreview(storeId: string, templateKey: string, edit
     const { seller, store } = await requireStore(String(storeId));
     // A niche edition the template offers, else null: the preview then shows the template's own content.
     const edition = templateEditionId(String(templateKey), editionId);
-    const config = await getStoreTemplateConfig(seller.sellerId, store.id, String(templateKey), undefined, loadCachedTemplateConfig, edition);
+    // The design system "Use template" would write: the store's own once the seller changed it (F-139).
+    const config = await getStoreTemplateConfig(seller.sellerId, store.id, String(templateKey), undefined, loadCachedTemplateConfig, edition, { keepSellerDesign: true });
     if (!config) return { success: false, error: "templateNotFound" };
     return {
       success: true,

@@ -9,6 +9,8 @@ sources:
   - packages/lib/src/store-sites/templates.server.ts
   - apps/marketing/app/[locale]/themes-site/themes/[key]/page.tsx
   - apps/dashboard/app/[locale]/(main)/themes/use/use-theme.client.tsx
+  - packages/lib/src/store-sites/template-design.lib.ts
+  - packages/store-editor/src/lib/template-edition.lib.ts
 ---
 
 A theme is the ready-made design of your Tallaby store: its pages, colors and fonts. Choose one under **Store design › Themes**, and your products and orders stay as they are. A new store starts with Tallaby Classic.
@@ -20,7 +22,7 @@ A theme is the ready-made design of your Tallaby store: its pages, colors and fo
 3. Press **Preview** to see it on desktop and phone.
 4. Press **Use theme** and confirm.
 
-We show the most recently updated themes first, and your industry's category comes first among the categories. You can change the industry in the [general settings](/settings/general).
+We show the most recently updated themes first, and your industry's category comes first among the categories. Previews, and the theme you add, use photos and text for what your store sells when the theme has them. You can change the industry and what your store sells in the [general settings](/settings/general).
 
 ## From the theme store
 
@@ -34,12 +36,9 @@ You can also choose a theme on [themes.tallaby.com](https://themes.tallaby.com/e
 
 | Changes | Stays |
 | --- | --- |
-| Sections, header and footer | Products, orders and settings |
-| Colors, fonts and spacing | Logo and domain |
+| Sections, header and footer | Products, orders, settings, logo and domain |
+| Colors and fonts, if you never changed them | Your own colors and fonts, once you changed them |
 | Pages the theme also has | Your other pages, and what you changed in matching sections |
-
-> [!WARNING]
-> A theme replaces your colors and fonts. Write them down first if you want them back.
 
 ## Themes written in code
 

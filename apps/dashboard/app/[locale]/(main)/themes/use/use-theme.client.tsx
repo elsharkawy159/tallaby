@@ -25,17 +25,18 @@ type StoreOption = {
 /** Pick a store and add the theme to it (F-122c). Same action and messages as the gallery (templates.client.tsx), then the editor. */
 export function UseTheme({
   theme,
-  edition,
+  editions,
   stores,
   initialStoreId,
   previewStoreId,
   fontClassName,
 }: {
   theme: Pick<TemplateCardView, "key" | "preview" | "thumbnailUrl"> & { name: string; description: string };
-  edition: string | null;
+  /** The niche edition each writable store gets (worked out on the server; absent or null: the theme's own content). */
+  editions: Record<string, string | null>;
   stores: StoreOption[];
   initialStoreId: string | null;
-  /** One of the seller's stores, only to draw a theme that has no screenshot. */
+  /** One of the seller's stores, to draw a theme that has no screenshot before a store is chosen. */
   previewStoreId: string;
   fontClassName: string;
 }) {
@@ -49,6 +50,8 @@ export function UseTheme({
   const [live, setLive] = useState<LiveSite | null>(null);
   const [isPending, startTransition] = useTransition();
   const store = stores.find((option) => option.id === storeId) ?? null;
+  // The chosen store's edition (its own niche, F-139); before a choice, the store the picture is drawn with.
+  const edition = editions[storeId ?? previewStoreId] ?? null;
 
   const onAdd = () => {
     if (!storeId || isPending || addedTo) return;
@@ -80,7 +83,7 @@ export function UseTheme({
       <PageHeader className="sui-rise" title={t("title")} />
       <SellerCard className="sui-rise grid grid-cols-[280px_minmax(0,1fr)] items-start gap-7 p-6 max-[720px]:grid-cols-1 max-[720px]:gap-4 max-[720px]:p-4">
         <div className="tpl-shot-trigger overflow-hidden rounded-2xl border border-(--s-line) bg-(--s-surface) max-[720px]:mx-auto max-[720px]:w-[180px]">
-          <TemplateTileImage storeId={previewStoreId} template={theme} edition={edition} fontClassName={fontClassName} />
+          <TemplateTileImage storeId={storeId ?? previewStoreId} template={theme} edition={edition} fontClassName={fontClassName} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">

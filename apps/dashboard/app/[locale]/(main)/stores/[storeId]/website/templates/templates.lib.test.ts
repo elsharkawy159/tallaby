@@ -189,6 +189,12 @@ describe("cardEdition", () => {
     expect(cardEdition(card, "mobiles")).toBeNull();
     expect(cardEdition(card, null)).toBeNull();
   });
+
+  it("is the store's own niche when no tab is picked and the card has it (owner, 2026-12-08; F-139)", () => {
+    expect(cardEdition(card, null, null, "tshirts")).toBe("tshirts");
+    expect(cardEdition(card, "dresses", null, "tshirts")).toBe("dresses");
+    expect(cardEdition(card, null, null, "mobiles")).toBeNull();
+  });
 });
 
 describe("one template per niche (ROADMAP F-90)", () => {
@@ -228,9 +234,11 @@ describe("one template per niche (ROADMAP F-90)", () => {
       kabl: { niche: "chargers-cables", name: expect.objectContaining({ en: expect.any(String) }), edition: "chargers-cables" },
     });
     const card = nicheCards(["volt"], SWITCHED).volt!;
-    expect(cardEdition({ editions: [{ id: "phone-cases" }, { id: "pc-gaming" }] }, "pc-gaming", card)).toBe("phone-cases");
+    expect(cardEdition({ editions: [{ id: "phone-cases" }, { id: "pc-gaming" }] }, null, card)).toBe("phone-cases");
+    // A niche tab the template offers wins over the card (owner, 2026-12-08; F-139).
+    expect(cardEdition({ editions: [{ id: "phone-cases" }, { id: "pc-gaming" }] }, "pc-gaming", card)).toBe("pc-gaming");
     // A native card (no pack) shows the template's own content.
-    expect(cardEdition({ editions: [{ id: "x" }] }, "x", { niche: "wearables", name: { ar: "", en: "" }, edition: null })).toBeNull();
+    expect(cardEdition({ editions: [{ id: "x" }] }, null, { niche: "wearables", name: { ar: "", en: "" }, edition: null })).toBeNull();
   });
 
   it("an unswitched industry behaves as before, with the ready niche template first on its niche tab", () => {

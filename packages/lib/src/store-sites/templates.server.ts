@@ -59,15 +59,17 @@ import {
   templateOutline,
   validateSiteConfig,
   type OverrideKeys,
+  type DesignSystem,
   type PageContent,
   type SectionInstance,
   type SiteConfig,
 } from "@workspace/store-sections";
-import { editionOptions, getCodeTemplate, templateMeta, type NicheOption, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, type NicheOption, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
 import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
 import { designSystemColumns, withStoredMotion } from "./design-system.lib";
+import { designSystemForInstall } from "./template-design.lib";
 import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId } from "./template-rows.server";
 import { storeTemplateChosen } from "./template-choice.server";
 import { ORIGINAL_BLOCK_TYPES } from "./blocks.lib";
@@ -109,6 +111,13 @@ export type TemplateOptions = {
    * Builder, which writes its copy into the sections' elements.
    */
   liquid?: { isNotHero: (designId: string) => boolean };
+  /**
+   * Keep the seller's own colours and fonts (owner, 2026-12-08; ROADMAP F-139):
+   * the template's design system is written only while the store's is still
+   * the one its current template wrote (`keptDesignSystem`). Left out (the AI
+   * builder, Admin): the template's design system is always written.
+   */
+  keepSellerDesign?: boolean;
 };
 
 class TemplateError extends Error {
@@ -284,6 +293,7 @@ export async function getStoreTemplateConfig(
   q: Queryable = db,
   loadConfig: TemplateConfigLoader = (key, edition) => loadOfferedTemplateConfig(key, q, edition),
   editionId?: string | null,
+  options: { keepSellerDesign?: boolean } = {},
 ): Promise<SiteConfig | null> {
   if (!TEMPLATE_KEY_RE.test(templateKey)) return null;
   const store = await ownStore(q, sellerId, storeId);
@@ -292,9 +302,12 @@ export async function getStoreTemplateConfig(
   const edition = templateEditionId(templateKey, editionId);
   // Re-parsed: a cached loader hands back plain JSON.
   const withEdition = edition ? siteConfigSchema.safeParse(await loadConfig(templateKey, edition)) : null;
-  if (withEdition?.success) return withEdition.data;
-  const config = siteConfigSchema.safeParse(await loadConfig(templateKey));
-  return config.success ? config.data : null;
+  const config = withEdition?.success ? withEdition : siteConfigSchema.safeParse(await loadConfig(templateKey));
+  if (!config.success) return null;
+  if (!options.keepSellerDesign) return config.data;
+  // The design system `applyStoreTemplate` with `keepSellerDesign` would write (F-139), so the preview matches the result.
+  const kept = await keptDesignSystem(q, store.id, await storeDesignSystem(q, store.id), config.data.designSystem);
+  return { ...config.data, designSystem: kept.designSystem };
 }
 
 /**
@@ -332,6 +345,49 @@ export async function getStoreTemplateLibraryKeys(
  */
 export async function getPublicTemplateConfig(templateKey: string, q: Queryable = db): Promise<SiteConfig | null> {
   return (await getPublicTemplate(templateKey, q))?.config ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// The seller's own design system (owner, 2026-12-08; ROADMAP F-139)
+// ---------------------------------------------------------------------------
+
+/**
+ * The design systems the store's current template would have written: its
+ * latest install that was not undone (none: the default template, which
+ * `seedStarterSite` writes), alone and with each niche edition it offers (the
+ * install does not record the edition). Code data only, built once per key.
+ */
+async function currentTemplateDesignSystems(q: Queryable, storeId: string): Promise<DesignSystem[]> {
+  const [install] = await q
+    .select({ templateKey: templateInstalls.templateKey })
+    .from(templateInstalls)
+    .where(and(eq(templateInstalls.storeId, storeId), isNull(templateInstalls.undoneAt)))
+    .orderBy(desc(templateInstalls.installedAt))
+    .limit(1);
+  const key = install?.templateKey ?? DEFAULT_TEMPLATE.key;
+  const configs = [codeTemplateConfig(key), ...editionOptions(key).map((edition) => codeTemplateConfig(key, edition.id))];
+  return configs.flatMap((config) => (config ? [config.designSystem] : []));
+}
+
+/** The store's saved design system (null: no row yet, or one that does not parse). */
+async function storeDesignSystem(q: Queryable, storeId: string): Promise<DesignSystem | null> {
+  const [ds] = await q
+    .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion })
+    .from(storeDesignSystems)
+    .where(eq(storeDesignSystems.storeId, storeId));
+  if (!ds) return null;
+  const parsed = designSystemSchema.safeParse(withStoredMotion(ds));
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * What a `keepSellerDesign` install does with the design system: the
+ * template's while the store's own is untouched (or missing), else the
+ * store's (`keep`). The caller has checked that the store is the seller's.
+ */
+async function keptDesignSystem(q: Queryable, storeId: string, current: DesignSystem | null, template: DesignSystem) {
+  if (!current) return { designSystem: template, keep: false };
+  return designSystemForInstall(current, template, await currentTemplateDesignSystems(q, storeId));
 }
 
 // ---------------------------------------------------------------------------
@@ -437,6 +493,10 @@ export async function applyStoreTemplate(
         pages: pages.map((p) => ({ slug: p.slug, isHome: p.isHome, kind: p.kind === "product" ? ("product" as const) : ("page" as const), content: asContent(p.draftContent) })),
       };
       const merged = mergeTemplateIntoDraft(current, fitted, options.overrideKeys ?? {});
+      // The seller's own colours and fonts stay once they changed them (F-139); an undo puts back `current` either way.
+      const keepDesign =
+        options.keepSellerDesign === true &&
+        (await keptDesignSystem(tx, storeId, ds && designSystem.success ? designSystem.data : null, merged.designSystem)).keep;
       if (options.liquid && (await sellerStartsWithLiquid(tx, sellerId))) {
         const homeSlug = current.pages.find((p) => p.isHome)?.slug;
         const { isNotHero } = options.liquid;
@@ -449,10 +509,12 @@ export async function applyStoreTemplate(
       const created = merged.pages.filter((p) => p.targetSlug === null);
       if (pages.length + created.length > MAX_PAGES) throw new TemplateError("too_many_pages");
 
-      await tx
-        .update(storeDesignSystems)
-        .set({ ...designSystemColumns(merged.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
-        .where(eq(storeDesignSystems.storeId, storeId));
+      if (!keepDesign) {
+        await tx
+          .update(storeDesignSystems)
+          .set({ ...designSystemColumns(merged.designSystem), version: sql`${storeDesignSystems.version} + 1`, updatedAt: sql`now()` })
+          .where(eq(storeDesignSystems.storeId, storeId));
+      }
       await tx
         .update(stores)
         .set({

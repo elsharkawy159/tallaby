@@ -63,6 +63,8 @@ describe("applyTemplate", () => {
     });
     // The session's seller and the checked store, never a client value.
     expect(mocks.autoPublishStore).toHaveBeenCalledExactlyOnceWith(SELLER, STORE, USER);
+    // The seller's own colours and fonts stay once they changed them (F-139).
+    expect(mocks.applyStoreTemplate).toHaveBeenCalledWith(SELLER, STORE, "vella", USER, expect.objectContaining({ keepSellerDesign: true }));
   });
 
   it.each(["not_draft", "already_published", "failed"] as const)("a store that stays as it is for another reason needs no product (%s)", async (reason) => {
