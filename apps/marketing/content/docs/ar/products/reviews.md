@@ -2,7 +2,7 @@
 title: التقييمات والأسئلة
 description: تابع تقييمات عملاء متجرك على طلبي، وأجب عن أسئلتهم، وأضف تقييمات حقيقية وصلتك في مكان آخر.
 order: 130
-updated: 2026-12-03
+updated: 2026-12-09
 sources:
   - apps/dashboard/app/[locale]/(main)/reviews/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/social-proof/social-proof.dto.ts
@@ -19,7 +19,7 @@ sources:
 
 ## أضف تقييمات وصلتك في مكان آخر
 
-1. افتح المنتج، وانزل إلى **التقييمات وتنبيه المخزون**.
+1. افتح المنتج، وانزل إلى **التقييمات**.
 2. اضغط **أضف تقييمًا**، واكتب اسم العميل وتقييمه وتعليقه.
 3. احفظ المنتج.
 

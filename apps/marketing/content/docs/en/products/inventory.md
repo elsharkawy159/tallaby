@@ -2,7 +2,7 @@
 title: Inventory
 description: Keep track of stock in your Tallaby store, restock quickly, see the reason for every change, and set a minimum order.
 order: 50
-updated: 2026-12-04
+updated: 2026-12-09
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/inventory/inventory.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/inventory-section.tsx
@@ -32,7 +32,7 @@ Press **History** next to the product to see every change and its reason: a sale
 
 ## Tell customers stock is running out
 
-In the product, turn on **Show a low-stock alert**. It shows the real number left once it reaches the number you set, or 5 if you leave it empty.
+In the product, open **Inventory & variants** and turn on **Show a low-stock alert**. It shows the real number left once it reaches the number you set, or 5 if you leave it empty.
 
 ## Set the smallest order
 

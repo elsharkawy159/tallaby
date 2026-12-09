@@ -17,6 +17,7 @@ import type { AddProductFormData, CategoryOption, SupportedLocale } from "../add
 import { AUTOFILL_LIMITS, type ProductAutofillOutput } from "./ai-autofill.dto"
 import { checkComposer } from "./ai-composer.lib"
 import { useAiAutofill, type AutofillProgress, type AutofillReview } from "./use-ai-autofill"
+import { usePhoneViewport } from "./use-phone-viewport"
 
 /** How long each finished step takes to appear once its result is really in. */
 const REVEAL_MS = 320
@@ -69,6 +70,9 @@ export function AiAddDialog ({
   const [run, setRun] = useState<Run | null>(null)
   const [revealed, setRevealed] = useState(0)
   const chatRef = useRef<HTMLDivElement>(null)
+  // Phones: a full-screen sheet over the part of the screen the keyboard leaves visible.
+  const phone = usePhoneViewport(active)
+  const keyboard = phone?.keyboard === true
 
   const onProgress = (progress: AutofillProgress) => {
     if (progress.phase === "answered") setRun((r) => r && { ...r, answer: { output: progress.output, categoryId: progress.categoryId } })
@@ -305,12 +309,28 @@ export function AiAddDialog ({
           document.getElementById(TEXT_ID)?.focus({ preventScroll: true })
         }}
         className="flex h-[min(700px,92dvh)] max-h-[92dvh] flex-col gap-0 overflow-hidden p-0! sm:max-w-[640px]"
+        style={
+          phone
+            ? {
+                top: phone.top,
+                insetInlineStart: 0,
+                translate: "none",
+                width: "100%",
+                maxWidth: "none",
+                height: phone.height || "100dvh",
+                maxHeight: "none",
+                borderWidth: 0,
+                borderRadius: 0,
+              }
+            : undefined
+        }
       >
-      <div className="flex shrink-0 items-center gap-3 border-b border-(--s-line) py-3.5 ps-4 pe-12">
+      <div className={cn("flex shrink-0 items-center gap-3 border-b border-(--s-line) py-3.5 ps-4 pe-12", keyboard && "py-2")}>
         <FlowOrb icon={Sparkles} amber small />
         <div className="min-w-0">
           <DialogTitle className="text-[15px] font-bold leading-normal text-(--s-ink)">{t("mode")}</DialogTitle>
-          <DialogDescription className="text-xs text-(--s-muted)">{t("dialogBody")}</DialogDescription>
+          {/* Keyboard up: every line counts, the chat keeps the room. */}
+          <DialogDescription className={cn("text-xs text-(--s-muted)", keyboard && "sr-only")}>{t("dialogBody")}</DialogDescription>
         </div>
       </div>
 
@@ -341,7 +361,14 @@ export function AiAddDialog ({
       </div>
 
       {/* Stays mounted through a run: a failed send puts the seller back here with everything intact. */}
-      <div className={cn("flex shrink-0 flex-col gap-2 border-t border-(--s-line) bg-(--s-surface) p-3", run && "hidden")}>
+      <div
+        className={cn(
+          "flex shrink-0 flex-col gap-2 border-t border-(--s-line) bg-(--s-surface) p-3",
+          phone && !keyboard && "pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+          keyboard && "gap-1.5 p-2",
+          run && "hidden",
+        )}
+      >
         <div
           {...ai.dropzone.getRootProps()}
           className={cn(
@@ -405,6 +432,8 @@ export function AiAddDialog ({
               send()
             }}
             className="field-sizing-content block max-h-[180px] min-h-[60px] w-full resize-none bg-transparent px-2.5 py-2 text-sm leading-[1.8] text-(--s-ink) outline-none placeholder:text-(--s-faint) max-[640px]:text-base"
+            // Keyboard up: the box grows to at most a third of what is still visible.
+            style={keyboard && phone ? { maxHeight: Math.min(180, Math.max(60, Math.round(phone.height / 3))) } : undefined}
           />
 
           <div className="flex items-center gap-1.5 px-1 py-0.5">

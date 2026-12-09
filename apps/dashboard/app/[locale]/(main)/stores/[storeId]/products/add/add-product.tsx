@@ -445,7 +445,7 @@ function AddProductForm({
     toast.error(t("fixRequired"));
     // The digital files card (F-108a) comes right after the basics.
     const invalid = getFirstInvalidSection(errors);
-    const first = (errors.digitalFiles && invalid !== "sec-basic" ? DIGITAL_FILES_SECTION_ID : null) ?? invalid ?? (errors.customerFields ? "sec-customer-fields" : null) ?? (errors.pageOptions ? ADVANCED_SECTION_ID : null);
+    const first = (errors.digitalFiles && invalid !== "sec-basic" ? DIGITAL_FILES_SECTION_ID : null) ?? invalid ?? (errors.customerFields ? "sec-customer-fields" : null) ?? (errors.pageOptions ? ADVANCED_SECTION_ID : null) ?? (errors.sellerReviews ? "sec-social-proof" : null);
     if (first) {
       // Errors in the other language are invisible until we switch to it.
       const en = errors.localized?.en;
@@ -663,10 +663,8 @@ function AddProductForm({
                 // controlled input's old value back before its onChange runs, losing the first character.
                 onInput={markUserEdited}
                 onChange={markUserEdited}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void publish();
-                }}
+                // Publish is its own button: the phone keyboard's Go / Enter in a field must not publish.
+                onSubmit={(e) => e.preventDefault()}
                 className="flex min-w-0 flex-col gap-4 max-[600px]:gap-3"
               >
                 {aiEnabled && isEdit && (

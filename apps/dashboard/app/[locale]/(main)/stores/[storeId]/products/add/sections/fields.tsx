@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Controller, useFormContext, useFormState } from "react-hook-form";
 import { useLocale, useTranslations } from "next-intl";
 import { normalizePrice } from "@/lib/utils/product-pricing.lib";
-import { GroupInput, InputGroup, toAsciiDigits } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+import { GroupInput, InputGroup } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
+import { toDecimalText } from "@/components/form/decimal-text.lib";
 import { SAUDI_RIYAL_LABEL } from "@workspace/lib";
 import { CurrencyAddon } from "@/components/form/currency-input";
 import { useAccountMoney } from "@/components/account-money.client";
@@ -125,7 +126,7 @@ function DecimalText({
       disabled={disabled}
       className={className ?? "text-start font-montserrat tabular-nums rtl:text-right"}
       onChange={(e) => {
-        const next = toAsciiDigits(e.target.value).replace(/[^\d.]/g, "");
+        const next = toDecimalText(e.target.value);
         setText(next);
         onChange(toNumber(next));
       }}

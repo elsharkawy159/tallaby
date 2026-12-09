@@ -23,6 +23,7 @@ import { ImageUpload } from "@/components/inputs/image-upload";
 import { RemoteImage } from "@/components/media/remote-image";
 import { FieldHint, NumberStepper } from "../form-kit";
 import { toAsciiDigits } from "@/components/form/form-ui";
+import { toDecimalText } from "@/components/form/decimal-text.lib";
 import { VariantPricingFields } from "../steps/variant-pricing-fields";
 import { newVariantStock, type AddProductFormData, type SupportedLocale, type VariantOptionKind } from "../add-product.schema";
 import { MoneyField, useFieldError } from "./fields";
@@ -858,7 +859,7 @@ function CombinationsList({
                 dir="ltr"
                 inputMode="decimal"
                 value={bulkPrice}
-                onChange={(e) => setBulkPrice(toAsciiDigits(e.target.value).replace(/[^\d.]/g, ""))}
+                onChange={(e) => setBulkPrice(toDecimalText(e.target.value))}
                 placeholder="0.00"
                 className="h-10 font-montserrat tabular-nums rtl:text-right"
               />

@@ -2167,6 +2167,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7); 0205 applied on production and deployed 2026-12-08 |
 | 2026-12-09 | "allow sending notification to specific seller using search about seller by name or domain, on page https://admin.tallaby.com/seller-notifications" | F-102d | **Live** 2026-12-09 (§7) |
 | 2026-12-09 | Tallaby Souq must never list +18 sexual products or haram products (alcohol, pork); add an automatic filter. Example: store dal3any lists 153 adult products filed under innocent categories | F-118j | **Built** 2026-12-09 (§7), not deployed; no changelog |
+| 2026-12-09 | "on mobile screen when adding a product with AI, the keyboard overflows the chat … improve its UX specially for mobile"; "التقييمات وتنبيه المخزون … make it التقييمات only and make the تنبيه المخزون on the المخزون والأنواع accordion"; "analyze and debug the add product form specially for mobile" | F-128 | **Built** 2026-12-09 (§7), not deployed |
 
 ---
 
@@ -2718,6 +2719,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — F-128 Add product form on phones (owner request; no migration; not deployed; changelog when live)
+
+- **AI chat and the keyboard:** on iOS Safari and Chrome on Android the keyboard shrinks only the visual viewport, so the centered `AiAddDialog` (`min(700px, 92dvh)`) kept its height and the composer sat under the keyboard. At ≤ 640 px it is now a full-screen sheet pinned to `window.visualViewport` (`ai/use-phone-viewport.ts`, the same idea as Mate's `useKeyboardInset`): the chat shrinks and the composer stays right above the keyboard. While the keyboard is up the header drops its subtitle and the message box grows to at most a third of the visible height; with the keyboard down the composer pads for the safe area.
+- **Reviews and stock:** the accordion «التقييمات وتنبيه المخزون» is now «التقييمات» / "Reviews" (reviews only). The low-stock alert (F-34) is a toggle card in «المخزون والأنواع» / "Inventory & variants" beside the other stock switches, shown only with a real count (not digital, unlimited or pre-order); its threshold field sits next to the quantity, a `lowStockThreshold` error opens the stock section, and the section summary says when the alert is on. Strings moved from `productForm.sections.socialProof` to `…stock` (description shortened); no data or save changes. Docs: Products › Reviews and Products › Inventory (ar/en) updated, docs bundle rebuilt.
+- **Mobile audit fixes:** prices typed with the Arabic keypad's decimal mark (٫) were read without it (149٫50 → 14950); `toDecimalText` (`components/form/decimal-text.lib.ts`, tested) now reads it as a point in the price fields and the variants bulk price. The keyboard's Go/Enter in any field no longer publishes (the form's submit only prevents default; Publish is its own button). A seller-review error now opens the Reviews section. The SKU field turns off autocorrect and capitalises.
+- **Audit, not built yet (for the owner):** move/"make cover" for photos on touch (reorder is drag-only), `viewportFit: "cover"` plus a safe-area pad on the publish bar (every `env(safe-area-*)` rule in the dashboard is 0 today), a tappable "N remaining" on the mobile publish bar, the brand list as a phone sheet like the category field, `scroll-padding-top` for the sticky header, and bigger tap targets (slug buttons, photo delete, editor toolbar, date quick picks).
+- **Checks:** dashboard typecheck clean; lint 0 errors on the changed files; product form and form tests 624 passed; docs tests 40 passed. The full dashboard suite has one failure outside this change (`website/templates/templates.lib.test.ts`, niche order now returns `arena` too, after the F-139e template commits).
 
 ### 2026-12-09 — F-118j Tallaby Souq content filter (owner request; no migration; not deployed; no changelog)
 

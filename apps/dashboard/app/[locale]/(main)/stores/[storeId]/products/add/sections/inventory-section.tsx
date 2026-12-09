@@ -19,6 +19,11 @@ import {
 } from "@/app/[locale]/(main)/stores/[storeId]/products/add/form-kit";
 import { MIN_ORDER_QUANTITY_MAX } from "@workspace/lib/orders/min-order-quantity";
 import { PREORDER_DAYS_MAX, cairoToday, isPreorderDay, isPreorderDays, latestPreorderDay, preorderDayToDate } from "@workspace/lib/products/preorder";
+import { LOW_STOCK_THRESHOLD_DEFAULT, LOW_STOCK_THRESHOLD_MAX, LOW_STOCK_THRESHOLD_MIN } from "@workspace/store-sections/low-stock";
+import { Input } from "@workspace/ui/components/input";
+import { wholeNumberText } from "@/components/form/whole-number.lib";
+import { cn } from "@/lib/utils";
+import { FIELD_CLASS } from "../form-kit";
 import { generateSku } from "../add-product.lib";
 import { useFieldError } from "./fields";
 import { VariantsEditor } from "./variants-editor";
@@ -42,9 +47,10 @@ export function InventorySection({
   const quantityError = useFieldError("quantity");
   const variantsError = useFieldError("variants");
   const preorderDateError = useFieldError("preorderShipsAt");
-  const [variants, quantity, sku, trackStockValue, minOrderQuantity, preorderEnabled, preorderShipsAt, preorderShipsInDays, productType] = useWatch({
+  const thresholdError = useFieldError("lowStockThreshold");
+  const [variants, quantity, sku, trackStockValue, minOrderQuantity, preorderEnabled, preorderShipsAt, preorderShipsInDays, productType, showLowStockBadge] = useWatch({
     control: form.control,
-    name: ["variants", "quantity", "sku", "trackStock", "minOrderQuantity", "preorderEnabled", "preorderShipsAt", "preorderShipsInDays", "productType"],
+    name: ["variants", "quantity", "sku", "trackStock", "minOrderQuantity", "preorderEnabled", "preorderShipsAt", "preorderShipsInDays", "productType", "showLowStockBadge"],
   });
   // A digital product (F-108a): no stock count, no pre-order and no options.
   const digital = productType === "digital";
@@ -76,6 +82,9 @@ export function InventorySection({
     : stock > 0
       ? t("summaryStock", { stock })
       : t("summaryOutOfStock");
+  // The low-stock alert (0122, F-34) needs a real count: not for digital, unlimited or pre-order products.
+  const lowStockAlert = !digital && trackStock;
+  const lowStockOn = lowStockAlert && showLowStockBadge === true;
 
   return (
     <CollapsibleSection
@@ -83,9 +92,9 @@ export function InventorySection({
       icon={Boxes}
       title={t("title")}
 
-      summary={summary}
+      summary={lowStockOn ? `${summary} · ${t("summaryLowStock")}` : summary}
       summaryTone={digital ? "ok" : preorder ? (preorderDateError ? "bad" : "ok") : !trackStock || stock > 0 ? "ok" : "need"}
-      invalid={Boolean(quantityError || variantsError || preorderDateError)}
+      invalid={Boolean(quantityError || variantsError || preorderDateError || (lowStockOn && thresholdError))}
       filled={hasVariants || trackStock || preorder || Boolean(sku?.trim()) || (minOrderQuantity ?? 1) > 1}
     >
       {digital && <FieldHint>{t("digitalHint")}</FieldHint>}
@@ -119,6 +128,23 @@ export function InventorySection({
               onCheckedChange={field.onChange}
               title={t("hideWhenOut")}
               description={t("hideWhenOutHint")}
+            />
+          )}
+        />
+      )}
+
+      {lowStockAlert && (
+        <Controller
+          control={form.control}
+          name="showLowStockBadge"
+          render={({ field }) => (
+            <ToggleRow
+              id="show-low-stock"
+              boxed
+              checked={field.value === true}
+              onCheckedChange={field.onChange}
+              title={t("lowStock")}
+              description={t("lowStockDescription")}
             />
           )}
         />
@@ -223,6 +249,9 @@ export function InventorySection({
                 <GroupInput
                   id="sku"
                   dir="ltr"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
                   {...field}
                   value={field.value ?? ""}
                   placeholder="PROD-12345"
@@ -273,6 +302,36 @@ export function InventorySection({
             )}
           />
           <FieldError>{quantityError}</FieldError>
+        </div>}
+
+        {lowStockOn && <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="low-stock-threshold">{t("lowStockThreshold")}</FieldLabel>
+          <Controller
+            control={form.control}
+            name="lowStockThreshold"
+            render={({ field }) => (
+              <>
+                <Input
+                  id="low-stock-threshold"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={field.value ?? ""}
+                  placeholder={String(LOW_STOCK_THRESHOLD_DEFAULT)}
+                  onChange={(e) => {
+                    // Arabic digits accepted; out-of-range values show the error below (form schema).
+                    const digits = wholeNumberText(e.target.value, LOW_STOCK_THRESHOLD_MAX);
+                    field.onChange(digits === "" ? null : Number(digits));
+                  }}
+                  onBlur={field.onBlur}
+                  aria-invalid={Boolean(thresholdError)}
+                  className={cn(FIELD_CLASS, "font-montserrat max-md:text-base rtl:text-right")}
+                />
+                <FieldHint>{t("lowStockThresholdHint", { count: field.value ?? LOW_STOCK_THRESHOLD_DEFAULT })}</FieldHint>
+              </>
+            )}
+          />
+          <FieldError>{thresholdError ? t("lowStockThresholdInvalid", { min: LOW_STOCK_THRESHOLD_MIN, max: LOW_STOCK_THRESHOLD_MAX }) : null}</FieldError>
         </div>}
 
         <div className="flex flex-col gap-1.5">

@@ -109,7 +109,7 @@ export const SECTION_ERROR_FIELDS: Record<ProductSectionId, readonly string[]> =
   ],
   "sec-price": ["price"],
   "sec-content": [],
-  "sec-stock": ["quantity", "sku", "variants"],
+  "sec-stock": ["quantity", "sku", "variants", "lowStockThreshold"],
   "sec-shipping": ["handlingTime", "dimensions"],
   "sec-visibility": ["localized.en.metaTitle", "localized.ar.metaTitle"],
 };

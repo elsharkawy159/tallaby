@@ -2449,7 +2449,13 @@
         "hideWhenOutHint": "It comes back when you add stock.",
         "preorderDays": "Or delivery after the order",
         "preorderDaysUnit": "days",
-        "summaryPreorderDays": "Pre-order · within {days, plural, one {# day} other {# days}}"
+        "summaryPreorderDays": "Pre-order · within {days, plural, one {# day} other {# days}}",
+        "summaryLowStock": "Low-stock alert on",
+        "lowStock": "Show a low-stock alert",
+        "lowStockDescription": "Shows \"Only 2 left\" on the product page when stock runs low. It uses your real stock.",
+        "lowStockThreshold": "Show when stock is at or below",
+        "lowStockThresholdHint": "{count, plural, one {Shows at # piece left.} other {Shows at # pieces or fewer.}} Leave it empty for 5.",
+        "lowStockThresholdInvalid": "Enter a whole number from {min} to {max}."
       },
       "shipping": {
         "title": "Shipping & handling",
@@ -2499,10 +2505,9 @@
         "restoreAuto": "Restore automatic"
       },
       "socialProof": {
-        "title": "Reviews and low-stock alert",
+        "title": "Reviews",
         "summaryNone": "Optional",
         "summaryReviews": "{count, plural, one {# review} other {# reviews}}",
-        "reviewsHeading": "Customer reviews",
         "reviewsHint": "Add reviews customers sent you elsewhere (WhatsApp, Facebook, Instagram, your old store). They show on the product page and count toward its rating. Only add real reviews.",
         "addReview": "Add a review",
         "removeReview": "Remove review",
@@ -2513,13 +2518,7 @@
         "comment": "Review",
         "commentPlaceholder": "What the customer said",
         "optional": "Optional",
-        "saveFailed": "The product was saved, but its reviews or live views setting were not. Open the product and save again.",
-        "summaryLowStock": "Low-stock alert on",
-        "lowStock": "Show a low-stock alert",
-        "lowStockDescription": "When few are left, your store shows \"Only 2 left, order before it's gone\" under the price and \"2 left\" on the product card. It always uses your real stock. Off by default.",
-        "lowStockThreshold": "Show when stock is at or below",
-        "lowStockThresholdHint": "{count, plural, one {Shows at # piece left.} other {Shows at # pieces or fewer.}} Leave it empty for 5.",
-        "lowStockThresholdInvalid": "Enter a whole number from {min} to {max}."
+        "saveFailed": "The product was saved, but its reviews or live views setting were not. Open the product and save again."
       },
       "digital": {
         "title": "Product type",
