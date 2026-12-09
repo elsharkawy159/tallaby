@@ -14,11 +14,15 @@
  * stay for callers that pass a transaction; nothing here reads the database.
  */
 import type { db } from "@workspace/db";
+import { logServerError } from "@workspace/db/log";
 import { validateSiteConfig, type SiteConfig } from "@workspace/store-sections";
 import {
+  CLASSIC_KEY,
   CODE_TEMPLATES,
+  classicConfigWithEdition,
   DEFAULT_TEMPLATE,
   editionOnLook,
+  getEdition,
   getCodeTemplate,
   templateMeta,
   templateWithEdition,
@@ -86,10 +90,30 @@ export function offeredTemplates(): TemplateDefinition[] {
   return [...CODE_TEMPLATES].sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault) || a.sortOrder - b.sortOrder);
 }
 
-/** The default template (`DEFAULT_TEMPLATE`, Tallaby Classic) with its config and meta. Null when its config does not validate. */
-export async function loadDefaultTemplate(_q?: Queryable): Promise<DbTemplate | null> {
+/**
+ * The default template (`DEFAULT_TEMPLATE`, Tallaby Classic) with its config and meta. Null when its config does not validate.
+ *
+ * With `nicheId` (the store's niche, read by the server from the store row,
+ * never from a client) and a pack for that niche, Classic gets the pack's
+ * hero, photos and trade lines (ROADMAP F-139, `classicConfigWithEdition`);
+ * its design stays Classic's. No pack, an unknown niche, or a pack that does
+ * not fit or validate gives plain Classic.
+ */
+export async function loadDefaultTemplate(_q?: Queryable, nicheId?: string | null): Promise<DbTemplate | null> {
   const config = codeTemplateConfig(DEFAULT_TEMPLATE.key);
-  return config ? { key: DEFAULT_TEMPLATE.key, config, meta: templateMeta(DEFAULT_TEMPLATE) } : null;
+  if (!config) return null;
+  const result = { key: DEFAULT_TEMPLATE.key, config, meta: templateMeta(DEFAULT_TEMPLATE) };
+  const edition = DEFAULT_TEMPLATE.key === CLASSIC_KEY ? getEdition(nicheId) : undefined;
+  if (!edition) return result;
+  try {
+    const parsed = validateSiteConfig(classicConfigWithEdition(config, edition));
+    if (parsed.success) return { ...result, config: parsed.data };
+    logServerError("publish", "default template with niche content is invalid", { niche: edition.niche });
+  } catch (error) {
+    // A Classic change that moved one of the pack's slots: plain Classic, never a failed store.
+    logServerError("publish", "default template with niche content failed", { niche: edition.niche }, error);
+  }
+  return result;
 }
 
 /**

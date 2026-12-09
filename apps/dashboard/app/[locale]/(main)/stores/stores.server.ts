@@ -11,7 +11,6 @@ import {
   createStore,
   getStore,
   restoreStore,
-  updateStoreSettings,
 } from "@workspace/lib/stores/server";
 import { requireSeller, isAccessError } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -82,24 +81,16 @@ export async function createStoreAction(input: {
     const result = await createStore(seller.sellerId, {
       name: String(input?.name ?? ""),
       subdomain: String(input?.subdomain ?? ""),
+      // The industry and niche (checked above) go in with the row, so the starting site
+      // already uses the niche's photos and words (ROADMAP F-139).
+      storeCategory: choice.industry.en,
+      storeCategoryAr: choice.industry.ar,
+      niche: choice.niche,
     });
     if (!result.success) {
       const map = { limit_reached: "limitReached", taken: "subdomainTaken", invalid_input: "invalidInput" } as const;
       const error = map[result.error as keyof typeof map] ?? (result.error === "no_seller" ? "forbidden" : "invalidSubdomain");
       return { success: false, error };
-    }
-
-    // The industry and niche (checked above), as Store settings › General saves them.
-    // Best-effort: the store exists, so a failure here never fails the create.
-    try {
-      const saved = await updateStoreSettings(seller.sellerId, result.data.id, {
-        storeCategory: choice.industry.en,
-        storeCategoryAr: choice.industry.ar,
-        niche: choice.niche,
-      });
-      if (!saved.success) console.error("[stores] industry not saved", saved.error);
-    } catch (error) {
-      console.error("[stores] industry not saved", (error as Error)?.message);
     }
 
     // Seller onboarding mail for the new store (best-effort, once per store).

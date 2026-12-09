@@ -162,7 +162,7 @@ export async function createStoreForCurrentUser(input: StoreSetupInput, next?: s
   if (!language.success) return fail("invalidInput");
   const choice = await checkChoice(input, user.id);
   if (!choice.ok) return fail(choice.error);
-  const done = await completeSignup(user, choice.intent, { name: brandName.data, defaultLocale: language.data });
+  const done = await completeSignup(user, choice.intent, { name: brandName.data, defaultLocale: language.data, category: industry.category });
   if (!done.success) return fail(done.error === "taken" ? "subdomainTaken" : "generic");
   await setSignupPrefillCookie(null);
 

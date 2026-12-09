@@ -47,11 +47,17 @@ export type StarterStore = {
   defaultLocale: string;
   sharedHeader: unknown;
   sharedFooter: unknown;
+  /**
+   * The store's niche (`effectiveStoreNiche` of its row, read on the server,
+   * never sent by a client). With a pack for it, Classic starts with that
+   * trade's hero, photos and lines (ROADMAP F-139); null or no pack: plain Classic.
+   */
+  niche?: string | null;
 };
 
-/** The database default template, or the code one (logged) when the database has none. */
-async function starterTemplate(q: Queryable, storeId: string): Promise<{ key: string; config: SiteConfig; meta: TemplateMeta }> {
-  const fromDb = await loadDefaultTemplate(q);
+/** The default template (with the niche's content when it has a pack), or the code one (logged) when it does not validate. */
+async function starterTemplate(q: Queryable, storeId: string, niche: string | null | undefined): Promise<{ key: string; config: SiteConfig; meta: TemplateMeta }> {
+  const fromDb = await loadDefaultTemplate(q, niche);
   if (fromDb) return fromDb;
   logServerError("publish", "default template missing in DB", { storeId, fallbackKey: DEFAULT_TEMPLATE.key });
   return { key: DEFAULT_TEMPLATE.key, config: DEFAULT_TEMPLATE.config(), meta: templateMeta(DEFAULT_TEMPLATE) };
@@ -64,7 +70,7 @@ async function starterTemplate(q: Queryable, storeId: string): Promise<{ key: st
  * so the template's colours and fonts become the store's.
  */
 export async function seedStarterSite(q: Queryable, store: StarterStore, withDesignSystem: boolean): Promise<boolean> {
-  const template = await starterTemplate(q, store.id);
+  const template = await starterTemplate(q, store.id, store.niche);
   const config = templateStarter(template.config);
   const pageNames = template.meta.pageNames;
   const home = config.pages.find((p) => p.isHome);

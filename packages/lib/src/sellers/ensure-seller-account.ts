@@ -32,6 +32,13 @@ export type EnsureSellerAccountInput = {
   displayName?: string;
   /** The primary store's default language, chosen at signup; without it the column's default (Arabic). */
   defaultLocale?: "ar" | "en";
+  /**
+   * The primary store's category columns, already checked by the caller
+   * (signup's industry). Written before the starting site is made, so its
+   * niche (guessed from the category and the store name) can give Classic the
+   * trade's photos and words (ROADMAP F-139).
+   */
+  category?: { storeCategory: string | null; storeCategoryAr: string | null };
   /** Affiliate code from the tallaby_ref cookie or user_metadata (F-37). Used only when the account is created. */
   referralCode?: string | null;
 };
@@ -139,8 +146,13 @@ export async function ensureSellerAccount(
           .where(and(eq(stores.id, primary.id), eq(stores.sellerId, input.userId)));
       }
       if (primary) {
-        // Before the scaffold: the starter site is written in the store's default language.
-        if (input.defaultLocale) await tx.update(stores).set({ defaultLocale: input.defaultLocale }).where(eq(stores.id, primary.id));
+        // Before the scaffold: the starter site is written in the store's default language, for its trade.
+        if (input.defaultLocale || input.category) {
+          await tx
+            .update(stores)
+            .set({ ...(input.defaultLocale && { defaultLocale: input.defaultLocale }), ...input.category })
+            .where(eq(stores.id, primary.id));
+        }
         await ensureStoreSiteScaffold(tx, primary.id);
       }
       return { created: true, sellerId: input.userId, storeId: primary?.id ?? null, subdomain };

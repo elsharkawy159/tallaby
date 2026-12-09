@@ -55,6 +55,15 @@ export const storeNameSchema = z.string().trim().min(2).max(80);
 export const createStoreInputSchema = z.object({
   name: storeNameSchema,
   subdomain: z.string().transform(normalizeSubdomain),
+  /**
+   * The industry and niche picked on the new-store form, saved with the row
+   * so the starting site already knows the trade (ROADMAP F-139). The niche
+   * is kept only when it belongs to the category's industry, like Store
+   * settings › General.
+   */
+  storeCategory: z.string().trim().max(80).optional(),
+  storeCategoryAr: z.string().trim().max(80).optional(),
+  niche: z.string().trim().max(64).optional(),
 });
 export type CreateStoreInput = z.input<typeof createStoreInputSchema>;
 

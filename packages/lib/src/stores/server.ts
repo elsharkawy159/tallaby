@@ -54,7 +54,7 @@ import { canCreateStore } from "../plans";
 import { isProActive } from "../billing/billing.lib";
 import { isSwitchOn } from "./platform-switches.server";
 import { productShownInStore } from "./store-scope.server";
-import { industryOfCategory, nicheForIndustry } from "./store-niche.lib";
+import { effectiveStoreNiche, industryOfCategory, nicheForIndustry } from "./store-niche.lib";
 import { z } from "zod";
 import type { SQL } from "drizzle-orm";
 import {
@@ -277,13 +277,18 @@ export async function ensureStoreSiteScaffold(q: Queryable, storeId: string): Pr
       publishedRevisionId: stores.publishedRevisionId,
       sharedHeader: stores.sharedHeader,
       sharedFooter: stores.sharedFooter,
+      settings: stores.settings,
+      storeCategory: stores.storeCategory,
+      storeCategoryAr: stores.storeCategoryAr,
     })
     .from(stores)
     .where(eq(stores.id, storeId))
     .limit(1);
   if (store && store.status === "active" && !store.publishedRevisionId) {
+    // The niche from the store row (saved, else guessed from its category and name): its pack fills Classic's trade slots (F-139).
+    const niche = effectiveStoreNiche(store, industryOfCategory({ en: store.storeCategory, ar: store.storeCategoryAr }));
     // One transaction (a savepoint inside the caller's): never a claimed but empty home.
-    await q.transaction((tx) => seedStarterSite(tx, store, Boolean(createdDesign)));
+    await q.transaction((tx) => seedStarterSite(tx, { ...store, niche }, Boolean(createdDesign)));
     return;
   }
   await q
@@ -309,6 +314,10 @@ export async function createStore(
   const { name, subdomain } = parsed.data;
   const problem = validateSubdomain(subdomain);
   if (problem) return { success: false, error: problem };
+  const storeCategory = parsed.data.storeCategory || null;
+  const storeCategoryAr = parsed.data.storeCategoryAr || null;
+  // A niche of another industry, or an unknown id, is dropped (as in updateStoreSettings).
+  const niche = nicheForIndustry(parsed.data.niche, industryOfCategory({ en: storeCategory, ar: storeCategoryAr }));
 
   try {
     const store = await q.transaction(async (tx) => {
@@ -347,6 +356,10 @@ export async function createStore(
         .where(and(eq(stores.sellerId, sellerId), eq(stores.isPrimary, true), isNull(stores.deletedAt)))
         .limit(1);
       const { currency, label } = parseStoreCurrency(primary?.settings);
+      const settings = {
+        ...(currency !== DEFAULT_CURRENCY && { currency, currencyLabel: label }),
+        ...(niche && { niche }),
+      };
       const [created] = await tx
         .insert(stores)
         .values({
@@ -354,7 +367,9 @@ export async function createStore(
           name,
           subdomain,
           isPrimary: false,
-          ...(currency !== DEFAULT_CURRENCY && { settings: { currency, currencyLabel: label } }),
+          ...(storeCategory && { storeCategory }),
+          ...(storeCategoryAr && { storeCategoryAr }),
+          ...(Object.keys(settings).length > 0 && { settings }),
         })
         .returning(SUMMARY_COLUMNS);
       await ensureStoreSiteScaffold(tx, created!.id);

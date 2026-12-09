@@ -16,6 +16,7 @@ export * from "./demo-product";
 export * from "./preview";
 export * from "./editions";
 export { CLASSIC_KEY, CLASSIC_DESIGNS, classicConfig } from "./classic";
+export { classicConfigWithEdition, classicWithEdition } from "./classic/niche-content";
 export * from "./library-ref";
 export * from "./library-fields";
 export { codeLibraryDesign, codeLibraryTree, designRef, hasPatchRefs, storedTemplateRefConfig, templateRefConfig, toLibraryRefs, type ToRefsOptions } from "./ref-config";

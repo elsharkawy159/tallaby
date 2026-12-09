@@ -20,7 +20,7 @@ export async function completeSignup(
   user: Pick<User, "id" | "email" | "app_metadata" | "user_metadata">,
   intent: SignupIntent,
   /** Chosen on /signup. The auth callback has none: the name then comes from the address, the language is the default. */
-  store: { name?: string; defaultLocale?: "ar" | "en" } = {},
+  store: { name?: string; defaultLocale?: "ar" | "en"; category?: { storeCategory: string | null; storeCategoryAr: string | null } } = {},
 ): Promise<EnsureSellerAccountResult & { storeUrl?: string; signup?: SignupMethod }> {
   // Affiliate link (F-37): the tallaby_ref cookie, or the copy saved at email
   // signup when the link is confirmed in another browser.
@@ -34,6 +34,7 @@ export async function completeSignup(
     phone: intent.phone,
     displayName: store.name,
     defaultLocale: store.defaultLocale,
+    category: store.category,
     referralCode,
   });
   if (!result.success) return result;
