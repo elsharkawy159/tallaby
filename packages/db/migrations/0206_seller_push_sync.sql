@@ -18,10 +18,11 @@
 -- does nothing: it never blocks or fails a notification insert.
 --
 -- One-time setup per environment (values are NOT in this file; the secret is
--- the dashboard's CRON_SECRET):
+-- the dashboard's SELLER_PUSH_DISPATCH_SECRET env, 32+ characters, which the
+-- dispatcher accepts next to CRON_SECRET):
 --
 --   select vault.create_secret('https://dashboard.tallaby.com/api/cron/seller-push', 'seller_push_dispatch_url');
---   select vault.create_secret('<CRON_SECRET>', 'seller_push_dispatch_secret');
+--   select vault.create_secret('<SELLER_PUSH_DISPATCH_SECRET>', 'seller_push_dispatch_secret');
 --
 -- NOT applied anywhere. Additive and idempotent, no row changes. Apply on
 -- staging, then production with owner approval, BEFORE deploying the code
