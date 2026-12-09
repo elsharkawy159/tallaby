@@ -6,6 +6,7 @@ export const WHATSAPP_TABS = [
   { key: "connection", label: "Connection" },
   { key: "templates", label: "Templates" },
   { key: "usage", label: "Usage" },
+  { key: "sellers", label: "Messages to sellers" },
   { key: "failed", label: "Failed messages" },
 ] as const;
 
@@ -74,3 +75,21 @@ export function cairoTime(iso: string | null | undefined): string {
 }
 
 export const num = (n: number) => n.toLocaleString("en-US");
+
+export const MESSAGE_STATUS_LABELS: Record<string, string> = {
+  queued: "Queued",
+  sending: "Sending",
+  sent: "Sent",
+  delivered: "Delivered",
+  read: "Read",
+  failed: "Failed",
+  skipped: "Skipped",
+  unknown: "Unknown",
+};
+
+/** Badge tone of a message status: delivered or read is success, failed is danger. */
+export function messageStatusTone(status: string): Tone {
+  if (status === "delivered" || status === "read") return "success";
+  if (status === "failed") return "danger";
+  return "neutral";
+}

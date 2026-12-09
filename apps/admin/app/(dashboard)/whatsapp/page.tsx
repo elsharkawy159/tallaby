@@ -8,6 +8,8 @@ import {
   isBackendFullyConfigured,
   formatCentsUsd,
   formatMicrosUsd,
+  WHATSAPP_MESSAGE_STATUSES,
+  parseWhatsAppMessageStatus,
   parseUsageDays,
   profitMicros,
   sumUsage,
@@ -22,6 +24,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { FailedMessagesTable, TemplateActions, TemplatePreviewButton, WhatsAppSettingsForm } from "./whatsapp.client";
 import {
   loadFailedWhatsAppMessages,
+  loadSellerWhatsAppMessages,
   loadWhatsAppConnection,
   loadWhatsAppSettings,
   loadWhatsAppTemplates,
@@ -30,9 +33,12 @@ import {
 } from "./whatsapp.data";
 import {
   BACKEND_ERROR_MESSAGES,
+  EVENT_LABELS,
+  MESSAGE_STATUS_LABELS,
   PROVIDER_LABELS,
   WHATSAPP_TABS,
   cairoTime,
+  messageStatusTone,
   num,
   parseProviderFilter,
   parseTab,
@@ -43,7 +49,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type Search = { tab?: string; days?: string; page?: string; code?: string; provider?: string };
+type Search = { tab?: string; days?: string; page?: string; code?: string; provider?: string; status?: string };
 type SettingsLoad = Awaited<ReturnType<typeof loadWhatsAppSettings>>;
 
 const TONE_CLASS: Record<Tone, string> = {
@@ -139,6 +145,8 @@ async function TabContent({ tab, sp, settings }: { tab: WhatsAppTab; sp: Search;
       return <TemplatesTab />;
     case "usage":
       return <UsageTab days={sp.days} provider={sp.provider} />;
+    case "sellers":
+      return <SellersTab page={sp.page} status={sp.status} />;
     case "failed":
       return <FailedTab page={sp.page} code={sp.code} />;
   }
@@ -539,6 +547,109 @@ async function FailedTab({ page, code }: { page?: string; code?: string }) {
         <Message>No failed messages.</Message>
       ) : (
         <FailedMessagesTable key={`${current}:${codeParam}`} rows={rows} />
+      )}
+      {pages > 1 && (
+        <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Pages">
+          <span className="text-muted-foreground tabular-nums">
+            Page {current} of {pages} · {num(total)} rows
+          </span>
+          <div className="flex gap-2">
+            <Button asChild={current > 1} variant="outline" size="sm" disabled={current <= 1}>
+              {current > 1 ? <Link href={href(current - 1)}>Previous</Link> : <span>Previous</span>}
+            </Button>
+            <Button asChild={current < pages} variant="outline" size="sm" disabled={current >= pages}>
+              {current < pages ? <Link href={href(current + 1)}>Next</Link> : <span>Next</span>}
+            </Button>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+/** Admin › WhatsApp › Messages to sellers (ROADMAP.md F-138d): read-only; Failed messages retries them. */
+async function SellersTab({ page, status: statusRaw }: { page?: string; status?: string }) {
+  const status = parseWhatsAppMessageStatus(statusRaw);
+  const result = await loadSellerWhatsAppMessages(page, status);
+  if (!result.data) return <LoadError error={result.error} />;
+  const { rows, total, pageSize, statusCounts } = result.data;
+  const current = result.data.page;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const all = Object.values(statusCounts).reduce((sum, n) => sum + (n ?? 0), 0);
+  const href = (p: number, s: string | null = status) =>
+    `/whatsapp?tab=sellers${s ? `&status=${s}` : ""}${p > 1 ? `&page=${p}` : ""}`;
+  return (
+    <div className="space-y-4">
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        WhatsApp messages sent to sellers, such as &quot;your store is offline, top up your wallet&quot;. Failed ones can be retried in
+        Failed messages.
+      </p>
+      {all > 0 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
+          <Button asChild size="sm" variant={status ? "outline" : "default"}>
+            <Link href={href(1, null)}>All · {num(all)}</Link>
+          </Button>
+          {WHATSAPP_MESSAGE_STATUSES.filter((s) => (statusCounts[s] ?? 0) > 0).map((s) => (
+            <Button key={s} asChild size="sm" variant={s === status ? "default" : "outline"}>
+              <Link href={href(1, s)}>
+                {MESSAGE_STATUS_LABELS[s] ?? s} · {num(statusCounts[s] ?? 0)}
+              </Link>
+            </Button>
+          ))}
+        </div>
+      )}
+      {rows.length === 0 ? (
+        <Message>No messages to sellers yet.</Message>
+      ) : (
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Seller</TableHead>
+                <TableHead>Store</TableHead>
+                <TableHead>Event</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Queued</TableHead>
+                <TableHead>Sent</TableHead>
+                <TableHead>Delivered</TableHead>
+                <TableHead>Read</TableHead>
+                <TableHead>Error</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell className="max-w-56">
+                    <Link href={`/sellers/${m.sellerId}`} className="block truncate hover:underline">
+                      {m.sellerName ?? m.sellerId.slice(0, 8)}
+                    </Link>
+                    {m.sellerEmail && <span className="block truncate text-xs text-muted-foreground">{m.sellerEmail}</span>}
+                  </TableCell>
+                  <TableCell className="max-w-48 truncate" title={m.storeName ?? undefined}>
+                    {m.storeName ?? "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{EVENT_LABELS[m.event] ?? m.event}</TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs" dir="ltr">
+                    {m.maskedPhone || "—"}
+                  </TableCell>
+                  <TableCell>
+                    <ToneBadge tone={messageStatusTone(m.status)}>{MESSAGE_STATUS_LABELS[m.status] ?? m.status}</ToneBadge>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{cairoTime(m.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{cairoTime(m.sentAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{cairoTime(m.deliveredAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{cairoTime(m.readAt)}</TableCell>
+                  <TableCell className="max-w-60 text-xs text-muted-foreground">
+                    {m.status === "failed" && (m.errorCode !== null || m.errorTitle)
+                      ? [m.errorCode, m.errorTitle].filter((v) => v !== null && v !== "").join(" · ")
+                      : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
       {pages > 1 && (
         <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Pages">

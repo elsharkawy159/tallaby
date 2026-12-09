@@ -5,6 +5,7 @@ import {
   getWhatsAppConnection,
   getWhatsAppUsage,
   listFailedWhatsAppMessages,
+  listSellerWhatsAppMessages,
   listWhatsAppTemplates,
 } from "@workspace/lib/whatsapp/admin/server";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
@@ -57,3 +58,6 @@ export const loadWhatsAppUsage = (days: unknown, provider?: unknown) =>
 
 export const loadFailedWhatsAppMessages = (page: unknown, code: unknown) =>
   load("failed messages", (id) => listFailedWhatsAppMessages(id, { page, code }));
+
+export const loadSellerWhatsAppMessages = (page: unknown, status: unknown) =>
+  load("seller messages", (id) => listSellerWhatsAppMessages(id, { page, status }));

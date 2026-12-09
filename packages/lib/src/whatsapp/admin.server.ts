@@ -15,6 +15,8 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
+  isNull,
   or,
   sql,
   whatsappMessages,
@@ -29,6 +31,7 @@ import {
   WHATSAPP_MESSAGE_STATUSES,
   isWhatsAppProvider,
   type WhatsAppLocale,
+  type WhatsAppMessageStatus,
   type WhatsAppProvider,
 } from "./events.lib";
 import { maskPhone } from "./phone.lib";
@@ -41,10 +44,12 @@ import {
   WHATSAPP_RETRY_MAX,
   WHATSAPP_RETRYABLE_SKIP,
   WHATSAPP_RETRYABLE_STATUSES,
+  WHATSAPP_SELLER_MESSAGES_PAGE_SIZE,
   checkRetryable,
   normalizeMetaRates,
   parseUsageDays,
   parseWhatsAppAdminSettings,
+  parseWhatsAppMessageStatus,
   type WhatsAppAdminSettings,
   type WhatsAppRetryError,
   type WhatsAppSettingsError,
@@ -405,6 +410,113 @@ export async function listFailedWhatsAppMessages(
     page: pageNumber,
     pageSize: WHATSAPP_FAILED_PAGE_SIZE,
     codes: codes.map((c) => ({ code: c.code, count: int(c.count) })),
+  };
+}
+
+// ── Messages to sellers (F-138d) ─────────────────────────────────────────
+
+export type WhatsAppSellerMessage = {
+  id: string;
+  event: string;
+  provider: WhatsAppProvider;
+  status: string;
+  sellerId: string;
+  sellerName: string | null;
+  sellerEmail: string | null;
+  /** `payload.params.store_name`, at most 60 characters. */
+  storeName: string | null;
+  maskedPhone: string;
+  createdAt: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
+  readAt: string | null;
+  failedAt: string | null;
+  errorCode: number | null;
+  errorTitle: string | null;
+};
+
+export type WhatsAppSellerMessageList = {
+  rows: WhatsAppSellerMessage[];
+  /** Rows matching the status filter (every seller row without one). */
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Seller rows per status, whatever the filter; the filter buttons. */
+  statusCounts: Partial<Record<WhatsAppMessageStatus, number>>;
+};
+
+const SELLER_STORE_NAME_MAX = 60;
+
+/**
+ * Every message sent to a seller rather than for a store's order (seller set,
+ * no store; today only `seller_store_offline`, F-138), newest first, 50 a
+ * page, optionally of one status. One page query and one grouped count; the
+ * total comes from the counts. Read-only: Failed messages retries them.
+ */
+export async function listSellerWhatsAppMessages(
+  actorId: string,
+  options: { page?: unknown; status?: unknown } = {},
+  q: Queryable = db,
+): Promise<WhatsAppSellerMessageList> {
+  await requireAdmin(actorId, q);
+  const pageNumber = Math.max(1, Math.min(1000, Math.trunc(Number(options.page) || 1)));
+  const status = parseWhatsAppMessageStatus(options.status);
+  const pageSize = WHATSAPP_SELLER_MESSAGES_PAGE_SIZE;
+
+  const rows = rowsOf(
+    await q.execute(sql`
+      SELECT m.id, m.event, m.provider, m.status, m.seller_id,
+        coalesce(nullif(sl.display_name, ''), u.full_name) AS seller_name, u.email AS seller_email,
+        left(m.payload->'params'->>'store_name', ${SELLER_STORE_NAME_MAX}) AS store_name, m.to_phone,
+        m.created_at, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.error_code, m.error_title
+      FROM whatsapp_messages m
+      LEFT JOIN sellers sl ON sl.id = m.seller_id
+      LEFT JOIN users u ON u.id = m.seller_id
+      WHERE m.seller_id IS NOT NULL AND m.store_id IS NULL
+        ${status === null ? sql`` : sql`AND m.status = ${status}`}
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT ${pageSize} OFFSET ${(pageNumber - 1) * pageSize}`),
+  );
+  const counts = await q
+    .select({ status: whatsappMessages.status, count: sql<number>`count(*)::int` })
+    .from(whatsappMessages)
+    .where(and(isNotNull(whatsappMessages.sellerId), isNull(whatsappMessages.storeId)))
+    .groupBy(whatsappMessages.status);
+
+  const statusCounts: Partial<Record<WhatsAppMessageStatus, number>> = {};
+  let all = 0;
+  for (const c of counts) {
+    const n = int(c.count);
+    all += n;
+    const known = parseWhatsAppMessageStatus(c.status);
+    if (known) statusCounts[known] = n;
+  }
+
+  const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
+  const text = (v: unknown): string | null => (v == null || v === "" ? null : String(v));
+  return {
+    rows: rows.map((r) => ({
+      id: String(r.id),
+      event: String(r.event),
+      provider: isWhatsAppProvider(r.provider) ? r.provider : "meta",
+      status: String(r.status),
+      sellerId: String(r.seller_id),
+      sellerName: text(r.seller_name),
+      sellerEmail: text(r.seller_email),
+      storeName: text(r.store_name),
+      maskedPhone: maskPhone(r.to_phone == null ? null : String(r.to_phone)),
+      createdAt: iso(r.created_at) ?? "",
+      sentAt: iso(r.sent_at),
+      deliveredAt: iso(r.delivered_at),
+      readAt: iso(r.read_at),
+      failedAt: iso(r.failed_at),
+      errorCode: r.error_code == null ? null : int(r.error_code),
+      errorTitle: text(r.error_title),
+    })),
+    total: status === null ? all : (statusCounts[status] ?? 0),
+    page: pageNumber,
+    pageSize,
+    statusCounts,
   };
 }
 

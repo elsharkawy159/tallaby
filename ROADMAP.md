@@ -1877,6 +1877,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-138a · P1 · deps: F-109f** Migration 0205 (event and row checks, partial index), the seller event, the template (Twilio call-to-action and Meta, two static URL buttons), the send-time gates in the dispatcher.
 - **F-138b · P1 · deps: F-138a** The run: candidates in SQL (the trial emails' account and activation rules), `readOrderLockStrict` per seller, caps and hours, template and migration gates; backend `POST /api/whatsapp/seller-store-offline`; a best-effort step in the hourly cron.
 - **F-138c · P1 · deps: F-138b** Launch: 0205 on staging then production, template submitted and approved, first runs watched in Admin › WhatsApp.
+- **F-138d · P1 · deps: F-138a** Admin › WhatsApp › Messages to sellers: a read-only list of the messages sent to sellers, with status and the sent, delivered and read times (owner 2026-12-09: the owner can't see which sellers got the top-up message).
 
 ### F-139 Theme content follows the store's niche — P1 · Owner request 2026-12-08 · Approved 2026-12-08
 
@@ -2314,6 +2315,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-138a Migration 0205, seller event, template, send-time gates — 2026-12-08 (0205 applied on production and deployed 2026-12-08)
 - [x] F-138b The run, backend route, cron step — 2026-12-08 (not deployed)
 - [ ] F-138c Launch: 0205, template approval, first runs
+- [x] F-138d Admin › WhatsApp › Messages to sellers: read-only list with status, delivered and read times, owner 2026-12-09 — 2026-12-09 (not deployed)
 - [x] F-139a Store niche as default pack — 2026-12-09 (21defae5)
 - [x] F-139b Keep the seller's changed design system on install — 2026-12-09 (21defae5)
 - [x] F-139c Industry-wide packs engine and tests — 2026-12-09 (fcdb1cfc; 18 of 118 same-industry pairs offered)
@@ -2735,6 +2737,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — F-138d Admin › WhatsApp › Messages to sellers (owner request; no migration; not deployed; no changelog, Admin only)
+
+- **Done:** a new "Messages to sellers" tab (between Usage and Failed messages) lists every `whatsapp_messages` row with a seller and no store (today `seller_store_offline`), newest first, 50 a page: seller (link to `/sellers/<id>`, display name, else the account name, with the email), store name from `payload.params.store_name` (60 characters at most), event, masked phone, status badge, queued/sent/delivered/read times (Cairo) and the error when failed. Status filter buttons show the count per status. Read-only: Failed messages still retries them. `listSellerWhatsAppMessages` in `packages/lib/src/whatsapp/admin.server.ts` re-checks the admin and runs one page query (joins `sellers` and `users`) plus one grouped status count, from which the total comes; the status filter is checked against the known statuses (`parseWhatsAppMessageStatus`). Never cached.
+- **Checks:** lib typecheck, lib tests (incl. `admin.lib.test.ts`), admin typecheck, admin tests (incl. `whatsapp.lib.test.ts`), eslint on the WhatsApp folder clean; `pnpm --filter admin lint` still fails on 8 older errors in other files. New integration test in `admin.integration.test.ts` (skipped without `TEST_DATABASE_URL`). Not yet seen in a browser.
 
 ### 2026-12-09 — F-140 Google Play requirements for the Android app (owner request; migration 0207, not applied; no changelog)
 

@@ -4,7 +4,12 @@ import postgres from "postgres";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as DB_SCHEMA from "@workspace/db/schema";
-import { listFailedWhatsAppMessages, retryWhatsAppMessages, updateWhatsAppAdminSettings } from "./admin.server";
+import {
+  listFailedWhatsAppMessages,
+  listSellerWhatsAppMessages,
+  retryWhatsAppMessages,
+  updateWhatsAppAdminSettings,
+} from "./admin.server";
 
 /**
  * Admin › WhatsApp retry rules against the staging copy (ROADMAP.md F-109).
@@ -20,6 +25,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
   const s = DB_SCHEMA;
   const adminId = randomUUID();
   const customerId = randomUUID();
+  const sellerId = randomUUID();
 
   class Rollback extends Error {}
   type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -58,7 +64,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
 
   beforeAll(async () => {
     vi.stubEnv("BACKEND_API_URL", "");
-    for (const id of [adminId, customerId]) {
+    for (const id of [adminId, customerId, sellerId]) {
       await db.execute(sql`INSERT INTO auth.users (id, email, aud, role) VALUES (${id}, ${`qa-${id.slice(0, 8)}@example.test`}, 'authenticated', 'authenticated')`);
     }
     await db.update(s.users).set({ isGuest: false, role: "admin", isVerified: true, fullName: "QA Admin" }).where(eq(s.users.id, adminId));
@@ -66,7 +72,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
 
   afterAll(async () => {
     vi.unstubAllEnvs();
-    for (const id of [customerId, adminId]) await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
+    for (const id of [sellerId, customerId, adminId]) await db.execute(sql`DELETE FROM auth.users WHERE id = ${id}`);
     await client.end();
   });
 
@@ -158,6 +164,64 @@ describe.skipIf(!TEST_DATABASE_URL)("admin whatsapp (integration)", { timeout: 6
       const row = list.rows.find((r) => r.id === id);
       expect(row).toMatchObject({ status: "failed", provider: "meta", errorCode: 131026, maskedPhone: "+20 10•••••678" });
       expect(JSON.stringify(list)).not.toContain("201012345678");
+    });
+  });
+
+  it("lists messages to sellers only, with the seller, store name and a masked phone", async () => {
+    await rolledBack(async (tx) => {
+      const name = `qa-wa-${sellerId.slice(0, 8)}`;
+      await tx.update(s.users).set({ isGuest: false, role: "seller", fullName: "QA Seller" }).where(eq(s.users.id, sellerId));
+      await tx.insert(s.sellers).values({
+        id: sellerId,
+        businessName: name,
+        displayName: name,
+        slug: name,
+        subdomain: name,
+        supportEmail: "wa@example.test",
+        status: "approved",
+      });
+      const longStore = "S".repeat(80);
+      const sellerRow = await insertMessage(tx, "delivered", {
+        sellerId,
+        event: "seller_store_offline",
+        dedupeKey: `seller_store_offline:qa-${randomUUID()}`,
+        kind: "template",
+        templateName: "tallaby_seller_store_offline",
+        payload: { params: { store_name: longStore } },
+        sentAt: sql`now()`,
+        deliveredAt: sql`now()`,
+      });
+      const reply = await insertMessage(tx, "delivered");
+
+      const list = await listSellerWhatsAppMessages(adminId, {}, tx);
+      const row = list.rows.find((r) => r.id === sellerRow);
+      expect(row).toMatchObject({
+        event: "seller_store_offline",
+        status: "delivered",
+        sellerId,
+        sellerName: name,
+        sellerEmail: `qa-${sellerId.slice(0, 8)}@example.test`,
+        storeName: "S".repeat(60),
+        maskedPhone: "+20 10•••••678",
+        readAt: null,
+      });
+      expect(row?.deliveredAt).not.toBeNull();
+      expect(list.rows.some((r) => r.id === reply)).toBe(false);
+      expect(JSON.stringify(list)).not.toContain("201012345678");
+      expect(list.statusCounts.delivered).toBeGreaterThanOrEqual(1);
+      expect(list.pageSize).toBe(50);
+
+      const delivered = await listSellerWhatsAppMessages(adminId, { status: "delivered" }, tx);
+      expect(delivered.rows.every((r) => r.status === "delivered")).toBe(true);
+      expect(delivered.total).toBe(delivered.statusCounts.delivered);
+      const failed = await listSellerWhatsAppMessages(adminId, { status: "failed" }, tx);
+      expect(failed.rows.some((r) => r.id === sellerRow)).toBe(false);
+      // An unknown status is ignored: every seller row again.
+      const any = await listSellerWhatsAppMessages(adminId, { status: "nope", page: "x" }, tx);
+      expect(any.page).toBe(1);
+      expect(any.total).toBe(list.total);
+
+      await expect(listSellerWhatsAppMessages(customerId, {}, tx)).rejects.toThrow();
     });
   });
 

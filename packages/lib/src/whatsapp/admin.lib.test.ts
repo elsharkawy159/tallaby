@@ -10,6 +10,7 @@ import {
   normalizeMetaRates,
   parseUsageDays,
   parseWhatsAppAdminSettings,
+  parseWhatsAppMessageStatus,
   profitMicros,
   sumUsage,
   totalCostMicros,
@@ -166,6 +167,17 @@ describe("checkRetryable", () => {
   it("refuses any other status", () => {
     for (const status of ["queued", "sending", "sent", "delivered", "read"]) {
       expect(checkRetryable([row("failed"), row(status, "provider_not_configured")], true)).toEqual({ ok: false, error: "not_retryable" });
+    }
+  });
+});
+
+describe("parseWhatsAppMessageStatus", () => {
+  it("accepts the known statuses only", () => {
+    for (const status of ["queued", "sending", "sent", "delivered", "read", "failed", "skipped", "unknown"]) {
+      expect(parseWhatsAppMessageStatus(status)).toBe(status);
+    }
+    for (const value of ["DELIVERED", "x' OR 1=1", "", ["read"], 1, null, undefined]) {
+      expect(parseWhatsAppMessageStatus(value)).toBeNull();
     }
   });
 });

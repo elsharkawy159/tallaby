@@ -9,11 +9,18 @@
  * turned into dollars for display.
  */
 import { z } from "zod";
-import { WHATSAPP_EVENTS, WHATSAPP_PROVIDERS, type WhatsAppEvent, type WhatsAppProvider } from "./events.lib";
+import {
+  WHATSAPP_EVENTS,
+  WHATSAPP_MESSAGE_STATUSES,
+  WHATSAPP_PROVIDERS,
+  type WhatsAppEvent,
+  type WhatsAppMessageStatus,
+  type WhatsAppProvider,
+} from "./events.lib";
 import { DEFAULT_TWILIO_FEE_MICROS } from "./order-message.lib";
 
-export { DEFAULT_TWILIO_FEE_MICROS, WHATSAPP_EVENTS, WHATSAPP_PROVIDERS };
-export type { WhatsAppProvider };
+export { DEFAULT_TWILIO_FEE_MICROS, WHATSAPP_EVENTS, WHATSAPP_MESSAGE_STATUSES, WHATSAPP_PROVIDERS };
+export type { WhatsAppMessageStatus, WhatsAppProvider };
 
 /** Meta's pricing categories, the keys of `whatsapp_settings.meta_rate_micros`. */
 export const WHATSAPP_RATE_CATEGORIES = ["utility", "authentication", "marketing", "service"] as const;
@@ -30,6 +37,8 @@ export const WHATSAPP_USAGE_DAYS = [7, 30, 90] as const;
 export type WhatsAppUsageDays = (typeof WHATSAPP_USAGE_DAYS)[number];
 
 export const WHATSAPP_FAILED_PAGE_SIZE = 50;
+/** Rows per page of Admin › WhatsApp › Messages to sellers (F-138d). */
+export const WHATSAPP_SELLER_MESSAGES_PAGE_SIZE = 50;
 /** Most messages one retry may re-queue. */
 export const WHATSAPP_RETRY_MAX = 100;
 
@@ -235,4 +244,11 @@ export function checkRetryable(
   if (!rows.every(retryable)) return { ok: false, error: "not_retryable" };
   if (!confirmUnknown && rows.some((r) => r.status === "unknown")) return { ok: false, error: "unknown_needs_confirm" };
   return { ok: true };
+}
+
+// ── Messages to sellers (F-138d) ─────────────────────────────────────────
+
+/** A `whatsapp_messages.status` filter from the URL; anything else means every status. */
+export function parseWhatsAppMessageStatus(value: unknown): WhatsAppMessageStatus | null {
+  return WHATSAPP_MESSAGE_STATUSES.find((s) => s === value) ?? null;
 }
