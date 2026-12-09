@@ -1646,6 +1646,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-118g · P1 · deps: F-118d** SEO: canonicals, hreflang, sitemap, robots, structured data.
 - **F-118h · P2 · deps: F-118e** Admin hide from Souq; "From Tallaby Souq" order source in the dashboard.
 - **F-118i · P1 · deps: all** QA, owner check, indexing on, Search Console.
+- **F-118j · P1 · deps: F-118b, F-118f, F-118h** Content filter (owner 2026-12-09): adult (+18) and haram (alcohol, pork) products never listed, by product title in every locale and the `sexual-wellness` category; a store with ≥ 5 adult products that are ≥ 20% of its active products is hidden; the seller page and Admin say why. Done 2026-12-09, no migration, no changelog (a restriction, not a feature).
 
 ### F-119 Edit website: Drag & Drop, UI Blocks, Code Editor — P1 · Owner request 2026-12-02
 
@@ -2165,6 +2166,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-08 | "For the store's banners on Store design › Brand and design, allow user to add video as banner too; it should be muted and autoplay" | Store banner (no ID) | **Built** 2026-12-08 (§7), not deployed |
 | 2026-12-08 | A daily automatic WhatsApp message (our Twilio integration) to sellers whose stores went offline after the trial without a top-up: top up once to bring the store back online for good; buttons "Top up wallet" and "Contact support"; each seller once; drains today's ~138 too | F-138 | **Built** 2026-12-08 (§7); 0205 applied on production and deployed 2026-12-08 |
 | 2026-12-09 | "allow sending notification to specific seller using search about seller by name or domain, on page https://admin.tallaby.com/seller-notifications" | F-102d | **Live** 2026-12-09 (§7) |
+| 2026-12-09 | Tallaby Souq must never list +18 sexual products or haram products (alcohol, pork); add an automatic filter. Example: store dal3any lists 153 adult products filed under innocent categories | F-118j | **Built** 2026-12-09 (§7), not deployed; no changelog |
 
 ---
 
@@ -2673,6 +2675,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-118g Souq SEO
 - [x] F-118h Admin hide from Souq; Souq order source
 - [ ] F-118i Souq QA and indexing on (final QA done 2026-12-02, `8b8fc18f`; owner check and indexing on pending)
+- [x] F-118j Souq content filter: no adult (+18), alcohol or pork products; adult-heavy stores hidden (2026-12-09, not deployed)
 - [x] F-119a Design and switch (2026-12-02)
 - [x] F-119b Cleaner, Liquid data, storefront runtime (2026-12-02)
 - [x] F-119c HTML page converter (2026-12-02)
@@ -2715,6 +2718,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — F-118j Tallaby Souq content filter (owner request; no migration; not deployed; no changelog)
+
+- **Why:** on production, store `dal3any` listed 153 adult products (pills, toys, handcuffs, "للمتزوجين فقط" games, lingerie) filed under shoes, school supplies, baby toys and pet supplies, so the category alone can't catch them. dal3any was hidden by hand with a `souq_store_exclusions` row on 2026-12-09 11:46Z; the filter does not depend on it.
+- **Built:** `packages/lib/src/souq/souq-content-filter.lib.ts` holds the term lists (adult: Arabic substrings and whole words, English whole words, category `sexual-wellness`; restricted: lingerie, alcohol, pork), the JS matcher and the SQL regexes built from the same arrays (terms checked to be normalized Arabic letters, a-z and spaces, so they are inlined with nothing to escape). `souqListedProductsCte` now runs `souq_eligible` → `souq_flagged` (active products of eligible stores whose titles, every locale, normalized like search, or category match) → `souq_stores` (minus stores with ≥ `SOUQ_ADULT_STORE_MIN_PRODUCTS` (5) adult products that are ≥ `SOUQ_ADULT_STORE_MIN_PERCENT` (20%) of their active products) → `souq_ranked` (never a flagged product). Restricted products are hidden one by one and never count toward the store rule. Left out on purpose (production false positives): "vibrator", هزاز alone, "wine", نبيذي, الجنسيه, مثير/الاثاره alone.
+- **Seller and Admin:** Store settings › Tallaby Souq shows "Not allowed on Tallaby Souq" instead of the switch on a blocked product (not counted as listed) and a new store state `adult_content` ("most of its products are for adults only"); Admin's product card names the adult/restricted blocker and the store card the store rule. Docs page Settings › Tallaby Souq updated (ar/en) and the docs bundle rebuilt.
+- **Dry run on production (read-only, before the code):** dal3any 132/153 products flagged; prettygirl 9/14 lingerie products hidden as restricted, store stays listed; elhamdequipment's concrete vibrators no longer flagged once "vibrator" was dropped.
+- **Follow-up (not built):** an Admin allow-list or override for a wrongly flagged product or store.
 
 ### 2026-12-09 — F-06g bell and phone notifications in sync (owner request; migration 0206 not applied anywhere; not deployed; changelog when live)
 

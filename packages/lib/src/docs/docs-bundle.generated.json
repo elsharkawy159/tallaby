@@ -1,5 +1,5 @@
 {
- "version": "3ee689e8f79c549569b33f7419d1d1d035151cfc15a5d0bade37ada9858b604b",
+ "version": "b21b712bd5467532d5b3baf301a53ae9e39ec5b5af769c3bd01c2c0dee6c963a",
  "pages": {
   "ar": [
    {
@@ -2395,6 +2395,10 @@
       "text": "اختر ما يظهر"
      },
      {
+      "id": "products-souq-doesnt-show",
+      "text": "منتجات لا يعرضها السوق"
+     },
+     {
       "id": "how-do-you-spot-souq-orders",
       "text": "كيف تعرف طلبات السوق؟"
      },
@@ -2403,7 +2407,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "سوق طلبي موقع على [souq.tallaby.com](https://souq.tallaby.com) يجمع منتجات من متاجر طلبي. العرض فيه مجاني، ومن يعجبه منتجك يطلبه من متجرك أنت.\n\n## شروط الظهور\n\n- متجرك منشور ويبيع بالجنيه المصري.\n- شحنت محفظتك مرة واحدة على الأقل.\n- المنتج منشور، وله صورة وفئة.\n\nإذا توفرت الشروط، تظهر منتجاتك تلقائيًا. وتعرض لك الصفحة ما ينقصك إن لم يظهر متجرك.\n\n## اختر ما يظهر\n\n1. افتح **الإعدادات › سوق طلبي**.\n2. أوقف المفتاح بجانب أي منتج لا تريد عرضه.\n3. لتغيير عدة منتجات، حددها واضغط **إخفاء من السوق** أو **إظهار على السوق**.\n\nيبقى المنتج في متجرك في كل الأحوال.\n\n## كيف تعرف طلبات السوق؟\n\nيظهر في تفاصيل الطلب أن المشتري جاء من سوق طلبي.\n\n## الخطوة التالية\n\n- [نشر متجرك](/start/publish-your-store)\n- [ظهور المنتج في جوجل](/products/product-seo)"
+    "body": "سوق طلبي موقع على [souq.tallaby.com](https://souq.tallaby.com) يجمع منتجات من متاجر طلبي. العرض فيه مجاني، ومن يعجبه منتجك يطلبه من متجرك أنت.\n\n## شروط الظهور\n\n- متجرك منشور ويبيع بالجنيه المصري.\n- شحنت محفظتك مرة واحدة على الأقل.\n- المنتج منشور، وله صورة وفئة.\n\nإذا توفرت الشروط، تظهر منتجاتك تلقائيًا. وتعرض لك الصفحة ما ينقصك إن لم يظهر متجرك.\n\n## اختر ما يظهر\n\n1. افتح **الإعدادات › سوق طلبي**.\n2. أوقف المفتاح بجانب أي منتج لا تريد عرضه.\n3. لتغيير عدة منتجات، حددها واضغط **إخفاء من السوق** أو **إظهار على السوق**.\n\nيبقى المنتج في متجرك في كل الأحوال.\n\n## منتجات لا يعرضها السوق\n\n- منتجات الكبار (+18) والخمور ولحم الخنزير لا تظهر على سوق طلبي أبدًا. وتعلّمها الصفحة بعبارة **غير مسموح على سوق طلبي**.\n- المتجر الذي يبيع منتجات للكبار في الغالب لا يظهر على السوق كله.\n\nموقع متجرك نفسه لا يتأثر.\n\n## كيف تعرف طلبات السوق؟\n\nيظهر في تفاصيل الطلب أن المشتري جاء من سوق طلبي.\n\n## الخطوة التالية\n\n- [نشر متجرك](/start/publish-your-store)\n- [ظهور المنتج في جوجل](/products/product-seo)"
    },
    {
     "path": "/settings/phone-alerts",
@@ -6249,6 +6253,10 @@
       "text": "Choose what appears"
      },
      {
+      "id": "products-souq-doesnt-show",
+      "text": "Products Souq doesn't show"
+     },
+     {
       "id": "how-do-you-spot-souq-orders",
       "text": "How do you spot Souq orders?"
      },
@@ -6257,7 +6265,7 @@
       "text": "What next"
      }
     ],
-    "body": "Tallaby Souq is a website at [souq.tallaby.com](https://souq.tallaby.com) that brings together products from Tallaby stores. Listing is free, and people who like your product order it from your own store.\n\n## Who can appear\n\n- Your store is published and sells in Egyptian pounds.\n- You topped up your wallet at least once.\n- The product is published, with a photo and a category.\n\nIf these are met, your products appear by themselves. The page shows what's missing if your store isn't listed.\n\n## Choose what appears\n\n1. Open **Settings › Tallaby Souq**.\n2. Turn off the switch next to any product you don't want there.\n3. To change several, select them and press **Hide from Souq** or **List on Souq**.\n\nThe product stays on your own store either way.\n\n## How do you spot Souq orders?\n\nThe order's details say the shopper came from Tallaby Souq.\n\n## What next\n\n- [Publish your store](/start/publish-your-store)\n- [Product SEO](/products/product-seo)"
+    "body": "Tallaby Souq is a website at [souq.tallaby.com](https://souq.tallaby.com) that brings together products from Tallaby stores. Listing is free, and people who like your product order it from your own store.\n\n## Who can appear\n\n- Your store is published and sells in Egyptian pounds.\n- You topped up your wallet at least once.\n- The product is published, with a photo and a category.\n\nIf these are met, your products appear by themselves. The page shows what's missing if your store isn't listed.\n\n## Choose what appears\n\n1. Open **Settings › Tallaby Souq**.\n2. Turn off the switch next to any product you don't want there.\n3. To change several, select them and press **Hide from Souq** or **List on Souq**.\n\nThe product stays on your own store either way.\n\n## Products Souq doesn't show\n\n- Adult (+18) products, alcohol and pork never show on Tallaby Souq. The page marks them **Not allowed on Tallaby Souq**.\n- A store that mostly sells adult products doesn't show on Souq at all.\n\nYour own store website isn't affected.\n\n## How do you spot Souq orders?\n\nThe order's details say the shopper came from Tallaby Souq.\n\n## What next\n\n- [Publish your store](/start/publish-your-store)\n- [Product SEO](/products/product-seo)"
    },
    {
     "path": "/settings/phone-alerts",

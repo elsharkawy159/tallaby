@@ -21,6 +21,7 @@ import { reasonOrDefault } from "../admin/admin.lib";
 import { AdminActorError, assertAdminActor, writeAdminAudit, type Queryable } from "../admin/guard.server";
 import { getSouqExclusionTables, souqStoreFactsSql, type SouqExclusionTables } from "./souq-seller.server";
 import { souqProductGap, souqStoreEligibility, type SouqStoreEligibility } from "./souq-seller.lib";
+import { souqContentFlagSql } from "./souq-sql.server";
 
 type Row = Record<string, unknown>;
 
@@ -45,8 +46,11 @@ async function exclusionTables(q: Queryable): Promise<SouqExclusionTables> {
 
 /* ------------------------------------------------------------------ reads */
 
-/** Why a product can't show on Souq, product side (the store side is `SouqStoreEligibility`). */
-export type SouqAdminProductBlocker = "no_store" | "trashed" | "not_active" | "photo" | "category" | null;
+/**
+ * Why a product can't show on Souq, product side (the store side is `SouqStoreEligibility`).
+ * `adult` / `restricted`: the content filter blocks it (F-118j).
+ */
+export type SouqAdminProductBlocker = "no_store" | "trashed" | "not_active" | "adult" | "restricted" | "photo" | "category" | null;
 
 export type SouqAdminProductState = {
   /** 0195 is applied (the product table exists). */
@@ -69,6 +73,7 @@ export function souqAdminProductSql(input: { productId: string; productTable: bo
   return sql`SELECT p.id, p.seller_id, p.store_id, p.status, (p.deleted_at IS NOT NULL) AS trashed,
       (jsonb_typeof(p.images) = 'array' AND jsonb_array_length(p.images) > 0) AS has_image,
       (p.category_id IS NOT NULL) AS has_category,
+      ${souqContentFlagSql({ id: sql.raw("p.id"), categoryId: sql.raw("p.category_id") })} AS content_flag,
       ${hidden} AS hidden_by
     FROM products p
     WHERE p.id = ${input.productId}`;
@@ -83,6 +88,7 @@ function storeEligibilityFrom(row: Row | undefined): SouqStoreEligibility | null
     sellerStatus: String(row.seller_status ?? ""),
     activated: row.activated === true,
     hiddenByAdmin: row.hidden_by_admin === true,
+    adultHeavy: row.adult_heavy === true,
   });
 }
 
@@ -103,7 +109,9 @@ export async function getSouqAdminProductState(productId: string): Promise<SouqA
       ? "trashed"
       : row.status !== "active"
         ? "not_active"
-        : souqProductGap({ hasImage: row.has_image === true, hasCategory: row.has_category === true });
+        : row.content_flag === "adult" || row.content_flag === "restricted"
+          ? row.content_flag
+          : souqProductGap({ hasImage: row.has_image === true, hasCategory: row.has_category === true });
   return {
     available: tables.products,
     sellerId,

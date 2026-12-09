@@ -12,6 +12,8 @@ export type SouqStoreFacts = {
   activated: boolean;
   /** Admin hid the whole store (`souq_store_exclusions`, 0195). */
   hiddenByAdmin: boolean;
+  /** The content filter's store rule hides it: mostly adult products (F-118j). */
+  adultHeavy: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export type SouqStoreFacts = {
 export type SouqStoreEligibility =
   | "listed"
   | "hidden_by_admin"
+  | "adult_content"
   | "store_inactive"
   | "seller_pending"
   | "not_activated"
@@ -31,6 +34,8 @@ export type SouqStoreEligibility =
 /** Mirrors `souqListedProductsCte`'s store and seller conditions; a change there must change this. */
 export function souqStoreEligibility(facts: SouqStoreFacts): SouqStoreEligibility {
   if (facts.hiddenByAdmin) return "hidden_by_admin";
+  // Before the fixable blockers: topping up or publishing would not list it.
+  if (facts.adultHeavy) return "adult_content";
   if (facts.storeStatus !== "active") return "store_inactive";
   if (facts.sellerStatus !== "approved") return "seller_pending";
   if (!facts.activated) return "not_activated";

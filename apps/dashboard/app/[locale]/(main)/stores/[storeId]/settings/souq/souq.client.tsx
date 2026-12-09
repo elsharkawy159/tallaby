@@ -21,7 +21,7 @@ type Props = {
   page: number;
   pageSize: number;
   total: number;
-  counts: { all: number; hiddenBySeller: number; hiddenByAdmin: number };
+  counts: { all: number; hiddenBySeller: number; hiddenByAdmin: number; notAllowed: number };
   items: SouqSellerProduct[];
 };
 
@@ -36,7 +36,8 @@ function eligibilityLink(eligibility: SouqStoreEligibility, storeId: string): { 
  * Store settings › Tallaby Souq (F-118f): the store's state on Souq and one switch
  * per active product. Selection covers this page, or every product matching the
  * search ("select all N"). Every change goes through `setSouqListingAction`,
- * which checks the store again; a product Admin hid has no switch.
+ * which checks the store again; a product Admin hid, or one the content filter
+ * blocks (F-118j), has no switch.
  */
 export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, pageSize, total, counts, items }: Props) {
   const t = useTranslations("storeSouq");
@@ -50,11 +51,12 @@ export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, p
   // Switches move at once; the server refresh then confirms them.
   const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
 
-  const selectable = items.filter((item) => item.hiddenBy !== "admin");
+  const hasSwitch = (item: SouqSellerProduct) => item.hiddenBy !== "admin" && !item.notAllowed;
+  const selectable = items.filter(hasSwitch);
   const selectedHere = selectable.filter((item) => selected.has(item.id));
   const pageAllSelected = selectable.length > 0 && selectedHere.length === selectable.length;
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const listedCount = counts.all - counts.hiddenBySeller - counts.hiddenByAdmin;
+  const listedCount = counts.all - counts.hiddenBySeller - counts.hiddenByAdmin - counts.notAllowed;
   const fix = eligibilityLink(eligibility, storeId);
   const num = (value: number) => formatNumber(value, locale);
 
@@ -222,14 +224,15 @@ export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, p
                   {items.map((item) => {
                     const title = item.title || t("untitled");
                     const byAdmin = item.hiddenBy === "admin";
+                    const noSwitch = !hasSwitch(item);
                     const imageUrl = item.imageKey ? getPublicUrl(item.imageKey, "products") : "";
                     return (
                       <Row key={item.id}>
                         {!readOnly && (
                           <label className="-ms-2 grid size-10 shrink-0 cursor-pointer place-items-center">
                             <Checkbox
-                              checked={allMatching ? !byAdmin : selected.has(item.id)}
-                              disabled={byAdmin || allMatching}
+                              checked={allMatching ? !noSwitch : selected.has(item.id)}
+                              disabled={noSwitch || allMatching}
                               onCheckedChange={(value) =>
                                 setSelected((prev) => {
                                   const next = new Set(prev);
@@ -253,10 +256,12 @@ export function SouqListingSettings({ storeId, readOnly, eligibility, q, page, p
                           <p className="truncate text-sm font-bold text-(--s-text)" dir="auto">
                             {title}
                           </p>
-                          {item.gap && !byAdmin && <p className="text-xs text-(--s-subtle)">{t(`gap.${item.gap}`)}</p>}
+                          {item.gap && !noSwitch && <p className="text-xs text-(--s-subtle)">{t(`gap.${item.gap}`)}</p>}
                         </div>
                         {byAdmin ? (
                           <Tag tone="warning">{t("hiddenByAdmin")}</Tag>
+                        ) : item.notAllowed ? (
+                          <Tag tone="warning">{t("notAllowed")}</Tag>
                         ) : (
                           <Toggle
                             checked={isListed(item)}

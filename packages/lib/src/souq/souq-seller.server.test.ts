@@ -24,6 +24,7 @@ describe("souqStoreEligibility", () => {
     sellerStatus: "approved",
     activated: true,
     hiddenByAdmin: false,
+    adultHeavy: false,
     ...overrides,
   });
 
@@ -38,6 +39,8 @@ describe("souqStoreEligibility", () => {
     expect(souqStoreEligibility(facts({ activated: false, siteStatus: "draft" }))).toBe("not_activated");
     expect(souqStoreEligibility(facts({ siteStatus: "unpublished" }))).toBe("not_published");
     expect(souqStoreEligibility(facts({ currency: "USD" }))).toBe("not_egp");
+    expect(souqStoreEligibility(facts({ adultHeavy: true, activated: false }))).toBe("adult_content");
+    expect(souqStoreEligibility(facts({ adultHeavy: true, hiddenByAdmin: true }))).toBe("hidden_by_admin");
   });
 });
 
@@ -58,6 +61,13 @@ describe("souqStoreFactsSql", () => {
     expect(off.sql).toContain("seller_wallet_top_ups");
     expect(render(souqStoreFactsSql({ sellerId: SELLER, storeId: STORE, storeTable: true })).sql).toContain("souq_store_exclusions");
   });
+
+  it("works out the content filter's store rule (F-118j)", () => {
+    const { sql: text } = render(souqStoreFactsSql({ sellerId: SELLER, storeId: STORE, storeTable: false }));
+    expect(text).toContain("AS adult_heavy");
+    expect(text).toContain("ah_p.store_id = s.id AND ah_p.status = 'active' AND ah_p.deleted_at IS NULL");
+    expect(text).toContain("ah.adult >= 5 AND ah.adult * 100 >= 20 * ah.active");
+  });
 });
 
 describe("seller product reads", () => {
@@ -71,12 +81,14 @@ describe("seller product reads", () => {
     expect(text).toContain("p.deleted_at IS NULL");
     expect(params).toEqual(expect.arrayContaining([SELLER, STORE, "%50\\%\\_%"]));
     expect(text).not.toContain("50");
+    expect(text).toContain("AS not_allowed");
   });
 
   it("counts over the whole store, ignoring the search", () => {
     const { sql: text } = render(souqSellerCountsSql({ sellerId: SELLER, storeId: STORE }));
     expect(text).not.toContain("ILIKE");
     expect(text).toContain("hidden_by = 'admin'");
+    expect(text).toContain("AS not_allowed_count");
   });
 });
 

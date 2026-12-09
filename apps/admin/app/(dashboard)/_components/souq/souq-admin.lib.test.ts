@@ -21,5 +21,8 @@ describe("souqProductStateLabel", () => {
     expect(souqProductStateLabel(state({ blocker: "trashed", store: "not_published" })).label).toContain("Trash");
     expect(souqProductStateLabel(state({ store: "not_published" })).label).toContain("not published");
     expect(souqProductStateLabel(state({ store: "hidden_by_admin" })).label).toBe("Store hidden by Tallaby");
+    expect(souqProductStateLabel(state({ blocker: "adult" })).label).toContain("content filter");
+    expect(souqProductStateLabel(state({ blocker: "restricted", store: "adult_content" })).label).toContain("alcohol");
+    expect(souqProductStateLabel(state({ store: "adult_content" })).label).toContain("mostly adult");
   });
 });

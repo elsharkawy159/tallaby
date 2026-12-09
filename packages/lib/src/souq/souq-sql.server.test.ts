@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseSouqQuery } from "./souq-query.lib";
 import {
   souqActivatedSellerSql,
+  souqContentFlagSql,
   souqCategoryStatsSql,
   souqFacetsSql,
   souqListingSql,
@@ -124,6 +125,49 @@ describe("souqListingSql", () => {
     expect(orderBy("best_selling")).toContain("sl.sales");
     expect(orderBy("newest")).not.toContain("sl.sales");
     expect(orderBy("price_asc")).not.toContain("sl.sales");
+  });
+});
+
+describe("content filter (F-118j)", () => {
+  const base = { query: query(), scope: {}, locale: "ar" as const, exclusions: true, limit: 24, offset: 0 };
+
+  it("flags products by every title and the adult category, with constant regexes", () => {
+    const { sql: text, params } = render(souqContentFlagSql({ id: sql.raw("p.id"), categoryId: sql.raw("p.category_id") }));
+    expect(text).toContain("string_agg(cf_t.title, ' ')");
+    expect(text).toContain("cf_t.product_id = p.id");
+    expect(text).toContain("cf_c.slug IN ('sexual-wellness')");
+    expect(text).toContain("للمتزوج");
+    expect(text).toContain("(^|[^a-z])(sex|");
+    expect(text).toContain("THEN 'adult'");
+    expect(text).toContain("THEN 'restricted'");
+    expect(params).toEqual([]);
+  });
+
+  it("never lists a flagged product and hides adult-heavy stores, for every catalog read", () => {
+    const reads = [
+      souqListingSql(base),
+      souqFacetsSql(base),
+      souqStoresSql({ exclusions: true }),
+      souqStoreShowcaseSql({ exclusions: false }),
+      souqCategoryStatsSql({ exclusions: false }),
+      souqStoreCategoryPhotosSql({ exclusions: false, storeId: "s" }),
+      souqProductRefSql({ exclusions: false, subdomain: "s", slug: "x", locale: "ar" }),
+    ];
+    for (const q of reads) {
+      const text = render(q).sql;
+      expect(text.startsWith("WITH souq_eligible AS (")).toBe(true);
+      expect(text.match(/\bWITH\b/g)).toHaveLength(1);
+      expect(text).toContain("souq_flagged AS (");
+      expect(text).toContain("JOIN souq_eligible fe ON fe.id = fp.store_id");
+      expect(text).toContain("WHERE fp.status = 'active' AND fp.deleted_at IS NULL");
+      expect(text).toContain("SELECT e.* FROM souq_eligible e");
+      expect(text).toContain("ff.store_id = e.id AND ff.adult");
+      expect(text).toContain("fa.adult >= 5 AND fa.adult * 100 >= 20 * (SELECT count(*) FROM products fa_p");
+      expect(text).toContain("AND NOT EXISTS (SELECT 1 FROM souq_flagged fx WHERE fx.id = p.id)");
+      for (const cte of ["souq_eligible", "souq_flagged", "souq_stores", "souq_ranked"]) {
+        expect(text.split(`${cte} AS (`)).toHaveLength(2);
+      }
+    }
   });
 });
 

@@ -4859,7 +4859,8 @@
       "store_inactive": "This store isn't active, so it isn't listed.",
       "seller_pending": "Your store will be listed once your account is approved.",
       "not_egp": "Souq lists stores that sell in Egyptian pounds only.",
-      "hidden_by_admin": "Tallaby hid this store from Souq. Contact support to learn why."
+      "hidden_by_admin": "Tallaby hid this store from Souq. Contact support to learn why.",
+      "adult_content": "Your store isn't listed because most of its products are for adults only."
     },
     "action": {
       "topUp": "Top up wallet",
@@ -4879,6 +4880,7 @@
     "select": "Select {title}",
     "switchLabel": "List {title} on Tallaby Souq",
     "hiddenByAdmin": "Hidden by Tallaby",
+    "notAllowed": "Not allowed on Tallaby Souq",
     "gap": {
       "photo": "Won't show until it has a photo",
       "category": "Won't show until it has a category"

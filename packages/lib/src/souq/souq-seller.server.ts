@@ -12,7 +12,7 @@
 import type { SQL } from "drizzle-orm";
 import { db, sql } from "@workspace/db";
 import { escapeLikePattern } from "./souq-search.lib";
-import { souqActivatedSellerSql } from "./souq-sql.server";
+import { souqActivatedSellerSql, souqAdultHeavyStoreSql, souqContentFlagSql } from "./souq-sql.server";
 import { souqProductGap, souqStoreEligibility, type SouqProductGap, type SouqStoreEligibility } from "./souq-seller.lib";
 
 type Row = Record<string, unknown>;
@@ -39,7 +39,8 @@ export function souqStoreFactsSql(input: { sellerId: string; storeId: string; st
   return sql`SELECT s.status AS store_status, s.site_status, COALESCE(s.settings->>'currency', 'EGP') AS currency,
       se.status AS seller_status,
       ${souqActivatedSellerSql(sql.raw("s.seller_id"))} AS activated,
-      ${hidden} AS hidden_by_admin
+      ${hidden} AS hidden_by_admin,
+      ${souqAdultHeavyStoreSql(sql.raw("s.id"))} AS adult_heavy
     FROM stores s
     JOIN sellers se ON se.id = s.seller_id
     WHERE s.id = ${input.storeId} AND s.seller_id = ${input.sellerId} AND s.deleted_at IS NULL`;
@@ -59,6 +60,7 @@ export async function getSouqStoreEligibility(input: {
     sellerStatus: String(row.seller_status ?? ""),
     activated: row.activated === true,
     hiddenByAdmin: row.hidden_by_admin === true,
+    adultHeavy: row.adult_heavy === true,
   });
 }
 
@@ -96,14 +98,16 @@ export type SouqSellerProduct = {
   hiddenBy: "seller" | "admin" | null;
   /** Why it can't show even while listed (no photo, no category), else null. */
   gap: SouqProductGap;
+  /** The content filter blocks it (F-118j): never on Souq, whatever the switch says. */
+  notAllowed: boolean;
 };
 
 export type SouqSellerProductPage = {
   items: SouqSellerProduct[];
   /** Products matching the search. */
   total: number;
-  /** Over the store's whole active catalog, ignoring the search. */
-  counts: { all: number; hiddenBySeller: number; hiddenByAdmin: number };
+  /** Over the store's whole active catalog, ignoring the search. `notAllowed`: blocked by the content filter and not hidden by anyone. */
+  counts: { all: number; hiddenBySeller: number; hiddenByAdmin: number; notAllowed: number };
 };
 
 export function souqSellerProductsSql(input: {
@@ -123,6 +127,7 @@ export function souqSellerProductsSql(input: {
       btrim(CASE jsonb_typeof(p.images->0) WHEN 'string' THEN p.images->>0 WHEN 'object' THEN p.images->0->>'url' END) AS image_key,
       (jsonb_typeof(p.images) = 'array' AND jsonb_array_length(p.images) > 0) AS has_image,
       (p.category_id IS NOT NULL) AS has_category,
+      (${souqContentFlagSql({ id: sql.raw("p.id"), categoryId: sql.raw("p.category_id") })} IS NOT NULL) AS not_allowed,
       x.hidden_by,
       count(*) OVER () AS total
     FROM products p
@@ -135,9 +140,11 @@ export function souqSellerProductsSql(input: {
 export function souqSellerCountsSql(input: { sellerId: string; storeId: string }): SQL {
   return sql`SELECT count(*) AS all_count,
       count(*) FILTER (WHERE x.hidden_by = 'seller') AS seller_count,
-      count(*) FILTER (WHERE x.hidden_by = 'admin') AS admin_count
+      count(*) FILTER (WHERE x.hidden_by = 'admin') AS admin_count,
+      count(*) FILTER (WHERE x.hidden_by IS NULL AND cfx.flag IS NOT NULL) AS not_allowed_count
     FROM products p
     LEFT JOIN souq_product_exclusions x ON x.store_id = p.store_id AND x.product_id = p.id
+    CROSS JOIN LATERAL (SELECT ${souqContentFlagSql({ id: sql.raw("p.id"), categoryId: sql.raw("p.category_id") })} AS flag) cfx
     WHERE ${storeProductsWhere(input)}`;
 }
 
@@ -176,6 +183,7 @@ export async function listSouqSellerProducts(input: {
         imageKey,
         hiddenBy,
         gap: souqProductGap({ hasImage: row.has_image === true, hasCategory: row.has_category === true }),
+        notAllowed: row.not_allowed === true,
       };
     }),
     total,
@@ -183,6 +191,7 @@ export async function listSouqSellerProducts(input: {
       all: int(counts?.all_count),
       hiddenBySeller: int(counts?.seller_count),
       hiddenByAdmin: int(counts?.admin_count),
+      notAllowed: int(counts?.not_allowed_count),
     },
   };
 }

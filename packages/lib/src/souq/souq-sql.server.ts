@@ -6,6 +6,13 @@
  */
 import { sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { customDomainPublicHostRawSql } from "../storefront/custom-domains.server";
+import {
+  SOUQ_ADULT_CATEGORY_SLUGS,
+  SOUQ_ADULT_REGEXES,
+  SOUQ_ADULT_STORE_MIN_PERCENT,
+  SOUQ_ADULT_STORE_MIN_PRODUCTS,
+  SOUQ_RESTRICTED_REGEXES,
+} from "./souq-content-filter.lib";
 import { escapeLikePattern, souqSearchTerms } from "./souq-search.lib";
 import type { SouqQuery, SouqSort } from "./souq.types";
 
@@ -54,6 +61,55 @@ const NORM_STRIP = "[ً-ٰٟـ]";
 /** `normalizeArabicSearch` in SQL (constants only, no input). */
 export function souqNormalizedSql(expr: SQL): SQL {
   return sql`regexp_replace(translate(lower(${expr}), ${sql.raw(`'${NORM_FROM}'`)}, ${sql.raw(`'${NORM_TO}'`)}), ${sql.raw(`'${NORM_STRIP}'`)}, '', 'g')`;
+}
+
+/**
+ * Every title of a product (all locales) as one normalized text, whitespace
+ * collapsed like `normalizeArabicSearch`, for the content filter (F-118j).
+ */
+export function souqProductTitlesTextSql(productId: SQL): SQL {
+  return sql`(SELECT regexp_replace(${souqNormalizedSql(sql`COALESCE(string_agg(cf_t.title, ' '), '')`)}, '[[:space:]]+', ' ', 'g')
+    FROM product_translations cf_t WHERE cf_t.product_id = ${productId})`;
+}
+
+// The content filter's regexes and slugs are code constants checked by
+// `assertSafeTerms` (Arabic letters, a-z, spaces, no quote), so they are inlined.
+const anyRegexSql = (text: SQL, regexes: readonly string[]) =>
+  sql`(${sql.join(
+    regexes.map((re) => sql`${text} ~ ${sql.raw(`'${re}'`)}`),
+    sql` OR `,
+  )})`;
+const ADULT_SLUGS_SQL = sql.raw(`(${SOUQ_ADULT_CATEGORY_SLUGS.map((slug) => `'${slug}'`).join(", ")})`);
+
+/**
+ * The content filter's verdict for one product (souq-content-filter.lib.ts,
+ * ROADMAP.md F-118j): `'adult'` (a title term or the adult category),
+ * `'restricted'` (alcohol, pork, lingerie) or NULL.
+ */
+export function souqContentFlagSql(product: { id: SQL; categoryId: SQL }): SQL {
+  const text = sql.raw("cf.txt");
+  return sql`(SELECT CASE
+      WHEN EXISTS (SELECT 1 FROM categories cf_c WHERE cf_c.id = ${product.categoryId} AND cf_c.slug IN ${ADULT_SLUGS_SQL})
+        OR ${anyRegexSql(text, SOUQ_ADULT_REGEXES)} THEN 'adult'
+      WHEN ${anyRegexSql(text, SOUQ_RESTRICTED_REGEXES)} THEN 'restricted'
+    END
+    FROM (SELECT ${souqProductTitlesTextSql(product.id)} AS txt) cf)`;
+}
+
+/** The store rule (F-118j) on an adult-flagged count and an active product count. */
+export function souqAdultHeavySql(adult: SQL, active: SQL): SQL {
+  return sql`(${adult} >= ${sql.raw(String(SOUQ_ADULT_STORE_MIN_PRODUCTS))} AND ${adult} * 100 >= ${sql.raw(String(SOUQ_ADULT_STORE_MIN_PERCENT))} * ${active})`;
+}
+
+/** Whether a store is hidden by the store rule, counted over its active, non-trashed products. */
+export function souqAdultHeavyStoreSql(storeId: SQL): SQL {
+  return sql`(SELECT ${souqAdultHeavySql(sql.raw("ah.adult"), sql.raw("ah.active"))}
+    FROM (
+      SELECT count(*) FILTER (WHERE ah_f.flag = 'adult') AS adult, count(*) AS active
+      FROM products ah_p
+      CROSS JOIN LATERAL (SELECT ${souqContentFlagSql({ id: sql.raw("ah_p.id"), categoryId: sql.raw("ah_p.category_id") })} AS flag) ah_f
+      WHERE ah_p.store_id = ${storeId} AND ah_p.status = 'active' AND ah_p.deleted_at IS NULL
+    ) ah)`;
 }
 
 const numericOrNull = (text: SQL) => sql`CASE WHEN ${text} ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (${text})::numeric END`;
@@ -105,9 +161,11 @@ export function souqQuickAddSql(product: { id: SQL; trackStock: SQL; customerFie
 }
 
 /**
- * Two CTEs, `souq_stores` (eligible stores, §4.1–4.2) and `souq_ranked` (listed
- * products, §4.3–4.4, one per catalog-split group: the copy in the oldest
- * eligible store). `exclusions` adds migration 0195's hidden products
+ * Four CTEs: `souq_eligible` (stores passing §4.1–4.2), `souq_flagged` (their
+ * active products the content filter flags, F-118j, worked out once per query),
+ * `souq_stores` (eligible stores minus the adult-heavy ones) and `souq_ranked`
+ * (listed products, §4.3–4.4, never a flagged one, one per catalog-split group:
+ * the copy in the oldest eligible store). `exclusions` adds migration 0195's hidden products
  * (`souq_product_exclusions`, the seller's switch and Admin hides alike) and
  * hidden stores (`souq_store_exclusions`), each only once its table exists.
  */
@@ -119,7 +177,7 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
   const storeHidden = ready.stores
     ? sql`AND NOT EXISTS (SELECT 1 FROM souq_store_exclusions sx WHERE sx.store_id = stores.id)`
     : sql``;
-  return sql`souq_stores AS (
+  return sql`souq_eligible AS (
     SELECT stores.id, stores.name, stores.subdomain, stores.created_at, stores.logo_url, stores.banner_url, stores.description,
       stores.default_locale
     FROM stores
@@ -131,6 +189,26 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
       AND se.status = 'approved'
       AND ${souqActivatedSellerSql(sql.raw("stores.seller_id"))}
       ${storeHidden}
+  ),
+  souq_flagged AS (
+    SELECT f.id, f.store_id, f.flag = 'adult' AS adult
+    FROM (
+      SELECT fp.id, fp.store_id, ${souqContentFlagSql({ id: sql.raw("fp.id"), categoryId: sql.raw("fp.category_id") })} AS flag
+      FROM products fp
+      JOIN souq_eligible fe ON fe.id = fp.store_id
+      WHERE fp.status = 'active' AND fp.deleted_at IS NULL
+    ) f
+    WHERE f.flag IS NOT NULL
+  ),
+  souq_stores AS (
+    SELECT e.* FROM souq_eligible e
+    WHERE NOT EXISTS (
+      SELECT 1 FROM (SELECT count(*) AS adult FROM souq_flagged ff WHERE ff.store_id = e.id AND ff.adult) fa
+      WHERE ${souqAdultHeavySql(
+        sql.raw("fa.adult"),
+        sql.raw("(SELECT count(*) FROM products fa_p WHERE fa_p.store_id = e.id AND fa_p.status = 'active' AND fa_p.deleted_at IS NULL)"),
+      )}
+    )
   ),
   souq_ranked AS (
     SELECT DISTINCT ON (COALESCE(split.old_id, p.id))
@@ -146,6 +224,7 @@ export function souqListedProductsCte(opts: { exclusions: SouqExclusions }): SQL
       AND jsonb_typeof(p.images) = 'array'
       AND jsonb_array_length(p.images) > 0
       AND p.category_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM souq_flagged fx WHERE fx.id = p.id)
       ${excluded}
     ORDER BY COALESCE(split.old_id, p.id), ss.created_at ASC, p.id ASC
   )`;

@@ -6,6 +6,7 @@ import type { SouqStoreEligibility } from "@workspace/lib/souq";
 export const SOUQ_STORE_LABELS: Record<SouqStoreEligibility, string> = {
   listed: "Eligible: its products show on Tallaby Souq",
   hidden_by_admin: "Hidden by Tallaby",
+  adult_content: "Not eligible: the content filter found mostly adult products",
   store_inactive: "Not eligible: the store is not active",
   seller_pending: "Not eligible: the seller is not approved",
   not_activated: "Not eligible: the seller has not topped up or subscribed yet",
@@ -17,6 +18,8 @@ const PRODUCT_BLOCKERS: Record<NonNullable<SouqAdminProductState["blocker"]>, st
   no_store: "Not eligible: the product has no store",
   trashed: "Not eligible: the product is in Trash",
   not_active: "Not eligible: the product is not active",
+  adult: "Not allowed: the content filter flags it as adult (+18)",
+  restricted: "Not allowed: the content filter flags it (alcohol, pork or lingerie)",
   photo: "Not eligible: the product has no photo",
   category: "Not eligible: the product has no Tallaby category",
 };
