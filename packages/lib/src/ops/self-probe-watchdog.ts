@@ -8,17 +8,25 @@
  * DB-backed pages over localhost and exits the process when that page stops
  * answering a few times in a row, so Docker's restart policy restarts it.
  *
+ * Apps that pick the tenant from the Host header (the storefront) pass `host`:
+ * the probe then goes out through `node:http`, since `fetch` drops a custom
+ * Host header.
+ *
  * Any complete HTTP response (any status, 3xx/4xx/5xx included) is "alive": a
  * real DB outage makes pages fail fast, not hang, so an outage doesn't cause a
  * restart loop. Only a timeout (no headers, or a body that never finishes) or
  * a connection error counts as a failure.
  */
 
+import { request as httpRequest } from "node:http";
+
 export type SelfProbeLogger = { error: (message: string) => void };
 
 export type SelfProbeOptions = {
   /** Page to request; must be public and read the DB. Default `/roadmap`. */
   path?: string;
+  /** Host header to send (a store host on the storefront). Default: none, plain `fetch`. */
+  host?: string;
   /** Port of this server. Default `process.env.PORT` or 3000. */
   port?: number | string;
   /** Wait before the first probe so the server is warm. Default 120 s. */
@@ -34,7 +42,7 @@ export type SelfProbeOptions = {
   logger?: SelfProbeLogger;
 };
 
-export type ResolvedSelfProbeOptions = Required<Omit<SelfProbeOptions, "port">> & { url: string };
+export type ResolvedSelfProbeOptions = Required<Omit<SelfProbeOptions, "port" | "host">> & { url: string; host: string | null };
 
 export type SelfProbeHandle = {
   /** Clears the timers and the once-per-process flag. */
@@ -50,17 +58,48 @@ const STARTED = Symbol.for("tallaby.selfProbeWatchdog");
 export function resolveSelfProbeOptions(options: SelfProbeOptions = {}): ResolvedSelfProbeOptions {
   const path = options.path ?? "/roadmap";
   const port = options.port ?? process.env.PORT ?? 3000;
+  const host = options.host?.trim() || null;
   return {
     path,
+    host,
     url: `http://127.0.0.1:${port}${path.startsWith("/") ? path : `/${path}`}`,
     startDelayMs: options.startDelayMs ?? 120_000,
     intervalMs: options.intervalMs ?? 60_000,
     timeoutMs: options.timeoutMs ?? 15_000,
     failureThreshold: Math.max(1, options.failureThreshold ?? 3),
-    fetchImpl: options.fetchImpl ?? ((input, init) => fetch(input, init)),
+    fetchImpl: options.fetchImpl ?? (host ? fetchWithHostHeader(host) : (input, init) => fetch(input, init)),
     exit: options.exit ?? ((code) => process.exit(code)),
     logger: options.logger ?? console,
   };
+}
+
+/**
+ * A GET over `node:http` that sends `host` as the Host header, shaped like
+ * `fetch` for `probeOnce`. It resolves only after the whole body has arrived
+ * (with an empty Response: the probe needs no content) and honours the abort
+ * signal. Plain http only: the probe targets 127.0.0.1.
+ */
+export function fetchWithHostHeader(host: string): typeof fetch {
+  return ((input: string | URL | Request, init?: RequestInit) =>
+    new Promise<Response>((resolve, reject) => {
+      const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+      const headers = { ...(init?.headers as Record<string, string> | undefined), host };
+      const req = httpRequest(
+        { hostname: url.hostname, port: url.port, path: `${url.pathname}${url.search}`, method: "GET", headers },
+        (res) => {
+          res.on("data", () => {});
+          res.on("end", () => resolve(new Response(null)));
+          res.on("error", reject);
+        },
+      );
+      const signal = init?.signal;
+      if (signal) {
+        if (signal.aborted) req.destroy(new Error("aborted"));
+        else signal.addEventListener("abort", () => req.destroy(new Error("aborted")), { once: true });
+      }
+      req.on("error", reject);
+      req.end();
+    })) as typeof fetch;
 }
 
 /** The failure count after one probe: any answer resets it, a miss adds one. */
@@ -150,7 +189,7 @@ export function startSelfProbeWatchdog(options: SelfProbeOptions = {}): SelfProb
       failures = nextFailureCount(failures, alive);
       if (failures >= o.failureThreshold) {
         o.logger.error(
-          `[self-probe] ${o.path} did not answer ${o.failureThreshold} times in a row; exiting so the container restarts`,
+          `[self-probe] ${o.host ?? ""}${o.path} did not answer ${o.failureThreshold} times in a row; exiting so the container restarts`,
         );
         stop();
         o.exit(1);

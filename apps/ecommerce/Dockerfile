@@ -106,12 +106,18 @@ ENV NODE_ENV=production \
 # Exit when the shared DB pool wedges so Docker restarts the container
 # (packages/db/src/drizzle/pool-watchdog.ts, incident 2026-12-09).
 ENV DB_POOL_WATCHDOG=1
+# Exit when a real store page stops answering, whatever hangs it, so Docker
+# restarts the container (instrumentation.ts, incident 2026-12-09). The probe
+# loads the owner's own store; any answer (a 404 too) counts as alive.
+ENV SELF_PROBE_WATCHDOG=1 \
+    SELF_PROBE_HOST=tallabya.tallaby.com
 
 # The official image ships an unprivileged `node` user (uid 1000).
 # public/ is ~86 MB (mostly template-previews).
 COPY --from=builder --chown=node:node /repo/apps/ecommerce/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/ecommerce/.next/static ./apps/ecommerce/.next/static
 COPY --from=builder --chown=node:node /repo/apps/ecommerce/public ./apps/ecommerce/public
+COPY --from=builder --chown=node:node /repo/apps/ecommerce/scripts/prune-image-cache.mjs ./apps/ecommerce/prune-image-cache.mjs
 
 # Image optimizer and ISR cache. Mount a persistent Coolify volume at
 # /app/apps/ecommerce/.next/cache so optimized `next/image` sizes survive
@@ -129,4 +135,7 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/store-sw.js').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
-CMD ["node", "apps/ecommerce/server.js"]
+# Drop empty image cache entries first: one of them breaks Next's image disk
+# cache for the whole process (scripts/prune-image-cache.mjs, incident 2026-12-09).
+# It never fails the start; exec makes node replace the shell, so it gets the signals.
+CMD ["sh", "-c", "node apps/ecommerce/prune-image-cache.mjs apps/ecommerce/.next/cache/images; exec node apps/ecommerce/server.js"]

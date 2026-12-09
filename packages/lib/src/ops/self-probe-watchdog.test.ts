@@ -1,5 +1,8 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchWithHostHeader,
   nextFailureCount,
   probeOnce,
   resolveSelfProbeOptions,
@@ -170,5 +173,49 @@ describe("startSelfProbeWatchdog", () => {
     expect(second).toBeNull();
     await vi.advanceTimersByTimeAsync(START);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("fetchWithHostHeader (storefront: the store comes from the Host header)", () => {
+  let server: Server | undefined;
+  // Real sockets and a real timeout here, not the file's fake timers.
+  beforeEach(() => {
+    vi.useRealTimers();
+  });
+  afterEach(async () => {
+    server?.closeAllConnections();
+    await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    server = undefined;
+  });
+
+  async function listen(handler: Parameters<typeof createServer>[1]): Promise<string> {
+    server = createServer(handler);
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", () => resolve()));
+    return `http://127.0.0.1:${(server!.address() as AddressInfo).port}/`;
+  }
+
+  it("sends the given Host header and the probe headers, and counts the answer as alive", async () => {
+    const seen: Record<string, string | undefined> = {};
+    const url = await listen((req, res) => {
+      seen.host = req.headers.host;
+      seen.probe = req.headers["x-self-probe"] as string | undefined;
+      res.statusCode = 404;
+      res.end("not found");
+    });
+    await expect(probeOnce(url, fetchWithHostHeader("tallabya.tallaby.com"), TIMEOUT)).resolves.toBe(true);
+    expect(seen).toEqual({ host: "tallabya.tallaby.com", probe: "1" });
+  });
+
+  it("fails on time when the page never finishes", async () => {
+    const url = await listen((_req, res) => {
+      res.writeHead(200);
+      res.write("partial");
+    });
+    await expect(probeOnce(url, fetchWithHostHeader("tallabya.tallaby.com"), 200)).resolves.toBe(false);
+  });
+
+  it("is the default transport when a host is given", () => {
+    expect(resolveSelfProbeOptions({ port: 3000 }).host).toBeNull();
+    expect(resolveSelfProbeOptions({ port: 3000, host: " shop.example " }).host).toBe("shop.example");
   });
 });
