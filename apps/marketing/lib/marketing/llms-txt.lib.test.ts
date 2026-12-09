@@ -44,6 +44,20 @@ describe("llms.txt", () => {
     for (const never of ["Aramex", "J&T", "Mylerz", "PayPal", "SMS", "digital product", "coming soon", "Soon"]) expect(text, never).not.toContain(never);
   });
 
+  it("promises USD card top-ups only behind their switch, and never hides orders until a top-up", () => {
+    const text = buildLlmsTxt((key) => key);
+    expect(text).not.toContain("US dollars");
+    expect(text).not.toContain("see orders");
+    expect(text).toContain("paid in Egyptian pounds)");
+    expect(text).toContain("Orders show in the dashboard before the top-up");
+    expect(text).toContain("InstaPay and Egyptian mobile wallets");
+    expect(text).toContain("ready-made themes");
+    expect(text).not.toContain("ready-made templates");
+    const usd = buildLlmsTxt((key) => key, llmsTxtSections(false), null, true);
+    expect(usd).toContain("by card in US dollars outside Egypt");
+    expect(usd).not.toContain("see orders");
+  });
+
   it("names Tallaby Pay and its fee only while it is live", () => {
     const live = buildLlmsTxt((key) => key, llmsTxtSections(false), { live: true, feePercent: "3" });
     expect(live).toContain("Tallaby Pay's fee is 3%");
