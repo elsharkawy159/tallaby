@@ -14,6 +14,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Level Up itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e5): every slot the look requires is a kit slot;
+ * the sign-up's four chips are `newsletter.interests`. Not in the kit, so
+ * optional: the setup video (`custom.video-*` with
+ * `photos.custom.video-poster`). Without it the kit's wide banner
+ * (`banner` with `photos.banner`) takes its place between the category
+ * carousel and the grid; without both, the carousel is left out, so it
+ * never touches the grid.
  */
 import type { Localized } from "../../core/types";
 import { getDesign, type Design } from "../../designs";
@@ -79,10 +87,11 @@ const DEFAULT_CONTENT: LookDefaults = {
       line: L("الأدوات الأكثر طلبًا في المتجر.", "The most ordered gear in the store."),
     },
   },
-  // The sign-up: a question whose answers are the four `custom.newsletter-interest-N` chips.
+  // The sign-up: a question whose answers are the four `interests` chips, one word each.
   newsletter: {
     title: L("ماذا تلعب؟", "What do you play?"),
     line: L("اختر اهتمامك لتصلك أخبار المنتجات الجديدة التي تناسبه.", "Pick your interest and get news of new gear for it."),
+    interests: [L("كمبيوتر", "PC"), L("كونسول", "Console"), L("الهاتف", "Mobile"), L("البث", "Streaming")],
   },
   // The footer's sign-off, a few words in the trade's voice.
   footer: { line: L("نراك في المباراة القادمة", "See you next match") },
@@ -122,15 +131,10 @@ const DEFAULT_CONTENT: LookDefaults = {
     "stats-2-label": L("توصيل القاهرة", "Cairo delivery"),
     "stats-3-value": L("١٢ ألف", "12K"),
     "stats-3-label": L("لاعب تعامل معنا", "Players served"),
-    // The video block over a row of products: a small label, a title and the poster's alt text.
+    // Optional (not in the kit), all three with `photos.custom.video-poster` or none: the video block over a row of products: a small label, a title and the poster's alt text.
     "video-eyebrow": L("تسوّق التجهيزات", "Shop the setup"),
     "video-title": L("مكتب بث متكامل", "A full streaming desk"),
     "video-alt": L("فيديو: مكتب بث", "Video: a streaming desk"),
-    // The sign-up's four interest chips, one word each: answers to `newsletter.title`.
-    "newsletter-interest-1": L("كمبيوتر", "PC"),
-    "newsletter-interest-2": L("كونسول", "Console"),
-    "newsletter-interest-3": L("الهاتف", "Mobile"),
-    "newsletter-interest-4": L("البث", "Streaming"),
   },
   photos: {
     // Full-bleed behind the hero copy (16:9), on a dark page.
@@ -182,12 +186,17 @@ function gridPatch(primary: LookJourney["primary"]): LibraryPatch {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
-  const x = (key: string) => c.custom[key]!;
-  const held = (keys: readonly string[]) => keys.every((key) => (c.custom[key] as Localized | undefined) !== undefined);
+  const custom: LookContent["custom"] | undefined = c.custom;
+  const x = (key: string) => custom![key]!;
+  const held = (keys: readonly string[]) => keys.every((key) => (custom?.[key] as Localized | undefined) !== undefined);
 
   // Left out when an edition does not hold them (see `optional`).
   const brands = held(["brands-1", "brands-2", "brands-3", "brands-4"]);
   const stats = held(["stats-1-value", "stats-1-label", "stats-2-value", "stats-2-label", "stats-3-value", "stats-3-label"]);
+  // Not in the niche content kit: the setup video, its three texts and its poster. Without it, the kit's wide banner keeps the carousel and the grid apart.
+  const videoPoster: string | undefined = c.photos.custom?.["video-poster"];
+  const video = held(["video-eyebrow", "video-title", "video-alt"]) && videoPoster ? videoPoster : undefined;
+  const banner = !video && c.banner && c.photos.banner ? c.banner : undefined;
 
   const header = lib("header-chips", {
     text: { "م": initialOf(name), "اسم متجرك": name, "ابحث عن منتج…": c.labels.search },
@@ -264,27 +273,49 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         ]
       : []),
     // v7 (2026-11-25, owner): one category's products as a carousel, at the place `journey.rows` names.
-    lib("products-category-carousel", {
-      lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 4 }],
-    }),
-    lib("video-shop", {
-      photo: [undefined, c.photos.custom["video-poster"]!],
-      text: {
-        "تسوق من الفيديو": x("video-eyebrow"),
-        "كل ما في الفيديو": x("video-title"),
-        "فيديو المنتجات": x("video-alt"),
-      },
-    }),
+    // Left out when neither the video nor the banner follows: the carousel would touch the grid.
+    ...(video || banner
+      ? [
+          lib("products-category-carousel", {
+            lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 4 }],
+          }),
+        ]
+      : []),
+    ...(video
+      ? [
+          lib("video-shop", {
+            photo: [undefined, video],
+            text: {
+              "تسوق من الفيديو": x("video-eyebrow"),
+              "كل ما في الفيديو": x("video-title"),
+              "فيديو المنتجات": x("video-alt"),
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v6 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
     lib("newsletter-interests", {
       text: {
         "ما الذي يهمك؟": c.newsletter.title,
         "سنرسل إليك ما يهمك فقط.": c.newsletter.line,
-        "وصل حديثًا": x("newsletter-interest-1"),
-        "العروض": x("newsletter-interest-2"),
-        "هدايا": x("newsletter-interest-3"),
-        "نصائح": x("newsletter-interest-4"),
+        "وصل حديثًا": c.newsletter.interests[0]!,
+        "العروض": c.newsletter.interests[1]!,
+        "هدايا": c.newsletter.interests[2]!,
+        "نصائح": c.newsletter.interests[3]!,
       },
     }),
   ];
@@ -399,23 +430,28 @@ export const ARENA = editionTemplate({
     "products.primary.line",
     "newsletter.title",
     "newsletter.line",
+    // The sign-up's four chips, one word each: answers to `newsletter.title`.
+    "newsletter.interests.0",
+    "newsletter.interests.1",
+    "newsletter.interests.2",
+    "newsletter.interests.3",
     "footer.line",
     "about",
     "contact",
     "faq",
+    "photos.hero.wide",
+    "photos.story",
+  ],
+  // Brands and figures are demo claims: a pack fills a whole set truthfully or leaves it out, and that section is then not built.
+  // The setup video (not in the niche content kit): its three texts and its poster (16:9, the products in use, no people), all or
+  // none; without it the kit's wide banner (`banner` with `photos.banner`) takes its place.
+  optional: [
     "custom.video-eyebrow",
     "custom.video-title",
     "custom.video-alt",
-    "custom.newsletter-interest-1",
-    "custom.newsletter-interest-2",
-    "custom.newsletter-interest-3",
-    "custom.newsletter-interest-4",
-    "photos.hero.wide",
-    "photos.story",
     "photos.custom.video-poster",
-  ],
-  // Brands and figures are demo claims: a pack fills a whole set truthfully or leaves it out, and that section is then not built.
-  optional: [
+    "banner",
+    "photos.banner",
     "custom.brands-1",
     "custom.brands-2",
     "custom.brands-3",

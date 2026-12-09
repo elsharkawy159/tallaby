@@ -26,7 +26,7 @@ const link = (name: string) => ({ label: T(name), href: "/products" });
 const FULL_COPY: EditionCopy = {
   ...TSHIRTS.copy,
   products: { primary: { title: T("primary"), line: T("primary line"), eyebrow: T("primary eyebrow"), cta: T("primary cta"), alt: T("primary alt") } },
-  newsletter: { title: T("newsletter"), line: T("newsletter line"), eyebrow: T("newsletter eyebrow") },
+  newsletter: { title: T("newsletter"), line: T("newsletter line"), eyebrow: T("newsletter eyebrow"), interests: [1, 2, 3, 4].map((n) => T(`interest ${n}`)) },
   labels: { about: T("about"), search: T("search") },
   nav: [link("nav 1"), link("nav 2"), link("nav 3"), link("nav 4")],
   rows: [
@@ -49,6 +49,7 @@ const FULL_COPY: EditionCopy = {
   lookbook: { handle: T("lookbook handle"), line: T("lookbook line") },
   contact: { ...TSHIRTS.copy.contact, phone: L("+20 100 000 0000", "+20 100 000 0000"), email: L("shop@store.eg", "shop@store.eg"), address: T("address"), hours: T("hours") },
   promises: { title: T("promises"), line: T("promises line") },
+  faq: { ...TSHIRTS.copy.faq, items: [1, 2, 3, 4, 5].map((n) => ({ question: T(`question ${n}`), answer: T(`answer ${n}`) })) },
 };
 
 /** The fixture pack on `look`, with a placeholder for every custom slot the look requires. `reviews` is left out. */

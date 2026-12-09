@@ -15,6 +15,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Kabl Store itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e5): every slot the look requires is a kit slot.
+ * Not in the kit, so optional: the help block (`help`, its title, line and
+ * two points) and the finder (`finder`, its title, line and four options).
+ * Without the help block the kit's wide banner (`banner` with
+ * `photos.banner`) takes its place between the compact rows and the grid;
+ * without both, the compact rows are left out, so they never touch the
+ * grid. Without the finder the home ends on the grid (or the reviews).
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -75,13 +83,13 @@ const DEFAULT_CONTENT: LookDefaults = {
   categories: { title: L("تسوّق حسب النوع", "Shop by type") },
   // Six compact rows of what `journey.primary` shows: the title must say the same.
   products: { primary: { title: L("الأكثر مبيعاً", "Best sellers") } },
-  // Three contact cards (WhatsApp, phone, visit). `line` is the WhatsApp card's promise; `points.0` is where the shop is and `points.1` why to come, both on the "Visit the shop" card.
+  // Optional (not in the kit), all four or none: three contact cards (WhatsApp, phone, visit). `line` is the WhatsApp card's promise; `points.0` is where the shop is and `points.1` why to come, both on the "Visit the shop" card.
   help: {
     title: L("لست متأكدًا من المنتج المناسب؟", "Not sure which one fits?"),
     line: L("أرسل لنا موديل هاتفك لنساعدك", "Send us your phone model and we will help"),
     points: [L("وسط البلد، القاهرة", "Downtown Cairo"), L("السبت إلى الخميس، ١٠ ص – ١٠ م", "Saturday to Thursday, 10am to 10pm")],
   },
-  // Four tiles of two or three words, each to a catalog route, over a row of the newest products.
+  // Optional (not in the kit), all six or none: four tiles of two or three words, each to a catalog route, over a row of the newest products.
   finder: {
     title: L("أين تشحن أجهزتك غالبًا؟", "Where do you charge most?"),
     line: L("اختر المكان لتجد الشاحن المناسب له.", "Pick the place to find the charger that fits."),
@@ -194,6 +202,13 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
+  // Optional (not in the kit), each whole or not at all: the help block and the finder.
+  const helpBlock: LookContent["help"] | undefined = c.help;
+  const help = helpBlock?.title && helpBlock.line && helpBlock.points?.[0] && helpBlock.points[1] ? helpBlock : undefined;
+  const finderBlock: LookContent["finder"] | undefined = c.finder;
+  const finder = finderBlock?.title && finderBlock.line && [0, 1, 2, 3].every((i) => finderBlock.options?.[i]) ? finderBlock : undefined;
+  // Without the help block, the kit's wide banner keeps the rows and the grid apart.
+  const banner = !help && c.banner && c.photos.banner ? c.banner : undefined;
   const home: Design[] = [
     lib("hero-search", {
       text: {
@@ -206,35 +221,61 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     lib("products-category-carousel", {
       lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 4 }],
     }),
-    lib("products-rows", {
-      text: { "إكسسوارات بأسعار مناسبة": c.products.primary.title },
-      links: { "/products": primaryHref(journey.primary) },
-      lists: [{ source: journey.primary, limit: 6 }],
-    }),
-    lib("service-support", {
-      text: {
-        "هل تحتاج إلى مساعدة؟": c.help.title,
-        "نرد خلال أقل من ساعة": c.help.line,
-        "زُر أحد فروعنا": L("زُر المتجر", "Visit the store"),
-        "٣ فروع في القاهرة": c.help.points[0]!,
-        "بدون موعد": c.help.points[1]!,
-      },
-    }),
+    // Left out when neither the help block nor the banner follows: the rows would touch the grid.
+    ...(help || banner
+      ? [
+          lib("products-rows", {
+            text: { "إكسسوارات بأسعار مناسبة": c.products.primary.title },
+            links: { "/products": primaryHref(journey.primary) },
+            lists: [{ source: journey.primary, limit: 6 }],
+          }),
+        ]
+      : []),
+    ...(help
+      ? [
+          lib("service-support", {
+            text: {
+              "هل تحتاج إلى مساعدة؟": help.title,
+              "نرد خلال أقل من ساعة": help.line,
+              "زُر أحد فروعنا": L("زُر المتجر", "Visit the store"),
+              "٣ فروع في القاهرة": help.points[0]!,
+              "بدون موعد": help.points[1]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v5 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
-    lib("finder-use", {
-      text: {
-        "فيمَ ستستخدمها؟": c.finder.title,
-        "اختر الاستخدام، ونعرض لك المنتجات المناسبة له.": c.finder.line,
-        "التنقل": c.finder.options[0]!.label,
-        "الرياضة": c.finder.options[1]!.label,
-        "المكالمات": c.finder.options[2]!.label,
-        "العمل من المنزل": c.finder.options[3]!.label,
-        "الأكثر طلبًا الآن": L("وصل حديثاً", "Just in"),
-      },
-      links: { "/products": [c.finder.options[0]!.href, c.finder.options[1]!.href, c.finder.options[2]!.href, c.finder.options[3]!.href] },
-      lists: [{ source: "newest" }],
-    }),
+    ...(finder
+      ? [
+          lib("finder-use", {
+            text: {
+              "فيمَ ستستخدمها؟": finder.title,
+              "اختر الاستخدام، ونعرض لك المنتجات المناسبة له.": finder.line,
+              "التنقل": finder.options[0]!.label,
+              "الرياضة": finder.options[1]!.label,
+              "المكالمات": finder.options[2]!.label,
+              "العمل من المنزل": finder.options[3]!.label,
+              "الأكثر طلبًا الآن": L("وصل حديثاً", "Just in"),
+            },
+            links: { "/products": [finder.options[0]!.href, finder.options[1]!.href, finder.options[2]!.href, finder.options[3]!.href] },
+            lists: [{ source: "newest" }],
+          }),
+        ]
+      : []),
     ...(reviews
       ? [
           lib("testimonials-classic", {
@@ -359,6 +400,16 @@ export const KABL = editionTemplate({
     "hero.line",
     "categories.title",
     "products.primary.title",
+    "about",
+    "contact",
+    "faq",
+    "photos.story",
+  ],
+  // Buyer quotes are demo claims: a pack writes real ones or leaves the group out (the section is then not built).
+  // Not in the niche content kit, each whole or not at all: the help block and the finder. Without the help block,
+  // the kit's wide banner (`banner` with `photos.banner`) takes its place.
+  optional: [
+    "reviews",
     "help.title",
     "help.line",
     "help.points.0",
@@ -369,13 +420,9 @@ export const KABL = editionTemplate({
     "finder.options.1",
     "finder.options.2",
     "finder.options.3",
-    "about",
-    "contact",
-    "faq",
-    "photos.story",
+    "banner",
+    "photos.banner",
   ],
-  // Buyer quotes are demo claims: a pack writes real ones or leaves the group out (the section is then not built).
-  optional: ["reviews"],
   // Six best sellers in compact rows; the category carousel shows the store's 1st category.
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,

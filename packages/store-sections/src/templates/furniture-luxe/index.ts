@@ -14,6 +14,11 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Marmar itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot:
+ * the header's about link is `labels.about`, the link to the whole catalog
+ * `labels.shopAll`, the footer's phone and email `contact.phone` and
+ * `contact.email`.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -106,6 +111,9 @@ const DEFAULT_CONTENT: LookDefaults = {
     title: L("تواصل معنا", "Contact us"),
     line: L("٩٠ شارع التسعين الشمالي، التجمع الخامس، القاهرة الجديدة.", "90 North 90th St, Fifth Settlement, New Cairo."),
     heading: L("اسألنا عن أي قطعة", "Ask us about any piece"),
+    // The footer's phone and email: the same string on both sides (a seller replaces them).
+    phone: L("٠١٢٢ ٤٨٦ ٣٩٠٥", "+20 122 486 3905"),
+    email: L("‏hello@marmar.eg", "hello@marmar.eg"),
   },
   faq: {
     line: L("المقاسات والخامات والعناية والطلب.", "Sizes, materials, care and ordering."),
@@ -115,14 +123,11 @@ const DEFAULT_CONTENT: LookDefaults = {
       "Every piece's size in centimetres is on its product page. Measure your space before ordering, and contact us with any question.",
     ),
   },
-  custom: {
+  labels: {
     // The header's link to the about page, one or two words.
-    "about-label": L("من نحن", "About us"),
+    about: L("من نحن", "About us"),
     // The link to the whole catalog (the header, the footer and the tabbed block), two words.
-    "shop-all": L("كل القطع", "Shop all"),
-    // The footer's phone and email: the same string on both sides (a seller replaces them).
-    "contact-phone": L("٠١٢٢ ٤٨٦ ٣٩٠٥", "+20 122 486 3905"),
-    "contact-email": L("‏hello@marmar.eg", "hello@marmar.eg"),
+    shopAll: L("كل القطع", "Shop all"),
   },
   // hero.wide is the video's poster and hero.video the video (optional); story: the home's showroom block; about: the about page.
   photos: {
@@ -140,9 +145,8 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, _journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
-  const shopAll = x["shop-all"]!;
+  const shopAll = c.labels.shopAll;
 
   const header = lib("header-topbar", {
     text: {
@@ -153,7 +157,7 @@ function look(c: LookContent, _journey: LookJourney): LookParts {
       "المتجر": shopAll,
       "العروض": L("وصل حديثًا", "New in"),
       "المدونة": L("الأكثر طلبًا", "Best sellers"),
-      "من نحن": x["about-label"]!,
+      "من نحن": c.labels.about,
     },
     links: { "/products": [undefined, NEW, undefined], "/blog": BEST },
   });
@@ -165,8 +169,8 @@ function look(c: LookContent, _journey: LookJourney): LookParts {
       "العروض": L("الأعلى تقييمًا", "Top rated"),
       "المساعدة": L("المساعدة", "Help"),
       "من نحن": aboutName,
-      "٠١٠٠ ١٢٣ ٤٥٦٧": x["contact-phone"]!,
-      "‏hello@store.com": x["contact-email"]!,
+      "٠١٠٠ ١٢٣ ٤٥٦٧": c.contact.phone,
+      "‏hello@store.com": c.contact.email,
       "اسم متجرك": name,
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
     },
@@ -363,10 +367,10 @@ export const FURNITURE_LUXE = editionTemplate({
     "faq",
     "photos.hero.wide",
     "photos.story",
-    "custom.about-label",
-    "custom.shop-all",
-    "custom.contact-phone",
-    "custom.contact-email",
+    "labels.about",
+    "labels.shopAll",
+    "contact.phone",
+    "contact.email",
   ],
   // `photos.hero.video`: without it the hero shows its poster; `photos.about`: the about page's photo (falls back to the story's).
   // The tabbed block has its own tabs, so `primary` is not read; four category rows, places 1 to 4 (`categoryRows`).

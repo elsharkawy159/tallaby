@@ -15,6 +15,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Maktab Barber itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot:
+ * the short name is `storeShort`, the hero's second button `hero.cta2`.
+ * The price menu (`custom.service-*`) is not in the kit, so it is optional:
+ * without it a photo block takes its place between the grid and the category
+ * carousel, so two product sections never touch: the kit's wide banner
+ * (`banner`, `photos.banner`), else the story (on `photos.story`). The footer's
+ * button (`custom.footer-cta`) is optional too: without it, `contact.title`.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -58,13 +66,14 @@ const NAME = L("مكتب الحلّاق", "Maktab Barber");
 const DEFAULT_CONTENT: LookDefaults = {
   // The header search placeholder: three things a buyer types.
   labels: { search: L("ابحث عن زيت لحية، موس، طقم…", "Search beard oil, razors, kits…") },
-  // The split hero: its first button goes to the whole catalog, the second (`custom.hero-cta-2`) to the contact page.
+  // The split hero: its first button goes to the whole catalog, the second (`cta2`) to the contact page.
   hero: {
     alt: L("كراسي حلاقة جلدية في صالون", "Leather barber chairs in a barbershop"),
     eyebrow: L("أدوات الحلاقة", "Shaving tools"),
     title: L("أدوات الحلاقة والعناية للرجال", "Shaving and grooming tools for men"),
     line: L("زيوت لحية وأمواس وفرش وأطقم حلاقة.", "Beard oils, razors, brushes and shaving kits."),
     cta: L("تسوق العناية", "Shop grooming"),
+    cta2: L("تواصل معنا", "Contact us"),
   },
   categories: { title: L("اللحية أم الحلاقة؟", "Beard or shave?") },
   // A grid of what `journey.primary` shows: the title must say the same.
@@ -114,13 +123,12 @@ const DEFAULT_CONTENT: LookDefaults = {
     question: L("كيف أختار زيت اللحية المناسب؟", "How do I choose a beard oil?"),
     answer: L("اقرأ وصف كل زيت ورائحته في صفحة المنتج، وتواصل معنا لأي سؤال.", "Read each oil's description and scent on its product page, and contact us with any question."),
   },
+  // The store's short name inside "About …" (the about page).
+  storeShort: L("مكتب", "Maktab"),
   custom: {
-    // The store's short name inside "About …" (the about page).
-    "store-short": L("مكتب", "Maktab"),
-    // The hero's second button (it goes to the contact page) and the footer's sign-off button (WhatsApp), two or three words each.
-    "hero-cta-2": L("تواصل معنا", "Contact us"),
+    // Optional: the footer's sign-off button (WhatsApp), two or three words (without it, `contact.title`).
     "footer-cta": L("راسلنا", "Message us"),
-    // The price menu: a title and a line, then three groups (3, 2 and 2 items), each item a name and a price.
+    // Optional (all of it, or none): the price menu: a title and a line, then three groups (3, 2 and 2 items), each item a name and a price.
     "service-title": L("خدمات الحلاقة", "Barber services"),
     "service-line": L("الأسعار تشمل الغسيل والتصفيف.", "Prices include wash and styling."),
     "service-1-title": L("الشعر", "Hair"),
@@ -147,6 +155,29 @@ const DEFAULT_CONTENT: LookDefaults = {
   photos: { hero: { tall: PHOTOS.shopHero }, story: PHOTOS.shopAbout },
 };
 
+/** The price menu's custom keys (optional: the section is built only with all of them). */
+const SERVICE_KEYS = [
+  "service-title",
+  "service-line",
+  "service-1-title",
+  "service-1-1-name",
+  "service-1-1-price",
+  "service-1-2-name",
+  "service-1-2-price",
+  "service-1-3-name",
+  "service-1-3-price",
+  "service-2-title",
+  "service-2-1-name",
+  "service-2-1-price",
+  "service-2-2-name",
+  "service-2-2-price",
+  "service-3-title",
+  "service-3-1-name",
+  "service-3-1-price",
+  "service-3-2-name",
+  "service-3-2-price",
+] as const;
+
 /**
  * The look: every section from a content object (`DEFAULT_CONTENT`, or an
  * edition's). What names the trade is a slot of `c`; generic shop labels
@@ -154,8 +185,12 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const short = x["store-short"]!;
+  const x = c.custom ?? {};
+  const short = c.storeShort;
+  // Optional (not in the kit): the price menu, all of it or none.
+  const menu = SERVICE_KEYS.every((key) => x[key]);
+  // Without it, a photo block keeps the grid and the category carousel apart: the kit's wide banner, else the story.
+  const banner = !menu && c.banner && c.photos.banner ? c.banner : undefined;
   const aboutShort = L(`عن ${short.ar}`, `About ${short.en}`);
 
   const header = lib("header-brand-bar", {
@@ -169,7 +204,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const footer = lib("footer-signoff", {
     text: {
       "شكرًا لزيارتك": c.footer.line,
-      "تواصل معنا على واتساب": x["footer-cta"]!,
+      "تواصل معنا على واتساب": x["footer-cta"] ?? c.contact.title,
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
       "العروض": L("الأعلى تقييماً", "Top rated"),
     },
@@ -187,7 +222,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صوت أنقى، كل يوم": c.hero.title,
         "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
         "تسوق الآن": c.hero.cta,
-        "العروض": x["hero-cta-2"]!,
+        "العروض": c.hero.cta2,
         "صورة الحملة": c.hero.alt,
       },
       links: { "/products": [SHOP, "/contact"] },
@@ -199,29 +234,58 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       // The grid shows the newest by default; another journey names its list.
       ...(journey.primary === "newest" ? {} : { lists: [{ source: journey.primary }] }),
     }),
-    lib("service-price-menu", {
-      text: {
-        "أسعار الخدمات": x["service-title"]!,
-        "الأسعار شاملة قطع الغيار الأصلية والضمان.": x["service-line"]!,
-        "الهواتف": x["service-1-title"]!,
-        "تغيير بطارية": x["service-1-1-name"]!,
-        "٦٥٠ ج.م": x["service-1-1-price"]!,
-        "تغيير شاشة": x["service-1-2-name"]!,
-        "٢٤٠٠ ج.م": x["service-1-2-price"]!,
-        "منفذ الشحن": x["service-1-3-name"]!,
-        "٤٥٠ ج.م": x["service-1-3-price"]!,
-        "الشاشات والمنزل": x["service-2-title"]!,
-        "تركيب حائط": x["service-2-1-name"]!,
-        "٣٥٠ ج.م": x["service-2-1-price"]!,
-        "ضبط جهاز الاستقبال": x["service-2-2-name"]!,
-        "١٥٠ ج.م": x["service-2-2-price"]!,
-        "السماعات": x["service-3-title"]!,
-        "تغيير وسائد الأذن": x["service-3-1-name"]!,
-        "١٢٠ ج.م": x["service-3-1-price"]!,
-        "تنظيف وفحص": x["service-3-2-name"]!,
-        "٨٠ ج.م": x["service-3-2-price"]!,
-      },
-    }),
+    ...(menu
+      ? [
+          lib("service-price-menu", {
+            text: {
+              "أسعار الخدمات": x["service-title"]!,
+              "الأسعار شاملة قطع الغيار الأصلية والضمان.": x["service-line"]!,
+              "الهواتف": x["service-1-title"]!,
+              "تغيير بطارية": x["service-1-1-name"]!,
+              "٦٥٠ ج.م": x["service-1-1-price"]!,
+              "تغيير شاشة": x["service-1-2-name"]!,
+              "٢٤٠٠ ج.م": x["service-1-2-price"]!,
+              "منفذ الشحن": x["service-1-3-name"]!,
+              "٤٥٠ ج.م": x["service-1-3-price"]!,
+              "الشاشات والمنزل": x["service-2-title"]!,
+              "تركيب حائط": x["service-2-1-name"]!,
+              "٣٥٠ ج.م": x["service-2-1-price"]!,
+              "ضبط جهاز الاستقبال": x["service-2-2-name"]!,
+              "١٥٠ ج.م": x["service-2-2-price"]!,
+              "السماعات": x["service-3-title"]!,
+              "تغيير وسائد الأذن": x["service-3-1-name"]!,
+              "١٢٠ ج.م": x["service-3-1-price"]!,
+              "تنظيف وفحص": x["service-3-2-name"]!,
+              "٨٠ ج.م": x["service-3-2-price"]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.story],
+              text: {
+                "صورة البانر": c.story.alt,
+                "مختارات المتجر": c.story.eyebrow,
+                "مصنوع ليدوم طويلًا": c.story.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": c.story.text,
+                "تسوّق الآن": c.story.cta,
+              },
+              links: { "/products": "/about" },
+            }),
+          ]),
     // v5 (2026-11-25, owner): the store's 1st category as a carousel (`journey.rows`), three across: the look's packs hold three products a category (the row rule).
     lib("products-category-carousel", {
       lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 3 }],
@@ -352,32 +416,14 @@ export const BARBER = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.store-short",
-    "custom.hero-cta-2",
-    "custom.footer-cta",
-    "custom.service-title",
-    "custom.service-line",
-    "custom.service-1-title",
-    "custom.service-1-1-name",
-    "custom.service-1-1-price",
-    "custom.service-1-2-name",
-    "custom.service-1-2-price",
-    "custom.service-1-3-name",
-    "custom.service-1-3-price",
-    "custom.service-2-title",
-    "custom.service-2-1-name",
-    "custom.service-2-1-price",
-    "custom.service-2-2-name",
-    "custom.service-2-2-price",
-    "custom.service-3-title",
-    "custom.service-3-1-name",
-    "custom.service-3-1-price",
-    "custom.service-3-2-name",
-    "custom.service-3-2-price",
+    "hero.cta2",
+    "storeShort",
   ],
   // Buyer quotes are demo claims: a pack writes real ones (with the store's reply) or leaves them out (the section is then not built).
   // A grid of the newest products; the category carousel shows the store's 1st category.
-  optional: ["reviews", "custom.reviews-reply"],
+  // The footer's button; the price menu (not in the niche content kit), all of it or none; without it the wide banner (`banner`,
+  // `photos.banner`), else the story (`story`, on `photos.story`).
+  optional: ["reviews", "custom.reviews-reply", "custom.footer-cta", ...SERVICE_KEYS.map((key) => `custom.${key}` as const), "banner", "photos.banner", "story"],
   journey: { primary: "newest", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

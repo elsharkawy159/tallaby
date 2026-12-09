@@ -16,6 +16,10 @@
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
  * v5 (owner, 2026-11-25: every home has products by category and a
  * carousel) adds the category carousel after the promises.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot:
+ * the short name is `storeShort`, the categories' link to the whole catalog
+ * `labels.shopAll`.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -134,12 +138,10 @@ const DEFAULT_CONTENT: LookDefaults = {
     question: L("كيف أغسل الملايات القطن؟", "How should I wash cotton sheets?"),
     answer: L("اغسلها بماء فاتر على دورة هادئة، وجففها في الظل للحفاظ على لونها.", "Wash in lukewarm water on a gentle cycle and dry in the shade to keep the colour."),
   },
-  custom: {
-    // The store's short name inside "About …" (header and about page).
-    "store-short": L("مفرش", "Mafrash"),
-    // The categories section's link to the whole catalog, two words.
-    "shop-all": L("كل المفروشات", "All bedding"),
-  },
+  // The store's short name inside "About …" (header and about page).
+  storeShort: L("مفرش", "Mafrash"),
+  // The categories section's link to the whole catalog, two words.
+  labels: { shopAll: L("كل المفروشات", "All bedding") },
   // hero.tall: the split hero's photo (square on desktop, so the subject sits in the middle); story: the about page (4:5).
   photos: { hero: { tall: PHOTOS.leafBedroom }, story: PHOTOS.basketThrow },
 };
@@ -152,7 +154,7 @@ const DEFAULT_CONTENT: LookDefaults = {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const initial = initialOf(name);
-  const short = c.custom["store-short"]!;
+  const short = c.storeShort;
   const aboutShort = L(`عن ${short.ar}`, `About ${short.en}`);
   const main = c.nav[0]!;
   const tiles = c.photos.tiles.length;
@@ -199,7 +201,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       links: { "/products": [main.href, BEST] },
     }),
     lib("categories-captioned", {
-      text: { "اكتشف الأقسام": c.categories.title, "كل الأقسام": c.custom["shop-all"]! },
+      text: { "اكتشف الأقسام": c.categories.title, "كل الأقسام": c.labels.shopAll },
       // Five across by design; a store with another number of categories gets one full row of them (phones swipe).
       ...(tiles !== 5 && { nodes: { "الأقسام": { style: { columns: tiles }, tablet: { columns: tiles } } } }),
     }),
@@ -345,8 +347,8 @@ export const MAFRASH = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.store-short",
-    "custom.shop-all",
+    "storeShort",
+    "labels.shopAll",
   ],
   // Buyer quotes are demo claims: a pack writes real ones or leaves the group out (the section is then not built).
   // A rail of eight newest products; one category row, the carousel (the store's 1st category).

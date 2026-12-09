@@ -81,6 +81,8 @@ export const MENS_GROOMING: Edition = {
       title: L("أدوات الحلاقة والعناية للرجال", "Shaving and grooming tools for men"),
       line: L("زيوت اللحية وأمواس الحلاقة وماكينات القص ومنتجات تصفيف الشعر.", "Beard oils, razors, clippers and hair styling products."),
       cta: L("تسوّق الأدوات", "Shop the tools"),
+      // `barber`: the hero's second button (to the contact page).
+      cta2: L("تواصل معنا", "Contact us"),
     },
     categories: { title: L("تسوّق حسب القسم", "Shop by category") },
     products: {
@@ -133,13 +135,12 @@ export const MENS_GROOMING: Edition = {
         "Yes, it comes with guards of different lengths for hair and beard, each marked with its length. If you are unsure, contact us and we will help you choose.",
       ),
     },
+    // The store's short name (on `barber`, inside "About …").
+    storeShort: L("أسطى", "Usta"),
     custom: {
-      // `barber`: the store's short name inside "About …".
-      "store-short": L("أسطى", "Usta"),
-      // `barber`: the hero's second button (to the contact page) and the footer's sign-off button.
-      "hero-cta-2": L("تواصل معنا", "Contact us"),
+      // `barber` (optional): the footer's sign-off button.
       "footer-cta": L("تواصل معنا", "Contact us"),
-      // `barber`: the chair price menu, three groups (3, 2 and 2 items).
+      // `barber` (optional): the chair price menu, three groups (3, 2 and 2 items).
       "service-title": L("منتجات مختارة", "Chosen products"),
       "service-line": L("أسعار بعض المنتجات بالجنيه.", "Prices of some of our products."),
       "service-1-title": L("الشعر", "Hair"),

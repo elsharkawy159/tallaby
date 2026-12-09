@@ -15,6 +15,15 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * El Gazzar itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e7): every slot the look requires is a kit slot.
+ * The hero's small line is `hero.note` and its round sticker
+ * `hero.badges.0..2`. The delivery zones hold times and fees, so they are
+ * not in the kit and are optional: they are built only with every
+ * `custom.zone*` key; without them the kit's wide banner (`banner` with
+ * `photos.banner`) takes their place between the carousel and the grid. The
+ * footer's button (`custom.footer-cta`) is optional too and falls back to
+ * "Contact us".
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -51,6 +60,27 @@ const PHOTOS = {
 
 const NAME = L("الجزار", "El Gazzar");
 
+/** The delivery zones' keys (`custom.<key>`): an eyebrow, a title, a line and a note, then five zones, each a name, a time and a fee (zone 2 only a name). */
+const ZONE_KEYS = [
+  "zones-eyebrow",
+  "zones-title",
+  "zones-line",
+  "zones-note",
+  "zone-1-name",
+  "zone-1-time",
+  "zone-1-price",
+  "zone-2-name",
+  "zone-3-name",
+  "zone-3-time",
+  "zone-3-price",
+  "zone-4-name",
+  "zone-4-time",
+  "zone-4-price",
+  "zone-5-name",
+  "zone-5-time",
+  "zone-5-price",
+] as const;
+
 /**
  * El Gazzar's own content: what the look is built with when no edition is
  * applied (the template `lahma` has always meant). The store name and
@@ -61,13 +91,15 @@ const DEFAULT_CONTENT: LookDefaults = {
   labels: { search: L("ابحث عن كفتة، ريش، ستيك…", "Search kofta, chops, steak…") },
   // Only `nav.0.href` is read: where the hero's and the about page's buttons go.
   nav: [{ label: L("صناديق", "Boxes"), href: search("بوكس") }],
-  // The poster hero: an eyebrow, a title, a line and a button (to `nav.0.href`), plus `custom.hero-note` and the round sticker (`custom.hero-sticker-1..3`, a price point, not an offer).
+  // The poster hero: an eyebrow, a title, a line and a button (to `nav.0.href`), plus `note` and the round sticker (`badges`, three short parts: a word, a number, a unit; a price point, not an offer).
   hero: {
     alt: L("قطعية ريش على لوح خشب", "A rib cut on a wooden board"),
     eyebrow: L("صناديق العيد", "Eid boxes"),
     title: L("قطعيات لحوم طازجة", "Fresh cuts of meat"),
     line: L("لحم بقري وضاني ودواجن ومشويات، بوزن واضح لكل قطعية.", "Beef, lamb, chicken and grill cuts, with a clear weight for every cut."),
     cta: L("تسوّق الصناديق", "Shop boxes"),
+    note: L("قطعيات لحوم مختارة", "Selected meat cuts"),
+    badges: [L("من", "From"), L("٢٤٠٠", "2,400"), L("ج.م", "EGP")],
   },
   categories: { title: L("ماذا ستطبخ اليوم؟", "What are you cooking today?") },
   // The bento block: a small eyebrow over its title.
@@ -107,14 +139,9 @@ const DEFAULT_CONTENT: LookDefaults = {
     answer: L("احفظها في الثلاجة واستخدمها خلال يومين، أو في الفريزر لمدة أطول.", "Keep it in the fridge and use it within two days, or freeze it for longer."),
   },
   custom: {
-    // The footer's sign-off button (WhatsApp), two or three words.
+    // Optional: the footer's sign-off button (WhatsApp), two or three words.
     "footer-cta": L("تواصل معنا", "Contact us"),
-    // The hero's small line and its round sticker (three short parts: a word, a number, a unit).
-    "hero-note": L("قطعيات لحوم مختارة", "Selected meat cuts"),
-    "hero-sticker-1": L("من", "From"),
-    "hero-sticker-2": L("٢٤٠٠", "2,400"),
-    "hero-sticker-3": L("ج.م", "EGP"),
-    // The delivery zones: an eyebrow, a title, a line, a note, then five zones, each a name, a delivery time and a fee.
+    // Optional: the delivery zones: an eyebrow, a title, a line, a note, then five zones, each a name, a delivery time and a fee.
     "zones-eyebrow": L("توصيل مبرد", "Cold chain"),
     "zones-title": L("توصيل مبرد", "Cold-chain delivery"),
     "zones-line": L("سيارات مبردة من المتجر حتى عنوانك.", "Chilled vans from the shop to your address."),
@@ -182,6 +209,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const ar = name.ar.startsWith("ال") && [...name.ar].length > 2 ? name.ar.slice(2) : name.ar;
   const en = /^(El|Al) \S/.test(name.en) ? name.en.slice(3) : name.en;
   const initial = initialOf(L(ar, en));
+  // Optional (not in the niche content kit): the delivery zones, built only with every key.
+  const zones = ZONE_KEYS.every((key) => x?.[key]) ? x : undefined;
+  // Without them, the kit's wide banner keeps the carousel and the grid apart.
+  const banner = !zones && c.banner && c.photos.banner ? c.banner : undefined;
 
   const header = lib("header-brand-bar", {
     text: {
@@ -194,7 +225,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const footer = lib("footer-signoff", {
     text: {
       "شكرًا لزيارتك": c.footer.line,
-      "تواصل معنا على واتساب": x["footer-cta"]!,
+      "تواصل معنا على واتساب": x?.["footer-cta"] ?? L("تواصل معنا", "Contact us"),
       "العروض": L("الأعلى تقييماً", "Top rated"),
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
     },
@@ -203,17 +234,17 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const city: LookContent["custom"][string] | undefined = x["reviews-city-1"];
+  const city: LookContent["custom"][string] | undefined = x?.["reviews-city-1"];
   const home: Design[] = [
     lib("hero-poster", {
       photo: [undefined, undefined, c.photos.hero.wide],
       text: {
         "مجموعة الموسم": c.hero.eyebrow,
-        "وصل حديثًا": x["hero-note"]!,
+        "وصل حديثًا": c.hero.note,
         "صورة الحملة": c.hero.alt,
-        "مجموعة": x["hero-sticker-1"]!,
-        "٢٠٢٦": x["hero-sticker-2"]!,
-        "الجديدة": x["hero-sticker-3"]!,
+        "مجموعة": c.hero.badges[0]!,
+        "٢٠٢٦": c.hero.badges[1]!,
+        "الجديدة": c.hero.badges[2]!,
         "الموسم الجديد وصل": c.hero.title,
         "قطع خفيفة بخامات طبيعية ومقاسات كاملة.": c.hero.line,
         "اكتشف المجموعة": c.hero.cta,
@@ -235,27 +266,44 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     // v6 (2026-11-25, owner): every home has products by category in a swipe row: the store's category at `journey.rows[0]`.
     // 3 across: the demo's category holds 3 (one full row, the row rule); a store's own category fills the swipe.
     lib("products-category-carousel", { lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 3 }], nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
-    lib("pay-zones", {
-      text: {
-        "التوصيل": x["zones-eyebrow"]!,
-        "نوصّل إلى كل مصر": x["zones-title"]!,
-        "المدة والمصاريف حسب محافظتك.": x["zones-line"]!,
-        "توصيل مجاني للطلبات فوق ١٬٥٠٠ ج.م": x["zones-note"]!,
-        "القاهرة والجيزة": x["zone-1-name"]!,
-        "١–٢ يوم": x["zone-1-time"]!,
-        "٥٠ ج.م": x["zone-1-price"]!,
-        "الإسكندرية والدلتا": x["zone-2-name"]!,
-        "مدن القناة": x["zone-3-name"]!,
-        "٢–٣ أيام": x["zone-3-time"]!,
-        "٦٥ ج.م": x["zone-3-price"]!,
-        "الصعيد": x["zone-4-name"]!,
-        "٣–٥ أيام": x["zone-4-time"]!,
-        "٨٠ ج.م": x["zone-4-price"]!,
-        "البحر الأحمر وسيناء": x["zone-5-name"]!,
-        "٤–٦ أيام": x["zone-5-time"]!,
-        "٩٥ ج.م": x["zone-5-price"]!,
-      },
-    }),
+    ...(zones
+      ? [
+          lib("pay-zones", {
+            text: {
+              "التوصيل": zones["zones-eyebrow"]!,
+              "نوصّل إلى كل مصر": zones["zones-title"]!,
+              "المدة والمصاريف حسب محافظتك.": zones["zones-line"]!,
+              "توصيل مجاني للطلبات فوق ١٬٥٠٠ ج.م": zones["zones-note"]!,
+              "القاهرة والجيزة": zones["zone-1-name"]!,
+              "١–٢ يوم": zones["zone-1-time"]!,
+              "٥٠ ج.م": zones["zone-1-price"]!,
+              "الإسكندرية والدلتا": zones["zone-2-name"]!,
+              "مدن القناة": zones["zone-3-name"]!,
+              "٢–٣ أيام": zones["zone-3-time"]!,
+              "٦٥ ج.م": zones["zone-3-price"]!,
+              "الصعيد": zones["zone-4-name"]!,
+              "٣–٥ أيام": zones["zone-4-time"]!,
+              "٨٠ ج.م": zones["zone-4-price"]!,
+              "البحر الأحمر وسيناء": zones["zone-5-name"]!,
+              "٤–٦ أيام": zones["zone-5-time"]!,
+              "٩٥ ج.م": zones["zone-5-price"]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v5 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
     ...(reviews && city
@@ -373,7 +421,16 @@ export const LAHMA = editionTemplate({
   slots: [
     "labels.search",
     "nav.0.href",
-    "hero",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    // The hero's small line and its round sticker (three short parts: a word, a number, a unit).
+    "hero.note",
+    "hero.badges.0",
+    "hero.badges.1",
+    "hero.badges.2",
     "categories.title",
     "products.primary.eyebrow",
     "products.primary.title",
@@ -383,32 +440,23 @@ export const LAHMA = editionTemplate({
     "faq",
     "photos.hero.wide",
     "photos.story",
-    "custom.footer-cta",
-    "custom.hero-note",
-    "custom.hero-sticker-1",
-    "custom.hero-sticker-2",
-    "custom.hero-sticker-3",
-    "custom.zones-eyebrow",
-    "custom.zones-title",
-    "custom.zones-line",
-    "custom.zones-note",
-    "custom.zone-1-name",
-    "custom.zone-1-time",
-    "custom.zone-1-price",
-    "custom.zone-2-name",
-    "custom.zone-3-name",
-    "custom.zone-3-time",
-    "custom.zone-3-price",
-    "custom.zone-4-name",
-    "custom.zone-4-time",
-    "custom.zone-4-price",
-    "custom.zone-5-name",
-    "custom.zone-5-time",
-    "custom.zone-5-price",
   ],
   // Buyer quotes are demo claims: a pack writes real ones (with four cities) or leaves them out (the section is then not built).
   // The bento block shows the design's own list, so `primary` is not read; one category carousel, of the store's 1st category (an edition can pick another).
-  optional: ["reviews", "custom.reviews-city-1", "custom.reviews-city-2", "custom.reviews-city-3", "custom.reviews-city-4"],
+  // Not in the niche content kit: the footer's button (else "Contact us") and the delivery zones (an eyebrow, a title, a line, a note, then five
+  // zones, each a name, a time and a fee; zone 2 only a name), built only with all of them; without them the wide banner (`banner` with
+  // `photos.banner`) takes their place.
+  optional: [
+    "reviews",
+    "custom.reviews-city-1",
+    "custom.reviews-city-2",
+    "custom.reviews-city-3",
+    "custom.reviews-city-4",
+    "custom.footer-cta",
+    ...ZONE_KEYS.map((key) => `custom.${key}` as const),
+    "banner",
+    "photos.banner",
+  ],
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

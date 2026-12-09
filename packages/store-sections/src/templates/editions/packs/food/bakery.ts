@@ -90,6 +90,22 @@ export const BAKERY: Edition = {
       text: L("نعجن ونخبز الخبز والمعجنات والفطائر، ونذكر مكونات كل منتج في صفحته.", "We knead and bake our bread, pastries and pies, and list each product's ingredients on its page."),
       cta: L("اطلب الآن", "Order now"),
     },
+    // `loaf`'s checklist lists the four points' titles beside the story photo. The photos are the tiles (derived).
+    features: {
+      eyebrow: L("ما نقدّمه", "What we offer"),
+      title: L("خبز ومعجنات وفطائر وبسكويت", "Bread, pastries, pies and biscuits"),
+      line: L("مكونات كل منتج مذكورة في صفحته.", "Each product's ingredients are on its page."),
+      items: [
+        { title: L("خبز ومعجنات", "Bread and pastries"), line: L("أرغفة ومعجنات من فرننا.", "Loaves and pastries from our oven."), alt: L("الخبز", "Breads") },
+        {
+          title: L("مكونات مذكورة لكل منتج", "Ingredients listed for every product"),
+          line: L("الدقيق والزبدة والحشوات في صفحة كل منتج.", "Flour, butter and fillings on each product's page."),
+          alt: L("المعجنات", "Pastries"),
+        },
+        { title: L("فطائر وبسكويت", "Pies and biscuits"), line: L("فطائر محشوة وبسكويت وبقسماط.", "Filled pies, biscuits and rusks."), alt: L("الفطائر والمحشوات", "Savoury pies") },
+        { title: L("تسوّق سهل من هاتفك", "Easy shopping from your phone"), line: L("اطلب بسهولة من هاتفك.", "Order easily from your phone."), alt: L("البسكويت والبقسماط", "Biscuits and rusks") },
+      ],
+    },
     trust: [
       { title: L("مكونات واضحة", "Clear ingredients"), line: L("في صفحة كل منتج", "On every product page") },
       { title: L("تشكيلة متنوعة", "A full range"), line: L("خبز ومعجنات وفطائر وبسكويت", "Bread, pastries, pies and biscuits") },
@@ -121,29 +137,23 @@ export const BAKERY: Edition = {
       line: L("الطلبات والمخبوزات والمكونات.", "Orders, bakes and ingredients."),
       question: L("متى يصل الطلب؟", "When does my order arrive?"),
       answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
+      // `loaf`: the home page's two questions.
+      items: [
+        { question: L("متى يصل الطلب؟", "When does my order arrive?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني طلب كمية كبيرة؟", "Can I order a large quantity?"), answer: L("نعم، تواصل معنا لمعرفة الكميات المتاحة.", "Yes, contact us to check the quantities available.") },
+      ],
     },
+    // The header's link to the best sellers, and the about page's name (`loaf`).
+    labels: { best: L("الأكثر طلباً", "Most ordered"), about: L("الفرن", "The bakery") },
+    // `loaf`: the header's line under the store name.
+    footer: { line: L("خبز ومعجنات وفطائر", "Bread, pastries and pies") },
     custom: {
-      // `loaf`: the header's line under the store name.
-      tagline: L("خبز ومعجنات وفطائر", "Bread, pastries and pies"),
-      // `loaf`: the header's link to the best sellers, and the about page's name.
-      "best-label": L("الأكثر طلباً", "Most ordered"),
-      "about-label": L("الفرن", "The bakery"),
       // `loaf`: the shelf's best-sellers tab.
       "shelf-best-label": L("الخبز", "Bread"),
-      // `loaf`: the checklist's four points.
-      "story-point-1": L("خبز ومعجنات", "Bread and pastries"),
-      "story-point-2": L("مكونات مذكورة لكل منتج", "Ingredients listed for every product"),
-      "story-point-3": L("فطائر وبسكويت", "Pies and biscuits"),
-      "story-point-4": L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
       // `loaf`: the centred note.
       "note-eyebrow": L("المكونات", "Ingredients"),
       "note-title": L("دقيق وماء وملح", "Flour, water and salt"),
       "note-text": L("مكونات كل منتج مذكورة في صفحته.", "Each product's ingredients are on its page."),
-      // `loaf`: the home page's two questions.
-      "faq-1-question": L("متى يصل الطلب؟", "When does my order arrive?"),
-      "faq-1-answer": L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
-      "faq-2-question": L("هل يمكنني طلب كمية كبيرة؟", "Can I order a large quantity?"),
-      "faq-2-answer": L("نعم، تواصل معنا لمعرفة الكميات المتاحة.", "Yes, contact us to check the quantities available."),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("قد يعجبك أيضًا", "You may also like") } },

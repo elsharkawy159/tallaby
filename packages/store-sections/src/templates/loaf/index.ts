@@ -13,6 +13,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Loaf & Co. itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e7): every slot the look requires is a kit slot.
+ * The header's tagline is `footer.line`, the checklist's points are
+ * `features.items.0..3.title`, the home questions are `faq.items.0..1`. The
+ * shelf's best-sellers tab (`custom.shelf-best-label`) is optional and falls
+ * back to `labels.best`; the centred note (`custom.note-*`) is not in the
+ * kit, so it is optional: without it the checklist is followed by the
+ * category carousel.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -56,7 +64,7 @@ const DEFAULT_CONTENT: LookDefaults = {
   categories: { title: L("من الفرن", "Out of the oven") },
   // The shelf's title over its tabs (new, `custom.shelf-best-label` for the best sellers, top rated).
   products: { primary: { title: L("مخبوزات طازجة", "Fresh bakes") } },
-  // The photo-and-checklist block: an eyebrow, a title, a text, four points (`custom.story-point-1..4`) and a button to the catalog.
+  // The photo-and-checklist block: an eyebrow, a title, a text, four points (`features.items.0..3.title`) and a button to the catalog.
   story: {
     alt: L("رغيف ساوردو على كتان", "Sourdough on linen"),
     eyebrow: L("الاشتراكات", "Subscriptions"),
@@ -64,6 +72,19 @@ const DEFAULT_CONTENT: LookDefaults = {
     text: L("اختر رغيفك المفضل واشترك فيه أسبوعيًا.", "Choose your favourite loaf and subscribe weekly."),
     cta: L("اشترك", "Subscribe"),
   },
+  // The checklist's four points, three to five words each.
+  features: {
+    items: [
+      { title: L("خبز ومخبوزات طازجة", "Fresh bread and pastries") },
+      { title: L("مكونات واضحة لكل منتج", "Clear ingredients for every product") },
+      { title: L("أوزان وأسعار واضحة", "Clear weights and prices") },
+      { title: L("تواصل معنا لأي سؤال", "Contact us with any question") },
+    ],
+  },
+  // The header's link to the best sellers, and the about page's name (header, footer, page title).
+  labels: { best: L("الأكثر طلبًا", "Most ordered"), about: L("المخبز", "The bakery") },
+  // The header's line under the store name, a few words.
+  footer: { line: L("خبز ساوردو ومخبوزات", "Sourdough and pastries") },
   // Optional, with `custom.reviews-city-1..6`: a wall of six buyer quotes with names under a title. Without them the home page goes from the note to the questions.
   reviews: {
     title: L("آراء العملاء", "Customer reviews"),
@@ -94,32 +115,24 @@ const DEFAULT_CONTENT: LookDefaults = {
     heading: L("اسأل عن اشتراك أو طلب كبير", "Ask about a subscription or a large order"),
   },
   // The FAQ page shows its header line and the numbered questions of the design (`question` and `answer` are not shown).
-  faq: { line: L("الاشتراكات والطلب والخبز.", "Subscriptions, ordering and bread.") },
+  // `items`: the home page's two questions, each a short question and a one-line answer.
+  faq: {
+    line: L("الاشتراكات والطلب والخبز.", "Subscriptions, ordering and bread."),
+    items: [
+      { question: L("كم يستغرق التوصيل؟", "How long does delivery take?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+      { question: L("كيف أوقف الاشتراك؟", "How do I pause my subscription?"), answer: L("تواصل معنا قبل موعد الطلب التالي لإيقاف الاشتراك.", "Contact us before your next order to pause it.") },
+    ],
+  },
   custom: {
-    // The header's line under the store name, a few words.
-    tagline: L("خبز ساوردو ومخبوزات", "Sourdough and pastries"),
-    // The header's link to the best sellers, and the about page's name (header, footer, page title).
-    "best-label": L("الأكثر طلبًا", "Most ordered"),
-    "about-label": L("المخبز", "The bakery"),
-    // The shelf's best-sellers tab, one word.
+    // Optional: the shelf's best-sellers tab, one word (else `labels.best`).
     "shelf-best-label": L("الخبز", "Bread"),
-    // The checklist's four points, three to five words each.
-    "story-point-1": L("خبز ومخبوزات طازجة", "Fresh bread and pastries"),
-    "story-point-2": L("مكونات واضحة لكل منتج", "Clear ingredients for every product"),
-    "story-point-3": L("أوزان وأسعار واضحة", "Clear weights and prices"),
-    "story-point-4": L("تواصل معنا لأي سؤال", "Contact us with any question"),
-    // The centred note: an eyebrow, a title and a text.
+    // Optional: the centred note, an eyebrow, a title and a text.
     "note-eyebrow": L("من المخبز", "From the bakery"),
     "note-title": L("دقيق وماء وملح", "Flour, water and salt"),
     "note-text": L(
       "مكونات بسيطة وتخمير بطيء لكل رغيف.",
       "Simple ingredients and a slow ferment for every loaf.",
     ),
-    // The home page's two questions, each a short question and a one-line answer.
-    "faq-1-question": L("كم يستغرق التوصيل؟", "How long does delivery take?"),
-    "faq-1-answer": L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
-    "faq-2-question": L("كيف أوقف الاشتراك؟", "How do I pause my subscription?"),
-    "faq-2-answer": L("تواصل معنا قبل موعد الطلب التالي لإيقاف الاشتراك.", "Contact us before your next order to pause it."),
     // With `reviews`: each quote's city.
     "reviews-city-1": L("مصر الجديدة", "Heliopolis"),
     "reviews-city-2": L("مدينة نصر", "Nasr City"),
@@ -141,15 +154,20 @@ const DEFAULT_CONTENT: LookDefaults = {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const x = c.custom;
-  const aboutLabel = x["about-label"]!;
+  const aboutLabel = c.labels.about;
   const tiles = c.photos.tiles.length;
+  // Optional (not in the niche content kit): the shelf's own best-sellers tab (else the kit's label) and the centred note.
+  const shelfBest = x?.["shelf-best-label"] ?? c.labels.best;
+  const note = x?.["note-eyebrow"] && x["note-title"] && x["note-text"] ? { eyebrow: x["note-eyebrow"], title: x["note-title"], text: x["note-text"] } : undefined;
+  const points = c.features.items;
+  const faq = c.faq.items;
 
   const header = lib("header-centered", {
     text: {
       "المتجر": L("اطلب", "Order"),
-      "العروض": x["best-label"]!,
+      "العروض": c.labels.best,
       "اسم متجرك": name,
-      "مختارات بعناية": x.tagline!,
+      "مختارات بعناية": c.footer.line,
       "المدونة": L("الأسئلة", "FAQ"),
       "من نحن": aboutLabel,
     },
@@ -172,7 +190,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const city: LookContent["custom"][string] | undefined = x["reviews-city-1"];
+  const city: LookContent["custom"][string] | undefined = x?.["reviews-city-1"];
   const r = reviews?.items;
   const home: Design[] = [
     lib("hero-big-word", { text: { "جديد": c.hero.title, "اطلبها": c.hero.cta } }),
@@ -185,7 +203,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       text: {
         "تسوّق حسب اختيارك": c.products.primary.title,
         "وصل جديد": L("جديد", "New"),
-        "الأكثر مبيعًا": x["shelf-best-label"]!,
+        "الأكثر مبيعًا": shelfBest,
         "عليه خصم": L("الأعلى تقييماً", "Top rated"),
       },
       links: { "/products": [NEW, BEST, RATED, SHOP] },
@@ -197,22 +215,26 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "كيف نعمل": c.story.eyebrow,
         "كل التفاصيل قبل أن تطلب": c.story.title,
         "نعرض صور كل منتج ومواصفاته وسعره بوضوح، لتطلب وأنت مطمئن.": c.story.text,
-        "صور واضحة لكل منتج": x["story-point-1"]!,
-        "مواصفات ومقاسات مفصّلة": x["story-point-2"]!,
-        "أسعار واضحة على كل منتج": x["story-point-3"]!,
-        "تواصل معنا لأي سؤال": x["story-point-4"]!,
+        "صور واضحة لكل منتج": points[0]!.title,
+        "مواصفات ومقاسات مفصّلة": points[1]!.title,
+        "أسعار واضحة على كل منتج": points[2]!.title,
+        "تواصل معنا لأي سؤال": points[3]!.title,
         "اعرف أكثر": c.story.cta,
       },
       links: { "/about": SHOP },
     }),
-    lib("text-centered", {
-      text: {
-        "ملاحظة": x["note-eyebrow"]!,
-        "مواعيد شهر رمضان": x["note-title"]!,
-        "طوال الشهر نعمل من ٨ مساءً حتى ٢ صباحًا، والطلبات عبر الإنترنت مستمرة كالمعتاد.": x["note-text"]!,
-        "تسوّق الآن": L("اطلب الآن", "Order now"),
-      },
-    }),
+    ...(note
+      ? [
+          lib("text-centered", {
+            text: {
+              "ملاحظة": note.eyebrow,
+              "مواعيد شهر رمضان": note.title,
+              "طوال الشهر نعمل من ٨ مساءً حتى ٢ صباحًا، والطلبات عبر الإنترنت مستمرة كالمعتاد.": note.text,
+              "تسوّق الآن": L("اطلب الآن", "Order now"),
+            },
+          }),
+        ]
+      : []),
     // v6 (2026-11-25, owner): every home has products by category in a swipe row: the store's category at `journey.rows[0]`.
     // 2 across: the demo's category holds 2 (one full row, the row rule); a store's own category fills the swipe.
     lib("products-category-carousel", { lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 2 }], nodes: { "منتجات القسم": { style: { columns: 2 }, tablet: { columns: 2 } } } }),
@@ -255,10 +277,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       as: "home-faq",
       text: {
         "أسئلة شائعة": L("معلومات تهمك", "Good to know"),
-        "كم يستغرق التوصيل؟": x["faq-1-question"]!,
-        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": x["faq-1-answer"]!,
-        "ما سياسة الاسترجاع؟": x["faq-2-question"]!,
-        "راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.": x["faq-2-answer"]!,
+        "كم يستغرق التوصيل؟": faq[0]!.question,
+        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": faq[0]!.answer,
+        "ما سياسة الاسترجاع؟": faq[1]!.question,
+        "راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.": faq[1]!.answer,
       },
     }),
   ];
@@ -362,25 +384,37 @@ export const LOAF = editionTemplate({
     "contact",
     "faq.line",
     "photos.story",
-    "custom.tagline",
-    "custom.best-label",
-    "custom.about-label",
-    "custom.shelf-best-label",
-    "custom.story-point-1",
-    "custom.story-point-2",
-    "custom.story-point-3",
-    "custom.story-point-4",
-    "custom.note-eyebrow",
-    "custom.note-title",
-    "custom.note-text",
-    "custom.faq-1-question",
-    "custom.faq-1-answer",
-    "custom.faq-2-question",
-    "custom.faq-2-answer",
+    // The header's line under the store name.
+    "footer.line",
+    // The header's link to the best sellers, and the about page's name.
+    "labels.best",
+    "labels.about",
+    // The checklist's four points, three to five words each.
+    "features.items.0.title",
+    "features.items.1.title",
+    "features.items.2.title",
+    "features.items.3.title",
+    // The home page's two questions, each a short question and a one-line answer.
+    "faq.items.0",
+    "faq.items.1",
   ],
   // Buyer quotes are demo claims: a pack writes real ones (with six cities) or leaves them out (the section is then not built); `photos.about` falls back to the story's.
   // The shelf has its own tabs, so `primary` is not read; one category carousel, of the store's 1st category (an edition can pick another).
-  optional: ["reviews", "photos.about", "custom.reviews-city-1", "custom.reviews-city-2", "custom.reviews-city-3", "custom.reviews-city-4", "custom.reviews-city-5", "custom.reviews-city-6"],
+  // Not in the niche content kit: the shelf's best-sellers tab (else `labels.best`) and the centred note (an eyebrow, a title and a text; built only with all three).
+  optional: [
+    "reviews",
+    "photos.about",
+    "custom.reviews-city-1",
+    "custom.reviews-city-2",
+    "custom.reviews-city-3",
+    "custom.reviews-city-4",
+    "custom.reviews-city-5",
+    "custom.reviews-city-6",
+    "custom.shelf-best-label",
+    "custom.note-eyebrow",
+    "custom.note-title",
+    "custom.note-text",
+  ],
   journey: { primary: "newest", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

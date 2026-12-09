@@ -14,6 +14,13 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Rokn Studio itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot:
+ * the header's line under the store name is `footer.line`, the best
+ * sellers' label `labels.best`, the about page's name `labels.about`. The
+ * price finder (`custom.price-*`) is not in the kit, so it is optional:
+ * without it a photo block keeps the grid and the category carousel apart,
+ * the kit's wide banner (`banner`, `photos.banner`) or else the story.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -68,7 +75,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     eyebrow: L("ديكور وهدايا", "Decor and gifts"),
     title: L("قطع صغيرة بأثر كبير", "Small pieces, big difference"),
     line: L("مزهريات وإطارات ومنسوجات مختارة لتتناسق معًا.", "Vases, frames and textiles chosen to work together."),
-    // Goes to the whole catalog; the second button is `custom.best-label` (the best sellers).
+    // Goes to the whole catalog; the second button is `labels.best` (the best sellers).
     cta: L("تسوق الديكور", "Shop decor"),
   },
   categories: { title: L("تسوّق حسب القسم", "Shop by category") },
@@ -113,14 +120,16 @@ const DEFAULT_CONTENT: LookDefaults = {
     question: L("هل يمكن إرسال الهدية إلى عنوان آخر؟", "Can I send the gift to another address?"),
     answer: L("نعم، اكتب عنوان المستلم عند إتمام الطلب.", "Yes, enter the recipient's address at checkout."),
   },
-  custom: {
-    // The header's line under the store name, a few words.
-    tagline: L("قطع صغيرة تكمل المكان", "Small pieces that finish a room"),
+  // The header's line under the store name, a few words.
+  footer: { line: L("قطع صغيرة تكمل المكان", "Small pieces that finish a room") },
+  labels: {
     // The label of the link to the best sellers (header and the hero's second button), two words.
-    "best-label": L("الأكثر إهداءً", "Most gifted"),
+    best: L("الأكثر إهداءً", "Most gifted"),
     // The about page's name (header, footer, page title), one or two words.
-    "about-label": L("الستوديو", "The studio"),
-    // The price finder: a title and three price bands (the links stay the finder's own).
+    about: L("الستوديو", "The studio"),
+  },
+  custom: {
+    // Optional (all four, or none): the price finder: a title and three price bands (the links stay the finder's own).
     "price-title": L("حسب ميزانيتك", "Shop by budget"),
     "price-band-1": L("أقل من ٥٠٠", "Under 500"),
     "price-band-2": L("٥٠٠ – ٧٠٠", "500 – 700"),
@@ -157,6 +166,9 @@ function gridPatch(primary: LookJourney["primary"]): LibraryPatch {
       };
 }
 
+/** The price finder's custom keys (optional: the section is built only with all of them). */
+const PRICE_KEYS = ["price-title", "price-band-1", "price-band-2", "price-band-3"] as const;
+
 /**
  * The look: every section from a content object (`DEFAULT_CONTENT`, or an
  * edition's). What names the trade is a slot of `c`; generic shop labels
@@ -164,16 +176,20 @@ function gridPatch(primary: LookJourney["primary"]): LibraryPatch {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const aboutLabel = x["about-label"]!;
+  const x = c.custom ?? {};
+  const aboutLabel = c.labels.about;
+  // Optional (not in the kit): the price finder, all of it or none.
+  const bands = PRICE_KEYS.every((key) => x[key]);
+  // Without it, a photo block keeps the grid and the category carousel apart: the kit's wide banner, else the story.
+  const banner = !bands && c.banner && c.photos.banner ? c.banner : undefined;
   const tiles = c.photos.tiles.length;
 
   const header = lib("header-centered", {
     text: {
       "المتجر": L("الجديد", "New in"),
-      "العروض": x["best-label"]!,
+      "العروض": c.labels.best,
       "اسم متجرك": name,
-      "مختارات بعناية": x.tagline!,
+      "مختارات بعناية": c.footer.line,
       "المدونة": L("الأسئلة", "FAQ"),
       "من نحن": aboutLabel,
     },
@@ -201,7 +217,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صوت أنقى، كل يوم": c.hero.title,
         "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
         "تسوق الآن": c.hero.cta,
-        "العروض": x["best-label"]!,
+        "العروض": c.labels.best,
         "صورة الحملة": c.hero.alt,
       },
       links: { "/products": [SHOP, BEST] },
@@ -213,15 +229,38 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     }),
     // v5 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
-    lib("finder-price-bands", {
-      text: {
-        "حسب السعر": L("حسب السعر", "By price"),
-        "تسوق حسب ميزانيتك": x["price-title"]!,
-        "أقل من ٦٠٠": x["price-band-1"]!,
-        "٦٠٠ – ١٬٥٠٠": x["price-band-2"]!,
-        "أكثر من ١٬٥٠٠": x["price-band-3"]!,
-      },
-    }),
+    bands
+      ? lib("finder-price-bands", {
+          text: {
+            "حسب السعر": L("حسب السعر", "By price"),
+            "تسوق حسب ميزانيتك": x["price-title"]!,
+            "أقل من ٦٠٠": x["price-band-1"]!,
+            "٦٠٠ – ١٬٥٠٠": x["price-band-2"]!,
+            "أكثر من ١٬٥٠٠": x["price-band-3"]!,
+          },
+        })
+      : banner
+        ? lib("about-two-tone", {
+            photo: [undefined, undefined, c.photos.banner],
+            text: {
+              "صورة البانر": banner.alt,
+              "مختارات المتجر": banner.eyebrow,
+              "مصنوع ليدوم طويلًا": banner.title,
+              "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+              "تسوّق الآن": banner.cta,
+            },
+          })
+        : lib("about-two-tone", {
+            photo: [undefined, undefined, c.photos.story],
+            text: {
+              "صورة البانر": c.story.alt,
+              "مختارات المتجر": c.story.eyebrow,
+              "مصنوع ليدوم طويلًا": c.story.title,
+              "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": c.story.text,
+              "تسوّق الآن": c.story.cta,
+            },
+            links: { "/products": "/about" },
+          }),
     // v6 (2026-11-25, owner): every home has products by category in a swipe row: the store's category at `journey.rows[0]`.
     // 3 across: the demo's category holds 3 (one full row, the row rule); a store's own category fills the swipe.
     lib("products-category-carousel", { lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 3 }], nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
@@ -351,17 +390,16 @@ export const ROKN = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.tagline",
-    "custom.best-label",
-    "custom.about-label",
-    "custom.price-title",
-    "custom.price-band-1",
-    "custom.price-band-2",
-    "custom.price-band-3",
+    // The header's line under the store name; the best sellers' label; the about page's name.
+    "footer.line",
+    "labels.best",
+    "labels.about",
   ],
   // A buyer quote is a demo claim: a pack writes a real one (with its city) or leaves it out (the section is then not built).
   // A list of six best sellers; one category carousel, of the store's 1st category (an edition can pick another).
-  optional: ["reviews", "custom.reviews-city"],
+  // The price finder (not in the niche content kit), all four or none; without it the wide banner (`banner`, `photos.banner`),
+  // else the story (`story`, its photo).
+  optional: ["reviews", "custom.reviews-city", ...PRICE_KEYS.map((key) => `custom.${key}` as const), "banner", "photos.banner", "story"],
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

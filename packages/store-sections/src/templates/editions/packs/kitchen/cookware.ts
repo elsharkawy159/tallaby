@@ -86,7 +86,8 @@ export const COOKWARE: Edition = {
       line: L("حلة، طاسة، صينية، طاجن", "Pot, pan, tray, tagine"),
       cta: L("تسوّق كل المنتجات", "Shop everything"),
     },
-    categories: { title: L("الأقسام", "Departments") },
+    // `line`: the category tiles' line (`matbakh`).
+    categories: { title: L("الأقسام", "Departments"), line: L("من الحلل والصواني حتى أدوات التحضير.", "From the pot to the tray to the prep tools.") },
     products: { primary: { title: L("اختيارات الأسبوع", "This week"), line: L("الجديد والأكثر مبيعاً والأقل سعراً.", "New in, best sellers and lowest price.") } },
     story: {
       alt: L("ورشة نحاس قديمة في القاهرة فيها حلل على الرفوف وسندان", "An old Cairo copper workshop with pots on shelves and an anvil"),
@@ -101,6 +102,8 @@ export const COOKWARE: Edition = {
       { title: L("تسوّق سهل", "Easy shopping"), line: L("اطلب بسهولة من هاتفك.", "Order easily from your phone.") },
       { title: L("نجيب عن أسئلتك", "Here to help"), line: L("تواصل معنا لأي سؤال.", "Contact us with any question.") },
     ],
+    // The heading over the promises (`matbakh` shows the title).
+    promises: { title: L("سهل وآمن وفي موعده", "Simple, safe, on time"), line: L("تفاصيل كل منتج قبل أن تطلب.", "Every product's details before you order.") },
     newsletter: {
       title: L("وصفات وأدوات جديدة", "Recipes and new tools"),
       line: L("رسالة كل أسبوعين فيها وصفة وأحدث المنتجات.", "A letter every two weeks with a recipe and our newest products."),
@@ -131,8 +134,6 @@ export const COOKWARE: Edition = {
       ),
     },
     custom: {
-      // `matbakh`: the category tiles' line.
-      "categories-line": L("من الحلل والصواني حتى أدوات التحضير.", "From the pot to the tray to the prep tools."),
       // `matbakh`: the budget block.
       "budget-title": L("مطبخ كامل حسب ميزانيتك", "A full kitchen on your budget"),
       "budget-line": L(
@@ -143,8 +144,6 @@ export const COOKWARE: Edition = {
       "open-box-1": L("نتصل بك قبل الوصول بساعة.", "We call an hour ahead so you are home."),
       "open-box-2": L("افتح العلبة وتأكد من سلامة كل قطعة.", "Open the box and check every piece."),
       "open-box-3": L("إذا وجدت قطعة مكسورة، أعدها للمندوب دون أن تدفع شيئًا.", "If anything is broken, hand it back and pay nothing."),
-      // `matbakh`: the promises' heading.
-      "trust-title": L("سهل وآمن وفي موعده", "Simple, safe, on time"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("يكمل المطبخ", "Completes the kitchen") } },

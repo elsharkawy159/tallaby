@@ -15,6 +15,12 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Khodar Express itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e7): every slot the look requires is a kit slot
+ * (`labels.best`). The delivery promise holds times, so it is not in the
+ * kit and is optional: it is built only with every `custom.promise-*` key;
+ * without it the kit's wide banner (`banner` with `photos.banner`) takes
+ * its place between the rows and the grid.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -51,6 +57,9 @@ const PHOTOS = {
 
 const NAME = L("خضار إكسبريس", "Khodar Express");
 
+/** The delivery promise's keys (`custom.<key>`): a title, then three steps, each a time (or a day) and a short label. */
+const PROMISE_KEYS = ["promise-title", "promise-time-1", "promise-step-1", "promise-time-2", "promise-step-2", "promise-time-3", "promise-step-3"] as const;
+
 /**
  * Khodar Express's own content: what the look is built with when no edition
  * is applied (the template `khodar` has always meant). The store name and
@@ -59,8 +68,8 @@ const NAME = L("خضار إكسبريس", "Khodar Express");
 const DEFAULT_CONTENT: LookDefaults = {
   // The header's delivery chip: one short line.
   announcement: [L("خضار وفاكهة وورقيات", "Fruit, veg and greens")],
-  // The header search placeholder: three things a buyer types.
-  labels: { search: L("ابحث عن طماطم، مانجو، ورقيات…", "Search tomatoes, mango, greens…") },
+  // The header search placeholder: three things a buyer types; `best`, the header's link to the best sellers, two words.
+  labels: { search: L("ابحث عن طماطم، مانجو، ورقيات…", "Search tomatoes, mango, greens…"), best: L("الأكثر طلبًا", "Most ordered") },
   // Four header links (one or two words each) to catalog routes; the about page's button goes to `nav.2`.
   nav: [
     { label: L("خضار وفاكهة", "Fruit & veg"), href: search("خضار") },
@@ -107,9 +116,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     answer: L("احفظ الورقيات في الثلاجة، والطماطم والموز في مكان بارد بعيدًا عن الشمس.", "Keep greens in the fridge, and tomatoes and bananas somewhere cool, out of the sun."),
   },
   custom: {
-    // The header's link to the best sellers, two words.
-    "best-label": L("الأكثر طلبًا", "Most ordered"),
-    // The delivery promise: a title, then three steps, each a time (or a day) and a short label.
+    // Optional: the delivery promise, a title, then three steps, each a time (or a day) and a short label.
     "promise-title": L("اطلب قبل ٣ عصرًا", "Order by 3 pm"),
     "promise-time-1": L("٣:٠٠ م", "3:00 pm"),
     "promise-step-1": L("آخر موعد للطلب", "Order cut-off"),
@@ -160,6 +167,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const x = c.custom;
   const nav = c.nav;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
+  // Optional (not in the niche content kit): the delivery promise, built only with every `custom.promise-*` key.
+  const promise = PROMISE_KEYS.every((key) => x?.[key]) ? x : undefined;
+  // Without it, the kit's wide banner keeps the rows and the grid apart.
+  const banner = !promise && c.banner && c.photos.banner ? c.banner : undefined;
 
   const header = lib("header-search", {
     text: {
@@ -167,7 +178,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       "اسم متجرك": name,
       "ابحث عن منتج…": c.labels.search,
       "وصل حديثًا": nav[0]!.label,
-      "الأكثر مبيعًا": x["best-label"]!,
+      "الأكثر مبيعًا": c.labels.best,
       "العروض": nav[1]!.label,
       "هدايا": nav[2]!.label,
       "إكسسوارات": nav[3]!.label,
@@ -188,7 +199,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const city: LookContent["custom"][string] | undefined = x["reviews-city"];
+  const city: LookContent["custom"][string] | undefined = x?.["reviews-city"];
   const home: Design[] = [
     lib("hero-search", {
       text: {
@@ -207,17 +218,34 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       links: { "/products": primaryHref(journey.primary) },
       lists: [{ source: journey.primary, limit: 6 }],
     }),
-    lib("pay-promise", {
-      text: {
-        "اطلب قبل ٢ ظهرًا ليصلك غدًا": x["promise-title"]!,
-        "٢:٠٠ م": x["promise-time-1"]!,
-        "تطلب اليوم": x["promise-step-1"]!,
-        "٦:٠٠ م": x["promise-time-2"]!,
-        "يُشحن": x["promise-step-2"]!,
-        "غدًا": x["promise-time-3"]!,
-        "يصلك": x["promise-step-3"]!,
-      },
-    }),
+    ...(promise
+      ? [
+          lib("pay-promise", {
+            text: {
+              "اطلب قبل ٢ ظهرًا ليصلك غدًا": promise["promise-title"]!,
+              "٢:٠٠ م": promise["promise-time-1"]!,
+              "تطلب اليوم": promise["promise-step-1"]!,
+              "٦:٠٠ م": promise["promise-time-2"]!,
+              "يُشحن": promise["promise-step-2"]!,
+              "غدًا": promise["promise-time-3"]!,
+              "يصلك": promise["promise-step-3"]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v5 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
     ...(reviews && city
@@ -338,18 +366,14 @@ export const KHODAR = editionTemplate({
     "contact",
     "faq",
     "photos.story",
-    "custom.best-label",
-    "custom.promise-title",
-    "custom.promise-time-1",
-    "custom.promise-step-1",
-    "custom.promise-time-2",
-    "custom.promise-step-2",
-    "custom.promise-time-3",
-    "custom.promise-step-3",
+    // The header's link to the best sellers, two words.
+    "labels.best",
   ],
   // A buyer quote is a demo claim: a pack writes a real one (with its city) or leaves it out (the section is then not built).
   // Six best sellers in compact rows; the category carousel shows the store's 1st category.
-  optional: ["reviews", "custom.reviews-city"],
+  // Not in the niche content kit: the delivery promise (a title, then three steps, each a time or a day and a short label), built only with all
+  // of them; without it, the wide banner (`banner` with `photos.banner`) takes its place.
+  optional: ["reviews", "custom.reviews-city", ...PROMISE_KEYS.map((key) => `custom.${key}` as const), "banner", "photos.banner"],
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

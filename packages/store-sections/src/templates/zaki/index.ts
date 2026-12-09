@@ -15,6 +15,16 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Beit Zaki itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e5): every slot the look requires is a kit slot:
+ * the hero's second button is `hero.cta2`, the logo mark's short name
+ * `storeShort`, the home's five questions `faq.items.0..4`. Not in the kit,
+ * so optional: the installer's services (the price menu and the warranty
+ * plans, `SERVICE_KEYS`, all or none, with the best-sellers rail between
+ * them, whose `rows.0` falls back to the look's own words). Without them the
+ * kit's wide banner (`banner` with `photos.banner`) sits between the grid
+ * and the category carousel; without both, the carousel is left out, so it
+ * never touches the grid.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -38,6 +48,37 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 /** One category's products as a carousel, by its place in the store (`journey.rows[0]`, 1 = the first). */
 const categoryCarousel = (place: number): Design =>
   lib("products-category-carousel", { lists: [place > 1 ? { offset: place - 1 } : undefined, { categoryIndex: place, limit: 4 }] });
+
+/**
+ * The services' keys (`custom.<key>`, not in the niche content kit): the price menu (a title and a note, then three groups:
+ * a name, then rows of a service and its price; 3, 2 and 2 rows) and the warranty plans (a title, then four things a plan covers).
+ */
+const SERVICE_KEYS = [
+  "service-menu-title",
+  "service-menu-line",
+  "service-menu-1",
+  "service-menu-1-1",
+  "service-menu-1-1-price",
+  "service-menu-1-2",
+  "service-menu-1-2-price",
+  "service-menu-1-3",
+  "service-menu-1-3-price",
+  "service-menu-2",
+  "service-menu-2-1",
+  "service-menu-2-1-price",
+  "service-menu-2-2",
+  "service-menu-2-2-price",
+  "service-menu-3",
+  "service-menu-3-1",
+  "service-menu-3-1-price",
+  "service-menu-3-2",
+  "service-menu-3-2-price",
+  "service-plans-title",
+  "service-plans-1",
+  "service-plans-2",
+  "service-plans-3",
+  "service-plans-4",
+] as const;
 
 const PHOTOS = {
   tvConsole: pexels(6020432),
@@ -67,13 +108,14 @@ const DEFAULT_CONTENT: LookDefaults = {
     { label: L("الأجهزة", "Devices"), href: SHOP },
     { label: L("المنزل الذكي", "Smart home"), href: search("ذكي") },
   ],
-  // The hero's first button (`cta`) goes to the contact page, so it is a booking or asking action; its second button is `custom.hero-cta-2`.
+  // The hero's first button (`cta`) goes to the contact page, so it is a booking or asking action; its second button (`cta2`) goes to the whole catalog.
   hero: {
     alt: L("شاشة على الحائط فوق طاولة خشب", "A wall-mounted TV over a wooden console"),
     eyebrow: L("شاشات وأجهزة ذكية", "TVs and smart devices"),
     title: L("شاشات ذكية وأجهزة للمنزل", "Smart TVs and home devices"),
     line: L("شاشات وأجهزة استقبال وكاميرات وأجهزة منزل ذكي بمواصفات واضحة.", "TVs, TV boxes, cameras and smart home devices with clear specs."),
     cta: L("تواصل معنا", "Contact us"),
+    cta2: L("تسوق الأجهزة", "Shop devices"),
   },
   categories: { title: L("المنزل الذكي", "The smart home") },
   // A grid of four of what `journey.primary` shows (featured by default: the pack needs four featured products).
@@ -83,7 +125,7 @@ const DEFAULT_CONTENT: LookDefaults = {
       line: L("شاشات وكاميرات وأجهزة منزل ذكي.", "TVs, cameras and smart home devices."),
     },
   },
-  // The best-sellers rail: `line` is the small label over `title`, two or three words each.
+  // Optional (not in the kit; the look's own words without it): the best-sellers rail, built with the services: `line` is the small label over `title`, two or three words each.
   rows: [{ title: L("الأكثر مبيعًا", "Best sellers"), line: L("المفضلة لدى العملاء", "Customer favourites") }],
   // The footer's sign-up line.
   newsletter: { line: L("نصائح للمنزل الذكي وأحدث الأجهزة.", "Smart home tips and new devices.") },
@@ -106,13 +148,43 @@ const DEFAULT_CONTENT: LookDefaults = {
     line: L("الأجهزة والطلبات والشحن.", "Devices, orders and shipping."),
     question: L("كيف أعرف أن الجهاز يناسب شبكتي؟", "How do I know a device works with my network?"),
     answer: L("المتطلبات والتوافق مكتوبة في صفحة كل منتج، وتواصل معنا لأي سؤال.", "Requirements and compatibility are on every product page; contact us with any question."),
+    // The home page's five questions, in order; the fifth is about paying.
+    items: [
+      {
+        question: L("هل تتوفر خدمة التركيب؟", "Is installation available?"),
+        answer: L(
+          "تواصل معنا لمعرفة خدمات التركيب المتاحة في منطقتك.",
+          "Contact us to see which installation services are available in your area.",
+        ),
+      },
+      {
+        question: L("هل الحامل مرفق مع الشاشة؟", "Does the TV come with a mount?"),
+        answer: L("محتويات العلبة مكتوبة في صفحة كل منتج.", "What is in the box is listed on every product page."),
+      },
+      {
+        question: L("كم يستغرق التوصيل؟", "How long does delivery take?"),
+        answer: L(
+          "تظهر تكلفة الشحن ومدته عند إتمام الطلب.",
+          "Shipping cost and time are shown at checkout.",
+        ),
+      },
+      {
+        question: L("كيف أختار مقاس الشاشة؟", "How do I choose a screen size?"),
+        answer: L("قِس المسافة بين مكان الجلوس والشاشة، وراجع الأبعاد في صفحة المنتج.", "Measure the distance from your seat to the screen and check the size on the product page."),
+      },
+      {
+        question: L("ما طرق الدفع المتاحة؟", "Which payment methods are available?"),
+        answer: L(
+          "تظهر طرق الدفع المتاحة عند إتمام الطلب.",
+          "Available payment methods are shown at checkout.",
+        ),
+      },
+    ],
   },
+  // The store's short name: its first letter is the header's logo mark.
+  storeShort: L("زكي", "Zaki"),
   custom: {
-    // The store's short name: its first letter is the header's logo mark.
-    "store-short": L("زكي", "Zaki"),
-    // The hero's second button, to the whole catalog.
-    "hero-cta-2": L("تسوق الأجهزة", "Shop devices"),
-    // The price menu of the store's services: a title, a note under it, then three groups. Prices as the store really charges them.
+    // Optional (not in the kit), with the warranty plans, all or none: the price menu of the store's services: a title, a note under it, then three groups. Prices as the store really charges them.
     "service-menu-title": L("أسعار التركيب", "Installation prices"),
     "service-menu-line": L("الأسعار استرشادية، وتواصل معنا لتأكيدها.", "Prices are a guide; contact us to confirm."),
     // Group 1: its name in one word, then three services (two to five words) with a price each.
@@ -141,26 +213,6 @@ const DEFAULT_CONTENT: LookDefaults = {
     "service-plans-2": L("زيارة منزلية", "Home visit"),
     "service-plans-3": L("جهاز بديل وقت الإصلاح", "Loan box during repair"),
     "service-plans-4": L("حادثة واحدة", "One accident"),
-    // The home page's five questions, in order; the fifth is about paying.
-    "faq-1-question": L("هل تتوفر خدمة التركيب؟", "Is installation available?"),
-    "faq-1-answer": L(
-      "تواصل معنا لمعرفة خدمات التركيب المتاحة في منطقتك.",
-      "Contact us to see which installation services are available in your area.",
-    ),
-    "faq-2-question": L("هل الحامل مرفق مع الشاشة؟", "Does the TV come with a mount?"),
-    "faq-2-answer": L("محتويات العلبة مكتوبة في صفحة كل منتج.", "What is in the box is listed on every product page."),
-    "faq-3-question": L("كم يستغرق التوصيل؟", "How long does delivery take?"),
-    "faq-3-answer": L(
-      "تظهر تكلفة الشحن ومدته عند إتمام الطلب.",
-      "Shipping cost and time are shown at checkout.",
-    ),
-    "faq-4-question": L("كيف أختار مقاس الشاشة؟", "How do I choose a screen size?"),
-    "faq-4-answer": L("قِس المسافة بين مكان الجلوس والشاشة، وراجع الأبعاد في صفحة المنتج.", "Measure the distance from your seat to the screen and check the size on the product page."),
-    "faq-5-question": L("ما طرق الدفع المتاحة؟", "Which payment methods are available?"),
-    "faq-5-answer": L(
-      "تظهر طرق الدفع المتاحة عند إتمام الطلب.",
-      "Available payment methods are shown at checkout.",
-    ),
   },
   photos: {
     // The hero's photo half: drawn square on desktop and landscape on phones, both cropped from the centre of the 16:9 photo.
@@ -178,11 +230,19 @@ const DEFAULT_CONTENT: LookDefaults = {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
-  const x = (key: string) => c.custom[key]!;
+  const custom: LookContent["custom"] | undefined = c.custom;
+  const x = (key: string) => custom![key]!;
+  // Not in the niche content kit: the price menu and the warranty plans, all of their keys or none (with the best-sellers rail
+  // between them). Without them, the kit's wide banner keeps the grid and the category carousel apart.
+  const services = SERVICE_KEYS.every((key) => (custom?.[key] as LookContent["custom"][string] | undefined) !== undefined);
+  const banner = !services && c.banner && c.photos.banner ? c.banner : undefined;
+  // Optional (not in the kit): the rail's title and small label; the look's own words without them.
+  const rows: LookContent["rows"] | undefined = c.rows;
+  const rail = rows?.[0]?.title && rows[0].line ? rows[0] : { title: L("الأكثر مبيعًا", "Best sellers"), line: L("المفضلة لدى العملاء", "Customer favourites") };
 
   const header = lib("header-line", {
     text: {
-      "م": initialOf(x("store-short")),
+      "م": initialOf(c.storeShort),
       "اسم متجرك": name,
       "المتجر": c.nav[0]!.label,
       "العروض": c.nav[1]!.label,
@@ -211,7 +271,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صوت أنقى، كل يوم": c.hero.title,
         "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
         "تسوق الآن": c.hero.cta,
-        "العروض": x("hero-cta-2"),
+        "العروض": c.hero.cta2,
         "صورة الحملة": c.hero.alt,
       },
       links: { "/products": ["/contact", SHOP] },
@@ -227,57 +287,75 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       links: { "/products": primaryHref(journey.primary) },
       lists: [{ source: journey.primary, limit: 4 }],
     }),
-    lib("service-price-menu", {
-      text: {
-        "أسعار الخدمات": x("service-menu-title"),
-        "الأسعار شاملة قطع الغيار الأصلية والضمان.": x("service-menu-line"),
-        "الهواتف": x("service-menu-1"),
-        "تغيير بطارية": x("service-menu-1-1"),
-        "٦٥٠ ج.م": x("service-menu-1-1-price"),
-        "تغيير شاشة": x("service-menu-1-2"),
-        "٢٤٠٠ ج.م": x("service-menu-1-2-price"),
-        "منفذ الشحن": x("service-menu-1-3"),
-        "٤٥٠ ج.م": x("service-menu-1-3-price"),
-        "الشاشات والمنزل": x("service-menu-2"),
-        "تركيب حائط": x("service-menu-2-1"),
-        "٣٥٠ ج.م": x("service-menu-2-1-price"),
-        "ضبط جهاز الاستقبال": x("service-menu-2-2"),
-        "١٥٠ ج.م": x("service-menu-2-2-price"),
-        "السماعات": x("service-menu-3"),
-        "تغيير وسائد الأذن": x("service-menu-3-1"),
-        "١٢٠ ج.م": x("service-menu-3-1-price"),
-        "تنظيف وفحص": x("service-menu-3-2"),
-        "٨٠ ج.م": x("service-menu-3-2-price"),
-      },
-    }),
-    lib("products-rail", {
-      text: { "المفضلة لدى العملاء": c.rows[0]!.line, "الأكثر مبيعًا": c.rows[0]!.title },
-      links: { "/products": BEST },
-    }),
-    lib("service-plans", {
-      text: {
-        "احمِ جهازك لمدة أطول": x("service-plans-title"),
-        "إصلاح الأعطال": x("service-plans-1"),
-        "زيارة فني منزلية": x("service-plans-2"),
-        "جهاز بديل وقت الصيانة": x("service-plans-3"),
-        "كسر الشاشة مرة واحدة": x("service-plans-4"),
-      },
-    }),
-    categoryCarousel(journey.rows[0] ?? 1),
+    ...(services
+      ? [
+          lib("service-price-menu", {
+            text: {
+              "أسعار الخدمات": x("service-menu-title"),
+              "الأسعار شاملة قطع الغيار الأصلية والضمان.": x("service-menu-line"),
+              "الهواتف": x("service-menu-1"),
+              "تغيير بطارية": x("service-menu-1-1"),
+              "٦٥٠ ج.م": x("service-menu-1-1-price"),
+              "تغيير شاشة": x("service-menu-1-2"),
+              "٢٤٠٠ ج.م": x("service-menu-1-2-price"),
+              "منفذ الشحن": x("service-menu-1-3"),
+              "٤٥٠ ج.م": x("service-menu-1-3-price"),
+              "الشاشات والمنزل": x("service-menu-2"),
+              "تركيب حائط": x("service-menu-2-1"),
+              "٣٥٠ ج.م": x("service-menu-2-1-price"),
+              "ضبط جهاز الاستقبال": x("service-menu-2-2"),
+              "١٥٠ ج.م": x("service-menu-2-2-price"),
+              "السماعات": x("service-menu-3"),
+              "تغيير وسائد الأذن": x("service-menu-3-1"),
+              "١٢٠ ج.م": x("service-menu-3-1-price"),
+              "تنظيف وفحص": x("service-menu-3-2"),
+              "٨٠ ج.م": x("service-menu-3-2-price"),
+            },
+          }),
+          lib("products-rail", {
+            text: { "المفضلة لدى العملاء": rail.line, "الأكثر مبيعًا": rail.title },
+            links: { "/products": BEST },
+          }),
+          lib("service-plans", {
+            text: {
+              "احمِ جهازك لمدة أطول": x("service-plans-title"),
+              "إصلاح الأعطال": x("service-plans-1"),
+              "زيارة فني منزلية": x("service-plans-2"),
+              "جهاز بديل وقت الصيانة": x("service-plans-3"),
+              "كسر الشاشة مرة واحدة": x("service-plans-4"),
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
+    // Left out when neither the services nor the banner come before it: it would touch the grid.
+    ...(services || banner ? [categoryCarousel(journey.rows[0] ?? 1)] : []),
     lib("faq-columns", {
       as: "faq-home",
       text: {
         "أسئلة شائعة": L("أسئلة", "Questions"),
-        "كيف أعرف أن طلبي وصل إليكم؟": x("faq-1-question"),
-        "ستظهر لك صفحة تأكيد بعد إتمام الطلب.": x("faq-1-answer"),
-        "هل يمكنني تعديل طلبي أو إلغاؤه؟": x("faq-2-question"),
-        "تواصل معنا في أقرب وقت لنراجع طلبك.": x("faq-2-answer"),
-        "كم يستغرق التوصيل؟": x("faq-3-question"),
-        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": x("faq-3-answer"),
-        "إلى أين يتوفر التوصيل؟": x("faq-4-question"),
-        "تظهر مناطق التوصيل المتاحة عند إتمام الطلب.": x("faq-4-answer"),
-        "ما طرق الدفع المتاحة؟": x("faq-5-question"),
-        "تظهر طرق الدفع المتاحة عند إتمام الطلب.": x("faq-5-answer"),
+        "كيف أعرف أن طلبي وصل إليكم؟": c.faq.items[0]!.question,
+        "ستظهر لك صفحة تأكيد بعد إتمام الطلب.": c.faq.items[0]!.answer,
+        "هل يمكنني تعديل طلبي أو إلغاؤه؟": c.faq.items[1]!.question,
+        "تواصل معنا في أقرب وقت لنراجع طلبك.": c.faq.items[1]!.answer,
+        "كم يستغرق التوصيل؟": c.faq.items[2]!.question,
+        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": c.faq.items[2]!.answer,
+        "إلى أين يتوفر التوصيل؟": c.faq.items[3]!.question,
+        "تظهر مناطق التوصيل المتاحة عند إتمام الطلب.": c.faq.items[3]!.answer,
+        "ما طرق الدفع المتاحة؟": c.faq.items[4]!.question,
+        "تظهر طرق الدفع المتاحة عند إتمام الطلب.": c.faq.items[4]!.answer,
       },
     }),
   ];
@@ -380,55 +458,37 @@ export const ZAKI = editionTemplate({
   slots: [
     "nav.0",
     "nav.1",
-    "hero",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    // The hero's second button, to the whole catalog.
+    "hero.cta2",
     "categories.title",
     "products.primary.title",
     "products.primary.line",
-    "rows.0.title",
-    "rows.0.line",
     "newsletter.line",
     "about",
     "contact",
-    "faq",
-    "custom.store-short",
-    "custom.hero-cta-2",
-    "custom.service-menu-title",
-    "custom.service-menu-line",
-    "custom.service-menu-1",
-    "custom.service-menu-1-1",
-    "custom.service-menu-1-1-price",
-    "custom.service-menu-1-2",
-    "custom.service-menu-1-2-price",
-    "custom.service-menu-1-3",
-    "custom.service-menu-1-3-price",
-    "custom.service-menu-2",
-    "custom.service-menu-2-1",
-    "custom.service-menu-2-1-price",
-    "custom.service-menu-2-2",
-    "custom.service-menu-2-2-price",
-    "custom.service-menu-3",
-    "custom.service-menu-3-1",
-    "custom.service-menu-3-1-price",
-    "custom.service-menu-3-2",
-    "custom.service-menu-3-2-price",
-    "custom.service-plans-title",
-    "custom.service-plans-1",
-    "custom.service-plans-2",
-    "custom.service-plans-3",
-    "custom.service-plans-4",
-    "custom.faq-1-question",
-    "custom.faq-1-answer",
-    "custom.faq-2-question",
-    "custom.faq-2-answer",
-    "custom.faq-3-question",
-    "custom.faq-3-answer",
-    "custom.faq-4-question",
-    "custom.faq-4-answer",
-    "custom.faq-5-question",
-    "custom.faq-5-answer",
+    "faq.line",
+    "faq.question",
+    "faq.answer",
+    // The home page's five questions, in order; the fifth is about paying.
+    "faq.items.0",
+    "faq.items.1",
+    "faq.items.2",
+    "faq.items.3",
+    "faq.items.4",
+    // The store's short name: its first letter is the header's logo mark (derived from the pack's store name when it has none).
+    "storeShort",
     "photos.hero.wide",
     "photos.story",
   ],
+  // Not in the niche content kit, all or none: the price menu and the warranty plans (`SERVICE_KEYS`), with the best-sellers
+  // rail between them (its title and small label, `rows.0`, fall back to the look's own words). Without the services, the
+  // kit's wide banner (`banner` with `photos.banner`) takes their place; without both, the category carousel is left out.
+  optional: [...SERVICE_KEYS.map((key) => `custom.${key}` as const), "rows.0.title", "rows.0.line", "banner", "photos.banner"],
   // Four featured products in the grid; the rail is always the best sellers. No category rows.
   journey: { primary: "featured", rows: [1] },
   defaultContent: DEFAULT_CONTENT,

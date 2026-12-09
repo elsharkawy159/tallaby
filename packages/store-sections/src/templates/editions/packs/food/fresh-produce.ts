@@ -74,7 +74,8 @@ export const FRESH_PRODUCE: Edition = {
       L("الوزن والسعر واضحان لكل منتج", "Clear weight and price for every product"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { search: L("ابحث عن طماطم، مانجا، ملوخية…", "Search tomatoes, mango, molokhia…") },
+    // `best`: the header's link to the best sellers (`khodar`).
+    labels: { search: L("ابحث عن طماطم، مانجا، ملوخية…", "Search tomatoes, mango, molokhia…"), best: L("الأكثر طلبًا", "Most ordered") },
     nav: [
       { label: L("خضروات", "Vegetables"), href: search("كيلو") },
       { label: L("ورقيات", "Greens"), href: search("حزمة") },
@@ -130,8 +131,6 @@ export const FRESH_PRODUCE: Edition = {
       answer: L("يُذكر وزن كل منتج في صفحته، وقد يختلف قليلًا حسب حجم الثمار.", "Each product's weight is on its page, and it may vary slightly with the size of the produce."),
     },
     custom: {
-      // `khodar`: the header's link to the best sellers.
-      "best-label": L("الأكثر طلبًا", "Most ordered"),
       // `khodar`: the delivery promise, three steps.
       "promise-title": L("كيف تطلب", "How to order"),
       "promise-time-1": L("١", "1"),

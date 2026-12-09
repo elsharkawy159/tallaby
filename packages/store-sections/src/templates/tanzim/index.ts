@@ -14,6 +14,11 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Tanzim Home itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot:
+ * the hero's second button is `labels.best`, the home's first five
+ * questions `faq.items.0..4`. The sixth (`custom.faq-6-*`) is optional:
+ * without it the section keeps its library question (the return policy page).
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -59,7 +64,8 @@ const NAME = L("تنظيم", "Tanzim");
  */
 const DEFAULT_CONTENT: LookDefaults = {
   // The header search placeholder: three things a buyer types.
-  labels: { search: L("ابحث عن برطمان، سلة، رف…", "Search jars, baskets, shelves…") },
+  // `best`: the label of the hero's second button (the best sellers), two words.
+  labels: { search: L("ابحث عن برطمان، سلة، رف…", "Search jars, baskets, shelves…"), best: L("الأكثر طلبًا", "Most ordered") },
   // Only `nav.0.href` is read: where the hero's and the about page's buttons go (the store's main category).
   nav: [{ label: L("برطمانات", "Jars"), href: search("برطمان") }],
   hero: {
@@ -67,7 +73,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     eyebrow: L("تنظيم المطبخ", "Kitchen organising"),
     title: L("مكان لكل شيء", "A place for everything"),
     line: L("برطمانات محكمة وسلال وعلب للرفوف بمقاسات مختلفة.", "Airtight jars, baskets and shelf boxes in many sizes."),
-    // Goes to `nav.0.href`; the second button is `custom.best-label` (the best sellers).
+    // Goes to `nav.0.href`; the second button is `labels.best` (the best sellers).
     cta: L("تسوّق البرطمانات", "Shop jars"),
   },
   categories: { title: L("ماذا تريد أن تنظّم؟", "What are you organising?") },
@@ -100,21 +106,17 @@ const DEFAULT_CONTENT: LookDefaults = {
     line: L("الأطقم والمقاسات والتوصيل.", "Kits, sizes and delivery."),
     question: L("كيف أختار مقاس البرطمانات؟", "How do I choose jar sizes?"),
     answer: L("السعة والأبعاد مكتوبة في صفحة كل منتج، فقِس الرف قبل الطلب.", "Capacity and dimensions are on every product page, so measure your shelf before ordering."),
+    // The home page's first five questions, in two columns: each a short question and a one-line answer.
+    items: [
+      { question: L("هل البرطمانات محكمة الإغلاق؟", "Are the jars airtight?"), answer: L("نعم، في كل غطاء حلقة سيليكون تحفظ البن والسكر جافين.", "Yes, each lid has a silicone seal, so coffee and sugar stay dry.") },
+      { question: L("هل البرطمانات مناسبة لغسالة الأطباق؟", "Are the jars dishwasher safe?"), answer: L("تجد تعليمات العناية في صفحة كل منتج.", "Care instructions are on every product page.") },
+      { question: L("كم يستغرق التوصيل؟", "How long does delivery take?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+      { question: L("من أي خامة البرطمانات؟", "What are the jars made of?"), answer: L("الخامة مكتوبة في صفحة كل منتج: زجاج أو بلاستيك آمن للطعام.", "Each product page lists the material: glass or food-safe plastic.") },
+      { question: L("كيف أعرف أن السلة تناسب الرف؟", "How do I know a basket fits my shelf?"), answer: L("قِس الرف وقارنه بأبعاد السلة في صفحة المنتج.", "Measure your shelf and compare it with the basket size on its page.") },
+    ],
   },
   custom: {
-    // The label of the hero's second button (the best sellers), two words.
-    "best-label": L("الأكثر طلبًا", "Most ordered"),
-    // The home page's six questions, in two columns: each a short question and a one-line answer.
-    "faq-1-question": L("هل البرطمانات محكمة الإغلاق؟", "Are the jars airtight?"),
-    "faq-1-answer": L("نعم، في كل غطاء حلقة سيليكون تحفظ البن والسكر جافين.", "Yes, each lid has a silicone seal, so coffee and sugar stay dry."),
-    "faq-2-question": L("هل البرطمانات مناسبة لغسالة الأطباق؟", "Are the jars dishwasher safe?"),
-    "faq-2-answer": L("تجد تعليمات العناية في صفحة كل منتج.", "Care instructions are on every product page."),
-    "faq-3-question": L("كم يستغرق التوصيل؟", "How long does delivery take?"),
-    "faq-3-answer": L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
-    "faq-4-question": L("من أي خامة البرطمانات؟", "What are the jars made of?"),
-    "faq-4-answer": L("الخامة مكتوبة في صفحة كل منتج: زجاج أو بلاستيك آمن للطعام.", "Each product page lists the material: glass or food-safe plastic."),
-    "faq-5-question": L("كيف أعرف أن السلة تناسب الرف؟", "How do I know a basket fits my shelf?"),
-    "faq-5-answer": L("قِس الرف وقارنه بأبعاد السلة في صفحة المنتج.", "Measure your shelf and compare it with the basket size on its page."),
+    // Optional (both or none): the home page's sixth question and its answer.
     "faq-6-question": L("ما سياسة الاسترجاع؟", "What is the return policy?"),
     "faq-6-answer": L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page."),
   },
@@ -130,7 +132,10 @@ const DEFAULT_CONTENT: LookDefaults = {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const initial = initialOf(name);
-  const x = c.custom;
+  const x = c.custom ?? {};
+  const q = c.faq.items;
+  // Optional (not in the kit's five): the sixth question; without it the section keeps its library question.
+  const sixth = x["faq-6-question"] && x["faq-6-answer"] ? { question: x["faq-6-question"], answer: x["faq-6-answer"] } : undefined;
   const main = c.nav[0]!.href;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
 
@@ -158,7 +163,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صوت أنقى، كل يوم": c.hero.title,
         "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
         "تسوق الآن": c.hero.cta,
-        "العروض": x["best-label"]!,
+        "العروض": c.labels.best,
         "صورة الحملة": c.hero.alt,
       },
       links: { "/products": [main, BEST] },
@@ -188,18 +193,20 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       as: "faq-home",
       text: {
         "أسئلة شائعة": L("أسئلة", "Questions"),
-        "كيف أعرف أن طلبي وصل إليكم؟": x["faq-1-question"]!,
-        "ستظهر لك صفحة تأكيد بعد إتمام الطلب.": x["faq-1-answer"]!,
-        "هل يمكنني تعديل طلبي أو إلغاؤه؟": x["faq-2-question"]!,
-        "تواصل معنا في أقرب وقت لنراجع طلبك.": x["faq-2-answer"]!,
-        "كم يستغرق التوصيل؟": x["faq-3-question"]!,
-        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": x["faq-3-answer"]!,
-        "إلى أين يتوفر التوصيل؟": x["faq-4-question"]!,
-        "تظهر مناطق التوصيل المتاحة عند إتمام الطلب.": x["faq-4-answer"]!,
-        "ما طرق الدفع المتاحة؟": x["faq-5-question"]!,
-        "تظهر طرق الدفع المتاحة عند إتمام الطلب.": x["faq-5-answer"]!,
-        "ما سياسة الاسترجاع؟": x["faq-6-question"]!,
-        "راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.": x["faq-6-answer"]!,
+        "كيف أعرف أن طلبي وصل إليكم؟": q[0]!.question,
+        "ستظهر لك صفحة تأكيد بعد إتمام الطلب.": q[0]!.answer,
+        "هل يمكنني تعديل طلبي أو إلغاؤه؟": q[1]!.question,
+        "تواصل معنا في أقرب وقت لنراجع طلبك.": q[1]!.answer,
+        "كم يستغرق التوصيل؟": q[2]!.question,
+        "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": q[2]!.answer,
+        "إلى أين يتوفر التوصيل؟": q[3]!.question,
+        "تظهر مناطق التوصيل المتاحة عند إتمام الطلب.": q[3]!.answer,
+        "ما طرق الدفع المتاحة؟": q[4]!.question,
+        "تظهر طرق الدفع المتاحة عند إتمام الطلب.": q[4]!.answer,
+        ...(sixth && {
+          "ما سياسة الاسترجاع؟": sixth.question,
+          "راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.": sixth.answer,
+        }),
       },
     }),
   ];
@@ -310,22 +317,13 @@ export const TANZIM = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.best-label",
-    "custom.faq-1-question",
-    "custom.faq-1-answer",
-    "custom.faq-2-question",
-    "custom.faq-2-answer",
-    "custom.faq-3-question",
-    "custom.faq-3-answer",
-    "custom.faq-4-question",
-    "custom.faq-4-answer",
-    "custom.faq-5-question",
-    "custom.faq-5-answer",
-    "custom.faq-6-question",
-    "custom.faq-6-answer",
+    "labels.best",
+    // The home page's first five questions.
+    ...[0, 1, 2, 3, 4].flatMap((i) => [`faq.items.${i}.question`, `faq.items.${i}.answer`] as const),
   ],
   // Six best sellers in compact rows; one category carousel, of the store's 2nd category (an edition can pick another).
-  optional: [],
+  // The home page's sixth question (not in the niche content kit), with its answer.
+  optional: ["custom.faq-6-question", "custom.faq-6-answer"],
   journey: { primary: "best-sellers", rows: [2] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

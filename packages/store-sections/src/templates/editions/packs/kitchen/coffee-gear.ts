@@ -128,11 +128,8 @@ export const COFFEE_GEAR: Edition = {
         "If you like Turkish coffee, start with a cezve and a hand grinder; if you like lighter coffee, start with a dripper and a scale.",
       ),
     },
-    custom: {
-      // `qahwa`: the header's links to the whole catalog and to the best sellers.
-      "shop-all": L("كل الأدوات", "All gear"),
-      "best-label": L("الأكثر طلباً", "Most ordered"),
-    },
+    // The links to the whole catalog and to the best sellers (`qahwa`'s header).
+    labels: { shopAll: L("كل الأدوات", "All gear"), best: L("الأكثر طلباً", "Most ordered") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("يكمل ركن القهوة", "Completes the coffee corner") } },
 };

@@ -122,6 +122,10 @@ export const FURNITURE: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي قطعة أو عن المقاس المناسب لمكانك.", "Ask us about any piece or the right size for your space."),
       heading: L("اسأل عن قطعة", "Ask about a piece"),
+      // The store's phone and email (on `furniture-luxe`, in the footer; a seller replaces them; the Arabic email starts with a
+      // right-to-left mark, as the look's own does).
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@ateek.example", "hello@ateek.example"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -131,14 +135,11 @@ export const FURNITURE: Edition = {
         "Each piece's measurements in centimetres are on its page, so measure your space and compare.",
       ),
     },
-    custom: {
-      // `furniture-luxe`: the header's link to the about page.
-      "about-label": L("عن المتجر", "About us"),
-      // `furniture-luxe`: the link to the whole catalog.
-      "shop-all": L("كل القطع", "Shop all"),
-      // `furniture-luxe`: the footer's phone and email (a seller replaces them; the Arabic email starts with a right-to-left mark, as the look's own does).
-      "contact-phone": L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
-      "contact-email": L("‏hello@ateek.example", "hello@ateek.example"),
+    labels: {
+      // The link to the about page (on `furniture-luxe`, in the header).
+      about: L("عن المتجر", "About us"),
+      // The link to the whole catalog.
+      shopAll: L("كل القطع", "Shop all"),
     },
   },
   productPage: { copy: { reviews: L("آراء عملائنا", "What our clients say"), related: L("قطع تكمّل المكان", "Pieces that complete the room") } },

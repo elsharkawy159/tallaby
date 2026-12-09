@@ -85,8 +85,11 @@ export const SPICES_HERBS: Edition = {
       title: L("توابل وخلطات وأعشاب", "Spices, blends and herbs"),
       line: L("كمون وكزبرة ودُقة وكركديه في عبوات محكمة.", "Cumin, coriander, dukkah and hibiscus in sealed packs."),
       cta: L("تسوّق التوابل", "Shop spices"),
+      // `atara`: the hero's second button (to `nav.1`).
+      cta2: L("تسوّق العسل", "Shop honey"),
     },
-    categories: { title: L("تسوّق حسب الرف", "Shop by shelf") },
+    // `eyebrow`: the small label over the categories' title (`atara`).
+    categories: { title: L("تسوّق حسب الرف", "Shop by shelf"), eyebrow: L("الرفوف", "The shelves") },
     products: {
       primary: {
         eyebrow: L("مختارات", "Picks"),
@@ -135,10 +138,6 @@ export const SPICES_HERBS: Edition = {
       answer: L("في برطمان محكم بعيدًا عن الضوء والحرارة.", "In a closed jar away from light and heat."),
     },
     custom: {
-      // `atara`: the hero's second button (to `nav.1`).
-      "hero-cta-2": L("تسوّق العسل", "Shop honey"),
-      // `atara`: the small label over the categories' title.
-      "categories-eyebrow": L("الرفوف", "The shelves"),
       // `atara`: the lead text, three short paragraphs.
       "lead-1": L(
         "توابل مطحونة وصحيحة وخلطات جاهزة لكل طبخة.",

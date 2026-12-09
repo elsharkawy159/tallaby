@@ -85,6 +85,9 @@ export const MEAT_POULTRY: Edition = {
       title: L("لحوم ودواجن وقطعيات مختارة", "Meat, poultry and chosen cuts"),
       line: L("لحم بقري وضأن ودواجن وقطعيات جاهزة للطبخ.", "Beef, lamb, poultry and ready-to-cook cuts."),
       cta: L("تسوّق اللحوم", "Shop meat"),
+      // `lahma`: the hero's small line and its round sticker (a price point, not an offer).
+      note: L("لحوم بلدي", "Local meat"),
+      badges: [L("من", "From"), L("١٩٠", "190"), L("ج.م", "EGP")],
     },
     categories: { title: L("ماذا ستطبخ اليوم؟", "What are you cooking today?") },
     products: { primary: { eyebrow: L("الأكثر طلبًا", "Most ordered"), title: L("اختيارات الأسبوع", "This week"), line: L("القطعيات الأكثر طلبًا.", "Our most-ordered cuts.") } },
@@ -131,11 +134,6 @@ export const MEAT_POULTRY: Edition = {
     custom: {
       // `lahma`: the footer's sign-off button.
       "footer-cta": L("تواصل معنا", "Contact us"),
-      // `lahma`: the hero's small line and its round sticker (a price point, not an offer).
-      "hero-note": L("لحوم بلدي", "Local meat"),
-      "hero-sticker-1": L("من", "From"),
-      "hero-sticker-2": L("١٩٠", "190"),
-      "hero-sticker-3": L("ج.م", "EGP"),
       // `lahma`: the chilled delivery zones.
       "zones-eyebrow": L("توصيل مبرد", "Chilled delivery"),
       "zones-title": L("يصل مبردًا", "It arrives chilled"),

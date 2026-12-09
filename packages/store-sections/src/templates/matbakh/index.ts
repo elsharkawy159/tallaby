@@ -17,6 +17,13 @@
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
  * v4 (owner, 2026-11-25: every home has products by category and a
  * carousel) adds the category carousel before the promises.
+ *
+ * Niche content kit (F-139e7): every slot the look requires is a kit slot
+ * (`categories.line`, `promises.title`). The budget block and the open-box
+ * steps are not in the kit, so they are optional: the budget block is built
+ * only with both `custom.budget-*` keys, the open-box steps only with all
+ * three `custom.open-box-*` keys; without the steps the kit's wide banner
+ * (`banner` with `photos.banner`) takes their place before the carousel.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -90,7 +97,8 @@ const DEFAULT_CONTENT: LookDefaults = {
   ],
   // A search hero: `title` is the question over the search box, `line` its placeholder.
   hero: { title: L("ماذا تطبخ؟", "What are you cooking?"), line: L("لوح، برطمان، كوب، طاسة", "Board, jar, mug, pan") },
-  categories: { title: L("الأقسام", "Departments") },
+  // `line`: the category tiles' line under the title.
+  categories: { title: L("الأقسام", "Departments"), line: L("للسفرة والتحضير والتخزين.", "For the table, prep and storage.") },
   // The tabbed block's title (its tabs are new in, best sellers and lowest price).
   products: { primary: { title: L("هذا الأسبوع", "This week") } },
   // Four promises with icons, a title of a few words and a short line each.
@@ -100,6 +108,8 @@ const DEFAULT_CONTENT: LookDefaults = {
     { title: L("تشكيلة متنوعة", "A wide range"), line: L("أدوات للسفرة والتحضير والتخزين.", "Tools for the table, prep and storage.") },
     { title: L("تواصل معنا", "Contact us"), line: L("لأي سؤال عن طلب أو منتج.", "With any question about an order or a product.") },
   ],
+  // The promises' heading, a few words.
+  promises: { title: L("تسوّق وأنت مطمئن", "Shop with confidence") },
   about: {
     line: L("أدوات مطبخ عملية بأسعار مناسبة.", "Practical kitchen tools at fair prices."),
     alt: L("أطباق وأكواب سيراميك من الأعلى", "Ceramic plates, bowls and mugs from above"),
@@ -124,20 +134,16 @@ const DEFAULT_CONTENT: LookDefaults = {
     answer: L("طريقة العناية بكل منتج موضحة في صفحته، ويمكنك التواصل معنا لأي سؤال.", "Each product's care is shown on its page, and you can contact us with any question."),
   },
   custom: {
-    // The category tiles' line under the title.
-    "categories-line": L("للسفرة والتحضير والتخزين.", "For the table, prep and storage."),
-    // The budget block: a title and one line (the products show lowest price first).
+    // Optional: the budget block, a title and one line (the products show lowest price first).
     "budget-title": L("أدوات مطبخ تناسب ميزانيتك", "Kitchen tools for your budget"),
     "budget-line": L(
       "رتّبنا لك الأدوات من الأقل سعرًا. تريد الأطقم الكبيرة أولًا؟ اختر من الأزرار.",
       "Tools sorted from the lowest price. Want the big sets first? Use the buttons.",
     ),
-    // The open-box block's three steps, one line each.
+    // Optional: the open-box block's three steps, one line each.
     "open-box-1": L("نتصل بك قبل الوصول بساعة.", "We call an hour before arrival."),
     "open-box-2": L("افتح العلبة وتأكد من سلامة المنتجات.", "Open the box and check everything is intact."),
     "open-box-3": L("إذا وجدت أي مشكلة، أعد الطلب للمندوب دون أن تدفع شيئًا.", "If anything is wrong, hand the order back and pay nothing."),
-    // The promises' heading, a few words.
-    "trust-title": L("تسوّق وأنت مطمئن", "Shop with confidence"),
   },
   // The about page's photo (4:5). The category tiles show the categories' photos (`photos.tiles`).
   photos: { story: PHOTOS.flatLay },
@@ -156,6 +162,11 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const nav = c.nav;
   const tiles = c.photos.tiles;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
+  // Optional (not in the niche content kit): the budget block and the open-box steps, each built only with all its keys.
+  const budget = x?.["budget-title"] && x["budget-line"] ? { title: x["budget-title"], line: x["budget-line"] } : undefined;
+  const openBox = x?.["open-box-1"] && x["open-box-2"] && x["open-box-3"] ? [x["open-box-1"], x["open-box-2"], x["open-box-3"]] : undefined;
+  // Without the steps, the kit's wide banner keeps the tabbed block and the carousel apart.
+  const banner = !openBox && c.banner && c.photos.banner ? c.banner : undefined;
 
   const header = lib("header-search", {
     text: {
@@ -193,7 +204,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       photo: [tiles[0]!, tiles[1]!, tiles[2]!, tiles[3]!],
       text: {
         "تسوّق حسب القسم": c.categories.title,
-        "اختر القسم الذي يناسبك من كل ما نقدمه.": x["categories-line"]!,
+        "اختر القسم الذي يناسبك من كل ما نقدمه.": c.categories.line,
         "كل الأقسام": L("كل المنتجات", "All products"),
         "وصل حديثًا": nav[0]!.label,
         "الأكثر مبيعًا": nav[1]!.label,
@@ -211,24 +222,45 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       },
       links: { "/products": [NEW, BEST, LOW] },
     }),
-    lib("finder-budget", {
-      text: {
-        "ابدأ بالأقل سعرًا": x["budget-title"]!,
-        "رتّبنا لك المنتجات من الأقل سعرًا. تريد رؤية الأعلى سعرًا أولًا؟ اختر من الأزرار.": x["budget-line"]!,
-      },
-    }),
-    lib("pay-open-box", {
-      text: {
-        "نتصل بك قبل الوصول بساعة.": x["open-box-1"]!,
-        "جرّب المنتج أمام المندوب.": x["open-box-2"]!,
-        "إذا وجدت أي مشكلة، أعد الطلب للمندوب دون أن تدفع شيئًا.": x["open-box-3"]!,
-      },
-    }),
+    ...(budget
+      ? [
+          lib("finder-budget", {
+            text: {
+              "ابدأ بالأقل سعرًا": budget.title,
+              "رتّبنا لك المنتجات من الأقل سعرًا. تريد رؤية الأعلى سعرًا أولًا؟ اختر من الأزرار.": budget.line,
+            },
+          }),
+        ]
+      : []),
+    ...(openBox
+      ? [
+          lib("pay-open-box", {
+            text: {
+              "نتصل بك قبل الوصول بساعة.": openBox[0]!,
+              "جرّب المنتج أمام المندوب.": openBox[1]!,
+              "إذا وجدت أي مشكلة، أعد الطلب للمندوب دون أن تدفع شيئًا.": openBox[2]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     categoryCarousel(journey.rows[0] ?? 1),
     lib("features-icon-cards", {
       text: {
         "لماذا تشتري منا": L("لماذا نحن", "Why us"),
-        "تسوّق وأنت مطمئن": x["trust-title"]!,
+        "تسوّق وأنت مطمئن": c.promises.title,
         "الشحن": c.trust[0]!.title,
         "تظهر تكلفة الشحن ومدته عند إتمام الطلب": c.trust[0]!.line,
         "الدفع عند الاستلام": c.trust[1]!.title,
@@ -340,22 +372,21 @@ export const MATBAKH = editionTemplate({
     "hero.title",
     "hero.line",
     "categories.title",
+    // The category tiles' line under the title.
+    "categories.line",
     "products.primary.title",
     "trust",
+    // The promises' heading, a few words.
+    "promises.title",
     "about",
     "contact",
     "faq",
     "photos.story",
-    "custom.categories-line",
-    "custom.budget-title",
-    "custom.budget-line",
-    "custom.open-box-1",
-    "custom.open-box-2",
-    "custom.open-box-3",
-    "custom.trust-title",
   ],
   // The tabbed block has its own tabs, so `primary` is not read; the four category tiles read `photos.tiles` and `nav`; one category row, the carousel (the store's 1st category).
-  optional: [],
+  // Not in the niche content kit: the budget block (a title and one line) and the open-box steps (three lines), each built only with all its keys;
+  // without the steps, the wide banner (`banner` with `photos.banner`) takes their place.
+  optional: ["custom.budget-title", "custom.budget-line", "custom.open-box-1", "custom.open-box-2", "custom.open-box-3", "banner", "photos.banner"],
   journey: { primary: "newest", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

@@ -15,6 +15,12 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Attar El Hay itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e7): every slot the look requires is a kit slot
+ * (`hero.cta2`, `categories.eyebrow`). The lead text (`custom.lead-1..3`) is
+ * not in the kit, so it is optional: it is built only with all three; without
+ * it the kit's wide banner (`banner` with `photos.banner`) takes its place
+ * between the carousel and the grid.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -64,15 +70,17 @@ const DEFAULT_CONTENT: LookDefaults = {
     { label: L("التوابل", "Spices"), href: SHOP },
     { label: L("الأطقم", "Sets"), href: search("طقم") },
   ],
-  // The split hero: its first button goes to the whole catalog, the second (`custom.hero-cta-2`) to `nav.1`.
+  // The split hero: its first button goes to the whole catalog, the second (`cta2`, two words) to `nav.1`.
   hero: {
     alt: L("أطباق توابل مطحونة وعيدان قرفة", "Bowls of ground spices and cinnamon sticks"),
     eyebrow: L("توابل صحيحة ومطحونة", "Whole and ground spices"),
     title: L("توابل بنكهة أصيلة", "Spices full of flavour"),
     line: L("توابل صحيحة ومطحونة وخلطات جاهزة للمطبخ.", "Whole and ground spices and ready blends for the kitchen."),
     cta: L("تسوق التوابل", "Shop spices"),
+    cta2: L("طقم المبتدئين", "Starter set"),
   },
-  categories: { title: L("تسوّق بالرف", "Shop by shelf") },
+  // `eyebrow`: the small label over the categories' title, two words.
+  categories: { title: L("تسوّق بالرف", "Shop by shelf"), eyebrow: L("الرفوف", "The shelves") },
   // A numbered list of four of what `journey.primary` shows: an eyebrow, a title and a line.
   products: {
     primary: {
@@ -112,11 +120,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     answer: L("في برطمان محكم الغلق بعيدًا عن الضوء والحرارة.", "In a closed jar away from light and heat."),
   },
   custom: {
-    // The hero's second button (to `nav.1`), two words.
-    "hero-cta-2": L("طقم المبتدئين", "Starter set"),
-    // The small label over the categories' title, two words.
-    "categories-eyebrow": L("الرفوف", "The shelves"),
-    // The lead text: three short paragraphs about how the shop works.
+    // Optional: the lead text, three short paragraphs about how the shop works.
     "lead-1": L(
       "نجمع التوابل الصحيحة والمطحونة والأعشاب في مكان واحد.",
       "We bring whole and ground spices and herbs together in one place.",
@@ -172,6 +176,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const shown = Math.min(c.photos.tiles.length, 6);
   const ruledColumns = shown % 3 === 0 ? 3 : shown % 2 === 0 ? 2 : 1;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
+  // Optional (not in the niche content kit): the lead text, built only with all three paragraphs.
+  const lead = x?.["lead-1"] && x["lead-2"] && x["lead-3"] ? [x["lead-1"], x["lead-2"], x["lead-3"]] : undefined;
+  // Without it, the kit's wide banner keeps the carousel and the grid apart.
+  const banner = !lead && c.banner && c.photos.banner ? c.banner : undefined;
 
   const header = lib("header-announcement", {
     text: {
@@ -199,7 +207,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const city: LookContent["custom"][string] | undefined = x["reviews-city-1"];
+  const city: LookContent["custom"][string] | undefined = x?.["reviews-city-1"];
   const home: Design[] = [
     lib("hero-halves", {
       photo: [undefined, c.photos.hero.tall],
@@ -208,13 +216,13 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صوت أنقى، كل يوم": c.hero.title,
         "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
         "تسوق الآن": c.hero.cta,
-        "العروض": x["hero-cta-2"]!,
+        "العروض": c.hero.cta2,
         "صورة الحملة": c.hero.alt,
       },
       links: { "/products": [SHOP, second.href] },
     }),
     lib("categories-ruled", {
-      text: { "الأقسام": x["categories-eyebrow"]!, "تسوق بالقسم": c.categories.title },
+      text: { "الأقسام": c.categories.eyebrow, "تسوق بالقسم": c.categories.title },
       // Three columns by design; a store whose categories do not fill rows of three gets the widest grid they fill (four in two columns).
       ...(ruledColumns !== 3 && { nodes: { "الأقسام": { style: { columns: ruledColumns }, tablet: { columns: Math.min(ruledColumns, 2) } } } }),
     }),
@@ -232,13 +240,30 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       lists: [{ offset: journey.rows[0]! - 1 }, { categoryIndex: journey.rows[0]!, limit: 3 }],
       nodes: { "منتجات القسم": { style: { columns: 3 } } },
     }),
-    lib("text-lead", {
-      text: {
-        "بدأنا المتجر لنجمع منتجات جيدة بسعر عادل في مكان واحد.": x["lead-1"]!,
-        "نختار كل منتج بعناية، ونعرض تفاصيله ومقاساته بوضوح.": x["lead-2"]!,
-        "وإذا كان لديك أي سؤال، تواصل معنا.": x["lead-3"]!,
-      },
-    }),
+    ...(lead
+      ? [
+          lib("text-lead", {
+            text: {
+              "بدأنا المتجر لنجمع منتجات جيدة بسعر عادل في مكان واحد.": lead[0]!,
+              "نختار كل منتج بعناية، ونعرض تفاصيله ومقاساته بوضوح.": lead[1]!,
+              "وإذا كان لديك أي سؤال، تواصل معنا.": lead[2]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v6 (2026-11-16, owner): every home has a real products grid; it shows what the main list does not.
     lib("products-grid", gridPatch(journey.primary)),
     ...(reviews && city
@@ -359,8 +384,16 @@ export const ATARA = editionTemplate({
     "announcement.1",
     "nav.0",
     "nav.1",
-    "hero",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    // The hero's second button (to `nav.1`), two words.
+    "hero.cta2",
     "categories.title",
+    // The small label over the categories' title, two words.
+    "categories.eyebrow",
     "products.primary.eyebrow",
     "products.primary.title",
     "products.primary.line",
@@ -370,15 +403,12 @@ export const ATARA = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.hero-cta-2",
-    "custom.categories-eyebrow",
-    "custom.lead-1",
-    "custom.lead-2",
-    "custom.lead-3",
   ],
   // Buyer quotes are demo claims: a pack writes real ones (with three areas) or leaves them out (the section is then not built).
   // A numbered list of four best sellers; the category carousel shows the store's 1st category.
-  optional: ["reviews", "custom.reviews-city-1", "custom.reviews-city-2", "custom.reviews-city-3"],
+  // Not in the niche content kit: the lead text (three short paragraphs), built only with all three; without it, the wide banner (`banner` with
+  // `photos.banner`) takes its place.
+  optional: ["reviews", "custom.reviews-city-1", "custom.reviews-city-2", "custom.reviews-city-3", "custom.lead-1", "custom.lead-2", "custom.lead-3", "banner", "photos.banner"],
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,
   demo: DEMO,

@@ -131,12 +131,10 @@ export const BEDDING_TEXTILES: Edition = {
         "Wash it at 40 degrees with a mild detergent and no bleach, and dry it in the air. It gets softer with every wash.",
       ),
     },
-    custom: {
-      // `mafrash`: the store's short name inside "About …".
-      "store-short": L("نسمة", "Nisma"),
-      // `mafrash`: the categories section's link to the whole catalog.
-      "shop-all": L("كل المفروشات", "All textiles"),
-    },
+    // The store's short name (on `mafrash`, inside "About …").
+    storeShort: L("نسمة", "Nisma"),
+    // The link to the whole catalog (on `mafrash`, in the categories section).
+    labels: { shopAll: L("كل المفروشات", "All textiles") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("يكمل السرير", "Completes the bed") } },
 };

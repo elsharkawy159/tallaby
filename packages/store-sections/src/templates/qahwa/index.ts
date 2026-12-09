@@ -109,10 +109,9 @@ const DEFAULT_CONTENT: LookDefaults = {
     question: L("كيف أختار درجة طحن البن؟", "How do I choose the grind?"),
     answer: L("اختر الطحن الناعم للقهوة التركية، والمتوسط للموكا، والأخشن قليلًا للقهوة المقطّرة.", "Fine for Turkish coffee, medium for a moka pot and a little coarser for pour-over."),
   },
+  // The header's links to the whole catalog and to the best sellers, two words each.
+  labels: { shopAll: L("كل الأدوات", "All gear"), best: L("الأكثر طلباً", "Most ordered") },
   custom: {
-    // The header's links to the whole catalog and to the best sellers, two words each.
-    "shop-all": L("كل الأدوات", "All gear"),
-    "best-label": L("الأكثر طلباً", "Most ordered"),
     // With `reviews`: the average rating, the line under it and each quote's city.
     "reviews-rating": L("٤٫٩", "4.9"),
     "reviews-count": L("متوسط ٨٥٠ تقييم", "Average of 850 reviews"),
@@ -160,7 +159,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
 
   const header = lib("header-pill", {
-    text: { "اسم متجرك": name, "المتجر": x["shop-all"]!, "العروض": x["best-label"]!, "المدونة": L("حكايتنا", "Our story") },
+    text: { "اسم متجرك": name, "المتجر": c.labels.shopAll, "العروض": c.labels.best, "المدونة": L("حكايتنا", "Our story") },
     links: { "/products": [SHOP, BEST], "/blog": "/about" },
   });
 
@@ -176,7 +175,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   // Absent in an edition without buyer quotes: the section is left out.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const rating: LookContent["custom"][string] | undefined = x["reviews-rating"];
+  const rating: LookContent["custom"][string] | undefined = x?.["reviews-rating"];
   const home: Design[] = [
     lib("hero-big-word", { text: { "جديد": c.hero.title, "اطلبها": L("أضف إلى السلة", "Add to cart") } }),
     lib("categories-chips", { text: { "عمّ تبحث؟": c.categories.title } }),
@@ -317,8 +316,9 @@ export const QAHWA = editionTemplate({
     "contact",
     "faq",
     "photos.story",
-    "custom.shop-all",
-    "custom.best-label",
+    // The header's links to the whole catalog and to the best sellers (kit labels, F-139e7).
+    "labels.shopAll",
+    "labels.best",
   ],
   // Buyer quotes and a rating are demo claims: a pack writes real ones (rating, count and cities too) or leaves them out (the section is then not built).
   // The rail shows the design's own list, so `primary` is not read; one category carousel, of the store's 1st category (an edition can pick another).

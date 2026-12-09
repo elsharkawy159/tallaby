@@ -14,6 +14,12 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Nabta Skin itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot.
+ * The routine is `features` (its title and four steps), the short name
+ * `storeShort`. The story's three points are optional custom slots
+ * (`custom.story-point-1..3`); without them it lists the first three
+ * promises' titles (`trust.0..2.title`).
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -72,7 +78,7 @@ const DEFAULT_CONTENT: LookDefaults = {
       line: L("أكثر أربعة منتجات طلبًا في المتجر.", "The four most ordered products in the store."),
     },
   },
-  // The home's photo-and-list block: an eyebrow, a title, three points (`custom.story-point-1..3`, one line each) and a link to the about page.
+  // The home's photo-and-list block: an eyebrow, a title, three points (`custom.story-point-1..3`, else `trust.0..2.title`; one line each) and a link to the about page.
   story: {
     alt: L("زجاجة بقطّارة بجانب فرع أوكالبتوس", "A dropper bottle beside a eucalyptus branch"),
     eyebrow: L("في كل عبوة", "In every bottle"),
@@ -123,20 +129,20 @@ const DEFAULT_CONTENT: LookDefaults = {
       "The full ingredient list is on every product page. If you are unsure, contact us and we will help you choose.",
     ),
   },
+  // The store's short name inside "About …" (header, footer, about page).
+  storeShort: L("نبتة", "Nabta"),
+  // The four-step routine (the kit's `features`): a title, then four steps of one word and one short line each.
+  features: {
+    title: L("من أين تبدأ؟", "Where to start?"),
+    items: [
+      { title: L("التنظيف", "Cleanse"), line: L("صباحًا ومساءً، لمدة ٣٠ ثانية.", "Morning and night, 30 seconds.") },
+      { title: L("السيرم", "Serum"), line: L("سيرم واحد حسب احتياجك.", "One serum for your needs.") },
+      { title: L("الترطيب", "Moisturise"), line: L("كريم ليلًا ولوشن نهارًا.", "Cream at night, lotion by day.") },
+      { title: L("الحماية", "Protect"), line: L("واقي شمس كل صباح.", "Sunscreen every morning.") },
+    ],
+  },
   custom: {
-    // The store's short name inside "About …" (header, footer, about page).
-    "store-short": L("نبتة", "Nabta"),
-    // The four-step routine: a title, then four steps of one word and one short line each.
-    "routine-title": L("من أين تبدأ؟", "Where to start?"),
-    "routine-1-title": L("التنظيف", "Cleanse"),
-    "routine-1-line": L("صباحًا ومساءً، لمدة ٣٠ ثانية.", "Morning and night, 30 seconds."),
-    "routine-2-title": L("السيرم", "Serum"),
-    "routine-2-line": L("سيرم واحد حسب احتياجك.", "One serum for your needs."),
-    "routine-3-title": L("الترطيب", "Moisturise"),
-    "routine-3-line": L("كريم ليلًا ولوشن نهارًا.", "Cream at night, lotion by day."),
-    "routine-4-title": L("الحماية", "Protect"),
-    "routine-4-line": L("واقي شمس كل صباح.", "Sunscreen every morning."),
-    // The story block's three points, one line each.
+    // Optional: the story block's three points, one line each (without them, the first three promises' titles).
     "story-point-1": L("بدون عطور أو زيوت عطرية", "No fragrance, no essential oils"),
     "story-point-2": L("طريقة استخدام واضحة لكل منتج", "Clear directions for every product"),
     "story-point-3": L("قائمة المكونات كاملة في صفحة كل منتج", "Full ingredient list on every page"),
@@ -153,7 +159,9 @@ const DEFAULT_CONTENT: LookDefaults = {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const initial = initialOf(name);
-  const short = c.custom["store-short"]!;
+  const short = c.storeShort;
+  // Optional (the kit's `features` is the routine): the story's own three points, else the first three promises' titles.
+  const point = (n: 1 | 2 | 3) => c.custom?.[`story-point-${n}`] ?? c.trust[n - 1]!.title;
   const aboutShort = L(`عن ${short.ar}`, `About ${short.en}`);
 
   const header = lib("header-line", {
@@ -209,15 +217,15 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     }),
     lib("features-steps", {
       text: {
-        "الطلب في ٤ خطوات": c.custom["routine-title"]!,
-        "اختر": c.custom["routine-1-title"]!,
-        "أضف ما يعجبك إلى السلة": c.custom["routine-1-line"]!,
-        "اطلب": c.custom["routine-2-title"]!,
-        "عنوانك ورقم هاتفك فقط": c.custom["routine-2-line"]!,
-        "نؤكد": c.custom["routine-3-title"]!,
-        "نؤكد طلبك معك": c.custom["routine-3-line"]!,
-        "استلم": c.custom["routine-4-title"]!,
-        "يصلك الطلب على عنوانك": c.custom["routine-4-line"]!,
+        "الطلب في ٤ خطوات": c.features.title,
+        "اختر": c.features.items[0]!.title,
+        "أضف ما يعجبك إلى السلة": c.features.items[0]!.line,
+        "اطلب": c.features.items[1]!.title,
+        "عنوانك ورقم هاتفك فقط": c.features.items[1]!.line,
+        "نؤكد": c.features.items[2]!.title,
+        "نؤكد طلبك معك": c.features.items[2]!.line,
+        "استلم": c.features.items[3]!.title,
+        "يصلك الطلب على عنوانك": c.features.items[3]!.line,
       },
     }),
     // v6 (2026-11-25, owner): every home has products by category in a swipe row: the store's category at `journey.rows[0]`.
@@ -229,9 +237,9 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "صورة المتجر": c.story.alt,
         "مع كل منتج": c.story.eyebrow,
         "تفاصيل واضحة لكل منتج": c.story.title,
-        "صور ومواصفات لكل منتج": c.custom["story-point-1"]!,
-        "تفاصيل ومقاسات واضحة": c.custom["story-point-2"]!,
-        "تواصل معنا لأي سؤال": c.custom["story-point-3"]!,
+        "صور ومواصفات لكل منتج": point(1),
+        "تفاصيل ومقاسات واضحة": point(2),
+        "تواصل معنا لأي سؤال": point(3),
         "اعرف أكثر": c.story.cta,
       },
     }),
@@ -355,23 +363,22 @@ export const PURE = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
-    "custom.store-short",
-    "custom.routine-title",
-    "custom.routine-1-title",
-    "custom.routine-1-line",
-    "custom.routine-2-title",
-    "custom.routine-2-line",
-    "custom.routine-3-title",
-    "custom.routine-3-line",
-    "custom.routine-4-title",
-    "custom.routine-4-line",
-    "custom.story-point-1",
-    "custom.story-point-2",
-    "custom.story-point-3",
+    "storeShort",
+    // The four-step routine: a title, then each step's title and line.
+    "features.title",
+    "features.items.0.title",
+    "features.items.0.line",
+    "features.items.1.title",
+    "features.items.1.line",
+    "features.items.2.title",
+    "features.items.2.line",
+    "features.items.3.title",
+    "features.items.3.line",
   ],
   // Buyer quotes are demo claims: a pack writes real ones or leaves the group out (the section is then not built).
   // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["reviews", "photos.about"],
+  // The story's three points (not in the niche content kit): its own, else the first three promises' titles.
+  optional: ["reviews", "photos.about", "custom.story-point-1", "custom.story-point-2", "custom.story-point-3", "trust.0.title", "trust.1.title", "trust.2.title"],
   // Four best sellers in a grid; one category carousel, of the store's 2nd category (an edition can pick another).
   journey: { primary: "best-sellers", rows: [2] },
   defaultContent: DEFAULT_CONTENT,

@@ -133,6 +133,8 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
       ),
       // `nour`: the button that adds the first featured lamp to the cart; `zaki`: the hero's first button, to the contact page. Short, fits both.
       cta: L("نوّر بيتك", "Light up your home"),
+      // `zaki`: the hero's second button, to the whole catalog.
+      cta2: L("تسوّق الإضاءة", "Shop lighting"),
     },
     categories: { title: L("نوّر كل أوضة", "Light every room") },
     products: {
@@ -192,10 +194,42 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
         "أيوه، كل أباجورة ونجفة بتيجي معاها لمبات ليد دافية، ومكتوب في صفحة كل منتج عددها ونوع البلف.",
         "Yes, every lamp and chandelier comes with warm LED bulbs; each product page says how many and which socket.",
       ),
+      // `zaki`: the home page's five questions; the fifth is about paying.
+      items: [
+        {
+          question: L("بتركّبوا النجفة اللي اشتريتها من عندكم؟", "Do you fit the chandelier I bought from you?"),
+          answer: L(
+            "أيوه في القاهرة والجيزة. احجز الفني وإنت بتطلب أو كلّمنا بعد ما الطلب يوصل، والأسعار في قايمة التركيب.",
+            "Yes, in Cairo and Giza. Book the electrician with your order or message us once it arrives; prices are in the installation list.",
+          ),
+        },
+        {
+          question: L("اللمبات الذكية محتاجة جهاز تاني؟", "Do the smart bulbs need a hub?"),
+          answer: L("لأ، بتشتغل على الواي فاي بتاع البيت وبتتحكم فيها من تطبيق على موبايلك.", "No, they run on your home Wi-Fi and you control them from an app on your phone."),
+        },
+        {
+          question: L("أعرف مقاس النجفة المناسب إزاي؟", "How do I choose the right chandelier size?"),
+          answer: L(
+            "اجمع طول وعرض الأوضة بالمتر، والرقم ده تقريبًا هو قطر النجفة بالسنتي. ولو محتار ابعت لنا صورة.",
+            "Add the room's length and width in metres: that number is roughly the chandelier's width in centimetres. If unsure, send us a photo.",
+          ),
+        },
+        {
+          question: L("الإزاز بيوصل سليم؟", "Does the glass arrive whole?"),
+          answer: L("بنغلف كل قطعة بالفلين، ولو حاجة وصلت مكسورة صوّرها وإحنا نبدّلها.", "We pack every piece in foam, and if anything arrives broken, send us a photo and we replace it."),
+        },
+        {
+          question: L("بدفع إمتى؟", "When do I pay?"),
+          answer: L(
+            "عند الاستلام كاش، أو بالكارت أو إنستاباي، ولو فيه تركيب بتدفعه للفني بعد ما يخلّص.",
+            "On delivery in cash, or by card or InstaPay; installation is paid to the electrician once he finishes.",
+          ),
+        },
+      ],
     },
+    // Both looks: the store's short name ("About Dayy", and `zaki`'s logo mark).
+    storeShort: L("ضيّ", "Dayy"),
     custom: {
-      // Both looks: the store's short name ("About Dayy", and `zaki`'s logo mark).
-      "store-short": L("ضيّ", "Dayy"),
       // `nour`: the hero's giant word, one short word.
       "hero-word": L("ضيّ", "GLOW"),
       // `nour`: the services block and its four cards, prices as the store charges them.
@@ -213,8 +247,6 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
       "service-4-title": L("مفتاح دِمر", "Dimmer switch"),
       "service-4-line": L("نركّب دِمر عشان تتحكم في درجة النور.", "We fit a dimmer so you control how bright it is."),
       "service-4-price": L("من ٢٠٠ جنيه", "From EGP 200"),
-      // `zaki`: the hero's second button, to the whole catalog.
-      "hero-cta-2": L("تسوّق الإضاءة", "Shop lighting"),
       // `zaki`: the installation price menu, three groups.
       "service-menu-title": L("أسعار التركيب", "Installation prices"),
       "service-menu-line": L("في القاهرة والجيزة، والسعر شامل زيارة الفني.", "In Cairo and Giza; the price includes the electrician's visit."),
@@ -241,26 +273,6 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
       "service-plans-2": L("زيارة فني في البيت", "Home visit"),
       "service-plans-3": L("لمبة بديلة وقت التصليح", "A loan lamp during repair"),
       "service-plans-4": L("كسر إزاز مرة واحدة", "One broken glass"),
-      // `zaki`: the home page's five questions; the fifth is about paying.
-      "faq-1-question": L("بتركّبوا النجفة اللي اشتريتها من عندكم؟", "Do you fit the chandelier I bought from you?"),
-      "faq-1-answer": L(
-        "أيوه في القاهرة والجيزة. احجز الفني وإنت بتطلب أو كلّمنا بعد ما الطلب يوصل، والأسعار في قايمة التركيب.",
-        "Yes, in Cairo and Giza. Book the electrician with your order or message us once it arrives; prices are in the installation list.",
-      ),
-      "faq-2-question": L("اللمبات الذكية محتاجة جهاز تاني؟", "Do the smart bulbs need a hub?"),
-      "faq-2-answer": L("لأ، بتشتغل على الواي فاي بتاع البيت وبتتحكم فيها من تطبيق على موبايلك.", "No, they run on your home Wi-Fi and you control them from an app on your phone."),
-      "faq-3-question": L("أعرف مقاس النجفة المناسب إزاي؟", "How do I choose the right chandelier size?"),
-      "faq-3-answer": L(
-        "اجمع طول وعرض الأوضة بالمتر، والرقم ده تقريبًا هو قطر النجفة بالسنتي. ولو محتار ابعت لنا صورة.",
-        "Add the room's length and width in metres: that number is roughly the chandelier's width in centimetres. If unsure, send us a photo.",
-      ),
-      "faq-4-question": L("الإزاز بيوصل سليم؟", "Does the glass arrive whole?"),
-      "faq-4-answer": L("بنغلف كل قطعة بالفلين، ولو حاجة وصلت مكسورة صوّرها وإحنا نبدّلها.", "We pack every piece in foam, and if anything arrives broken, send us a photo and we replace it."),
-      "faq-5-question": L("بدفع إمتى؟", "When do I pay?"),
-      "faq-5-answer": L(
-        "عند الاستلام كاش، أو بالكارت أو إنستاباي، ولو فيه تركيب بتدفعه للفني بعد ما يخلّص.",
-        "On delivery in cash, or by card or InstaPay; installation is paid to the electrician once he finishes.",
-      ),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("إضاءة مكمّلة", "You may also like") } },
@@ -293,6 +305,7 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
             "Smart bulbs, LED strips and pendants, with an app for control and schedules.",
           ),
           cta: L("تسوّق الآن", "Shop now"),
+          cta2: L("تسوّق اللمبات الذكية", "Shop smart bulbs"),
         },
         categories: { title: L("تسوّق حسب القسم", "Shop by category") },
         products: {
@@ -347,10 +360,39 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
             "نعم، تعمل من المفتاح مثل أي لمبة، ويلزم الإنترنت فقط للتحكم فيها من الهاتف أو ضبط مواعيدها.",
             "Yes, it works from the wall switch like any bulb. You only need internet to control it from your phone or schedule it.",
           ),
+          // `zaki`: the home page's five questions; the fifth is about paying.
+          items: [
+            {
+              question: L("هل تحتاج اللمبات الذكية إلى جهاز إضافي؟", "Do smart bulbs need a hub?"),
+              answer: L("لا، تعمل على شبكة الواي فاي في المنزل، ويمكن التحكم فيها من تطبيق واحد على الهاتف.", "No, they run on your home Wi-Fi from one app on your phone."),
+            },
+            {
+              question: L("هل يمكنني التحكم فيها من خارج المنزل؟", "Can I control them away from home?"),
+              answer: L("نعم، من أي مكان متصل بالإنترنت، ويمكنك معرفة إن كانت تعمل أم لا.", "Yes, from anywhere with internet, and you can see whether they are on."),
+            },
+            {
+              question: L("كم توفّر لمبات الليد؟", "How much does LED save?"),
+              answer: L(
+                "تستهلك لمبة الليد طاقة أقل من اللمبة التقليدية لنفس الإضاءة، والقدرة بالوات مذكورة في صفحة كل منتج.",
+                "An LED bulb uses far less power than an old one for the same light; the wattage is on every product page.",
+              ),
+            },
+            {
+              question: L("هل تضيع المواعيد عند انقطاع الكهرباء؟", "Do schedules survive a power cut?"),
+              answer: L("لا، المواعيد محفوظة في التطبيق وتعود للعمل فور عودة الكهرباء.", "No, schedules live in the app and run again as soon as power is back."),
+            },
+            {
+              question: L("متى أدفع؟", "When do I pay?"),
+              answer: L(
+                "تظهر طرق الدفع المتاحة عند إتمام الطلب.",
+                "Available payment methods are shown at checkout.",
+              ),
+            },
+          ],
         },
+        // `zaki`: the store's short name (its logo mark).
+        storeShort: L("نوّارة", "Nawwara"),
         custom: {
-          "store-short": L("نوّارة", "Nawwara"),
-          "hero-cta-2": L("تسوّق اللمبات الذكية", "Shop smart bulbs"),
           "service-menu-title": L("أسعار مختارة", "Selected prices"),
           "service-menu-line": L("أسعار بعض منتجات الإضاءة بالجنيه.", "Prices of some of our lighting products."),
           "service-menu-1": L("البيت الذكي", "Smart home"),
@@ -375,22 +417,6 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
           "service-plans-2": L("إعادة الضبط عند تغيير الراوتر", "Re-setup if you change router"),
           "service-plans-3": L("زيارة فني في المنزل", "Home visit"),
           "service-plans-4": L("تحديث المواعيد كل موسم", "Seasonal schedule update"),
-          "faq-1-question": L("هل تحتاج اللمبات الذكية إلى جهاز إضافي؟", "Do smart bulbs need a hub?"),
-          "faq-1-answer": L("لا، تعمل على شبكة الواي فاي في المنزل، ويمكن التحكم فيها من تطبيق واحد على الهاتف.", "No, they run on your home Wi-Fi from one app on your phone."),
-          "faq-2-question": L("هل يمكنني التحكم فيها من خارج المنزل؟", "Can I control them away from home?"),
-          "faq-2-answer": L("نعم، من أي مكان متصل بالإنترنت، ويمكنك معرفة إن كانت تعمل أم لا.", "Yes, from anywhere with internet, and you can see whether they are on."),
-          "faq-3-question": L("كم توفّر لمبات الليد؟", "How much does LED save?"),
-          "faq-3-answer": L(
-            "تستهلك لمبة الليد طاقة أقل من اللمبة التقليدية لنفس الإضاءة، والقدرة بالوات مذكورة في صفحة كل منتج.",
-            "An LED bulb uses far less power than an old one for the same light; the wattage is on every product page.",
-          ),
-          "faq-4-question": L("هل تضيع المواعيد عند انقطاع الكهرباء؟", "Do schedules survive a power cut?"),
-          "faq-4-answer": L("لا، المواعيد محفوظة في التطبيق وتعود للعمل فور عودة الكهرباء.", "No, schedules live in the app and run again as soon as power is back."),
-          "faq-5-question": L("متى أدفع؟", "When do I pay?"),
-          "faq-5-answer": L(
-            "تظهر طرق الدفع المتاحة عند إتمام الطلب.",
-            "Available payment methods are shown at checkout.",
-          ),
         },
       },
       // Generated 2026-11-15 (`docs/systems/editions-photos.md`, checked by eye: no people, hands, logos or

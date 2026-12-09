@@ -132,20 +132,23 @@ export const SKINCARE: Edition = {
         "Start with three steps: cleanser morning and night, a moisturiser, and sunscreen every morning. You can then add one serum.",
       ),
     },
+    // The store's short name (on `pure`, inside "About …": header, footer, about page).
+    storeShort: L("لمسة", "Lamsa"),
+    // The four-step routine (on `pure`: its title and each step's title and line). The photos are the tiles (derived), one per
+    // step in the categories' order, so each alt names its tile.
+    features: {
+      eyebrow: L("الروتين", "The routine"),
+      title: L("من أين تبدأ؟", "Where to start?"),
+      line: L("أربع خطوات، ولكل خطوة قسم في المتجر.", "Four steps, each with its own section in the shop."),
+      items: [
+        { title: L("التنظيف", "Cleanse"), line: L("غسول صباحًا ومساءً.", "Cleanser morning and night."), alt: L("عبوة غسول وتونر ماء الورد بجانب حوض أبيض", "A cleanser and a rose water toner by a white basin") },
+        { title: L("السيرم", "Serum"), line: L("سيرم واحد حسب احتياجك.", "One serum for your needs."), alt: L("ثلاث زجاجات سيرم بقطّارة على رف", "Three dropper bottles in a row on a shelf") },
+        { title: L("الترطيب", "Moisturise"), line: L("كريم مرطب خفيف.", "A light moisturising cream."), alt: L("علبة كريم مفتوحة على صينية من الحجر", "An open cream jar on a stone tray") },
+        { title: L("الحماية", "Protect"), line: L("واقي شمس كل صباح.", "Sunscreen every morning."), alt: L("أنبوب واقي شمس وعلبة قناع طين على حافة شرفة", "A sunscreen tube and a clay mask jar on a balcony ledge") },
+      ],
+    },
     custom: {
-      // `pure`: the store's short name inside "About …" (header, footer, about page).
-      "store-short": L("لمسة", "Lamsa"),
-      // `pure`: the four-step routine, one word and one short line each.
-      "routine-title": L("من أين تبدأ؟", "Where to start?"),
-      "routine-1-title": L("التنظيف", "Cleanse"),
-      "routine-1-line": L("غسول صباحًا ومساءً.", "Cleanser morning and night."),
-      "routine-2-title": L("السيرم", "Serum"),
-      "routine-2-line": L("سيرم واحد حسب احتياجك.", "One serum for your needs."),
-      "routine-3-title": L("الترطيب", "Moisturise"),
-      "routine-3-line": L("كريم مرطب خفيف.", "A light moisturising cream."),
-      "routine-4-title": L("الحماية", "Protect"),
-      "routine-4-line": L("واقي شمس كل صباح.", "Sunscreen every morning."),
-      // `pure`: the story block's three points, one line each.
+      // `pure` (optional): the story block's three points, one line each.
       "story-point-1": L("مكونات قليلة وواضحة", "Few, clear ingredients"),
       "story-point-2": L("تركيبات خفيفة", "Light formulas"),
       "story-point-3": L("قائمة المكونات كاملة في صفحة كل منتج", "Full ingredient list on every page"),

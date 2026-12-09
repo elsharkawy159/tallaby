@@ -126,14 +126,16 @@ export const DECOR: Edition = {
       question: L("كيف أعرف مقاس القطعة؟", "How do I know a piece's size?"),
       answer: L("مقاسات كل قطعة بالسنتيمتر مذكورة في صفحتها.", "Each piece's measurements in centimetres are on its page."),
     },
+    // The store's line (on `rokn`, the header's line under the store name).
+    footer: { line: L("ديكور يكمّل كل ركن", "Decor that finishes every corner") },
+    labels: {
+      // The label of the link to the best sellers (on `rokn`: header, the hero's second button).
+      best: L("الأكثر طلبًا", "Most ordered"),
+      // The about page's name (on `rokn`: header, footer, page title).
+      about: L("عن زاوية", "About Zawya"),
+    },
     custom: {
-      // `rokn`: the header's line under the store name.
-      tagline: L("ديكور يكمّل كل ركن", "Decor that finishes every corner"),
-      // `rokn`: the label of the link to the best sellers (header, the hero's second button).
-      "best-label": L("الأكثر طلبًا", "Most ordered"),
-      // `rokn`: the about page's name (header, footer, page title).
-      "about-label": L("عن زاوية", "About Zawya"),
-      // `rokn`: the price finder's title and three bands.
+      // `rokn` (optional): the price finder's title and three bands.
       "price-title": L("حسب ميزانيتك", "Shop by budget"),
       "price-band-1": L("أقل من ٦٠٠", "Under 600"),
       "price-band-2": L("٦٠٠ – ١٬٥٠٠", "600 – 1,500"),

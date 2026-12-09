@@ -14,6 +14,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Shahn Mobile itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e5): every slot the look requires is a kit slot.
+ * Not in the kit, so optional: the hero's giant word (`custom.hero-word`;
+ * without it, the store's short name `storeShort`) and the comparison's
+ * second row (`custom.compare-row-2`). Without the comparison the kit's wide
+ * banner (`banner` with `photos.banner`) takes its place between the compact
+ * rows and the grid; without both, the compact rows are left out, so they
+ * never touch the grid.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -104,13 +112,15 @@ const DEFAULT_CONTENT: LookDefaults = {
     ),
   },
   custom: {
-    // The hero's giant word behind the store's first featured product: ONE short word (Latin capitals in English), never a phrase.
+    // Optional (not in the kit): the hero's giant word behind the store's first featured product: ONE short word (Latin capitals in English), never a phrase.
     "hero-word": L("طاقة", "POWER"),
-    // The second of the comparison's five rows, ticked for the store AND for other shops: a promise other shops make too. The other four rows are the library's (genuine with an invoice, 14-day returns, cash on delivery, WhatsApp reply in minutes).
+    // Optional (not in the kit): the second of the comparison's five rows, ticked for the store AND for other shops: a promise other shops make too. The other four rows are the library's (genuine with an invoice, 14-day returns, cash on delivery, WhatsApp reply in minutes).
     "compare-row-2": L("مواصفات واضحة لكل منتج", "Clear specs for every product"),
     // Optional, with `reviews`: the store's short answer under the first message.
     "reviews-reply": L("سعداء بأن المنتج أعجبك، شكرًا لك.", "Glad you like it, thank you."),
   },
+  // The store's short name: the hero's giant word when a pack has no `custom.hero-word`.
+  storeShort: NAME,
   // The look's only photo block is the about page's (4:5). The hero shows the first featured product's own photo.
   photos: { story: PHOTOS.charger },
 };
@@ -140,25 +150,52 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     links: { "/products": [undefined, NEW, BEST, RATED] },
   });
 
+  const x = c.custom ?? {};
   // Absent in an edition without buyer messages: the section is left out (it needs the quotes and the store's reply).
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const reply: LookContent["custom"][string] | undefined = c.custom["reviews-reply"];
+  const reply: LookContent["custom"][string] | undefined = x["reviews-reply"];
+  // Optional (not in the kit): the comparison's second row. Without it, the kit's wide banner keeps the rows and the grid apart.
+  const compareRow: LookContent["custom"][string] | undefined = x["compare-row-2"];
+  const banner = !compareRow && c.banner && c.photos.banner ? c.banner : undefined;
   const home: Design[] = [
-    lib("hero-big-word", { text: { "جديد": c.custom["hero-word"]! } }),
+    // Optional (not in the kit): the giant word; without it, the store's short name.
+    lib("hero-big-word", { text: { "جديد": x["hero-word"] ?? c.storeShort } }),
     lib("categories-chips", { text: { "عمّ تبحث؟": c.categories.title } }),
-    lib("products-rows", {
-      text: { "إكسسوارات بأسعار مناسبة": c.products.primary.title },
-      links: { "/products": primaryHref(journey.primary) },
-      lists: [{ source: journey.primary }],
-    }),
-    lib("features-compare", {
-      text: {
-        "نحن أم غيرنا؟": L("لماذا تشتري منا؟", "Why buy from us?"),
-        "متجرنا": name,
-        "غيرنا": L("متاجر أخرى", "Other shops"),
-        "تفاصيل واضحة": c.custom["compare-row-2"]!,
-      },
-    }),
+    // Left out when neither the comparison nor the banner follows: the rows would touch the grid.
+    ...(compareRow || banner
+      ? [
+          lib("products-rows", {
+            text: { "إكسسوارات بأسعار مناسبة": c.products.primary.title },
+            links: { "/products": primaryHref(journey.primary) },
+            lists: [{ source: journey.primary }],
+          }),
+        ]
+      : []),
+    ...(compareRow
+      ? [
+          lib("features-compare", {
+            text: {
+              "نحن أم غيرنا؟": L("لماذا تشتري منا؟", "Why buy from us?"),
+              "متجرنا": name,
+              "غيرنا": L("متاجر أخرى", "Other shops"),
+              "تفاصيل واضحة": compareRow,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
     // v6: a products grid after the comparison, the other list of the main rows (newest, or best sellers when the rows show the newest).
     ...(journey.primary === "newest"
       ? [lib("products-grid", { text: { "وصل حديثًا": L("الأكثر طلبًا", "Best sellers"), "أحدث المنتجات في المتجر.": L("المنتجات الأكثر طلبًا في المتجر.", "The store's most ordered products.") }, links: { "/products": BEST }, lists: [{ source: "best-sellers", limit: 8 }] })]
@@ -287,12 +324,14 @@ export const VOLT = editionTemplate({
     "about",
     "contact",
     "faq",
-    "custom.hero-word",
-    "custom.compare-row-2",
+    // The hero's giant word when a pack has no `custom.hero-word` (derived from the pack's store name when it has none).
+    "storeShort",
     "photos.story",
   ],
   // Buyer messages are demo claims: a pack writes real ones (with the store's reply) or leaves both out, and the section is then not built.
-  optional: ["reviews", "custom.reviews-reply"],
+  // Not in the niche content kit: the hero's giant word (ONE short word, Latin capitals in English, never a phrase) and the
+  // comparison's second row (a promise other shops make too). Without the row, the kit's wide banner takes the comparison's place.
+  optional: ["reviews", "custom.reviews-reply", "custom.hero-word", "custom.compare-row-2", "banner", "photos.banner"],
   // Best sellers in compact rows; one category carousel, of the store's 1st category (an edition can pick another).
   journey: { primary: "best-sellers", rows: [1] },
   defaultContent: DEFAULT_CONTENT,

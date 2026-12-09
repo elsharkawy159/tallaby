@@ -173,9 +173,11 @@ export const PC_GAMING: Edition = {
       { title: L("نجيب عن أسئلتك", "Here to help"), line: L("تواصل معنا لأي سؤال", "Contact us with any question") },
     ],
     newsletter: {
-      // `arena`: the question over four interest chips (`custom.newsletter-interest-N`).
+      // `arena`: the question over four interest chips (`interests`).
       title: L("على أي جهاز تلعب؟", "What do you play on?"),
       line: L("اختر جهازك لتصلك أحدث الأدوات الخاصة به فقط.", "Pick one and we only send new gear for it."),
+      // `arena`: the sign-up's four chips, answers to "What do you play on?".
+      interests: [L("كمبيوتر", "PC"), L("جهاز ألعاب", "Console"), L("الهاتف", "Mobile"), L("البث المباشر", "Streaming")],
     },
     // `arena`: the footer's sign-off, a few words.
     footer: { line: L("أدوات ألعاب لكل مكتب", "Gaming gear for every desk") },
@@ -218,11 +220,6 @@ export const PC_GAMING: Edition = {
       "video-eyebrow": L("تسوّق أدوات المكتب", "Shop the setup"),
       "video-title": L("كل ما تحتاجه على المكتب", "Everything on the desk"),
       "video-alt": L("ماوس ولوحة مفاتيح صغيرة بيضاء على لوحة ماوس سوداء", "A white mouse and a compact white keyboard on a black desk mat"),
-      // `arena`: the sign-up's four chips, answers to "What do you play on?".
-      "newsletter-interest-1": L("كمبيوتر", "PC"),
-      "newsletter-interest-2": L("جهاز ألعاب", "Console"),
-      "newsletter-interest-3": L("الهاتف", "Mobile"),
-      "newsletter-interest-4": L("البث المباشر", "Streaming"),
       // `volt`: the hero's giant word behind the first featured product, one short word.
       "hero-word": L("لعب", "GAME"),
       // `volt`: the comparison's second row, a promise other shops make too.

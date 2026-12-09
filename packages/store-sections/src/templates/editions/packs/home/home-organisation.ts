@@ -71,7 +71,8 @@ export const HOME_ORGANISATION: Edition = {
       L("مقاسات واضحة لكل منتج", "Clear sizes for every product"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { search: L("ابحث عن علبة، سلة، شماعات…", "Search boxes, baskets, hangers…") },
+    // `best`: the label of the link to the best sellers (on `tanzim`, the hero's second button).
+    labels: { search: L("ابحث عن علبة، سلة، شماعات…", "Search boxes, baskets, hangers…"), best: L("الأكثر طلبًا", "Most ordered") },
     // Only `nav.0.href` is read by `tanzim`: where the hero's and the about page's buttons go.
     nav: [{ label: L("المطبخ", "Kitchen"), href: search("برطمانات") }],
     hero: {
@@ -121,21 +122,17 @@ export const HOME_ORGANISATION: Edition = {
       line: L("المقاسات والمنتجات وطريقة الطلب.", "Sizes, products and ordering."),
       question: L("أين أجد مقاس العلبة؟", "Where do I find a box's size?"),
       answer: L("الطول والعرض والارتفاع مذكورة في صفحة كل منتج بالسنتيمتر.", "The length, width and height are on every product page in centimetres."),
+      // Five questions with their answers (on `tanzim`, the home page's first five).
+      items: [
+        { question: L("هل البرطمانات محكمة؟", "Are the jars airtight?"), answer: L("نعم، في غطاء البامبو حلقة من السيليكون.", "Yes, each bamboo lid has a silicone seal.") },
+        { question: L("هل تتحمل العلب الشفافة الوزن؟", "Do the clear boxes take weight?"), answer: L("نعم، ويمكن رصّها فوق بعضها.", "Yes, and they stack.") },
+        { question: L("كم يستغرق التوصيل؟", "How long does delivery take?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل البرطمانات زجاجية؟", "Are the jars glass?"), answer: L("نعم، برطمانات زجاجية بأغطية من البامبو.", "Yes, glass jars with bamboo lids.") },
+        { question: L("هل تناسب السلة الرف لديّ؟", "Will a basket fit my shelf?"), answer: L("مقاسات كل سلة مذكورة في صفحتها، فقِس الرف وقارن.", "Each basket's size is on its page, so measure your shelf and compare.") },
+      ],
     },
     custom: {
-      // `tanzim`: the label of the hero's second button (the best sellers).
-      "best-label": L("الأكثر طلبًا", "Most ordered"),
-      // `tanzim`: the home page's six questions.
-      "faq-1-question": L("هل البرطمانات محكمة؟", "Are the jars airtight?"),
-      "faq-1-answer": L("نعم، في غطاء البامبو حلقة من السيليكون.", "Yes, each bamboo lid has a silicone seal."),
-      "faq-2-question": L("هل تتحمل العلب الشفافة الوزن؟", "Do the clear boxes take weight?"),
-      "faq-2-answer": L("نعم، ويمكن رصّها فوق بعضها.", "Yes, and they stack."),
-      "faq-3-question": L("كم يستغرق التوصيل؟", "How long does delivery take?"),
-      "faq-3-answer": L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
-      "faq-4-question": L("هل البرطمانات زجاجية؟", "Are the jars glass?"),
-      "faq-4-answer": L("نعم، برطمانات زجاجية بأغطية من البامبو.", "Yes, glass jars with bamboo lids."),
-      "faq-5-question": L("هل تناسب السلة الرف لديّ؟", "Will a basket fit my shelf?"),
-      "faq-5-answer": L("مقاسات كل سلة مذكورة في صفحتها، فقِس الرف وقارن.", "Each basket's size is on its page, so measure your shelf and compare."),
+      // `tanzim` (optional): the home page's sixth question.
       "faq-6-question": L("هل يمكنني إرجاع المنتج؟", "Can I return things?"),
       "faq-6-answer": L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page."),
     },

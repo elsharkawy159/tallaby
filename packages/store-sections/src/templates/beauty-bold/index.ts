@@ -16,6 +16,12 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Bombi itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays as it was.
+ *
+ * Niche content kit (F-139e6): every slot the look requires is a kit slot.
+ * The carousel's second and third slides are `slides.0` and `slides.1`
+ * (photos `photos.slides.0..1`; slide 2's eyebrow and button and slide 3's
+ * button stay the look's shop labels), the promise list's three points
+ * `features.items.0..2.title`.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -66,7 +72,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     L("تشكيلة للمكياج والعناية", "Makeup and care in one place"),
     L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
   ],
-  // The carousel's first slide (it goes to the newest products); slides 2 and 3 are `custom.hero-2-*` (photo: `photos.banner`) and `custom.hero-3-*` (photo: `photos.custom.hero-3`).
+  // The carousel's first slide (it goes to the newest products); slides 2 and 3 are `slides.0` and `slides.1` (photos: `photos.slides.0..1`).
   hero: {
     alt: L("فرش وأحمر خدود وإسفنجات على خلفية بنفسجية فاتحة", "Brushes, blush and sponges on lilac"),
     eyebrow: L("وصل حديثًا", "Just landed"),
@@ -76,7 +82,7 @@ const DEFAULT_CONTENT: LookDefaults = {
   },
   // The tabbed shelf's title, over its tabs (new in, best sellers, top rated).
   products: { primary: { title: L("اختر ما يناسبك", "Find your pick") } },
-  // The promise list beside a photo: an eyebrow, a title, three points (`custom.story-point-1..3`) and a link to the about page.
+  // The promise list beside a photo: an eyebrow, a title, three points (`features.items.0..2.title`) and a link to the about page.
   story: {
     alt: L("فرش وماسكارا وأحمر خدود على رخام أسود ووردي", "Brushes, a mascara wand and blush on black and pink marble"),
     eyebrow: L("مع كل منتج", "With every product"),
@@ -118,28 +124,35 @@ const DEFAULT_CONTENT: LookDefaults = {
       "Each product page shows its shades and description, and you can contact us with any question.",
     ),
   },
-  custom: {
+  slides: [
     // Carousel slide 2 (the best sellers): its photo's alt, a title of a few words and one line.
-    "hero-2-alt": L("إسفنجات مكياج ملونة ولوحة ظلال", "Colourful makeup sponges and an eyeshadow palette"),
-    "hero-2-title": L("المنتجات الأكثر طلبًا", "Our most wanted"),
-    "hero-2-line": L("أحمر شفاه وظلال وأحمر خدود بدرجات متعددة.", "Lipsticks, shadows and blush in many shades."),
+    {
+      alt: L("إسفنجات مكياج ملونة ولوحة ظلال", "Colourful makeup sponges and an eyeshadow palette"),
+      title: L("المنتجات الأكثر طلبًا", "Our most wanted"),
+      line: L("أحمر شفاه وظلال وأحمر خدود بدرجات متعددة.", "Lipsticks, shadows and blush in many shades."),
+    },
     // Carousel slide 3 (the whole catalog): its photo's alt, an eyebrow, a title and one line.
-    "hero-3-alt": L("فرش مكياج ذهبية وفضية على خلفية فوشيا", "Gold and silver makeup brushes on fuchsia"),
-    "hero-3-eyebrow": L("أدوات المكياج", "The brush edit"),
-    "hero-3-title": L("فرش لكل استخدام", "A brush for every use"),
-    "hero-3-line": L("فرش للبودرة وأحمر الخدود والهايلايتر.", "Brushes for powder, blush and highlighter."),
-    // The promise list's three points, one line each.
-    "story-point-1": L("صور ومواصفات لكل منتج", "Photos and specs for every product"),
-    "story-point-2": L("تفاصيل ودرجات واضحة", "Clear details and shades"),
-    "story-point-3": L("تواصل معنا لأي سؤال", "Contact us with any question"),
+    {
+      alt: L("فرش مكياج ذهبية وفضية على خلفية فوشيا", "Gold and silver makeup brushes on fuchsia"),
+      eyebrow: L("أدوات المكياج", "The brush edit"),
+      title: L("فرش لكل استخدام", "A brush for every use"),
+      line: L("فرش للبودرة وأحمر الخدود والهايلايتر.", "Brushes for powder, blush and highlighter."),
+    },
+  ],
+  // The promise list's three points, one line each.
+  features: {
+    items: [
+      { title: L("صور ومواصفات لكل منتج", "Photos and specs for every product") },
+      { title: L("تفاصيل ودرجات واضحة", "Clear details and shades") },
+      { title: L("تواصل معنا لأي سؤال", "Contact us with any question") },
+    ],
   },
-  // The three carousel slides (wide, cropped tall on phones, so subjects sit in the middle): hero.wide, banner and custom hero-3; story: the promise list's photo; about: the about page.
+  // The three carousel slides (wide, cropped tall on phones, so subjects sit in the middle): hero.wide and slides; story: the promise list's photo; about: the about page.
   photos: {
     hero: { wide: PHOTOS.slideLilac },
-    banner: PHOTOS.slideSponges,
+    slides: [PHOTOS.slideSponges, PHOTOS.slideBrushes],
     story: PHOTOS.darkFlatLay,
     about: PHOTOS.aboutPage,
-    custom: { "hero-3": PHOTOS.slideBrushes },
   },
 };
 
@@ -151,8 +164,6 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, _journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const p = c.photos.custom;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
 
   const header = lib("header-centered-ticker", {
@@ -185,22 +196,22 @@ function look(c: LookContent, _journey: LookJourney): LookParts {
 
   const home: Design[] = [
     lib("hero-carousel", {
-      photo: [c.photos.hero.wide, c.photos.banner, p["hero-3"]!],
+      photo: [c.photos.hero.wide, c.photos.slides[0], c.photos.slides[1]],
       text: {
         "صورة الحملة الأولى": c.hero.alt,
         "وصل حديثًا": c.hero.eyebrow,
         "الموسم الجديد وصل": c.hero.title,
         "قطع مختارة بعناية لكل يوم.": c.hero.line,
         "تسوّق الجديد": c.hero.cta,
-        "صورة الحملة الثانية": x["hero-2-alt"]!,
+        "صورة الحملة الثانية": c.slides[0]!.alt,
         "الأكثر مبيعًا": L("الأكثر مبيعًا", "Best sellers"),
-        "المفضّلة عند عملائنا": x["hero-2-title"]!,
-        "القطع الأكثر طلبًا في المتجر.": x["hero-2-line"]!,
+        "المفضّلة عند عملائنا": c.slides[0]!.title,
+        "القطع الأكثر طلبًا في المتجر.": c.slides[0]!.line,
         "تصفّح الأكثر مبيعًا": L("تصفّح الأكثر مبيعًا", "Shop best sellers"),
-        "صورة الحملة الثالثة": x["hero-3-alt"]!,
-        "مختارات الأسبوع": x["hero-3-eyebrow"]!,
-        "قطع مختارة لهذا الأسبوع": x["hero-3-title"]!,
-        "تشكيلة مختارة من أحدث القطع في المتجر.": x["hero-3-line"]!,
+        "صورة الحملة الثالثة": c.slides[1]!.alt,
+        "مختارات الأسبوع": c.slides[1]!.eyebrow,
+        "قطع مختارة لهذا الأسبوع": c.slides[1]!.title,
+        "تشكيلة مختارة من أحدث القطع في المتجر.": c.slides[1]!.line,
         "تسوّق المختارات": L("تسوّق كل المنتجات", "Shop everything"),
       },
       links: { "/products": [NEW, BEST, SHOP] },
@@ -225,9 +236,9 @@ function look(c: LookContent, _journey: LookJourney): LookParts {
         "صورة المتجر": c.story.alt,
         "مع كل منتج": c.story.eyebrow,
         "تفاصيل واضحة لكل منتج": c.story.title,
-        "صور ومواصفات لكل منتج": x["story-point-1"]!,
-        "تفاصيل ومقاسات واضحة": x["story-point-2"]!,
-        "تواصل معنا لأي سؤال": x["story-point-3"]!,
+        "صور ومواصفات لكل منتج": c.features.items[0]!.title,
+        "تفاصيل ومقاسات واضحة": c.features.items[1]!.title,
+        "تواصل معنا لأي سؤال": c.features.items[2]!.title,
         "اعرف أكثر": c.story.cta,
       },
     }),
@@ -395,18 +406,20 @@ export const BEAUTY_BOLD = editionTemplate({
     "faq",
     "photos.hero.wide",
     "photos.story",
-    "photos.banner",
-    "photos.custom.hero-3",
-    "custom.hero-2-alt",
-    "custom.hero-2-title",
-    "custom.hero-2-line",
-    "custom.hero-3-alt",
-    "custom.hero-3-eyebrow",
-    "custom.hero-3-title",
-    "custom.hero-3-line",
-    "custom.story-point-1",
-    "custom.story-point-2",
-    "custom.story-point-3",
+    // Carousel slides 2 and 3: a photo each; slide 2's alt, title and line, slide 3's alt, eyebrow, title and line.
+    "photos.slides.0",
+    "photos.slides.1",
+    "slides.0.alt",
+    "slides.0.title",
+    "slides.0.line",
+    "slides.1.alt",
+    "slides.1.eyebrow",
+    "slides.1.title",
+    "slides.1.line",
+    // The promise list's three points.
+    "features.items.0.title",
+    "features.items.1.title",
+    "features.items.2.title",
   ],
   // `photos.about`: the about page's photo (falls back to the story's).
   // The tabbed shelf has its own tabs, so `primary` is not read; four category rows, places 1 to 4 (`categoryRows`).
