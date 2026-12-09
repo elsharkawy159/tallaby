@@ -39,4 +39,16 @@ describe("legal messages", () => {
     // Prices show in EGP (owner, 2026-11-09): no "$" amount in the terms.
     expect(published).not.toMatch(/[$][0-9]/);
   });
+
+  // Google Play: the privacy policy and the account deletion page (2026-12-09).
+  it.each(["ar", "en"])("%s has the children and retention sections and the delete account page", (locale) => {
+    const legal = load(locale) as Legal & { deleteAccount?: { title: string; lead: string; sections: { id: string }[] } };
+    expect(legal.privacy?.sections.map((s) => s.id)).toEqual(expect.arrayContaining(["children", "retention", "processors"]));
+    const page = legal.deleteAccount;
+    expect(page?.sections.length).toBeGreaterThan(0);
+    expect(page?.lead).toContain("Tallaby - Online Store Builder");
+    const text = JSON.stringify([legal.privacy, page]);
+    expect(text).not.toMatch(/[[{][a-zA-Z]+[\]}]/);
+    expect(text).not.toMatch(/posthog/i);
+  });
 });

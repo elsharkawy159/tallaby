@@ -18,8 +18,9 @@ export const STATIC_PAGE_LASTMOD: Record<string, string> = {
   "/contact": "2026-11-06",
   "/faq": "2026-11-04",
   "/terms": "2026-11-16",
-  "/privacy": "2026-11-16",
+  "/privacy": "2026-12-09",
   "/refund-policy": "2026-11-16",
+  "/delete-account": "2026-12-09",
 };
 
 /** The content pages (features, integrations, tools, industries, solutions, compare) unless one is listed in STATIC_PAGE_LASTMOD. */

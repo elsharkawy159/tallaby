@@ -18,7 +18,11 @@ type LegalSection = {
   /** Titled paragraphs ("Plans. Tallaby has two plans…"). */
   clauses?: LegalClause[];
   list?: string[];
+  /** Numbered steps, in order. */
+  steps?: string[];
   note?: string;
+  /** A link to another tallaby.com page, shown after the text. */
+  link?: { href: string; label: string };
   /** Show the contact email; the string is the lead-in text (may be empty). */
   contact?: string;
   /** Privacy only: render the data table / the rights grid. */
@@ -28,19 +32,20 @@ type LegalSection = {
 
 type SummaryItem = { title: string; body: string };
 
-type LegalDoc = "terms" | "privacy" | "refund";
+type LegalDoc = "terms" | "privacy" | "refund" | "deleteAccount";
 
 /** Every legal page, in footer order; the meta key gives its title. */
 const LEGAL_DOCS: { doc: LegalDoc; href: string }[] = [
   { doc: "terms", href: "/terms" },
   { doc: "privacy", href: "/privacy" },
   { doc: "refund", href: "/refund-policy" },
+  { doc: "deleteAccount", href: "/delete-account" },
 ];
 
 const RIGHT_ICONS = [Eye, Pencil, Download, Trash2];
 
 /**
- * Terms, Privacy and the Refund policy share this layout: a header on the page
+ * Terms, Privacy, the Refund policy and Delete account share this layout: a header on the page
  * fog, three summary cards, contents, numbered sections and, at the end, links
  * to the other legal pages (each is its own document, so there is no switch
  * between them). All copy comes from `legal.<doc>` in the messages.
@@ -133,6 +138,13 @@ export async function LegalPage({
                     ))}
                   </ul>
                 ) : null}
+                {s.steps ? (
+                  <ol className="mt-3 grid list-decimal gap-1.5 ps-5 text-base leading-[1.85] text-ink-700 marker:font-bold marker:text-ink-brand en:leading-[1.7]">
+                    {s.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                ) : null}
                 {s.table ? <PrivacyTable /> : null}
                 {s.rights ? <RightsGrid /> : null}
                 {s.note ? (
@@ -147,6 +159,13 @@ export async function LegalPage({
                     <a href={`mailto:${CONTACT.email}`} className="font-latin text-ink-brand">
                       {CONTACT.email}
                     </a>
+                  </p>
+                ) : null}
+                {s.link ? (
+                  <p className="mt-3 text-base">
+                    <Link href={s.link.href} className="font-semibold text-ink-brand underline-offset-4 hover:underline">
+                      {s.link.label}
+                    </Link>
                   </p>
                 ) : null}
               </section>

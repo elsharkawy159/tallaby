@@ -122,7 +122,8 @@
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "deleteAccount": "Delete account"
   },
   "site": {
     "breadcrumb": "Breadcrumb",

@@ -130,6 +130,9 @@ export async function SiteFooter() {
               <Link href="/refund-policy" className={`${link} ${tap}`}>
                 {t("refund")}
               </Link>
+              <Link href="/delete-account" className={`${link} ${tap}`}>
+                {t("deleteAccount")}
+              </Link>
               <CookieSettingsButton className={`${link} ${tap}`} />
             </div>
             <div className="mt-2.5">

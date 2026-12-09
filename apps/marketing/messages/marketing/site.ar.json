@@ -122,7 +122,8 @@
     "theme": "المظهر",
     "themeSystem": "حسب الجهاز",
     "themeLight": "فاتح",
-    "themeDark": "داكن"
+    "themeDark": "داكن",
+    "deleteAccount": "حذف الحساب"
   },
   "site": {
     "breadcrumb": "مسار التنقل",
