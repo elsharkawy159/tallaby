@@ -396,18 +396,15 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
     <div {...attrs} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[13px]">
       {(brand || category) && (
         <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {/* The brand's name always shows (owner, 2026-12-02), after its logo when it has one;
-              the store's own brand links to its products (plain text in the editor). */}
+          {/* The brand's logo alone when it has one (its name is the alt text), else its name
+              (owner, 2026-12-09); the store's own brand links to its products (plain text in the editor). */}
           {brand &&
             (() => {
-              const content = (
-                <>
-                  {brand.logo && (
-                    // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
-                    <img {...imageSource(ctx, brand.logo, "112px")} alt="" loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
-                  )}
-                  <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
-                </>
+              const content = brand.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- see the gallery above
+                <img {...imageSource(ctx, brand.logo, "112px")} alt={brand.name} loading="lazy" decoding="async" className="h-7 w-auto max-w-[112px] shrink-0 object-contain" />
+              ) : (
+                <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wide text-(--sf-ink)">{brand.name}</span>
               );
               const box = "inline-flex min-w-0 max-w-full items-center gap-2";
               return brand.href ? (

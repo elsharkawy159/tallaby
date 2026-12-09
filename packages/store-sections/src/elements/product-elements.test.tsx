@@ -369,14 +369,15 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
     expect(draw(node("productRating", { showCategory: false }), { ...withCategory, brand: null, reviewCount: 0 }, { mode: "public" })).toBe("");
   });
 
-  it("productRating shows the brand name, after its logo when it has one, unless showBrand is off", () => {
+  it("productRating shows the brand's logo alone when it has one, else its name, unless showBrand is off", () => {
     const named = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: null, reviewCount: 0 }, { mode: "public" });
-    expect(named).toContain("Sonic");
+    expect(named).toContain(">Sonic<");
     expect(named.indexOf("Sonic")).toBeLessThan(named.indexOf("Audio"));
     const logo = draw(node("productRating"), { ...withCategory, brand: "Sonic", brandLogo: "https://cdn.test/sonic.png", reviewCount: 0 }, { mode: "public" });
     expect(logo).toMatch(/<img[^>]*src="https:\/\/cdn.test\/sonic.png"/);
-    // The name shows next to the logo, not only as its alt text.
-    expect(logo).toMatch(/<img[^>]*>.*>Sonic</);
+    // The logo stands alone: the name is only its alt text, not a text label beside it.
+    expect(logo).toMatch(/<img[^>]*alt="Sonic"/);
+    expect(logo).not.toContain(">Sonic<");
     const off = { ...withCategory, brand: "Sonic", reviewCount: 0 };
     expect(draw(node("productRating", { showBrand: false }), off, { mode: "public" })).not.toContain("Sonic");
     // A brand alone still draws the row.
@@ -386,8 +387,8 @@ describe("product page upgrade (breadcrumbs, meta row, perks, delivery)", () => 
   it("productRating links the store's own brand to its products, plain text without a link or in the editor", () => {
     const linked = { ...withCategory, brand: "Sonic", brandLogo: "https://cdn.test/sonic.png", brandHref: "/products?brand=b-1", reviewCount: 0 };
     const html = draw(node("productRating", { showCategory: false }), linked, { mode: "public" });
-    // One link holds the logo and the name.
-    expect(html).toMatch(/<a[^>]*href="\/products\?brand=b-1"[^>]*>.*<img[^>]*>.*>Sonic<\/span><\/a>/);
+    // One link holds the logo.
+    expect(html).toMatch(/<a[^>]*href="\/products\?brand=b-1"[^>]*><img[^>]*alt="Sonic"[^>]*\/?><\/a>/);
     expect(draw(node("productRating", { showCategory: false }), linked)).not.toContain("href=");
     const plain = draw(node("productRating", { showCategory: false }), { ...linked, brandHref: undefined }, { mode: "public" });
     expect(plain).toContain("Sonic");
