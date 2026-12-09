@@ -221,3 +221,23 @@ Owner, 2026-12-08: a seller of one niche may see and install **any** edition-rea
   Nothing else is derived: a look photo, a finder, a banner, hero stickers, contact details or any other custom section stay missing, and the pair is not offered until the pack writes them.
 - **The content work**: `crossLookGaps()` lists every same-industry pair that is not offered, with its missing slots grouped (`custom.hero-sticker-2`, `photos.look`, `finder`) or, when nothing is missing, what the built look lacks. Writing a look's slots into a pack (`copy.custom`, `photos.custom`, `look`, `finder`) is enough for the pair to appear; it does not need to be added to `looks`.
 - **Tests**: `industry.test.ts` validates every offered pair with `validateEdition` (the guarantee), checks the derivations never write over pack content, and checks every gallery function agrees.
+
+## 5. Niche content kit (F-139e)
+
+Spec: [`docs/superpowers/specs/2026-12-09-niche-content-kit.md`](../../../../../docs/superpowers/specs/2026-12-09-niche-content-kit.md). One set of named slots every pack fills once, so a pack works on every look of its industry and on every new look.
+
+- **`kit.ts`**: `KIT_SLOTS` (every kit slot, numbered places expanded: `KIT_COUNTS`) and `isKitSlot(path)` (a kit slot, a part of one such as `trust.0.title`, or a group made only of kit slots such as `hero`, `faq.items`).
+- **New kit groups** (optional in the types until every pack fills them): `hero.badges.0..2`, `hero.cta2`, `hero.note`, `slides.0..1`, `banner`, `features` (+ `items.0..3`), `lookbook`, `faq.items.0..4`, `contact.phone|email|address|hours`, `newsletter.interests.0..3`, `categories.eyebrow|line`, `promises`, `labels.shopAll|best`, `storeShort` (top level, since `store` is the demo store's own), photos `slides`, `features`, `lookbook`.
+- **The rule**: a look may require only kit slots; a trade-specific section reads optional slots. `kit.test.ts` checks every edition-ready look, except those in `kit-pending.ts` (`KIT_PENDING_LOOKS`, each with the non-kit slots it still requires). That list only shrinks: the test fails when a listed look conforms or its list is stale. Never add a look to it.
+- **Kit derivations** (`withKitDerivations` in `industry.ts`, `KIT_DERIVED_SLOTS`): only for a kit slot the look declares in `slots` and the pack lacks, never over pack content, never in a look's own build, and (unlike §4's) on approved looks too.
+
+  | Slot | From |
+  |---|---|
+  | `photos.slides.0..1` | the pack's `story`, then `banner` photo |
+  | `photos.features.0..3` | the pack's tiles in order |
+  | `photos.lookbook.0..4` | the pack's tiles in order, then `story` |
+  | `labels.shopAll`, `labels.best` | the pack's `custom.shop-all`, `custom.best-label` (or `custom.shelf-best-label`), else `NEUTRAL_LABELS` |
+  | `storeShort` | the pack's `custom.store-short`, else its store name |
+
+  The other way round, for looks not converted yet: `custom.shop-all`, `custom.best-label` and `custom.store-short` on an industry look come from the pack's `labels.shopAll`, `labels.best` and `storeShort` when it has them.
+- **The validator** checks the kit copy like any copy (both languages, Arabic on the Arabic side only, no offer words), plus `kitCopyProblems`: at most 3 badges of at most 3 words, at most 5 FAQ items with a question and an answer, exactly 4 features, 2 slides and 4 newsletter interests when present. `kitCoverage(pack)` lists the kit slots a pack still has to write (after the derivations).

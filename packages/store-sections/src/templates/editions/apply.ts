@@ -19,7 +19,7 @@ import type { NodeTemplate } from "../../elements/tree";
 import type { Lib } from "../_pages";
 import { libraryTemplate, type LibraryTemplatePage, type LibraryTemplateSpec } from "../library-template";
 import type { TemplateDefinition, TemplateDemo, TemplatePreview } from "../types";
-import { sameIndustry, withDerivedSlots } from "./industry";
+import { sameIndustry, withDerivedSlots, withKitDerivations } from "./industry";
 import { editionForLook } from "./per-look";
 import type { Edition, EditionExtra, EditionPhotos, JourneySource, LookContent, LookDefaults, LookJourney, LookSlot, ProductStage } from "./types";
 
@@ -303,7 +303,7 @@ export function packGaps(pack: Edition, templateKey: string): string[] | undefin
   if (!spec) return undefined;
   const edition = editionForLook(pack, templateKey);
   const lookPhotos = photosFor(edition, spec.dark === true);
-  const derived = edition.looks.includes(templateKey) ? { copy: edition.copy, photos: lookPhotos } : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  const derived = edition.looks.includes(templateKey) ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
   return missingSlots({ ...derived.copy, store: edition.demo.store, photos: derived.photos }, spec.slots);
 }
 
@@ -327,8 +327,8 @@ export function applyEdition(template: TemplateDefinition, pack: Edition): Templ
   if (!approved && !sameIndustry(edition.niche, template.key)) throw new Error(`applyEdition: ${label} is not approved on look "${template.key}"`);
 
   const lookPhotos = photosFor(edition, spec.dark === true);
-  // On an industry look only: the safe derivations fill the slots the pack lacks, never over pack content.
-  const derived = approved ? { copy: edition.copy, photos: lookPhotos } : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  // The safe derivations fill the slots the pack lacks, never over pack content: on an approved look only the kit's (F-139e), on an industry look all of them.
+  const derived = approved ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
   const photos = derived.photos;
   // A category's photo is its tile.
   const demo: TemplateDemo = { ...edition.demo, categories: edition.demo.categories.map((c, i) => ({ ...c, image: photos.tiles[i] ?? c.image })) };

@@ -42,8 +42,15 @@ export type EditionCopy = {
     title: Localized;
     line: Localized;
     cta: Localized;
+    /** Kit (F-139e): up to three short tags on the hero, at most 3 words each. */
+    badges?: readonly Localized[];
+    /** Kit: a second hero button. */
+    cta2?: Localized;
+    /** Kit: a small note under the hero's buttons. */
+    note?: Localized;
   };
-  categories: { title: Localized };
+  /** `eyebrow` and `line` are kit slots (F-139e). */
+  categories: { title: Localized; eyebrow?: Localized; line?: Localized };
   products: {
     /** The main product section (a grid, rows or a spotlight). `eyebrow`, `cta` and `alt` are for looks whose main section has them. */
     primary: { title: Localized; line: Localized; eyebrow?: Localized; cta?: Localized; alt?: Localized };
@@ -52,14 +59,21 @@ export type EditionCopy = {
   story: { alt: Localized; eyebrow: Localized; title: Localized; text: Localized; cta: Localized };
   /** Exactly four promises (a look shows the first three or four). */
   trust: readonly LookLine[];
-  newsletter: { title: Localized; line: Localized; eyebrow?: Localized; note?: Localized };
+  /** `interests` (kit, F-139e): exactly four topics a subscriber may pick. */
+  newsletter: { title: Localized; line: Localized; eyebrow?: Localized; note?: Localized; interests?: readonly Localized[] };
   /** The about page: its header line, then the story beside one photo. */
   about: { line: Localized; alt: Localized; eyebrow: Localized; title: Localized; text: Localized; more: Localized; cta: Localized };
-  contact: { title: Localized; line: Localized; heading: Localized };
-  faq: { line: Localized; question: Localized; answer: Localized };
+  /** `phone`, `email`, `address`, `hours` are kit slots (F-139e): obvious demo values; a phone or an email is the same string on both sides. */
+  contact: { title: Localized; line: Localized; heading: Localized; phone?: Localized; email?: Localized; address?: Localized; hours?: Localized };
+  /** `items` (kit, F-139e): up to five questions with their answers. */
+  faq: { line: Localized; question: Localized; answer: Localized; items?: readonly { question: Localized; answer: Localized }[] };
 
-  /** Labels a trade names: the header's link to the about page ("Atelier"), the search placeholder. */
-  labels?: { about?: Localized; search?: Localized };
+  /**
+   * Labels: the header's link to the about page ("Atelier"), the search
+   * placeholder; kit (F-139e): the link to the whole catalog (`shopAll`) and
+   * to the best sellers (`best`).
+   */
+  labels?: { about?: Localized; search?: Localized; shopAll?: Localized; best?: Localized };
   /** Header links a trade names (chargers, power banks, cables), each to a catalog route. */
   nav?: readonly LookLink[];
   /** Titles of product rows that are not category rows (a category row reads its category's name). */
@@ -74,6 +88,20 @@ export type EditionCopy = {
   reviews?: { title: Localized; items: readonly { quote: Localized; name: Localized }[] };
   /** The footer's line about the store. */
   footer?: { line: Localized };
+
+  // ── The niche content kit (F-139e, docs/superpowers/specs/2026-12-09-niche-content-kit.md; `kit.ts`) ──
+  /** A short form of the store's name (a logo word). Here, not in `store`, which is the demo store's own; derived from the store's name when absent. */
+  storeShort?: Localized;
+  /** Exactly two more hero slides (`photos.slides`). */
+  slides?: readonly { alt: Localized; eyebrow: Localized; title: Localized; line: Localized; cta: Localized }[];
+  /** A wide banner (`photos.banner`). */
+  banner?: { alt: Localized; eyebrow: Localized; title: Localized; line: Localized; cta: Localized };
+  /** A features block: a heading, then exactly four points (`photos.features`). */
+  features?: { eyebrow: Localized; title: Localized; line: Localized; items: readonly { title: Localized; line: Localized; alt: Localized }[] };
+  /** A photo wall (`photos.lookbook`): the social handle and one line. */
+  lookbook?: { handle: Localized; line: Localized };
+  /** The heading over the promises (`trust`). */
+  promises?: { title: Localized; line: Localized };
   /**
    * Copy of a section no named group fits, by a kebab-case key the look
    * chooses (`finder-title`, `compare-row-1`). A look declares each key it
@@ -94,6 +122,12 @@ export type EditionPhotos = {
   story: string;
   /** The about page's photo, for looks with a third photo block (a look may fall back to `story`). */
   about?: string;
+  /** Kit (F-139e): the two slides' photos (`copy.slides`), 16:9. Derived from `story`, then `banner`, when absent. */
+  slides?: readonly string[];
+  /** Kit: the four features' photos (`copy.features.items`). Derived from `tiles` when absent. */
+  features?: readonly string[];
+  /** Kit: five photo-wall photos (`copy.lookbook`). Derived from `tiles`, then `story`, when absent. */
+  lookbook?: readonly string[];
   /** A flat lay for "shop the look", with its dots in percent from the photo's left and top: the store's 1st, 2nd, 3rd newest product. */
   look?: { src: string; dots: readonly { x: number; y: number }[] };
   /** Photos of a section no named slot fits, by a kebab-case key the look chooses: the slot `photos.custom.<key>`. */

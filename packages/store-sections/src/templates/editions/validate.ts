@@ -14,10 +14,12 @@ import { getDesign } from "../../designs";
 import { storeSectionRegistry } from "../../sections";
 import { isDiscountDesign, OFFER_COPY } from "../no-discounts";
 import type { TemplateDefinition } from "../types";
-import { applyEdition, isEditionReady } from "./apply";
+import { applyEdition, isEditionReady, missingSlots } from "./apply";
 import { deadLinks, shortLists } from "./fill";
+import { withDerivedSlots } from "./industry";
+import { KIT_COUNTS, KIT_SLOTS } from "./kit";
 import { editionForLook } from "./per-look";
-import type { Edition, EditionPhotos } from "./types";
+import type { Edition, EditionCopy, EditionPhotos } from "./types";
 
 import { EDITION_MEDIA_HOST } from "./media";
 
@@ -29,7 +31,7 @@ export const EDITION_PHOTO_HOSTS: readonly string[] = own(["images.pexels.com"])
 /** Hosts an edition's hero video may come from. */
 export const EDITION_VIDEO_HOSTS: readonly string[] = own(["videos.pexels.com"]);
 
-export const EDITION_LIMITS = { categories: [4, 8], products: [12, 24], productsPerCategory: 3, heroTitleWords: 6, extras: 2 } as const;
+export const EDITION_LIMITS = { categories: [4, 8], products: [12, 24], productsPerCategory: 3, heroTitleWords: 6, badgeWords: 3, extras: 2 } as const;
 
 export type ValidateEditionOptions = {
   /** Photo hosts allowed besides `EDITION_PHOTO_HOSTS` (tests). */
@@ -80,6 +82,7 @@ function photoSet(photos: Partial<EditionPhotos>, path: string): [string, string
     [`${path}.banner`, photos.banner],
     [`${path}.story`, photos.story],
     [`${path}.about`, photos.about],
+    ...(["slides", "features", "lookbook"] as const).flatMap((group) => (photos[group] ?? []).map((url, i): [string, string] => [`${path}.${group}[${i}]`, url])),
     [`${path}.look.src`, photos.look?.src],
     ...Object.entries(photos.custom ?? {}).map(([key, url]): [string, string] => [`${path}.custom.${key}`, url]),
   ];
@@ -125,6 +128,62 @@ function hostProblem(url: string, hosts: readonly string[]): string | null {
   }
   if (parsed.protocol !== "https:") return "is not https";
   return hosts.includes(parsed.hostname) ? null : `is on ${parsed.hostname}, not on ${hosts.join(" or ")}`;
+}
+
+/**
+ * The kit's own counts and lengths (F-139e, `kit.ts`), for the kit groups a
+ * pack writes; their strings are checked with the rest of the copy (both
+ * languages, Arabic on the Arabic side only, no offer words).
+ */
+export function kitCopyProblems(copy: EditionCopy): string[] {
+  const problems: string[] = [];
+  const badges = copy.hero.badges;
+  if (badges) {
+    if (badges.length > KIT_COUNTS.heroBadges) problems.push(`copy.hero.badges has ${badges.length} badges (at most ${KIT_COUNTS.heroBadges})`);
+    badges.forEach((badge, i) => {
+      for (const locale of ["ar", "en"] as const) {
+        const count = words(badge[locale]);
+        if (count > EDITION_LIMITS.badgeWords) problems.push(`copy.hero.badges[${i}].${locale} has ${count} words (at most ${EDITION_LIMITS.badgeWords})`);
+      }
+    });
+  }
+  const items = copy.faq.items;
+  if (items) {
+    if (items.length > KIT_COUNTS.faqItems) problems.push(`copy.faq.items has ${items.length} questions (at most ${KIT_COUNTS.faqItems})`);
+    items.forEach((item, i) => {
+      for (const part of ["question", "answer"] as const) {
+        if (!item?.[part] || !item[part].ar.trim() || !item[part].en.trim()) problems.push(`copy.faq.items[${i}].${part} is empty`);
+      }
+    });
+  }
+  const exactly: [path: string, list: readonly unknown[] | undefined, count: number, what: string][] = [
+    ["copy.features.items", copy.features?.items, KIT_COUNTS.features, "points"],
+    ["copy.slides", copy.slides, KIT_COUNTS.slides, "slides"],
+    ["copy.newsletter.interests", copy.newsletter.interests, KIT_COUNTS.interests, "interests"],
+  ];
+  for (const [path, list, count, what] of exactly) {
+    if (list && list.length !== count) problems.push(`${path} has ${list.length} ${what} (exactly ${count})`);
+  }
+  return problems;
+}
+
+/**
+ * The kit slots (`KIT_SLOTS`) a pack does not hold after the derivations an
+ * industry look would give it (`withDerivedSlots` with every kit slot
+ * declared): what is left to write for the pack to work on every look of its
+ * industry. Places past the pack's own categories (`nav.N`, `photos.tiles.N`)
+ * are not counted. For reports and the pack-filling tasks; builds nothing.
+ */
+export function kitCoverage(pack: Edition): string[] {
+  const { perLook: _perLook, ...edition } = pack;
+  const places = edition.demo.categories.length;
+  const slots = KIT_SLOTS.filter((slot) => {
+    const place = /^(?:nav|photos\.tiles)\.(\d+)$/.exec(slot);
+    return !place || Number(place[1]) < places;
+  });
+  const { dark: _dark, ...photos } = edition.photos;
+  const derived = withDerivedSlots(edition.copy, photos, edition.demo, slots, edition.journey?.primary ?? "featured");
+  return missingSlots({ ...derived.copy, store: edition.demo.store, photos: derived.photos }, slots);
 }
 
 /**
@@ -191,6 +250,7 @@ export function validateEdition(pack: Edition, look: TemplateDefinition, options
   }
   if (edition.copy.announcement.length !== 3) problems.push(`copy.announcement has ${edition.copy.announcement.length} lines (exactly 3)`);
   if (edition.copy.trust.length !== 4) problems.push(`copy.trust has ${edition.copy.trust.length} promises (exactly 4)`);
+  problems.push(...kitCopyProblems(edition.copy));
 
   // ── The photos ──
   const photoHosts = [...EDITION_PHOTO_HOSTS, ...(options.photoHosts ?? [])];

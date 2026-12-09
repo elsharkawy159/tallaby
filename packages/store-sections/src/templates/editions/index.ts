@@ -55,7 +55,8 @@ export * from "./match";
 export { editionForLook } from "./per-look";
 export * from "./niche-templates";
 export * from "./landing-templates";
-export { DERIVED_SLOTS, lookIndustry, sameIndustry } from "./industry";
+export { DERIVED_SLOTS, KIT_DERIVED_SLOTS, lookIndustry, sameIndustry } from "./industry";
+export { isKitSlot, KIT_COUNTS, KIT_SLOTS } from "./kit";
 export { applyEdition, copyrightLine, editionTemplate, initialOf, isEditionReady, lookJourney, lookSlots, missingSlots, packGaps, primaryHref, type EditionLookSpec, type LookParts } from "./apply";
 
 /**
