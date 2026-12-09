@@ -41,12 +41,17 @@ export function MateLauncher({ initialPoints, selectedStoreId }: { initialPoints
   // Load the panel on the first open, then keep it (and its chat) mounted.
   if (shown && !loaded) setLoaded(true);
 
-  // Back to the launcher on close, when focus was in the panel (or nowhere).
+  // Back to the launcher on close, when focus was in the panel (or nowhere); to
+  // the bottom nav's Mate button where it replaces the launcher (phones).
   useEffect(() => {
     if (wasShown.current && !shown) {
       const active = document.activeElement;
       if (!active || active === document.body || active.closest("[data-mate-panel]")) {
-        requestAnimationFrame(() => launcherRef.current?.focus());
+        requestAnimationFrame(() => {
+          const launcher = launcherRef.current;
+          if (launcher && launcher.getClientRects().length > 0) launcher.focus();
+          else document.querySelector<HTMLElement>("[data-mate-nav-item]")?.focus();
+        });
       }
     }
     wasShown.current = shown;

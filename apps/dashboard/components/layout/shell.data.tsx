@@ -13,6 +13,7 @@ import { enabledClarityProjectId } from "@/lib/analytics/clarity.lib";
 import { AFTER_SIGNUP_HEADER, afterSignupPath, withQuery } from "@/lib/auth/after-signup.lib";
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
+import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { resolvePlanId } from "@workspace/lib/plans";
@@ -102,12 +103,19 @@ export async function HeaderData() {
   );
 }
 
-/** Phones and tablets: Home, Products, Orders, Search (owner, 2026-11-18). */
+/**
+ * Phones and tablets: Home, Products, Orders, Search (owner, 2026-11-18). While
+ * Tallaby Mate is on (the same check as MateData), Mate takes Search's place
+ * (owner, 2026-12-09) and the header's search icon opens the palette instead.
+ */
 export async function BottomNavData() {
   const { access } = await loadShellAccess();
   if (!access.allowed) return null;
-  const { selected } = await getSellerStores();
-  return <BottomNav storeId={selected?.id ?? null} />;
+  const [{ selected }, mateEnabled] = await Promise.all([
+    getSellerStores(),
+    readRenderSwitch("mate_enabled").catch(() => false),
+  ]);
+  return <BottomNav storeId={selected?.id ?? null} mateEnabled={mateEnabled} />;
 }
 
 /**

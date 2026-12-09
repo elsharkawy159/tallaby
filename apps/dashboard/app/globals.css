@@ -887,6 +887,13 @@
   :root:not(:has([data-bottom-nav])) [data-mate-launcher] {
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
+  /* Mate is in the bottom nav (owner, 2026-12-09): one Mate button, and the header's search icon takes Search's place. */
+  :root:has([data-bottom-nav-mate]) [data-mate-launcher] {
+    display: none;
+  }
+  :root:has([data-bottom-nav-mate]) [data-header-search] {
+    display: grid;
+  }
 }
 
 /* A page's end stays clear of an open save or bulk bar. */

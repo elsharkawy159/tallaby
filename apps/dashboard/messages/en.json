@@ -2,7 +2,8 @@
   "bottomNav": {
     "label": "Main",
     "home": "Home",
-    "search": "Search"
+    "search": "Search",
+    "mate": "Tallaby Mate"
   },
   "discountRules": {
     "title": "Automatic discounts",

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { IconButton } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar.store";
@@ -100,6 +100,16 @@ export function DashboardHeader({
       */}
 
       <div className="flex shrink-0 items-center gap-1">
+        {/* Phones and tablets while Tallaby Mate holds the bottom nav's fourth spot: shown by app/globals.css ([data-bottom-nav-mate]). */}
+        <IconButton
+          data-header-search
+          onClick={() => setPaletteOpen(true)}
+          aria-label={t("searchHint")}
+          title={t("searchHint")}
+          className={cn(HEADER_ROUND_BUTTON, "hidden")}
+        >
+          <Search />
+        </IconButton>
         <NotificationBell userId={userId} pushPublicKey={pushPublicKey} />
 
         <div className="flex items-center gap-1 max-[600px]:hidden">

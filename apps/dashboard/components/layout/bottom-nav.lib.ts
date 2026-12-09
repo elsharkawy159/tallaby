@@ -51,6 +51,13 @@ export function activeBottomNavKey(entries: ResolvedEntry[], links: BottomNavLin
   return links.find((link) => link.key !== "dashboard" && isActiveHref(pathname, link.href))?.key ?? null;
 }
 
+/** The bar's fourth button: Tallaby Mate while it is on for this seller (owner, 2026-12-09), else Search. */
+export type BottomNavAction = "mate" | "search";
+
+export function bottomNavAction(mateEnabled: boolean): BottomNavAction {
+  return mateEnabled ? "mate" : "search";
+}
+
 /**
  * Pages with their own fixed bar at the bottom of a phone screen, where the nav
  * would cover it: the product add and edit forms (publish bar, bulk link import)

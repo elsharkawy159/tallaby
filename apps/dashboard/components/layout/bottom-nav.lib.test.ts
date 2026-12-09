@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomNavKey, bottomNavEntries, bottomNavHiddenOn, bottomNavLinks } from "./bottom-nav.lib";
+import { activeBottomNavKey, bottomNavAction, bottomNavEntries, bottomNavHiddenOn, bottomNavLinks } from "./bottom-nav.lib";
 
 const entries = bottomNavEntries("s1");
 const links = bottomNavLinks(entries);
@@ -61,5 +61,19 @@ describe("bottomNavHiddenOn", () => {
     expect(bottomNavHiddenOn("/stores/s1/products/inventory")).toBe(false);
     expect(bottomNavHiddenOn("/marketing/emails")).toBe(false);
     expect(bottomNavHiddenOn("/orders")).toBe(false);
+  });
+});
+
+describe("bottomNavAction", () => {
+  it("shows Tallaby Mate in Search's place while Mate is on", () => {
+    expect(bottomNavAction(true)).toBe("mate");
+  });
+
+  it("keeps Search while Mate is off or not allowed", () => {
+    expect(bottomNavAction(false)).toBe("search");
+  });
+
+  it("keeps the three links either way", () => {
+    expect(links.map((l) => l.key)).toEqual(["dashboard", "products", "ordersGroup"]);
   });
 });
