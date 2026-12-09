@@ -161,6 +161,14 @@ export function describeAdminNotification(n: Pick<NotificationItem, 'type' | 'da
           'A Tallaby Pay payment needs a refund.',
       }
     }
+    case 'account_deletion_requested': {
+      const purgeAfter = notificationText(n.data, 'purgeAfter').slice(0, 10)
+      return {
+        title: 'Account deletion requested',
+        body: [seller || notificationText(n.data, 'email'), purgeAfter && `deleted after ${purgeAfter}`].filter(Boolean).join(' · ') ||
+          'A seller asked to delete their account.',
+      }
+    }
     case 'store_deleted':
       return {
         title: 'Store deleted',

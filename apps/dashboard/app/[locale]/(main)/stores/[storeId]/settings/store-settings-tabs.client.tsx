@@ -18,6 +18,7 @@ import {
   Store,
   Trash2,
   Truck,
+  UserX,
   type LucideIcon,
 } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -47,7 +48,7 @@ type SettingsItem = { key: string; href: string; label: string; icon: LucideIcon
 /**
  * The store settings menu. Store: General (with the store catalog) · Business & contact ·
  * Policies · Store app · Domain. Selling: Payment methods · Checkout · Order protection · Sales
- * pop-up · Shipping & delivery · App Center · Tallaby Souq. Account: Plan & usage · Phone alerts · Trash.
+ * pop-up · Shipping & delivery · App Center · Tallaby Souq. Account: Plan & usage · Phone alerts · Trash · Delete account.
  * Domain, Shipping, App Center and Plan are their own pages outside this layout, linked here like
  * Shopify's settings list (owner, 2026-11-27); the menu is not shown on them.
  * Contact, policies and phone alerts are seller-account data (moved from the old /settings page, owner
@@ -93,6 +94,8 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
         ...(phoneAlerts ? [{ key: "phoneAlerts", href: `${base}/notifications`, label: t("phoneAlerts"), icon: Bell }] : []),
         // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
         { key: "trash", href: `${base}/trash`, label: t("productTrash"), icon: Trash2 },
+        // Google Play: in-app account deletion (0207); an account page like Plan.
+        { key: "deleteAccount", href: "/settings/account/delete", label: t("deleteAccount"), icon: UserX },
       ],
     },
   ];

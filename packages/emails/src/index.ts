@@ -19,3 +19,4 @@ export type * from "./kit/types.js";
 export * from "./SellerSetupReminderEmail.js";
 export * from "./SellerStoreOfflineEmail.js";
 export * from "./SellerWeeklyInsightsEmail.js";
+export * from "./SellerAccountDeletionCodeEmail.js";

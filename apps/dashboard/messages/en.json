@@ -562,7 +562,8 @@
     "manageStores": "Manage my stores",
     "seo": "SEO",
     "tallabyPayEarnings": "Tallaby Pay earnings",
-    "transactions": "Transactions"
+    "transactions": "Transactions",
+    "deleteAccount": "Delete account"
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
@@ -1158,7 +1159,8 @@
     "hidePassword": "Hide password",
     "unconfirmedHint": "{email} isn't confirmed yet. Open the link we emailed you, or get a new one.",
     "resendConfirmation": "Resend confirmation email",
-    "resendSent": "We sent a new confirmation link to {email}."
+    "resendSent": "We sent a new confirmation link to {email}.",
+    "accountDeletedNotice": "Your account will be deleted on {date}. To cancel, email {email}."
   },
   "validation": {
     "invalidEmail": "Please enter a valid email address",
@@ -11211,6 +11213,39 @@
       "sourceUntitled": "Tallaby guide",
       "copy": "Copy answer",
       "copied": "Copied"
+    }
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "description": "Delete your Tallaby account and all your stores.",
+    "whatGoesTitle": "What we delete",
+    "whatGoes": "Your stores, products and photos, customer lists, alert devices and your profile.",
+    "whatStaysTitle": "What we keep",
+    "whatStays": "Order, invoice and fee records the law needs, for 5 years.",
+    "whenTitle": "When it happens",
+    "when": "Your account and stores stop at once and you can't sign in. Everything is deleted for good after {days} days.",
+    "cancel": "Changed your mind? Email {email} from your account email within {days} days.",
+    "more": "Read more about deleting your account",
+    "confirmTitle": "Confirm",
+    "confirmDescription": "We'll email you a 6-digit code.",
+    "sendCode": "Send code",
+    "resendCode": "Send a new code",
+    "codeSent": "We sent the code to {email}. It works for {minutes} minutes.",
+    "codeLabel": "Code",
+    "understood": "I understand my account and all my stores will be deleted for good after {days} days.",
+    "submit": "Delete my account",
+    "unavailable": "Deleting from the app isn't available yet. Email {email} from your account email and we'll delete it for you.",
+    "errors": {
+      "notAvailable": "Deleting from the app isn't available yet. Email {email} from your account email and we'll delete it for you.",
+      "rateLimited": "Too many codes sent. Try again in an hour.",
+      "noEmail": "Your account has no email. Email {email}.",
+      "alreadyRequested": "You already asked to delete your account. To cancel, email {email}.",
+      "sendFailed": "We couldn't send the code. Try again.",
+      "invalidInput": "Type the 6-digit code and tick the box.",
+      "noCode": "The code expired. Send a new one.",
+      "wrongCode": "Wrong code.",
+      "tooManyTries": "Too many wrong tries. Send a new code.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }

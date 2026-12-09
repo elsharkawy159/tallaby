@@ -15,6 +15,7 @@ export {
   sendOrderConfirmationEmail,
   sendOrderEventEmail,
   sendRefundIssuedEmail,
+  sendAccountDeletionCodeEmail,
   sendStoreCreatedEmail,
   sendStoreWalletTopUpEmail,
   sendTallabyPayKycRejectedEmail,

@@ -35,6 +35,8 @@ export const ADMIN_NOTIFICATION_TYPES = [
   "tallaby_pay_payout_requested",
   "tallaby_pay_kyc_submitted",
   "tallaby_pay_refund_requested",
+  // A seller asked to delete their account in Settings › Delete account (0207): `data` = { sellerName, email, purgeAfter, storeCount }
+  "account_deletion_requested",
 ] as const;
 export type AdminNotificationType = (typeof ADMIN_NOTIFICATION_TYPES)[number];
 
@@ -145,6 +147,7 @@ export function adminNotificationHref(
   switch (n.type) {
     case "seller_created":
     case "store_deleted":
+    case "account_deletion_requested":
       return n.sellerId ? `/sellers/${encodeURIComponent(n.sellerId)}` : "/sellers";
     case "store_created":
     case "store_published":

@@ -53,6 +53,8 @@ export const EMAIL_TYPES = {
    * so each rejection of a resubmitted identity mails once.
    */
   tallabyPayKycRejected: "tallaby_pay_kyc_rejected",
+  /** reference_id = seller_account_deletion_codes.id: one email per code (0207). */
+  sellerAccountDeletionCode: "seller_account_deletion_code",
 } as const;
 
 export type EmailType = (typeof EMAIL_TYPES)[keyof typeof EMAIL_TYPES];

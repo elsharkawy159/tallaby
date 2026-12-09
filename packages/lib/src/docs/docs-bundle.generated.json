@@ -1,5 +1,5 @@
 {
- "version": "3d32f46ee32aec0593885333b232a13ee8029f1c2b012cf5a59ae8c42beae3f5",
+ "version": "53445f7df9dfc15f2f3a1aada476e9071ec5fbbbf912c36e68cd19c81f7628a1",
  "pages": {
   "ar": [
    {
@@ -2487,6 +2487,31 @@
      }
     ],
     "body": "فريق طلبي يساعدك بالعربية والإنجليزية على واتساب أو بالبريد الإلكتروني. وإذا كان متجرك يحتاج إلى ميزة غير موجودة، فاقترحها.\n\n## تواصل مع الدعم\n\n1. افتح **الحساب والمساعدة › المساعدة والدعم**.\n2. اضغط **راسلنا على واتساب**، وهي أسرع طريقة. يُضاف اسم متجرك ورابطه إلى الرسالة.\n3. للأسئلة الطويلة أو الملفات اضغط **أرسل بريدًا**.\n\nاكتب ما كنت تفعله، ونص الرسالة التي ظهرت لك، ورقم الطلب إن وُجد. لا ترسل كلمة مرورك أو مفاتيح بوابات الدفع.\n\nفي الصفحة نفسها أسئلة شائعة يمكنك البحث فيها.\n\n## اقترح ميزة\n\n1. افتح **اقترح ميزة** من القائمة الجانبية.\n2. ابحث أولًا. إذا وجدت الفكرة، فاضغط **صوّت**.\n3. وإلا فاضغط **اقترح ميزة**، واشرح المشكلة التي تواجهها، ثم أرسلها.\n\nنراجع الأفكار الأعلى تصويتًا أولًا. تابع مرحلة كل فكرة في الصفحة: قائمة الانتظار، أو مخطط لها، أو قيد التنفيذ، أو تم الإطلاق. لا يعني التصويت أن الميزة ستُنفَّذ بالتأكيد.\n\n## الخطوة التالية\n\n- [جولة في لوحة التحكم](/start/dashboard-tour)\n- [برنامج التسويق بالعمولة](/settings/affiliate-program)"
+   },
+   {
+    "path": "/settings/delete-account",
+    "section": "settings",
+    "title": "حذف حسابك",
+    "description": "احذف حسابك في طلبي وكل متاجرك من لوحة التحكم، ويمكنك إلغاء الحذف خلال 30 يومًا إذا غيّرت رأيك.",
+    "headings": [
+     {
+      "id": "delete-your-account",
+      "text": "احذف حسابك"
+     },
+     {
+      "id": "what-is-deleted",
+      "text": "ما الذي يُحذف"
+     },
+     {
+      "id": "cancel-the-deletion",
+      "text": "إلغاء الحذف"
+     },
+     {
+      "id": "what-next",
+      "text": "الخطوة التالية"
+     }
+    ],
+    "body": "يمكنك حذف حسابك في طلبي من لوحة التحكم. تتوقف متاجرك فورًا، ويُحذف كل شيء نهائيًا بعد 30 يومًا.\n\n## احذف حسابك\n\n1. افتح **إعدادات المتجر › الحساب › حذف الحساب**.\n2. اضغط **أرسل الرمز**. نرسل رمزًا من 6 أرقام إلى بريد حسابك. الرمز صالح لمدة 10 دقائق.\n3. اكتب الرمز وضع علامة في المربع.\n4. اضغط **احذف حسابي**.\n\nيتم تسجيل خروجك، ولا يمكنك تسجيل الدخول مرة أخرى.\n\n## ما الذي يُحذف\n\nمتاجرك ومنتجاتك وصورها، وقوائم العملاء، وأجهزة التنبيهات، وبيانات ملفك.\n\nونحتفظ بسجلات الطلبات والفواتير والرسوم التي يطلبها القانون، لمدة 5 سنوات.\n\n## إلغاء الحذف\n\nراسلنا على omar@tallaby.com من بريد حسابك خلال 30 يومًا. نعيد تشغيل حسابك، ثم تنشر متاجرك من جديد.\n\n## الخطوة التالية\n\n- [تنبيهات الهاتف](/settings/phone-alerts)\n- [المساعدة واقتراح الميزات](/settings/help-and-ideas)"
    },
    {
     "path": "/connect/overview",
@@ -6345,6 +6370,31 @@
      }
     ],
     "body": "The Tallaby team helps you in Arabic and English on WhatsApp or by email. If your store needs a feature that isn't there, suggest it.\n\n## Contact support\n\n1. Open **Account & help › Help & Support**.\n2. Press **Chat on WhatsApp**, the fastest way. Your store's name and link are added to the message.\n3. For long questions or files, press **Send email**.\n\nWrite what you were doing, the message you saw, and the order number if there is one. Don't send your password or payment gateway keys.\n\nThe same page has common questions you can search.\n\n## Suggest a feature\n\n1. Open **Suggest a feature** from the side menu.\n2. Search first. If the idea is there, press **Vote**.\n3. If not, press **Suggest a feature**, describe the problem you face, then send it.\n\nWe review the most-voted ideas first. Follow each idea's stage on the page: waiting list, planned, in progress or launched. Votes don't guarantee a feature will be built.\n\n## What next\n\n- [Dashboard tour](/start/dashboard-tour)\n- [Affiliate program](/settings/affiliate-program)"
+   },
+   {
+    "path": "/settings/delete-account",
+    "section": "settings",
+    "title": "Delete your account",
+    "description": "Delete your Tallaby account and all your stores from the dashboard, and cancel within 30 days if you change your mind.",
+    "headings": [
+     {
+      "id": "delete-your-account",
+      "text": "Delete your account"
+     },
+     {
+      "id": "what-is-deleted",
+      "text": "What is deleted"
+     },
+     {
+      "id": "cancel-the-deletion",
+      "text": "Cancel the deletion"
+     },
+     {
+      "id": "what-next",
+      "text": "What next"
+     }
+    ],
+    "body": "You can delete your Tallaby account from the dashboard. Your stores go offline at once, and everything is deleted for good after 30 days.\n\n## Delete your account\n\n1. Open **Store settings › Account › Delete account**.\n2. Press **Send code**. We email a 6-digit code to your account email. It works for 10 minutes.\n3. Type the code and tick the box.\n4. Press **Delete my account**.\n\nYou are signed out, and you can't sign in again.\n\n## What is deleted\n\nYour stores, products and photos, customer lists, alert devices and your profile.\n\nWe keep the order, invoice and fee records the law needs, for 5 years.\n\n## Cancel the deletion\n\nEmail omar@tallaby.com from your account email within 30 days. We turn your account back on, and you publish your stores again.\n\n## What next\n\n- [Phone alerts](/settings/phone-alerts)\n- [Help and feature ideas](/settings/help-and-ideas)"
    },
    {
     "path": "/connect/overview",

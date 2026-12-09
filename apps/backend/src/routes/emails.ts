@@ -31,6 +31,7 @@ import {
 } from "../lib/emails/seller-emails";
 import { sendFeeTrialReminder } from "../lib/fee-trial-reminder";
 import { sendSellerSetupReminder } from "../lib/emails/setup-reminder-email";
+import { sendSellerAccountDeletionCode } from "../lib/emails/account-deletion-code-email";
 import { sendSellerInsightsEmails } from "../lib/emails/seller-insights-email";
 import { sendBackInStock } from "../lib/emails/stock-alert-email";
 import {
@@ -268,6 +269,29 @@ app.post("/seller-setup-reminder", async (c) => {
   } catch (error) {
     console.error("Error sending setup reminder:", error instanceof Error ? error.message : String(error));
     return c.json({ error: "Failed to send setup reminder" }, 500);
+  }
+});
+
+const accountDeletionCodeSchema = z.object({
+  sellerId: z.string().uuid(),
+  codeId: z.string().uuid(),
+  code: z.string().regex(/^\d{6}$/),
+  locale: z.string().max(10).optional(),
+});
+
+/** The code that confirms Settings › Delete account (0207). Never logs the code. */
+app.post("/seller-account-deletion-code", async (c) => {
+  const parsed = accountDeletionCodeSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid request" }, 400);
+  }
+  try {
+    const result = await sendSellerAccountDeletionCode(parsed.data);
+    if (result.status === "skipped") return c.json({ error: "Code not found" }, 404);
+    return c.json({ success: true, result });
+  } catch (error) {
+    console.error("Error sending account deletion code:", error instanceof Error ? error.message : String(error));
+    return c.json({ error: "Failed to send account deletion code" }, 500);
   }
 });
 

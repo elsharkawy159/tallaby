@@ -377,6 +377,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 106 | F-137 | tallaby.com/changelog: centred timeline of what we ship, a page per entry with share buttons, a brand card image per entry for the WhatsApp channel (Codex illustration), and a rule that every live feature adds its entry | P1 | — | Owner request 2026-12-08 |
 | 107 | F-138 | A daily WhatsApp message to sellers whose stores went offline because the trial ended without a top-up: top up once to come back online for good; buttons Top up wallet and Contact support; once per seller, ever | P1 | F-109f, F-113 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 | 108 | F-139 | Theme content follows the store's niche: every theme preview and install, and the auto-applied Tallaby Classic, use the photos and copy of the seller's niche (T-shirts on a dresses theme), never overriding products, categories, logo or a design system the seller changed | P1 | F-90 | Owner request 2026-12-08 |
+| 109 | F-140 | Google Play requirements for the Android app: asset links, tallaby.com/delete-account, in-app account deletion, privacy policy for the app | P0 | — | Owner request 2026-12-09 |
 
 ---
 
@@ -1890,6 +1891,16 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-139f · P2 · deps: F-139c** Packs for the 54 niches without one (copy + Codex photos), then their rows go `ready`.
 - **F-139g · P2 · deps: F-139c** Convert the remaining fixed (non-edition) themes to edition-ready looks, byte-for-byte guarded.
 
+### F-140 Google Play requirements for the Android app — P0 · Owner request 2026-12-09
+
+**What:** the seller dashboard ships on Google Play as a Trusted Web Activity ("Tallaby - Online Store Builder", `com.tallaby.dashboard.twa`). Play needs Digital Asset Links, a public account deletion page, in-app account deletion and a privacy policy that covers the app.
+**Status:** [Live] 2026-12-09 for F-140a–b; F-140c built 2026-12-09, live once 0207 is applied (until then the page says "email us"); F-140d (purge) open. No changelog (a store-listing requirement, not a feature to announce).
+
+- **F-140a · P0 · deps: —** `assetlinks.json` with the upload key fingerprint; add the Play App Signing key's SHA-256 as a second entry of `sha256_cert_fingerprints` once Play shows it.
+- **F-140b · P0 · deps: —** tallaby.com/delete-account (ar/en, legal page layout, footer, sitemap) and the privacy policy: Android app scope, owner, children (18+), push tokens, IP/device, processors (Supabase, Hetzner, Cloudflare, Vercel, Resend, Twilio, Web Push/FCM, GA, Meta, Clarity, Gemini, Kashier, Paymob, EasyKash, Bosta, Egypt Post/Wassalha), retention, links to /delete-account.
+- **F-140c · P0 · deps: F-140b** Store settings › Account › Delete account (`apps/dashboard/app/[locale]/(main)/settings/account/delete/`): a 6-digit code (our own, HMAC-stored, 10 min, 5 tries, 3 sends an hour; backend route `/api/emails/seller-account-deletion-code`), then in one transaction: stores offline through `unpublishStoreSite`, agent grants and tokens revoked, `seller_account_deletions` row with `purge_after` = +30 days; then sign-in banned (`ban_duration`), global sign-out, `/login?deleted=` notice; Admin bell `account_deletion_requested`. Cancel is manual: unban, set the row `cancelled`, republish `stores_unpublished`. Nothing is deleted.
+- **F-140d · P0 · deps: F-140c** The purge after 30 days. Deleting the auth user cascades (0134) through products → order_items and the wallet ledger, but the policy keeps order, invoice and fee records 5 years: needs the owner's decision (anonymise and keep vs. delete), then a cron or an Admin action. Until then the owner purges by hand within 30 days.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2168,6 +2179,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-09 | "allow sending notification to specific seller using search about seller by name or domain, on page https://admin.tallaby.com/seller-notifications" | F-102d | **Live** 2026-12-09 (§7) |
 | 2026-12-09 | Tallaby Souq must never list +18 sexual products or haram products (alcohol, pork); add an automatic filter. Example: store dal3any lists 153 adult products filed under innocent categories | F-118j | **Built** 2026-12-09 (§7), not deployed; no changelog |
 | 2026-12-09 | "on mobile screen when adding a product with AI, the keyboard overflows the chat … improve its UX specially for mobile"; "التقييمات وتنبيه المخزون … make it التقييمات only and make the تنبيه المخزون on the المخزون والأنواع accordion"; "analyze and debug the add product form specially for mobile" | F-128 | **Built** 2026-12-09 (§7), not deployed |
+| 2026-12-09 | Google Play needs, for the Android app (TWA `com.tallaby.dashboard.twa`): a public account deletion page (www.tallaby.com/delete-account) with in-app and email steps, what is deleted and kept, partial deletion; in-app Settings › Account › Delete account (code confirm, soft delete, scheduled hard delete); the privacy policy covering the app (18+, data, processors, HTTPS, retention, owner and email); dashboard.tallaby.com/.well-known/assetlinks.json with the app's fingerprint | F-140 | Done 2026-12-09 (F-140d purge open) |
 
 ---
 
@@ -2310,6 +2322,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-139h Four product photos per category for skincare, mens-grooming, bedding-textiles, decor, home-organisation (Codex) so they reach beauty-bold and furniture-luxe (category-row rule)
 - [ ] F-139f Packs for the 54 niches without one
 - [ ] F-139g Convert the remaining fixed themes
+- [x] F-140a Digital Asset Links for the Android app (`apps/dashboard/public/.well-known/assetlinks.json`) — 2026-12-09 (ec370389)
+- [x] F-140b tallaby.com/delete-account and the privacy policy for the app — 2026-12-09 (3cabe62c)
+- [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09
+- [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2719,6 +2735,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — F-140 Google Play requirements for the Android app (owner request; migration 0207, not applied; no changelog)
+
+- **Asset links:** `apps/dashboard/public/.well-known/assetlinks.json` now names `com.tallaby.dashboard.twa` and the upload key fingerprint (the file and the proxy's `/.well-known/` skip were already live). Commit ec370389.
+- **tallaby.com:** new `/delete-account` (ar/en) and a revised `/privacy` (app scope, owner, children, processors, retention); footer and sitemap. Commit 3cabe62c.
+- **Dashboard:** Store settings › Account › Delete account (F-140c). Migration `0207_seller_account_deletions.sql` adds `seller_account_deletions` (no FK, survives the purge; one pending row per seller) and `seller_account_deletion_codes` (HMAC only, CASCADE), RLS on, no policies, and the admin bell type `account_deletion_requested` (widened from the live check) with an AFTER INSERT trigger. **Not applied anywhere**; staging, then production with owner approval; the page tolerates its absence. Needs the backend deployed too (new email route).
+- **Not done:** the purge (F-140d). Signed-in sessions on other devices keep working until their access token expires (about an hour). A store an admin set read-only is skipped by `unpublishStoreSite`.
+- **Checks:** typecheck db, lib, emails, backend, dashboard, admin clean; tests lib, emails, backend, docs (40) pass; marketing tests, typecheck and lint pass; dashboard tests pass except the known `templates.lib.test.ts` failure (F-139e). Not yet checked end to end against a database.
 
 ### 2026-12-09 — F-128 Add product form on phones (owner request; no migration; not deployed; changelog when live)
 

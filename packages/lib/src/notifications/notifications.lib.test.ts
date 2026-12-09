@@ -245,6 +245,14 @@ describe("Tallaby Pay bells (0176, F-100g)", () => {
   });
 });
 
+describe("account deletion bell (0207)", () => {
+  it("is an admin type that opens the seller", () => {
+    expect(ADMIN_NOTIFICATION_TYPES).toContain("account_deletion_requested");
+    expect(adminNotificationHref({ type: "account_deletion_requested", sellerId: ID, storeId: null })).toBe(`/sellers/${ID}`);
+    expect(adminNotificationHref({ type: "account_deletion_requested", sellerId: null, storeId: null })).toBe("/sellers");
+  });
+});
+
 describe("hiddenSellerNotificationTypes", () => {
   it("hides retired rows always and order-detail rows only while orders are locked", async () => {
     const { hiddenSellerNotificationTypes, ORDER_DETAIL_TYPES, RETIRED_SELLER_TYPES } = await import("./notifications.lib");

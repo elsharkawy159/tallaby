@@ -92,6 +92,20 @@ export async function sendStoreWalletTopUpEmail(params: {
   return postEmail('store-wallet-top-up', params)
 }
 
+/**
+ * The 6-digit code that confirms Settings › Delete account (0207). The backend
+ * re-reads the code row and mails the seller's own login email. Unlike the
+ * other triggers, the caller checks `success`: no email, no code.
+ */
+export async function sendAccountDeletionCodeEmail(params: {
+  sellerId: string
+  codeId: string
+  code: string
+  locale: string
+}): Promise<EmailResult> {
+  return postEmail('seller-account-deletion-code', params)
+}
+
 /** Seller onboarding mail for a new store. */
 export async function sendStoreCreatedEmail(storeId: string): Promise<EmailResult> {
   return postEmail('store-created', { storeId })

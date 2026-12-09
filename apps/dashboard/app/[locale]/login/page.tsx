@@ -7,7 +7,9 @@ import { AlertCircle, ArrowLeft, ArrowRight, Loader2, MailCheck } from "lucide-r
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format";
+import { ACCOUNT_DELETION_CONTACT_EMAIL } from "../(main)/settings/account/delete/delete-account.dto";
 
 import { Form } from "@workspace/ui/components/form";
 
@@ -41,6 +43,13 @@ export default function AuthPage() {
   const next = safeNextPath(searchParams.get("next"));
   // The part of it a new account keeps through signup (the AI builder, Plans, a theme).
   const afterSignup = afterSignupPath(next);
+  const locale = useLocale();
+  // Settings › Delete account signs out to here with the purge date (`?deleted=2027-01-08`).
+  const deletedParam = searchParams.get("deleted");
+  const deletedOn =
+    deletedParam && /^\d{4}-\d{2}-\d{2}$/.test(deletedParam)
+      ? formatDate(`${deletedParam}T12:00:00Z`, locale, { dateStyle: "long" })
+      : null;
   const tToast = useTranslations("toast");
   const t = useTranslations("auth");
   const tValidation = useTranslations("validation");
@@ -208,6 +217,11 @@ export default function AuthPage() {
         title={t("welcomeBack")}
         subtitle={t("signInSubtitle")}
       />
+      {deletedOn && (
+        <div role="status">
+          <Note tone="amber">{t("accountDeletedNotice", { date: deletedOn, email: ACCOUNT_DELETION_CONTACT_EMAIL })}</Note>
+        </div>
+      )}
       <AuthTabs active="signin" next={afterSignup} />
       {/* OAuth is shared: only its shape changes here, to the design's field-like box. */}
       <div className="[&_button]:rounded-[14px] [&_button]:border-(--s-field) [&_button]:text-(--s-text)">

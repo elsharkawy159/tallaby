@@ -62,6 +62,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/settings/souq": "/settings/tallaby-souq",
   "/stores/[storeId]/settings/notifications": "/settings/phone-alerts",
   "/stores/[storeId]/settings/trash": "/products/trash",
+  "/settings/account/delete": "/settings/delete-account",
   "/help": "/settings/help-and-ideas",
   "/roadmap": "/settings/help-and-ideas#suggest-a-feature",
   "/earn": "/settings/affiliate-program",

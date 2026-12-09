@@ -5450,3 +5450,49 @@ export const mateQuestions = pgTable("mate_questions", {
 	check("mate_questions_feedback_check", sql`feedback IN (-1, 0, 1)`),
 	check("mate_questions_text_length", sql`char_length(question) <= 500 AND (answer IS NULL OR char_length(answer) <= 2000) AND (page_path IS NULL OR char_length(page_path) <= 300)`),
 ]);
+
+/**
+ * Settings › Delete account (0207): one row per request. The account is
+ * soft-deleted at once and its purge is due at `purge_after` (30 days later);
+ * the purge itself is a later, owner-approved step. No foreign key on
+ * seller_id, so the row outlives the purge. One `pending` row per seller.
+ * Server-only: RLS on, no policies.
+ */
+export const sellerAccountDeletions = pgTable("seller_account_deletions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	email: text().notNull(),
+	requestedAt: timestamp("requested_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	purgeAfter: timestamp("purge_after", { withTimezone: true, mode: 'string' }).notNull(),
+	/** 'pending' | 'cancelled' | 'purged' */
+	status: text().default('pending').notNull(),
+	cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: 'string' }),
+	purgedAt: timestamp("purged_at", { withTimezone: true, mode: 'string' }),
+	/** The stores this request took offline, so a cancel restores exactly those. */
+	storesUnpublished: uuid("stores_unpublished").array().default(sql`'{}'::uuid[]`).notNull(),
+}, (table) => [
+	uniqueIndex("seller_account_deletions_one_pending").using("btree", table.sellerId).where(sql`status = 'pending'`),
+	index("seller_account_deletions_purge_after_idx").using("btree", table.purgeAfter).where(sql`status = 'pending'`),
+	check("seller_account_deletions_status_check", sql`status IN ('pending', 'cancelled', 'purged')`),
+	check("seller_account_deletions_email_length", sql`char_length(email) BETWEEN 1 AND 320`),
+	check("seller_account_deletions_purge_after_check", sql`purge_after > requested_at`),
+]);
+
+/**
+ * The codes that confirm Settings › Delete account (0207): only an HMAC of the
+ * code, its expiry and the wrong tries. Server-only: RLS on, no policies.
+ */
+export const sellerAccountDeletionCodes = pgTable("seller_account_deletion_codes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	sellerId: uuid("seller_id").notNull(),
+	codeHash: text("code_hash").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	attempts: smallint().default(0).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("seller_account_deletion_codes_seller_idx").using("btree", table.sellerId, table.createdAt.desc()),
+	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "seller_account_deletion_codes_seller_id_fkey" }).onDelete("cascade"),
+	check("seller_account_deletion_codes_attempts_check", sql`attempts BETWEEN 0 AND 100`),
+	check("seller_account_deletion_codes_hash_length", sql`char_length(code_hash) BETWEEN 1 AND 200`),
+]);
