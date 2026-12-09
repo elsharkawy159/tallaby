@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowUp, SquarePen, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { DRAWER_SWIPE_IGNORE, useDrawerSwipe } from "@/components/dashboard/use-drawer-swipe.client";
 import { usePathname } from "@/i18n/navigation";
 import { AI_POINTS_ADDED_EVENT, askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { MATE_LIMITS, type MateErrorCode, type MateFeedbackResponse, type MateLocale, type MateResponse } from "@/lib/mate/mate.dto";
 import { cn } from "@/lib/utils";
+import { useSidebarStore } from "@/stores/sidebar.store";
 import {
   MATE_COUNTER_FROM,
   loadMateChat,
@@ -52,6 +54,9 @@ function useKeyboardInset(active: boolean): number {
   return active ? inset : 0;
 }
 
+/** The sidebar drawer's swipe exceptions, except that a drag may start on Mate's own panel (a dialog on phones). */
+const MATE_SWIPE_IGNORE = DRAWER_SWIPE_IGNORE.map((selector) => (selector === "[role=dialog]" ? "[role=dialog]:not([data-mate-panel])" : selector)).join(",");
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -74,9 +79,13 @@ type Props = {
 
 /**
  * Tallaby Mate's panel (ROADMAP.md F-135d, docs/plans/tallaby-mate.md §2),
- * loaded on the first open. Desktop: a fixed column at the end side, beside
- * the page (MainContentWrapper makes room). Phones and tablets: a full-height
- * sheet over the page. The chat is kept in sessionStorage.
+ * loaded on the first open, the mirror of the sidebar: a full-height column on
+ * the frame colour at the end side. Desktop: beside the page, which stays one
+ * rounded card between the sidebar and Mate (MainContentWrapper makes room).
+ * Phones and tablets: a push drawer from the end edge; the page slides toward
+ * the start as a rounded card. Slide, card and swipe: app/globals.css
+ * "Tallaby Mate's panel" and use-drawer-swipe.client.ts. The chat is kept in
+ * sessionStorage.
  */
 export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Props) {
   const t = useTranslations("mate");
@@ -87,7 +96,37 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
+  const sidebarDrawerOpen = useSidebarStore((state) => state.isMobileOpen);
+  const setSidebarDrawerOpen = useSidebarStore((state) => state.setMobileOpen);
+
+  // The panel mounts on the first open, with data-mate-drawer still unset: settle its
+  // closed position first, so it slides in instead of appearing.
+  useLayoutEffect(() => {
+    panelRef.current?.getBoundingClientRect();
+  }, []);
+  // data-mate-drawer on <html> mirrors `open`; a swipe toward the end closes it on phones.
+  useDrawerSwipe({
+    drawerRef: panelRef,
+    open,
+    setOpen: (next) => {
+      if (!next) onClose();
+    },
+    side: "end",
+    stateKey: "mateDrawer",
+    draggingKey: "mateDragging",
+    progressVar: "--mate-p",
+    openBySwipe: false,
+    ignoreSelector: MATE_SWIPE_IGNORE,
+  });
+  // One drawer at a time: opening Mate closes the sidebar drawer, and the other way round on phones.
+  useEffect(() => {
+    if (open) setSidebarDrawerOpen(false);
+  }, [open, setSidebarDrawerOpen]);
+  useEffect(() => {
+    if (sidebarDrawerOpen && !isDesktop) onClose();
+  }, [sidebarDrawerOpen, isDesktop, onClose]);
 
   const [messages, setMessages] = useState<MateChatMessage[]>(() => loadMateChat(sessionStore()));
   const [draft, setDraft] = useState("");
@@ -120,7 +159,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
     return () => window.removeEventListener(AI_POINTS_ADDED_EVENT, onAdded);
   }, []);
 
-  // Focus the input on open. Phones: the page under the sheet doesn't scroll.
+  // Focus the input on open. Phones: the page under the drawer doesn't scroll.
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
@@ -281,7 +320,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
     inputRef.current?.focus();
   };
 
-  // Phones: a page link closes the sheet, so the page shows. Desktop: Mate stays beside it.
+  // Phones: a page link closes the drawer, so the page shows. Desktop: Mate stays beside it.
   const onNavigate = () => {
     if (!isDesktop) onClose();
   };
@@ -318,45 +357,41 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
 
   return (
     <>
-      {/* Phones: the dimmed page behind the sheet; a tap closes it. */}
+      {/* Phones: a clear layer over the pushed page; a tap on its visible edge closes Mate (as the sidebar drawer's). */}
       <div
         aria-hidden
         onClick={onClose}
-        className={cn(
-          "fixed inset-0 z-50 bg-(--s-scrim) transition-opacity duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none min-[1021px]:hidden print:hidden",
-          open ? "opacity-100" : "pointer-events-none opacity-0",
-        )}
+        className={cn("fixed inset-0 z-40 touch-pan-y min-[1021px]:hidden print:hidden", !open && "pointer-events-none")}
+      />
+      {/* Phones: the frame around the pushed page, so it reads as a rounded card on Mate's colour
+          (MainContentWrapper's [data-drawer-card], mirrored). z-[45]: over the page and the bottom nav, under Mate. */}
+      <div
+        aria-hidden
+        data-mate-card
+        data-dark-frame
+        className="pointer-events-none fixed inset-y-3 start-0 z-[45] w-screen rounded-3xl border border-(--s-line) shadow-[0_0_28px_rgb(13_55_67/0.1),0_0_0_100vmax_var(--s-frame)] min-[1021px]:hidden print:hidden"
       />
       <div
         role={isDesktop ? "complementary" : "dialog"}
         aria-modal={!isDesktop && open ? true : undefined}
         aria-labelledby={titleId}
+        ref={panelRef}
         data-mate-panel
+        data-dark-frame
         data-open={open || undefined}
         inert={!open}
         onKeyDown={onPanelKey}
         style={isDesktop ? undefined : { bottom: keyboard }}
         className={cn(
-          // Phones and tablets: a sheet from the bottom, over the page.
-          "fixed inset-x-0 bottom-0 top-[max(12px,env(safe-area-inset-top))] z-50 flex flex-col overflow-hidden rounded-t-3xl border border-b-0 border-(--s-line) bg-(--s-surface) shadow-(--s-shadow-pop) transition-[translate,opacity,visibility] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none print:hidden",
-          // Desktop: the end column, 380px, the main panel's look (MainContentWrapper moves the page over).
-          "min-[1021px]:start-auto min-[1021px]:inset-y-1 min-[1021px]:end-1 min-[1021px]:z-[38] min-[1021px]:w-[380px] min-[1021px]:rounded-3xl min-[1021px]:border-b min-[1021px]:bg-background min-[1021px]:shadow-none",
-          open
-            ? "visible translate-x-0 translate-y-0 opacity-100"
-            : "invisible translate-y-full min-[1021px]:translate-y-0 min-[1021px]:translate-x-6 min-[1021px]:rtl:-translate-x-6 min-[1021px]:opacity-0",
+          // The sidebar's look at the end side: the frame colour, no border, radius or shadow.
+          // Phones and tablets: a push drawer, min(92vw, 400px) (--mate-w), over the tap layer and the card.
+          "fixed inset-y-0 end-0 z-50 flex w-(--mate-w) touch-pan-y flex-col overflow-hidden bg-(--s-frame) pt-[env(safe-area-inset-top)] print:hidden",
+          // Desktop: 376px; the page's card and its frame end at this edge (MainContentWrapper).
+          // z-[38]: above the frame's paint (z-35), under the sidebar (z-40).
+          "min-[1021px]:z-[38] min-[1021px]:w-[376px] min-[1021px]:pt-0",
         )}
       >
-        {/* Phones: the handle closes the sheet. */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("panel.close")}
-          className="flex h-6 w-full shrink-0 cursor-pointer items-end justify-center border-0 bg-transparent p-0 min-[1021px]:hidden"
-        >
-          <span aria-hidden className="h-1.5 w-10 rounded-full bg-(--s-field-strong)" />
-        </button>
-
-        <header className="flex shrink-0 items-center gap-2.5 border-b border-(--s-line-soft) px-4 py-3 min-[1021px]:py-3.5">
+        <header className="flex h-[60px] shrink-0 items-center gap-2.5 px-4 min-[601px]:h-[68px]">
           <MateMark className="size-8" />
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="m-0 truncate text-[15px] font-bold leading-tight text-(--s-ink)">
@@ -370,7 +405,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
             disabled={empty || pending}
             aria-label={t("panel.newChat")}
             title={t("panel.newChat")}
-            className="grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-(--s-muted) transition-colors hover:bg-(--s-fill) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+            className="grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
           >
             <SquarePen aria-hidden className="size-[18px]" />
           </button>
@@ -379,13 +414,13 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
             onClick={onClose}
             aria-label={t("panel.close")}
             title={t("panel.close")}
-            className="grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-(--s-muted) transition-colors hover:bg-(--s-fill) hover:text-(--s-ink)"
+            className="grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink)"
           >
             <X aria-hidden className="size-[18px]" />
           </button>
         </header>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-3">
           {empty ? (
             <div>
               <MateMark className="size-11" />
@@ -425,17 +460,18 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={onSubmit} className="shrink-0 border-t border-(--s-line-soft) px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-3">
+        <form onSubmit={onSubmit} className="shrink-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-3">
           <div className="flex items-end gap-2 rounded-[20px] border border-(--s-field) bg-(--s-surface) p-1.5 ps-3.5 transition-colors focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)]">
             <textarea
               ref={inputRef}
-              rows={1}
+              rows={2}
               value={draft}
               maxLength={MATE_LIMITS.maxMessageLength}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onInputKey}
               onCompositionStart={() => (composing.current = true)}
               onCompositionEnd={() => (composing.current = false)}
+              autoFocus={true}
               placeholder={t("panel.placeholder")}
               aria-label={t("panel.placeholder")}
               enterKeyHint="send"
@@ -450,7 +486,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
               <ArrowUp aria-hidden className="size-[18px]" />
             </button>
           </div>
-          <div className="mt-2 flex items-center gap-3 px-1 text-[11.5px] text-(--s-subtle)">
+          <div className="mt-2 flex items-center gap-3 px-1 text-[11px] leading-snug tracking-tight text-(--s-subtle) text-center">
             <span className="min-w-0 flex-1 truncate max-[1020px]:hidden">{t("panel.hintKeys")}</span>
             {length >= MATE_COUNTER_FROM && (
               <span className={cn("ms-auto shrink-0 tabular-nums", length >= MATE_LIMITS.maxMessageLength && "font-semibold text-destructive")}>

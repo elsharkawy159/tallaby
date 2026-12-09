@@ -16,7 +16,7 @@ const FLICK_SPEED = 0.4;
 const FLICK_MAX_REST = 80;
 
 /** Where a sideways swipe belongs to something else. */
-const IGNORE_SELECTOR = [
+export const DRAWER_SWIPE_IGNORE = [
   "input",
   "textarea",
   "select",
@@ -26,7 +26,12 @@ const IGNORE_SELECTOR = [
   "[data-vaul-drawer]",
   "[data-radix-popper-content-wrapper]",
   "[data-no-drawer-swipe]",
-].join(",");
+];
+const IGNORE_SELECTOR = DRAWER_SWIPE_IGNORE.join(",");
+
+/** Every push drawer's state key on <html> (data-drawer, data-mate-drawer): while one is open, the others don't swipe. */
+const DRAWER_STATE_KEYS = ["drawer", "mateDrawer"] as const;
+type DrawerStateKey = (typeof DRAWER_STATE_KEYS)[number];
 
 /** The finger started on something that scrolls sideways (a table, a tab strip). */
 function inHorizontalScroller(target: Element | null): boolean {
@@ -45,17 +50,38 @@ function inHorizontalScroller(target: Element | null): boolean {
  * (0 closed … 1 open) on <html>, written once per frame, plus a
  * `data-drawer-dragging` attribute that turns their transitions off. React
  * hears about it only on release (`setOpen`), so a drag renders nothing.
- * The opening direction is the reading direction: left to right in English,
- * right to left in Arabic. CSS: app/globals.css "Mobile drawer".
+ * The opening direction is the reading direction for a drawer on the start
+ * side (left to right in English, right to left in Arabic), the other way for
+ * one on the end side. CSS: app/globals.css "Mobile drawer".
+ *
+ * The defaults are the sidebar's drawer. Tallaby Mate's drawer (end side)
+ * passes its own keys, so the two never share a progress, and only closes by swipe.
  */
 export function useDrawerSwipe({
   drawerRef,
   open,
   setOpen,
+  side = "start",
+  stateKey = "drawer",
+  draggingKey = "drawerDragging",
+  progressVar = "--drawer-p",
+  openBySwipe = true,
+  ignoreSelector = IGNORE_SELECTOR,
 }: {
   drawerRef: RefObject<HTMLElement | null>;
   open: boolean;
   setOpen: (open: boolean) => void;
+  /** The edge the drawer comes from. */
+  side?: "start" | "end";
+  /** Mirrors the state on <html> as `data-<key>` ("open" | "closed"). */
+  stateKey?: DrawerStateKey;
+  /** Set on <html> (`data-<key>`) while a finger drags. */
+  draggingKey?: string;
+  /** The progress (0 closed … 1 open) written inline on <html> while dragging. */
+  progressVar?: string;
+  /** false: a swipe only closes it. */
+  openBySwipe?: boolean;
+  ignoreSelector?: string;
 }) {
   // Read by the listeners, which are added once.
   const state = useRef({ open, setOpen });
@@ -84,7 +110,7 @@ export function useDrawerSwipe({
 
     const write = () => {
       frame = 0;
-      root.style.setProperty("--drawer-p", String(progress));
+      root.style.setProperty(progressVar, String(progress));
     };
 
     const reset = () => {
@@ -96,9 +122,9 @@ export function useDrawerSwipe({
 
     /** Lands the drawer: the final state goes on <html> in the same frame the drag styles leave, so it animates from where the finger let go. */
     const settle = (nextOpen: boolean) => {
-      root.dataset.drawer = nextOpen ? "open" : "closed";
-      delete root.dataset.drawerDragging;
-      root.style.removeProperty("--drawer-p");
+      root.dataset[stateKey] = nextOpen ? "open" : "closed";
+      delete root.dataset[draggingKey];
+      root.style.removeProperty(progressVar);
       if (nextOpen !== state.current.open) state.current.setOpen(nextOpen);
     };
 
@@ -106,9 +132,11 @@ export function useDrawerSwipe({
       reset();
       if (event.touches.length !== 1 || !media.matches) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(IGNORE_SELECTOR)) return;
+      if (target?.closest(ignoreSelector)) return;
       // A sheet or dialog is open over the page: its own gestures win.
       if (document.querySelector("[role=dialog][data-state=open]")) return;
+      // The other push drawer is open: only its own swipe moves it.
+      if (DRAWER_STATE_KEYS.some((key) => key !== stateKey && root.dataset[key] === "open")) return;
       const touch = event.touches[0]!;
       tracking = true;
       startOpen = state.current.open;
@@ -126,12 +154,12 @@ export function useDrawerSwipe({
       const dy = touch.clientY - y0;
       if (!dragging) {
         if (Math.abs(rawDx) < LOCK_PX && Math.abs(dy) < LOCK_PX) return;
-        dir = root.dir === "rtl" ? -1 : 1;
+        dir = (root.dir === "rtl" ? -1 : 1) * (side === "end" ? -1 : 1);
         const dx = rawDx * dir;
         // Vertical, the wrong way for this state, or on a sideways scroller: not ours.
         if (
           Math.abs(rawDx) <= Math.abs(dy) * LOCK_RATIO ||
-          (startOpen ? dx > 0 : dx < 0) ||
+          (startOpen ? dx > 0 : dx < 0 || !openBySwipe) ||
           inHorizontalScroller(event.target instanceof Element ? event.target : null)
         ) {
           tracking = false;
@@ -139,7 +167,7 @@ export function useDrawerSwipe({
         }
         dragging = true;
         width = drawerRef.current?.offsetWidth || 280;
-        root.dataset.drawerDragging = "";
+        root.dataset[draggingKey] = "";
       }
       const dx = rawDx * dir;
       progress = Math.min(1, Math.max(0, (startOpen ? 1 : 0) + dx / width));
@@ -185,20 +213,20 @@ export function useDrawerSwipe({
       document.removeEventListener("touchend", onEnd);
       document.removeEventListener("touchcancel", onCancel);
       if (frame) cancelAnimationFrame(frame);
-      delete root.dataset.drawerDragging;
-      root.style.removeProperty("--drawer-p");
+      delete root.dataset[draggingKey];
+      root.style.removeProperty(progressVar);
     };
-  }, [drawerRef]);
+  }, [drawerRef, side, stateKey, draggingKey, progressVar, openBySwipe, ignoreSelector]);
 
   // The menu button, Escape, the X, a tap on the page and navigation all go
   // through the store; mirror it on <html> for the CSS.
   useEffect(() => {
-    document.documentElement.dataset.drawer = open ? "open" : "closed";
-  }, [open]);
+    document.documentElement.dataset[stateKey] = open ? "open" : "closed";
+  }, [open, stateKey]);
   useEffect(
     () => () => {
-      delete document.documentElement.dataset.drawer;
+      delete document.documentElement.dataset[stateKey];
     },
-    [],
+    [stateKey],
   );
 }

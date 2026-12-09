@@ -557,6 +557,116 @@
   will-change: translate;
 }
 
+/*
+ * Tallaby Mate's panel (components/mate/mate-panel.client.tsx), the mirror of
+ * the sidebar: a full-height column on the frame colour at the END side. Its
+ * own progress, --mate-p (0 closed, 1 open), mirrored on <html> as
+ * data-mate-drawer, so it never mixes with the sidebar drawer's --drawer-p;
+ * opening one closes the other. Desktop: the panel slides in from the end
+ * edge while MainContentWrapper makes room. Up to 1020px: a push drawer, the
+ * page slides toward the start as a rounded card ([data-mate-card]) and the
+ * bottom nav steps aside, as with the sidebar drawer. Swipe to close:
+ * use-drawer-swipe.client.ts with data-mate-dragging. Only translate and
+ * opacity animate; reduced motion is instant (the shell-wide rule).
+ */
+:root {
+  --mate-p: 0;
+  --mate-w: min(92vw, 400px);
+}
+:root[data-mate-drawer="open"] {
+  --mate-p: 1;
+}
+
+[data-mate-panel] {
+  translate: calc((1 - var(--mate-p)) * 100% * var(--drawer-dir)) 0;
+  visibility: hidden;
+  transition:
+    translate 340ms var(--drawer-ease),
+    visibility 340ms;
+}
+:root[data-mate-drawer="open"] [data-mate-panel],
+:root[data-mate-dragging] [data-mate-panel] {
+  visibility: visible;
+}
+@media (min-width: 1021px) {
+  /* The sidebar's collapse timing. */
+  [data-mate-panel] {
+    transition:
+      translate 300ms var(--drawer-ease),
+      visibility 300ms;
+  }
+}
+
+[data-mate-card] {
+  visibility: hidden;
+  opacity: 0;
+  translate: calc(var(--mate-p) * var(--mate-w) * var(--drawer-dir) * -1) 0;
+  transition:
+    translate 340ms var(--drawer-ease),
+    opacity 340ms var(--drawer-ease),
+    visibility 340ms;
+}
+:root[data-mate-drawer="open"] [data-mate-card],
+:root[data-mate-dragging] [data-mate-card] {
+  visibility: visible;
+  opacity: min(1, calc(var(--mate-p) * 3));
+}
+/* The dark wash over the pushed page, darkest at Mate's edge (the left in
+   Arabic, the right in English). */
+[data-mate-card]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    to left,
+    rgb(0 0 0 / 0.85),
+    rgb(0 0 0 / 0.55) 45%,
+    transparent
+  );
+  opacity: var(--mate-p);
+  transition: opacity 340ms var(--drawer-ease);
+}
+:root[dir="rtl"] [data-mate-card]::before {
+  background: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.85),
+    rgb(0 0 0 / 0.55) 45%,
+    transparent
+  );
+}
+:root[data-mate-dragging] [data-mate-card]::before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mate-card]::before {
+    transition: none;
+  }
+}
+
+@media (max-width: 1020px) {
+  :root[data-mate-drawer="open"] [data-shell-content],
+  :root[data-mate-dragging] [data-shell-content] {
+    translate: calc(var(--mate-p) * var(--mate-w) * var(--drawer-dir) * -1) 0;
+    will-change: translate;
+  }
+  :root[data-mate-drawer="open"] [data-bottom-nav],
+  :root[data-mate-dragging] [data-bottom-nav] {
+    translate: 0 calc(var(--mate-p) * (100% + 24px));
+    opacity: calc(1 - var(--mate-p));
+  }
+}
+
+:root[data-mate-dragging] [data-mate-panel],
+:root[data-mate-dragging] [data-mate-card],
+:root[data-mate-dragging] [data-shell-content],
+:root[data-mate-dragging] [data-bottom-nav] {
+  transition: none;
+}
+:root[data-mate-dragging] [data-mate-panel] {
+  will-change: translate;
+}
+
 /* ── Bridges: shadcn parts on pages not converted to seller-ui yet ─────────── */
 
 .seller-shell [data-slot="card"]:not(.rounded-none) {
@@ -770,6 +880,7 @@
 @media (max-width: 1020px) {
   :root[data-drawer="open"] [data-mate-launcher],
   :root[data-drawer-dragging] [data-mate-launcher],
+  :root[data-mate-dragging] [data-mate-launcher],
   :root:has([data-save-bar][data-open]) [data-mate-launcher] {
     display: none;
   }
