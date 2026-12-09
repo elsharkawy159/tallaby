@@ -4922,3 +4922,9 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Incident:** the dashboard container (Coolify) hung forever on every DB-backed page; the shared postgres-js pool had wedged under Supabase's transaction pooler (the database was healthy). A container restart fixed it.
 - **Fix:** `packages/db/src/drizzle/pool-watchdog.ts`, started from `database.ts` when `DB_POOL_WATCHDOG=1` (not serverless, not during `next build`): `select 1` through the pool every 30 s; after 3 failures, if a fresh connection works, the process exits so Docker restarts it; if the fresh connection fails too, it only warns. `ENV DB_POOL_WATCHDOG=1` in the runner stage of the dashboard, admin, ecommerce, marketing and backend Dockerfiles. Notes in `docs/plans/hetzner-migration.md` §9.
 - **Ships** with the next owner-approved deploy. Unit tests in `pool-watchdog.test.ts`; not tried against a wedged pool.
+
+### 2026-12-09 — Dashboard hang again: self-probe watchdog (incident fix; no migration)
+
+- **Incident:** 15:00Z, the dashboard hung a second time on every DB-backed page (even the public `/roadmap`) while `/login` answered and the database was idle; the DB pool watchdog did not fire. A restart fixed it.
+- **Fix:** a cause-agnostic self-probe: `packages/lib/src/ops/self-probe-watchdog.ts` (export `@workspace/lib/ops/self-probe-watchdog`), started from the new `apps/dashboard/instrumentation.ts` when `SELF_PROBE_WATCHDOG=1` (Node.js runtime, not during build). It requests its own `/roadmap` over 127.0.0.1 every 60 s after 120 s; any complete response is alive; 3 timeouts or connection errors in a row → one log line and `process.exit(1)`. `ENV SELF_PROBE_WATCHDOG=1` in the dashboard Dockerfile only. Notes in `docs/plans/hetzner-migration.md` §9.
+- **Ships** with the next owner-approved deploy. Unit tests in `self-probe-watchdog.test.ts` (17 pass); not tried against a real hang.

@@ -81,6 +81,9 @@ ENV NODE_ENV=production \
 # Exit when the shared DB pool wedges so Docker restarts the container
 # (packages/db/src/drizzle/pool-watchdog.ts, incident 2026-12-09).
 ENV DB_POOL_WATCHDOG=1
+# Exit when our own /roadmap stops answering, whatever hangs it, so Docker
+# restarts the container (packages/lib/src/ops/self-probe-watchdog.ts, incident 2026-12-09).
+ENV SELF_PROBE_WATCHDOG=1
 
 # The official image ships an unprivileged `node` user (uid 1000).
 COPY --from=builder --chown=node:node /repo/apps/dashboard/.next/standalone ./

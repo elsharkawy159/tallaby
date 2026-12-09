@@ -961,6 +961,10 @@
     "./billing/credits": {
       "types": "./src/billing/ai-credits.server.ts",
       "default": "./src/billing/ai-credits.server.ts"
+    },
+    "./ops/self-probe-watchdog": {
+      "types": "./src/ops/self-probe-watchdog.ts",
+      "default": "./src/ops/self-probe-watchdog.ts"
     }
   },
   "devDependencies": {
