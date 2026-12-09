@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Bell, Check, CheckCheck, Settings2, X } from "lucide-react";
-import { AnchoredSheet, IconButton, IconTile } from "@/components/seller-ui";
+import { AnchoredSheet, IconButton, IconTile, Toggle } from "@/components/seller-ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@workspace/ui/components/tooltip";
 import { isChannelRefused } from "@workspace/ui/lib/realtime";
 import {
@@ -22,6 +23,14 @@ import { formatRelativeTime, formatWalletMoney } from "@/lib/i18n/format";
 import { useEgpRate } from "@/components/egp-rate.client";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/supabase/client";
+import {
+  SW_BELL_REFRESH,
+  closeSystemNotifications,
+  setAppBadge,
+  subscribeDevice,
+  unsubscribeDevice,
+} from "@/lib/push/push-device.client";
+import { usePushDevice } from "@/lib/push/use-push-device.client";
 import { NOTIFICATION_LOOK, notificationDay } from "./notification-look.lib";
 import { HEADER_ROUND_BUTTON } from "./header-button.lib";
 
@@ -59,6 +68,12 @@ function useSellerNotificationFeed(userId: string | null) {
       if (!live) onVisible();
     }, POLL_MS);
     document.addEventListener("visibilitychange", onVisible);
+    // public/sw.js: a push arrived or one was tapped on this device.
+    const onWorkerMessage = (event: MessageEvent) => {
+      if ((event.data as { type?: unknown } | null)?.type === SW_BELL_REFRESH) void refresh();
+    };
+    const worker = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    worker?.addEventListener("message", onWorkerMessage);
 
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -93,15 +108,24 @@ function useSellerNotificationFeed(userId: string | null) {
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      worker?.removeEventListener("message", onWorkerMessage);
       if (channel) void supabase.removeChannel(channel);
     };
   }, [refresh, userId]);
 
+  // The installed app's icon badge follows the bell's unread count.
+  const unreadCount = feed?.unreadCount;
+  useEffect(() => {
+    if (unreadCount !== undefined) setAppBadge(unreadCount);
+  }, [unreadCount]);
+
   return { feed, setFeed, refresh };
 }
 
+const NOTIFICATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** The bell and its panel (`.ntf`): anchored on desktop, a bottom sheet on phones. */
-export function NotificationBell({ userId }: { userId: string | null }) {
+export function NotificationBell({ userId, pushPublicKey }: { userId: string | null; pushPublicKey: string | null }) {
   const t = useTranslations("notifications");
   const { feed, setFeed, refresh } = useSellerNotificationFeed(userId);
   const [open, setOpen] = useState(false);
@@ -119,6 +143,8 @@ export function NotificationBell({ userId }: { userId: string | null }) {
           unreadCount: Math.max(0, current.unreadCount - marked),
         };
       });
+      // Read here, so its phone notification goes too (all of them for "mark all read").
+      closeSystemNotifications(ids);
       try {
         await markSellerNotificationsReadAction(ids);
       } finally {
@@ -127,6 +153,17 @@ export function NotificationBell({ userId }: { userId: string | null }) {
     },
     [refresh, setFeed],
   );
+
+  // Opened from a phone notification (`?n=<id>`, public/sw.js): mark that row read,
+  // then drop `n` from the address without a navigation.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("n");
+    if (!id) return;
+    url.searchParams.delete("n");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    if (NOTIFICATION_ID.test(id)) void markRead([id]);
+  }, [markRead]);
 
   const groups = (["today", "yesterday", "older"] as const)
     .map((day) => ({ day, items: (feed?.items ?? []).filter((item) => notificationDay(item.createdAt) === day) }))
@@ -179,6 +216,7 @@ export function NotificationBell({ userId }: { userId: string | null }) {
             <X />
           </IconButton>
         </div>
+        <DeviceAlertsSwitch publicKey={pushPublicKey} />
         <div className="flex min-h-0 flex-1 flex-col gap-[3px] overflow-y-auto overscroll-contain px-2 pb-2 pt-1 [scrollbar-width:thin]">
           {feed === null ? (
             <p className="px-4 py-10 text-center text-[13px] text-(--s-subtle)">{t("loading")}</p>
@@ -212,6 +250,43 @@ export function NotificationBell({ userId }: { userId: string | null }) {
       </AnchoredSheet>
       <TooltipContent>{t("title")}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * Phone alerts on or off for THIS device, the same as Settings › Phone alerts
+ * (push-device.client.ts). Hidden while push is off or not supported here.
+ */
+function DeviceAlertsSwitch({ publicKey }: { publicKey: string | null }) {
+  const t = useTranslations("notifications");
+  const tAlerts = useTranslations("pushAlerts");
+  const device = usePushDevice(publicKey);
+  const [busy, startBusy] = useTransition();
+  if (!publicKey || !device.ready) return null;
+
+  const toggle = (next: boolean) =>
+    startBusy(async () => {
+      if (next) {
+        const result = await subscribeDevice(publicKey);
+        if (result.ok) toast.success(tAlerts("turnedOn"));
+        else toast.error(result.error === "denied" ? tAlerts("blocked") : tAlerts(`errors.${result.error === "unsupported" ? "generic" : result.error}`));
+      } else if (await unsubscribeDevice(device.subscription)) {
+        toast.success(tAlerts("turnedOff"));
+      } else {
+        toast.error(tAlerts("errors.generic"));
+      }
+    });
+
+  return (
+    <div className="mx-2 mb-1 flex shrink-0 items-center justify-between gap-3 rounded-xl bg-(--s-tint) px-2.5 py-2">
+      <span className="min-w-0 text-[12.5px] font-semibold text-(--s-text)">{t("deviceSwitch")}</span>
+      <Toggle
+        aria-label={t("deviceSwitch")}
+        checked={device.on}
+        disabled={busy}
+        onCheckedChange={toggle}
+      />
+    </div>
   );
 }
 

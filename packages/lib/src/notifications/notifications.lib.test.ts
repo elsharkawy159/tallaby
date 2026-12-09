@@ -244,3 +244,12 @@ describe("Tallaby Pay bells (0176, F-100g)", () => {
     expect(adminNotificationHref({ ...base, type: "tallaby_pay_refund_requested" })).toBe("/tallaby-pay/refunds");
   });
 });
+
+describe("hiddenSellerNotificationTypes", () => {
+  it("hides retired rows always and order-detail rows only while orders are locked", async () => {
+    const { hiddenSellerNotificationTypes, ORDER_DETAIL_TYPES, RETIRED_SELLER_TYPES } = await import("./notifications.lib");
+    expect([...hiddenSellerNotificationTypes(false)]).toEqual([...RETIRED_SELLER_TYPES]);
+    expect([...hiddenSellerNotificationTypes(true)]).toEqual([...RETIRED_SELLER_TYPES, ...ORDER_DETAIL_TYPES]);
+    expect(hiddenSellerNotificationTypes(true)).not.toContain("order_created");
+  });
+});

@@ -8467,6 +8467,7 @@
     "emptyTitle": "No notifications yet",
     "empty": "We'll let you know as soon as something new happens.",
     "loading": "Loading…",
+    "deviceSwitch": "Notifications on this device",
     "types": {
       "order_created": {
         "title": "New order",
@@ -8688,6 +8689,16 @@
       }
     },
     "alwaysOn": "Messages from the Tallaby team always reach you."
+  },
+  "pushPrompt": {
+    "title": "Turn on notifications to get new orders right away",
+    "enable": "Turn on notifications",
+    "later": "Later",
+    "close": "Close",
+    "ok": "OK",
+    "deniedTitle": "Notifications are off on this device",
+    "deniedApp": "Open your phone's Settings, then Apps, Tallaby, Notifications, and turn them on.",
+    "deniedBrowser": "Tap the lock icon next to the site address, then Notifications, and choose Allow."
   },
   "heardAboutUsDialog": {
     "title": "Where did you hear about Tallaby?",

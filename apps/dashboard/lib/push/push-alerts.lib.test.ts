@@ -17,6 +17,11 @@ import {
   ORDER_LOCKED_TYPES,
   planPushDeliveries,
   pushCategoryOf,
+  pushDeliveryOptions,
+  pushDeviceLabel,
+  PUSH_TTL_SECONDS,
+  PUSH_URGENT_TTL_SECONDS,
+  withNotificationParam,
   PUSHED_NOTIFICATION_TYPES,
   safePushPath,
   sellersWithOrderRows,
@@ -71,7 +76,7 @@ describe("order alerts before activation (F-84, owner 2026-11-16)", () => {
     // The stub echoes any value it is given: a masked row passes none.
     const t = (key: string, values?: Record<string, string | number>) => (values ? `${key}|${JSON.stringify(values)}` : key);
     const p = buildPushPayload(masked!, "ar", t, "EGP 250");
-    expect([p.title, p.body, p.url]).toEqual(["order_created.lockedTitle", "order_created.lockedBody", "/wallet/top-up"]);
+    expect([p.title, p.body, p.url]).toEqual(["order_created.lockedTitle", "order_created.lockedBody", `/wallet/top-up?n=${row().id}`]);
     expect(JSON.stringify(p)).not.toMatch(/1042|250|33333333/);
   });
 
@@ -208,16 +213,23 @@ describe("buildPushPayload", () => {
     const p = buildPushPayload(row(), "ar", t, "EGP 250");
     expect(p.title).toBe("order_created.title|1042|EGP 250");
     expect(p.body).toBe("order_created.bodyWithAmount|1042|EGP 250");
-    expect(p.url).toBe(`/orders?order=${ORDER}`);
+    expect(p.url).toBe(`/orders?order=${ORDER}&n=${row().id}`);
     expect(p.dir).toBe("rtl");
-    expect(p.tag).toContain(row().id);
+  });
+
+  it("carries the bell row id as id and tag, and the unread count", () => {
+    const p = buildPushPayload(row(), "en", t, null, undefined, 4);
+    expect(p.id).toBe(row().id);
+    expect(p.tag).toBe(row().id);
+    expect(p.unread).toBe(4);
+    expect(buildPushPayload(row(), "en", t).unread).toBeNull();
   });
 
   it("falls back to the plain body, and only reads the order number from data", () => {
     const p = buildPushPayload(row({ data: { orderNumber: "7", customerName: "X", phone: "010" } }), "en", t);
     expect(p.body).toBe("order_created.body|7|");
     expect(p.body).not.toContain("010");
-    expect(p.url).toBe("/orders");
+    expect(p.url).toBe(`/orders?n=${row().id}`);
     expect(p.dir).toBe("ltr");
   });
 
@@ -236,14 +248,14 @@ describe("buildPushPayload", () => {
     const p = buildPushPayload(row({ type: "top_up_approved", data: { amount: "100.00" } }), "en", t, null, bell);
     expect(p.title).toBe("top_up_approved.title|EGP 100");
     expect(p.body).toBe("top_up_approved.body|EGP 100");
-    expect(p.url).toBe("/wallet");
+    expect(p.url).toBe(`/wallet?n=${row().id}`);
   });
 
   it("shows a Tallaby message's own text and only an in-app link", () => {
     const p = buildPushPayload(row({ type: "admin_message", data: { title: "Hi", body: "Check this", link: "/wallet" } }), "en", t);
-    expect([p.title, p.body, p.url]).toEqual(["Hi", "Check this", "/wallet"]);
+    expect([p.title, p.body, p.url]).toEqual(["Hi", "Check this", `/wallet?n=${row().id}`]);
     const evil = buildPushPayload(row({ type: "admin_message", data: { title: "", body: "x", link: "//evil.com" } }), "ar", t);
-    expect(evil.url).toBe("/");
+    expect(evil.url).toBe(`/?n=${row().id}`);
     expect(evil.title).toBe("طلبي");
   });
 
@@ -269,6 +281,51 @@ describe("real push text", () => {
     }
     // The first next-intl import can take over 5 s on a cold run.
   }, 30_000);
+});
+
+describe("push delivery options", () => {
+  it("new orders are urgent and kept 12 h, everything else normal and 1 h", () => {
+    expect(pushDeliveryOptions("newOrder")).toEqual({ urgent: true, ttl: PUSH_URGENT_TTL_SECONDS });
+    expect(PUSH_URGENT_TTL_SECONDS).toBe(12 * 60 * 60);
+    for (const category of ["orderProblem", "lowStock", "account", null] as const) {
+      expect(pushDeliveryOptions(category)).toEqual({ urgent: false, ttl: PUSH_TTL_SECONDS });
+    }
+    expect(PUSH_TTL_SECONDS).toBe(60 * 60);
+  });
+});
+
+describe("withNotificationParam", () => {
+  const id = "55555555-5555-4555-8555-555555555555";
+  it("adds n= and keeps the existing query and hash", () => {
+    expect(withNotificationParam("/orders", id)).toBe(`/orders?n=${id}`);
+    expect(withNotificationParam("/orders?order=1&tab=x", id)).toBe(`/orders?order=1&tab=x&n=${id}`);
+    expect(withNotificationParam("/orders?n=old#top", id)).toBe(`/orders?n=${id}#top`);
+  });
+  it("never leaves the app", () => {
+    expect(withNotificationParam("//evil.com/x", id)).toBe(`/?n=${id}`);
+    expect(withNotificationParam("https://evil.com", id)).toBe(`/?n=${id}`);
+  });
+});
+
+describe("pushDeviceLabel", () => {
+  const cases: [string, string | null][] = [
+    ["Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Android · Chrome"],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", "iPhone · Safari"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "Windows · Edge"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0", "Windows · Firefox"],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15", "Mac · Safari"],
+    ["Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36", "Android · Samsung Internet"],
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1", "iPhone · Chrome"],
+    ["curl/8.0", null],
+    ["", null],
+  ];
+  it.each(cases)("%s", (ua, label) => {
+    expect(pushDeviceLabel(ua)).toBe(label);
+  });
+  it("handles null and stays within 80 characters", () => {
+    expect(pushDeviceLabel(null)).toBeNull();
+    expect((pushDeviceLabel(`Windows Chrome/1 ${"x".repeat(1000)}`) ?? "").length).toBeLessThanOrEqual(80);
+  });
 });
 
 describe("safety helpers", () => {

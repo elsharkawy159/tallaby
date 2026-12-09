@@ -27,6 +27,7 @@ export function DashboardHeader({
   storeId,
   setupNextStep,
   userId,
+  pushPublicKey,
 }: {
   storeLink: { url: string; host: string; href: string } | null;
   /** The selected store (navigation only): where the palette's Products links go (F-87c). */
@@ -35,6 +36,8 @@ export function DashboardHeader({
   setupNextStep: SetupNextStep | null;
   /** The signed-in seller (getSessionUser), for the bell's realtime topic only. */
   userId: string | null;
+  /** The phone alerts public key, or null while they are off (the bell's switch for this device). */
+  pushPublicKey: string | null;
 }) {
   const t = useTranslations("header");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
@@ -97,7 +100,7 @@ export function DashboardHeader({
       */}
 
       <div className="flex shrink-0 items-center gap-1">
-        <NotificationBell userId={userId} />
+        <NotificationBell userId={userId} pushPublicKey={pushPublicKey} />
 
         <div className="flex items-center gap-1 max-[600px]:hidden">
           <InstallAppButton />

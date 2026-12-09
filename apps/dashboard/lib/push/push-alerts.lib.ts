@@ -5,18 +5,89 @@ import {
   maskLockedOrderNotification,
   sellerNotificationHref,
 } from "@workspace/lib/notifications";
-import { clipPushText, safePushPath, type PushLocale, type PushPayload } from "@workspace/lib/push";
+import {
+  clipPushText,
+  PUSH_TTL_SECONDS,
+  PUSH_URGENT_TTL_SECONDS,
+  safePushPath,
+  type PushLocale,
+  type PushPayload,
+} from "@workspace/lib/push";
 
 export {
   isAllowedPushEndpoint,
   isGonePushStatus,
   parseVapidConfig,
   PUSH_TTL_SECONDS,
+  PUSH_URGENT_TTL_SECONDS,
   safePushPath,
   type PushLocale,
   type PushPayload,
   type VapidConfig,
 } from "@workspace/lib/push";
+
+/**
+ * The seller push contract that `public/sw.js` reads. For a bell row `id` is
+ * the `seller_notifications` uuid, `tag` is exactly that id (one alert per
+ * row, replaced in place) and `url` carries `n=<id>` so a tap can mark it
+ * read. `unread` is the seller's bell count (same hidden types as the bell)
+ * when the push was built, or null when unknown. The test push uses id
+ * "test" and unread null.
+ */
+export type SellerPushPayload = PushPayload & { id: string; unread: number | null };
+
+/** Urgency and TTL of one push: new orders are urgent and kept 12 h, the rest normal and 1 h. */
+export function pushDeliveryOptions(category: PushCategory | null): { urgent: boolean; ttl: number } {
+  return category === "newOrder" ? { urgent: true, ttl: PUSH_URGENT_TTL_SECONDS } : { urgent: false, ttl: PUSH_TTL_SECONDS };
+}
+
+/** `path` (already safe) with `n=<notification id>` added; the existing query and hash are kept. */
+export function withNotificationParam(path: string, notificationId: string): string {
+  const safe = safePushPath(path);
+  const url = new URL(safe, "https://app.invalid");
+  url.searchParams.set("n", notificationId);
+  return safePushPath(`${url.pathname}${url.search}${url.hash}`);
+}
+
+/**
+ * A short device name from the browser's user agent, e.g. "Android · Chrome",
+ * "iPhone · Safari", "Windows · Edge". Null when nothing is recognised.
+ * Clipped to 80 characters (the column's CHECK, 0206).
+ */
+export function pushDeviceLabel(userAgent: string | null | undefined): string | null {
+  if (typeof userAgent !== "string" || !userAgent.trim()) return null;
+  const ua = userAgent.slice(0, 500);
+  const os = /iPhone|iPod/.test(ua)
+    ? "iPhone"
+    : /iPad/.test(ua)
+      ? "iPad"
+      : /Android/.test(ua)
+        ? "Android"
+        : /CrOS/.test(ua)
+          ? "ChromeOS"
+          : /Windows/.test(ua)
+            ? "Windows"
+            : /Macintosh|Mac OS X/.test(ua)
+              ? "Mac"
+              : /Linux/.test(ua)
+                ? "Linux"
+                : null;
+  const browser = /Edg(e|A|iOS)?\//.test(ua)
+    ? "Edge"
+    : /OPR\/|Opera/.test(ua)
+      ? "Opera"
+      : /SamsungBrowser\//.test(ua)
+        ? "Samsung Internet"
+        : /Firefox\/|FxiOS\//.test(ua)
+          ? "Firefox"
+          : /Chrome\/|CriOS\/|Chromium\//.test(ua)
+            ? "Chrome"
+            : /Safari\//.test(ua)
+              ? "Safari"
+              : null;
+  const label = [os, browser].filter(Boolean).join(" · ");
+  return label ? label.slice(0, 80) : null;
+}
 
 /**
  * Seller push alerts (ROADMAP.md F-06, migrations 0124 and 0131). Pure parts:
@@ -229,7 +300,8 @@ function dataString(data: Record<string, unknown>, key: string): string {
  * The push text: order number and (for a store order) the formatted amount;
  * never customer names, phones or addresses. `amount` is already formatted
  * for the locale, or null. Types without their own push text use `bell`; a
- * Tallaby message shows the admin's own title and body.
+ * Tallaby message shows the admin's own title and body. `unread` is the
+ * seller's bell count (SellerPushPayload).
  */
 export function buildPushPayload(
   row: Pick<PushCandidate, "id" | "type" | "data">,
@@ -237,8 +309,9 @@ export function buildPushPayload(
   t: PushTranslate,
   amount: string | null = null,
   bell?: PushBellText,
-): PushPayload {
-  const base = { tag: `tallaby-${row.id}`, lang: locale, dir: locale === "ar" ? "rtl" : "ltr" } as const;
+  unread: number | null = null,
+): SellerPushPayload {
+  const base = { id: row.id, tag: row.id, unread, lang: locale, dir: locale === "ar" ? "rtl" : "ltr" } as const;
   const href = sellerNotificationHref({ type: row.type, data: row.data });
 
   if (row.type === "admin_message") {
@@ -248,12 +321,12 @@ export function buildPushPayload(
       ...base,
       title: clipPushText(title || (locale === "ar" ? "طلبي" : "Tallaby"), 80),
       body: clipPushText(body, 180),
-      url: safePushPath(href),
+      url: withNotificationParam(safePushPath(href), row.id),
     };
   }
 
   const category = pushCategoryOf(row.type);
-  const url = safePushPath(href ?? (category ? PUSH_CATEGORY_FALLBACK_PATH[category] : null));
+  const url = withNotificationParam(safePushPath(href ?? (category ? PUSH_CATEGORY_FALLBACK_PATH[category] : null)), row.id);
 
   if (!OWN_PUSH_TEXT.has(row.type) && bell) {
     return {

@@ -9,7 +9,7 @@ import { AnchoredSheet, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { StoreLogo } from "@/components/stores/store-logo.client";
 import { useSidebarStore } from "@/stores/sidebar.store";
-import { logout } from "@/actions/auth";
+import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 import { selectStore } from "./store-switcher.server";
 
 export type SwitcherStore = {
@@ -189,7 +189,7 @@ export function StoreSwitcher({
           onClick={() => {
             if (isLoggingOut) return;
             startLogout(async () => {
-              await logout();
+              await logoutWithDevice();
             });
           }}
           className={cn(ACTION, "w-full cursor-pointer text-start disabled:cursor-wait disabled:opacity-60")}

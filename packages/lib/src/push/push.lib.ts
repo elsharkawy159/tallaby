@@ -64,10 +64,16 @@ export function isGonePushStatus(statusCode: unknown): boolean {
 
 /** Web Push TTL: a device that is off for longer than this never shows a stale alert. */
 export const PUSH_TTL_SECONDS = 60 * 60;
+/** TTL of a new-order alert: a phone that was off overnight still hears about the order. */
+export const PUSH_URGENT_TTL_SECONDS = 12 * 60 * 60;
 
 export type PushLocale = "ar" | "en";
 
-/** What each app's service worker (`public/sw.js`) reads from a push. */
+/**
+ * What each app's service worker (`public/sw.js`) reads from a push. The
+ * seller dashboard always sends `id` and `unread` (SellerPushPayload in
+ * apps/dashboard/lib/push/push-alerts.lib.ts); the admin app sends neither.
+ */
 export type PushPayload = {
   title: string;
   body: string;
@@ -75,6 +81,10 @@ export type PushPayload = {
   tag: string;
   lang: PushLocale;
   dir: "rtl" | "ltr";
+  /** The bell row id (`seller_notifications.id`), or a non-uuid such as "test". */
+  id?: string;
+  /** The seller's unread bell count when the push was built, or null when unknown. */
+  unread?: number | null;
 };
 
 export function clipPushText(text: string, max: number): string {

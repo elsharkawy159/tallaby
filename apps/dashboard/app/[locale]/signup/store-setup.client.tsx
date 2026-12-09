@@ -11,7 +11,7 @@ import { z } from "zod";
 import type { PhoneCountry } from "@workspace/lib/sellers/phone";
 import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 
-import { logout } from "@/actions/auth";
+import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 import { ChoiceCheck, Note, SellerButton } from "@/components/seller-ui";
 import { SubdomainField } from "@/components/stores/subdomain-field.client";
 import { AuthField } from "../login/auth-field.client";
@@ -249,7 +249,7 @@ export function StoreSetup({
           className={`${AUTH_LINK} inline-flex min-h-10 shrink-0 items-center gap-1.5 disabled:opacity-50`}
           onClick={() => {
             setSigningOut(true);
-            void logout();
+            void logoutWithDevice();
           }}
           disabled={isSigningOut}
         >

@@ -14,9 +14,11 @@ import { AFTER_SIGNUP_HEADER, afterSignupPath, withQuery } from "@/lib/auth/afte
 import { loadSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
+import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { resolvePlanId } from "@workspace/lib/plans";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
+import { PushEnablePrompt } from "./push-enable-prompt.client";
 import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
 import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
@@ -83,13 +85,20 @@ export async function HeaderData() {
     getSellerStores(),
     loadSetupNextStep(user.id).catch(() => null),
   ]);
+  // The public VAPID key (safe for the browser), or null while phone alerts are off.
+  const pushPublicKey = getVapidPublicKey();
   return (
-    <DashboardHeader
-      storeLink={storeLink}
-      storeId={selected?.id ?? null}
-      setupNextStep={setupNextStep}
-      userId={user.id}
-    />
+    <>
+      <DashboardHeader
+        storeLink={storeLink}
+        storeId={selected?.id ?? null}
+        setupNextStep={setupNextStep}
+        userId={user.id}
+        pushPublicKey={pushPublicKey}
+      />
+      {/* Once per signed-in load: the enable banner, or a silent re-save of this device. */}
+      <PushEnablePrompt publicKey={pushPublicKey} />
+    </>
   );
 }
 

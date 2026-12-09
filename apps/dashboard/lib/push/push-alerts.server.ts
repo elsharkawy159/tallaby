@@ -15,7 +15,9 @@ import {
   sql,
 } from "@workspace/db";
 import { getOrderLock } from "@workspace/lib/billing/order-lock";
+import { logServerError } from "@workspace/db/log";
 import { sellerNotificationValues } from "@workspace/lib/notifications";
+import { countUnreadSellerNotificationsBySeller } from "@workspace/lib/notifications/server";
 import { sendWebPushes, type WebPushJob } from "@workspace/lib/push/server";
 import arMessages from "@/messages/ar.json";
 import enMessages from "@/messages/en.json";
@@ -29,6 +31,8 @@ import {
   orderIdsNeedingAmount,
   parseVapidConfig,
   planPushDeliveries,
+  pushDeliveryOptions,
+  pushDeviceLabel,
   pushLocale,
   PUSH_CLAIM_LIMIT,
   PUSH_WINDOW_MINUTES,
@@ -37,9 +41,9 @@ import {
   type PushCandidate,
   type PushDevice,
   type PushLocale,
-  type PushPayload,
   type PushPrefs,
   type PushTranslate,
+  type SellerPushPayload,
   type VapidConfig,
 } from "./push-alerts.lib";
 
@@ -99,11 +103,12 @@ export async function saveSellerPushSubscription(
     p256dh: input.keys.p256dh,
     auth: input.keys.auth,
     userAgent: meta.userAgent ? meta.userAgent.slice(0, 300) : null,
+    deviceLabel: pushDeviceLabel(meta.userAgent),
     locale: meta.locale,
   };
   await db
     .insert(sellerPushSubscriptions)
-    .values(values)
+    .values({ ...values, lastSeenAt: sql`now()` })
     .onConflictDoUpdate({
       target: sellerPushSubscriptions.endpoint,
       set: {
@@ -111,7 +116,9 @@ export async function saveSellerPushSubscription(
         p256dh: values.p256dh,
         auth: values.auth,
         userAgent: values.userAgent,
+        deviceLabel: values.deviceLabel,
         locale: values.locale,
+        lastSeenAt: sql`now()`,
         updatedAt: sql`now()`,
       },
     });
@@ -168,6 +175,37 @@ async function loadLockedSellers(rows: PushCandidate[]): Promise<Set<string>> {
   const ids = sellersWithOrderRows(rows);
   const locks = await Promise.all(ids.map((id) => getOrderLock(id)));
   return new Set(ids.filter((_, index) => locks[index]!.ordersLocked));
+}
+
+/**
+ * Each seller's unread bell count, hiding what their bell hides
+ * (hiddenSellerNotificationTypes): one grouped count for the whole run. The
+ * lock is already known for sellers with an order row in this run; for the
+ * others it is read (once per seller) only when the two counts differ. Null
+ * for a seller whose count could not be read: the push still goes out.
+ */
+async function loadUnreadCounts(sellerIds: string[], rows: PushCandidate[], locked: ReadonlySet<string>): Promise<Map<string, number | null>> {
+  const result = new Map<string, number | null>();
+  if (sellerIds.length === 0) return result;
+  let counts: Map<string, { unlocked: number; locked: number }>;
+  try {
+    counts = await countUnreadSellerNotificationsBySeller(sellerIds);
+  } catch (error) {
+    logServerError("integration", "seller push unread count failed", { sellers: sellerIds.length }, error);
+    return result;
+  }
+  const lockKnown = new Set(sellersWithOrderRows(rows));
+  const toCheck = sellerIds.filter((id) => {
+    const c = counts.get(id);
+    return !lockKnown.has(id) && c !== undefined && c.locked !== c.unlocked;
+  });
+  const checked = await Promise.all(toCheck.map((id) => getOrderLock(id)));
+  const lockedNow = new Set([...locked, ...toCheck.filter((_, index) => checked[index]!.ordersLocked)]);
+  for (const id of sellerIds) {
+    const c = counts.get(id) ?? { unlocked: 0, locked: 0 };
+    result.set(id, lockedNow.has(id) ? c.locked : c.unlocked);
+  }
+  return result;
 }
 
 /** Store order totals by order id (the caller checks the order is the notified store's). */
@@ -242,16 +280,17 @@ async function claimPendingRows(limit: number): Promise<{ expired: number; rows:
   return { expired: expired.length, rows: claimed.map((row) => ({ ...row, data: row.data ?? {} })) };
 }
 
-type SellerPushJob = { device: PushDevice; payload: PushPayload; urgent: boolean };
+type SellerPushJob = { device: PushDevice; payload: SellerPushPayload; urgent: boolean; ttl: number };
 
 async function sendAll(config: VapidConfig, jobs: SellerPushJob[]): Promise<{ sent: number; failed: number; removed: number }> {
-  const webJobs: WebPushJob[] = jobs.map(({ device, payload, urgent }) => ({
+  const webJobs: WebPushJob[] = jobs.map(({ device, payload, urgent, ttl }) => ({
     id: device.id,
     endpoint: device.endpoint,
     p256dh: device.p256dh,
     auth: device.auth,
     payload,
     urgent,
+    ttl,
   }));
   const { sent, failed, okIds, goneIds } = await sendWebPushes(config, webJobs, "seller");
   if (goneIds.length > 0) {
@@ -292,14 +331,20 @@ export async function dispatchSellerPushes(limit: number = PUSH_CLAIM_LIMIT): Pr
 
   // Filtered and masked after the claim: pushed_at is already set, so a locked seller's
   // order alert is neither retried nor sent again in full once they activate.
-  const rows = lockedSafePushRows(claimed, await loadLockedSellers(claimed));
+  const lockedSellers = await loadLockedSellers(claimed);
+  const rows = lockedSafePushRows(claimed, lockedSellers);
   const sellerIds = [...new Set(rows.map((row) => row.sellerId))];
   const [devices, prefs] = await Promise.all([loadDevices(sellerIds), loadPrefs(sellerIds)]);
   const deliveries = planPushDeliveries(rows, prefs, devices, new Date());
   if (deliveries.length === 0) return { enabled: true, ...empty, expired, claimed: claimed.length };
 
   // A USD wallet amount in a bell row is pushed in EGP at the live rate (owner, 2026-11-09).
-  const [amounts, egpRate] = await Promise.all([loadOrderAmounts(deliveries.map((d) => d.row)), getEgpPerUsd()]);
+  const deliverySellers = [...new Set(deliveries.map((d) => d.row.sellerId))];
+  const [amounts, egpRate, unread] = await Promise.all([
+    loadOrderAmounts(deliveries.map((d) => d.row)),
+    getEgpPerUsd(),
+    loadUnreadCounts(deliverySellers, claimed, lockedSellers),
+  ]);
   const jobs = deliveries.map(({ row, category, device }) => {
     const orderId = typeof row.data.orderId === "string" ? row.data.orderId : null;
     const order = orderId ? amounts.get(orderId) : undefined;
@@ -313,8 +358,8 @@ export async function dispatchSellerPushes(limit: number = PUSH_CLAIM_LIMIT): Pr
       : undefined;
     return {
       device,
-      payload: buildPushPayload(row, device.locale, TRANSLATORS[device.locale], amount, bell),
-      urgent: category === "newOrder",
+      payload: buildPushPayload(row, device.locale, TRANSLATORS[device.locale], amount, bell, unread.get(row.sellerId) ?? null),
+      ...pushDeliveryOptions(category),
     };
   });
 
@@ -331,15 +376,17 @@ export async function sendSellerTestPush(sellerId: string): Promise<{ sent: numb
     const t = TRANSLATORS[device.locale];
     return {
       device,
-      urgent: false,
+      ...pushDeliveryOptions(null),
       payload: {
+        id: "test",
+        unread: null,
         title: t("test.title"),
         body: t("test.body"),
         url: "/settings/notifications",
         tag: "tallaby-test",
         lang: device.locale,
         dir: device.locale === "ar" ? "rtl" : "ltr",
-      } satisfies PushPayload,
+      } satisfies SellerPushPayload,
     };
   });
   const result = jobs.length ? await sendAll(config, jobs) : { sent: 0 };

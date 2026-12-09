@@ -36,7 +36,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle.client";
 import { HEADER_ROUND_BUTTON, HEADER_ROUND_PILL } from "@/components/layout/header-button.lib";
 import { useSiteData } from "@/providers/site-data";
 import { useSidebarStore } from "@/stores/sidebar.store";
-import { logout } from "@/actions/auth";
+import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 import type { SidebarCounts } from "./sidebar.types";
 import {
   SIDEBAR_CONFIG,
@@ -641,7 +641,7 @@ function LogoutButton({ isCollapsed }: { isCollapsed: boolean }) {
       onClick={() => {
         if (isPending) return;
         startTransition(async () => {
-          await logout();
+          await logoutWithDevice();
         });
       }}
       aria-label={t("logout")}

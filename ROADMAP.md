@@ -458,6 +458,7 @@ Task format: **ID · Priority · deps** — what to do. Files are proposals; re-
 - **F-06d · P1 · deps: F-06b** Push every seller bell type (owner, 2026-10-30): new "Wallet and account" switch (`seller_push_settings.account`, 0131) for top-ups, reviews/questions, affiliate and welcome gift; those reuse the bell text.
 - **F-06e · P1 · deps: F-06b** Admin browser/PWA push for every admin bell row: `admin_push_subscriptions` + `admin_notifications.pushed_at` (0131), admin `public/sw.js`, "Turn on alerts" in the admin bell, `/api/cron/admin-push` (webhook + daily cron). Only verified, unsuspended admins receive pushes.
 - **F-06f · P1 · deps: F-06d** Admin › Sellers › <seller> › "Send notification": title, message, optional dashboard link; a `seller_notifications` row of type `admin_message` (0131), audited (`send_seller_notification`), always pushed (no switch).
+- **F-06g · P1 · deps: F-06d** Bell and phone in sync (owner, 2026-12-09): a statement trigger on `seller_notifications` INSERT asks the dispatcher at once through pg_net (URL and secret in Vault, 0206); the push carries the bell row id (tag) and unread count; tapping opens `?n=<id>` and marks it read (`POST /api/notifications/read`); reading in the bell closes the phone notification and updates the app badge; one-tap Arabic prompt after login (again after 7 days), a device switch in the bell, silent re-save on every load, device removed on logout; new orders urgent for 12 h; retries on 429/5xx. Built 2026-12-09, not deployed.
 
 ### F-07 Quantity offers, upsell & cross-sell — P1 · Needs approval
 
@@ -2714,6 +2715,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-09 — F-06g bell and phone notifications in sync (owner request; migration 0206 not applied anywhere; not deployed; changelog when live)
+
+- Found on production: no VAPID env on the Coolify dashboard, no webhook on `seller_notifications`, 0 saved devices for 518 sellers, the seller-push sweep only daily; so no push ever reached a phone.
+- 0206: `seller_push_subscriptions.device_label`/`last_seen_at`, and the AFTER INSERT statement trigger `seller_notifications_push_dispatch` (pg_net, Vault secrets `seller_push_dispatch_url`/`seller_push_dispatch_secret`, never blocks an insert).
+- Payload `id`/`unread`, tag = row id, `?n=<id>`; `POST /api/notifications/read` (session seller, same-origin only); sw.js closes read notifications, refreshes the bell and sets the app badge; enable prompt, bell switch, logout removes the device; `/.well-known/assetlinks.json` placeholder.
+- Checked: typecheck (lib, dashboard, admin), push/notification/read-route/docs tests, eslint on changed files (one pre-existing bell error), local: manifest/sw/assetlinks 200 with JSON types, read route 401/403, sw scope `/`, Chrome installability 0 errors, two identical CDP pushes show one Arabic RTL notification, bell close removes it. Not run: signed-in E2E (no test database), real phone.
 
 ### 2026-12-09 — Admin seller notifications to one seller (F-102d, owner request; no migration)
 

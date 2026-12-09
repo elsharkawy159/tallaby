@@ -7,24 +7,18 @@ import { BellRing, LoaderCircle, Send } from "lucide-react";
 import { Note, Row, Rows, SectionCard, SellerButton, Tag, Toggle } from "@/components/seller-ui";
 import { PUSH_CATEGORIES, type PushCategory, type PushPrefs } from "@/lib/push/push-alerts.lib";
 import {
-  removePushSubscriptionAction,
-  savePushPrefsAction,
-  savePushSubscriptionAction,
-  sendTestPushAction,
-} from "./push-alerts.server";
+  PUSH_DEVICE_EVENT,
+  getDeviceSubscription,
+  isPushCapable,
+  subscribeDevice,
+  unsubscribeDevice,
+} from "@/lib/push/push-device.client";
+import { savePushPrefsAction, savePushSubscriptionAction, sendTestPushAction } from "./push-alerts.server";
 
 /** Categories with no notification type yet ("Soon" badge, switch disabled). Low stock arrived with F-10 (0125). */
 const SOON: ReadonlySet<PushCategory> = new Set<PushCategory>([]);
 
 type Support = "checking" | "unsupported" | "iosInstall" | "supported";
-
-function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = window.atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  const out = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
-  return out;
-}
 
 function isIos(): boolean {
   const ua = navigator.userAgent;
@@ -36,10 +30,6 @@ function isStandalone(): boolean {
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
-}
-
-async function registerWorker(): Promise<ServiceWorkerRegistration> {
-  return navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
 }
 
 /**
@@ -60,15 +50,13 @@ export function PushAlertsSection({ publicKey, initialPrefs }: { publicKey: stri
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const capable = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-      if (!capable) {
+      if (!isPushCapable()) {
         if (!cancelled) setSupport(isIos() && !isStandalone() ? "iosInstall" : "unsupported");
         return;
       }
       setPermission(Notification.permission);
       try {
-        const registration = await registerWorker();
-        const existing = await registration.pushManager.getSubscription();
+        const existing = await getDeviceSubscription();
         if (cancelled) return;
         setSubscription(existing);
         setSupport("supported");
@@ -78,51 +66,42 @@ export function PushAlertsSection({ publicKey, initialPrefs }: { publicKey: stri
         if (!cancelled) setSupport("unsupported");
       }
     })();
+    // The bell switch or the enable banner changed this device: follow it.
+    const onDeviceChange = () => {
+      setPermission(Notification.permission);
+      void getDeviceSubscription()
+        .then((current) => {
+          if (!cancelled) setSubscription(current);
+        })
+        .catch(() => undefined);
+    };
+    if (isPushCapable()) window.addEventListener(PUSH_DEVICE_EVENT, onDeviceChange);
     return () => {
       cancelled = true;
+      window.removeEventListener(PUSH_DEVICE_EVENT, onDeviceChange);
     };
   }, []);
 
   const turnOn = () =>
     startBusy(async () => {
-      try {
-        const result = await Notification.requestPermission();
-        setPermission(result);
-        if (result !== "granted") {
-          toast.error(t("errors.denied"));
-          return;
-        }
-        const registration = await registerWorker();
-        await navigator.serviceWorker.ready;
-        const sub =
-          (await registration.pushManager.getSubscription()) ??
-          (await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(publicKey),
-          }));
-        const saved = await savePushSubscriptionAction(sub.toJSON());
-        if (!saved.success) {
-          await sub.unsubscribe().catch(() => undefined);
-          toast.error(t(`errors.${saved.error}`));
-          return;
-        }
-        setSubscription(sub);
-        toast.success(t("turnedOn"));
-      } catch {
-        toast.error(t("errors.generic"));
+      const result = await subscribeDevice(publicKey);
+      setPermission(Notification.permission);
+      if (!result.ok) {
+        toast.error(t(`errors.${result.error === "unsupported" ? "generic" : result.error}`));
+        return;
       }
+      setSubscription(result.subscription);
+      toast.success(t("turnedOn"));
     });
 
   const turnOff = () =>
     startBusy(async () => {
       const sub = subscription;
       if (!sub) return;
-      try {
-        await removePushSubscriptionAction(sub.endpoint);
-        await sub.unsubscribe();
+      if (await unsubscribeDevice(sub)) {
         setSubscription(null);
         toast.success(t("turnedOff"));
-      } catch {
+      } else {
         toast.error(t("errors.generic"));
       }
     });

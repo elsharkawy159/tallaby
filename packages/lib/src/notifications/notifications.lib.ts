@@ -224,6 +224,18 @@ export const ORDER_DETAIL_TYPES = [
  */
 export const RETIRED_SELLER_TYPES = ["first_order_top_up"] as const;
 
+const BELL_HIDDEN_UNLOCKED: readonly SellerNotificationType[] = [...RETIRED_SELLER_TYPES];
+const BELL_HIDDEN_LOCKED: readonly SellerNotificationType[] = [...RETIRED_SELLER_TYPES, ...ORDER_DETAIL_TYPES];
+
+/**
+ * Types the seller's bell leaves out of its feed and unread count (and the
+ * unread number a push carries): retired rows always, the order-detail rows
+ * while the seller's orders are locked.
+ */
+export function hiddenSellerNotificationTypes(ordersLocked: boolean): readonly SellerNotificationType[] {
+  return ordersLocked ? BELL_HIDDEN_LOCKED : BELL_HIDDEN_UNLOCKED;
+}
+
 /**
  * An `order_created` row for a seller whose orders are locked: its `data` is
  * replaced with `{ locked: true }`, so no order number, amount, customer or id

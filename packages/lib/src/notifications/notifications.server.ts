@@ -1,6 +1,7 @@
 import { adminNotifications, and, db, desc, eq, inArray, isNull, notInArray, sellerNotifications, sql } from "@workspace/db";
 import {
   clampNotificationLimit,
+  hiddenSellerNotificationTypes,
   type AdminNotificationType,
   type NotificationFeed,
   type SellerNotificationType,
@@ -86,6 +87,45 @@ export async function listSellerNotifications(
     items: rows.map((row) => ({ ...row, type: row.type as SellerNotificationType })),
     unreadCount: unread?.count ?? 0,
   };
+}
+
+/** The seller's unread bell count, without `hideTypes` (same rule as listSellerNotifications). */
+export async function countUnreadSellerNotifications(
+  sellerId: string,
+  hideTypes: readonly SellerNotificationType[] = [],
+): Promise<number> {
+  const shown = hideTypes.length > 0 ? notInArray(sellerNotifications.type, [...hideTypes]) : undefined;
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(sellerNotifications)
+    .where(and(eq(sellerNotifications.sellerId, sellerId), isNull(sellerNotifications.readAt), shown));
+  return row?.count ?? 0;
+}
+
+/**
+ * Unread bell counts for many sellers in one grouped query: `unlocked` hides
+ * what the bell hides for an activated seller, `locked` what it hides while
+ * orders are locked (hiddenSellerNotificationTypes). Sellers with no unread
+ * row are missing from the map (count 0).
+ */
+export async function countUnreadSellerNotificationsBySeller(
+  sellerIds: readonly string[],
+): Promise<Map<string, { unlocked: number; locked: number }>> {
+  const map = new Map<string, { unlocked: number; locked: number }>();
+  if (sellerIds.length === 0) return map;
+  const unlockedHidden = [...hiddenSellerNotificationTypes(false)];
+  const lockedHidden = [...hiddenSellerNotificationTypes(true)];
+  const rows = await db
+    .select({
+      sellerId: sellerNotifications.sellerId,
+      unlocked: sql<number>`(count(*) FILTER (WHERE ${notInArray(sellerNotifications.type, unlockedHidden)}))::int`,
+      locked: sql<number>`(count(*) FILTER (WHERE ${notInArray(sellerNotifications.type, lockedHidden)}))::int`,
+    })
+    .from(sellerNotifications)
+    .where(and(inArray(sellerNotifications.sellerId, [...sellerIds]), isNull(sellerNotifications.readAt)))
+    .groupBy(sellerNotifications.sellerId);
+  for (const row of rows) map.set(row.sellerId, { unlocked: Number(row.unlocked), locked: Number(row.locked) });
+  return map;
 }
 
 /** Marks the seller's given notifications (or all of them) read. Other sellers' ids match nothing. */

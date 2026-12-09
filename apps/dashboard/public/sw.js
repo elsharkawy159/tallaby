@@ -57,6 +57,37 @@ function safeUrl(value) {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The bell row id (seller_notifications uuid), or "" for anything else (the test push). */
+function notificationId(value) {
+  return typeof value === "string" && UUID.test(value) ? value : "";
+}
+
+/** The installed app's icon badge (unread count). Feature-detected; errors are ignored. */
+async function setBadge(count) {
+  if (typeof count !== "number" || !Number.isFinite(count)) return;
+  const nav = self.navigator;
+  try {
+    if (count > 0 && nav && "setAppBadge" in nav) await nav.setAppBadge(Math.floor(count));
+    else if (count <= 0 && nav && "clearAppBadge" in nav) await nav.clearAppBadge();
+  } catch {
+    // Not supported here, or the app isn't installed.
+  }
+}
+
+/** Tells every open dashboard tab to refetch its bell (notification-bell.client.tsx). */
+async function refreshBells() {
+  try {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) client.postMessage({ type: "tallaby:bell-refresh" });
+    }
+  } catch {
+    // No tabs to tell.
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -66,39 +97,95 @@ self.addEventListener("push", (event) => {
   }
   const lang = data.lang === "en" ? "en" : "ar";
   const title = text(data.title, 120) || (lang === "ar" ? "طلبي" : "Tallaby");
+  const id = text(data.id, 64);
+  // One system notification per bell row: the same event again replaces it, silently.
+  const tag = text(data.tag, 64) || id;
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: text(data.body, 300),
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      tag: text(data.tag, 64) || undefined,
-      lang,
-      dir: data.dir === "ltr" ? "ltr" : "rtl",
-      data: { url: safeUrl(data.url) },
-    }),
+    (async () => {
+      await self.registration.showNotification(title, {
+        body: text(data.body, 300),
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: tag || undefined,
+        renotify: false,
+        lang,
+        dir: data.dir === "ltr" ? "ltr" : "rtl",
+        data: { url: safeUrl(data.url), id },
+      });
+      await Promise.all([refreshBells(), setBadge(data.unread)]);
+    })(),
   );
 });
 
+/** Marks the clicked bell row read (cookie session). The page also reads ?n=, so failures are ignored. */
+async function markClickedRead(id) {
+  if (!id) return;
+  try {
+    const response = await fetch("/api/notifications/read", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ids: [id] }),
+    });
+    if (!response.ok) return;
+    const result = await response.json();
+    await setBadge(result && result.unreadCount);
+  } catch {
+    // Offline or signed out.
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = safeUrl(event.notification.data && event.notification.data.url);
+  const data = event.notification.data || {};
+  const target = safeUrl(data.url);
+  const id = notificationId(data.id);
+  const open = async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      await client.focus();
+      if ("navigate" in client) {
+        try {
+          await client.navigate(target);
+        } catch {
+          // An uncontrolled tab can't be navigated; open a new one instead.
+          await self.clients.openWindow(target);
+        }
+      }
+      return;
+    }
+    await self.clients.openWindow(target);
+  };
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      for (const client of windows) {
-        if (new URL(client.url).origin !== self.location.origin) continue;
-        await client.focus();
-        if ("navigate" in client) {
-          try {
-            await client.navigate(target);
-          } catch {
-            // An uncontrolled tab can't be navigated; open a new one instead.
-            await self.clients.openWindow(target);
-          }
-        }
-        return;
-      }
-      await self.clients.openWindow(target);
+      // Focus right away (inside the click's activation window); the read call runs alongside.
+      await Promise.all([open().catch(() => undefined), markClickedRead(id)]);
+      await refreshBells();
     })(),
   );
+});
+
+/** From dashboard tabs: close notifications already read in the bell, and keep the icon badge in step. */
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "tallaby:close-notifications") {
+    const ids = Array.isArray(data.ids) ? data.ids.filter((value) => typeof value === "string") : null;
+    event.waitUntil(
+      (async () => {
+        try {
+          const shown = await self.registration.getNotifications();
+          for (const notification of shown) {
+            const id = (notification.data && notification.data.id) || notification.tag;
+            if (!ids || ids.includes(id)) notification.close();
+          }
+        } catch {
+          // Nothing shown.
+        }
+      })(),
+    );
+  } else if (data.type === "tallaby:badge") {
+    event.waitUntil(setBadge(data.count));
+  }
 });

@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { logout } from "@/actions/auth";
 import { getSellerStatusMessage } from "@/lib/utils/seller";
 import type { SellerAccess } from "@/lib/auth/seller-access";
 import { Button } from "@workspace/ui/components/button";
@@ -13,6 +12,7 @@ import {
 } from "@workspace/ui/components/card";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./language-switcher.client";
+import { SignOutButton } from "./sign-out-button.client";
 
 type BlockedAccess = Extract<SellerAccess, { allowed: false }>;
 
@@ -49,11 +49,9 @@ export async function SellerAccessBlocked({ access }: { access: BlockedAccess })
               </Link>
             </Button>
           )}
-          <form action={logout} className="w-full sm:w-auto">
-            <Button type="submit" variant="outline" className="w-full">
-              {t("sellerAccess.signOut")}
-            </Button>
-          </form>
+          <div className="w-full sm:w-auto">
+            <SignOutButton label={t("sellerAccess.signOut")} />
+          </div>
           <LanguageSwitcher className="w-full justify-center sm:w-auto" />
         </CardFooter>
       </Card>

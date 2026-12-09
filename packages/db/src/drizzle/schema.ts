@@ -4102,6 +4102,10 @@ export const sellerPushSubscriptions = pgTable("seller_push_subscriptions", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	lastSuccessAt: timestamp("last_success_at", { withTimezone: true, mode: 'string' }),
+	/** "Android · Chrome", from the user agent on save (0206). Null for older rows. */
+	deviceLabel: text("device_label"),
+	/** The last time this device saved or re-saved its subscription (0206). */
+	lastSeenAt: timestamp("last_seen_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 }, (table) => [
 	unique("seller_push_subscriptions_endpoint_key").on(table.endpoint),
 	index("seller_push_subscriptions_seller_idx").using("btree", table.sellerId),
@@ -4110,6 +4114,7 @@ export const sellerPushSubscriptions = pgTable("seller_push_subscriptions", {
 	check("seller_push_subscriptions_keys_length", sql`char_length(p256dh) <= 200 AND char_length(auth) <= 100`),
 	check("seller_push_subscriptions_user_agent_length", sql`user_agent IS NULL OR char_length(user_agent) <= 300`),
 	check("seller_push_subscriptions_locale_check", sql`locale IN ('ar', 'en')`),
+	check("seller_push_subscriptions_device_label_length", sql`device_label IS NULL OR char_length(device_label) <= 80`),
 ]);
 
 /** The seller's push alert switches per type (0124, F-06). No row = all on. Server-only. */

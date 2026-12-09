@@ -140,7 +140,7 @@ Already portable: `after()` works when self-hosted; the cross-app cache broadcas
   | -------------------- | -------------------------------- | -------------- | ------------------- |
   | Google Sheets export | `/api/cron/google-sheets`        | `30 2 * * *`   | 300 s               |
   | Bosta sync           | `/api/cron/bosta-sync`           | `15 4 * * *`   | 300 s               |
-  | Seller push sweep    | `/api/cron/seller-push`          | `45 4 * * *`   | 60 s                |
+  | Seller push sweep    | `/api/cron/seller-push`          | `* * * * *`    | 60 s (safety net every minute: 0206's insert trigger calls it at once, this catches any request pg_net lost; a run with nothing to send is one cheap query; the Coolify task still needs this schedule) |
   | Exchange rate        | `/api/cron/exchange-rate`        | `5 */3 * * *`  | 30 s                |
   | Plan renewals        | `/api/cron/plan-renewals`        | `20 5 * * *`   | 300 s               |
   | Manual order links   | `/api/cron/manual-order-links`   | `35 5 * * *`   | 300 s               |
