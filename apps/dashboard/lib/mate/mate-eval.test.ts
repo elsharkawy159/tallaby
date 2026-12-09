@@ -56,9 +56,15 @@ describe("Mate eval: docs retrieval", () => {
 });
 
 describe("Mate eval: sorting", () => {
+  // WhatsApp as a store feature is a help question, never "contact".
+  it.each(MATE_RETRIEVAL_CASES.filter((item) => /whatsapp|واتس/i.test(item.question)).map((item) => [item.id, item] as const))("%s stays help", (_id, item) => {
+    expect(classifyMateMessage(item.question)).toBe("help");
+  });
+
+
   it.each(MATE_INTENT_CASES.map((item) => [item.id, item] as const))("%s", (_id, item) => {
     const kind = classifyMateMessage(item.question);
-    if (item.kind === "greeting" || item.kind === "thanks" || item.kind === "health") {
+    if (item.kind === "greeting" || item.kind === "thanks" || item.kind === "health" || item.kind === "contact") {
       expect(kind).toBe(item.kind);
       return;
     }

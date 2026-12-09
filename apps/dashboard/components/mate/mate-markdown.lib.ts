@@ -103,3 +103,60 @@ export function parseMateMarkdown(source: string): MateBlock[] {
   close();
   return blocks;
 }
+
+/*
+ * The smooth reveal of a new answer (docs/plans/tallaby-mate.md §2): the
+ * panel shows the parsed blocks word by word, so lists and bold are right
+ * from the first word (never half-written Markdown).
+ */
+
+const WORD = /\S+/g;
+const WORD_TOKEN = /\s*\S+\s*/g;
+
+const wordsIn = (text: string) => text.match(WORD)?.length ?? 0;
+
+/** The words in parsed blocks. */
+export function countMateWords(blocks: readonly MateBlock[]): number {
+  let total = 0;
+  for (const block of blocks) {
+    for (const line of block.kind === "p" ? block.lines : block.items) for (const part of line) total += wordsIn(part.text);
+  }
+  return total;
+}
+
+/** The first `budget` words of a line, and how many it used. */
+function sliceLine(line: MateLine, budget: number): { line: MateLine; used: number } {
+  const out: MateLine = [];
+  let used = 0;
+  for (const part of line) {
+    if (used >= budget) break;
+    const count = wordsIn(part.text);
+    if (used + count <= budget) {
+      out.push(part);
+      used += count;
+      continue;
+    }
+    const tokens = (part.text.match(WORD_TOKEN) ?? []).slice(0, budget - used);
+    out.push({ text: tokens.join("").trimEnd(), bold: part.bold });
+    used = budget;
+  }
+  return { line: out, used };
+}
+
+/** The blocks cut to their first `words` words, in order: whole blocks first, then part of the next. */
+export function sliceMateBlocks(blocks: readonly MateBlock[], words: number): MateBlock[] {
+  const out: MateBlock[] = [];
+  let left = Math.max(0, Math.floor(words));
+  for (const block of blocks) {
+    if (left <= 0) break;
+    const lines: MateLine[] = [];
+    for (const line of block.kind === "p" ? block.lines : block.items) {
+      if (left <= 0) break;
+      const cut = sliceLine(line, left);
+      lines.push(cut.line);
+      left -= cut.used;
+    }
+    out.push(block.kind === "p" ? { kind: "p", lines } : block.kind === "ol" ? { kind: "ol", start: block.start, items: lines } : { kind: "ul", items: lines });
+  }
+  return out;
+}

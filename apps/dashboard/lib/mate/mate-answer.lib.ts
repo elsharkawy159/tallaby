@@ -29,11 +29,24 @@ function capAnswer(text: string, max: number): string {
   return `${head.slice(0, space >= max / 2 ? space : max - 1).trimEnd()}…`;
 }
 
+/**
+ * A self-label at the very start ("Tallaby Mate:", "**Mate:**", «Tallaby Mate:»,
+ * "Mate -"): the panel shows Mate's mark, so the name is never repeated.
+ * Only a label followed by ":" or a dash counts, so "Tallaby Mate can't…" stays.
+ */
+const SELF_LABEL = /^[\s"'«“]*(?:\*\*|__)?\s*(?:Tallaby\s+Mate|Mate|طلبي\s+ميت)\s*(?:\*\*|__)?\s*[:：\-–—]\s*(?:\*\*|__)?[\s"'»”]*/i;
+
+export function stripMateSelfLabel(text: string): string {
+  const stripped = text.replace(SELF_LABEL, "");
+  return stripped.trim() ? stripped : text;
+}
+
 export function sanitizeMateAnswer(raw: string, max = MATE_ANSWER_MAX): string {
   let text = typeof raw === "string" ? raw : "";
   text = text.replace(/\r\n?/g, "\n");
   // Zero-width and bidi control characters can hide text or reorder a link.
   text = text.replace(/[​-‍⁠﻿‪-‮⁦-⁩]/g, "");
+  text = stripMateSelfLabel(text);
   // Markdown images, then reference-style definitions ("[x]: https://…").
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, "");
   text = text.replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, "");

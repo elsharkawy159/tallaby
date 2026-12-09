@@ -4,7 +4,7 @@ import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
 import { claimAiCredit, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { DOCS_BUNDLE_VERSION, findDocsForQuestion } from "@workspace/lib/docs/docs-knowledge/server";
+import { DOCS_BUNDLE_VERSION, docsPageByPath, findDocsForQuestion } from "@workspace/lib/docs/docs-knowledge/server";
 import { normalizeDocsSearch } from "@workspace/lib/docs/docs-search";
 import type { StoreHealth } from "@workspace/lib/stores/health";
 import { getStoreHealth } from "@workspace/lib/stores/health/server";
@@ -85,6 +85,8 @@ type Reply = {
   answer: string;
   links?: MateLink[];
   needsHuman?: boolean;
+  /** The seller asked to reach our team: the panel shows the WhatsApp button. */
+  showWhatsApp?: boolean;
   health?: StoreHealth;
   docPaths?: readonly string[];
   charged?: boolean;
@@ -122,6 +124,7 @@ export async function askMate(seller: MateSeller, request: MateRequest): Promise
       answer: result.answer,
       links: result.links ?? [],
       needsHuman: result.needsHuman ?? false,
+      ...(result.showWhatsApp && { showWhatsApp: true }),
       ...(result.health && { health: result.health }),
       ...(result.creditsRemaining !== undefined && { creditsRemaining: result.creditsRemaining }),
     };
@@ -131,6 +134,8 @@ export async function askMate(seller: MateSeller, request: MateRequest): Promise
   const kind = classifyMateMessage(message);
   if (kind === "greeting") return reply({ intent: "canned", answer: t("greeting") });
   if (kind === "thanks") return reply({ intent: "canned", answer: t("thanks") });
+  // Asked for our team: a written reply and the WhatsApp button, free (logged as canned; 0204's CHECK has no other intent).
+  if (kind === "contact") return reply({ intent: "canned", answer: t("contact"), showWhatsApp: true });
 
   let health: StoreHealth | null = null;
   let docs: ReturnType<typeof findDocsForQuestion> = [];
@@ -156,7 +161,7 @@ export async function askMate(seller: MateSeller, request: MateRequest): Promise
   return reply({
     intent: kind === "health" ? "health" : "help",
     answer,
-    links: buildMateLinks({ docPaths, locale, pagePath, storeId }),
+    links: buildMateLinks({ docPaths, locale, pagePath, storeId, titleFor: (path) => docsPageByPath(locale, path)?.title }),
     needsHuman: ai.needsHuman || !ai.answer,
     ...(health && { health }),
     docPaths,

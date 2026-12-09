@@ -11074,6 +11074,7 @@
   "mate": {
     "greeting": "Hi, I'm Tallaby Mate. Ask me anything about your dashboard, like adding a product, making a coupon or connecting your domain.",
     "thanks": "You're welcome. Anything else I can help with?",
+    "contact": "You can talk to our team on WhatsApp, and we'll reply as soon as we can.",
     "offTopic": "I can only help with your Tallaby dashboard and store. For anything else, talk to our team on WhatsApp.",
     "needStore": "Open one of your stores first, then ask me about its health.",
     "noAnswer": "I couldn't find an answer to that. Talk to our team on WhatsApp and we'll help.",
@@ -11091,13 +11092,11 @@
       "placeholder": "Ask Tallaby Mate…",
       "send": "Send",
       "hintKeys": "Enter to send · Shift + Enter for a new line",
-      "hintPoint": "1 AI credit per question",
       "counter": "{count} of {max}",
       "disclaimer": "Tallaby Mate can make mistakes, so check important details.",
       "typing": "Tallaby Mate is writing an answer",
       "you": "You",
       "openPage": "Open the page",
-      "readGuide": "Read the guide",
       "helpful": "Helpful",
       "notHelpful": "Not helpful",
       "feedbackThanks": "Thanks for telling us.",
@@ -11193,7 +11192,12 @@
             "todo": "Your wallet is below zero"
           }
         }
-      }
+      },
+      "sources": "Sources",
+      "sourceLink": "Source {n}: {title} (opens in a new tab)",
+      "sourceUntitled": "Tallaby guide",
+      "copy": "Copy answer",
+      "copied": "Copied"
     }
   }
 }

@@ -51,3 +51,23 @@ describe("isOffTopic", () => {
     },
   );
 });
+
+describe("contact requests", () => {
+  it.each([
+    "عايز اكلم خدمة العملاء", "اكلم حد", "الدعم", "واتساب", "رقم الدعم", "عايز أتواصل معكم", "ممكن رقم الواتساب؟", "عايز أتكلم مع حد من فريقكم",
+    "أريد التحدث مع الدعم الفني", "خدمة العملاء",
+    "talk to support", "customer service", "How can I contact you?", "I want a human", "can I talk to an agent", "whatsapp number?",
+    "WhatsApp", "talk to a person please", "hi, can I talk to someone?",
+  ])("contact: %s", (message) => {
+    expect(classifyMateMessage(message)).toBe("contact");
+  });
+
+  it.each([
+    "ازاي اربط واتساب بالمتجر", "عايز ازرار واتساب في الموقع", "ازاي اضيف زر واتساب", "ازاي افعل رسائل واتساب للعملاء", "تغيير رقم الواتساب في متجري",
+    "connect WhatsApp button to my store", "how do I add a WhatsApp button", "change the whatsapp number on my store",
+    "where is the contact us page", "how do I contact my customers", "customer ordered on whatsapp, how do i add the order myself",
+    "add a contact form",
+  ])("help: %s", (message) => {
+    expect(classifyMateMessage(message)).toBe("help");
+  });
+});

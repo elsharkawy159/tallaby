@@ -70,6 +70,7 @@ vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBill
 vi.mock("@workspace/lib/docs/docs-knowledge/server", () => ({
   DOCS_BUNDLE_VERSION: "v1-docs-bundle",
   findDocsForQuestion: mocks.findDocsForQuestion,
+  docsPageByPath: (locale: string, path: string) => (path === "/marketing/coupons" ? { path, title: `${locale}:Coupons` } : null),
 }));
 vi.mock("@workspace/lib/stores/health/server", () => ({ getStoreHealth: mocks.getStoreHealth }));
 vi.mock("./mate-log.server", () => ({ logMateQuestion: mocks.logMateQuestion }));
@@ -117,7 +118,7 @@ describe("askMate", () => {
       answer: "1. Open **Coupons**.\n2. Press **Add coupon**.",
       needsHuman: false,
       creditsRemaining: 41,
-      links: [{ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" }, { kind: "docs" }],
+      links: [{ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" }, { kind: "docs", title: "en:Coupons" }],
     });
     expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
     expect(mocks.claimAiCredit).toHaveBeenCalledWith(SELLER.sellerId, "mate");
@@ -146,6 +147,20 @@ describe("askMate", () => {
     expect(mocks.generateStructured).not.toHaveBeenCalled();
     expect(mocks.claimAiCredit).not.toHaveBeenCalled();
     expect(mocks.checkDailyCap).not.toHaveBeenCalled();
+  });
+
+  it.each(["talk to support", "عايز اكلم خدمة العملاء"])("answers a request for the team (%s) free, with the WhatsApp button", async (message) => {
+    const result = await ask(message);
+    expect(result).toMatchObject({ ok: true, intent: "canned", answer: "en:contact", showWhatsApp: true, links: [] });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredit).not.toHaveBeenCalled();
+    expect(mocks.logMateQuestion).toHaveBeenCalledWith(expect.objectContaining({ intent: "canned", charged: false }));
+  });
+
+  it("shows no WhatsApp button on ordinary answers", async () => {
+    mocks.findDocsForQuestion.mockReturnValue([]);
+    expect(await ask("what is the capital of France")).not.toHaveProperty("showWhatsApp");
+    expect(await ask("my orders look strange")).not.toHaveProperty("showWhatsApp");
   });
 
   it("refuses off-topic questions with a written reply and the team", async () => {

@@ -52,6 +52,10 @@ function useKeyboardInset(active: boolean): number {
   return active ? inset : 0;
 }
 
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function sessionStore(): Storage | null {
   try {
     return window.sessionStorage;
@@ -82,12 +86,15 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
   const titleId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
 
   const [messages, setMessages] = useState<MateChatMessage[]>(() => loadMateChat(sessionStore()));
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [points, setPoints] = useState<number | null>(initialPoints);
+  /** The new AI answer being shown word by word (never a restored or ready answer). */
+  const [revealingId, setRevealingId] = useState<string | null>(null);
   const keyboard = useKeyboardInset(open && !isDesktop);
 
   const pointsApply = points !== null;
@@ -100,6 +107,8 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
     setSeenInitial(initialPoints);
     setPoints(initialPoints);
   }
+  // Closing the panel mid-reveal shows the whole answer.
+  if (!open && revealingId) setRevealingId(null);
   useEffect(() => saveMateChat(sessionStore(), messages), [messages]);
 
   useEffect(() => {
@@ -127,8 +136,21 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
 
   // Keep the newest message in view.
   useEffect(() => {
-    if (open) endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    if (open) endRef.current?.scrollIntoView({ block: "end", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [messages, pending, open]);
+
+  // While an answer is shown word by word, stay at the bottom unless the seller scrolled up.
+  const followReveal = useCallback(() => {
+    const box = scrollRef.current;
+    if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 96) box.scrollTop = box.scrollHeight;
+  }, []);
+  const endReveal = useCallback(() => setRevealingId(null), []);
+
+  /** A server answer: shown word by word, unless the seller asked for less motion. */
+  const appendAnswer = (message: Extract<MateChatMessage, { role: "mate" }>) => {
+    setMessages((current) => [...current, message]);
+    if (!prefersReducedMotion()) setRevealingId(message.id);
+  };
 
   const append = useCallback((...next: MateChatMessage[]) => setMessages((current) => [...current, ...next]), []);
 
@@ -138,6 +160,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
     const question = raw.trim().slice(0, MATE_LIMITS.maxMessageLength);
     if (!question || pending) return;
     const history = mateHistory(messages);
+    setRevealingId(null);
     append({ id: newMateMessageId(), role: "user", text: question });
     setDraft("");
     setPending(true);
@@ -155,13 +178,14 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
       });
       const data = (await response.json().catch(() => null)) as MateResponse | null;
       if (data?.ok) {
-        append({
+        appendAnswer({
           id: newMateMessageId(),
           role: "mate",
           text: data.answer,
           links: data.links,
           questionId: data.questionId,
           needsHuman: data.needsHuman,
+          ...(data.showWhatsApp && { showWhatsApp: true }),
           ...(data.health && { health: data.health }),
         });
         if (typeof data.creditsRemaining === "number") setPoints(data.creditsRemaining);
@@ -179,6 +203,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
   };
 
   const askHealth = async (question: string) => {
+    setRevealingId(null);
     append({ id: newMateMessageId(), role: "user", text: question });
     if (!storeId) {
       append({ id: newMateMessageId(), role: "mate", text: t("needStore"), links: [], questionId: null, needsHuman: false });
@@ -189,7 +214,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
       const response = await fetch(`/api/mate/health?${new URLSearchParams({ storeId, locale })}`, { cache: "no-store" });
       const data = (await response.json().catch(() => null)) as MateResponse | null;
       if (data?.ok) {
-        append({
+        appendAnswer({
           id: newMateMessageId(),
           role: "mate",
           text: data.answer,
@@ -214,6 +239,8 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
       void askHealth(question);
       return;
     }
+    // A ready answer is written already: it shows at once.
+    setRevealingId(null);
     append(
       { id: newMateMessageId(), role: "user", text: question },
       {
@@ -248,6 +275,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
 
   const newChat = () => {
     if (pending) return;
+    setRevealingId(null);
     setMessages([]);
     setDraft("");
     inputRef.current?.focus();
@@ -357,7 +385,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5">
           {empty ? (
             <div>
               <MateMark className="size-11" />
@@ -365,7 +393,15 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
               <p className="m-0 mt-1.5 text-[14px] leading-relaxed text-(--s-muted)">{t("panel.welcomeBody")}</p>
             </div>
           ) : (
-            <MateMessages messages={messages} pending={pending} onFeedback={sendFeedback} onNavigate={onNavigate} />
+            <MateMessages
+              messages={messages}
+              pending={pending}
+              revealingId={revealingId}
+              onRevealStep={followReveal}
+              onRevealDone={endReveal}
+              onFeedback={sendFeedback}
+              onNavigate={onNavigate}
+            />
           )}
           {empty && chips.length > 0 && (
             <div className="mt-7">
@@ -416,7 +452,6 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
           </div>
           <div className="mt-2 flex items-center gap-3 px-1 text-[11.5px] text-(--s-subtle)">
             <span className="min-w-0 flex-1 truncate max-[1020px]:hidden">{t("panel.hintKeys")}</span>
-            {pointsApply && <span className="shrink-0 max-[1020px]:flex-1">{t("panel.hintPoint")}</span>}
             {length >= MATE_COUNTER_FROM && (
               <span className={cn("ms-auto shrink-0 tabular-nums", length >= MATE_LIMITS.maxMessageLength && "font-semibold text-destructive")}>
                 {t("panel.counter", { count: length, max: MATE_LIMITS.maxMessageLength })}

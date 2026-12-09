@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MATE_MARKDOWN_MAX, parseMateInline, parseMateMarkdown } from "./mate-markdown.lib";
+import { countMateWords, MATE_MARKDOWN_MAX, parseMateInline, parseMateMarkdown, sliceMateBlocks } from "./mate-markdown.lib";
 
 const texts = (source: string) => JSON.stringify(parseMateMarkdown(source));
 
@@ -49,5 +49,40 @@ describe("parseMateMarkdown", () => {
     expect(blocks[0]!.kind === "p" && blocks[0]!.lines[0]![0]!.text.length).toBe(MATE_MARKDOWN_MAX);
     expect(parseMateMarkdown("")).toEqual([]);
     expect(parseMateMarkdown("\n\n  \n")).toEqual([]);
+  });
+});
+
+describe("sliceMateBlocks", () => {
+  const blocks = parseMateMarkdown("Coupons are in **Marketing tools**.\n\n1. Open **Coupons**.\n2. Press **Create coupon** now.");
+
+  it("counts the words of every block", () => {
+    // A stop right after bold text is its own run, so it counts as one step.
+    expect(countMateWords(blocks)).toBe(13);
+    expect(countMateWords([])).toBe(0);
+  });
+
+  it("cuts inside bold text without breaking the formatting", () => {
+    expect(sliceMateBlocks(blocks, 4)).toEqual([
+      { kind: "p", lines: [[{ text: "Coupons are in ", bold: false }, { text: "Marketing", bold: true }]] },
+    ]);
+  });
+
+  it("shows a list as soon as its first word is due, with its start number", () => {
+    expect(sliceMateBlocks(blocks, 7)).toEqual([
+      blocks[0],
+      { kind: "ol", start: 1, items: [[{ text: "Open ", bold: false }]] },
+    ]);
+  });
+
+  it("returns everything for the full count or more, and nothing for 0", () => {
+    expect(sliceMateBlocks(blocks, 13)).toEqual(blocks);
+    expect(sliceMateBlocks(blocks, 99)).toEqual(blocks);
+    expect(sliceMateBlocks(blocks, 0)).toEqual([]);
+  });
+
+  it("reveals Arabic word by word too", () => {
+    const ar = parseMateMarkdown("افتح **الكوبونات** ثم اضغط **إنشاء كوبون**.");
+    expect(countMateWords(ar)).toBe(7);
+    expect(sliceMateBlocks(ar, 2)).toEqual([{ kind: "p", lines: [[{ text: "افتح ", bold: false }, { text: "الكوبونات", bold: true }]] }]);
   });
 });

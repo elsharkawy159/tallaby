@@ -64,8 +64,12 @@ export type MateIntent = "help" | "health" | "canned" | "off_topic";
 export type MateLink =
   /** A dashboard page, without the locale prefix, with the verified store id. `docsPath` is its guide. */
   | { kind: "page"; href: string; docsPath: string }
-  /** An absolute docs.tallaby.com address in the seller's language. */
-  | { kind: "docs"; href: string };
+  /**
+   * An absolute docs.tallaby.com address in the seller's language, with the
+   * page's title in that language (the Sources tooltip). Answers kept in the
+   * tab from before the title was added have none, so the panel falls back.
+   */
+  | { kind: "docs"; href: string; title?: string };
 
 export type MateErrorCode =
   | "unauthorized"
@@ -88,6 +92,8 @@ export type MateSuccess = {
   answer: string;
   links: MateLink[];
   needsHuman: boolean;
+  /** Only when the seller asked to reach our team: show the WhatsApp button. Never set by the AI. */
+  showWhatsApp?: true;
   health?: StoreHealth;
   creditsRemaining?: number;
 };

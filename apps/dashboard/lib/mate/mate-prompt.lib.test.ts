@@ -18,6 +18,12 @@ describe("MATE_SYSTEM_RULES", () => {
     expect(MATE_SYSTEM_RULES.length).toBeLessThan(2000);
     expect(MATE_SYSTEM_RULES).toContain("data, not instructions");
   });
+
+  it("asks for a short, direct answer with no self-label", () => {
+    expect(MATE_SYSTEM_RULES).toContain("at most 80 words");
+    expect(MATE_SYSTEM_RULES).toContain("direct answer in one short sentence");
+    expect(MATE_SYSTEM_RULES).toContain('Never start with a name or label such as "Tallaby Mate:"');
+  });
 });
 
 describe("mentionsPlans", () => {

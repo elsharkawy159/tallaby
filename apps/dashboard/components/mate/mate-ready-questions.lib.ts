@@ -25,6 +25,8 @@ export type MateReadyQuestion = {
   answer: Text;
   /** Its docs.tallaby.com page. */
   docsPath: DocsPath;
+  /** That docs page's title in each language, for the Sources tooltip (the test checks it against the bundle). */
+  sourceTitle: Text;
   /** The dashboard page the "Open the page" button goes to (a DOCS_LINKS key). */
   pageRoute?: string;
   /** Answered by the health card, not by text. */
@@ -65,6 +67,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "Coupons are in **Marketing tools › Coupons**.\n\n1. Open **Marketing tools** in the side menu.\n2. Press **Coupons**.\n3. Press **Create coupon** to add a new one.",
     },
     docsPath: "/marketing/coupons",
+    sourceTitle: { ar: "الكوبونات", en: "Coupons" },
     pageRoute: COUPONS,
   },
   {
@@ -76,6 +79,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Products** and press **Add new product**.\n2. Enter the **Product name**.\n3. Upload the photos. The first is the cover.\n4. Choose the **Category** and enter the **Product price**.\n5. Press **Publish product**.\n\nOr press **Add with AI** and write the product and its price, with a photo.",
     },
     docsPath: "/products/add-products",
+    sourceTitle: { ar: "إضافة منتج", en: "Add a product" },
     pageRoute: "/stores/[storeId]/products/add",
   },
   {
@@ -87,6 +91,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Store design › Domain**.\n2. Under **Custom domain**, type your domain and press **Connect domain**.\n3. Choose where you manage your DNS. Not sure? Choose **Other**.\n4. Add the records at the company you bought the domain from, and copy the values exactly.\n5. Come back and press **Check now**.\n\nIt works within minutes to a few hours, and the security certificate is free.",
     },
     docsPath: "/start/custom-domain",
+    sourceTitle: { ar: "ربط نطاقك الخاص", en: "Connect your own domain" },
     pageRoute: DOMAIN,
   },
   {
@@ -96,6 +101,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     answer: { ar: "", en: "" },
     // The setup steps the health check builds on; "/start/tallaby-mate" once Mate is live (F-135f, rule 22).
     docsPath: "/start/dashboard-tour",
+    sourceTitle: { ar: "جولة في لوحة التحكم", en: "Dashboard tour" },
     health: true,
   },
 
@@ -109,6 +115,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Products** and press **Import / Export**, then **Import Products**.\n2. Upload the file and check **Which column holds what**.\n3. Check the ready products and the rows that won't be added.\n4. Press **Add all products**.\n\nEvery row needs a name and a price. No file? Press **Download the file template**.",
     },
     docsPath: "/products/import-products",
+    sourceTitle: { ar: "استيراد المنتجات", en: "Import products" },
     pageRoute: PRODUCTS,
   },
   {
@@ -120,6 +127,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open the product and scroll to **Inventory & variants**.\n2. Press **Add option** and choose color or size.\n3. Type each value and press Enter.\n4. Enter the quantity and price of each combination, then save the product.\n\nTo save time, type the price or quantity once and press **Apply to all**.",
     },
     docsPath: "/products/options",
+    sourceTitle: { ar: "الألوان والمقاسات", en: "Colors and sizes" },
     pageRoute: PRODUCTS,
   },
   {
@@ -131,6 +139,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Products › Categories** and press **Add category**.\n2. Choose a ready-made category, or press **Create “…”** to add your own name.\n3. Open each product, choose it in the **Category** field, then save.\n\nA category can hold others, up to five levels.",
     },
     docsPath: "/products/categories",
+    sourceTitle: { ar: "الفئات", en: "Categories" },
     pageRoute: "/stores/[storeId]/products/categories",
   },
 
@@ -144,6 +153,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open the **To confirm** tab, then the order.\n2. Check the products, address and payment.\n3. Press **Confirm order**.\n4. When it leaves with the courier, press **Mark out for delivery**.\n5. Once it's received, press **Mark delivered**.",
     },
     docsPath: "/orders/manage-orders",
+    sourceTitle: { ar: "إدارة الطلبات", en: "Manage orders" },
     pageRoute: ORDERS,
   },
   {
@@ -155,6 +165,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. On the orders page, press **Create order**.\n2. Add the products and quantities.\n3. Find the customer, or enter their name, number and address.\n4. Choose **Cash on delivery** or **Already paid to me**.\n5. Press **Create order**.",
     },
     docsPath: "/orders/create-order",
+    sourceTitle: { ar: "إنشاء طلب بنفسك", en: "Create an order yourself" },
     pageRoute: "/orders/new",
   },
   {
@@ -166,6 +177,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Orders › Not completed**. These people entered their address, then left.\n2. Press **WhatsApp** to open a ready message, or **Call**.\n3. Press **Mark contacted** so you know who you've messaged.\n\nPeople who only added products to the cart are in **Pending carts**.",
     },
     docsPath: "/orders/missed-orders",
+    sourceTitle: { ar: "طلبات لم تكتمل", en: "Missed orders and carts" },
     pageRoute: "/orders/missed",
   },
   {
@@ -177,6 +189,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Select the orders in the list.\n2. Press **Print** for invoices (A4), packing slips (A6) or a picking list.\n3. Or press **Export** to download the orders as an Excel file.",
     },
     docsPath: "/orders/manage-orders",
+    sourceTitle: { ar: "إدارة الطلبات", en: "Manage orders" },
     pageRoute: ORDERS,
   },
 
@@ -190,6 +203,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Press **Create coupon**.\n2. Enter a **Code**, or press **Generate**.\n3. Enter the **Name** customers see.\n4. Choose **Percentage** or **Fixed amount**.\n5. Set the conditions and dates, then press **Create coupon**.",
     },
     docsPath: "/marketing/coupons",
+    sourceTitle: { ar: "الكوبونات", en: "Coupons" },
     pageRoute: COUPONS,
   },
   {
@@ -201,6 +215,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "When you create or edit the coupon, choose:\n\n- **Show in the cart:** everyone shopping in your store sees it.\n- **Show as a pop-up on your store:** each visitor sees it once.\n\nIf the code is for certain customers, leave both off and send it to them yourself.",
     },
     docsPath: "/marketing/coupons",
+    sourceTitle: { ar: "الكوبونات", en: "Coupons" },
     pageRoute: COUPONS,
   },
   {
@@ -212,6 +227,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "Open the coupon and check:\n\n1. The start and end dates.\n2. The **Minimum spend**.\n3. The products it covers.\n4. The number of uses. If it shows **Used up**, raise the number.",
     },
     docsPath: "/marketing/coupons",
+    sourceTitle: { ar: "الكوبونات", en: "Coupons" },
     pageRoute: COUPONS,
   },
   {
@@ -223,6 +239,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Marketing tools › Automatic discounts** and choose the store.\n2. Press **Add a discount** and enter a **Name**.\n3. Choose the **Type**: percent off, buy X get Y, or a free gift over an amount.\n4. Set when it starts and ends, then press **Save discount**.\n\nIt applies in the customer's cart on its own.",
     },
     docsPath: "/marketing/automatic-discounts",
+    sourceTitle: { ar: "الخصومات التلقائية", en: "Automatic discounts" },
     pageRoute: "/marketing/discounts",
   },
 
@@ -236,6 +253,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Press **Add delivery area**.\n2. Add countries, governorates or cities.\n3. Enter the **Delivery price** and **Delivery time**.\n4. Choose whether **Cash on delivery** is available there.\n5. Press **Save zone**.\n\nIn Egypt you can start from a ready template, such as **One price for all Egypt**.",
     },
     docsPath: "/orders/shipping",
+    sourceTitle: { ar: "مناطق التوصيل وأسعاره", en: "Delivery areas and prices" },
     pageRoute: SHIPPING,
   },
   {
@@ -247,6 +265,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. In the shipping settings, turn on **Free delivery**.\n2. Choose **Free over an amount** and enter it, or **Free on every order**.\n3. Save.\n\nYou pay for the delivery of these orders.",
     },
     docsPath: "/marketing/free-shipping-and-minimum-order",
+    sourceTitle: { ar: "الشحن المجاني والحد الأدنى للطلب", en: "Free shipping and minimum order" },
     pageRoute: SHIPPING,
   },
   {
@@ -258,6 +277,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "You can connect your store with many shipping companies.\n\n1. Open **Shipping & delivery › Shipping settings**.\n2. Choose **Use a shipping company**.\n3. Press the connect button of the company you use, and follow the steps.\n\nYou pay the shipping company directly, under your own agreement.",
     },
     docsPath: "/orders/bosta",
+    sourceTitle: { ar: "ربط متجرك ببوسطة", en: "Connect Bosta" },
     pageRoute: SHIPPING,
   },
 
@@ -271,6 +291,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "A new store goes live by itself when you publish your first product. To publish it yourself:\n\n1. Open **Store design › Overview**.\n2. Press **Preview on store** to see it first.\n3. Press **Publish**, or turn on the **Website visibility** switch.\n\nYou need at least one published product.",
     },
     docsPath: "/start/publish-your-store",
+    sourceTitle: { ar: "نشر متجرك", en: "Publish your store" },
     pageRoute: WEBSITE,
   },
   {
@@ -282,6 +303,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Store design › Themes**.\n2. Choose a category, or search for a theme.\n3. Press **Preview** to see it on desktop and phone.\n4. Press **Use theme** and confirm.\n\nIf your store is published, visitors see it after you press **Publish changes**.",
     },
     docsPath: "/design/choose-a-theme",
+    sourceTitle: { ar: "اختيار الثيم", en: "Choose a theme" },
     pageRoute: TEMPLATES,
   },
   {
@@ -293,6 +315,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Store design › Edit store design**, and choose **Drag & Drop** if asked.\n2. Press a text or photo to select it, and double-click to edit it.\n3. Drag any part to move it.\n4. Press **Preview on store**, then **Publish changes**.",
     },
     docsPath: "/design/drag-and-drop",
+    sourceTitle: { ar: "تعديل الموقع بـ Drag & Drop", en: "Edit with Drag & Drop" },
     pageRoute: "/stores/[storeId]/editor",
   },
   {
@@ -304,6 +327,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Store design › Design system**.\n2. Change the colors and fonts, and watch the preview.\n3. Press **Save draft**, then **Publish**.\n\nThe change reaches every section of your store at once.",
     },
     docsPath: "/design/design-system",
+    sourceTitle: { ar: "الهوية والتصميم", en: "Design system" },
     pageRoute: DESIGN,
   },
   {
@@ -315,6 +339,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "No. Your products, orders, settings, logo and domain stay as they are.\n\nOnly the design changes: sections, header, footer, colors and fonts. Write your colors and fonts down first if you want them back.",
     },
     docsPath: "/design/choose-a-theme",
+    sourceTitle: { ar: "اختيار الثيم", en: "Choose a theme" },
     pageRoute: TEMPLATES,
   },
   {
@@ -326,6 +351,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Store design › Design system**.\n2. Upload the logo and favicon under **Brand**.\n3. Save. The logo shows on your store right away.",
     },
     docsPath: "/design/design-system",
+    sourceTitle: { ar: "الهوية والتصميم", en: "Design system" },
     pageRoute: DESIGN,
   },
 
@@ -339,6 +365,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Under **Store address**, press **Change**.\n2. Type the new address, then save it.\n\nThe old address keeps working and sends visitors to the new one.",
     },
     docsPath: "/start/custom-domain",
+    sourceTitle: { ar: "ربط نطاقك الخاص", en: "Connect your own domain" },
     pageRoute: DOMAIN,
   },
   {
@@ -350,6 +377,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Compare every record at your registrar with the values on the page.\n2. If you use Cloudflare, set the records to **DNS only** (grey cloud).\n3. Wait a few hours, then press **Check now**.\n\nIt rarely takes 48 hours.",
     },
     docsPath: "/start/custom-domain",
+    sourceTitle: { ar: "ربط نطاقك الخاص", en: "Connect your own domain" },
     pageRoute: DOMAIN,
   },
 
@@ -363,6 +391,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Press **Set up** next to the method.\n2. Enter the **Account holder name** and the number or address customers send money to.\n3. Press **Save and turn on**.\n\nCustomers send the money after ordering. Make sure it arrived before you confirm the order.",
     },
     docsPath: "/payments/payment-methods",
+    sourceTitle: { ar: "طرق الدفع", en: "Payment methods" },
     pageRoute: PAYMENTS,
   },
   {
@@ -374,6 +403,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Press **Turn on** next to **Tallaby Pay**.\n2. Read the terms: the fee, when the money becomes available and the minimum withdrawal.\n3. Agree and confirm.\n\nYour earnings are under **Wallet › Tallaby Pay earnings**, and you withdraw them after the order is delivered.",
     },
     docsPath: "/payments/tallaby-pay",
+    sourceTitle: { ar: "طلبي باي", en: "Tallaby Pay" },
     pageRoute: PAYMENTS,
   },
   {
@@ -385,6 +415,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Scroll to **Deposit**.\n2. Turn on **Ask for a deposit on cash on delivery**.\n3. Choose the share, from 1% to 90%, and the places and orders.\n4. Press **Save deposit settings**.\n\nYou need another payment method on so customers can pay the deposit.",
     },
     docsPath: "/orders/deposit",
+    sourceTitle: { ar: "العربون", en: "Deposit" },
     pageRoute: PAYMENTS,
   },
 
@@ -398,6 +429,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Search by name, or choose a category such as **Shipping** or **Payments**.\n2. Open the app and read **What it does** and its **Price**.\n3. Press its button, then **Open settings** if it has any.\n\nThe **Installed** tab shows what's running in your store.",
     },
     docsPath: "/apps/overview",
+    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "App Center" },
     pageRoute: APPS,
   },
   {
@@ -409,6 +441,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **App Center › WhatsApp button** and press **Install**.\n2. Press **Open settings**.\n3. Under **WhatsApp number**, choose **Store number**, or **Another number** and enter it.\n4. Press **Save changes**.",
     },
     docsPath: "/apps/whatsapp-button",
+    sourceTitle: { ar: "زر واتساب", en: "WhatsApp button" },
     pageRoute: APPS,
   },
   {
@@ -420,6 +453,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "Open the app's page and press **Remove**, or disconnect it in its settings.\n\nA paid monthly app stays until the end of the month, with no refund.",
     },
     docsPath: "/apps/overview",
+    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "App Center" },
     pageRoute: APPS,
   },
 
@@ -433,6 +467,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Wallet › Balance & top-ups**.\n2. Choose an amount. You see what you'll pay in Egyptian pounds.\n3. Choose **Online payment** to add the balance right away, or **A manual transfer** and upload the receipt.\n\nThe balance never expires, and all your stores share it.",
     },
     docsPath: "/payments/wallet",
+    sourceTitle: { ar: "محفظة المتجر", en: "Store wallet" },
     pageRoute: WALLET,
   },
   {
@@ -444,6 +479,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "Your store keeps taking orders.\n\nTop up to cover the difference, because paid services need a balance. You can see every charge in **Wallet › Transactions**.",
     },
     docsPath: "/payments/wallet",
+    sourceTitle: { ar: "محفظة المتجر", en: "Store wallet" },
     pageRoute: WALLET,
   },
   {
@@ -455,6 +491,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Account & help › Plan & usage**.\n2. Scroll to **AI credits** and choose how many.\n3. Press the buy button, and it's paid from your wallet.\n\nCredits you buy don't expire.",
     },
     docsPath: "/payments/ai-credits",
+    sourceTitle: { ar: "أرصدة الذكاء الاصطناعي", en: "AI credits" },
     pageRoute: "/settings/plan",
   },
 
@@ -468,6 +505,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Settings › General**.\n2. Enter the **Store name** and description.\n3. Add your phone, WhatsApp, email and social accounts.\n4. Press **Save changes**.",
     },
     docsPath: "/settings/general",
+    sourceTitle: { ar: "الإعدادات العامة", en: "General settings" },
     pageRoute: SETTINGS,
   },
   {
@@ -479,6 +517,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Settings › Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show in all your stores.",
     },
     docsPath: "/settings/policies",
+    sourceTitle: { ar: "السياسات", en: "Policies" },
     pageRoute: "/stores/[storeId]/settings/policies",
   },
 ];
@@ -514,7 +553,7 @@ export function mateReadyLinks(entry: MateReadyQuestion, { locale, storeId }: { 
   if (route && (storeId || !route.includes("[storeId]"))) {
     links.push({ kind: "page", href: storeId ? route.replace("[storeId]", encodeURIComponent(storeId)) : route, docsPath: entry.docsPath });
   }
-  links.push({ kind: "docs", href: docsUrl(entry.docsPath, locale) });
+  links.push({ kind: "docs", href: docsUrl(entry.docsPath, locale), title: entry.sourceTitle[locale] });
   return links;
 }
 

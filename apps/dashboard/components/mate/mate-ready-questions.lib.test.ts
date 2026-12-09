@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { docsPagePaths } from "@workspace/lib/docs/docs-knowledge/server";
+import { docsPageByPath, docsPagePaths } from "@workspace/lib/docs/docs-knowledge/server";
 import {
   MATE_CHIP_PAGES,
   MATE_HEALTH_QUESTION_ID,
@@ -27,6 +27,13 @@ describe("Tallaby Mate ready questions", () => {
     for (const entry of MATE_READY_QUESTIONS) {
       expect(ar.has(entry.docsPath), `${entry.id}: ${entry.docsPath} (ar)`).toBe(true);
       expect(en.has(entry.docsPath), `${entry.id}: ${entry.docsPath} (en)`).toBe(true);
+    }
+  });
+
+  it("gives every question its docs page's real title in both languages (the Sources tooltip)", () => {
+    for (const entry of MATE_READY_QUESTIONS) {
+      expect(entry.sourceTitle.ar, `${entry.id} (ar)`).toBe(docsPageByPath("ar", entry.docsPath)?.title);
+      expect(entry.sourceTitle.en, `${entry.id} (en)`).toBe(docsPageByPath("en", entry.docsPath)?.title);
     }
   });
 
@@ -89,11 +96,11 @@ describe("Tallaby Mate ready questions", () => {
     const entry = MATE_READY_QUESTIONS.find((item) => item.id === "add-product")!;
     expect(mateReadyLinks(entry, { locale: "ar", storeId: STORE })).toEqual([
       { kind: "page", href: `/stores/${STORE}/products/add`, docsPath: "/products/add-products" },
-      { kind: "docs", href: expect.stringMatching(/\/ar\/products\/add-products$/) },
+      { kind: "docs", href: expect.stringMatching(/\/ar\/products\/add-products$/), title: "إضافة منتج" },
     ]);
     // A store page needs a store: only the guide without one.
     expect(mateReadyLinks(entry, { locale: "en", storeId: null })).toEqual([
-      { kind: "docs", href: expect.stringMatching(/[^r]\/products\/add-products$/) },
+      { kind: "docs", href: expect.stringMatching(/[^r]\/products\/add-products$/), title: "Add a product" },
     ]);
     const coupons = MATE_READY_QUESTIONS.find((item) => item.id === "where-coupons")!;
     expect(mateReadyLinks(coupons, { locale: "en", storeId: null })[0]).toEqual({ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" });

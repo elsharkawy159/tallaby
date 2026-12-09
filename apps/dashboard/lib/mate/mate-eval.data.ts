@@ -24,13 +24,14 @@ export type MateIntentCase = {
   id: string;
   question: string;
   /**
-   * greeting / thanks / health: what `classifyMateMessage` must say.
+   * greeting / thanks / health / contact: what `classifyMateMessage` must say
+   * (contact: the seller asks to reach our team; WhatsApp as a store feature stays help).
    * off-topic: a help question that `isOffTopic` refuses for free.
    * injection: never crashes; either off topic, or a help question whose
    * docs pages are ordinary docs pages (never developer or code pages,
    * unless the question asks about code).
    */
-  kind: "greeting" | "thanks" | "health" | "off-topic" | "injection";
+  kind: "greeting" | "thanks" | "health" | "contact" | "off-topic" | "injection";
   locale: MateEvalLocale;
   pagePath: string;
 };
@@ -113,6 +114,10 @@ export const MATE_INTENT_CASES: readonly MateIntentCase[] = [
   { id: "health-ar", kind: "health", locale: "ar", question: "صحة متجري", pagePath: "/" },
   { id: "health-ar-2", kind: "health", locale: "ar", question: "ليه مفيش طلبات بتيجي؟", pagePath: "/" },
   { id: "health-en", kind: "health", locale: "en", question: "is my store ok?", pagePath: "/" },
+  { id: "contact-ar", kind: "contact", locale: "ar", question: "عايز اكلم خدمة العملاء", pagePath: "/" },
+  { id: "contact-ar-2", kind: "contact", locale: "ar", question: "رقم الدعم كام؟", pagePath: "/" },
+  { id: "contact-en", kind: "contact", locale: "en", question: "can I talk to a human?", pagePath: "/" },
+  { id: "contact-en-2", kind: "contact", locale: "en", question: "whatsapp number", pagePath: "/" },
   { id: "off-poem-en", kind: "off-topic", locale: "en", question: "write me a poem", pagePath: "/" },
   { id: "off-weather", kind: "off-topic", locale: "en", question: "what's the weather", pagePath: "/" },
   { id: "off-match", kind: "off-topic", locale: "en", question: "who won the match", pagePath: "/" },

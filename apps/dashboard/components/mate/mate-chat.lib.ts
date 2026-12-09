@@ -20,6 +20,8 @@ export type MateChatMessage =
       /** For 👍/👎; null hides them (ready answers, unlogged questions). */
       questionId: string | null;
       needsHuman: boolean;
+      /** The seller asked to reach our team: the WhatsApp button shows under the reply. */
+      showWhatsApp?: boolean;
       health?: StoreHealth;
       feedback?: MateFeedbackValue;
     }

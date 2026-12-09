@@ -54,6 +54,20 @@ describe("sanitizeMateAnswer", () => {
     expect(cut.endsWith("…")).toBe(true);
   });
 
+  it("drops a leading self-label in any form", () => {
+    const body = "Coupons are in **Marketing tools › Coupons**.";
+    for (const label of ["Tallaby Mate: ", "**Tallaby Mate:** ", "**Tallaby Mate**: ", "tallaby mate : ", "Mate: ", "Mate — ", "«Tallaby Mate:» ", "Tallaby Mate:\n\n", "طلبي ميت: "]) {
+      expect(sanitizeMateAnswer(`${label}${body}`), JSON.stringify(label)).toBe(body);
+    }
+    expect(sanitizeMateAnswer("**Tallaby Mate:** الكوبونات في **أدوات التسويق**.")).toBe("الكوبونات في **أدوات التسويق**.");
+  });
+
+  it("keeps the name when it is part of the sentence, and a label with nothing after it", () => {
+    expect(sanitizeMateAnswer("Tallaby Mate can't change your store.")).toBe("Tallaby Mate can't change your store.");
+    expect(sanitizeMateAnswer("To ask Tallaby Mate: open the panel.")).toBe("To ask Tallaby Mate: open the panel.");
+    expect(sanitizeMateAnswer("Tallaby Mate:")).toBe("Tallaby Mate:");
+  });
+
   it("returns an empty string for non-text", () => {
     expect(sanitizeMateAnswer(undefined as unknown as string)).toBe("");
   });

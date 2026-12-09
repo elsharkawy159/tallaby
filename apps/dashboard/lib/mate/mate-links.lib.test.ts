@@ -48,13 +48,17 @@ describe("pageHrefForDocsPath", () => {
 
 describe("buildMateLinks", () => {
   it("builds a page link and a guide link in the seller's language", () => {
-    const links = buildMateLinks({ docPaths: ["/marketing/coupons", "/apps/size-chart"], locale: "ar", pagePath: `/ar/stores/${STORE}`, storeId: STORE });
+    const titleFor = (path: string) => (path === "/marketing/coupons" ? "الكوبونات" : null);
+    const links = buildMateLinks({ docPaths: ["/marketing/coupons", "/apps/size-chart"], locale: "ar", pagePath: `/ar/stores/${STORE}`, storeId: STORE, titleFor });
     expect(links).toHaveLength(3);
     expect(links[0]).toEqual({ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" });
-    expect(links[1]).toMatchObject({ kind: "docs" });
+    expect(links[1]).toMatchObject({ kind: "docs", title: "الكوبونات" });
     expect(links[1]!.href).toMatch(/^https?:\/\/docs\.[^/]+\/ar\/marketing\/coupons$/);
     expect(links[2]!.href).toMatch(/\/ar\/apps\/size-chart$/);
-    const en = buildMateLinks({ docPaths: ["/marketing/coupons"], locale: "en", pagePath: "/en", storeId: null });
+    // No title found: the link has none, and the panel falls back.
+    expect(links[2]).not.toHaveProperty("title");
+    const en = buildMateLinks({ docPaths: ["/marketing/coupons"], locale: "en", pagePath: "/en", storeId: null, titleFor: () => "  Coupons " });
     expect(en[1]!.href).toMatch(/^https?:\/\/docs\.[^/]+\/marketing\/coupons$/);
+    expect(en[1]).toMatchObject({ title: "Coupons" });
   });
 });

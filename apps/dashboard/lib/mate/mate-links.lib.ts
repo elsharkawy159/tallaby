@@ -53,25 +53,31 @@ export function pageHrefForDocsPath(docsPath: string, { currentRoute, storeId }:
 
 /**
  * Links for the chosen docs paths: for each, the dashboard page (when one
- * exists) and the guide. `storeId` must be the verified store, never the client's.
+ * exists) and the guide with its title. `storeId` must be the verified store,
+ * never the client's. `titleFor` reads the docs page's title in `locale`
+ * (the server passes `docsPageByPath`; this file stays free of the 1 MB
+ * bundle, since the panel imports it).
  */
 export function buildMateLinks({
   docPaths,
   locale,
   pagePath,
   storeId,
+  titleFor,
 }: {
   docPaths: readonly string[];
   locale: MateLocale;
   pagePath: string;
   storeId: string | null;
+  titleFor: (docsPath: string) => string | null | undefined;
 }): MateLink[] {
   const currentRoute = mateDashboardRoute(pagePath);
   const links: MateLink[] = [];
   for (const docsPath of docPaths.slice(0, MATE_MAX_DOC_LINKS)) {
     const href = pageHrefForDocsPath(docsPath, { currentRoute, storeId });
     if (href) links.push({ kind: "page", href, docsPath });
-    links.push({ kind: "docs", href: docsUrl(docsPath as DocsPath, locale) });
+    const title = titleFor(docsPath)?.trim();
+    links.push({ kind: "docs", href: docsUrl(docsPath as DocsPath, locale), ...(title && { title }) });
   }
   return links;
 }
