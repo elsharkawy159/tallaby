@@ -59,7 +59,7 @@
  * `volt` leaves its messages section out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -143,9 +143,17 @@ export const PC_GAMING: Edition = {
       ),
       // `arena`: the hero's first button, to the whole catalog.
       cta: L("تسوّق الأدوات", "Shop the gear"),
+      // Kit: a second button (to the whole catalog on `zaki`), a small note and three short tags read in order.
+      cta2: L("كل الأدوات", "All the gear"),
+      note: L("المواصفات في صفحة كل قطعة", "Specs on every piece's page"),
+      badges: [L("كمبيوتر", "PC"), L("وأجهزة", "and"), L("ألعاب", "console")],
     },
     // `arena`: over the photo tiles; `volt`: over the category chips. Fits both.
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("لوحات مفاتيح وماوس وسماعات وأذرع تحكم.", "Keyboards, mice, headsets and controllers."),
+    },
     products: {
       primary: {
         // `arena`: the panel's two-word label over the best-seller rail.
@@ -178,6 +186,8 @@ export const PC_GAMING: Edition = {
       line: L("اختر جهازك لتصلك أحدث الأدوات الخاصة به فقط.", "Pick one and we only send new gear for it."),
       // `arena`: the sign-up's four chips, answers to "What do you play on?".
       interests: [L("كمبيوتر", "PC"), L("جهاز ألعاب", "Console"), L("الهاتف", "Mobile"), L("البث المباشر", "Streaming")],
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
     },
     // `arena`: the footer's sign-off, a few words.
     footer: { line: L("أدوات ألعاب لكل مكتب", "Gaming gear for every desk") },
@@ -199,6 +209,11 @@ export const PC_GAMING: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي قطعة أو عن الأنسب لجهازك.", "Ask us about any piece or what suits your device."),
       heading: L("اسأل عن منتج", "Ask about a product"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@klik.example", "hello@klik.example"),
+      address: L("مدينة نصر، القاهرة", "Nasr City, Cairo"),
+      hours: L("السبت إلى الخميس، ١٢ م – ١٠ م", "Saturday to Thursday, 12pm to 10pm"),
     },
     faq: {
       line: L("المنتجات والمواصفات وطريقة الطلب.", "Products, specs and ordering."),
@@ -207,7 +222,93 @@ export const PC_GAMING: Edition = {
         "نذكر في صفحة كل قطعة الأجهزة المتوافقة معها ونوع الاتصال. ولأي سؤال، تواصل معنا.",
         "Each piece's page lists the devices it works with and its connection type. For any question, contact us.",
       ),
+      // Kit: five questions true for any gaming gear shop; the fifth is about paying.
+      items: [
+        {
+          question: L("هل القطعة سلكية أم لاسلكية؟", "Is it wired or wireless?"),
+          answer: L(
+            "نوع الاتصال مذكور في صفحة كل قطعة: سلك USB أو لاسلكي أو Bluetooth.",
+            "Each piece's page names its connection: USB cable, wireless or Bluetooth.",
+          ),
+        },
+        {
+          question: L("ما نوع مفاتيح لوحة المفاتيح؟", "What switches does the keyboard have?"),
+          answer: L(
+            "نوع المفاتيح وحجم اللوحة مذكوران في صفحة كل لوحة مفاتيح.",
+            "Each keyboard's page lists its switch type and layout size.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال المنتج؟", "Can I exchange a product?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("مكتب فاتح بجوار النافذة عليه شاشة وسماعة على حامل ويد تحكم", "A light desk by the window with a monitor, a headset on a stand and a controller"),
+        eyebrow: L("مكتب الألعاب", "The desk"),
+        title: L("كل ما تحتاجه على المكتب", "Everything for your desk"),
+        line: L("سماعات وأذرع تحكم ولوحات مفاتيح وماوس.", "Headsets, controllers, keyboards and mice."),
+        cta: L("تسوّق الأدوات", "Shop the gear"),
+      },
+      {
+        alt: L("يد تحكم سوداء في إضاءة خافتة", "A black controller in low light"),
+        eyebrow: L("أذرع التحكم", "Controllers"),
+        title: L("أذرع تحكم سلكية ولاسلكية", "Wired and wireless controllers"),
+        line: L("للكمبيوتر وأجهزة الألعاب، والتوافق مذكور لكل قطعة.", "For PC and console, with compatibility listed."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: a wide banner (photo: the black controller in low light).
+    banner: {
+      alt: L("يد تحكم سوداء في إضاءة خافتة", "A black controller in low light"),
+      eyebrow: L("أدوات ألعاب الفيديو", "Gaming gear"),
+      title: L("أدوات للكمبيوتر وأجهزة الألعاب", "Gear for PC and console"),
+      line: L("صور ومواصفات واضحة لكل قطعة.", "Clear photos and specs for every piece."),
+      cta: L("تسوّق الأدوات", "Shop the gear"),
+    },
+    // Kit: what the shop writes down for every piece (photos: the four category tiles).
+    features: {
+      eyebrow: L("المواصفات", "Specs"),
+      title: L("ما نذكره لكل قطعة", "What we list for every piece"),
+      line: L("تفاصيل تساعدك على اختيار ما يناسب جهازك.", "Details that help you pick what suits your device."),
+      items: [
+        {
+          title: L("المفاتيح", "Switches"),
+          line: L("نوع المفاتيح وحجم اللوحة.", "Switch type and layout size."),
+          alt: L("لوحة مفاتيح ميكانيكية سوداء بإضاءة بنفسجية وخضراء على لوحة داكنة", "A black mechanical keyboard lit violet and lime on a dark mat"),
+        },
+        {
+          title: L("المستشعر والوزن", "Sensor and weight"),
+          line: L("دقة المستشعر ووزن الماوس.", "Sensor resolution and mouse weight."),
+          alt: L("ماوس أسود مثقّب من الجانب أمام إضاءة بنفسجية", "A black honeycomb mouse side-on before a violet glow"),
+        },
+        {
+          title: L("الصوت والميكروفون", "Sound and mic"),
+          line: L("نوع السماعة والميكروفون.", "The headset and microphone type."),
+          alt: L("سماعة ألعاب سوداء بميكروفون على حامل بإضاءة بنفسجية", "A black gaming headset with a boom mic on a stand in violet light"),
+        },
+        {
+          title: L("الاتصال والتوافق", "Connection and devices"),
+          line: L("سلكي أو لاسلكي، والأجهزة المتوافقة.", "Wired or wireless, and the devices it works with."),
+          alt: L("يد تحكم سوداء وميكروفون مكتب على لوحة داكنة", "A black gamepad and a desk microphone on a dark mat"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@klik.gear"), handle("@klik.gear")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("مواصفات واضحة وتواصل سهل لأي سؤال.", "Clear specs, and an easy way to ask us anything.") },
     custom: {
       // `arena`: three figures the store stands behind (its own terms), each value at most 6 characters.
       "stats-1-value": L("٤", "4"),

@@ -64,7 +64,7 @@
  * `reviews`: a pack holds no invented buyer quotes.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -149,8 +149,16 @@ export const GOLD_JEWELRY: Edition = {
         "Bands, rings, chains, bangles and earrings, with each piece's weight and karat on its page.",
       ),
       cta: L("تسوّق الذهب", "Shop gold"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order.
+      cta2: L("اسأل عن قطعة", "Ask about a piece"),
+      note: L("الوزن والعيار في صفحة كل قطعة", "Weight and karat on every piece's page"),
+      badges: [L("ذهب", "18K"), L("عيار", "and 21K"), L("١٨ و٢١", "gold")],
     },
-    categories: { title: L("اختر قطعتك", "Choose your piece") },
+    categories: {
+      title: L("اختر قطعتك", "Choose your piece"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("دبل وخواتم وسلاسل وأساور وأقراط.", "Bands, rings, chains, bangles and earrings."),
+    },
     products: {
       primary: {
         alt: L("سوار ذهبي وخاتم وعلبة دبل سوداء على حرير شامبين", "A gold bangle, a ring and a black ring box on champagne silk"),
@@ -183,6 +191,8 @@ export const GOLD_JEWELRY: Edition = {
       title: L("تعرّف على الموديلات الجديدة أولًا", "See new designs first"),
       line: L("رسالة واحدة شهريًا: الموديلات الجديدة ونصائح لاختيار العيار والمقاس.", "One letter a month: new designs and tips on choosing the karat and size."),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      interests: [L("دبل وخواتم", "Rings"), L("سلاسل", "Chains"), L("أساور", "Bangles"), L("أقراط", "Earrings")],
     },
     footer: {
       line: L(
@@ -212,6 +222,11 @@ export const GOLD_JEWELRY: Edition = {
         "Ask about a piece's weight or a ring size.",
       ),
       heading: L("اسأل عن قطعة أو عن طلبك", "Ask about a piece or your order"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@elsayegh.example", "hello@elsayegh.example"),
+      address: L("مصر الجديدة، القاهرة", "Heliopolis, Cairo"),
+      hours: L("السبت إلى الخميس، ١١ ص – ٩ م", "Saturday to Thursday, 11am to 9pm"),
     },
     faq: {
       line: L("السعر والوزن والعيار.", "Price, weight and karat."),
@@ -220,7 +235,93 @@ export const GOLD_JEWELRY: Edition = {
         "لأن سعر الذهب يتغير يوميًا. سعر القطعة هو وزنها مضروبًا في سعر جرام عيارها يوم الشراء، مضافًا إليه المصنعية.",
         "Because the gold price changes every day. A piece's price is its weight times the gram price of its karat on the day you buy, plus the making charge.",
       ),
+      // Kit: five questions true for any gold shop; the fifth is about paying.
+      items: [
+        {
+          question: L("ما الفرق بين عيار ١٨ و٢١؟", "What is the difference between 18K and 21K?"),
+          answer: L(
+            "نسبة الذهب في عيار ٢١ أعلى ولونه أصفر أعمق، وعيار ١٨ أصلب قليلًا. وعيار كل قطعة مذكور في صفحتها.",
+            "21K holds more gold and has a deeper yellow, while 18K is a little harder. Each piece's karat is on its page.",
+          ),
+        },
+        {
+          question: L("كيف أعرف مقاس الدبلة أو الخاتم؟", "How do I find my ring size?"),
+          answer: L(
+            "قِس قطر خاتم لديك من الداخل بالمليمتر وقارنه بالمقاسات في صفحة القطعة، أو تواصل معنا.",
+            "Measure the inside width of a ring you own in millimetres and compare it with the sizes on the piece's page, or contact us.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال القطعة؟", "Can I exchange a piece?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("ميزان بكفتين، في إحداهما ثقل أسود وفي الأخرى سلسلة ذهبية", "A beam balance with a black weight in one pan and a gold chain in the other"),
+        eyebrow: L("الوزن والعيار", "Weight and karat"),
+        title: L("وزن كل قطعة مذكور", "Every piece's weight listed"),
+        line: L("السعر حسب سعر الجرام يوم الشراء والمصنعية.", "The price follows the day's gram price plus the making charge."),
+        cta: L("تسوّق الذهب", "Shop gold"),
+      },
+      {
+        alt: L("قلادة عملات ذهبية بأربعة صفوف على حامل عرض أسود", "A four-row gold coin necklace on a black display stand"),
+        eyebrow: L("سلاسل ودلايات", "Chains and pendants"),
+        title: L("سلاسل بأطوال وأوزان مختلفة", "Chains in many lengths and weights"),
+        line: L("طول كل سلسلة ووزنها في صفحتها.", "Every chain's length and weight are on its page."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: a wide banner (photo: the four-row coin necklace).
+    banner: {
+      alt: L("قلادة عملات ذهبية بأربعة صفوف على حامل عرض أسود", "A four-row gold coin necklace on a black display stand"),
+      eyebrow: L("ذهب عيار ١٨ و٢١", "18K and 21K gold"),
+      title: L("قطع للشبكة وللإهداء", "Pieces for engagements and gifts"),
+      line: L("دبل وسلاسل وأساور وأقراط، والوزن والعيار مذكوران.", "Bands, chains, bangles and earrings, with weight and karat listed."),
+      cta: L("تسوّق الذهب", "Shop gold"),
+    },
+    // Kit: what the shop writes down for every piece (photos: the four category tiles).
+    features: {
+      eyebrow: L("التفاصيل", "The details"),
+      title: L("ما نذكره لكل قطعة", "What we list for every piece"),
+      line: L("تفاصيل تساعدك على معرفة سعر القطعة قبل الطلب.", "Details that help you know a piece's price before you order."),
+      items: [
+        {
+          title: L("العيار", "Karat"),
+          line: L("عيار ١٨ أو ٢١ لكل قطعة.", "18K or 21K for every piece."),
+          alt: L("دبلتان ذهبيتان سادة وخاتم مبروم على حجر أبيض", "Two plain gold bands and a twisted ring on a white stone block"),
+        },
+        {
+          title: L("الوزن", "Weight"),
+          line: L("الوزن التقريبي بالجرام.", "The approximate weight in grams."),
+          alt: L("سلسلة حبل بدلاية دائرية وسلسلة كوبية على مخمل أسود", "A rope chain with a disc pendant and a Cuban chain on black velvet"),
+        },
+        {
+          title: L("المصنعية", "Making charge"),
+          line: L("تُضاف إلى سعر الجرام يوم الشراء.", "Added to the gram price on the day you buy."),
+          alt: L("ثلاث أساور ذهبية وسوار بحلقات في صينية سوداء", "Three gold bangles and a link bracelet in a black lacquer tray"),
+        },
+        {
+          title: L("المقاس", "Size"),
+          line: L("مقاس الدبلة أو طول السلسلة أو السوار.", "The ring size, or the chain or bracelet length."),
+          alt: L("أقراط حلقية صغيرة وأقراط هلال ذهبية في طبق أبيض متموّج", "Small gold hoops and crescent earrings on a rippled white dish"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@elsayegh.gold"), handle("@elsayegh.gold")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("العيار والوزن واضحان، ونجيب عن أي سؤال.", "Clear karat and weight, and answers to any question.") },
     custom: {
       // `jewelry-luxe`: the link to the whole catalog (header, footer, the spotlight's "view all").
       "shop-all": L("كل الذهب", "All gold"),

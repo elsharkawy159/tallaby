@@ -15,7 +15,7 @@
  * so three products per category are enough.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -26,6 +26,12 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@lamma.example";
+const HANDLE = handle("@lamma");
 
 export const TABLEWARE: Edition = {
   niche: NICHE,
@@ -82,8 +88,15 @@ export const TABLEWARE: Edition = {
       title: L("أدوات مائدة لكل مناسبة", "Tableware for every occasion"),
       line: L("أطباق وأكواب وأطقم شاي بألوان تتناسق معًا.", "Plates, glasses and tea sets in colours that go together."),
       cta: L("تسوّق الأطباق", "Shop dinnerware"),
+      // Kit (F-139e): three short tags, a second button and a small note.
+      badges: [L("أطباق", "Plates"), L("أكواب", "Glasses"), L("أطقم شاي", "Tea sets")],
+      cta2: L("تواصل معنا", "Contact us"),
+      note: L("خامة كل قطعة ومقاسها في صفحتها.", "Each piece's material and size on its page."),
     },
-    categories: { title: L("جهّز مائدتك", "Set your table") },
+    categories: { title: L("جهّز مائدتك", "Set your table"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("أطباق وأكواب وأطقم شاي وأدوات تقديم.", "Plates, glasses, tea sets and serveware."),
+    },
     products: { primary: { eyebrow: L("اختيارنا", "Our pick"), title: L("طقم المائدة", "The table set"), line: L("قطع تجهّز مائدة كاملة.", "The pieces that set a whole table.") } },
     story: {
       alt: L("ورشة بورسلين فيها أطباق بيضاء على رفوف وألوان كوبالت", "A porcelain workshop with white plates on racks and cobalt paints"),
@@ -101,6 +114,9 @@ export const TABLEWARE: Edition = {
     newsletter: {
       title: L("قطع جديدة قبل كل موسم", "New pieces before every season"),
       line: L("رسالة واحدة قبل رمضان والأعياد بالأطقم الجديدة.", "One letter before Ramadan and the holidays with the new sets."),
+      eyebrow: L("نشرة لمّة", "The Lamma letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("الأطباق", "Dinnerware"), L("الأكواب", "Glassware"), L("أطقم الشاي", "Tea sets"), L("أدوات التقديم", "Serveware")],
     },
     about: {
       line: L("أطباق وأكواب وأطقم شاي وأدوات تقديم.", "Plates, glasses, tea sets and serveware."),
@@ -118,12 +134,65 @@ export const TABLEWARE: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن طقم لعدد معيّن أو عن قطعة.", "Ask us about a set for a number of people or a single piece."),
       heading: L("اسأل عن طلبك أو عن قطعة", "Ask about your order or a piece"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("مصر الجديدة، القاهرة", "Heliopolis, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("الخامات والمقاسات وطريقة الطلب.", "Materials, sizes and ordering."),
       question: L("هل تصلح الأطباق لغسالة الأطباق؟", "Are the plates dishwasher-safe?"),
       answer: L("طريقة غسل كل قطعة مذكورة في صفحتها.", "Each piece's washing care is on its page."),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف القطع إلى السلة، ثم أكمل بيانات الطلب.", "Add pieces to your cart, then complete your order details.") },
+        { question: L("كم قطعة في الطقم؟", "How many pieces are in a set?"), answer: L("عدد قطع كل طقم مذكور في صفحته.", "Each set's piece count is on its page.") },
+        { question: L("هل تصلح القطع لغسالة الأطباق؟", "Are the pieces dishwasher-safe?"), answer: L("طريقة غسل كل قطعة مذكورة في صفحتها.", "Each piece's washing care is on its page.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع قطعة؟", "Can I return a piece?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("ورشة بورسلين فيها أطباق بيضاء على رفوف وألوان كوبالت", "A porcelain workshop with white plates on racks and cobalt paints"),
+        eyebrow: L("الخامات", "Materials"),
+        title: L("بورسلين وزجاج وخزف", "Porcelain, glass and stoneware"),
+        line: L("خامة كل قطعة وطريقة غسلها في صفحتها.", "Each piece's material and care on its page."),
+        cta: L("تسوّق الأطباق", "Shop dinnerware"),
+      },
+      {
+        alt: L("مائدة طويلة عليها أطباق وتمر وأكواب شاي", "A long table set with dishes, dates and tea glasses"),
+        eyebrow: L("المائدة", "The table"),
+        title: L("مائدة كاملة من مكان واحد", "A whole table in one place"),
+        line: L("أطباق وأكواب وأطقم شاي تتناسق معًا.", "Plates, glasses and tea sets that go together."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("مائدة إفطار طويلة عليها أطباق وتمر وأكواب شاي", "A long iftar table with dishes, dates and tea glasses"),
+      eyebrow: L("أدوات المائدة", "Tableware"),
+      title: L("أطباق وأكواب وأطقم شاي", "Plates, glasses and tea sets"),
+      line: L("قطع بألوان تتناسق معًا.", "Pieces in colours that go together."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order).
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("كل ما تحتاجه المائدة", "Everything for the table"),
+      line: L("للأكل والشرب والتقديم.", "For eating, drinking and serving."),
+      items: [
+        { title: L("أطباق", "Dinnerware"), line: L("أطقم أطباق وأطباق منقوشة.", "Dinner sets and patterned plates."), alt: L("مكان طعام مجهّز على مفرش كتان بيج من أعلى", "A place setting on a beige linen cloth, from above") },
+        { title: L("أكواب ومجات", "Glasses and mugs"), line: L("أكواب ماء وعصير ومجات.", "Water glasses, juice glasses and mugs."), alt: L("أكواب وإبريق ماء على حافة نافذة مشمسة", "Glasses and a water jug on a sunny windowsill") },
+        { title: L("أطقم شاي وقهوة", "Tea and coffee sets"), line: L("أكواب شاي وفناجين قهوة وأطقم بإبريق.", "Tea glasses, coffee cups and teapot sets."), alt: L("أكواب شاي على صينية نحاسية في شرفة", "Tea glasses on a brass tray on a balcony") },
+        { title: L("ملاعق وأدوات تقديم", "Cutlery and serving"), line: L("ملاعق وشوك وألواح تقديم.", "Cutlery and serving boards."), alt: L("ملاعق ولوح تقديم على طاولة بيضاء بجوار منديل", "Cutlery and a serving board on a white table by a napkin") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("صور ومقاسات واضحة لكل قطعة.", "Clear photos and sizes for every piece.") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("يكمل المائدة", "Completes the table") } },
 };

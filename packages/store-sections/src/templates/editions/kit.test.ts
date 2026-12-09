@@ -163,3 +163,15 @@ describe("validator", () => {
     expect(missing.some((slot) => /^photos\.tiles\.|^nav\./.test(slot))).toBe(false);
   });
 });
+
+describe("every pack fills the kit (F-139e8-e10)", () => {
+  // One pack per niche fills the whole kit once, so it works on every theme of its
+  // industry and on every new theme; a new pack must too.
+  it.each(EDITIONS.map((pack) => [pack.niche, pack] as const))("%s holds every kit slot", (_niche, pack) => {
+    expect(kitCoverage(pack)).toEqual([]);
+  });
+
+  it.each(EDITIONS.map((pack) => [pack.niche, pack] as const))("%s kit copy follows the rules", (_niche, pack) => {
+    expect(kitCopyProblems(pack.copy)).toEqual([]);
+  });
+});

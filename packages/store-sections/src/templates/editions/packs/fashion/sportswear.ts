@@ -175,8 +175,10 @@ export const SPORTSWEAR: Edition = {
       note: L("بلوزات · ليجينز · شورتات", "Tops · Leggings · Shorts"),
       // Kit: streetwear's round hero sticker, the size range, not an offer.
       badges: [L("مقاسات", "Sizes"), L("حتى XXL", "up to XXL"), L("للجميع", "for all")],
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
     },
-    categories: { title: L("جهّز نفسك للتمرين", "Gear up for your workout") },
+    categories: { title: L("جهّز نفسك للتمرين", "Gear up for your workout"), eyebrow: L("الأقسام", "Categories"), line: L("بلوزات وليجينز وشورتات وجاكيتات للتمرين.", "Tops, leggings, shorts and jackets for training.") },
     products: {
       primary: {
         // Streetwear: the eyebrow is also the footer's link to the newest products.
@@ -208,6 +210,8 @@ export const SPORTSWEAR: Edition = {
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range lands, nothing more."),
       eyebrow: L("التشكيلة القادمة", "The next range"),
       note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("ليجينز", "Leggings"), L("شورتات", "Shorts"), L("هوديز", "Hoodies")],
     },
     // Streetwear's large sign-off line.
     footer: { line: L("ملابس تمرين لكل يوم", "Training wear for every day") },
@@ -227,6 +231,11 @@ export const SPORTSWEAR: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("لديك سؤال عن المقاس أو الخامة؟ اسألنا", "A question about size or fabric? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, fabrics and ordering."),
@@ -235,6 +244,29 @@ export const SPORTSWEAR: Edition = {
         "مقاسات كل قطعة مذكورة في صفحتها بالسنتيمتر من S حتى XXL. الليجينز وشورتات الدراجات بقصّة ضيقة، فإذا كنت بين مقاسين اختر الأكبر، والهوديز والبناطيل الرياضية أوسع قليلًا. ولأي سؤال، تواصل معنا.",
         "Each piece lists its sizes from S to XXL in centimetres on its page. Leggings and cycling shorts have a close fit, so if you are between two sizes take the larger one; hoodies and joggers run a little roomy. For any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر القطعة والمقاس، وأضفها إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the piece and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة القطعة؟", "Where do I find a piece's fabric?"),
+          answer: L("خامة كل قطعة مذكورة في صفحتها: بوليستر أو نايلون بإيلاستين أو قطن فليس.", "Each piece's page names its fabric: polyester, nylon with elastane or cotton fleece."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     // Kit: the store's short name inside a sentence ("About Tamreen").
     storeShort: L("تمرين", "Tamreen"),
@@ -286,6 +318,26 @@ export const SPORTSWEAR: Edition = {
       "fabric-3-pieces": L("هوديز، بناطيل رياضية، شورت قطني", "Hoodies, joggers, sweat shorts"),
       "newsletter-alt": L("توب تمرين كوبالت بسحّاب ربعي مطوي", "A cobalt quarter-zip training top, folded flat"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("طقم تمرين كوبالت مطوي وزجاجة ماء ستيل على مقعد خشبي في غرفة تبديل", "A folded cobalt training set and a steel bottle on a changing-room bench"),
+        eyebrow: L("للصالة الرياضية", "For the gym"),
+        title: L("أطقم تمرين سريعة الجفاف", "Quick-dry training sets"),
+        line: L("تيشيرتات وليجينز وشورتات بمقاسات من S حتى XXL.", "Tees, leggings and shorts in sizes S to XXL."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("حارات مرقّمة على مضمار جري أحمر", "Numbered lanes on a red running track"),
+        eyebrow: L("للجري", "For running"),
+        title: L("شورتات وتيشيرتات خفيفة", "Light shorts and tees"),
+        line: L("شورتات ببطانة وتيشيرتات سريعة الجفاف.", "Lined shorts and quick-dry tees."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل قطعة", "What comes with every piece"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   // Both looks show the newest products first.
   journey: { primary: "newest" },

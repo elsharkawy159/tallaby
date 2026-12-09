@@ -43,7 +43,7 @@
  * `nour` notes describe the base content, not a live look.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import { editionForLook } from "../../per-look";
 import type { Edition } from "../../types";
@@ -306,8 +306,15 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
           ),
           cta: L("تسوّق الآن", "Shop now"),
           cta2: L("تسوّق اللمبات الذكية", "Shop smart bulbs"),
+          // Kit: a small note under the buttons, and three short tags read in order.
+          note: L("القدرة ودرجة اللون في صفحة كل منتج", "Wattage and colour temperature on every product page"),
+          badges: [L("ليد", "LED"), L("وإضاءة", "and smart"), L("ذكية", "lighting")],
         },
-        categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+        categories: {
+          title: L("تسوّق حسب القسم", "Shop by category"),
+          eyebrow: L("الأقسام", "Categories"),
+          line: L("نجف ومعلقات وأباجورات أرضية ومكتبية وإضاءة ذكية.", "Pendants, floor lamps, table lamps and smart lighting."),
+        },
         products: {
           primary: {
             title: L("منتجات مختارة", "Selected pieces"),
@@ -334,6 +341,10 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
         newsletter: {
           title: L("أفكار للبيت الذكي", "Smart home ideas"),
           line: L("رسالة شهرية: لمبات جديدة وأفكار لمواعيد تشغيل موفّرة.", "One letter a month: new bulbs and schedules that save power."),
+          eyebrow: L("النشرة البريدية", "Newsletter"),
+          // In place of the base pack's dialect note.
+          note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+          interests: [L("نجف", "Pendants"), L("أباجورات", "Lamps"), L("ليد", "LED"), L("البيت الذكي", "Smart home")],
         },
         footer: { line: L("نوّارة: إضاءة ذكية وليد ونجف وأباجورات.", "Nawwara: smart and LED lighting, pendants and lamps.") },
         about: {
@@ -352,6 +363,11 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
           title: L("تواصل معنا", "Contact us"),
           line: L("اسألنا عن أي منتج أو عن اختيار اللمبات المناسبة.", "Ask us about any product or choosing the right bulbs."),
           heading: L("اسأل عن منتج أو عن طلبك", "Ask about a product or your order"),
+          // Kit: demo contact details; the seller's own replace them.
+          phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+          email: L("‏hello@nawwara.example", "hello@nawwara.example"),
+          address: L("الشيخ زايد، الجيزة", "Sheikh Zayed, Giza"),
+          hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
         },
         faq: {
           line: L("الإضاءة الذكية والمنتجات وطريقة الطلب.", "Smart lighting, products and ordering."),
@@ -392,6 +408,63 @@ const LIGHTING_SMART_HOME_BASE: Edition = {
         },
         // `zaki`: the store's short name (its logo mark).
         storeShort: L("نوّارة", "Nawwara"),
+        // Kit: two more hero slides (photos: the story, then the banner).
+        slides: [
+          {
+            alt: L("أباجورة مكتب مضاءة بجوار نبتة على طاولة خشبية", "A lit table lamp beside a plant on a wooden desk"),
+            eyebrow: L("إضاءة موفّرة", "Energy-saving light"),
+            title: L("ليد بألوان دافئة وباردة", "Warm and cool LED"),
+            line: L("درجة لون كل لمبة مذكورة في صفحتها.", "Each bulb's colour temperature is on its page."),
+            cta: L("تسوّق الإضاءة", "Shop lighting"),
+          },
+          {
+            alt: L("أباجورة بيضاء فوق خزانة خشبية في ضوء الشمس", "A white table lamp on a wooden sideboard in the sun"),
+            eyebrow: L("أباجورات", "Lamps"),
+            title: L("أباجورات للمكتب والطاولة", "Lamps for desks and tables"),
+            line: L("المقاسات ونوع اللمبة في صفحة كل أباجورة.", "Sizes and bulb type on every lamp's page."),
+            cta: L("تصفّح التشكيلة", "Browse the range"),
+          },
+        ],
+        // Kit: a wide banner (photo: the white lamp on a sideboard).
+        banner: {
+          alt: L("أباجورة بيضاء فوق خزانة خشبية في ضوء الشمس", "A white table lamp on a wooden sideboard in the sun"),
+          eyebrow: L("إضاءة لكل ركن", "Light for every corner"),
+          title: L("نجف وأباجورات وإضاءة ذكية", "Pendants, lamps and smart lighting"),
+          line: L("صور ومواصفات واضحة لكل منتج.", "Clear photos and specs for every product."),
+          cta: L("تسوّق الإضاءة", "Shop lighting"),
+        },
+        // Kit: what the shop writes down for every product (photos: the four category tiles).
+        features: {
+          eyebrow: L("المواصفات", "Specs"),
+          title: L("ما نذكره لكل منتج", "What we list for every product"),
+          line: L("تفاصيل تساعدك على اختيار الإضاءة المناسبة.", "Details that help you choose the right light."),
+          items: [
+            {
+              title: L("المقاس", "Size"),
+              line: L("القطر والارتفاع بالسنتيمتر.", "Width and height in centimetres."),
+              alt: L("معلقتان من الزجاج ومعلقة خوص فوق طاولة طعام خشبية", "Glass globe pendants and a rattan dome over a wooden dining table"),
+            },
+            {
+              title: L("نوع اللمبة", "Bulb type"),
+              line: L("نوع البلف وعدد اللمبات.", "Socket type and number of bulbs."),
+              alt: L("أباجورة أرضية خشبية بثلاث أرجل بجوار كرسي أخضر", "A wooden tripod floor lamp beside a green armchair"),
+            },
+            {
+              title: L("القدرة ولون الضوء", "Wattage and colour"),
+              line: L("القدرة بالوات ودرجة لون الضوء.", "Wattage and the light's colour temperature."),
+              alt: L("أباجورة مكتب سوداء وأباجورة على شكل مشروم على مكتب خشبي", "A black desk lamp and a mushroom lamp on a wooden desk"),
+            },
+            {
+              title: L("التحكم الذكي", "Smart control"),
+              line: L("التطبيق ومواعيد التشغيل للمنتجات الذكية.", "The app and schedules for smart products."),
+              alt: L("شريط ليد مضاء تحت رف ولمبة ذكية في أباجورة بيضاء", "A lit LED strip under a shelf and a smart bulb in a white lamp"),
+            },
+          ],
+        },
+        // Kit: the photo wall. Demo handle: the seller's own replaces it.
+        lookbook: { handle: L(handle("@nawwara.light"), handle("@nawwara.light")), line: L("صور من تشكيلتنا", "Photos from our range") },
+        // Kit: the heading over the four promises.
+        promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("مواصفات واضحة وتواصل سهل لأي سؤال.", "Clear specs, and an easy way to ask us anything.") },
         custom: {
           "service-menu-title": L("أسعار مختارة", "Selected prices"),
           "service-menu-line": L("أسعار بعض منتجات الإضاءة بالجنيه.", "Prices of some of our lighting products."),

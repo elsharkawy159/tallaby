@@ -19,7 +19,7 @@
  * out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -30,6 +30,12 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@kassab.example";
+const HANDLE = handle("@kassab");
 
 export const MEAT_POULTRY: Edition = {
   niche: NICHE,
@@ -85,11 +91,16 @@ export const MEAT_POULTRY: Edition = {
       title: L("لحوم ودواجن وقطعيات مختارة", "Meat, poultry and chosen cuts"),
       line: L("لحم بقري وضأن ودواجن وقطعيات جاهزة للطبخ.", "Beef, lamb, poultry and ready-to-cook cuts."),
       cta: L("تسوّق اللحوم", "Shop meat"),
+      // Kit (F-139e): a second button (on `atara`, to `nav.1`: the beef).
+      cta2: L("تسوّق اللحم البقري", "Shop beef"),
       // `lahma`: the hero's small line and its round sticker (a price point, not an offer).
       note: L("لحوم بلدي", "Local meat"),
       badges: [L("من", "From"), L("١٩٠", "190"), L("ج.م", "EGP")],
     },
-    categories: { title: L("ماذا ستطبخ اليوم؟", "What are you cooking today?") },
+    categories: { title: L("ماذا ستطبخ اليوم؟", "What are you cooking today?"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("لحم بقري وضأن ودواجن وقطعيات جاهزة للطبخ.", "Beef, lamb, poultry and ready-to-cook cuts."),
+    },
     products: { primary: { eyebrow: L("الأكثر طلبًا", "Most ordered"), title: L("اختيارات الأسبوع", "This week"), line: L("القطعيات الأكثر طلبًا.", "Our most-ordered cuts.") } },
     story: {
       alt: L("ملحمة نظيفة فيها قرمة خشبية وسكاكين على الجدار", "A clean butcher's shop with a wooden block and knives on the wall"),
@@ -107,6 +118,9 @@ export const MEAT_POULTRY: Edition = {
     newsletter: {
       title: L("وصفات الأسبوع", "This week's recipes"),
       line: L("رسالة أسبوعية فيها وصفة والقطعية المناسبة لها.", "A weekly letter with a recipe and the right cut for it."),
+      eyebrow: L("نشرة القصّاب", "The El Kassab letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("اللحم البقري", "Beef"), L("الضأن", "Lamb"), L("الدواجن", "Poultry"), L("الجاهز للطبخ", "Ready to cook")],
     },
     footer: { line: L("لحوم ودواجن وقطعيات مختارة", "Meat, poultry and chosen cuts") },
     about: {
@@ -125,12 +139,65 @@ export const MEAT_POULTRY: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسأل عن أي قطعية أو كمية.", "Ask about any cut or quantity."),
       heading: L("اسأل عن قطعية", "Ask about a cut"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("السيدة زينب، القاهرة", "Sayeda Zeinab, Cairo"),
+      hours: L("كل يوم، ٩ ص – ١٠ م", "Every day, 9am to 10pm"),
     },
     faq: {
       line: L("القطعيات والأوزان وطريقة الطلب.", "Cuts, weights and ordering."),
       question: L("كيف أعرف وزن القطعية؟", "How do I know a cut's weight?"),
       answer: L("وزن كل قطعية مذكور في صفحتها، وقد يختلف قليلًا من قطعة لأخرى.", "Each cut's weight is on its page, and it may vary slightly from piece to piece."),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف القطعيات إلى السلة، ثم أكمل بيانات الطلب.", "Add cuts to your cart, then complete your order details.") },
+        { question: L("كيف أعرف وزن القطعية؟", "How do I know a cut's weight?"), answer: L("وزن كل قطعية في صفحتها، وقد يختلف قليلًا.", "Each cut's weight is on its page and may vary slightly.") },
+        { question: L("كيف أحفظ اللحوم بعد الاستلام؟", "How do I store meat after delivery?"), answer: L("ضعها في الثلاجة أو الفريزر فور الاستلام.", "Put it in the fridge or freezer as soon as it arrives.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("ملحمة نظيفة بجدران بيضاء فيها قرمة خشبية وسكاكين على حامل", "A clean white-tiled butcher's room with a wooden block and knives on a rail"),
+        eyebrow: L("من الملحمة", "From the shop"),
+        title: L("قطعيات مختارة", "Chosen cuts"),
+        line: L("وزن كل قطعية وطريقة تقطيعها في صفحتها.", "Each cut's weight and how it is cut on its page."),
+        cta: L("تسوّق اللحوم", "Shop meat"),
+      },
+      {
+        alt: L("فاترينة ملحمة طويلة فيها قطعيات على صوانٍ بيضاء", "A long butcher's counter with cuts on white trays"),
+        eyebrow: L("الجاهز للطبخ", "Ready to cook"),
+        title: L("كفتة وشيش طاووق وسجق", "Kofta, shish tawook and sausage"),
+        line: L("قطعيات جاهزة للشوي والطبخ.", "Cuts ready to grill and cook."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("فاترينة ملحمة طويلة نظيفة فيها قطعيات مرتبة على صوانٍ بيضاء", "A long clean butcher's counter with cuts laid neatly on white trays"),
+      eyebrow: L("لحوم ودواجن", "Meat and poultry"),
+      title: L("لحم بقري وضأن ودواجن", "Beef, lamb and poultry"),
+      line: L("الوزن والسعر واضحان لكل قطعية.", "Clear weight and price for every cut."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order); on `loaf`, a checklist of their titles.
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("لحوم ودواجن وقطعيات جاهزة", "Meat, poultry and ready cuts"),
+      line: L("وزن كل قطعية وسعرها في صفحتها.", "Each cut's weight and price on its page."),
+      items: [
+        { title: L("لحم بقري", "Beef and veal"), line: L("ستيك ومكعبات ولحم مفروم.", "Steaks, cubes and minced beef."), alt: L("قطعيات لحم بقري على ورق جزارة مع حبات فلفل", "Beef cuts on butcher paper with peppercorns") },
+        { title: L("لحم ضأن", "Lamb"), line: L("ريش وفخذ وكتف.", "Chops, leg and shoulder."), alt: L("ريش ضأن على لوح حجري داكن مع أعشاب", "Lamb chops on a dark stone board with herbs") },
+        { title: L("دواجن", "Poultry"), line: L("دجاج كامل وصدور وأوراك.", "Whole chickens, breasts and thighs."), alt: L("دجاجة كاملة في طبق خزفي أبيض مع ليمون وزعتر", "A whole chicken in a white dish with lemons and thyme") },
+        { title: L("جاهز للطبخ", "Ready to cook"), line: L("كفتة وشيش طاووق وسجق.", "Kofta, shish tawook and sausage."), alt: L("أسياخ كفتة وشيش طاووق على صينية شواء", "Kofta and shish tawook skewers on a grill tray") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من الملحمة", "Photos from our shop") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("الوزن والسعر واضحان لكل قطعية.", "Clear weight and price for every cut.") },
     custom: {
       // `lahma`: the footer's sign-off button.
       "footer-cta": L("تواصل معنا", "Contact us"),

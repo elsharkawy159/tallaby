@@ -54,7 +54,7 @@
  * reviews section out. Promises stay generic (no hours, no warranty term).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -140,9 +140,17 @@ export const CHARGERS_CABLES: Edition = {
       // `kabl`: the search box placeholder.
       line: L("اكتب طراز هاتفك أو نوع الشاحن", "Type your phone model or the charger type"),
       cta: L("تسوّق الشواحن", "Shop chargers"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order (true of the catalog: a 65 W charger).
+      cta2: L("اسأل عن التوافق", "Ask what fits"),
+      note: L("القدرة ونوع المنفذ في صفحة كل منتج", "Wattage and port on every product page"),
+      badges: [L("حتى", "Up to"), L("٦٥", "65"), L("وات", "watts")],
     },
     // `kabl`: over the photo tiles; `volt`: over the category chips.
-    categories: { title: L("اختر ما تحتاجه", "Pick what you need") },
+    categories: {
+      title: L("اختر ما تحتاجه", "Pick what you need"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("شواحن وكابلات وباور بانك وشحن لاسلكي.", "Chargers, cables, power banks and wireless charging."),
+    },
     products: {
       primary: {
         // Both looks: best sellers in compact rows, so the title says so.
@@ -169,6 +177,9 @@ export const CHARGERS_CABLES: Edition = {
     newsletter: {
       title: L("تعرّف على الجديد أولًا بأول", "Hear about new arrivals"),
       line: L("نراسلك فقط عند وصول شاحن أو كابل جديد.", "We only write when a new charger or cable arrives."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("شواحن", "Chargers"), L("كابلات", "Cables"), L("باور بانك", "Power banks"), L("شحن لاسلكي", "Wireless")],
     },
     // `kabl`: the three contact cards. `points.0` is where the shop is, `points.1` why to come.
     help: {
@@ -205,6 +216,11 @@ export const CHARGERS_CABLES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن الشاحن أو الكابل المناسب لهاتفك.", "Ask us about the right charger or cable for your phone."),
       heading: L("اسأل عن شاحن أو كابل", "Ask about a charger or cable"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@fisha.example", "hello@fisha.example"),
+      address: L("مدينة نصر، القاهرة", "Nasr City, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ١٠ م", "Saturday to Thursday, 10am to 10pm"),
     },
     faq: {
       line: L("التوافق والمواصفات وطريقة الطلب.", "Compatibility, specs and ordering."),
@@ -213,7 +229,93 @@ export const CHARGERS_CABLES: Edition = {
         "تحقق من نوع المنفذ في هاتفك (USB-C أو Lightning)، وإذا لم تكن متأكدًا تواصل معنا واذكر الطراز.",
         "Check your phone's port (USB-C or Lightning). If you are not sure, contact us with the model.",
       ),
+      // Kit: five questions true for any charging shop; the fifth is about paying.
+      items: [
+        {
+          question: L("هل يشحن الشاحن هاتفي بسرعة؟", "Will this charger fast-charge my phone?"),
+          answer: L(
+            "قدرة كل شاحن بالوات مذكورة في صفحته، وسرعة الشحن تعتمد على ما يدعمه هاتفك.",
+            "Each charger's wattage is on its page; the speed depends on what your phone supports.",
+          ),
+        },
+        {
+          question: L("ما سعة الباور بانك؟", "What capacity is the power bank?"),
+          answer: L(
+            "سعة كل باور بانك بالمللي أمبير ونوع منافذه مذكوران في صفحته.",
+            "Each power bank's page lists its capacity in mAh and its ports.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال المنتج؟", "Can I exchange a product?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("شاحن أبيض وكابل USB-C مضفّر وباور بانك على رخامة", "A white charger, a braided USB-C cable and a power bank on marble"),
+        eyebrow: L("مواصفات واضحة", "Clear specs"),
+        title: L("شاحن وكابل وباور بانك", "Charger, cable and power bank"),
+        line: L("القدرة ونوع المنفذ وطول الكابل لكل منتج.", "Wattage, port and cable length for every product."),
+        cta: L("تسوّق الشواحن", "Shop chargers"),
+      },
+      {
+        alt: L("هاتفان يُشحنان جنبًا إلى جنب بكابلات بيضاء مضفّرة", "Two phones charging side by side with white braided cables"),
+        eyebrow: L("كابلات", "Cables"),
+        title: L("كابلات USB-C وLightning", "USB-C and Lightning cables"),
+        line: L("بأطوال مختلفة، والطول مذكور لكل كابل.", "In several lengths, each one listed."),
+        cta: L("تسوّق الكابلات", "Shop cables"),
+      },
+    ],
+    // Kit: a wide banner (photo: the two phones charging).
+    banner: {
+      alt: L("هاتفان يُشحنان جنبًا إلى جنب بكابلات بيضاء مضفّرة", "Two phones charging side by side with white braided cables"),
+      eyebrow: L("شحن بسهولة", "Charging made simple"),
+      title: L("كل ما يحتاجه هاتفك للشحن", "Everything your phone needs to charge"),
+      line: L("شواحن وكابلات وباور بانك وشواحن لاسلكية.", "Chargers, cables, power banks and wireless chargers."),
+      cta: L("تصفّح التشكيلة", "Browse the range"),
+    },
+    // Kit: what the shop writes down for every product (photos: the four category tiles).
+    features: {
+      eyebrow: L("المواصفات", "Specs"),
+      title: L("ما نذكره لكل منتج", "What we list for every product"),
+      line: L("تفاصيل تساعدك على اختيار ما يناسب هاتفك.", "Details that help you pick what fits your phone."),
+      items: [
+        {
+          title: L("القدرة", "Wattage"),
+          line: L("قدرة كل شاحن بالوات.", "Every charger's wattage."),
+          alt: L("شاحن أسود وشاحن أبيض وشاحن سيارة في صف على خلفية رمادية", "A black charger, a white charger and a car charger in a row on grey"),
+        },
+        {
+          title: L("المنفذ والطول", "Port and length"),
+          line: L("USB-C أو Lightning، وطول الكابل.", "USB-C or Lightning, and the cable length."),
+          alt: L("ثلاثة كابلات ملفوفة جنبًا إلى جنب على قماش كحلي", "Three cables coiled side by side on navy cloth"),
+        },
+        {
+          title: L("السعة", "Capacity"),
+          line: L("سعة كل باور بانك بالمللي أمبير.", "Every power bank's capacity in mAh."),
+          alt: L("ثلاثة باور بانك أسود وأبيض ووردي فوق بعضها على حجر رمادي", "Black, white and pink power banks stacked on grey stone"),
+        },
+        {
+          title: L("التوافق", "Compatibility"),
+          line: L("الهواتف التي يدعمها الشحن اللاسلكي.", "The phones wireless charging works with."),
+          alt: L("هاتف على شاحن لاسلكي أبيض بجوار ستاند شحن على مكتب أصفر", "A phone on a white charging pad beside a charging stand on a yellow desk"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@fisha.shop"), handle("@fisha.shop")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("مواصفات واضحة وتواصل سهل لأي سؤال.", "Clear specs, and an easy way to ask us anything.") },
     custom: {
       // `volt`: the hero's giant word behind the first featured product, one short word.
       "hero-word": L("شحن", "CHARGE"),

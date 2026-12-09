@@ -66,6 +66,7 @@ const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4"
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@sukoon.example";
+const HANDLE = handle("@sukoon");
 
 export const LINGERIE_SLEEPWEAR: Edition = {
   niche: NICHE,
@@ -131,8 +132,14 @@ export const LINGERIE_SLEEPWEAR: Edition = {
         "In cotton, satin and modal, in sizes S to XXL.",
       ),
       cta: L("تسوّق البيجامات", "Shop sleepwear"),
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("بيجامات · قمصان نوم · أرواب", "Pajamas · Nightgowns · Robes"),
+      // Kit: three short tags (a sticker on some looks, captions or a single tag on others).
+      badges: [L("بيجامات", "Pajamas"), L("قمصان نوم", "Nightgowns"), L("أرواب", "Robes")],
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: { title: L("تسوّق حسب القسم", "Shop by category"), eyebrow: L("الأقسام", "Categories"), line: L("بيجامات وقمصان نوم وأرواب وملابس منزلية.", "Pajamas, nightgowns, robes and loungewear.") },
     products: {
       primary: {
         title: L("الأكثر طلبًا", "Most-ordered pieces"),
@@ -158,6 +165,10 @@ export const LINGERIE_SLEEPWEAR: Edition = {
     newsletter: {
       title: L("تعرّف على التشكيلة الجديدة أولًا", "Hear about new pieces first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("بيجامات", "Pajamas"), L("قمصان نوم", "Nightgowns"), L("ملابس منزلية", "Loungewear")],
     },
     footer: { line: L("سكون: ملابس نوم وملابس منزلية من القطن والساتان والمودال.", "Sukoon: sleepwear and loungewear in cotton, satin and modal.") },
     about: {
@@ -189,11 +200,92 @@ export const LINGERIE_SLEEPWEAR: Edition = {
         "قصّاتنا واسعة، ومقاسات كل قطعة بالسنتيمتر مذكورة في صفحتها من S حتى XXL. وإذا كنت بين مقاسين، تواصل معنا لنساعدك في اختيار الأنسب.",
         "Our cuts are relaxed, and each piece lists its measurements in centimetres on its page, from S to XXL. If you are between two sizes, contact us and we will help you choose.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر القطعة والمقاس، وأضفها إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the piece and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("كيف أغسل القطعة؟", "How do I wash a piece?"),
+          answer: L("الخامة وطريقة الغسيل مذكورتان في صفحة كل قطعة.", "Each piece's page lists its fabric and its washing care."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // Vella's footer link to the whole catalog (its default reads "Offers").
       "footer-offers": L("كل المنتجات", "All products"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("روبان على حامل حائط وطقم بيجامة مطوي على كرسي أخضر", "Two robes on a wall rail and a folded pajama set on a green armchair"),
+        eyebrow: L("القطع الأساسية", "The essentials"),
+        title: L("أرواب وبيجامات", "Robes and pajama sets"),
+        line: L("قطن وساتان وفليس بقصّات واسعة.", "Cotton, satin and fleece in relaxed cuts."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("أطقم منزلية مطوية على ذراع أريكة كريمية", "Folded lounge sets on the arm of a cream sofa"),
+        eyebrow: L("ملابس منزلية", "Loungewear"),
+        title: L("أطقم منزلية من قطعتين", "Two-piece lounge sets"),
+        line: L("تريكو وجيرسيه وفليس بألوان هادئة.", "Knit, jersey and fleece in quiet colours."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // A wide banner on `photos.banner` (its title a product type, one or two words).
+    banner: {
+      alt: L("أطقم منزلية مطوية على ذراع أريكة كريمية", "Folded lounge sets on the arm of a cream sofa"),
+      eyebrow: L("للمنزل", "For home"),
+      title: L("ملابس منزلية", "Loungewear"),
+      line: L("أطقم تريكو وجيرسيه وفليس من قطعتين.", "Two-piece sets in knit, jersey and fleece."),
+      cta: L("تسوّق الملابس المنزلية", "Shop loungewear"),
+    },
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربعة أقسام", "Four categories"),
+      line: L("الخامة والمقاسات مذكورة لكل قطعة.", "Fabric and sizes listed for every piece."),
+      items: [
+        {
+          title: L("بيجامات", "Pajama sets"),
+          line: L("أطقم من القطن والساتان والمودال.", "Sets in cotton, satin and modal."),
+          alt: L("بيجامة قطن كحلي بحواف بيضاء مطوية", "A folded navy cotton pajama set with white piping"),
+        },
+        {
+          title: L("قمصان نوم", "Nightgowns"),
+          line: L("قصّات طويلة وقصيرة من القطن والساتان.", "Long and short cuts in cotton and satin."),
+          alt: L("قميص نوم قطن أبيض طويل على شماعة", "A long white cotton nightgown on a hanger"),
+        },
+        {
+          title: L("أرواب", "Robes"),
+          line: L("أرواب وافل وساتان وفليس وكتان.", "Waffle, satin, fleece and linen robes."),
+          alt: L("روب وافل أبيض وروب فليس رمادي على علاقتين", "A white waffle robe and a grey fleece robe on two hooks"),
+        },
+        {
+          title: L("ملابس منزلية", "Loungewear"),
+          line: L("أطقم تريكو وجيرسيه وفليس.", "Knit, jersey and fleece sets."),
+          alt: L("طقم منزلي تريكو بيج فاتح مطوي على كرسي", "An oatmeal knit lounge set folded on an armchair"),
+        },
+      ],
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل قطعة", "What comes with every piece"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("قد يعجبك أيضًا", "You may also like") } },
 };

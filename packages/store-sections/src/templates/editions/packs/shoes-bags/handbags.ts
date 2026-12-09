@@ -79,6 +79,7 @@ const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4"
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@lamaa.example";
+const HANDLE = handle("@lamaa");
 
 export const HANDBAGS: Edition = {
   niche: NICHE,
@@ -152,8 +153,14 @@ export const HANDBAGS: Edition = {
         "Totes for work, crossbody bags for errands and clutches for the evening.",
       ),
       cta: L("تسوّق الحقائب", "Shop the bags"),
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أعرف سعة الحقيبة", "How to check a bag's size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("يد · جانبية · سهرة", "Totes · Crossbody · Clutches"),
+      // Kit: three short tags (a sticker on some looks, captions or a single tag on others).
+      badges: [L("للعمل", "For work"), L("للتنقل", "For errands"), L("للسهرة", "For evenings")],
     },
-    categories: { title: L("تسوّق حسب النوع", "Shop by type") },
+    categories: { title: L("تسوّق حسب النوع", "Shop by type"), eyebrow: L("الأنواع", "Types"), line: L("حقائب يد كبيرة وجانبية وسهرة وكتف.", "Totes, crossbody bags, clutches and shoulder bags.") },
     products: {
       primary: {
         title: L("الحقائب الأكثر طلبًا", "Most-ordered bags"),
@@ -212,6 +219,10 @@ export const HANDBAGS: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new styles first"),
       line: L("رسالة عند وصول موديل جديد فقط.", "One letter when a new style arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("حقائب يد", "Totes"), L("حقائب جانبية", "Crossbody bags"), L("حقائب سهرة", "Evening bags")],
     },
     footer: { line: L("حقائب للعمل والسهرة", "Bags for work and evenings") },
     about: {
@@ -230,6 +241,11 @@ export const HANDBAGS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("لديك سؤال عن سعة الحقيبة؟ اسألنا", "A question about what a bag holds? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("الخامات والمقاسات وطريقة الطلب.", "Materials, sizes and ordering."),
@@ -238,12 +254,63 @@ export const HANDBAGS: Edition = {
         "مقاس كل حقيبة مذكور في صفحتها بالسنتيمتر، مع طول الحزام وعدد الجيوب. ولأي سؤال، تواصل معنا.",
         "Each page lists the bag's size in centimetres, the strap length and the number of pockets. For any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الحقيبة وأضفها إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the bag, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة الحقيبة؟", "Where do I find a bag's material?"),
+          answer: L("خامة كل حقيبة ومقاسها بالسنتيمتر وطول حزامها مذكورة في صفحتها.", "Each bag's page lists its material, its size in centimetres and its strap length."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // `shanta` (optional): the noun after a category tile's count, and the story's second paragraph.
       "products-noun": L("حقائب", "bags"),
       "story-more": L("ولأي سؤال عن المقاس، تواصل معنا.", "For any question about size, contact us."),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("جلد بلون الجمل بخياطة مزدوجة كريمية وحلقة نحاسية عن قرب", "Camel leather with cream double stitching and a brass D-ring, up close"),
+        eyebrow: L("الخامة", "Material"),
+        title: L("حقائب من الجلد والقماش", "Leather and canvas bags"),
+        line: L("الخامة والمقاس مذكوران لكل حقيبة.", "Material and size listed for every bag."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("حقيبة خوص دائرية وقبعة على حامل حائط رمادي", "A round straw bag and a felt hat on a grey peg rail"),
+        eyebrow: L("للصيف", "For summer"),
+        title: L("حقائب خوص وقماش", "Straw and canvas bags"),
+        line: L("حقائب خفيفة للنهار والمشاوير.", "Light bags for daytime and errands."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // A wide banner on `photos.banner` (its title a product type, one or two words).
+    banner: {
+      alt: L("حقيبة خوص دائرية وقبعة على حامل حائط رمادي", "A round straw bag and a felt hat on a grey peg rail"),
+      eyebrow: L("للصيف", "For summer"),
+      title: L("حقائب خوص", "Straw bags"),
+      line: L("حقائب خفيفة من الخوص والقماش.", "Light bags in straw and canvas."),
+      cta: L("تسوّق الحقائب", "Shop the bags"),
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("حقائب قد تعجبك", "Bags you may like") } },
 };

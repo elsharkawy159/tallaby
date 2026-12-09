@@ -19,7 +19,7 @@
  * section out. Its about page falls back to the story photo (no `about`).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -29,6 +29,12 @@ const scene = (slot: string) => editionPhoto(NICHE, `scene-${slot}`);
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@lamsa.example";
+const HANDLE = handle("@lamsa");
 
 export const SKINCARE: Edition = {
   niche: NICHE,
@@ -80,8 +86,16 @@ export const SKINCARE: Edition = {
       title: L("عناية بالبشرة بمكونات قليلة", "Skincare with few ingredients"),
       line: L("غسول وسيرم وكريم وواقي شمس بقائمة مكونات قصيرة.", "Cleanser, serum, cream and sunscreen with short ingredient lists."),
       cta: L("تسوّق الجديد", "Shop new in"),
+      // Kit (F-139e): three short tags, a second button and a small note.
+      badges: [L("مكونات واضحة", "Clear ingredients"), L("تركيبات خفيفة", "Light formulas"), L("روتين كامل", "A full routine")],
+      cta2: L("تواصل معنا", "Contact us"),
+      note: L("المكونات كاملة في صفحة كل منتج.", "Full ingredients on every product page."),
     },
-    categories: { title: L("روتين العناية خطوة بخطوة", "Your routine, step by step") },
+    categories: {
+      title: L("روتين العناية خطوة بخطوة", "Your routine, step by step"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("غسول وسيرم ومرطبات وواقي شمس.", "Cleansers, serums, moisturisers and sunscreen."),
+    },
     products: {
       primary: {
         title: L("الأكثر مبيعاً", "Best sellers"),
@@ -105,6 +119,8 @@ export const SKINCARE: Edition = {
       title: L("روتين الموسم في رسالة", "The season's routine in one letter"),
       line: L("رسالة شهرية عن روتين كل موسم والمنتجات الجديدة.", "A monthly letter on each season's routine and new products."),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("نشرة لمسة", "The Lamsa letter"),
+      interests: [L("الجديد", "New in"), L("السيرم", "Serums"), L("المرطبات", "Moisturisers"), L("واقي الشمس", "Sunscreen")],
     },
     footer: { line: L("منتجات عناية بالبشرة بمكونات قليلة.", "Skincare with short ingredient lists.") },
     about: {
@@ -123,6 +139,11 @@ export const SKINCARE: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي منتج أو طريقة استخدامه.", "Ask us about any product or how to use it."),
       heading: L("اسأل عن منتجاتنا", "Ask about our products"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("مصر الجديدة، القاهرة", "Heliopolis, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("المكونات والروتين وطريقة الطلب.", "Ingredients, routine and ordering."),
@@ -131,7 +152,46 @@ export const SKINCARE: Edition = {
         "ابدأ بثلاث خطوات: غسول صباحًا ومساءً، وكريم مرطب، وواقي شمس كل صباح. ويمكنك بعد ذلك إضافة سيرم واحد.",
         "Start with three steps: cleanser morning and night, a moisturiser, and sunscreen every morning. You can then add one serum.",
       ),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("أين أجد مكونات المنتج؟", "Where do I find a product's ingredients?"), answer: L("قائمة المكونات كاملة في صفحة كل منتج.", "The full ingredient list is on every product page.") },
+        {
+          question: L("بأي ترتيب أستخدم المنتجات؟", "In what order do I use the products?"),
+          answer: L("الغسول أولًا، ثم السيرم، ثم المرطب، ثم واقي الشمس صباحًا.", "Cleanser first, then serum, then moisturiser, then sunscreen in the morning."),
+        },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("أوانٍ زجاجية وأوراق صبار وطين في أطباق على طاولة عمل", "Glass beakers, aloe leaves and clay in bowls on a workbench"),
+        eyebrow: L("المكونات", "Ingredients"),
+        title: L("مكونات قليلة وواضحة", "Few, clear ingredients"),
+        line: L("قائمة المكونات كاملة في صفحة كل منتج.", "The full ingredient list on every product page."),
+        cta: L("تسوّق السيرم", "Shop serums"),
+      },
+      {
+        alt: L("رف رخامي أبيض عليه عبوات عناية بالبشرة", "A white marble shelf with skincare bottles"),
+        eyebrow: L("الروتين", "The routine"),
+        title: L("روتين العناية من مكان واحد", "Your whole routine in one place"),
+        line: L("غسول وسيرم ومرطب وواقي شمس.", "Cleanser, serum, moisturiser and sunscreen."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("رف رخامي أبيض طويل عليه عبوات عناية بالبشرة", "A long white marble shelf lined with skincare bottles"),
+      eyebrow: L("العناية بالبشرة", "Skincare"),
+      title: L("تركيبات خفيفة بمكونات واضحة", "Light formulas, clear ingredients"),
+      line: L("غسول وسيرم ومرطبات وواقي شمس بقائمة مكونات قصيرة.", "Cleansers, serums, moisturisers and sunscreen with short ingredient lists."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("تفاصيل كل منتج واضحة في صفحته.", "Every product's details, clearly on its page.") },
     // The store's short name (on `pure`, inside "About …": header, footer, about page).
     storeShort: L("لمسة", "Lamsa"),
     // The four-step routine (on `pure`: its title and each step's title and line). The photos are the tiles (derived), one per

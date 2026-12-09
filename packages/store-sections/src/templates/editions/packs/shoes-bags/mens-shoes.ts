@@ -82,6 +82,7 @@ const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4"
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@qaleb.example";
+const HANDLE = handle("@qaleb");
 
 export const MENS_SHOES: Edition = {
   niche: NICHE,
@@ -158,8 +159,12 @@ export const MENS_SHOES: Edition = {
       cta: L("تسوّق الأحذية", "Shop the shoes"),
       // ghorza's second hero link (to the FAQ).
       cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("لوفر · أكسفورد · بوتات", "Loafers · Oxfords · Boots"),
+      // Kit: three short tags (a sticker on some looks, captions or a single tag on others).
+      badges: [L("مقاسات", "Sizes"), L("٤٠–٤٦", "40–46"), L("للرجال", "for men")],
     },
-    categories: { title: L("اختر حسب المناسبة", "Choose by the occasion") },
+    categories: { title: L("اختر حسب المناسبة", "Choose by the occasion"), eyebrow: L("الأقسام", "Categories"), line: L("لوفر وأكسفورد وبوتات وصنادل.", "Loafers, oxfords, boots and sandals.") },
     products: {
       primary: {
         title: L("تشكيلة المتجر", "On the shelf now"),
@@ -226,6 +231,10 @@ export const MENS_SHOES: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new pairs first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("لوفر", "Loafers"), L("أكسفورد", "Oxfords"), L("بوتات", "Boots")],
     },
     // ghorza's header tagline under the store name; zay's large sign-off line.
     footer: { line: L("أحذية رجالية من الجلد والسويد", "Men's leather and suede shoes") },
@@ -245,6 +254,11 @@ export const MENS_SHOES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("بين مقاسين؟ اسألنا", "Between two sizes? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -253,6 +267,29 @@ export const MENS_SHOES: Edition = {
         "قارن مقاسك المعتاد بجدول المقاسات في صفحة الموديل. اللوفر والأكسفورد بقصّة ضيقة، فإذا كنت بين مقاسين فاختر نصف مقاس أكبر. ولأي سؤال، تواصل معنا.",
         "Compare your usual size with the size chart on the style's page. Loafers and oxfords fit close, so if you are between two sizes, go half a size up. For any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الحذاء والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the pair and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة الحذاء ونوع نعله؟", "Where do I find a pair's upper and sole?"),
+          answer: L("خامة كل حذاء ونوع نعله وجدول مقاساته مذكورة في صفحته.", "Each pair's page lists its upper, its sole and its size chart."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // Zay: the store's short name inside a sentence ("Why Qaleb?", "About Qaleb").
@@ -294,6 +331,28 @@ export const MENS_SHOES: Edition = {
       "service-4-line": L("صنادل وأحذية رياضية وخِفاف.", "Sandals, sneakers and slides."),
       "service-4-price": L("من ٧٥٠ ج.م", "From EGP 750"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("حذاء أكسفورد أسود بداخله قوالب خشبية على طاولة تلميع بجوار فُرش وعلب ملمّع", "Black oxfords on wooden shoe trees on a shine bench beside brushes and polish tins"),
+        eyebrow: L("للمناسبات", "For occasions"),
+        title: L("أكسفورد من الجلد الطبيعي", "Oxfords in genuine leather"),
+        line: L("أحذية رسمية بنعل جلد أو مطاط.", "Dress shoes on leather or rubber soles."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("حذاء ديربي جلد بني داكن مثقّب على قاعدة من خشب الجوز", "Perforated dark brown leather derbies on a walnut block"),
+        eyebrow: L("للمكتب", "For the office"),
+        title: L("ديربي من الجلد البني", "Brown leather derbies"),
+        line: L("جلد لامع ونعل رفيع.", "Polished leather on a slim sole."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل حذاء", "What comes with every pair"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("موديلات قد تعجبك", "Pairs you may like") } },
 };

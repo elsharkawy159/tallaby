@@ -157,8 +157,16 @@ export const BELTS_WALLETS: Edition = {
         "Belts, wallets, card holders and key rings in genuine leather.",
       ),
       cta: L("تصفّح الجديد", "See what is new"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order.
+      cta2: L("اسأل عن قطعة", "Ask about a piece"),
+      note: L("اللون والخامة في صفحة كل قطعة", "Colour and leather on every piece's page"),
+      badges: [L("أحزمة", "Leather"), L("ومحافظ", "belts and"), L("جلد", "wallets")],
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("أحزمة ومحافظ وحافظات بطاقات وميداليات.", "Belts, wallets, card holders and key rings."),
+    },
     products: {
       primary: {
         title: L("تشكيلة المتجر", "On the shelf now"),
@@ -184,6 +192,9 @@ export const BELTS_WALLETS: Edition = {
     newsletter: {
       title: L("تعرّف على القطع الجديدة أولًا", "Hear about new pieces first"),
       line: L("رسالة عند وصول ألوان أو موديلات جديدة فقط.", "One letter when new colours or styles arrive, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("أحزمة", "Belts"), L("محافظ", "Wallets"), L("حافظات بطاقات", "Card holders"), L("ميداليات", "Key rings")],
     },
     footer: { line: L("جلديات من الجلد الطبيعي", "Genuine leather goods") },
     about: {
@@ -202,6 +213,11 @@ export const BELTS_WALLETS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("تبحث عن هدية؟ اسألنا", "Looking for a gift? Ask us"),
+      // Kit: demo contact details (the same as `line`); the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
+      email: L(`‏${EMAIL}`, EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, leather and ordering."),
@@ -210,7 +226,57 @@ export const BELTS_WALLETS: Edition = {
         "قِس حزامًا لديك بالسنتيمتر من الإبزيم حتى الثقب الذي تستخدمه، وقارن الرقم بالمقاسات المذكورة في صفحة كل حزام.",
         "Measure a belt you own in centimetres from the buckle to the hole you use, and compare it with the sizes on each belt's page.",
       ),
+      // Kit: five questions true for any leather goods shop; the fifth is about paying.
+      items: [
+        {
+          question: L("كيف أعتني بالجلد؟", "How do I care for leather?"),
+          answer: L(
+            "أبعده عن الماء والحرارة، وادهنه بكريم الجلد كل بضعة أشهر.",
+            "Keep it away from water and heat, and condition it every few months.",
+          ),
+        },
+        {
+          question: L("كم بطاقة تتسع المحفظة؟", "How many cards does a wallet hold?"),
+          answer: L(
+            "عدد جيوب البطاقات ومقاس كل محفظة مذكوران في صفحتها.",
+            "Each wallet's page lists its card slots and its size.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال المقاس؟", "Can I exchange for another size?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("حزام بني ومحفظة سوداء بجوار علبة ملمّع جلد وقطعة قماش وفرشاة", "A brown belt and a black wallet beside leather balm, a cloth and a brush"),
+        eyebrow: L("العناية بالجلد", "Leather care"),
+        title: L("جلد يلين مع الاستعمال", "Leather that softens with use"),
+        line: L("لون كل قطعة وخامتها مذكوران في صفحتها.", "Every piece's colour and leather are on its page."),
+        cta: L("تسوّق الجلديات", "Shop the leather goods"),
+      },
+      {
+        alt: L("أدوات العمل بالجلد وبكرة خيط مشمّع وقطع محفظة على لوح القص", "Leather tools, waxed thread and cut wallet pieces on a cutting mat"),
+        eyebrow: L("التفاصيل", "The details"),
+        title: L("خياطة وإبزيم وسحّاب", "Stitching, buckles and zips"),
+        line: L("نوع الإبزيم أو السحّاب مذكور لكل قطعة.", "Every piece's buckle or zip is listed."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@seer.leather"), handle("@seer.leather")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("صور ومواصفات واضحة وتواصل سهل.", "Clear photos and details, and an easy way to ask.") },
     // The banner on `photos.banner` (jewelry-warm shows only its alt, on the workshop band).
     banner: {
       alt: L("أدوات العمل بالجلد وبكرة خيط مشمّع وقطع محفظة على لوح القص", "Leather tools, waxed thread and cut wallet pieces on a cutting mat"),

@@ -242,8 +242,12 @@ export const SLIPPERS_CLOGS: Edition = {
       cta: L("تسوّق الشباشب", "Shop the pairs"),
       // Tasfya's round sticker on the poster photo: the size range, not an offer.
       badges: [L("مقاسات", "Sizes"), L("٣٦–٤٥", "36–45"), L("للجميع", "for all")],
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("كلوج · سلايد · بيتي", "Clogs · Slides · Home"),
     },
-    categories: { title: L("تسوّق حسب النوع", "Shop by type") },
+    categories: { title: L("تسوّق حسب النوع", "Shop by type"), eyebrow: L("الأنواع", "Types"), line: L("كلوج وسلايد وشباشب صباع وشباشب بيتي.", "Clogs, slides, flip-flops and home slippers.") },
     // Tasfya: where the pair is worn, each place a search of its category's word (flip-flops, slides, clogs, home slippers).
     finder: {
       title: L("أين ستلبسه؟", "Where will you wear them?"),
@@ -292,6 +296,10 @@ export const SLIPPERS_CLOGS: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new styles first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("كلوج", "Clogs"), L("سلايد", "Slides"), L("شباشب بيتي", "Home slippers")],
     },
     // Streetwear's and zay's large sign-off line.
     footer: { line: L("شباشب للصيف والمنزل", "Pairs for summer and home") },
@@ -311,6 +319,11 @@ export const SLIPPERS_CLOGS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`الإسكندرية، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Alexandria, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("بين مقاسين؟ اسألنا", "Between two sizes? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("الإسكندرية، مصر", "Alexandria, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -319,6 +332,29 @@ export const SLIPPERS_CLOGS: Edition = {
         "اختر مقاس حذائك المعتاد. الكلوج واسع قليلًا، فإذا كنت بين مقاسين فاختر الأصغر. ولأي سؤال، تواصل معنا.",
         "Pick your usual shoe size. Clogs fit a little roomy, so if you are between two sizes take the smaller one; for any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الموديل والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the style and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("هل يتحمّل الشبشب الماء؟", "Does a pair take the water?"),
+          answer: L("خامة كل موديل مذكورة في صفحته: المطاط يتحمّل الماء، والفرو والتريكو للمنزل.", "Each style's page names its material: rubber takes the water, fur and knit are for home."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // Streetwear and zay: the store's short name inside a sentence ("About Zannouba").
@@ -339,6 +375,56 @@ export const SLIPPERS_CLOGS: Edition = {
       "compare-row-2": L("صور ومواصفات لكل موديل", "Photos and specs for every style"),
       "compare-row-3": L("النعل والخامة مذكوران لكل موديل", "Sole and material listed for every style"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("شبشب بيتي أبيض بجوار دوّاسة خوص على أرضية فاتحة", "White home slippers by a woven mat on a light floor"),
+        eyebrow: L("للمنزل", "For home"),
+        title: L("شباشب بيتي طرية", "Soft home slippers"),
+        line: L("فرو وتريكو ووافل بنعل طري.", "Fur, knit and waffle on soft soles."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("شبشب أسود وشبشب صباع أبيض على مناشف شاطئ مخططة على الرمال", "Black slides and white flip-flops on striped beach towels on the sand"),
+        eyebrow: L("للشاطئ", "For the beach"),
+        title: L("سلايد وشباشب صباع", "Slides and flip-flops"),
+        line: L("مطاط يتحمّل الرمال والماء.", "Rubber that takes the sand and the water."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربعة أنواع", "Four kinds"),
+      line: L("النعل والخامة مذكوران لكل موديل.", "Sole and material listed for every style."),
+      items: [
+        {
+          title: L("كلوج", "Clogs"),
+          line: L("مطاط خفيف بفتحات تهوية وسير خلفي.", "Light rubber with air holes and a back strap."),
+          alt: L("كلوج أخضر زيتوني فاتح على بلاطة وردية", "Sage green clogs on a pale pink tile"),
+        },
+        {
+          title: L("سلايد", "Slides"),
+          line: L("نعل طري وسير عريض للمسبح والمشاوير.", "A soft sole and a wide strap, for the pool and errands."),
+          alt: L("سلايد بيج بنعل سميك على بلاط حمام سباحة", "Beige cushion slides on pool tiles"),
+        },
+        {
+          title: L("شباشب صباع", "Flip-flops"),
+          line: L("مطاط وجلد للشاطئ والصيف.", "Rubber and leather for the beach and summer."),
+          alt: L("شبشب صباع مطاطي كحلي على رمال الشاطئ", "Navy rubber flip-flops in the sand"),
+        },
+        {
+          title: L("شباشب بيتي", "Home slippers"),
+          line: L("فرو وتريكو دافئ للمنزل.", "Warm fur and knit for home."),
+          alt: L("شبشب بيتي رمادي من الفرو على أرضية خشبية فاتحة", "Grey fluffy home slippers on a light oak floor"),
+        },
+      ],
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل موديل", "What comes with every style"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   // Streetwear's rail shows the newest products (zay's shelf has its own tabs).
   journey: { primary: "newest" },

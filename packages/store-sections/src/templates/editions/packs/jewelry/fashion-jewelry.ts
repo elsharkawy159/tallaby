@@ -56,7 +56,7 @@
  * products per category. No `reviews`: a pack holds no invented buyer quotes.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -146,8 +146,16 @@ export const FASHION_JEWELRY: Edition = {
         "Necklaces, earrings, bracelets and rings to wear every day or to give.",
       ),
       cta: L("تصفّح الجديد", "See what's new"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order.
+      cta2: L("اسأل عن قطعة", "Ask about a piece"),
+      note: L("الخامة والطول في صفحة كل قطعة", "Material and length on every piece's page"),
+      badges: [L("طلاء", "Gold-tone"), L("ذهبي", "and silver"), L("وفضي", "pieces")],
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("سلاسل وأقراط وأساور وخواتم.", "Necklaces, earrings, bracelets and rings."),
+    },
     products: {
       primary: {
         eyebrow: L("اختياراتنا", "Our favourites"),
@@ -189,6 +197,8 @@ export const FASHION_JEWELRY: Edition = {
         "One letter every two weeks: new pieces and ideas for layering necklaces and stacking rings.",
       ),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      interests: [L("سلاسل", "Necklaces"), L("أقراط", "Earrings"), L("أساور", "Bracelets"), L("خواتم", "Rings")],
     },
     footer: {
       line: L(
@@ -218,6 +228,11 @@ export const FASHION_JEWELRY: Edition = {
         "Looking for a gift? Ask us about any piece or your order.",
       ),
       heading: L("اسأل عن هدية أو عن طلبك", "Ask about a gift or your order"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@hilya.example", "hello@hilya.example"),
+      address: L("المعادي، القاهرة", "Maadi, Cairo"),
+      hours: L("السبت إلى الخميس، ١١ ص – ٨ م", "Saturday to Thursday, 11am to 8pm"),
     },
     faq: {
       line: L("الخامات والعناية وطريقة الطلب.", "Materials, care and ordering."),
@@ -226,7 +241,93 @@ export const FASHION_JEWELRY: Edition = {
         "لا، هذه إكسسوارات: ستانلس ستيل بطلاء ذهب عيار ١٨ أو معدن بطلاء فضي، والكريستال ليس ألماسًا. وللحفاظ على لمعتها، انزعها قبل الاستحمام واستخدام العطر واحفظها في كيسها.",
         "No, this is fashion jewelry: 18K gold-plated stainless steel or silver-plated metal, and the crystals are not diamonds. To keep the shine, take it off before showering or spraying perfume and keep it in its pouch.",
       ),
+      // Kit: five questions true for any fashion jewelry shop; the fifth is about paying.
+      items: [
+        {
+          question: L("كيف أحافظ على لمعة القطعة؟", "How do I keep a piece shiny?"),
+          answer: L(
+            "انزعها قبل الاستحمام واستخدام العطر، وامسحها بقطعة قماش جافة، واحفظها في كيسها.",
+            "Take it off before showering or perfume, wipe it with a dry cloth and keep it in its pouch.",
+          ),
+        },
+        {
+          question: L("كيف أعرف طول السلسلة أو مقاس الخاتم؟", "How do I know a chain's length or a ring's size?"),
+          answer: L(
+            "طول كل سلسلة وسوار ومقاس كل خاتم مذكور في صفحة القطعة.",
+            "Every chain and bracelet length and every ring size is on the piece's page.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال القطعة؟", "Can I exchange a piece?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("علبة هدية بشريطة وردية وعلبة خاتم مخملية وبكرات شرائط على قماش", "A gift box with a pink ribbon, a velvet ring box and ribbon spools on linen"),
+        eyebrow: L("للإهداء", "To give"),
+        title: L("قطع صغيرة مناسبة للإهداء", "Small pieces to give"),
+        line: L("سلاسل وأقراط وخواتم لأي مناسبة.", "Necklaces, earrings and rings for any occasion."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+      {
+        alt: L("خمسة أساور من الخرز الحجري على ألواح خشب بيضاء", "Five stone-bead bracelets on white painted boards"),
+        eyebrow: L("أساور", "Bracelets"),
+        title: L("أساور تُلبس معًا أو وحدها", "Bracelets to stack or wear alone"),
+        line: L("خرز وسلاسل وكريستال، والخامة مذكورة لكل قطعة.", "Beads, chains and crystal, with every piece's material listed."),
+        cta: L("تسوّق الأساور", "Shop bracelets"),
+      },
+    ],
+    // Kit: a wide banner (photo: the stone-bead bracelets).
+    banner: {
+      alt: L("خمسة أساور من الخرز الحجري على ألواح خشب بيضاء", "Five stone-bead bracelets on white painted boards"),
+      eyebrow: L("إكسسوارات يومية", "Everyday jewelry"),
+      title: L("تنسيق السلاسل والأساور", "Layer your necklaces and bracelets"),
+      line: L("قطع بطلاء ذهبي وفضي تُلبس معًا.", "Gold-tone and silver pieces that go together."),
+      cta: L("تصفّح الجديد", "See what's new"),
+    },
+    // Kit: what the shop writes down for every piece (photos: the four category tiles).
+    features: {
+      eyebrow: L("تفاصيل كل قطعة", "Every detail"),
+      title: L("ما نذكره لكل قطعة", "What we list for every piece"),
+      line: L("تفاصيل واضحة في صفحة كل قطعة.", "Clear details on every piece's page."),
+      items: [
+        {
+          title: L("الخامة", "Material"),
+          line: L("ستانلس ستيل بطلاء ذهبي أو معدن بطلاء فضي.", "Gold-plated stainless steel or silver-plated metal."),
+          alt: L("سلسلة عملات وسلسلة متعرّجة ذهبيتان على رخام أبيض", "A coin necklace and a herringbone chain on white marble"),
+        },
+        {
+          title: L("الفصوص واللؤلؤ", "Stones and pearls"),
+          line: L("كريستال ولؤلؤ صناعي، ونسمّي كل خامة باسمها.", "Crystal and faux pearl, each called by its name."),
+          alt: L("قرط حلقي ذهبي عريض وقرط لؤلؤ متدلٍّ على ساتان أبيض", "Chunky gold hoops and pearl drop earrings on white satin"),
+        },
+        {
+          title: L("الطول", "Length"),
+          line: L("طول السلسلة والسوار بالسنتيمتر.", "Necklace and bracelet length in centimetres."),
+          alt: L("سوار سلسلة ذهبي وسوار خرز وردي وسوار كريستال في طبق أبيض على شكل سحابة", "A gold chain bracelet, a pink beaded one and a crystal one on a cloud-shaped dish"),
+        },
+        {
+          title: L("القفل والمقاس", "Clasp and size"),
+          line: L("نوع القفل ومقاس الخاتم.", "The clasp type and the ring size."),
+          alt: L("خاتم ختم ذهبي وخاتم لؤلؤ وخواتم فضية رفيعة في طبق صدفي", "A gold signet ring, a pearl ring and thin silver rings in a pearly dish"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@hilya.shop"), handle("@hilya.shop")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("خامات واضحة وتواصل سهل لأي سؤال.", "Clear materials, and an easy way to ask us anything.") },
     custom: {
       // `zahra`: the header's link to the whole catalog.
       "shop-all": L("كل الإكسسوارات", "All jewelry"),

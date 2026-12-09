@@ -179,8 +179,12 @@ export const SNEAKERS: Edition = {
       cta: L("تسوّق الأحذية", "Shop the pairs"),
       // The size range, not an offer: Nabd's brand tile shows the second one.
       badges: [L("مقاسات", "Sizes"), L("٣٦–٤٥", "36–45"), L("للجميع", "for all")],
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("أبيض · جري · هاي توب", "White · Running · High-tops"),
     },
-    categories: { title: L("اختر التصميم", "Pick your style") },
+    categories: { title: L("اختر التصميم", "Pick your style"), eyebrow: L("الأنواع", "Types"), line: L("أحذية بيضاء وأحذية جري وهاي توب وأحذية بدون رباط.", "Everyday whites, runners, high-tops and slip-ons.") },
     products: {
       primary: {
         // Streetwear: the eyebrow is also the footer's link to the newest products.
@@ -222,6 +226,8 @@ export const SNEAKERS: Edition = {
       line: L("رسالة عند وصول موديل جديد فقط.", "One letter when a new style lands, nothing more."),
       // Nabd's sign-up: four topics the letters cover (one or two words each).
       interests: [L("موديلات جديدة", "New styles"), L("عودة المقاسات", "Sizes back in"), L("أحذية الجري", "Running"), L("العناية بالأحذية", "Sneaker care")],
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
     },
     // Streetwear's large sign-off line.
     footer: { line: L("أحذية رياضية لكل يوم", "Sneakers for every day") },
@@ -244,6 +250,9 @@ export const SNEAKERS: Edition = {
       // Nabd's footer: demo values, the seller's own replace them.
       phone: L(PHONE_AR, PHONE_EN),
       email: L(handle(EMAIL), EMAIL),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -252,6 +261,29 @@ export const SNEAKERS: Edition = {
         "قارن مقاسك المعتاد بجدول المقاسات في صفحة الموديل. أحذية الجري بمقاس قياسي، والهاي توب القماش ضيق قليلًا، فإذا كنت بين مقاسين فاختر الأكبر. ولأي سؤال، تواصل معنا.",
         "Compare your usual size with the size chart on the style's page. Runners fit true to size and canvas high-tops run a little narrow, so if you are between two sizes take the larger one. For any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الموديل والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the style and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة الحذاء ونوع نعله؟", "Where do I find a pair's material and sole?"),
+          answer: L("خامة كل موديل ونوع نعله وجدول مقاساته مذكورة في صفحته.", "Each style's page lists its material, its sole and its size chart."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // Streetwear: the store's short name inside a sentence ("About Raseef").
@@ -287,6 +319,54 @@ export const SNEAKERS: Edition = {
       "panel-line": L("قماش وجلد وسويد بنعل مطاطي.", "Canvas, leather and suede on rubber soles."),
       "panel-cta": L("كل الهاي توب", "All high-tops"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("حذاء رياضي أبيض وكحلي بنعل سميك على قاعدة إسمنتية أمام جدار أحمر", "One white and navy chunky sneaker on a concrete plinth against a red wall"),
+        eyebrow: L("نعل سميك", "Chunky soles"),
+        title: L("أحذية رياضية بنعل سميك", "Sneakers on chunky soles"),
+        line: L("نعل مرتفع وخفيف للاستخدام اليومي.", "A light, raised sole for every day."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("أحذية رياضية بألوان هادئة على رفوف خشبية في متجر", "Sneakers in quiet colours on oak shop shelves"),
+        eyebrow: L("التشكيلة", "The range"),
+        title: L("أحذية بيضاء وجري وهاي توب", "Whites, runners and high-tops"),
+        line: L("موديلات بمقاسات من ٣٦ حتى ٤٥.", "Styles in sizes 36 to 45."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربعة أنواع", "Four kinds"),
+      line: L("النعل والخامة مذكوران لكل موديل.", "Sole and material listed for every style."),
+      items: [
+        {
+          title: L("أحذية بيضاء يومية", "Everyday white"),
+          line: L("جلد وقماش بنعل مطاطي للاستخدام اليومي.", "Leather and canvas on rubber soles, for every day."),
+          alt: L("حذاء رياضي جلد أبيض على أرضية إسمنتية فاتحة", "White leather low-tops on pale concrete"),
+        },
+        {
+          title: L("أحذية الجري", "Running"),
+          line: L("شبك خفيف جيد التهوية ونعل طري.", "Light, breathable mesh on a soft sole."),
+          alt: L("حذاء جري رمادي من التريكو على درجة إسمنتية", "Grey knit runners on a concrete step"),
+        },
+        {
+          title: L("هاي توب", "High-tops"),
+          line: L("تصميم مرتفع من القماش والجلد والسويد.", "A high cut in canvas, leather and suede."),
+          alt: L("حذاء هاي توب قماش أسود برباط أبيض", "Black canvas high-tops with white laces"),
+        },
+        {
+          title: L("أحذية قماش وبدون رباط", "Slip-ons & canvas"),
+          line: L("تُلبس بسرعة دون رباط.", "On and off with no laces."),
+          alt: L("حذاء قماش كحلي بدون رباط على ورق أحمر", "Navy canvas slip-ons on red paper"),
+        },
+      ],
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
   },
   // Nabd's grid and streetwear's rail show the newest products.
   journey: { primary: "newest" },

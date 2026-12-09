@@ -18,7 +18,7 @@
  * without them `barber` leaves its messages section out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -28,6 +28,12 @@ const scene = (slot: string) => editionPhoto(NICHE, `scene-${slot}`);
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@usta.example";
+const HANDLE = handle("@usta");
 
 export const MENS_GROOMING: Edition = {
   niche: NICHE,
@@ -83,8 +89,15 @@ export const MENS_GROOMING: Edition = {
       cta: L("تسوّق الأدوات", "Shop the tools"),
       // `barber`: the hero's second button (to the contact page).
       cta2: L("تواصل معنا", "Contact us"),
+      // Kit (F-139e): three short tags and a small note.
+      badges: [L("الحلاقة", "Shaving"), L("اللحية", "Beard care"), L("تصفيف الشعر", "Hair styling")],
+      note: L("صور ومواصفات لكل منتج.", "Photos and specs for every product."),
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("أدوات للحلاقة واللحية والشعر.", "Tools for shaving, beard and hair."),
+    },
     products: {
       primary: {
         title: L("وصل حديثاً", "Just in"),
@@ -108,6 +121,8 @@ export const MENS_GROOMING: Edition = {
       title: L("نصائح العناية", "Grooming tips"),
       line: L("رسالة شهرية فيها نصيحة للحية والشعر وأحدث المنتجات.", "A monthly letter with a beard and hair tip and our newest products."),
       note: L("بدون رسائل مزعجة. تقدر تلغي في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("نشرة أسطى", "The Usta letter"),
+      interests: [L("الحلاقة", "Shaving"), L("اللحية", "Beard care"), L("الماكينات", "Clippers"), L("تصفيف الشعر", "Hair styling")],
     },
     footer: { line: L("منتجات الحلاقة والعناية للرجال", "Shaving and grooming products for men") },
     about: {
@@ -126,6 +141,11 @@ export const MENS_GROOMING: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسأل عن أي منتج أو طريقة استخدامه.", "Ask about any product or how to use it."),
       heading: L("اسأل عن منتج", "Ask about a product"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("المعادي، القاهرة", "Maadi, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("المنتجات وطريقة الاستخدام والطلب.", "Products, use and ordering."),
@@ -134,7 +154,55 @@ export const MENS_GROOMING: Edition = {
         "نعم، معها أمشاط بأطوال مختلفة للشعر واللحية، والطول مكتوب على كل مشط. وإذا احترت، تواصل معنا لنساعدك في الاختيار.",
         "Yes, it comes with guards of different lengths for hair and beard, each marked with its length. If you are unsure, contact us and we will help you choose.",
       ),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("كيف أعرف مواصفات الماكينة؟", "Where are a clipper's specs?"), answer: L("طريقة الشحن والأمشاط المرفقة مذكورة في صفحة كل ماكينة.", "How it charges and the guards it comes with are on each clipper's page.") },
+        { question: L("كيف أستخدم زيت اللحية؟", "How do I use beard oil?"), answer: L("ضع بضع قطرات على اللحية ثم وزّعها بالمشط.", "Put a few drops on your beard, then spread it with a comb.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("صالون حلاقة خالٍ فيه كرسي جلدي وصينية أدوات كروم", "An empty barber shop with a leather chair and a tray of chrome tools"),
+        eyebrow: L("أدوات الحلاقة", "Grooming tools"),
+        title: L("أمواس وماكينات وفرش حلاقة", "Razors, clippers and brushes"),
+        line: L("أدوات مختارة بمواصفات واضحة.", "Chosen tools with clear specs."),
+        cta: L("تسوّق الأدوات", "Shop the tools"),
+      },
+      {
+        alt: L("طاولة حلاقة طويلة عليها أدوات مرتبة", "A long barber counter with tools lined up"),
+        eyebrow: L("اللحية", "Beard care"),
+        title: L("زيوت وبلسم وأمشاط للحية", "Beard oils, balms and combs"),
+        line: L("منتجات للعناية باللحية وتهذيبها.", "Products to care for and shape a beard."),
+        cta: L("تسوّق اللحية", "Shop beard care"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("طاولة حلاقة طويلة عليها أدوات مرتبة وكرسي في الخلفية", "A long barber counter with tools lined up and a chair behind"),
+      eyebrow: L("العناية بالرجل", "Men's grooming"),
+      title: L("أدوات الحلاقة والعناية", "Shaving and grooming tools"),
+      line: L("للحلاقة واللحية والشعر، من مكان واحد.", "For shaving, beard and hair, in one place."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order).
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("كل أقسام العناية", "Every part of grooming"),
+      line: L("أدوات ومنتجات للحلاقة واللحية والشعر.", "Tools and products for shaving, beard and hair."),
+      items: [
+        { title: L("الحلاقة", "Shaving"), line: L("أمواس وفرش وكريمات حلاقة.", "Razors, brushes and shaving creams."), alt: L("طقم حلاقة على حامل كروم بجوار حوض ومنشفة", "A shaving set on a chrome stand by a basin and a towel") },
+        { title: L("اللحية", "Beard care"), line: L("زيوت وبلسم وأمشاط.", "Oils, balms and combs."), alt: L("زيت وبلسم لحية ومشط على لوح من خشب الجوز", "Beard oil, balm and a comb on a walnut board") },
+        { title: L("الماكينات", "Clippers"), line: L("ماكينات قص وتشذيب.", "Clippers and trimmers."), alt: L("ماكينة قص وماكينة تشذيب على رف حجري داكن", "A clipper and a trimmer on a dark stone shelf") },
+        { title: L("التصفيف", "Styling"), line: L("صلصال وبوماد وأمشاط.", "Clay, pomade and combs."), alt: L("علب صلصال وبوماد مفتوحة على صينية من الأردواز", "Open clay and pomade tins on a slate tray") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("مواصفات كل منتج واضحة في صفحته.", "Every product's specs, clearly on its page.") },
     // The store's short name (on `barber`, inside "About …").
     storeShort: L("أسطى", "Usta"),
     custom: {

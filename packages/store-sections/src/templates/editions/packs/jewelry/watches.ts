@@ -71,7 +71,7 @@
  * out: 1228517 (the blush banner, same reason as 1228514).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -161,8 +161,15 @@ export const WATCHES: Edition = {
       cta: L("تسوّق الساعات", "Shop watches"),
       // `saat`: the hero's second button, to the contact page.
       cta2: L("اسأل عن المقاس", "Ask about sizing"),
+      // Kit: a small note under the buttons, and three short tags (a sticker on `karat`: read in order).
+      note: L("مواصفات كل ساعة في صفحتها", "Specs on every watch's page"),
+      badges: [L("ساعات", "Smart"), L("ذكية", "and classic"), L("وكلاسيكية", "watches")],
     },
-    categories: { title: L("اختر ساعتك", "Choose your watch") },
+    categories: {
+      title: L("اختر ساعتك", "Choose your watch"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("ساعات رجالية ونسائية وذكية ورياضية وكلاسيكية.", "Men's, women's, smart, sport and dress watches."),
+    },
     products: {
       primary: {
         eyebrow: L("اختياراتنا", "Our picks"),
@@ -195,6 +202,8 @@ export const WATCHES: Edition = {
       title: L("تعرّف على الموديلات الجديدة أولًا", "See new watches first"),
       line: L("رسالة واحدة شهريًا: الساعات الجديدة ونصائح لاختيار المقاس واللون.", "One letter a month: new watches and tips on choosing the size and colour."),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      interests: [L("رجالية", "Men's"), L("نسائية", "Women's"), L("ذكية", "Smart"), L("كلاسيكية", "Classic")],
     },
     footer: {
       line: L(
@@ -224,6 +233,11 @@ export const WATCHES: Edition = {
         "Ask us about any watch or strap size.",
       ),
       heading: L("اسأل عن ساعة أو عن طلبك", "Ask about a watch or your order"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@daqiqa.example", "hello@daqiqa.example"),
+      address: L("مدينة نصر، القاهرة", "Nasr City, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٦ م", "Saturday to Thursday, 10am to 6pm"),
     },
     faq: {
       line: L("المقاسات والمواصفات وطريقة الطلب.", "Sizing, specs and ordering."),
@@ -232,7 +246,91 @@ export const WATCHES: Edition = {
         "طول كل سوار مذكور في صفحة الساعة، وسوار الجلد والسيليكون به ثقوب متعددة للضبط.",
         "Each strap's length is on the watch's page, and leather and silicone straps have several holes to adjust.",
       ),
+      // Kit: five questions true for any watch shop; the fifth is about paying.
+      items: [
+        {
+          question: L("هل الساعة مقاومة للماء؟", "Is the watch water resistant?"),
+          answer: L(
+            "مستوى مقاومة الماء مذكور في صفحة كل ساعة. وإذا لم يُذكر، فأبعدها عن الماء.",
+            "Each watch's page states its water resistance. If none is listed, keep it away from water.",
+          ),
+        },
+        {
+          question: L("ما نوع الماكينة والزجاج؟", "What movement and glass does it have?"),
+          answer: L(
+            "نوع الماكينة والزجاج وخامة العلبة مذكورة في صفحة كل ساعة.",
+            "Each watch's page lists its movement, its glass and its case material.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L(
+            "تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.",
+            "Delivery options and their cost are shown at checkout for your address.",
+          ),
+        },
+        {
+          question: L("هل يمكنني استبدال الساعة؟", "Can I exchange a watch?"),
+          answer: L(
+            "الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.",
+            "Exchanges and returns follow the store's policy, shown on its policy page.",
+          ),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("ماكينة ساعة جيب مفتوحة وأدوات صيانة على طاولة بيضاء", "An open pocket watch movement and repair tools on a white bench"),
+        eyebrow: L("من الداخل", "Inside the case"),
+        title: L("ماكينات كوارتز وزجاج معدني", "Quartz movements and mineral glass"),
+        line: L("مواصفات كل ساعة مذكورة في صفحتها.", "Every watch's specs are on its page."),
+        cta: L("تسوّق الساعات", "Shop watches"),
+      },
+      {
+        alt: L("ساعة سمارت سوداء بجوار ساعة ستيل بميناء كحلي على حجر رمادي فاتح", "A black smartwatch beside a steel watch with a midnight dial on pale stone"),
+        eyebrow: L("ذكية أم بعقارب؟", "Smart or hands?"),
+        title: L("ساعات ذكية وساعات بعقارب", "Smartwatches and classic watches"),
+        line: L("اختر ما يناسب يومك من التشكيلة.", "Pick the one that suits your day."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: what the shop writes down for every watch (photos: the four category tiles).
+    features: {
+      eyebrow: L("المواصفات", "Specs"),
+      title: L("تفاصيل كل ساعة", "What we list for every watch"),
+      line: L("نذكر هذه التفاصيل في صفحة كل ساعة.", "We list these details on every watch's page."),
+      items: [
+        {
+          title: L("العلبة", "The case"),
+          line: L("خامة العلبة وقطرها بالمليمتر.", "Case material and width in millimetres."),
+          alt: L("ساعة ستيل بميناء كحلي على قاعدة معدنية فوق خشب", "A steel watch with a navy dial on a metal block on wood"),
+        },
+        {
+          title: L("الماكينة", "The movement"),
+          line: L("كوارتز أو ساعة ذكية ببطارية قابلة للشحن.", "Quartz, or a smartwatch with a rechargeable battery."),
+          alt: L("ساعة نسائية مربعة بلون ذهبي وردي على سوار لؤلؤ بين بتلات بيضاء", "A small rose-gold square watch on a pearl bracelet among white petals"),
+        },
+        {
+          title: L("الزجاج", "The glass"),
+          line: L("نوع الزجاج فوق الميناء.", "The type of glass over the dial."),
+          alt: L("ساعة ذكية بلون ذهبي وردي بسوار رملي على حقيبة كريمية", "A rose-gold smartwatch with a sand strap on a cream quilted bag"),
+        },
+        {
+          title: L("السوار", "The strap"),
+          line: L("الخامة والطول وطريقة الضبط.", "Material, length and how it adjusts."),
+          alt: L("ساعة بميناء أبيض وسوار جلد بني على طاولة من خشب البلوط", "A white-dial watch on a brown leather strap on an oak bench"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@daqiqa.shop"), handle("@daqiqa.shop")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("مواصفات واضحة وتواصل سهل لأي سؤال.", "Clear specs, and an easy way to ask us anything.") },
     // `saat`: the campaign beside the smart and sport row, on `photos.banner`; its button goes to `nav.1` (the smartwatches).
     banner: {
       alt: L("ساعة سمارت سوداء بجوار ساعة ستيل بميناء كحلي على حجر رمادي فاتح", "A black smartwatch beside a steel watch with a midnight dial on pale stone"),

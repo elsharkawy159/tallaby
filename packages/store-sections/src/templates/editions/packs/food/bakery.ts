@@ -18,7 +18,7 @@
  * out. Its about page falls back to the checklist's photo (no `about`).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -28,6 +28,12 @@ const scene = (slot: string) => editionPhoto(NICHE, `scene-${slot}`);
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@forn.example";
+const HANDLE = handle("@forn");
 
 export const BAKERY: Edition = {
   niche: NICHE,
@@ -80,8 +86,15 @@ export const BAKERY: Edition = {
       title: L("خبز", "BREAD"),
       line: L("خبز وكرواسون وفطائر من فرننا.", "Bread, croissants and feteer from our oven."),
       cta: L("تسوّق الخبز", "Shop bread"),
+      // Kit (F-139e): three short tags, a second button (on `atara`, to `nav.1`: the pastries) and a small note.
+      badges: [L("خبز", "Bread"), L("معجنات", "Pastries"), L("فطائر", "Pies")],
+      cta2: L("تسوّق المعجنات", "Shop pastries"),
+      note: L("مكونات كل منتج في صفحته.", "Every product's ingredients are on its page."),
     },
-    categories: { title: L("من الفرن", "From the oven") },
+    categories: { title: L("من الفرن", "From the oven"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("خبز ومعجنات وفطائر وبسكويت.", "Bread, pastries, pies and biscuits."),
+    },
     products: { primary: { title: L("مخبوزات مختارة", "Selected bakes"), line: L("الجديد والخبز والأعلى تقييمًا.", "New, bread and top rated.") } },
     story: {
       alt: L("فرن طوب مشتعل وعجين يرتاح على طاولة خشبية", "A lit brick oven and dough resting on a wooden table"),
@@ -115,6 +128,9 @@ export const BAKERY: Edition = {
     newsletter: {
       title: L("أخبار الفرن", "Bakery news"),
       line: L("المخبوزات الجديدة وقائمة نهاية الأسبوع.", "New bakes and the weekend list."),
+      eyebrow: L("نشرة فرن", "The Forn letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("الخبز", "Bread"), L("المعجنات", "Pastries"), L("الفطائر", "Pies"), L("البسكويت", "Biscuits")],
     },
     about: {
       line: L("فرن صغير للخبز والمعجنات.", "A small bakery for bread and pastries."),
@@ -132,6 +148,11 @@ export const BAKERY: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي منتج أو طلب.", "Ask us about any product or order."),
       heading: L("عن منتج أو طلب", "About a product or an order"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("شبرا، القاهرة", "Shubra, Cairo"),
+      hours: L("كل يوم، ٨ ص – ١٠ م", "Every day, 8am to 10pm"),
     },
     faq: {
       line: L("الطلبات والمخبوزات والمكونات.", "Orders, bakes and ingredients."),
@@ -141,8 +162,40 @@ export const BAKERY: Edition = {
       items: [
         { question: L("متى يصل الطلب؟", "When does my order arrive?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
         { question: L("هل يمكنني طلب كمية كبيرة؟", "Can I order a large quantity?"), answer: L("نعم، تواصل معنا لمعرفة الكميات المتاحة.", "Yes, contact us to check the quantities available.") },
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("أين أجد مكونات المنتج؟", "Where do I find a product's ingredients?"), answer: L("مكونات كل منتج مذكورة في صفحته.", "Each product's ingredients are on its page.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
       ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("فرن طوب مشتعل ومجرفة خشبية طويلة وعجين على صوانٍ", "A lit brick oven, a long wooden peel and dough on trays"),
+        eyebrow: L("من الفرن", "From the oven"),
+        title: L("مخبوزات بمكونات بسيطة", "Bakes with simple ingredients"),
+        line: L("مكونات كل منتج مذكورة في صفحته.", "Each product's ingredients are on its page."),
+        cta: L("تسوّق الخبز", "Shop bread"),
+      },
+      {
+        alt: L("رف خشبي طويل عليه صفوف من أرغفة الخبز", "A long wooden shelf with rows of loaves"),
+        eyebrow: L("المخبوزات", "Our bakes"),
+        title: L("خبز ومعجنات وفطائر", "Bread, pastries and pies"),
+        line: L("أرغفة وكرواسون وفطائر وبسكويت.", "Loaves, croissants, pies and biscuits."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("رف خشبي طويل عليه أرغفة خبز في صفوف بضوء دافئ", "A long wooden bread shelf with loaves in rows in warm light"),
+      eyebrow: L("من الفرن", "From the oven"),
+      title: L("خبز ومعجنات من فرننا", "Bread and pastries from our oven"),
+      line: L("خبز ومعجنات وفطائر وبسكويت بمكونات مذكورة.", "Bread, pastries, pies and biscuits with listed ingredients."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من مخبوزاتنا", "Photos of our bakes") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("مكونات كل منتج واضحة في صفحته.", "Every product's ingredients, clearly on its page.") },
     // The header's link to the best sellers, and the about page's name (`loaf`).
     labels: { best: L("الأكثر طلباً", "Most ordered"), about: L("الفرن", "The bakery") },
     // `loaf`: the header's line under the store name.

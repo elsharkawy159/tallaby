@@ -54,7 +54,7 @@
  * warranty term).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -134,9 +134,17 @@ export const PHONE_CASES: Edition = {
         "Cases and protectors for popular iPhone and Samsung models. Pick yours on the product page.",
       ),
       cta: L("تسوّق الجرابات", "Shop cases"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order.
+      cta2: L("اسأل عن طرازك", "Ask about your model"),
+      note: L("اختر طراز هاتفك من صفحة المنتج", "Pick your phone model on the product page"),
+      badges: [L("جرابات", "Cases"), L("وواقيات", "and screen"), L("شاشة", "protectors")],
     },
     // `volt`: over the category chips.
-    categories: { title: L("أي جراب تريد؟", "Which case are you after?") },
+    categories: {
+      title: L("أي جراب تريد؟", "Which case are you after?"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("جرابات شفافة وسيليكون وجلد، وواقيات شاشة وعلّاقات.", "Clear, silicone and leather cases, screen protectors and straps."),
+    },
     products: {
       primary: {
         // `volt`: the best sellers in compact rows, so the title says so.
@@ -163,6 +171,9 @@ export const PHONE_CASES: Edition = {
     newsletter: {
       title: L("تعرّف على الألوان الجديدة أولًا بأول", "Hear about new colours first"),
       line: L("نراسلك فقط عند وصول جراب أو لون جديد.", "We only write when a new case or colour arrives."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("جرابات شفافة", "Clear cases"), L("سيليكون", "Silicone"), L("جلد", "Leather"), L("واقيات شاشة", "Protectors")],
     },
     about: {
       line: L("متجر للجرابات، نختار كل قطعة بعناية.", "A case shop that picks every piece with care."),
@@ -181,6 +192,11 @@ export const PHONE_CASES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن الجراب المناسب لهاتفك.", "Ask us about the right case for your phone."),
       heading: L("اسأل عن جراب أو واقي شاشة", "Ask about a case or protector"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@qeshra.example", "hello@qeshra.example"),
+      address: L("المهندسين، الجيزة", "Mohandessin, Giza"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ١٠ م", "Saturday to Thursday, 10am to 10pm"),
     },
     faq: {
       line: L("الطرازات والمنتجات وطريقة الطلب.", "Models, products and ordering."),
@@ -189,7 +205,93 @@ export const PHONE_CASES: Edition = {
         "الجرابات وواقيات الشاشة متاحة لطرازات iPhone وSamsung الشائعة، واختر طرازك من صفحة المنتج. وإذا لم تجد طرازك، تواصل معنا.",
         "Cases and protectors come for popular iPhone and Samsung models: pick yours on the product page. If your model is not listed, contact us.",
       ),
+      // Kit: five questions true for any phone case shop; the fifth is about paying.
+      items: [
+        {
+          question: L("هل يعمل الجراب مع الشحن اللاسلكي؟", "Does the case work with wireless charging?"),
+          answer: L(
+            "مذكور في صفحة كل جراب إن كان يناسب الشحن اللاسلكي.",
+            "Each case's page says whether it works with wireless charging.",
+          ),
+        },
+        {
+          question: L("كيف أركّب واقي الشاشة؟", "How do I fit a screen protector?"),
+          answer: L(
+            "نظّف الشاشة جيدًا، ثم ضع الواقي في إطار التركيب واضغط من المنتصف إلى الأطراف.",
+            "Clean the screen well, set the protector in its fitting frame and press from the middle outwards.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال الجراب؟", "Can I exchange a case?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("هاتف في جراب أبيض بجوار نظارة ودفتر على قماش كحلي", "A phone in a white case beside glasses and a notebook on navy linen"),
+        eyebrow: L("على مقاس هاتفك", "Made for your model"),
+        title: L("فتحات دقيقة لكل طراز", "Precise cut-outs for every model"),
+        line: L("الطرازات المناسبة مذكورة في صفحة كل جراب.", "Each case's page lists the models it fits."),
+        cta: L("تسوّق الجرابات", "Shop cases"),
+      },
+      {
+        alt: L("هاتف على سطح من الجلد الداكن", "A phone on dark grained leather"),
+        eyebrow: L("جلد ومحافظ", "Leather and wallets"),
+        title: L("جرابات جلد ومحافظ", "Leather and wallet cases"),
+        line: L("جرابات جلد وجرابات محفظة بجيوب للبطاقات.", "Leather cases and wallet cases with card slots."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: a wide banner (photo: the phone on dark leather).
+    banner: {
+      alt: L("هاتف على سطح من الجلد الداكن", "A phone on dark grained leather"),
+      eyebrow: L("جرابات الهاتف", "Phone cases"),
+      title: L("جراب وواقي شاشة لهاتفك", "A case and protector for your phone"),
+      line: L("لطرازات iPhone وSamsung الشائعة.", "For popular iPhone and Samsung models."),
+      cta: L("تسوّق الجرابات", "Shop cases"),
+    },
+    // Kit: the four kinds of case and what each is for (photos: the four category tiles).
+    features: {
+      eyebrow: L("أنواع الجرابات", "Kinds of case"),
+      title: L("اختر الجراب المناسب", "Pick the right case"),
+      line: L("لكل نوع خامته واستخدامه.", "Each kind has its own material and use."),
+      items: [
+        {
+          title: L("شفاف", "Clear"),
+          line: L("يُظهر لون الهاتف كما هو.", "Shows your phone's own colour."),
+          alt: L("جراب شفاف بحلقة مغناطيسية على هاتف كحلي على خلفية بيضاء", "A clear magnetic case on a navy phone on white"),
+        },
+        {
+          title: L("سيليكون", "Silicone"),
+          line: L("ملمس ناعم وألوان متعددة.", "A soft finish in many colours."),
+          alt: L("جرابات سيليكون خضراء ووردية وكحلية وسوداء على ورق أبيض وأخضر فاتح", "Sage, pink, navy and black silicone cases on white and lime paper"),
+        },
+        {
+          title: L("جلد ومحفظة ومتين", "Leather, wallet, rugged"),
+          line: L("جلد وجيوب للبطاقات وحواف أسمك.", "Leather, card slots and thicker edges."),
+          alt: L("جراب جلد بني وجراب محفظة مفتوح وجراب متين على قماش كحلي", "A brown leather case, an open wallet case and a rugged case on navy cloth"),
+        },
+        {
+          title: L("واقيات وعلّاقات", "Protectors and straps"),
+          line: L("واقي زجاجي للشاشة والكاميرا وعلّاقة للهاتف.", "Glass for the screen and camera, and a phone strap."),
+          alt: L("واقي شاشة زجاجي في إطار التركيب وواقي كاميرا وعلّاقة بجوار هاتف", "Tempered glass in its fitting frame, a lens protector and a strap beside a phone"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@qeshra.shop"), handle("@qeshra.shop")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("طرازات واضحة وتواصل سهل لأي سؤال.", "Clear models, and an easy way to ask us anything.") },
     custom: {
       // `volt`: the hero's giant word behind the first featured product, one short word.
       "hero-word": L("درع", "SHIELD"),

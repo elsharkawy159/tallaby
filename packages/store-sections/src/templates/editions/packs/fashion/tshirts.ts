@@ -121,8 +121,10 @@ export const TSHIRTS: Edition = {
       note: L("أساسي · مقاس واسع · بولو", "Basics · Oversized · Polos"),
       // Kit: streetwear's round sticker, a fabric fact, not an offer. Demo value: a seller writes their own fabric.
       badges: [L("قطن", "Pure"), L("١٠٠٪", "100%"), L("خالص", "cotton")],
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
     },
-    categories: { title: L("اختر القَصّة", "Pick your fit") },
+    categories: { title: L("اختر القَصّة", "Pick your fit"), eyebrow: L("القصّات", "The cuts"), line: L("أساسية وبمقاس واسع ومقلّمة وبولو.", "Basics, oversized, stripes and polos.") },
     products: {
       primary: {
         // Streetwear: the eyebrow is also the footer's link to the newest products.
@@ -158,6 +160,10 @@ export const TSHIRTS: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new styles first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("مقاس واسع", "Oversized"), L("مقلّم ومنقوش", "Stripes & prints"), L("بولو", "Polos")],
     },
     // Streetwear's large sign-off line.
     footer: { line: L("تيشيرتات وبولو من القطن", "Cotton tees and polos") },
@@ -177,6 +183,11 @@ export const TSHIRTS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("تحتاج مساعدة في المقاس؟ اسألنا", "Need help with sizing? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizing, fabrics and ordering."),
@@ -185,6 +196,29 @@ export const TSHIRTS: Edition = {
         "مقاسات كل تيشيرت مذكورة في صفحته بالسنتيمتر. قِس تيشيرتًا مريحًا لديك وقارن، وإذا كنت بين مقاسين، تواصل معنا لنساعدك في الاختيار.",
         "Each tee lists its measurements in centimetres on its page. Measure a tee that fits you well and compare; if you are between two sizes, contact us and we will help you choose.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر التيشيرت والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the tee and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة التيشيرت؟", "Where do I find a tee's fabric?"),
+          answer: L("خامة كل تيشيرت ومقاساته بالسنتيمتر مذكورة في صفحته.", "Each tee's page lists its fabric and its measurements in centimetres."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     // Kit: the store's short name inside a sentence ("About Noss Kom").
     storeShort: L("نص كم", "Noss Kom"),
@@ -205,6 +239,54 @@ export const TSHIRTS: Edition = {
       "craft-statement": L("تيشيرت بمقاس مناسب أفضل من عشرة في الخزانة.", "One tee that fits beats ten in the drawer."),
       "craft-statement-cta": L("كل التيشيرتات", "Shop the tees"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides, on `photos.slides` (derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("تيشيرتات مطوية على طاولة خشبية وشماعة تيشيرتات خلفها", "Folded tees on a plywood table and a rail of tees behind"),
+        eyebrow: L("الأساسيات", "The basics"),
+        title: L("تيشيرتات أساسية بألوان متعددة", "Basic tees in many colours"),
+        line: L("قطن بقصّة عادية للاستخدام اليومي.", "Cotton in a regular cut for everyday wear."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("تيشيرتات بيضاء على شماعات سوداء", "White tees on black hangers"),
+        eyebrow: L("قطن لكل يوم", "Everyday cotton"),
+        title: L("تيشيرتات قطن بيضاء", "White cotton tees"),
+        line: L("قصّة عادية أو واسعة، والمقاسات مذكورة.", "A regular or an oversized cut, sizes listed."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربع قصّات", "Four cuts"),
+      line: L("الخامة والمقاسات مذكورة لكل تيشيرت.", "Fabric and sizes listed for every tee."),
+      items: [
+        {
+          title: L("أساسية", "Basics"),
+          line: L("تيشيرتات قطن سادة بألوان متعددة.", "Plain cotton tees in many colours."),
+          alt: L("ثلاثة تيشيرتات أساسية مطوية: أبيض وأسود ورمادي", "Three folded basic tees: white, black and grey"),
+        },
+        {
+          title: L("مقاس واسع", "Oversized"),
+          line: L("قصّة واسعة بأكمام منسدلة.", "A loose cut with dropped sleeves."),
+          alt: L("تيشيرت أسود مغسول بمقاس واسع على أرضية إسمنتية", "A washed black oversized tee on concrete"),
+        },
+        {
+          title: L("مقلّم ومنقوش", "Stripes & prints"),
+          line: L("خطوط وصبغة متدرجة وألوان متباينة.", "Stripes, tie-dye and colour blocks."),
+          alt: L("تيشيرت مقلّم كحلي وأبيض وتيشيرت أزرق بصبغة متدرجة", "A navy striped tee and a blue tie-dye tee"),
+        },
+        {
+          title: L("بولو", "Polos"),
+          line: L("بولو بيكيه بياقة وأزرار.", "Pique polos with a collar and buttons."),
+          alt: L("ثلاثة قمصان بولو على شماعات سوداء", "Three pique polos on black hangers"),
+        },
+      ],
+    },
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل تيشيرت", "What comes with every tee"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   // Both looks show the newest products in their main section (one title for both).
   journey: { primary: "newest" },

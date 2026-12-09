@@ -18,7 +18,7 @@
  * section.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -28,6 +28,9 @@ const scene = (slot: string) => editionPhoto(NICHE, `scene-${slot}`);
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** The demo social handle (kit, F-139e): a seller replaces it. */
+const HANDLE = handle("@ateek");
 
 export const FURNITURE: Edition = {
   niche: NICHE,
@@ -84,8 +87,12 @@ export const FURNITURE: Edition = {
       title: L("أثاث من الخشب الطبيعي", "Solid wood furniture"),
       line: L("خشب طبيعي وأقمشة مقاومة للبقع.", "Solid wood and stain-resistant fabrics."),
       cta: L("اكتشف المجموعة", "Explore the collection"),
+      // Kit (F-139e): three short tags, a second button and a small note.
+      badges: [L("خشب طبيعي", "Solid wood"), L("تشطيب يدوي", "Hand-finished"), L("مقاسات واضحة", "Clear sizes")],
+      cta2: L("تواصل معنا", "Contact us"),
+      note: L("مقاسات كل قطعة بالسنتيمتر في صفحتها.", "Every piece's size in centimetres is on its page."),
     },
-    categories: { title: L("تسوّق حسب الغرفة", "Shop by room") },
+    categories: { title: L("تسوّق حسب الغرفة", "Shop by room"), eyebrow: L("الغرف", "Rooms"), line: L("أثاث لغرف المعيشة والنوم والطعام والمكتب.", "Furniture for the living room, bedroom, dining room and office.") },
     products: { primary: { title: L("القطع الأكثر طلبًا", "Our most-loved pieces"), line: L("الأكثر مبيعًا والجديد والأعلى تقييمًا.", "Best sellers, new in and top rated.") } },
     story: {
       alt: L("ورشة نجارة فيها كرسي خشبي قيد التشطيب وألواح خشب", "A woodworking shop with a wooden chair being finished and timber boards"),
@@ -108,6 +115,7 @@ export const FURNITURE: Edition = {
       title: L("كن أول من يرى المجموعات الجديدة", "See new collections first"),
       line: L("رسالة واحدة شهريًا: قطع جديدة وأفكار للتنسيق.", "One letter a month: new pieces and styling ideas."),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("غرفة المعيشة", "Living room"), L("غرفة النوم", "Bedroom"), L("غرفة الطعام", "Dining"), L("المكتب", "Office")],
     },
     about: {
       line: L("أثاث من الخشب الطبيعي بتشطيب يدوي.", "Solid wood furniture, hand-finished."),
@@ -126,6 +134,9 @@ export const FURNITURE: Edition = {
       // right-to-left mark, as the look's own does).
       phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
       email: L("‏hello@ateek.example", "hello@ateek.example"),
+      // Demo values (kit): a seller replaces them.
+      address: L("التجمع الخامس، القاهرة", "Fifth Settlement, Cairo"),
+      hours: L("السبت إلى الخميس، ١١ ص – ٩ م", "Saturday to Thursday, 11am to 9pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -134,7 +145,55 @@ export const FURNITURE: Edition = {
         "مقاسات كل قطعة بالسنتيمتر مذكورة في صفحتها، فقِس المكان وقارن.",
         "Each piece's measurements in centimetres are on its page, so measure your space and compare.",
       ),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف القطع إلى السلة، ثم أكمل بيانات الطلب.", "Add pieces to your cart, then complete your order details.") },
+        { question: L("كيف أعرف أن القطعة تناسب مكاني؟", "How do I know a piece fits my space?"), answer: L("مقاسات كل قطعة بالسنتيمتر في صفحتها، فقِس المكان وقارن.", "Each piece's measurements are on its page, so measure and compare.") },
+        { question: L("أين أجد نوع الخشب والقماش؟", "Where do I find the wood and fabric?"), answer: L("خامات كل قطعة مذكورة في صفحتها.", "Each piece's materials are on its page.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع قطعة؟", "Can I return a piece?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("ورشة نجارة فيها ألواح خشب وهيكل كرسي لم يكتمل", "A carpentry workshop with wood planks and an unfinished chair frame"),
+        eyebrow: L("الخامات", "Materials"),
+        title: L("خشب طبيعي وتشطيب يدوي", "Solid wood, hand-finished"),
+        line: L("نوع الخشب والقماش في صفحة كل قطعة.", "The wood and fabric on every piece's page."),
+        cta: L("تسوّق المجموعة", "Shop the collection"),
+      },
+      {
+        alt: L("غرفة مفتوحة فيها كنبة وطاولة طعام وبوفيه في ضوء النهار", "An open room with a sofa, a dining table and a sideboard in daylight"),
+        eyebrow: L("لكل غرفة", "For every room"),
+        title: L("أثاث يتناسق في البيت كله", "Furniture that goes together"),
+        line: L("قطع للمعيشة والطعام والنوم والمكتب.", "Pieces for living, dining, bedroom and office."),
+        cta: L("كل القطع", "Shop all"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("غرفة مفتوحة واسعة فيها كنبة وطاولة طعام وبوفيه", "A wide open-plan room with a sofa, a dining table and a sideboard"),
+      eyebrow: L("المجموعة", "The collection"),
+      title: L("أثاث من الخشب الطبيعي", "Solid wood furniture"),
+      line: L("مقاسات وخامات واضحة لكل قطعة.", "Clear sizes and materials for every piece."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order).
+    features: {
+      eyebrow: L("الغرف", "Rooms"),
+      title: L("أثاث لكل غرفة", "Furniture for every room"),
+      line: L("خشب طبيعي وأقمشة مختارة.", "Solid wood and chosen fabrics."),
+      items: [
+        { title: L("غرفة المعيشة", "Living room"), line: L("كنب وكراسٍ وطاولات قهوة.", "Sofas, armchairs and coffee tables."), alt: L("كنبة زاوية في غرفة معيشة هادئة فوق سجادة جوت", "A corner sofa in a calm living room on a jute rug") },
+        { title: L("غرفة النوم", "Bedroom"), line: L("أسرّة وكومودينو وخزائن.", "Beds, nightstands and wardrobes."), alt: L("سرير مرتب بجوار كومودينو من خشب الجوز ومصباح", "A made bed beside a walnut nightstand and a lamp") },
+        { title: L("غرفة الطعام", "Dining"), line: L("طاولات وكراسي سفرة وبوفيهات.", "Tables, dining chairs and sideboards."), alt: L("طاولة طعام من البلوط وكراسي بوكليه تحت مصباح ورقي", "An oak dining table and bouclé chairs under a paper lamp") },
+        { title: L("المكتب والتخزين", "Office and storage"), line: L("مكاتب وكراسي ومكتبات.", "Desks, chairs and bookcases."), alt: L("مكتب من البلوط وكرسي مكتب بجوار نافذة", "An oak desk and an office chair by a window") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من مجموعتنا", "Photos from our collection") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("مقاسات وخامات كل قطعة في صفحتها.", "Every piece's sizes and materials on its page.") },
     labels: {
       // The link to the about page (on `furniture-luxe`, in the header).
       about: L("عن المتجر", "About us"),

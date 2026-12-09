@@ -103,10 +103,16 @@ export const GLASSES: Edition = {
       // The hero's small line and its round sticker (a price point, not an offer).
       note: L("ألوان الموسم", "Colours of the season"),
       badges: [L("من", "From"), L("٢٦٠", "260"), L("جنيه", "EGP")],
+      // Kit: a second button (to the contact page on most looks).
+      cta2: L("اسأل عن مقاس", "Ask about a size"),
     },
     // The store's short name inside a sentence.
     storeShort: L("بُصّة", "Bossa"),
-    categories: { title: L("تسوّق حسب النوع", "Shop by type") },
+    categories: {
+      title: L("تسوّق حسب النوع", "Shop by type"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("نظارات شمس وإطارات طبية ونظارات للضوء الأزرق ورياضية وللأطفال.", "Sunglasses, optical frames, blue-light, sport and kids' glasses."),
+    },
     products: {
       primary: {
         // The shelf's title, over its tabs.
@@ -134,6 +140,8 @@ export const GLASSES: Edition = {
       title: L("الألوان الجديدة أولًا بأول", "New colours as they land"),
       line: L("رسالة كل أسبوعين فيها الألوان والأشكال الجديدة.", "A letter every two weeks with the new colours and shapes."),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      interests: [L("نظارات شمس", "Sunglasses"), L("إطارات طبية", "Optical"), L("الضوء الأزرق", "Blue-light"), L("للأطفال", "Kids")],
     },
     footer: { line: L("بُصّة: نظارات شمس وإطارات طبية ملوّنة.", "Bossa: colourful sunglasses and optical frames.") },
     about: {
@@ -152,6 +160,11 @@ export const GLASSES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي إطار أو لون أو مقاس.", "Ask us about any frame, colour or size."),
       heading: L("اسأل عن لون أو مقاس", "Ask about a colour or a size"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@bossa.example", "hello@bossa.example"),
+      address: L("الزمالك، القاهرة", "Zamalek, Cairo"),
+      hours: L("السبت إلى الخميس، ١١ ص – ٩ م", "Saturday to Thursday, 11am to 9pm"),
     },
     faq: {
       line: L("العدسات والمقاسات وطريقة الطلب.", "Lenses, sizes and ordering."),
@@ -160,7 +173,91 @@ export const GLASSES: Edition = {
         "نعم، يمكن لأي محل بصريات تركيب العدسات الطبية في الإطارات الطبية ونظارات الضوء الأزرق، ومقاس العدسة والجسر مذكور في صفحة كل إطار.",
         "Yes, any optician can fit your prescription lenses in our optical and blue-light frames. The lens and bridge sizes are on each frame's page.",
       ),
+      // Kit: five questions true for any eyewear shop; the fifth is about paying.
+      items: [
+        {
+          question: L("كيف أعرف مقاس الإطار المناسب؟", "How do I find the right frame size?"),
+          answer: L(
+            "قارن عرض العدسة والجسر وطول الذراع في صفحة الإطار بأرقام نظارة لديك، وتجدها عادةً على الذراع من الداخل.",
+            "Compare the lens, bridge and arm sizes on the frame's page with a pair you own; they are usually printed inside the arm.",
+          ),
+        },
+        {
+          question: L("ما نوع عدسات نظارات الشمس؟", "What lenses do the sunglasses have?"),
+          answer: L(
+            "نوع العدسة ولونها مذكوران في صفحة كل نظارة.",
+            "Each pair's page names its lens type and colour.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال النظارة؟", "Can I exchange a pair?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: two more hero slides (photos: the story, then the banner).
+    slides: [
+      {
+        alt: L("نظارة بإطار أسود وبنفسجي على ورق وردي بجوار قبعة قش", "Black and purple frames on pink paper beside a straw hat"),
+        eyebrow: L("نظارات شمس", "Sunglasses"),
+        title: L("نظارات شمس بألوان متعددة", "Sunglasses in many colours"),
+        line: L("أشكال دائرية ومربعة وعين القطة.", "Round, square and cat-eye shapes."),
+        cta: L("تسوّق نظارات الشمس", "Shop sunglasses"),
+      },
+      {
+        alt: L("نظارة بيضاوية بإطار ذهبي وعدسات وردية على خلفية فاتحة", "Oval gold frames with pink lenses on a pale background"),
+        eyebrow: L("إطارات خفيفة", "Light frames"),
+        title: L("إطارات معدنية رفيعة", "Thin metal frames"),
+        line: L("مقاس العدسة والجسر لكل إطار.", "Lens and bridge sizes for every frame."),
+        cta: L("تصفّح التشكيلة", "Browse the range"),
+      },
+    ],
+    // Kit: a wide banner (photo: the oval gold frames with pink lenses).
+    banner: {
+      alt: L("نظارة بيضاوية بإطار ذهبي وعدسات وردية على خلفية فاتحة", "Oval gold frames with pink lenses on a pale background"),
+      eyebrow: L("ألوان الموسم", "Colours of the season"),
+      title: L("عدسات ملوّنة وإطارات ذهبية", "Tinted lenses, gold frames"),
+      line: L("نظارات شمس وإطارات طبية بألوان متعددة.", "Sunglasses and optical frames in many colours."),
+      cta: L("تصفّح الجديد", "See what's new"),
+    },
+    // Kit: what the shop writes down for every frame (photos: the four category tiles).
+    features: {
+      eyebrow: L("المقاسات", "Sizes"),
+      title: L("ما نذكره لكل إطار", "What we list for every frame"),
+      line: L("أرقام تساعدك على اختيار المقاس المناسب.", "Numbers that help you choose the right size."),
+      items: [
+        {
+          title: L("عرض العدسة", "Lens width"),
+          line: L("بالمليمتر، لكل إطار.", "In millimetres, for every frame."),
+          alt: L("نظارة شمس دائرية بنقشة الصدف وأخرى حمراء وثالثة ذهبية على ورق وردي", "Tortoiseshell, red cat-eye and gold aviator sunglasses on blush paper"),
+        },
+        {
+          title: L("الجسر", "Bridge"),
+          line: L("المسافة بين العدستين.", "The width between the lenses."),
+          alt: L("إطار طبي ذهبي دائري وإطار شفاف على قماش بنفسجي", "A gold round optical frame and a clear frame on plum linen"),
+        },
+        {
+          title: L("طول الذراع", "Arm length"),
+          line: L("من المفصل حتى طرف الذراع.", "From the hinge to the tip."),
+          alt: L("نظارتان للضوء الأزرق على غطاء حاسوب محمول مغلق بجوار كوب أبيض", "Two pairs of blue-light glasses on a closed laptop beside a white mug"),
+        },
+        {
+          title: L("العدسة", "Lens"),
+          line: L("شمس أو طبية أو للضوء الأزرق.", "Sun, optical-ready or blue-light."),
+          alt: L("نظارة أطفال وردية وإطار أطفال أزرق ونظارة دراجات بيضاء على ورق أصفر", "Kids' pink sunglasses, a blue kids' frame and white cycling glasses on yellow paper"),
+        },
+      ],
+    },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("مقاسات واضحة وتواصل سهل لأي سؤال.", "Clear sizes, and an easy way to ask us anything.") },
     // The lookbook's brand tile. No invented handle: the seller's own replaces it.
     lookbook: { handle: L("بُصّة على Instagram", "Bossa on Instagram"), line: L("صور من تشكيلتنا", "Photos from our range") },
     custom: {

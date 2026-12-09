@@ -16,7 +16,7 @@
  * enough.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -27,6 +27,12 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@hella.example";
+const HANDLE = handle("@hella");
 
 export const COOKWARE: Edition = {
   niche: NICHE,
@@ -46,7 +52,7 @@ export const COOKWARE: Edition = {
     products: [
       ["granite-pot-set", "pots", "طقم ٣ حلل جرانيت بأغطية زجاجية", "Granite Pot Set of 3", P("granite-pot-set"), 2650, { isFeatured: true, rating: 4.8, sold90: 168 }],
       ["granite-frying-pan", "pans", "طاسة جرانيت", "Granite Frying Pan", P("granite-frying-pan"), 690, { isFeatured: true, rating: 4.7, sold90: 241 }],
-      ["clay-tagine-pot", "ovenware", "طاجن فخار", "Clay Tagine", P("clay-tagine-pot"), 280, { rating: 4.8, sold90: 197 }],
+      ["clay-tagine-pot", "ovenware", "طاجن فخار", "Clay Tagine", P("clay-tagine-pot"), 280, { isFeatured: true, rating: 4.8, sold90: 197 }],
       ["olive-wood-utensils", "utensils", "طقم ٤ ملاعق من خشب الزيتون", "Olive Wood Utensils, Set of 4", P("olive-wood-utensils"), 420, { rating: 4.7, sold90: 156 }],
       ["cream-granite-casserole", "pots", "حلة جرانيت كريمية", "Cream Granite Casserole", P("cream-granite-casserole"), 950, { rating: 4.6, sold90: 132 }],
       ["cast-iron-skillet", "pans", "طاسة حديد زهر", "Cast Iron Skillet", P("cast-iron-skillet"), 890, { rating: 4.8, sold90: 118 }],
@@ -85,9 +91,13 @@ export const COOKWARE: Edition = {
       title: L("ماذا ستطبخ اليوم؟", "What are you cooking?"),
       line: L("حلة، طاسة، صينية، طاجن", "Pot, pan, tray, tagine"),
       cta: L("تسوّق كل المنتجات", "Shop everything"),
+      // Kit (F-139e): three short tags, a second button and a small note.
+      badges: [L("حلل وطاسات", "Pots and pans"), L("صواني وطواجن", "Trays and tagines"), L("أدوات المطبخ", "Kitchen tools")],
+      cta2: L("تواصل معنا", "Contact us"),
+      note: L("خامة كل قطعة ومقاسها في صفحتها.", "Each piece's material and size on its page."),
     },
     // `line`: the category tiles' line (`matbakh`).
-    categories: { title: L("الأقسام", "Departments"), line: L("من الحلل والصواني حتى أدوات التحضير.", "From the pot to the tray to the prep tools.") },
+    categories: { eyebrow: L("الأقسام", "Categories"), title: L("الأقسام", "Departments"), line: L("من الحلل والصواني حتى أدوات التحضير.", "From the pot to the tray to the prep tools.") },
     products: { primary: { title: L("اختيارات الأسبوع", "This week"), line: L("الجديد والأكثر مبيعاً والأقل سعراً.", "New in, best sellers and lowest price.") } },
     story: {
       alt: L("ورشة نحاس قديمة في القاهرة فيها حلل على الرفوف وسندان", "An old Cairo copper workshop with pots on shelves and an anvil"),
@@ -107,6 +117,9 @@ export const COOKWARE: Edition = {
     newsletter: {
       title: L("وصفات وأدوات جديدة", "Recipes and new tools"),
       line: L("رسالة كل أسبوعين فيها وصفة وأحدث المنتجات.", "A letter every two weeks with a recipe and our newest products."),
+      eyebrow: L("نشرة حِلّة", "The Hella letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("الحلل", "Pots"), L("الطاسات", "Pans"), L("الصواني", "Trays"), L("أدوات المطبخ", "Kitchen tools")],
     },
     about: {
       line: L("حلل وطاسات وأدوات مطبخ بأسعار مناسبة.", "Pots, pans and kitchen tools at fair prices."),
@@ -124,6 +137,11 @@ export const COOKWARE: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن مقاس الحلة أو نوع الطاسة المناسبة للموقد لديك.", "Ask us about pot sizes or which pan suits your hob."),
       heading: L("عن طلب أو منتج", "About an order or a product"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("الدقي، الجيزة", "Dokki, Giza"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("الخامات والمقاسات وطريقة الطلب.", "Materials, sizes and ordering."),
@@ -132,7 +150,53 @@ export const COOKWARE: Edition = {
         "نعم للموقد، وفي الفرن حتى ٢٢٠ درجة دون الغطاء الزجاجي. واغسله بإسفنجة ناعمة للحفاظ على الطبقة.",
         "Yes on the hob, and in the oven up to 220 degrees without the glass lid. Wash it with a soft sponge so the coating lasts.",
       ),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("أين أجد مقاس الحلة؟", "Where do I find a pot's size?"), answer: L("مقاسات كل قطعة مذكورة في صفحتها.", "Each piece's measurements are on its page.") },
+        { question: L("كيف أعتني بالطاسة؟", "How do I care for a pan?"), answer: L("طريقة غسل كل قطعة والعناية بها مذكورة في صفحتها.", "Each piece's washing and care are on its page.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("ورشة نحاس قديمة فيها حلل على الرفوف ومطرقة وسندان", "An old copper workshop with pots on shelves, a hammer and an anvil"),
+        eyebrow: L("الخامات", "Materials"),
+        title: L("جرانيت وحديد زهر ونحاس", "Granite, cast iron and copper"),
+        line: L("خامة كل قطعة مذكورة في صفحتها.", "Each piece's material is on its page."),
+        cta: L("تسوّق الحلل", "Shop pots"),
+      },
+      {
+        alt: L("رخامة مطبخ طويلة عليها حلل وطاسات وقاعدة سكاكين", "A long kitchen counter with pots, pans and a knife block"),
+        eyebrow: L("المطبخ", "The kitchen"),
+        title: L("أدوات الطبخ اليومي", "Tools for everyday cooking"),
+        line: L("حلل وطاسات وصواني وأدوات تحضير.", "Pots, pans, trays and prep tools."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("رخامة مطبخ طويلة عليها حلل وطاسات وقاعدة سكاكين بمسافات", "A long kitchen counter with pots, pans and a knife block spaced out"),
+      eyebrow: L("أدوات الطبخ", "Cookware"),
+      title: L("حلل وطاسات وصواني", "Pots, pans and trays"),
+      line: L("أدوات تتحمّل الاستخدام اليومي.", "Tools made for everyday use."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order).
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("أدوات لكل طبخة", "Tools for every dish"),
+      line: L("من الحلل والصواني حتى أدوات التحضير.", "From pots and trays to prep tools."),
+      items: [
+        { title: L("حلل وأطقم", "Pots and sets"), line: L("جرانيت وستانلس بأحجام مختلفة.", "Granite and steel in different sizes."), alt: L("حلل مرصوصة على رخامة بلاط كريمي", "Pots stacked on a cream tiled counter") },
+        { title: L("طاسات", "Pans"), line: L("طاسات جرانيت وحديد زهر ونحاس.", "Granite, cast iron and copper pans."), alt: L("طاسة حديد زهر وطاسة قلي على موقد حجري أسود", "A cast iron skillet and a frying pan on a black stone hob") },
+        { title: L("صواني وطواجن", "Trays and tagines"), line: L("صواني فرن وطواجن فخار.", "Oven trays and clay tagines."), alt: L("صينية فرن دائرية فيها بطاطس محمرة على طاولة خشبية", "A round oven tray of roast potatoes on a wooden table") },
+        { title: L("أدوات وسكاكين", "Utensils and knives"), line: L("ملاعق وأدوات وسكاكين.", "Spoons, tools and knives."), alt: L("ملاعق من خشب الزيتون في برطمان خزفي بجوار لوح تقطيع", "Olive wood utensils in a ceramic jar by a chopping board") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
     custom: {
       // `matbakh`: the budget block.
       "budget-title": L("مطبخ كامل حسب ميزانيتك", "A full kitchen on your budget"),

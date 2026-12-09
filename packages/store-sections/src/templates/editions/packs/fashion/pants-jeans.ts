@@ -75,6 +75,7 @@ const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4"
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@qassa.example";
+const HANDLE = handle("@qassa");
 
 export const PANTS_JEANS: Edition = {
   niche: NICHE,
@@ -152,8 +153,12 @@ export const PANTS_JEANS: Edition = {
       cta: L("تسوّق البناطيل", "Shop the trousers"),
       // Kit: zay's hero captions, numbered under the collage photos.
       badges: [L("جينز", "Jeans"), L("كتان", "Linen"), L("قَصّة مستقيمة", "Straight cut")],
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("جينز · واسع · شينو", "Jeans · Wide-leg · Chinos"),
     },
-    categories: { title: L("اختر القَصّة", "Pick your cut") },
+    categories: { title: L("اختر القَصّة", "Pick your cut"), eyebrow: L("القصّات", "The cuts"), line: L("جينز وبناطيل واسعة وشينو وبناطيل رياضية.", "Jeans, wide-leg trousers, chinos and joggers.") },
     products: {
       primary: {
         title: L("الأكثر طلبًا", "Most ordered"),
@@ -187,6 +192,10 @@ export const PANTS_JEANS: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new styles first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("جينز", "Jeans"), L("بناطيل واسعة", "Wide-leg"), L("شينو", "Chinos")],
     },
     // Zay's large sign-off line.
     footer: { line: L("القَصّة تصنع الفرق", "The cut matters") },
@@ -209,6 +218,9 @@ export const PANTS_JEANS: Edition = {
       // Fashion-bold's footer: the demo contact (a seller replaces both).
       phone: L(PHONE_AR, PHONE_EN),
       email: L(handle(EMAIL), EMAIL),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والقصّات وطريقة الطلب.", "Sizes, cuts and ordering."),
@@ -217,6 +229,29 @@ export const PANTS_JEANS: Edition = {
         "الخصر والطول الداخلي مذكوران في صفحة كل بنطلون بالسنتيمتر. قِس بنطلونًا مريحًا لديك وقارن، وإذا كنت بين مقاسين، تواصل معنا لنساعدك في الاختيار.",
         "Each pair lists its waist and inseam in centimetres on its page. Measure a pair that fits you well and compare; if you are between two sizes, contact us and we will help you choose.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر البنطلون والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the pair and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("كيف أعرف طول البنطلون؟", "How do I know a pair's length?"),
+          answer: L("الطول الداخلي مذكور لكل مقاس في صفحة كل بنطلون.", "Each pair's page lists the inseam of every size."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     // Kit: the store's short name inside a sentence ("Why Qassa?", "About Qassa").
     storeShort: L("قَصّة", "Qassa"),
@@ -276,6 +311,17 @@ export const PANTS_JEANS: Edition = {
       "compare-row-2": L("صور ومواصفات لكل موديل", "Photos and specs for every style"),
       "compare-row-3": L("أكثر من طول لكل موديل", "Every style in more than one length"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // A wide banner on `photos.banner` (its title a product type, one or two words).
+    banner: {
+      alt: L("جينز إنديجو مطوي، حافة خام بجوار حافة مخيطة ومقص خياطة", "Folded indigo denim, a raw hem beside a stitched one and tailor's scissors"),
+      eyebrow: L("الجينز", "Denim"),
+      title: L("جينز", "Jeans"),
+      line: L("إنديجو خام وأزرق متوسط وفاتح، بقصّات متعددة.", "Raw indigo, mid and light blue, in several cuts."),
+      cta: L("تسوّق الجينز", "Shop jeans"),
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("بناطيل قد تعجبك", "Trousers you may like") } },
 };

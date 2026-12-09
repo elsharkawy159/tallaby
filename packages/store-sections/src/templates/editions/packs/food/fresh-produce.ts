@@ -18,7 +18,7 @@
  * out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -29,6 +29,12 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@ghait.example";
+const HANDLE = handle("@ghait");
 
 export const FRESH_PRODUCE: Edition = {
   niche: NICHE,
@@ -88,8 +94,15 @@ export const FRESH_PRODUCE: Edition = {
       title: L("ماذا تحتاج اليوم؟", "What do you need today?"),
       line: L("طماطم، مانجا، ملوخية", "Tomatoes, mango, molokhia"),
       cta: L("تسوّق الخضروات", "Shop vegetables"),
+      // Kit (F-139e): three short tags, a second button (on `atara`, to `nav.1`: the greens) and a small note.
+      badges: [L("خضروات", "Vegetables"), L("فاكهة", "Fruit"), L("ورقيات", "Greens")],
+      cta2: L("تسوّق الورقيات", "Shop greens"),
+      note: L("الوزن والسعر في صفحة كل منتج.", "Weight and price on every product page."),
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: { title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("خضروات وفاكهة وورقيات وصناديق مشكلة.", "Vegetables, fruit, greens and mixed boxes."),
+    },
     products: { primary: { title: L("الأكثر طلبًا", "Most ordered"), line: L("الخضروات والفاكهة الأكثر طلبًا.", "Our most-ordered fruit and vegetables.") } },
     story: {
       alt: L("عربة خشبية عليها صناديق خضروات في حقل أخضر ونخيل", "A wooden cart of vegetable crates in a green field with palm trees"),
@@ -107,6 +120,9 @@ export const FRESH_PRODUCE: Edition = {
     newsletter: {
       title: L("خضروات الموسم أولًا بأول", "The season's produce as it lands"),
       line: L("رسالة أسبوعية عن خضروات وفاكهة الموسم.", "A weekly letter with what is in season."),
+      eyebrow: L("نشرة غيط", "The Ghait letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("الخضروات", "Vegetables"), L("الفاكهة", "Fruit"), L("الورقيات", "Greens"), L("الصناديق", "Boxes")],
     },
     about: {
       line: L("خضروات وفاكهة طازجة.", "Fresh fruit and vegetables."),
@@ -124,12 +140,65 @@ export const FRESH_PRODUCE: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي منتج أو طلب.", "Ask us about any product or order."),
       heading: L("اسأل عن طلب أو صندوق", "Ask about an order or a box"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("حدائق الأهرام، الجيزة", "Hadayek El Ahram, Giza"),
+      hours: L("كل يوم، ٨ ص – ٨ م", "Every day, 8am to 8pm"),
     },
     faq: {
       line: L("الطلبات والصناديق والمنتجات.", "Orders, boxes and products."),
       question: L("كيف تُحسب أوزان المنتجات؟", "How are products weighed?"),
       answer: L("يُذكر وزن كل منتج في صفحته، وقد يختلف قليلًا حسب حجم الثمار.", "Each product's weight is on its page, and it may vary slightly with the size of the produce."),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("كيف تُحسب الأوزان؟", "How are products weighed?"), answer: L("وزن كل منتج في صفحته، وقد يختلف قليلًا حسب حجم الثمار.", "Each weight is on its page and may vary slightly with size.") },
+        { question: L("ماذا يوجد في الصندوق المشكل؟", "What is in a mixed box?"), answer: L("محتوى كل صندوق ووزنه مذكوران في صفحته.", "Each box's contents and weight are on its page.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("عربة خشبية عليها صناديق خضروات في حقل أخضر ونخيل", "A wooden cart of vegetable crates in a green field with palm trees"),
+        eyebrow: L("من الحقل", "From the field"),
+        title: L("خضروات وفاكهة من الموسم", "Produce in season"),
+        line: L("وزن كل منتج وسعره في صفحته.", "Each product's weight and price on its page."),
+        cta: L("تسوّق الخضروات", "Shop vegetables"),
+      },
+      {
+        alt: L("صف طويل في حقل عند الغروب وصناديق خضروات على الحافة", "A long field row at sunset with crates of produce at the edge"),
+        eyebrow: L("الصناديق", "Boxes"),
+        title: L("صناديق خضروات وفاكهة مشكلة", "Mixed boxes of fruit and vegetables"),
+        line: L("محتوى كل صندوق ووزنه في صفحته.", "Each box's contents and weight on its page."),
+        cta: L("تسوّق الصناديق", "Shop boxes"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("صف طويل في حقل عند الغروب وصناديق خضروات وفاكهة على الحافة", "A long field row at golden hour with crates of produce at the edge"),
+      eyebrow: L("خضروات وفاكهة", "Fruit and vegetables"),
+      title: L("خضروات وفاكهة وورقيات", "Vegetables, fruit and greens"),
+      line: L("الوزن والسعر واضحان لكل منتج.", "Clear weight and price for every product."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order); on `loaf`, a checklist of their titles.
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("خضروات وفاكهة وورقيات وصناديق", "Vegetables, fruit, greens and boxes"),
+      line: L("وزن كل منتج وسعره في صفحته.", "Each product's weight and price on its page."),
+      items: [
+        { title: L("خضروات بالكيلو", "Vegetables by the kilo"), line: L("طماطم وخيار وفلفل رومي.", "Tomatoes, cucumbers and peppers."), alt: L("طماطم وخيار في صندوق خشبي", "Tomatoes and cucumbers in a wooden crate") },
+        { title: L("فاكهة الموسم", "Fruit in season"), line: L("مانجا وجوافة وبرتقال.", "Mango, guava and oranges."), alt: L("مانجا وجوافة في سلة من القش", "Mangoes and guavas in a straw basket") },
+        { title: L("ورقيات وأعشاب", "Greens and herbs"), line: L("ملوخية ونعناع وبقدونس بالحزمة.", "Molokhia, mint and parsley by the bunch."), alt: L("حزم أعشاب وملوخية في برطمان ماء على حافة نافذة", "Bunches of herbs and molokhia in a jar of water on a sill") },
+        { title: L("صناديق مشكلة", "Mixed boxes"), line: L("محتوى كل صندوق في صفحته.", "Each box's contents on its page."), alt: L("صندوق خضروات أبيض مفتوح أمام باب", "An open white produce box by a door") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("الوزن والسعر واضحان لكل منتج.", "Clear weight and price for every product.") },
     custom: {
       // `khodar`: the delivery promise, three steps.
       "promise-title": L("كيف تطلب", "How to order"),

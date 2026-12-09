@@ -17,7 +17,7 @@
  * quotes, and without them `rokn` leaves its quote out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -27,6 +27,12 @@ const scene = (slot: string) => editionPhoto(NICHE, `scene-${slot}`);
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@zawya.example";
+const HANDLE = handle("@zawya");
 
 export const DECOR: Edition = {
   niche: NICHE,
@@ -78,8 +84,16 @@ export const DECOR: Edition = {
       title: L("ديكور بألوان دافئة", "Decor in warm colours"),
       line: L("لوحات وفازات ومرايا وشموع بألوان الطين والعاج تتناسق معًا.", "Art, vases, mirrors and candles in terracotta and ivory that go together."),
       cta: L("تسوّق الديكور", "Shop decor"),
+      // Kit (F-139e): three short tags, a second button and a small note.
+      badges: [L("لوحات", "Wall art"), L("فازات", "Vases"), L("مرايا وشموع", "Mirrors and candles")],
+      cta2: L("تواصل معنا", "Contact us"),
+      note: L("مقاسات كل قطعة في صفحتها.", "Every piece's size is on its page."),
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("لوحات وفازات ومرايا وشموع.", "Wall art, vases, mirrors and candles."),
+    },
     products: {
       primary: {
         eyebrow: L("الأكثر طلبًا", "Most ordered"),
@@ -103,6 +117,9 @@ export const DECOR: Edition = {
     newsletter: {
       title: L("أفكار لركن جديد", "Ideas for a new corner"),
       line: L("رسالة شهرية فيها القطع الجديدة وفكرة لتنسيق ركن.", "A monthly letter with new pieces and an idea for styling a corner."),
+      eyebrow: L("نشرة زاوية", "The Zawya letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("اللوحات", "Wall art"), L("الفازات", "Vases"), L("المرايا", "Mirrors"), L("الشموع", "Candles")],
     },
     about: {
       line: L("ستوديو ديكور صغير بألوان الطين والعاج.", "A small decor studio in terracotta and ivory."),
@@ -120,12 +137,65 @@ export const DECOR: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسألنا عن أي قطعة أو عن تنسيق ركن.", "Ask us about any piece or styling a corner."),
       heading: L("اسأل عن قطعة أو هدية", "Ask about a piece or a gift"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("الزمالك، القاهرة", "Zamalek, Cairo"),
+      hours: L("السبت إلى الخميس، ١٠ ص – ٨ م", "Saturday to Thursday, 10am to 8pm"),
     },
     faq: {
       line: L("القطع والمقاسات وطريقة الطلب.", "Pieces, sizes and ordering."),
       question: L("كيف أعرف مقاس القطعة؟", "How do I know a piece's size?"),
       answer: L("مقاسات كل قطعة بالسنتيمتر مذكورة في صفحتها.", "Each piece's measurements in centimetres are on its page."),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف القطع إلى السلة، ثم أكمل بيانات الطلب.", "Add pieces to your cart, then complete your order details.") },
+        { question: L("أين أجد مقاس القطعة؟", "Where do I find a piece's size?"), answer: L("مقاسات كل قطعة بالسنتيمتر مذكورة في صفحتها.", "Each piece's measurements in centimetres are on its page.") },
+        { question: L("هل تتناسق القطع معًا؟", "Do the pieces go together?"), answer: L("نعم، نختارها بألوان الطين والعاج لتتناسق معًا.", "Yes, we choose them in terracotta and ivory to go together.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع قطعة؟", "Can I return a piece?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("ورشة فخار فيها عجلة خزّاف وفازات تجف على الرفوف", "A pottery studio with a wheel and vases drying on shelves"),
+        eyebrow: L("الفخار", "Pottery"),
+        title: L("فازات وفخار بألوان الطين", "Vases and pottery in terracotta"),
+        line: L("قطع بأحجام مختلفة لكل رف وطاولة.", "Pieces in different sizes for every shelf and table."),
+        cta: L("تسوّق الفازات", "Shop vases"),
+      },
+      {
+        alt: L("رف جصّي طويل عليه فخار وزهور مجففة", "A long plaster shelf with pottery and dried flowers"),
+        eyebrow: L("التنسيق", "Styling"),
+        title: L("قطع تتناسق معًا", "Pieces that go together"),
+        line: L("لوحات وفازات ومرايا وشموع بألوان الطين والعاج.", "Art, vases, mirrors and candles in terracotta and ivory."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("رف جصّي طويل عليه فخار وزهور مجففة بمسافات متساوية", "A long plaster shelf with pottery and dried flowers spaced along it"),
+      eyebrow: L("ديكور البيت", "Home decor"),
+      title: L("ديكور بألوان الطين والعاج", "Decor in terracotta and ivory"),
+      line: L("قطع مختارة لتنسيق ركن كامل.", "Chosen pieces to style a whole corner."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order).
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("ديكور لكل ركن", "Decor for every corner"),
+      line: L("للجدران والرفوف والطاولات.", "For walls, shelves and tables."),
+      items: [
+        { title: L("لوحات وإطارات", "Wall art and frames"), line: L("لوحات بأحجام مختلفة.", "Prints in different sizes."), alt: L("لوحة تجريدية فوق كونسول منخفض", "An abstract canvas above a low console") },
+        { title: L("فازات وفخار", "Vases and pottery"), line: L("فازات بأطوال وألوان مختلفة.", "Vases in different heights and colours."), alt: L("فازات بأطوال مختلفة وعشب مجفف على رف جصّي", "Vases of different heights with dried grass on a plaster shelf") },
+        { title: L("مرايا وساعات", "Mirrors and clocks"), line: L("مرايا وساعات حائط.", "Mirrors and wall clocks."), alt: L("مرآة من الخوص وساعة حائط فوق كرسي من الخيزران", "A rattan mirror and a wall clock above a cane chair") },
+        { title: L("شموع وإكسسوارات", "Candles and accents"), line: L("فوانيس وشموع وحوامل.", "Lanterns, candles and holders."), alt: L("فوانيس وحوامل شموع على صينية خشبية", "Lanterns and candle holders on a wooden tray") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("صور ومقاسات واضحة لكل قطعة.", "Clear photos and sizes for every piece.") },
     // The store's line (on `rokn`, the header's line under the store name).
     footer: { line: L("ديكور يكمّل كل ركن", "Decor that finishes every corner") },
     labels: {

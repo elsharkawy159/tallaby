@@ -78,6 +78,7 @@ const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4"
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@hanem.example";
+const HANDLE = handle("@hanem");
 
 export const WOMENS_SHOES: Edition = {
   niche: NICHE,
@@ -164,8 +165,14 @@ export const WOMENS_SHOES: Edition = {
         "Heels for the evening, flats for work, sandals for summer and boots for winter, in sizes 36 to 41.",
       ),
       cta: L("تسوّق الأحذية", "Shop the shoes"),
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("كعب · فلات · صنادل", "Heels · Flats · Sandals"),
+      // Kit: three short tags (a sticker on some looks, captions or a single tag on others).
+      badges: [L("مقاسات", "Sizes"), L("٣٦–٤١", "36–41"), L("للسيدات", "for women")],
     },
-    categories: { title: L("تسوّق حسب النوع", "Shop by type"), eyebrow: L("على حسب النوع", "By type") },
+    categories: { title: L("تسوّق حسب النوع", "Shop by type"), eyebrow: L("على حسب النوع", "By type"), line: L("كعب وفلات وصنادل وبوتات.", "Heels, flats, sandals and boots.") },
     products: {
       primary: {
         title: L("الأكثر طلبًا", "Most-ordered pairs"),
@@ -224,6 +231,10 @@ export const WOMENS_SHOES: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new pairs first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      // Kit: four topics a subscriber may pick.
+      interests: [L("وصل حديثًا", "New in"), L("كعب", "Heels"), L("صنادل", "Sandals"), L("بوتات", "Boots")],
     },
     footer: { line: L("هانم: أحذية نسائية لكل مناسبة.", "Hanem: women's shoes for every occasion.") },
     about: {
@@ -242,6 +253,11 @@ export const WOMENS_SHOES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("غير متأكد من المقاس؟ اسألنا", "Not sure of your size? Ask us"),
+      // Kit: the demo contact details (a seller replaces every one of them).
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
+      email: L(`البريد: ${handle(EMAIL)}`, EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١١ ص – ١١ م", "Every day, 11am to 11pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizing, materials and ordering."),
@@ -250,6 +266,29 @@ export const WOMENS_SHOES: Edition = {
         "قارن مقاسك المعتاد بجدول المقاسات في صفحة الموديل. ولأي سؤال، تواصل معنا.",
         "Compare your usual size with the size chart on the style's page. For any question, contact us.",
       ),
+      // Kit: five questions any shop of the niche answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الحذاء والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the pair and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد طول الكعب وخامة الحذاء؟", "Where do I find the heel height and material?"),
+          answer: L("طول الكعب والخامة ونوع النعل مذكورة في صفحة كل موديل.", "Each style's page lists the heel height, the material and the sole."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     // Vella's footer contact column: demo values, the seller's own replace them.
     custom: {
@@ -287,6 +326,37 @@ export const WOMENS_SHOES: Edition = {
       "size-row-7-name": L("بين مقاسين؟", "Between two sizes?"),
       "size-row-7-value": L("اختر الأكبر في الكعب", "Go up in heels"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربعة أنواع", "Four kinds"),
+      line: L("المقاسات والخامة مذكورة لكل موديل.", "Sizes and material listed for every style."),
+      items: [
+        {
+          title: L("كعب", "Heels"),
+          line: L("كعب عالٍ وكعب صغير للمناسبات والعمل.", "High and kitten heels for occasions and work."),
+          alt: L("حذاء بكعب عالٍ أسود لامع بمقدمة مدببة على قاعدة بيضاء", "Black patent pointed pumps on a white plinth"),
+        },
+        {
+          title: L("فلات وباليرينا", "Flats & ballerinas"),
+          line: L("أحذية مسطحة للمشي الطويل.", "Flat pairs for long walks."),
+          alt: L("حذاء باليرينا أسود بفيونكة على رف فاتح", "Black bow ballerina flats on a pale shelf"),
+        },
+        {
+          title: L("صنادل", "Sandals"),
+          line: L("سيور ناعمة وكعب عريض ثابت.", "Soft straps and steady block heels."),
+          alt: L("صندل جلد بني فاتح مضفور على حجر فاتح", "Tan woven leather sandals on pale stone"),
+        },
+        {
+          title: L("بوتات", "Boots"),
+          line: L("بوتات قصيرة وطويلة من الجلد والسويد.", "Ankle and knee boots in leather and suede."),
+          alt: L("بوت سويد بلون الجمل على درجة رمادية", "Camel suede ankle boots on a grey step"),
+        },
+      ],
+    },
+    // The photo wall (`photos.lookbook`). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("أحذية قد تعجبك", "Shoes you may like") } },
 };

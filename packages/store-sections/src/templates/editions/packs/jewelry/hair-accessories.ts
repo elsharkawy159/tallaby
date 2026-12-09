@@ -60,7 +60,7 @@
  * formal for the shop), 30284737 (a handbag takes the frame).
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore, pexels } from "../../../library-template";
+import { demoStore, handle, pexels } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -145,8 +145,16 @@ export const HAIR_ACCESSORIES: Edition = {
         "Claw clips, scrunchies, headbands and pins in pretty colours, for every day or as a gift.",
       ),
       cta: L("تصفّح الجديد", "See what's new"),
+      // Kit: a second button (to the contact page on most looks), a small note and three short tags read in order.
+      cta2: L("اسأل عن قطعة", "Ask about a piece"),
+      note: L("الخامة والمقاس في صفحة كل قطعة", "Material and size on every piece's page"),
+      badges: [L("توك", "Clips,"), L("وسكرانشي", "scrunchies,"), L("وأطواق", "headbands")],
     },
-    categories: { title: L("تسوّق حسب القسم", "Shop by category") },
+    categories: {
+      title: L("تسوّق حسب القسم", "Shop by category"),
+      eyebrow: L("الأقسام", "Categories"),
+      line: L("توك كلبس وسكرانشي وأطواق شعر وبنس.", "Claw clips, scrunchies, headbands and pins."),
+    },
     products: {
       primary: {
         eyebrow: L("اختياراتنا", "Our favourites"),
@@ -181,6 +189,8 @@ export const HAIR_ACCESSORIES: Edition = {
         "One letter every two weeks: new colours and quick hairstyle ideas with clips and scrunchies.",
       ),
       note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      interests: [L("كلبس", "Claw clips"), L("سكرانشي", "Scrunchies"), L("أطواق", "Headbands"), L("بنس", "Pins")],
     },
     footer: {
       line: L(
@@ -210,6 +220,11 @@ export const HAIR_ACCESSORIES: Edition = {
         "Looking for the right size or a gift? Ask us about any piece.",
       ),
       heading: L("اسأل عن توكة أو عن طلبك", "Ask about a clip or your order"),
+      // Kit: demo contact details; the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", "+20 100 000 0000"),
+      email: L("‏hello@fyonka.example", "hello@fyonka.example"),
+      address: L("الدقي، الجيزة", "Dokki, Giza"),
+      hours: L("السبت إلى الخميس، ١١ ص – ٨ م", "Saturday to Thursday, 11am to 8pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -218,11 +233,75 @@ export const HAIR_ACCESSORIES: Edition = {
         "للشعر الكثيف أو الطويل اختر الكلبس الكبير، وللشعر الخفيف أو القصير تثبّته الأحجام الصغيرة أفضل. والسكرانشي بدون أجزاء معدنية.",
         "For thick or long hair, take the large claw clip; for fine or short hair, the small ones hold better. Our scrunchies have no metal parts.",
       ),
+      // Kit: five questions true for any hair accessories shop; the fifth is about paying.
+      items: [
+        {
+          question: L("ما خامة السكرانشي والأطواق؟", "What are the scrunchies and headbands made of?"),
+          answer: L(
+            "خامة كل قطعة مذكورة في صفحتها: ساتان أو مخمل أو قطن أو ريزن أو معدن.",
+            "Each piece's page names its material: satin, velvet, cotton, resin or metal.",
+          ),
+        },
+        {
+          question: L("كيف أعتني بالسكرانشي؟", "How do I care for a scrunchie?"),
+          answer: L(
+            "اغسله باليد بماء فاتر واتركه يجف في الهواء.",
+            "Hand-wash it in lukewarm water and let it air-dry.",
+          ),
+        },
+        {
+          question: L("كيف يتم التوصيل؟", "How does delivery work?"),
+          answer: L("تظهر طرق التوصيل وتكلفته عند إتمام الطلب حسب عنوانك.", "Delivery options and their cost are shown at checkout for your address."),
+        },
+        {
+          question: L("هل يمكنني استبدال القطعة؟", "Can I exchange a piece?"),
+          answer: L("الاستبدال والاسترجاع حسب سياسة المتجر المذكورة في صفحة السياسات.", "Exchanges and returns follow the store's policy, shown on its policy page."),
+        },
+        {
+          question: L("متى أدفع؟", "When do I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "Available payment methods are shown at checkout."),
+        },
+      ],
     },
+    // Kit: what the shop writes down for every piece (photos: the four category tiles).
+    features: {
+      eyebrow: L("تفاصيل كل قطعة", "Every detail"),
+      title: L("قطعة لكل نوع شعر", "A piece for every hair type"),
+      line: L("خامة كل قطعة ومقاسها مذكوران في صفحتها.", "Every piece's material and size are on its page."),
+      items: [
+        {
+          title: L("توك كلبس", "Claw clips"),
+          line: L("بمقاسات للشعر الكثيف والخفيف.", "In sizes for thick and fine hair."),
+          alt: L("توكة كلبس بنقشة الصدف على فرو أبيض", "An amber tortoise claw clip on white faux fur"),
+        },
+        {
+          title: L("سكرانشي", "Scrunchies"),
+          line: L("ساتان ومخمل وقطن، بدون أجزاء معدنية.", "Satin, velvet and cotton, with no metal parts."),
+          alt: L("سكرانشي ساتان عاجي ووردي وشمبانيا فوق علبة ليلكية", "Ivory, blush and champagne satin scrunchies on a lilac box"),
+        },
+        {
+          title: L("أطواق الشعر", "Headbands"),
+          line: L("مخمل منفوخ ولؤلؤ صناعي.", "Padded velvet and faux pearl."),
+          alt: L("طوق مخمل أسود وطوق لؤلؤ على ورق أصفر فاتح", "A black velvet headband and a pearl headband on butter-yellow paper"),
+        },
+        {
+          title: L("بنس وتوك صغيرة", "Pins and barrettes"),
+          line: L("لؤلؤ وفيونكات وكريستال.", "Pearls, bows and crystal."),
+          alt: L("توكة لؤلؤ وتوكة بفيونكة سوداء وبنس كريستال على رمل وردي", "A pearl barrette, a black bow barrette and crystal slides on blush sand"),
+        },
+      ],
+    },
+    // Kit: the photo wall. Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(handle("@fyonka.shop"), handle("@fyonka.shop")), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // Kit: the heading over the four promises.
+    promises: { title: L("تسوّق براحة", "Shop with ease"), line: L("خامات ومقاسات واضحة وتواصل سهل.", "Clear materials and sizes, and an easy way to ask.") },
     // `kholkhal`: slide 2's button, and the button of the scrunchie campaign beside its row.
     nav: [
       { label: L("تسوّق الكلبس", "Shop claw clips"), href: `/products?search=${encodeURIComponent("كلبس")}` },
       { label: L("تسوّق السكرانشي", "Shop scrunchies"), href: `/products?search=${encodeURIComponent("سكرانشي")}` },
+      // Kit: header links 3 and 4, the other two categories (so a four-link header repeats none).
+      { label: L("تسوّق الأطواق", "Shop headbands"), href: `/products?search=${encodeURIComponent("طوق")}` },
+      { label: L("تسوّق البنس", "Shop pins"), href: `/products?search=${encodeURIComponent("بنس")}` },
     ],
     // `kholkhal`: "shop by hair type", three ready-made searches; each option is the item, its search, and `custom.finder-N-for` / `-under`.
     finder: {

@@ -40,6 +40,7 @@ const TILES = [pexels(8030176, 1200), scene("tile-2"), scene("tile-3"), scene("t
 const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
 const PHONE_EN = "+20 100 000 0000";
 const EMAIL = "hello@dantella.example";
+const HANDLE = handle("@dantella");
 
 export const DRESSES: Edition = {
   niche: NICHE,
@@ -110,8 +111,14 @@ export const DRESSES: Edition = {
       title: L("فستانك لكل مناسبة", "A dress for every occasion"),
       line: L("فساتين يومية وفساتين سهرة وفساتين طويلة محتشمة.", "Casual dresses, evening dresses and modest maxi dresses."),
       cta: L("تسوّق الفساتين", "Shop the dresses"),
+      // Kit: a second hero button (to the FAQ on looks that have one).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
+      // Kit: a short line beside the hero's eyebrow.
+      note: L("يومي · سهرة · صيفي", "Casual · Evening · Summer"),
+      // Kit: three short tags (zay's captions under its first three photos, the first three tiles; streetwear's sticker).
+      badges: [L("فساتين يومية", "Casual dresses"), L("فساتين سهرة", "Evening dresses"), L("فساتين صيفية", "Summer dresses")],
     },
-    categories: { title: L("تسوّق حسب المناسبة", "Shop by occasion") },
+    categories: { title: L("تسوّق حسب المناسبة", "Shop by occasion"), eyebrow: L("الأقسام", "Categories"), line: L("فساتين يومية وسهرة وصيفية وطويلة محتشمة.", "Casual, evening, summer and modest maxi dresses.") },
     products: {
       primary: {
         title: L("الفساتين الأكثر طلبًا", "Most-loved dresses"),
@@ -140,6 +147,9 @@ export const DRESSES: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new styles first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
+      eyebrow: L("النشرة البريدية", "Newsletter"),
+      note: L("يمكنك إلغاء الاشتراك في أي وقت.", "Unsubscribe any time."),
+      interests: [L("وصل حديثًا", "New in"), L("فساتين سهرة", "Evening dresses"), L("فساتين صيفية", "Summer dresses"), L("فساتين محتشمة", "Modest dresses")],
     },
     footer: { line: L("دانتيلا: فساتين لكل مناسبة، مختارة بعناية.", "Dantella: dresses for every occasion, chosen with care.") },
     about: {
@@ -171,6 +181,29 @@ export const DRESSES: Edition = {
         "مقاسات كل فستان مذكورة في صفحته بالسنتيمتر. وإذا كنت بين مقاسين، تواصل معنا لنساعدك في اختيار الأنسب.",
         "Each dress lists its measurements in centimetres on its page. If you are between two sizes, contact us and we will help you choose.",
       ),
+      // Kit: five questions any dress shop answers (delivery, returns and payment point to checkout and the store's policy page).
+      items: [
+        {
+          question: L("كيف أطلب؟", "How do I order?"),
+          answer: L("اختر الفستان والمقاس، وأضفه إلى السلة، ثم أكمل الطلب ببياناتك.", "Pick the dress and the size, add it to the cart, then complete the order with your details."),
+        },
+        {
+          question: L("أين أجد خامة الفستان؟", "Where do I find a dress's fabric?"),
+          answer: L("خامة كل فستان وقصّته ومقاساته مذكورة في صفحته.", "Each dress's page lists its fabric, its cut and its sizes."),
+        },
+        {
+          question: L("كم تكلفة التوصيل ومدته؟", "How much is delivery, and how long does it take?"),
+          answer: L("تظهر تكلفة التوصيل ومدته عند إتمام الطلب.", "Delivery cost and time are shown at checkout."),
+        },
+        {
+          question: L("هل يمكنني الاستبدال أو الاسترجاع؟", "Can I exchange or return an order?"),
+          answer: L("تجد شروط الاستبدال والاسترجاع في صفحة سياسات المتجر.", "The store's policy page sets out exchanges and returns."),
+        },
+        {
+          question: L("ما طرق الدفع المتاحة؟", "How can I pay?"),
+          answer: L("تظهر طرق الدفع المتاحة عند إتمام الطلب.", "The available payment methods are shown at checkout."),
+        },
+      ],
     },
     custom: {
       // Vella's footer link to the whole catalog (its default reads "Offers").
@@ -178,6 +211,64 @@ export const DRESSES: Edition = {
       // fashion-luxe: the noun after a category tile's count.
       "products-noun": L("فساتين", "dresses"),
     },
+    // ── Kit (F-139e8): the slots every look of the industry may read ──
+    // Two more hero slides: on `photos.slides` (derived: the story, then the banner photo).
+    slides: [
+      {
+        alt: L("فستانان صيفيان مرجاني وأصفر على شماعات خشبية", "A coral and a yellow summer dress on wooden hangers"),
+        eyebrow: L("للصيف", "For summer"),
+        title: L("فساتين صيفية بألوان مشرقة", "Summer dresses in bright colours"),
+        line: L("قطن وكتان بقصّات خفيفة.", "Cotton and linen in light cuts."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("ساتان وردي وكريب عاجي بطيّات ناعمة", "Blush satin and ivory crepe in soft folds"),
+        eyebrow: L("للمناسبات", "For occasions"),
+        title: L("فساتين سهرة من الساتان والكريب", "Evening dresses in satin and crepe"),
+        line: L("خامات ناعمة بقصّات طويلة وقصيرة.", "Smooth fabrics in long and short cuts."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // A wide banner on `photos.banner` (its title a product type, one or two words).
+    banner: {
+      alt: L("ساتان وردي وكريب عاجي بطيّات ناعمة", "Blush satin and ivory crepe in soft folds"),
+      eyebrow: L("للمناسبات", "For occasions"),
+      title: L("فساتين سهرة", "Evening dresses"),
+      line: L("ساتان وكريب ومخمل بقصّات طويلة وقصيرة.", "Satin, crepe and velvet in long and short cuts."),
+      cta: L("تسوّق الفساتين", "Shop the dresses"),
+    },
+    // Four points, one per category, on `photos.features` (derived: the tiles in order).
+    features: {
+      eyebrow: L("التشكيلة", "The range"),
+      title: L("أربعة أقسام من الفساتين", "Four kinds of dresses"),
+      line: L("الخامة والمقاسات مذكورة لكل فستان.", "Fabric and sizes listed for every dress."),
+      items: [
+        {
+          title: L("فساتين يومية", "Casual dresses"),
+          line: L("قطن وكتان بقصّات مريحة للعمل والخروج.", "Cotton and linen in easy cuts for work and going out."),
+          alt: L("فستان يومي على شماعة", "A casual dress on a hanger"),
+        },
+        {
+          title: L("فساتين سهرة", "Evening dresses"),
+          line: L("ساتان ومخمل وكريب للمناسبات.", "Satin, velvet and crepe for occasions."),
+          alt: L("فستان سهرة مخمل خمري على شماعة", "A burgundy velvet evening dress on a hanger"),
+        },
+        {
+          title: L("فساتين صيفية", "Summer dresses"),
+          line: L("خامات خفيفة بألوان ونقوش مشرقة.", "Light fabrics in bright colours and prints."),
+          alt: L("فستان صيفي أصفر مورّد على شماعة بجوار قبعة قش", "A yellow floral sundress on a hanger beside a straw hat"),
+        },
+        {
+          title: L("فساتين طويلة محتشمة", "Modest maxi dresses"),
+          line: L("قصّات طويلة وواسعة.", "Long, loose cuts."),
+          alt: L("فستان طويل وردي هادئ بأكمام طويلة على شماعة", "A long dusty rose maxi dress with long sleeves on a hanger"),
+        },
+      ],
+    },
+    // The photo wall (`photos.lookbook`, derived: the tiles, then the story photo). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
+    // The heading over the promises.
+    promises: { title: L("ما نقدّمه مع كل فستان", "What comes with every dress"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("فساتين قد تعجبك", "Dresses you may like") } },
 };

@@ -19,7 +19,7 @@
  * them `atara` leaves its reviews out.
  */
 import { L } from "../../../../designs/_kit";
-import { demoStore } from "../../../library-template";
+import { demoStore, handle, phone } from "../../../library-template";
 import { editionPhoto } from "../../media";
 import type { Edition } from "../../types";
 
@@ -30,6 +30,12 @@ const search = (q: string) => `/products?search=${encodeURIComponent(q)}`;
 
 /** Category tiles, 3:4, in the categories' order. */
 const TILES = [scene("tile-1"), scene("tile-2"), scene("tile-3"), scene("tile-4")];
+
+/** Demo contact details (kit, F-139e): a seller replaces them. */
+const PHONE_AR = phone("٠١٠٠ ٠٠٠ ٠٠٠٠");
+const PHONE_EN = "+20 100 000 0000";
+const EMAIL = "hello@hawag.example";
+const HANDLE = handle("@hawag");
 
 export const SPICES_HERBS: Edition = {
   niche: NICHE,
@@ -87,9 +93,14 @@ export const SPICES_HERBS: Edition = {
       cta: L("تسوّق التوابل", "Shop spices"),
       // `atara`: the hero's second button (to `nav.1`).
       cta2: L("تسوّق العسل", "Shop honey"),
+      // Kit (F-139e): three short tags and a small note.
+      badges: [L("توابل", "Spices"), L("أعشاب", "Herbs"), L("عسل وزيوت", "Honey and oils")],
+      note: L("وزن كل عبوة في صفحتها.", "Every pack's weight is on its page."),
     },
     // `eyebrow`: the small label over the categories' title (`atara`).
-    categories: { title: L("تسوّق حسب الرف", "Shop by shelf"), eyebrow: L("الرفوف", "The shelves") },
+    categories: { title: L("تسوّق حسب الرف", "Shop by shelf"), eyebrow: L("الرفوف", "The shelves"),
+      line: L("توابل مطحونة وخلطات وأعشاب وعسل وزيوت.", "Ground spices, blends, herbs, honey and oils."),
+    },
     products: {
       primary: {
         eyebrow: L("مختارات", "Picks"),
@@ -113,6 +124,9 @@ export const SPICES_HERBS: Edition = {
     newsletter: {
       title: L("خلطة الشهر", "The blend of the month"),
       line: L("رسالة شهرية فيها خلطة ووصفة بها.", "A monthly letter with a blend and a recipe for it."),
+      eyebrow: L("نشرة حوّاج", "The Hawag letter"),
+      note: L("بدون رسائل مزعجة. يمكنك إلغاء الاشتراك في أي وقت.", "No spam. Unsubscribe any time."),
+      interests: [L("التوابل", "Spices"), L("الخلطات", "Blends"), L("الأعشاب", "Herbs"), L("العسل والزيوت", "Honey and oils")],
     },
     footer: { line: L("توابل وخلطات وأعشاب وعسل.", "Spices, blends, herbs and honey.") },
     about: {
@@ -131,12 +145,65 @@ export const SPICES_HERBS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L("اسأل عن خلطة أو كمية كبيرة.", "Ask about a blend or a large quantity."),
       heading: L("اسأل عن خلطة أو كمية", "Ask about a blend or a quantity"),
+      // Demo values (kit): a seller replaces them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
+      address: L("الحسين، القاهرة", "El Hussein, Cairo"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("التوابل والتخزين وطريقة الطلب.", "Spices, storage and ordering."),
       question: L("كيف أخزّن التوابل؟", "How should I store spices?"),
       answer: L("في برطمان محكم بعيدًا عن الضوء والحرارة.", "In a closed jar away from light and heat."),
+      items: [
+        { question: L("كيف أطلب؟", "How do I order?"), answer: L("أضف المنتجات إلى السلة، ثم أكمل بيانات الطلب.", "Add products to your cart, then complete your order details.") },
+        { question: L("ما وزن العبوة؟", "How much is in a pack?"), answer: L("وزن كل عبوة مذكور في صفحتها.", "Each pack's weight is on its page.") },
+        { question: L("ماذا تحتوي الخلطة؟", "What is in a blend?"), answer: L("مكونات كل خلطة مذكورة في صفحتها.", "Each blend's contents are on its page.") },
+        { question: L("كم تكلفة الشحن ومدته؟", "What are the shipping cost and time?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
+        { question: L("هل يمكنني إرجاع منتج؟", "Can I return a product?"), answer: L("راجع سياسة الاستبدال والاسترجاع في صفحة السياسات.", "See the exchange and return policy page.") },
+      ],
     },
+    // Kit (F-139e): two more hero slides (photos derived: the story photo, then the banner photo).
+    slides: [
+      {
+        alt: L("متجر عطارة فيه أدراج خشبية وبرطمانات زجاجية وهاون نحاسي", "An attar's shop with wooden drawers, glass jars and a brass mortar"),
+        eyebrow: L("من العطارة", "From the shop"),
+        title: L("توابل مطحونة وصحيحة", "Ground and whole spices"),
+        line: L("وزن كل عبوة في صفحتها.", "Each pack's weight on its page."),
+        cta: L("تسوّق التوابل", "Shop spices"),
+      },
+      {
+        alt: L("صف طويل من أجولة التوابل المفتوحة على طاولة", "A long row of open spice sacks on a counter"),
+        eyebrow: L("الخلطات", "Blends"),
+        title: L("خلطات لكل طبخة", "Blends for every dish"),
+        line: L("دُقة وخلطة كفتة وقرفة عيدان.", "Dukkah, kofta blend and cinnamon sticks."),
+        cta: L("كل المنتجات", "All products"),
+      },
+    ],
+    // Kit: the wide banner (`photos.banner`).
+    banner: {
+      alt: L("صف طويل من أجولة التوابل المفتوحة على طاولة خشبية", "A long row of open spice sacks on a wooden counter"),
+      eyebrow: L("توابل وأعشاب", "Spices and herbs"),
+      title: L("توابل وخلطات وأعشاب", "Spices, blends and herbs"),
+      line: L("الوزن والسعر واضحان لكل عبوة.", "Clear weight and price for every pack."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Kit: four points, one per category (photos derived: the tiles, in order); on `loaf`, a checklist of their titles.
+    features: {
+      eyebrow: L("ما نقدّمه", "What we carry"),
+      title: L("توابل وأعشاب وعسل", "Spices, herbs and honey"),
+      line: L("وزن كل عبوة وسعرها في صفحتها.", "Each pack's weight and price on its page."),
+      items: [
+        { title: L("توابل مطحونة", "Ground spices"), line: L("كمون وكزبرة وفلفل أسود.", "Cumin, coriander and black pepper."), alt: L("أكوام صغيرة من الكمون والكركم والكزبرة على لوح حجري", "Small heaps of cumin, turmeric and coriander on a slate board") },
+        { title: L("خلطات وتوابل صحيحة", "Blends and whole spices"), line: L("دُقة وخلطة كفتة وقرفة.", "Dukkah, kofta blend and cinnamon."), alt: L("عيدان قرفة ويانسون نجمي ودُقة في أطباق صغيرة", "Cinnamon sticks, star anise and dukkah in small dishes") },
+        { title: L("أعشاب ومشروبات", "Herbs and herbal teas"), line: L("كركديه ونعناع وبابونج.", "Hibiscus, mint and chamomile."), alt: L("كوب كركديه أحمر بجوار كركديه مجفف ونعناع", "A glass of hibiscus beside dried hibiscus and mint") },
+        { title: L("عسل وزيوت", "Honey and oils"), line: L("عسل برسيم وزيت وحبة البركة.", "Clover honey, oil and black seeds."), alt: L("برطمان عسل بملعقة عسل بجوار زجاجة زيت", "A honey jar with a dipper beside a bottle of oil") },
+      ],
+    },
+    // Kit: the photo wall (photos derived: the tiles, then the story photo).
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من العطارة", "Photos from our shop") },
+    // Kit: the heading over the promises.
+    promises: { title: L("قبل أن تطلب", "Before you order"), line: L("الوزن والسعر واضحان لكل عبوة.", "Clear weight and price for every pack.") },
     custom: {
       // `atara`: the lead text, three short paragraphs.
       "lead-1": L(
