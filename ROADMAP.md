@@ -2711,6 +2711,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-09 — Public /roadmap cards updated on production (owner: "update dashboard /roadmap page"; no migration)
+
+- **Read first:** production `feature_requests` (last synced 2026-11-06), the tallaby.com/changelog entries and the §7 deploy log. The owner moved F-72 and L-bilingual-store from launched to waiting in Admin on 2026-12-09 01:22Z; left as they are.
+- **Ran** `packages/db/scripts/roadmap-cards-2026-12-09.sql` on production after a rolled-back dry run (guarded on old statuses, insert-only by `roadmap_ref`, count guard): launched 35 → 54, waiting 14 → 11, in progress 3.
+  - Moved to launched: F-21 deposit (11-12), F-23 back-in-stock and pre-orders (11-25), F-14 WhatsApp order messages and F-17 API (12-03).
+  - New launched cards: F-92 size chart, F-91 customer requirements, F-100 Tallaby Pay, F-07f bundles, F-116 downsell, WhatsApp button, store fonts, F-118 Souq, F-125 five-level categories, F-134 header & footer, F-119 code editor, F-122 themes, F-124 apps, F-123 docs, F-128 simpler product form.
+  - New in-progress card: F-135 Tallaby Mate (deployed, switched off).
+  - Not carded: digital products (not presented as live), built-but-not-deployed and internal work. F-12 and F-16 stay in progress.
+- Checked: `dashboard.tallaby.com/roadmap` returns 200 and shows the new cards (no cache).
+
 ### 2026-12-08 — F-139 theme content follows the store's niche (owner request; no migration; not deployed)
 
 - Owner asked that a theme show the seller's niche content (T-shirts on a dresses theme) and that the auto-applied Tallaby Classic do the same, without overriding products, banners, design system or categories. Checked in code first: niche packs (F-90) already exist (34) but an install used a pack only from the niche tab clicked; a pack applied only to the themes in its `looks` (12 of 118 same-industry pairs already filled every slot); installs always replaced colours and fonts; Classic took no pack; 54 niches have no pack.
