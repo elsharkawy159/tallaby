@@ -15,6 +15,7 @@ import { SITE_URL } from "./site.lib";
 import { SOLUTIONS } from "./solutions.lib";
 import type { TallabyPayFacts } from "./tallaby-pay.server";
 import { TOOL_SLUGS } from "./tools.lib";
+import { USD_CARD_TOP_UP_COPY_LIVE } from "./top-up-copy.lib";
 
 /**
  * tallaby.com's /llms.txt (llmstxt.org): a plain English summary of Tallaby
@@ -94,9 +95,10 @@ export function llmsTxtSections(comparePublic: boolean = COMPARE_PUBLIC, now: nu
 /**
  * The facts paragraph list, numbers from code. `pay`: Tallaby Pay's switch
  * and fee (`getTallabyPayFacts`); it is named only while live, and with no
- * answer it isn't named at all, as on the home page.
+ * answer it isn't named at all, as on the home page. `usdCardTopUp`: whether
+ * sellers outside Egypt can top up by card in USD (`USD_CARD_TOP_UP_COPY_LIVE`).
  */
-function keyFacts(pay: TallabyPayFacts | null): string[] {
+function keyFacts(pay: TallabyPayFacts | null, usdCardTopUp: boolean): string[] {
   const free = PLANS.free;
   const pro = PLANS.pro;
   const payLive = pay?.live === true;
@@ -104,8 +106,8 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
     "Tallaby's Arabic brand name is طلبي. Tallaby is an Egyptian company based in Cairo.",
     `Free plan: no monthly fee and no percentage of sales; ${formatUsd(FREE_ORDER_FEE_USD_CENTS)} per created order, taken from the store's prepaid wallet. Includes ${formatNumber(free.aiCreditsMonthly)} AI credits and ${formatNumber(free.emailsMonthly)} campaign emails a month.`,
     `Pro plan: ${formatUsd(PRO_MONTHLY_USD_CENTS)} a month from the store wallet, no order fee, ${formatNumber(pro.aiCreditsMonthly)} AI credits and ${formatNumber(pro.emailsMonthly)} campaign emails a month. Both plans have the same store features.`,
-    `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds, or by card in US dollars outside Egypt) is needed to see orders, send campaigns and keep the store online.`,
-    `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
+    `A store is public and takes orders from day one with no card. On the Free plan, a first wallet top-up within ${ORDER_GRACE_DAYS_NEW} days (from ${formatUsd(TOP_UP_MIN_USD_CENTS)}, paid in Egyptian pounds${usdCardTopUp ? ", or by card in US dollars outside Egypt" : ""}) is needed to keep the store online and send campaigns. Orders show in the dashboard before the top-up.`,
+    `Payments go to the seller: cash on delivery (with an optional deposit before shipping), InstaPay and Egyptian mobile wallets pay the seller's own details, and cards go through the seller's own Paymob or Kashier account. Tallaby takes no cut of ${payLive ? "these sales" : "sales"}.`,
     ...(payLive
       ? [
           `Tallaby Pay, for stores selling in Egyptian pounds: shoppers pay online by card, mobile wallet or Meeza, in cash at Fawry and Aman, or in instalments, with no payment gateway account. Tallaby Pay's fee is ${pay.feePercent}%; the seller can withdraw the money once the order is delivered.`,
@@ -115,19 +117,21 @@ function keyFacts(pay: TallabyPayFacts | null): string[] {
     "Sell in Egypt and worldwide: each store chooses its own currency and the countries it ships to.",
     "Live integrations: shipping companies (Bosta, Wassalha), Paymob, Kashier, Meta Pixel and Conversions API, TikTok Pixel, Snapchat Pixel, Google Analytics 4, Google Tag Manager, Google Sheets, Shopify product import and product feeds.",
     "Stores add optional apps from the App Center, such as a size chart that suggests a shopper's size on the product page. Each app's price is shown in the dashboard before the seller turns it on.",
-    "Stores are built from ready-made templates and edited in a visual builder, in Arabic and English. AI writes product titles and descriptions in both languages.",
+    "Stores are built from ready-made themes and edited in a visual builder, in Arabic and English. AI writes product titles and descriptions in both languages.",
     "Every store gets a free yourbrand.tallaby.com address and can connect its own domain.",
   ];
 }
 
 /**
  * The whole file. `title(metaKey)` gives a page's English meta title; `pay`
- * is Tallaby Pay's live switch and fee (null: not named).
+ * is Tallaby Pay's live switch and fee (null: not named); `usdCardTopUp`
+ * names USD card top-ups outside Egypt only once they work.
  */
 export function buildLlmsTxt(
   title: (metaKey: string) => string,
   sections: LlmsSection[] = llmsTxtSections(),
   pay: TallabyPayFacts | null = null,
+  usdCardTopUp: boolean = USD_CARD_TOP_UP_COPY_LIVE,
 ): string {
   const lines = [
     "# Tallaby (طلبي)",
@@ -138,7 +142,7 @@ export function buildLlmsTxt(
     "",
     "## Key facts",
     "",
-    ...keyFacts(pay).map((fact) => `- ${fact}`),
+    ...keyFacts(pay, usdCardTopUp).map((fact) => `- ${fact}`),
     "",
     ...sections.flatMap((section) => [
       `## ${section.heading}`,
