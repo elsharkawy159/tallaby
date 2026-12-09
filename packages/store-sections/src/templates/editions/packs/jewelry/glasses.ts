@@ -71,13 +71,15 @@ export const GLASSES: Edition = {
     banner: pexels(1313064, 1920),
     // The about page.
     story: scene("story"),
+    // The lookbook (kit), square: one large photo, then four small ones (subjects centred: the bento and the rings crop to the middle).
+    lookbook: [
+      scene("lookbook-1"), // black round glasses on a beige upholstered chair, a plum cushion edge
+      scene("lookbook-2"), // a black rectangular frame on a mustard plinth against blush
+      scene("lookbook-3"), // a black double-bridge frame on pale pink paper, a window shadow
+      scene("lookbook-4"), // a black cat-eye frame on deep plum paper
+      scene("lookbook-5"), // mirrored lenses reflecting a blue sky, on sand
+    ],
     custom: {
-      // `karat` lookbook, square: one large photo, then four small ones (subjects centred: the bento and the rings crop to the middle).
-      "lookbook-1": scene("lookbook-1"), // black round glasses on a beige upholstered chair, a plum cushion edge
-      "lookbook-2": scene("lookbook-2"), // a black rectangular frame on a mustard plinth against blush
-      "lookbook-3": scene("lookbook-3"), // a black double-bridge frame on pale pink paper, a window shadow
-      "lookbook-4": scene("lookbook-4"), // a black cat-eye frame on deep plum paper
-      "lookbook-5": scene("lookbook-5"), // mirrored lenses reflecting a blue sky, on sand
       // `karat` story rings 5 to 8 (rings 1 to 4 show the category tiles).
       "stories-5": scene("stories-5"), // round sunglasses with blue mirrored lenses on blush
       "stories-6": scene("stories-6"), // a dark round frame on pale linen
@@ -98,7 +100,12 @@ export const GLASSES: Edition = {
       title: L("نظارات بألوان متعددة", "Glasses in many colours"),
       line: L("نظارات شمس وإطارات طبية ونظارات للضوء الأزرق.", "Sunglasses, optical frames and blue-light glasses."),
       cta: L("تصفّح الجديد", "See what's new"),
+      // The hero's small line and its round sticker (a price point, not an offer).
+      note: L("ألوان الموسم", "Colours of the season"),
+      badges: [L("من", "From"), L("٢٦٠", "260"), L("جنيه", "EGP")],
     },
+    // The store's short name inside a sentence.
+    storeShort: L("بُصّة", "Bossa"),
     categories: { title: L("تسوّق حسب النوع", "Shop by type") },
     products: {
       primary: {
@@ -154,14 +161,9 @@ export const GLASSES: Edition = {
         "Yes, any optician can fit your prescription lenses in our optical and blue-light frames. The lens and bridge sizes are on each frame's page.",
       ),
     },
+    // The lookbook's brand tile. No invented handle: the seller's own replaces it.
+    lookbook: { handle: L("بُصّة على Instagram", "Bossa on Instagram"), line: L("صور من تشكيلتنا", "Photos from our range") },
     custom: {
-      // `karat`: the store's short name inside a sentence.
-      "store-short": L("بُصّة", "Bossa"),
-      // `karat`: the hero's small line and its round sticker (a price point, not an offer).
-      "hero-note": L("ألوان الموسم", "Colours of the season"),
-      "hero-sticker-1": L("من", "From"),
-      "hero-sticker-2": L("٢٦٠", "260"),
-      "hero-sticker-3": L("جنيه", "EGP"),
       // `karat`: the eight story rings. 1 to 4 show the category tiles, in the categories' order.
       "stories-1": L("شمس", "Sun"),
       "stories-2": L("طبي", "Optical"),
@@ -171,9 +173,6 @@ export const GLASSES: Edition = {
       "stories-6": L("إطار أسود", "Black frame"),
       "stories-7": L("مدوّرة", "Round"),
       "stories-8": L("للمكتب", "Desk days"),
-      // `karat`: the lookbook's brand tile. No invented handle: the seller's own replaces it.
-      "lookbook-handle": L("بُصّة على Instagram", "Bossa on Instagram"),
-      "lookbook-line": L("صور من تشكيلتنا", "Photos from our range"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("نظارات قد تعجبك", "More pairs you may like") } },

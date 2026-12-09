@@ -102,7 +102,8 @@ export const DRESSES: Edition = {
       L("تفاصيل ومقاسات واضحة لكل فستان", "Clear details and sizes for every dress"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story") },
+    // `shopAll`: the link to the whole catalog (fashion-luxe's header and footer).
+    labels: { about: L("حكايتنا", "Our story"), shopAll: L("كل الفساتين", "All dresses") },
     hero: {
       alt: L("شماعة فساتين بجوار ستائر كريمية ونباتات", "A rail of dresses beside cream curtains and plants"),
       eyebrow: L("تشكيلة الموسم", "This season's edit"),
@@ -157,6 +158,11 @@ export const DRESSES: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("تحتاج مساعدة في المقاس؟ اسألنا", "Need help with sizing? Ask us"),
+      // The contact details (Vella's footer column): demo values, the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
+      email: L(`البريد: ${handle(EMAIL)}`, EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizing, fabrics and ordering."),
@@ -166,16 +172,10 @@ export const DRESSES: Edition = {
         "Each dress lists its measurements in centimetres on its page. If you are between two sizes, contact us and we will help you choose.",
       ),
     },
-    // Vella's footer contact column: demo values, the seller's own replace them.
     custom: {
-      "contact-phone": L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
-      "contact-email": L(`البريد: ${handle(EMAIL)}`, EMAIL),
-      "contact-address": L("القاهرة، مصر", "Cairo, Egypt"),
-      "contact-hours": L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
       // Vella's footer link to the whole catalog (its default reads "Offers").
       "footer-offers": L("كل الفساتين", "All dresses"),
-      // fashion-luxe: the link to the whole catalog, and the noun after a category tile's count.
-      "shop-all": L("كل الفساتين", "All dresses"),
+      // fashion-luxe: the noun after a category tile's count.
       "products-noun": L("فساتين", "dresses"),
     },
   },

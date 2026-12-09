@@ -104,6 +104,11 @@ const DEFAULT_CONTENT: LookDefaults = {
     title: L("تواصل معنا", "Contact us"),
     line: L(`القاهرة، مصر، ${phone("٠١٢٣ ٤٥٦ ٧٨٩٠")}، ${handle("vella@vella.eg")}`, "Cairo, Egypt | +20 123 456 7890 | vella@vella.eg"),
     heading: L("هل تحتاج مساعدة في المقاس؟ اسألنا", "Need help with sizing? Ask us"),
+    // The footer's contact column, one short line each: the store's phone, email, address and opening hours.
+    phone: L("٠١٢٣ ٤٥٦ ٧٨٩٠", "+20 123 456 7890"),
+    email: L("\u200fvella@vella.eg", "vella@vella.eg"),
+    address: L("القاهرة، مصر", "Cairo, Egypt"),
+    hours: L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
   },
   faq: {
     line: L("المقاسات والخامات والطلبات.", "Sizes, fabrics and orders."),
@@ -112,13 +117,6 @@ const DEFAULT_CONTENT: LookDefaults = {
       "جدول المقاسات بالسنتيمتر موجود في كل صفحة منتج. وإذا كان مقاسك بين مقاسين، فاختر الأكبر لقصّة أكثر راحة.",
       "A size guide in centimetres is on every product page. If you are between sizes, size up for a more relaxed fit.",
     ),
-  },
-  // The footer's contact column, one short line each: the store's phone, email, address and opening hours.
-  custom: {
-    "contact-phone": L("٠١٢٣ ٤٥٦ ٧٨٩٠", "+20 123 456 7890"),
-    "contact-email": L("\u200fvella@vella.eg", "vella@vella.eg"),
-    "contact-address": L("القاهرة، مصر", "Cairo, Egypt"),
-    "contact-hours": L("كل يوم، ١٠ ص – ١٠ م", "Every day, 10am to 10pm"),
   },
   photos: {
     // The poster is drawn first; the video plays over it (Vella's is a portrait video, cropped to the screen).
@@ -155,7 +153,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   // Optional: the footer's "العروض / Offers" link (it goes to the whole catalog) under another label. Without it the library's label stays.
-  const footerOffers = c.custom["footer-offers"];
+  const footerOffers = c.custom?.["footer-offers"];
 
   const header = lib("header-announcement-strip", {
     text: {
@@ -174,10 +172,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       "اسم متجرك": name,
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
       "أساسيات كل يوم، مختارة بعناية.": c.footer.line,
-      "٠١٠٠ ١٢٣ ٤٥٦٧": c.custom["contact-phone"]!,
-      "\u200fhello@store.com": c.custom["contact-email"]!,
-      "١٢ شارع النيل، الزمالك، القاهرة": c.custom["contact-address"]!,
-      "السبت إلى الخميس، ١٠ ص – ١٠ م": c.custom["contact-hours"]!,
+      "٠١٠٠ ١٢٣ ٤٥٦٧": c.contact.phone,
+      "\u200fhello@store.com": c.contact.email,
+      "١٢ شارع النيل، الزمالك، القاهرة": c.contact.address,
+      "السبت إلى الخميس، ١٠ ص – ١٠ م": c.contact.hours,
       ...(footerOffers && { "العروض": footerOffers }),
     },
   });
@@ -209,7 +207,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       links: { "/products": SHOP, "/products?sort=newest": NEW },
     }),
     lib("categories-portrait-labels", {
-      text: { "المجموعات": c.categories.title, "تسوّق الآن": c.custom["categories-cta"] ?? L("تسوّق الآن", "Shop now") },
+      text: { "المجموعات": c.categories.title, "تسوّق الآن": c.custom?.["categories-cta"] ?? L("تسوّق الآن", "Shop now") },
     }),
     // v3: a products grid of the main list in the marquee band's place (the home keeps its nine sections), tall photos like the rows.
     lib("products-grid", {
@@ -353,10 +351,10 @@ export const VELLA = editionTemplate({
     "announcement.1",
     "announcement.2",
     "footer.line",
-    "custom.contact-phone",
-    "custom.contact-email",
-    "custom.contact-address",
-    "custom.contact-hours",
+    "contact.phone",
+    "contact.email",
+    "contact.address",
+    "contact.hours",
     "hero",
     "categories.title",
     "story",

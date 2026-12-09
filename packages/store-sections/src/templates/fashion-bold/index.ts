@@ -130,7 +130,8 @@ const DEFAULT_CONTENT: LookDefaults = {
     hero: PANTS_JEANS.photos.hero,
     story: PANTS_JEANS.photos.story,
     ...(PANTS_JEANS.photos.banner && { banner: PANTS_JEANS.photos.banner }),
-    ...(PANTS_JEANS.photos.custom && { custom: PANTS_JEANS.photos.custom }),
+    ...(PANTS_JEANS.photos.slides && { slides: PANTS_JEANS.photos.slides }),
+    ...(PANTS_JEANS.photos.features && { features: PANTS_JEANS.photos.features }),
   },
 };
 
@@ -155,11 +156,13 @@ const PROMISE_ICONS = ["truck", "rotate", "chat", "credit-card"] as const;
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const short = c.custom?.["store-short"] ?? name;
+  const short = c.storeShort;
   const aboutName = L(`عن ${short.ar}`, `About ${short.en}`);
-  const shopAll = c.custom?.["shop-all"];
-  const s = (n: 2 | 3, part: string) => c.custom[`slide-${n}-${part}`]!;
-  const fit = (n: 1 | 2 | 3, part: string) => c.custom[`fit-${n}-${part}`]!;
+  const shopAll = c.labels.shopAll;
+  // The hero's second and third slides (kit `slides.0`, `slides.1`).
+  const s = (n: 2 | 3) => c.slides[n - 2]!;
+  // The fit steps (kit `features`, the first three points).
+  const fit = (n: 1 | 2 | 3) => c.features.items[n - 1]!;
 
   const header = lib("header-topbar", {
     text: {
@@ -179,8 +182,8 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const footer = lib("footer-wordmark", {
     text: {
       "اسم متجرك": name,
-      "٠١٠٠ ١٢٣ ٤٥٦٧": c.custom["contact-phone"]!,
-      "‏hello@store.com": c.custom["contact-email"]!,
+      "٠١٠٠ ١٢٣ ٤٥٦٧": c.contact.phone,
+      "‏hello@store.com": c.contact.email,
       العروض: L("الأعلى تقييمًا", "Top rated"),
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
     },
@@ -192,7 +195,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       lib("hero-carousel", {
         photo: [
           c.photos.hero.wide,
-          c.photos.custom["slide-2"]!,
+          c.photos.slides[0]!,
           c.photos.banner,
         ],
         text: {
@@ -201,16 +204,16 @@ function look(c: LookContent, journey: LookJourney): LookParts {
           "الموسم الجديد وصل": c.hero.title,
           "قطع مختارة بعناية لكل يوم.": c.hero.line,
           "تسوّق الجديد": c.hero.cta,
-          "صورة الحملة الثانية": s(2, "alt"),
-          "الأكثر مبيعًا": s(2, "eyebrow"),
-          "المفضّلة عند عملائنا": s(2, "title"),
-          "القطع الأكثر طلبًا في المتجر.": s(2, "line"),
-          "تصفّح الأكثر مبيعًا": s(2, "cta"),
-          "صورة الحملة الثالثة": s(3, "alt"),
-          "مختارات الأسبوع": s(3, "eyebrow"),
-          "قطع مختارة لهذا الأسبوع": s(3, "title"),
-          "تشكيلة مختارة من أحدث القطع في المتجر.": s(3, "line"),
-          "تسوّق المختارات": s(3, "cta"),
+          "صورة الحملة الثانية": s(2).alt,
+          "الأكثر مبيعًا": s(2).eyebrow,
+          "المفضّلة عند عملائنا": s(2).title,
+          "القطع الأكثر طلبًا في المتجر.": s(2).line,
+          "تصفّح الأكثر مبيعًا": s(2).cta,
+          "صورة الحملة الثالثة": s(3).alt,
+          "مختارات الأسبوع": s(3).eyebrow,
+          "قطع مختارة لهذا الأسبوع": s(3).title,
+          "تشكيلة مختارة من أحدث القطع في المتجر.": s(3).line,
+          "تسوّق المختارات": s(3).cta,
         },
         links: { "/products": [SHOP, BEST, NEW] },
       }),
@@ -280,22 +283,22 @@ function look(c: LookContent, journey: LookJourney): LookParts {
           undefined,
           undefined,
           undefined,
-          c.photos.custom["fit-1"]!,
-          c.photos.custom["fit-2"]!,
-          c.photos.custom["fit-3"]!,
+          c.photos.features[0]!,
+          c.photos.features[1]!,
+          c.photos.features[2]!,
         ],
         text: {
-          "كيف نعمل": c.custom["fit-eyebrow"]!,
-          "من الخامة إلى طلبك": c.custom["fit-title"]!,
-          "نختار الخامة": fit(1, "title"),
-          "نختار كل خامة بعناية قبل أن تصل إلى المتجر.": fit(1, "line"),
-          "خامات مختارة": fit(1, "alt"),
-          "نجهّز طلبك بعناية": fit(2, "title"),
-          "نراجع كل طلب ونجهّزه بعناية.": fit(2, "line"),
-          "طلب جاهز": fit(2, "alt"),
-          "نشحن طلبك": fit(3, "title"),
-          "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": fit(3, "line"),
-          "طلب جاهز للشحن": fit(3, "alt"),
+          "كيف نعمل": c.features.eyebrow,
+          "من الخامة إلى طلبك": c.features.title,
+          "نختار الخامة": fit(1).title,
+          "نختار كل خامة بعناية قبل أن تصل إلى المتجر.": fit(1).line,
+          "خامات مختارة": fit(1).alt,
+          "نجهّز طلبك بعناية": fit(2).title,
+          "نراجع كل طلب ونجهّزه بعناية.": fit(2).line,
+          "طلب جاهز": fit(2).alt,
+          "نشحن طلبك": fit(3).title,
+          "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": fit(3).line,
+          "طلب جاهز للشحن": fit(3).alt,
         },
       }),
     ),
@@ -304,7 +307,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       lib("features-side-title", {
         text: {
           "لماذا تتسوق معنا": L(`لماذا ${short.ar}؟`, `Why ${short.en}?`),
-          "أربعة أمور نهتم بها في كل طلب.": c.custom["promises-line"]!,
+          "أربعة أمور نهتم بها في كل طلب.": c.promises.line,
           "الشحن": c.trust[0]!.title,
           "تظهر تكلفة الشحن ومدته عند إتمام الطلب": c.trust[0]!.line,
           "الدفع عند الاستلام": c.trust[1]!.title,
@@ -451,43 +454,30 @@ export const FASHION_BOLD = editionTemplate({
     "photos.hero.wide",
     "photos.banner",
     "photos.story",
-    // The hero's second and third slides (the first is `hero`; the third's photo is `photos.banner`).
-    "custom.slide-2-alt",
-    "custom.slide-2-eyebrow",
-    "custom.slide-2-title",
-    "custom.slide-2-line",
-    "custom.slide-2-cta",
-    "custom.slide-3-alt",
-    "custom.slide-3-eyebrow",
-    "custom.slide-3-title",
-    "custom.slide-3-line",
-    "custom.slide-3-cta",
-    "photos.custom.slide-2",
+    // The hero's second and third slides (the first is `hero`; the second's photo is `photos.slides.0`, the third's `photos.banner`).
+    "slides.0",
+    "slides.1",
+    "photos.slides.0",
     // The fit steps: a heading, then three steps (title, one line, the photo's alt) with a square photo each.
-    "custom.fit-eyebrow",
-    "custom.fit-title",
-    "custom.fit-1-title",
-    "custom.fit-1-line",
-    "custom.fit-1-alt",
-    "custom.fit-2-title",
-    "custom.fit-2-line",
-    "custom.fit-2-alt",
-    "custom.fit-3-title",
-    "custom.fit-3-line",
-    "custom.fit-3-alt",
-    "photos.custom.fit-1",
-    "photos.custom.fit-2",
-    "photos.custom.fit-3",
+    "features.eyebrow",
+    "features.title",
+    "features.items.0",
+    "features.items.1",
+    "features.items.2",
+    "photos.features.0",
+    "photos.features.1",
+    "photos.features.2",
     // The line under "Why <store>?" beside the promises.
-    "custom.promises-line",
+    "promises.line",
     // The footer's demo contact, phone and email.
-    "custom.contact-phone",
-    "custom.contact-email",
+    "contact.phone",
+    "contact.email",
+    // The store's short name inside a sentence ("Why Qassa?", "About Qassa"); the store's name when a pack has none.
+    "storeShort",
   ],
   // `photos.about`: the about page's photo (falls back to the story's).
-  // `custom.shop-all`: the link to the whole catalog (default "كل القطع / Shop all").
-  // `custom.store-short`: the store's short name inside a sentence ("Why Qassa?", "About Qassa").
-  optional: ["photos.about", "custom.shop-all", "custom.store-short"],
+  // `labels.shopAll`: the link to the whole catalog (default "كل القطع / Shop all").
+  optional: ["photos.about", "labels.shopAll"],
   // The eight best sellers, then the store's 1st and 2nd categories (jeans, wide-leg) as rows.
   journey: { primary: "best-sellers", rows: [1, 2] },
   defaultContent: DEFAULT_CONTENT,

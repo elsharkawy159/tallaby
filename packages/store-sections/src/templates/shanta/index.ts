@@ -32,7 +32,8 @@
  * Content: the `handbags` pack is Shanta's own shop ("Lamaa"): the look's
  * default content and demo are the pack's, so the template and the niche's
  * edition are one store. `photos.look` and `look` are the anatomy photo, its
- * four dots and its heading; the notes are `custom.anatomy-N-title` / `-line`.
+ * four dots and its heading; the notes are the kit's `features.items` (F-139e).
+ * The anatomy is optional: without it the second category row goes too.
  *
  * Guard: `shanta.v3.json` was captured from the v3 template before any edit.
  * v4 is the deliberate redesign, so its fixture is a new capture
@@ -91,6 +92,17 @@ const calm = (design: Design): Design =>
       : node,
   );
 
+/** A node hidden on every screen. */
+const hide = (node: NodeTemplate): NodeTemplate => ({
+  ...node,
+  style: { ...node.style, hidden: true },
+  breakpointStyles: {
+    ...node.breakpointStyles,
+    tablet: { ...node.breakpointStyles?.tablet, hidden: true },
+    mobile: { ...node.breakpointStyles?.mobile, hidden: true },
+  },
+});
+
 const SHOP = "/products";
 const NEW = "/products?sort=newest";
 const BEST = "/products?sort=popularity";
@@ -135,11 +147,19 @@ function hero(c: LookContent): Design {
   return calm(retouch(split, "image", (node, index) => (index === 0 ? { ...node, props: { ...node.props, scrollEffect: "zoom" } } : node)));
 }
 
+/**
+ * True when the content has the anatomy (optional): its own photo with four
+ * dots and its heading (`look`, `photos.look`), and a note per dot (the first four
+ * `features.items`).
+ */
+const hasAnatomy = (c: LookContent): boolean =>
+  !!c.look && !!c.photos.look?.src && (c.photos.look.dots?.length ?? 0) >= 4 && [0, 1, 2, 3].every((i) => c.features?.items?.[i]?.title && c.features.items[i]!.line);
+
 /** The anatomy: one bag on a 4:5 photo (phones too, so the dots stay put) with a note per dot. */
 function anatomy(c: LookContent): Design {
-  const notes = [1, 2, 3, 4].map((n) => ({
-    title: c.custom[`anatomy-${n}-title`]!,
-    line: c.custom[`anatomy-${n}-line`]!,
+  const notes = [0, 1, 2, 3].map((i) => ({
+    title: c.features.items[i]!.title,
+    line: c.features.items[i]!.line,
   }));
   const portrait = (node: NodeTemplate): NodeTemplate => ({
     ...node,
@@ -185,8 +205,23 @@ function anatomy(c: LookContent): Design {
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
-  const shopAll = c.custom?.["shop-all"];
+  const shopAll = c.labels.shopAll;
   const noun = c.custom?.["products-noun"];
+  const more = c.custom?.["story-more"];
+  const story = calm(
+    lib("about-split-story", {
+      photo: [undefined, undefined, c.photos.story],
+      text: {
+        "صورة القصة": c.story.alt,
+        "عن المتجر": c.story.eyebrow,
+        "تصميم مدروس وخامات مختارة": c.story.title,
+        "نختار كل قطعة بعناية لتبقى مميزة.": c.story.text,
+        ...(more && { "ونعرض لكل قطعة صورًا ومقاسات واضحة.": more }),
+        حكايتنا: c.story.cta,
+      },
+      links: { "/about": NEW },
+    }),
+  );
 
   const header = retouch(
     lib("header-classic", {
@@ -248,28 +283,16 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         breakpointStyles: { ...node.breakpointStyles, tablet: { ...node.breakpointStyles?.tablet, columns: 4 } },
       }),
     ),
-    calm(
-      lib("about-split-story", {
-        photo: [undefined, undefined, c.photos.story],
-        text: {
-          "صورة القصة": c.story.alt,
-          "عن المتجر": c.story.eyebrow,
-          "تصميم مدروس وخامات مختارة": c.story.title,
-          "نختار كل قطعة بعناية لتبقى مميزة.": c.story.text,
-          "ونعرض لكل قطعة صورًا ومقاسات واضحة.": c.custom["story-more"]!,
-          حكايتنا: c.story.cta,
-        },
-        links: { "/about": NEW },
-      }),
-    ),
+    // The story's second paragraph is hidden without its slot.
+    more ? story : retouch(story, undefined, (node) => (node.props?.text === "ونعرض لكل قطعة صورًا ومقاسات واضحة." ? hide(node) : node)),
     categoryRow(journey.rows[0]!, 1),
-    anatomy(c),
-    categoryRow(journey.rows[1]!, 2),
+    // Without the anatomy (the photo break between the two rows), the second row goes too.
+    ...(hasAnatomy(c) ? [anatomy(c), categoryRow(journey.rows[1]!, 2)] : []),
     retouch(
       retouch(
         lib("features-icon-cards", {
           text: {
-            "تسوّق وأنت مطمئن": c.custom["trust-title"]!,
+            "تسوّق وأنت مطمئن": c.promises.title,
             "الشحن": c.trust[0]!.title,
             "تظهر تكلفة الشحن ومدته عند إتمام الطلب": c.trust[0]!.line,
             "الدفع عند الاستلام": c.trust[1]!.title,
@@ -425,7 +448,6 @@ export const SHANTA = editionTemplate({
     "categories.title",
     "products.primary.title",
     "story",
-    "look",
     "trust.0",
     "trust.1",
     "trust.2",
@@ -438,29 +460,36 @@ export const SHANTA = editionTemplate({
     "faq",
     "photos.hero.tall",
     "photos.story",
+    // The promises' heading (a few words).
+    "promises.title",
+  ],
+  // `photos.about`: the about page's photo (falls back to the story's).
+  // `labels.shopAll`: the link to the whole catalog, header and footer (default "كل المنتجات / Shop all").
+  // `custom.products-noun`: the noun after a category tile's product count (default "منتج / products").
+  // `custom.story-more`: the story's second paragraph (one sentence; hidden without it).
+  // The anatomy (the trade's own section): `look` (its heading and the photo's alt), `photos.look` (the photo and one dot per hotspot
+  // of `about-product-anatomy`, in its notes' order) and the four notes the dots open (`features.items`); without all of them the
+  // anatomy and the second category row are left out.
+  optional: [
+    "photos.about",
+    "labels.shopAll",
+    "custom.products-noun",
+    "custom.story-more",
+    "look",
     "photos.look.src",
-    // One dot per hotspot of `about-product-anatomy`, in its notes' order.
     "photos.look.dots.0",
     "photos.look.dots.1",
     "photos.look.dots.2",
     "photos.look.dots.3",
-    // The four notes the dots open.
-    "custom.anatomy-1-title",
-    "custom.anatomy-1-line",
-    "custom.anatomy-2-title",
-    "custom.anatomy-2-line",
-    "custom.anatomy-3-title",
-    "custom.anatomy-3-line",
-    "custom.anatomy-4-title",
-    "custom.anatomy-4-line",
-    // The story's second paragraph (one sentence), and the promises' heading (a few words).
-    "custom.story-more",
-    "custom.trust-title",
+    "features.items.0.title",
+    "features.items.0.line",
+    "features.items.1.title",
+    "features.items.1.line",
+    "features.items.2.title",
+    "features.items.2.line",
+    "features.items.3.title",
+    "features.items.3.line",
   ],
-  // `photos.about`: the about page's photo (falls back to the story's).
-  // `custom.shop-all`: the link to the whole catalog, header and footer (default "كل المنتجات / Shop all").
-  // `custom.products-noun`: the noun after a category tile's product count (default "منتج / products").
-  optional: ["photos.about", "custom.shop-all", "custom.products-noun"],
   // The ten best sellers, then the store's 1st and 3rd categories (totes, clutches) as rows: the day bag and the evening bag.
   journey: { primary: "best-sellers", rows: [1, 3] },
   defaultContent: DEFAULT_CONTENT,

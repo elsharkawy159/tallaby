@@ -127,18 +127,12 @@ export const PANTS_JEANS: Edition = {
         { x: 66, y: 64 },
       ],
     },
-    // Zay's hero collage: 1 portrait 4:5, 2 square, 3 landscape 4:3, one per caption (`custom.hero-piece-1..3`).
-    custom: {
-      // `fashion-bold`: the hero carousel's second slide (16:9; the third is `banner`).
-      "slide-2": scene("slide-2"),
-      // `fashion-bold`: the fit steps, square: measure, pick the wash, we hem.
-      "fit-1": scene("fit-1"),
-      "fit-2": scene("fit-2"),
-      "fit-3": scene("fit-3"),
-      "hero-piece-1": pexels(4210866, 1200),
-      "hero-piece-2": pexels(6461325, 900),
-      "hero-piece-3": pexels(1082528, 1400),
-    },
+    // Kit: the slides' photos (`fashion-bold`: the hero carousel's second slide, 16:9; the third is `banner`).
+    slides: [scene("slide-2")],
+    // Kit: the features' photos (`fashion-bold`: the fit steps, square: measure, pick the wash, order). The fourth falls back to a tile.
+    features: [scene("fit-1"), scene("fit-2"), scene("fit-3")],
+    // Kit: the photo wall (zay's hero collage: 1 portrait 4:5, 2 square, 3 landscape 4:3, one per badge). The rest fall back to the tiles.
+    lookbook: [pexels(4210866, 1200), pexels(6461325, 900), pexels(1082528, 1400)],
   },
   copy: {
     announcement: [
@@ -146,7 +140,7 @@ export const PANTS_JEANS: Edition = {
       L("تفاصيل ومقاسات واضحة لكل بنطلون", "Clear details and sizes for every pair"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن جينز، شينو، بنطلون رياضي…", "Search jeans, chinos, joggers…") },
+    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن جينز، شينو، بنطلون رياضي…", "Search jeans, chinos, joggers…"), shopAll: L("كل البناطيل", "All trousers") },
     hero: {
       alt: L("بناطيل جينز ملفوفة متجاورة بكل درجات الأزرق", "Rolled jeans side by side in every shade of blue"),
       eyebrow: L("تشكيلة الموسم", "This season's range"),
@@ -156,6 +150,8 @@ export const PANTS_JEANS: Edition = {
         "Jeans, wide-leg trousers, chinos and joggers, with the inseam listed for every size.",
       ),
       cta: L("تسوّق البناطيل", "Shop the trousers"),
+      // Kit: zay's hero captions, numbered under the collage photos.
+      badges: [L("جينز", "Jeans"), L("كتان", "Linen"), L("قَصّة مستقيمة", "Straight cut")],
     },
     categories: { title: L("اختر القَصّة", "Pick your cut") },
     products: {
@@ -210,6 +206,9 @@ export const PANTS_JEANS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("لديك سؤال عن المقاس أو القَصّة؟ اسألنا", "A question about size or cut? Ask us"),
+      // Fashion-bold's footer: the demo contact (a seller replaces both).
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
     },
     faq: {
       line: L("المقاسات والقصّات وطريقة الطلب.", "Sizes, cuts and ordering."),
@@ -219,48 +218,63 @@ export const PANTS_JEANS: Edition = {
         "Each pair lists its waist and inseam in centimetres on its page. Measure a pair that fits you well and compare; if you are between two sizes, contact us and we will help you choose.",
       ),
     },
+    // Kit: the store's short name inside a sentence ("Why Qassa?", "About Qassa").
+    storeShort: L("قَصّة", "Qassa"),
+    // Kit: fashion-bold's hero carousel, slides 2 (jeans on hangers, dark to light) and 3 (indigo folds, several lengths). A title of at most six words.
+    slides: [
+      {
+        alt: L("بناطيل جينز على شماعات خشبية من الداكن إلى الفاتح", "Jeans on wooden hangers, from dark to light wash"),
+        eyebrow: L("من الداكن إلى الفاتح", "Dark to light"),
+        title: L("درجات متعددة من الجينز", "Many denim washes"),
+        line: L("إنديجو خام وأزرق متوسط وفاتح ورمادي، بقصّات مستقيمة وضيّقة وواسعة.", "Raw indigo, mid blue, light and grey, in straight, slim and wide cuts."),
+        cta: L("تصفّح الأكثر طلبًا", "See the most ordered"),
+      },
+      {
+        alt: L("جينز إنديجو مطوي، حافة خام بجوار حافة مخيطة ومقص خياطة", "Folded indigo denim, a raw hem beside a stitched one and tailor's scissors"),
+        eyebrow: L("أطوال متعددة", "Several lengths"),
+        title: L("اختر الطول المناسب", "Pick your length"),
+        line: L("طول كل بنطلون مذكور لكل مقاس في صفحته.", "Each pair's length is listed for every size on its page."),
+        cta: L("تسوّق الجديد", "Shop new in"),
+      },
+    ],
+    // Kit: fashion-bold's fit steps (it shows the first three): a heading, then the steps in order (a title of a few words, one line, the photo's alt).
+    features: {
+      eyebrow: L("المقاس المناسب", "The right fit"),
+      title: L("مقاسك في ثلاث خطوات", "Your fit in three steps"),
+      line: L("قِس، ثم اختر، ثم اطلب.", "Measure, pick, then order."),
+      items: [
+        {
+          title: L("قِس بنطلونًا تفضّله", "Measure a pair you love"),
+          line: L("افرده على سطح مستوٍ، وقِس الخصر من طرف لطرف والطول الداخلي حتى الحافة.", "Lay it flat, then measure the waist edge to edge and the inner length to the hem."),
+          alt: L("بنطلون جينز مفرود على قماش أزرق فاتح بجوار شريط قياس", "A pair of jeans laid flat on chambray beside a tape measure"),
+        },
+        {
+          title: L("اختر القَصّة ودرجة اللون", "Pick the cut and the wash"),
+          line: L("صفحة كل بنطلون تذكر الخصر والطول الداخلي لكل مقاس بالسنتيمتر، فقارن بالأرقام.", "Each pair's page lists the waist and inseam of every size in centimetres, so compare the numbers."),
+          alt: L("درجات جينز من الفاتح حتى الرمادي الداكن", "Denim in shades from light blue to dark grey"),
+        },
+        {
+          title: L("اطلب مقاسك", "Order your size"),
+          line: L("اختر المقاس الأقرب لقياسك، ولأي سؤال تواصل معنا.", "Choose the size closest to your measurements; for any question, contact us."),
+          alt: L("حافة جينز إنديجو بخياطة ذهبية", "The hem of indigo jeans with gold stitching"),
+        },
+        // The fourth point (looks that show four); its photo falls back to the fourth tile, the joggers.
+        {
+          title: L("اسألنا عن المقاس", "Ask us about sizing"),
+          line: L("لأي سؤال عن المقاس أو القَصّة، تواصل معنا.", "For any question about size or cut, contact us."),
+          alt: L("بناطيل رياضية مطوية", "Folded joggers and sweatpants"),
+        },
+      ],
+    },
+    // Kit: the heading over the promises (fashion-bold shows "Why Qassa?" from `storeShort` and this line beside the four promises).
+    promises: { title: L("لماذا قَصّة؟", "Why Qassa?"), line: L("ما نقدّمه مع كل موديل.", "What comes with every style.") },
     custom: {
-      // Fashion-luxe: the link to the whole catalog, and the noun after a category tile's product count.
-      "shop-all": L("كل البناطيل", "All trousers"),
+      // Fashion-luxe: the noun after a category tile's product count.
       "products-noun": L("موديلات", "styles"),
-      // Zay: the store's short name inside a sentence ("Why Qassa?", "About Qassa").
-      "store-short": L("قَصّة", "Qassa"),
-      // Zay's hero captions, numbered under the collage photos.
-      "hero-piece-1": L("جينز", "Jeans"),
-      "hero-piece-2": L("كتان", "Linen"),
-      "hero-piece-3": L("قَصّة مستقيمة", "Straight cut"),
       // Zay's comparison: rows 1 and 3 are ticked for the store only, row 2 for both.
       "compare-row-1": L("الطول الداخلي مذكور لكل مقاس", "Inseam listed for every size"),
       "compare-row-2": L("صور ومواصفات لكل موديل", "Photos and specs for every style"),
       "compare-row-3": L("أكثر من طول لكل موديل", "Every style in more than one length"),
-      // Fashion-bold's hero carousel, slides 2 (jeans on hangers, dark to light) and 3 (indigo folds, the hemming service). A title of at most six words.
-      "slide-2-alt": L("بناطيل جينز على شماعات خشبية من الداكن إلى الفاتح", "Jeans on wooden hangers, from dark to light wash"),
-      "slide-2-eyebrow": L("من الداكن إلى الفاتح", "Dark to light"),
-      "slide-2-title": L("درجات متعددة من الجينز", "Many denim washes"),
-      "slide-2-line": L("إنديجو خام وأزرق متوسط وفاتح ورمادي، بقصّات مستقيمة وضيّقة وواسعة.", "Raw indigo, mid blue, light and grey, in straight, slim and wide cuts."),
-      "slide-2-cta": L("تصفّح الأكثر طلبًا", "See the most ordered"),
-      "slide-3-alt": L("جينز إنديجو مطوي، حافة خام بجوار حافة مخيطة ومقص خياطة", "Folded indigo denim, a raw hem beside a stitched one and tailor's scissors"),
-      "slide-3-eyebrow": L("أطوال متعددة", "Several lengths"),
-      "slide-3-title": L("اختر الطول المناسب", "Pick your length"),
-      "slide-3-line": L("طول كل بنطلون مذكور لكل مقاس في صفحته.", "Each pair's length is listed for every size on its page."),
-      "slide-3-cta": L("تسوّق الجديد", "Shop new in"),
-      // Fashion-bold's fit steps: a heading, then three steps in order (a title of a few words, one line, the photo's alt).
-      "fit-eyebrow": L("المقاس المناسب", "The right fit"),
-      "fit-title": L("مقاسك في ثلاث خطوات", "Your fit in three steps"),
-      "fit-1-title": L("قِس بنطلونًا تفضّله", "Measure a pair you love"),
-      "fit-1-line": L("افرده على سطح مستوٍ، وقِس الخصر من طرف لطرف والطول الداخلي حتى الحافة.", "Lay it flat, then measure the waist edge to edge and the inner length to the hem."),
-      "fit-1-alt": L("بنطلون جينز مفرود على قماش أزرق فاتح بجوار شريط قياس", "A pair of jeans laid flat on chambray beside a tape measure"),
-      "fit-2-title": L("اختر القَصّة ودرجة اللون", "Pick the cut and the wash"),
-      "fit-2-line": L("صفحة كل بنطلون تذكر الخصر والطول الداخلي لكل مقاس بالسنتيمتر، فقارن بالأرقام.", "Each pair's page lists the waist and inseam of every size in centimetres, so compare the numbers."),
-      "fit-2-alt": L("درجات جينز من الفاتح حتى الرمادي الداكن", "Denim in shades from light blue to dark grey"),
-      "fit-3-title": L("اطلب مقاسك", "Order your size"),
-      "fit-3-line": L("اختر المقاس الأقرب لقياسك، ولأي سؤال تواصل معنا.", "Choose the size closest to your measurements; for any question, contact us."),
-      "fit-3-alt": L("حافة جينز إنديجو بخياطة ذهبية", "The hem of indigo jeans with gold stitching"),
-      // Fashion-bold's line under "Why Qassa?", beside the four promises.
-      "promises-line": L("ما نقدّمه مع كل موديل.", "What comes with every style."),
-      // Fashion-bold's footer: the demo contact (a seller replaces both).
-      "contact-phone": L(PHONE_AR, PHONE_EN),
-      "contact-email": L(handle(EMAIL), EMAIL),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("بناطيل قد تعجبك", "Trousers you may like") } },

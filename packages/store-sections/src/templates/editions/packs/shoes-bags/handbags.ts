@@ -56,7 +56,7 @@
  * the pack itself and is its own content), then `fashion-luxe` until the
  * shoes-and-bags switch takes it off. On `shanta`, `photos.look` and
  * `look` are the anatomy (one bag with four note dots, its notes
- * `custom.anatomy-N-*`): 22434764, a burgundy dome bag with gold rings and
+ * `features.items`): 22434764, a burgundy dome bag with gold rings and
  * feet on a pale backdrop (checked at 3000px, no lettering; freed from
  * shanta v3's demo, used nowhere else); 22434766 was left out (a blind
  * deboss on the front). `fashion-luxe` keeps its shop the look (9595079 and
@@ -142,7 +142,7 @@ export const HANDBAGS: Edition = {
       L("المقاسات والخامات واضحة لكل حقيبة", "Clear sizes and materials for every bag"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن حقيبة", "Search bags") },
+    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن حقيبة", "Search bags"), shopAll: L("كل الحقائب", "All bags") },
     hero: {
       alt: L("حقيبة جلدية بنية بمقبض قصير على قاعدة بيضاء بجوار سعف نخل مجفف في فازة بيج", "A cognac top-handle bag on a white plinth beside dried palm leaves in a beige vase"),
       eyebrow: L("حقائب لكل استخدام", "Bags for every use"),
@@ -170,13 +170,39 @@ export const HANDBAGS: Edition = {
       ),
       cta: L("تصفّح الجديد", "See what is new"),
     },
-    // `shanta`: the heading over the anatomy photo (its notes are `custom.anatomy-N-*`).
+    // `shanta`: the heading over the anatomy photo (its notes are `features.items`).
     look: {
       alt: L("حقيبة يد خمرية بمقبضين وحلقات وأرجل ذهبية على خلفية خضراء فاتحة", "A burgundy top-handle bag with gold rings and feet on a sage backdrop"),
       eyebrow: L("قبل الاختيار", "Before you choose"),
       title: L("تعرّف على الحقيبة من الداخل والخارج", "Know the bag inside and out"),
       text: L("اضغط على أي نقطة في الصورة لترى تفاصيل هذا الجزء.", "Tap a dot on the photo to see that part up close."),
     },
+    // `shanta`: the four anatomy notes, in the order of `photos.look.dots` (a title of one or two words, one line each). The photos are the tiles (derived).
+    features: {
+      eyebrow: L("التفاصيل", "The details"),
+      title: L("تعرّف على الحقيبة من الداخل والخارج", "Know the bag inside and out"),
+      line: L("المقابض والجيوب والمعادن والمقاس.", "Handles, pockets, hardware and size."),
+      items: [
+        { title: L("المقابض", "The handles"), line: L("مقبضان مزدوجان بارتفاع ١٢ سم.", "Two handles with a 12 cm drop."), alt: L("حقائب يد كبيرة", "Totes") },
+        {
+          title: L("السحّاب والجيوب", "Zip and pockets"),
+          line: L("سحّاب على طول الفتحة، وفي الداخل جيب بسحّاب وجيبان للهاتف والبطاقات.", "A zip all round the top; inside, one zip pocket and two slip pockets for a phone and cards."),
+          alt: L("حقائب جانبية", "Crossbody bags"),
+        },
+        {
+          title: L("المعادن", "The hardware"),
+          line: L("حلقات ذهبية للمقابض، وأرجل معدنية تحمي القاعدة.", "Gold-tone rings for the handles, and metal feet that protect the base."),
+          alt: L("حقائب سهرة صغيرة", "Clutches and evening bags"),
+        },
+        {
+          title: L("المقاس", "The size"),
+          line: L("٣٠ × ٢٣ × ١٢ سم: تتسع لهاتف كبير ومحفظة ونظارة.", "30 × 23 × 12 cm: takes a large phone, a wallet and sunglasses."),
+          alt: L("حقائب كتف", "Shoulder bags"),
+        },
+      ],
+    },
+    // `shanta`: the promises' heading.
+    promises: { title: L("قبل الطلب", "Before you order"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
     trust: [
       { title: L("مقاسات واضحة", "Clear sizes"), line: L("المقاسات وطول الحزام لكل حقيبة", "Size and strap length for every bag") },
       { title: L("خامات مذكورة", "Materials listed"), line: L("الخامة في صفحة كل حقيبة", "Material on every bag's page") },
@@ -214,21 +240,9 @@ export const HANDBAGS: Edition = {
       ),
     },
     custom: {
-      // fashion-luxe: the link to the whole catalog, and the noun after a category tile's count.
-      "shop-all": L("كل الحقائب", "All bags"),
+      // `shanta` (optional): the noun after a category tile's count, and the story's second paragraph.
       "products-noun": L("حقائب", "bags"),
-      // `shanta`: the story's second paragraph, and the promises' heading.
       "story-more": L("ولأي سؤال عن المقاس، تواصل معنا.", "For any question about size, contact us."),
-      "trust-title": L("قبل الطلب", "Before you order"),
-      // `shanta`: the four anatomy notes, in the order of `photos.look.dots` (a title of one or two words, one line each).
-      "anatomy-1-title": L("المقابض", "The handles"),
-      "anatomy-1-line": L("مقبضان مزدوجان بارتفاع ١٢ سم.", "Two handles with a 12 cm drop."),
-      "anatomy-2-title": L("السحّاب والجيوب", "Zip and pockets"),
-      "anatomy-2-line": L("سحّاب على طول الفتحة، وفي الداخل جيب بسحّاب وجيبان للهاتف والبطاقات.", "A zip all round the top; inside, one zip pocket and two slip pockets for a phone and cards."),
-      "anatomy-3-title": L("المعادن", "The hardware"),
-      "anatomy-3-line": L("حلقات ذهبية للمقابض، وأرجل معدنية تحمي القاعدة.", "Gold-tone rings for the handles, and metal feet that protect the base."),
-      "anatomy-4-title": L("المقاس", "The size"),
-      "anatomy-4-line": L("٣٠ × ٢٣ × ١٢ سم: تتسع لهاتف كبير ومحفظة ونظارة.", "30 × 23 × 12 cm: takes a large phone, a wallet and sunglasses."),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("حقائب قد تعجبك", "Bags you may like") } },

@@ -156,6 +156,8 @@ export const MENS_SHOES: Edition = {
         "Loafers for work, oxfords for occasions, boots for winter and sandals for days off.",
       ),
       cta: L("تسوّق الأحذية", "Shop the shoes"),
+      // ghorza's second hero link (to the FAQ).
+      cta2: L("كيف أختار مقاسي", "How to pick my size"),
     },
     categories: { title: L("اختر حسب المناسبة", "Choose by the occasion") },
     products: {
@@ -176,6 +178,42 @@ export const MENS_SHOES: Edition = {
         "Every pair's page names its upper and its sole: leather or suede, a leather, rubber or crepe sole.",
       ),
       cta: L("تعرّف علينا", "Our story"),
+    },
+    // ghorza's story lists the first three points' titles beside the workshop photo. The photos are the tiles (derived).
+    features: {
+      eyebrow: L("مع كل حذاء", "With every pair"),
+      title: L("تفاصيل واضحة لكل حذاء", "Clear details for every pair"),
+      line: L("ما نذكره في صفحة كل موديل.", "What every style's page lists."),
+      items: [
+        {
+          title: L("خامة الجلد ونوع النعل مذكوران في صفحة كل حذاء", "Every pair's page names its upper and its sole"),
+          line: L("جلد طبيعي أو سويد، ونعل جلد أو مطاط أو كريب.", "Leather or suede, on a leather, rubber or crepe sole."),
+          alt: L("لوفر وموكاسان", "Loafers and moccasins"),
+        },
+        {
+          title: L("جلد طبيعي وسويد", "Leather and suede"),
+          line: L("الخامة مذكورة لكل موديل.", "The material listed for every style."),
+          alt: L("أكسفورد وديربي", "Oxfords and derbies"),
+        },
+        {
+          title: L("مقاسات من ٤٠ حتى ٤٦", "Sizes 40 to 46"),
+          line: L("جدول مقاسات في صفحة كل موديل.", "A size chart on every style's page."),
+          alt: L("بوتات", "Boots"),
+        },
+        {
+          title: L("لكل مناسبة", "For every occasion"),
+          line: L("لوفر وأكسفورد وبوتات وصنادل.", "Loafers, oxfords, boots and sandals."),
+          alt: L("صنادل وأحذية يومية", "Sandals and casual shoes"),
+        },
+      ],
+    },
+    // ghorza's spotlight on `photos.banner`, beside the store's 2nd category (oxfords and derbies); the button goes to the whole catalog.
+    banner: {
+      alt: L("حذاء ديربي جلد بني داكن مثقّب على قاعدة من خشب الجوز", "Perforated dark brown leather derbies on a walnut block"),
+      eyebrow: L("للبدلة والمكتب", "For the suit and the office"),
+      title: L("أكسفورد وديربي", "Oxfords and derbies"),
+      line: L("جلد لامع ونعل رفيع للمناسبات المهمة.", "Polished leather and slim soles, for the days that count."),
+      cta: L("كل الموديلات", "All styles"),
     },
     // Zay's carousel of best sellers.
     rows: [{ title: L("الأكثر طلبًا", "Most ordered") }],
@@ -227,8 +265,7 @@ export const MENS_SHOES: Edition = {
       "compare-row-1": L("الخامة ونوع النعل مذكوران لكل حذاء", "Upper and sole named for every pair"),
       "compare-row-2": L("صور ومواصفات لكل موديل", "Photos and specs for every style"),
       "compare-row-3": L("مقاسات من ٤٠ حتى ٤٦ لكل موديل", "Sizes 40 to 46 in every style"),
-      // ghorza's hero: the second link (to the FAQ), three facts (a short figure, a word or two), the price tag over the stage.
-      "hero-cta-2": L("كيف أختار مقاسي", "How to pick my size"),
+      // ghorza's hero (optional): three facts (a short figure, a word or two), the price tag over the stage.
       "stats-1-value": L("٤٠ – ٤٦", "40 – 46"),
       "stats-1-label": L("المقاسات", "Sizes"),
       "stats-2-value": L("٤", "4"),
@@ -238,11 +275,7 @@ export const MENS_SHOES: Edition = {
       "hero-tag-label": L("الأحذية الرسمية", "Our dress shoes"),
       "hero-tag-price": L("من ٢٢٠٠ ج.م", "From EGP 2,200"),
       "hero-tag-line": L("أكسفورد وديربي وبروج", "Oxfords, derbies, brogues"),
-      // ghorza's story: three ticked points beside the workshop photo.
-      "story-point-1": L("خامة الجلد ونوع النعل مذكوران في صفحة كل حذاء", "Every pair's page names its upper and its sole"),
-      "story-point-2": L("جلد طبيعي وسويد", "Leather and suede"),
-      "story-point-3": L("مقاسات من ٤٠ حتى ٤٦", "Sizes 40 to 46"),
-      // ghorza's bench: a heading, a line, four services (title, one line, a price).
+      // ghorza's bench (optional): a heading, a line, four services (title, one line, a price).
       "service-title": L("تشكيلة الأحذية", "Our range"),
       "service-line": L(
         "أنواع الأحذية في المتجر وأسعارها بالجنيه.",
@@ -260,12 +293,6 @@ export const MENS_SHOES: Edition = {
       "service-4-title": L("صنادل وأحذية يومية", "Sandals and casual"),
       "service-4-line": L("صنادل وأحذية رياضية وخِفاف.", "Sandals, sneakers and slides."),
       "service-4-price": L("من ٧٥٠ ج.م", "From EGP 750"),
-      // ghorza's spotlight on `photos.banner`, beside the store's 2nd category (oxfords and derbies); the button goes to the whole catalog.
-      "banner-alt": L("حذاء ديربي جلد بني داكن مثقّب على قاعدة من خشب الجوز", "Perforated dark brown leather derbies on a walnut block"),
-      "banner-eyebrow": L("للبدلة والمكتب", "For the suit and the office"),
-      "banner-title": L("أكسفورد وديربي", "Oxfords and derbies"),
-      "banner-line": L("جلد لامع ونعل رفيع للمناسبات المهمة.", "Polished leather and slim soles, for the days that count."),
-      "banner-cta": L("كل الموديلات", "All styles"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("موديلات قد تعجبك", "Pairs you may like") } },

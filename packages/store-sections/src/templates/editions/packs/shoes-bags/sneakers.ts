@@ -79,7 +79,7 @@
  * through `perLook`. No new Pexels photo. Nabd also reads the hero's size
  * tile, the head-to-head (a runner against an everyday white, four spec
  * rows), the high-tops panel, the promises' heading, the sign-up's four
- * topics, the footer's phone and email and `custom.shop-all`.
+ * topics, the footer's phone and email and `labels.shopAll`.
  */
 import { L } from "../../../../designs/_kit";
 import { demoStore, handle, pexels, phone } from "../../../library-template";
@@ -167,7 +167,7 @@ export const SNEAKERS: Edition = {
     ],
     // Nabd: a header link to the high-tops (the store's 3rd category), also the high-tops panel's button.
     nav: [{ label: L("هاي توب", "High-tops"), href: search("هاي توب") }],
-    labels: { search: L("ابحث عن حذاء جري، هاي توب، أبيض…", "Search runners, high-tops, white pairs…") },
+    labels: { search: L("ابحث عن حذاء جري، هاي توب، أبيض…", "Search runners, high-tops, white pairs…"), shopAll: L("كل الأحذية", "All pairs") },
     hero: {
       alt: L("زوج أحذية قماش بيضاء على ورق أحمر ورمادي في الشمس", "A pair of white canvas low-tops on red and grey paper in the sun"),
       eyebrow: L("وصلت تشكيلة الموسم", "The new season is in"),
@@ -177,6 +177,8 @@ export const SNEAKERS: Edition = {
         "Plain whites, light runners, high-tops and slip-ons, in sizes 36 to 45.",
       ),
       cta: L("تسوّق الأحذية", "Shop the pairs"),
+      // The size range, not an offer: Nabd's brand tile shows the second one.
+      badges: [L("مقاسات", "Sizes"), L("٣٦–٤٥", "36–45"), L("للجميع", "for all")],
     },
     categories: { title: L("اختر التصميم", "Pick your style") },
     products: {
@@ -197,6 +199,16 @@ export const SNEAKERS: Edition = {
       ),
       cta: L("تعرّف علينا", "Our story"),
     },
+    // Nabd: the home story sits on the banner photo (its alt).
+    banner: {
+      alt: L("أحذية رياضية بألوان هادئة على رفوف خشبية في متجر", "Sneakers in quiet colours on oak shop shelves"),
+      eyebrow: L("من المتجر", "In the shop"),
+      title: L("تشكيلة المتجر", "On the shelf now"),
+      line: L("موديلات خفيفة بنعل طري، للمشي والعمل والخروج.", "Light pairs on soft soles, for walking, work and going out."),
+      cta: L("تسوّق الآن", "Shop now"),
+    },
+    // Nabd's promises: the heading and its line over the first three promises.
+    promises: { title: L("ما نقدّمه مع كل موديل", "What comes with every style"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
     // Streetwear's bento of best sellers.
     rows: [{ title: L("الأكثر طلبًا", "Most wanted") }],
     trust: [
@@ -208,6 +220,8 @@ export const SNEAKERS: Edition = {
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new drops first"),
       line: L("رسالة عند وصول موديل جديد فقط.", "One letter when a new style lands, nothing more."),
+      // Nabd's sign-up: four topics the letters cover (one or two words each).
+      interests: [L("موديلات جديدة", "New styles"), L("عودة المقاسات", "Sizes back in"), L("أحذية الجري", "Running"), L("العناية بالأحذية", "Sneaker care")],
     },
     // Streetwear's large sign-off line.
     footer: { line: L("أحذية رياضية لكل يوم", "Sneakers for every day") },
@@ -227,6 +241,9 @@ export const SNEAKERS: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("بين مقاسين؟ اسألنا", "Between two sizes? Ask us"),
+      // Nabd's footer: demo values, the seller's own replace them.
+      phone: L(PHONE_AR, PHONE_EN),
+      email: L(handle(EMAIL), EMAIL),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizes, materials and ordering."),
@@ -241,25 +258,14 @@ export const SNEAKERS: Edition = {
       "store-short": L("رصيف", "Raseef"),
       // Streetwear's line beside the hero.
       "hero-note": L("أبيض · جري · هاي توب", "White · Running · High-tops"),
-      // Streetwear's round hero sticker: the size range, not an offer.
-      "hero-sticker-1": L("مقاسات", "Sizes"),
-      "hero-sticker-2": L("٣٦–٤٥", "36–45"),
-      "hero-sticker-3": L("للجميع", "for all"),
-      "banner-alt": L("أحذية رياضية بألوان هادئة على رفوف خشبية في متجر", "Sneakers in quiet colours on oak shop shelves"),
-      "banner-title": L("تشكيلة المتجر", "On the shelf now"),
-      "banner-line": L("موديلات خفيفة بنعل طري، للمشي والعمل والخروج.", "Light pairs on soft soles, for walking, work and going out."),
       "craft-statement": L("حذاء واحد مريح أفضل من خمسة في الخزانة.", "One comfortable pair beats five in the closet."),
       "craft-statement-cta": L("كل الأحذية", "Shop all pairs"),
       // Demo handle: the seller's own replaces it.
       "lookbook-handle": L(HANDLE, HANDLE),
       "lookbook-line": L("صور من تشكيلتنا", "Photos from our range"),
-      // Nabd: the header's link to the whole catalog, and the footer's phone and email.
-      "shop-all": L("كل الأحذية", "All pairs"),
-      "contact-phone": L(PHONE_AR, PHONE_EN),
-      "contact-email": L(handle(EMAIL), EMAIL),
-      // Nabd's hero: the line under the size range (`hero-sticker-2`) on the brand tile, one short line.
+      // Nabd's hero (optional): the line under the size range (`hero.badges.1`) on the brand tile, one short line.
       "hero-sizes-line": L("في كل موديل، مع جدول مقاسات واضح", "in every style, with a clear size chart"),
-      // Nabd's head-to-head: the newest runner (the store's 2nd category) against the newest everyday white (its 1st).
+      // Nabd's head-to-head (optional): the newest runner (the store's 2nd category) against the newest everyday white (its 1st).
       // A title, then four rows: a label of one or two words and a short value for each side. The dot marks the
       // better side: the runner in rows 1 and 2, the everyday white in rows 3 and 4.
       "versus-title": L("حذاء جري أم أبيض يومي؟", "A runner or an everyday white?"),
@@ -275,19 +281,11 @@ export const SNEAKERS: Edition = {
       "versus-4-label": L("يناسب", "Goes with"),
       "versus-4-a": L("ملابس التمرين", "Gym clothes"),
       "versus-4-b": L("كل الإطلالات", "Anything"),
-      // Nabd's high-tops panel beside three high-tops (the store's 3rd category): a small label, a title, one line, a button to the high-tops.
+      // Nabd's high-tops panel (optional) beside three high-tops (the store's 3rd category): a small label, a title, one line, a button to the high-tops.
       "panel-eyebrow": L("هاي توب", "High-tops"),
       "panel-title": L("تصميم مرتفع بخامات متعددة", "A high cut in many materials"),
       "panel-line": L("قماش وجلد وسويد بنعل مطاطي.", "Canvas, leather and suede on rubber soles."),
       "panel-cta": L("كل الهاي توب", "All high-tops"),
-      // Nabd's promises: the heading and its line over the first three promises.
-      "trust-title": L("ما نقدّمه مع كل موديل", "What comes with every style"),
-      "trust-line": L("تفاصيل تساعدك في الاختيار.", "Details that help you choose."),
-      // Nabd's sign-up: four topics the letters cover (one or two words each).
-      "newsletter-interest-1": L("موديلات جديدة", "New styles"),
-      "newsletter-interest-2": L("عودة المقاسات", "Sizes back in"),
-      "newsletter-interest-3": L("أحذية الجري", "Running"),
-      "newsletter-interest-4": L("العناية بالأحذية", "Sneaker care"),
     },
   },
   // Nabd's grid and streetwear's rail show the newest products.

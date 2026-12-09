@@ -159,6 +159,8 @@ export const WATCHES: Edition = {
         "Men's, women's and smart watches in stainless steel with quartz movements.",
       ),
       cta: L("تسوّق الساعات", "Shop watches"),
+      // `saat`: the hero's second button, to the contact page.
+      cta2: L("اسأل عن المقاس", "Ask about sizing"),
     },
     categories: { title: L("اختر ساعتك", "Choose your watch") },
     products: {
@@ -231,9 +233,15 @@ export const WATCHES: Edition = {
         "Each strap's length is on the watch's page, and leather and silicone straps have several holes to adjust.",
       ),
     },
+    // `saat`: the campaign beside the smart and sport row, on `photos.banner`; its button goes to `nav.1` (the smartwatches).
+    banner: {
+      alt: L("ساعة سمارت سوداء بجوار ساعة ستيل بميناء كحلي على حجر رمادي فاتح", "A black smartwatch beside a steel watch with a midnight dial on pale stone"),
+      eyebrow: L("عقارب أم ساعة ذكية؟", "Hands or smart?"),
+      title: L("ساعة ذكية بشكل كلاسيكي", "Smart, and still a watch"),
+      line: L("واجهة بعقارب إذا أردت، وعدّاد للخطوات، وبطارية تكفي ٥ أيام.", "A face with hands if you like, a step counter, and a battery that lasts five days."),
+      cta: L("تسوّق الساعات الذكية", "Shop smartwatches"),
+    },
     custom: {
-      // `saat`: the hero's second button, to the contact page.
-      "hero-cta-2": L("اسأل عن المقاس", "Ask about sizing"),
       // `saat` price menu: a title and one line, then three groups (a title, then rows of a service and its price: 3, 2 and 2 rows).
       "service-title": L("أسعار مختارة", "Selected prices"),
       "service-line": L("أسعار بعض الساعات بالجنيه.", "Prices of some of our watches."),
@@ -254,12 +262,6 @@ export const WATCHES: Edition = {
       "service-3-1-price": L("١٩٠٠ جنيه", "EGP 1900"),
       "service-3-2-name": L("ساعة سمارت دائرية فضية", "Round silver smartwatch"),
       "service-3-2-price": L("٢٦٠٠ جنيه", "EGP 2600"),
-      // `saat`: the campaign beside the smart and sport row, on `photos.banner`; its button goes to `nav.1` (the smartwatches).
-      "banner-alt": L("ساعة سمارت سوداء بجوار ساعة ستيل بميناء كحلي على حجر رمادي فاتح", "A black smartwatch beside a steel watch with a midnight dial on pale stone"),
-      "banner-eyebrow": L("عقارب أم ساعة ذكية؟", "Hands or smart?"),
-      "banner-title": L("ساعة ذكية بشكل كلاسيكي", "Smart, and still a watch"),
-      "banner-line": L("واجهة بعقارب إذا أردت، وعدّاد للخطوات، وبطارية تكفي ٥ أيام.", "A face with hands if you like, a step counter, and a battery that lasts five days."),
-      "banner-cta": L("تسوّق الساعات الذكية", "Shop smartwatches"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("ساعات قد تعجبك", "More watches you may like") } },

@@ -284,14 +284,21 @@ const categoryRow = (place: number): Design =>
  * The look: every section from a content object (`DEFAULT_CONTENT`, or an
  * edition's). What names the trade is a slot of `c`; generic shop labels
  * (New in, Best sellers, Track order) and the layout stay here; "all pieces"
- * and "pieces" are optional custom slots.
+ * (`labels.shopAll`) and "pieces" (`custom.products-noun`) are optional.
+ *
+ * Shop the look (`look`, `photos.look`) is optional (F-139e, not in the
+ * niche content kit): without it the look section and the second category
+ * row are left out, so the first row is followed by the promises, never by
+ * another product section.
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   // Optional wording a trade may replace: the link to the whole catalog (header and footer) and the noun after a category's product count.
-  const shopAll = c.custom?.["shop-all"];
+  const shopAll = c.labels?.shopAll;
   const noun = c.custom?.["products-noun"];
+  // Optional: shop the look, its copy and its photo with the dots together.
+  const shopLook = c.look && c.photos.look?.src ? { copy: c.look, photo: c.photos.look } : undefined;
 
   const header = lib("header-centered-ticker", {
     text: {
@@ -386,43 +393,47 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       links: { "/products": "/about" },
     }),
     categoryRow(journey.rows[0]!),
-    // Phones keep the look photo's tall crop (the design squares it), so the dots stay on their pieces.
-    retouch(
-      retouch(
-        lib("gallery-shop-look", {
-          photo: [c.photos.look.src],
-          text: {
-            "صورة الإطلالة": c.look.alt,
-            "تسوّق الإطلالة": c.look.eyebrow,
-            "كل ما في الصورة": c.look.title,
-            "اضغط على أي نقطة في الصورة لترى القطعة وسعرها، وأضفها إلى السلة مباشرة.":
-              c.look.text,
-            "تسوّق الكل": L("وصل حديثًا", "Shop new in"),
-          },
-          links: { "/products": NEW },
-        }),
-        "hotspot",
-        (node, index) => ({
-          ...node,
-          props: { ...node.props, ...c.photos.look.dots[index] },
-        }),
-      ),
-      "image",
-      (node, index) =>
-        index === 0
-          ? {
-              ...node,
-              breakpointStyles: {
-                ...node.breakpointStyles,
-                mobile: {
-                  ...node.breakpointStyles?.mobile,
-                  aspectRatio: "portrait",
-                },
+    ...(shopLook
+      ? [
+        // Phones keep the look photo's tall crop (the design squares it), so the dots stay on their pieces.
+        retouch(
+          retouch(
+            lib("gallery-shop-look", {
+              photo: [shopLook.photo.src],
+              text: {
+                "صورة الإطلالة": shopLook.copy.alt,
+                "تسوّق الإطلالة": shopLook.copy.eyebrow,
+                "كل ما في الصورة": shopLook.copy.title,
+                "اضغط على أي نقطة في الصورة لترى القطعة وسعرها، وأضفها إلى السلة مباشرة.":
+                  shopLook.copy.text,
+                "تسوّق الكل": L("وصل حديثًا", "Shop new in"),
               },
-            }
-          : node,
-    ),
-    categoryRow(journey.rows[1]!),
+              links: { "/products": NEW },
+            }),
+            "hotspot",
+            (node, index) => ({
+              ...node,
+              props: { ...node.props, ...shopLook.photo.dots[index] },
+            }),
+          ),
+          "image",
+          (node, index) =>
+            index === 0
+              ? {
+                  ...node,
+                  breakpointStyles: {
+                    ...node.breakpointStyles,
+                    mobile: {
+                      ...node.breakpointStyles?.mobile,
+                      aspectRatio: "portrait",
+                    },
+                  },
+                }
+              : node,
+        ),
+        categoryRow(journey.rows[1]!),
+      ]
+      : []),
     lib("features-classic", {
       text: {
         "الشحن": c.trust[0]!.title,
@@ -773,7 +784,6 @@ export const FASHION_LUXE = editionTemplate({
     "products.primary.title",
     "products.primary.line",
     "story",
-    "look",
     "trust.0",
     "trust.1",
     "trust.2",
@@ -785,15 +795,20 @@ export const FASHION_LUXE = editionTemplate({
     "photos.hero.wide",
     "photos.banner",
     "photos.story",
+  ],
+  // `labels.shopAll`: the link to the whole catalog in the header and the footer (default "كل القطع / Shop all", "All pieces" in the footer).
+  // `custom.products-noun`: the noun after each category tile's product count (default "قطع / pieces").
+  // `look` with `photos.look` (one dot per hotspot of `gallery-shop-look`): shop the look; without them it and the second category row are left out.
+  optional: [
+    "photos.hero.video",
+    "labels.shopAll",
+    "custom.products-noun",
+    "look",
     "photos.look.src",
-    // One dot per hotspot of `gallery-shop-look`.
     "photos.look.dots.0",
     "photos.look.dots.1",
     "photos.look.dots.2",
   ],
-  // `custom.shop-all`: the link to the whole catalog in the header and the footer (default "كل القطع / Shop all", "All pieces" in the footer).
-  // `custom.products-noun`: the noun after each category tile's product count (default "قطع / pieces").
-  optional: ["photos.hero.video", "custom.shop-all", "custom.products-noun"],
   // The eight best sellers, then the store's 3rd and 4th categories as rows.
   journey: { primary: "best-sellers", rows: [3, 4] },
   defaultContent: DEFAULT_CONTENT,

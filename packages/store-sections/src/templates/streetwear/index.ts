@@ -15,6 +15,15 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Hara Supply itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays 4.
+ *
+ * Niche content kit (F-139e): the hero's note and sticker are `hero.note`
+ * and `hero.badges`, the photo band is `banner`, the Instagram bento is
+ * `lookbook` with `photos.lookbook.0..4`, the short name `storeShort`.
+ * Not in the kit, so optional: the bento's title (`rows.0.title`, default
+ * "Most ordered") and the statement (`custom.craft-statement` with its
+ * link); without the statement the bento is followed by the Instagram
+ * bento and the category carousel ends the page, so two product sections
+ * never touch.
  */
 import type { Localized } from "../../core/types";
 import { getDesign, type Design } from "../../designs";
@@ -77,13 +86,17 @@ const DEFAULT_CONTENT: LookDefaults = {
     line: L("هوديز وتيشيرتات من القطن الثقيل بطباعة واضحة.", "Heavy cotton hoodies and tees with bold prints."),
     // The button goes to the newest products.
     cta: L("تسوّق الإصدار", "Shop the drop"),
+    // The small line beside the eyebrow (a season, a date, how long it lasts).
+    note: L("متاح الآن · حتى نفاد الكمية", "Live now · while stock lasts"),
+    // The round sticker, three short lines: a word, one big figure (at most 4 characters), a word.
+    badges: [L("إصدار", "Drop"), L("٠٧", "07"), L("جديد", "new")],
   },
   categories: { title: L("تسوّق حسب القسم", "Shop by category") },
   products: {
     // The rail of the newest products. Its eyebrow is the current collection's name: it is also the footer's link to the newest products.
     primary: { eyebrow: L("الإصدار ٠٧", "Drop 07"), title: L("كل قطع الإصدار", "Everything in the drop") },
   },
-  // The bento of best sellers: its title, two or three words.
+  // Optional: the bento of best sellers, its title, two or three words (default "Most ordered").
   rows: [{ title: L("الأكثر طلبًا", "Most ordered") }],
   // Optional (all three quotes, or none). Three quotes on the about page. Each card shows the first letter of the name.
   reviews: {
@@ -127,41 +140,33 @@ const DEFAULT_CONTENT: LookDefaults = {
       "The size chart is on every product page. Cuts run big, so size down for a regular fit.",
     ),
   },
+  // The store's short name, as it reads inside a sentence: "About Hara", "— The Hara team", "A photo from Hara's Instagram".
+  storeShort: L("حارة", "Hara"),
+  // The wide photo band after the rail: a product type as its big title (one or two words; in Arabic without "ال"), and one line of facts under it.
+  banner: {
+    alt: L("هوديز بألوان هادئة على علّاقة", "Soft-coloured hoodies on a rail"),
+    title: L("هوديز", "Hoodies"),
+    line: L("قطن مشطوف ٤٥٠ جرام بقصّة واسعة.", "450 gsm brushed cotton, boxy cut."),
+  },
+  // The Instagram bento's brand tile: the store's handle, then one short line under it.
+  lookbook: {
+    handle: L(handle("@harasupply"), handle("@harasupply")),
+    line: L("تابع أحدث صورنا", "Follow our latest photos"),
+  },
   custom: {
-    // The store's short name, as it reads inside a sentence: "About Hara", "— The Hara team", "A photo from Hara's Instagram".
-    "store-short": L("حارة", "Hara"),
-    // The hero's small line beside its eyebrow (a season, a date, how long it lasts).
-    "hero-note": L("متاح الآن · حتى نفاد الكمية", "Live now · while stock lasts"),
-    // The hero's round sticker, three short lines: a word, one big figure (at most 4 characters), a word.
-    "hero-sticker-1": L("إصدار", "Drop"),
-    "hero-sticker-2": L("٠٧", "07"),
-    "hero-sticker-3": L("جديد", "new"),
-    // The wide photo band after the rail: a product type as its big title (one or two words; in Arabic without "ال"), and one line of facts under it.
-    "banner-alt": L("هوديز بألوان هادئة على علّاقة", "Soft-coloured hoodies on a rail"),
-    "banner-title": L("هوديز", "Hoodies"),
-    "banner-line": L("قطن مشطوف ٤٥٠ جرام بقصّة واسعة.", "450 gsm brushed cotton, boxy cut."),
-    // The big statement: one or two short sentences in the store's voice, signed by its team; then its link to the newest products.
+    // Optional, both or neither: the big statement, one or two short sentences in the store's voice, signed by its team; then its link to the newest products.
     "craft-statement": L("قطن ثقيل، طباعة واضحة، وقصّات واسعة.", "Heavy cotton, clear prints and boxy cuts."),
     "craft-statement-cta": L("تسوّق الإصدار", "Shop the drop"),
-    // The Instagram bento's brand tile: the store's handle, then one short line under it.
-    "lookbook-handle": L(handle("@harasupply"), handle("@harasupply")),
-    "lookbook-line": L("تابع أحدث صورنا", "Follow our latest photos"),
   },
   photos: {
     // The poster's photo, 16:9, with the copy over a dark fade.
     hero: { wide: PHOTOS.alley },
-    // The wide photo band, with `banner-title` over it.
+    // The wide photo band, with `banner.title` over it.
     banner: PHOTOS.pastelHoodies,
     // The about page's photo (the look has no story block on its home page).
     story: PHOTOS.shop,
     // The Instagram bento, square: one large photo, then four small ones (styled shots, not packshots).
-    custom: {
-      "lookbook-1": PHOTOS.passage,
-      "lookbook-2": PHOTOS.hoodiePair,
-      "lookbook-3": PHOTOS.shirtRack,
-      "lookbook-4": PHOTOS.blackHoodieRack,
-      "lookbook-5": PHOTOS.printTees,
-    },
+    lookbook: [PHOTOS.passage, PHOTOS.hoodiePair, PHOTOS.shirtRack, PHOTOS.blackHoodieRack, PHOTOS.printTees],
   },
 };
 
@@ -173,12 +178,15 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const short = x["store-short"]!;
+  const x = c.custom ?? {};
+  const short = c.storeShort;
   const aboutName = L(`عن ${short.ar}`, `About ${short.en}`);
   // Optional: a pack without buyer quotes gets the about page without the quotes section.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
-  const bannerTitle = x["banner-title"]!;
+  const bannerTitle = c.banner.title;
+  // Optional (not in the kit): the bento's title, and the statement with its link (both or neither).
+  const bentoTitle = c.rows?.[0]?.title ?? L("الأكثر طلبًا", "Most ordered");
+  const statement = x["craft-statement"] && x["craft-statement-cta"] ? { text: x["craft-statement"], cta: x["craft-statement-cta"] } : undefined;
 
   const header = lib("header-brand-bar", {
     text: { "م": initialOf(name), "اسم متجرك": name, "ابحث في المتجر": c.labels.search },
@@ -195,16 +203,27 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     links: { "/products": [undefined, NEW, BEST, "/products?sort=rating"] },
   });
 
+  // The Instagram bento (built where it stands on the page).
+  const lookbook = (): Design =>
+    lib("gallery-bento", {
+      photo: [c.photos.lookbook[0]!, c.photos.lookbook[1]!, c.photos.lookbook[2]!, c.photos.lookbook[3]!, c.photos.lookbook[4]!],
+      text: {
+        "صورة إنستجرام": L(`صورة من إنستجرام ${short.ar}`, `A photo from ${short.en}'s Instagram`),
+        "@اسم_متجرك": oneString(c.lookbook.handle),
+        "تابع أحدث صورنا": c.lookbook.line,
+      },
+    });
+
   const home: Design[] = [
     lib("hero-poster", {
       photo: [undefined, undefined, c.photos.hero.wide],
       text: {
         "مجموعة الموسم": c.hero.eyebrow,
-        "وصل حديثًا": x["hero-note"]!,
+        "وصل حديثًا": c.hero.note,
         "صورة الحملة": c.hero.alt,
-        "مجموعة": x["hero-sticker-1"]!,
-        "٢٠٢٦": x["hero-sticker-2"]!,
-        "الجديدة": x["hero-sticker-3"]!,
+        "مجموعة": c.hero.badges[0]!,
+        "٢٠٢٦": c.hero.badges[1]!,
+        "الجديدة": c.hero.badges[2]!,
         "الموسم الجديد وصل": c.hero.title,
         "قطع خفيفة بخامات طبيعية ومقاسات كاملة.": c.hero.line,
         "اكتشف المجموعة": c.hero.cta,
@@ -226,38 +245,30 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       name: L(`بانر قسم ${bannerTitle.ar.startsWith("ال") ? "" : "ال"}${bannerTitle.ar}`, `${bannerTitle.en} banner`),
       photo: [c.photos.banner],
       text: {
-        "صورة البانر": x["banner-alt"]!,
+        "صورة البانر": c.banner.alt,
         "اسم القسم": bannerTitle,
-        "تشكيلة مختارة لهذا الموسم": x["banner-line"]!,
+        "تشكيلة مختارة لهذا الموسم": c.banner.line,
       },
     }),
     lib("products-bento", {
-      text: { "منتجات يكثر الطلب عليها": c.rows[0]!.title },
+      text: { "منتجات يكثر الطلب عليها": bentoTitle },
       links: { "/products": BEST },
     }),
-    lib("text-statement", {
-      text: {
-        "كل عام وأنتم بخير. نستقبل الطلبات طوال أيام العيد.": x["craft-statement"]!,
-        "فريق المتجر": L(`— فريق ${short.ar}`, `— The ${short.en} team`),
-        "مواعيد التوصيل": x["craft-statement-cta"]!,
-      },
-      links: { "/shipping": NEW },
-    }),
-    categoryCarousel(journey.rows[0] ?? 1),
-    lib("gallery-bento", {
-      photo: [
-        c.photos.custom["lookbook-1"]!,
-        c.photos.custom["lookbook-2"]!,
-        c.photos.custom["lookbook-3"]!,
-        c.photos.custom["lookbook-4"]!,
-        c.photos.custom["lookbook-5"]!,
-      ],
-      text: {
-        "صورة إنستجرام": L(`صورة من إنستجرام ${short.ar}`, `A photo from ${short.en}'s Instagram`),
-        "@اسم_متجرك": oneString(x["lookbook-handle"]!),
-        "تابع أحدث صورنا": x["lookbook-line"]!,
-      },
-    }),
+    ...(statement
+      ? [
+          lib("text-statement", {
+            text: {
+              "كل عام وأنتم بخير. نستقبل الطلبات طوال أيام العيد.": statement.text,
+              "فريق المتجر": L(`— فريق ${short.ar}`, `— The ${short.en} team`),
+              "مواعيد التوصيل": statement.cta,
+            },
+            links: { "/shipping": NEW },
+          }),
+          categoryCarousel(journey.rows[0] ?? 1),
+          lookbook(),
+        ]
+      : // Without the statement the photo wall keeps the two product sections apart.
+        [lookbook(), categoryCarousel(journey.rows[0] ?? 1)]),
   ];
 
   const about: Design[] = [
@@ -391,28 +402,30 @@ export const STREETWEAR = editionTemplate({
   slots: [
     "labels.search",
     "footer.line",
-    "custom.store-short",
-    "hero",
-    "custom.hero-note",
-    "custom.hero-sticker-1",
-    "custom.hero-sticker-2",
-    "custom.hero-sticker-3",
+    "storeShort",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    // The hero's small line beside its eyebrow, and its round sticker: a word, one big figure (at most 4 characters), a word.
+    "hero.note",
+    "hero.badges.0",
+    "hero.badges.1",
+    "hero.badges.2",
     "categories.title",
     "products.primary.eyebrow",
     "products.primary.title",
-    "custom.banner-alt",
-    "custom.banner-title",
-    "custom.banner-line",
-    "rows.0.title",
-    "custom.craft-statement",
-    "custom.craft-statement-cta",
-    "custom.lookbook-handle",
-    "custom.lookbook-line",
-    "photos.custom.lookbook-1",
-    "photos.custom.lookbook-2",
-    "photos.custom.lookbook-3",
-    "photos.custom.lookbook-4",
-    "photos.custom.lookbook-5",
+    "banner.alt",
+    "banner.title",
+    "banner.line",
+    "lookbook.handle",
+    "lookbook.line",
+    "photos.lookbook.0",
+    "photos.lookbook.1",
+    "photos.lookbook.2",
+    "photos.lookbook.3",
+    "photos.lookbook.4",
     "about",
     "contact",
     "faq",
@@ -421,7 +434,9 @@ export const STREETWEAR = editionTemplate({
     "photos.story",
   ],
   // The about page's three buyer quotes: without `reviews` the section is not built.
-  optional: ["reviews"],
+  // `rows.0.title`: the bento's title (default "الأكثر طلبًا / Most ordered").
+  // `custom.craft-statement` with `custom.craft-statement-cta`: the statement; without them the photo wall comes before the carousel.
+  optional: ["reviews", "rows.0.title", "custom.craft-statement", "custom.craft-statement-cta"],
   // The rail shows the newest products; one category row, the carousel (the store's 1st category).
   journey: { primary: "newest", rows: [1] },
   defaultContent: DEFAULT_CONTENT,

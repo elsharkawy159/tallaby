@@ -34,6 +34,12 @@
  * the look's default content and demo are the pack's, so the template and
  * the niche's edition are one store.
  *
+ * Niche content kit (F-139e4): every slot the look requires is a kit slot.
+ * The finder is not in the kit, so it is optional: without it, sections 5 and
+ * 6 are left out (the story stays the break between the best sellers and the
+ * campaign row). The story's second paragraph (`custom.story-more`) falls
+ * back to the about page's (`about.more`).
+ *
  * Guard: `kholkhal.v2.json` was captured from the v2 look (a gold-plated
  * jewellery shop) before any edit. v3 is a deliberate redesign, so its
  * fixture is a new capture (`kholkhal.v3.json`) and the v2 one is deleted
@@ -93,6 +99,9 @@ const CHEAPEST = "/products?sort=price-low";
 
 const VIEW_ALL = L("عرض الكل", "View all");
 
+/** The finder's sentence keys (`custom.<key>`): "I want <option N> for <finder-N-for> under <finder-N-under>". */
+const FINDER_KEYS = ["finder-1-for", "finder-1-under", "finder-2-for", "finder-2-under", "finder-3-for", "finder-3-under"] as const;
+
 /** The four promises' icons, in the order a pack writes them: delivery, cash on delivery, exchange, gift wrapping. */
 const TRUST_ICONS: readonly ElementIconName[] = ["truck", "credit-card", "rotate", "gift"];
 
@@ -104,6 +113,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     banner: HAIR_ACCESSORIES.photos.banner,
     story: HAIR_ACCESSORIES.photos.story,
     ...(HAIR_ACCESSORIES.photos.about && { about: HAIR_ACCESSORIES.photos.about }),
+    ...(HAIR_ACCESSORIES.photos.slides && { slides: HAIR_ACCESSORIES.photos.slides }),
     ...(HAIR_ACCESSORIES.photos.custom && { custom: HAIR_ACCESSORIES.photos.custom }),
   },
 };
@@ -129,6 +139,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   const x = c.custom;
+  // Optional (not in the niche content kit): the finder, built only with `finder.title`, its three options and every
+  // `custom.finder-N-*` key. Without it the 1st category row goes too, so two product sections never touch: the best
+  // sellers, the story, then the campaign row.
+  const withFinder = !!c.finder && FINDER_KEYS.every((key) => x?.[key]);
 
   const header = lib("header-classic", {
     text: {
@@ -162,23 +176,23 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     // The page's one moment: three colour stories that change on their own (paused with reduced motion).
     calm(
       lib("hero-carousel", {
-        photo: [c.photos.hero.wide, c.photos.custom["hero-2"], c.photos.custom["hero-3"]],
+        photo: [c.photos.hero.wide, c.photos.slides[0], c.photos.slides[1]],
         text: {
           "صورة الحملة الأولى": c.hero.alt,
           "وصل حديثًا": c.hero.eyebrow,
           "الموسم الجديد وصل": c.hero.title,
           "قطع مختارة بعناية لكل يوم.": c.hero.line,
           "تسوّق الجديد": c.hero.cta,
-          "صورة الحملة الثانية": x["hero-2-alt"]!,
-          "الأكثر مبيعًا": x["hero-2-eyebrow"]!,
-          "المفضّلة عند عملائنا": x["hero-2-title"]!,
-          "القطع الأكثر طلبًا في المتجر.": x["hero-2-line"]!,
+          "صورة الحملة الثانية": c.slides[0]!.alt,
+          "الأكثر مبيعًا": c.slides[0]!.eyebrow,
+          "المفضّلة عند عملائنا": c.slides[0]!.title,
+          "القطع الأكثر طلبًا في المتجر.": c.slides[0]!.line,
           "تصفّح الأكثر مبيعًا": c.nav[0]!.label,
-          "صورة الحملة الثالثة": x["hero-3-alt"]!,
-          "مختارات الأسبوع": x["hero-3-eyebrow"]!,
-          "قطع مختارة لهذا الأسبوع": x["hero-3-title"]!,
-          "تشكيلة مختارة من أحدث القطع في المتجر.": x["hero-3-line"]!,
-          "تسوّق المختارات": x["hero-3-cta"]!,
+          "صورة الحملة الثالثة": c.slides[1]!.alt,
+          "مختارات الأسبوع": c.slides[1]!.eyebrow,
+          "قطع مختارة لهذا الأسبوع": c.slides[1]!.title,
+          "تشكيلة مختارة من أحدث القطع في المتجر.": c.slides[1]!.line,
+          "تسوّق المختارات": c.slides[1]!.cta,
         },
         links: { "/products": [NEW, c.nav[0]!.href, CHEAPEST] },
       }),
@@ -214,7 +228,8 @@ function look(c: LookContent, journey: LookJourney): LookParts {
             "عن المتجر": c.story.eyebrow,
             "تصميم مدروس وخامات مختارة": c.story.title,
             "نختار كل قطعة بعناية لتبقى مميزة.": c.story.text,
-            "ونعرض لكل قطعة صورًا ومقاسات واضحة.": x["story-more"]!,
+            // Optional: the story's own second paragraph; without it, the about page's (`about.more`).
+            "ونعرض لكل قطعة صورًا ومقاسات واضحة.": x?.["story-more"] ?? c.about.more,
             حكايتنا: c.story.cta,
           },
         }),
@@ -226,34 +241,38 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         return { ...node, props };
       },
     ),
-    categoryRow(journey.rows[0]!, 1),
-    lib("finder-sentence", {
-      text: {
-        "ساعدني أختار": L("حسب نوع الشعر", "By hair type"),
-        "قل ما تريد": c.finder.title,
-        أريد: L("أريد", "I want"),
-        "من أجل": L("من أجل", "for"),
-        "بأقل من": L("بأقل من", "under"),
-        سماعة: c.finder.options[0]!.label,
-        الرياضة: x["finder-1-for"]!,
-        "١٠٠٠ ج.م": x["finder-1-under"]!,
-        "ساعة ذكية": c.finder.options[1]!.label,
-        الجري: x["finder-2-for"]!,
-        "٢٠٠٠ ج.م": x["finder-2-under"]!,
-        شاحن: c.finder.options[2]!.label,
-        السفر: x["finder-3-for"]!,
-        "٥٠٠ ج.م": x["finder-3-under"]!,
-      },
-      links: { "/products": c.finder.options.slice(0, 3).map((o) => o.href) },
-    }),
+    ...(withFinder
+      ? [
+          categoryRow(journey.rows[0]!, 1),
+          lib("finder-sentence", {
+            text: {
+              "ساعدني أختار": L("حسب نوع الشعر", "By hair type"),
+              "قل ما تريد": c.finder.title,
+              أريد: L("أريد", "I want"),
+              "من أجل": L("من أجل", "for"),
+              "بأقل من": L("بأقل من", "under"),
+              سماعة: c.finder.options[0]!.label,
+              الرياضة: x["finder-1-for"]!,
+              "١٠٠٠ ج.م": x["finder-1-under"]!,
+              "ساعة ذكية": c.finder.options[1]!.label,
+              الجري: x["finder-2-for"]!,
+              "٢٠٠٠ ج.م": x["finder-2-under"]!,
+              شاحن: c.finder.options[2]!.label,
+              السفر: x["finder-3-for"]!,
+              "٥٠٠ ج.م": x["finder-3-under"]!,
+            },
+            links: { "/products": c.finder.options.slice(0, 3).map((o) => o.href) },
+          }),
+        ]
+      : []),
     lib("products-campaign", {
       as: "category-row-2",
       photo: [undefined, undefined, undefined, c.photos.banner],
       text: {
-        "صورة الحملة": x["banner-alt"]!,
-        "الخط الجديد": x["banner-eyebrow"]!,
-        "اخترناها لك بعناية": x["banner-title"]!,
-        "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": x["banner-line"]!,
+        "صورة الحملة": c.banner.alt,
+        "الخط الجديد": c.banner.eyebrow,
+        "اخترناها لك بعناية": c.banner.title,
+        "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": c.banner.line,
         "تسوّق المجموعة": c.nav[1]!.label,
       },
       links: { "/products": c.nav[1]!.href },
@@ -374,10 +393,6 @@ export const KHOLKHAL = editionTemplate({
     "categories.title",
     "products.primary.title",
     "story",
-    "finder.title",
-    "finder.options.0",
-    "finder.options.1",
-    "finder.options.2",
     "trust.0.title",
     "trust.1.title",
     "trust.2.title",
@@ -392,34 +407,36 @@ export const KHOLKHAL = editionTemplate({
     "photos.banner",
     "photos.story",
     // Hero slides 2 and 3: a photo, an alt, an eyebrow, a title and a line each; slide 2's button is `nav.0`, slide 3's has its own label.
-    "photos.custom.hero-2",
-    "photos.custom.hero-3",
-    "custom.hero-2-alt",
-    "custom.hero-2-eyebrow",
-    "custom.hero-2-title",
-    "custom.hero-2-line",
-    "custom.hero-3-alt",
-    "custom.hero-3-eyebrow",
-    "custom.hero-3-title",
-    "custom.hero-3-line",
-    "custom.hero-3-cta",
-    // The story's second paragraph.
-    "custom.story-more",
-    // The finder's sentences: "I want <option N> for <finder-N-for> under <finder-N-under>".
-    "custom.finder-1-for",
-    "custom.finder-1-under",
-    "custom.finder-2-for",
-    "custom.finder-2-under",
-    "custom.finder-3-for",
-    "custom.finder-3-under",
+    "photos.slides.0",
+    "photos.slides.1",
+    "slides.0.alt",
+    "slides.0.eyebrow",
+    "slides.0.title",
+    "slides.0.line",
+    "slides.1.alt",
+    "slides.1.eyebrow",
+    "slides.1.title",
+    "slides.1.line",
+    "slides.1.cta",
     // The campaign beside the 2nd category row, on `photos.banner`; its button is `nav.1`.
-    "custom.banner-alt",
-    "custom.banner-eyebrow",
-    "custom.banner-title",
-    "custom.banner-line",
+    "banner.alt",
+    "banner.eyebrow",
+    "banner.title",
+    "banner.line",
   ],
   // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
+  // `custom.story-more`: the story's second paragraph (falls back to `about.more`).
+  // The finder (not in the niche content kit), built only with all of it: its title and three options, and its sentences
+  // "I want <option N> for <finder-N-for> under <finder-N-under>".
+  optional: [
+    "photos.about",
+    "custom.story-more",
+    "finder.title",
+    "finder.options.0",
+    "finder.options.1",
+    "finder.options.2",
+    ...FINDER_KEYS.map((key) => `custom.${key}` as const),
+  ],
   // The ten best sellers, then the store's 1st category as a row and its 2nd beside the campaign photo.
   journey: { primary: "best-sellers", rows: [1, 2] },
   defaultContent: DEFAULT_CONTENT,

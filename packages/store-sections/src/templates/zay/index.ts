@@ -19,6 +19,14 @@
  * built by `look(content, journey)`, and `DEFAULT_CONTENT` with `DEMO` is
  * Zay Men itself. The output is unchanged from before the conversion
  * (`../editions/look-guard.test.ts`), so the version stays 3.
+ *
+ * Niche content kit (F-139e): the hero's captions are `hero.badges`, its
+ * three photos the photo wall's first three (`photos.lookbook.0..2`), the
+ * short name `storeShort`. The comparison (`custom.compare-row-1..3`) is
+ * not in the kit, so it is optional: without it the kit's wide banner
+ * (`banner`, `photos.banner`) takes its place between the shelf and the
+ * category carousel, and with neither the carousel is left out, so two
+ * product sections never touch.
  */
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
@@ -69,14 +77,18 @@ const DEFAULT_CONTENT: LookDefaults = {
   labels: { search: L("ابحث عن تيشيرت، قميص، تريكو…", "Search tees, shirts, knitwear…") },
   // The footer's large sign-off line: two to four words.
   footer: { line: L("البس ببساطة", "Dress simple") },
-  // The collage hero has no single photo: its three photos and their captions are `hero-piece-1..3` below.
+  // The collage hero has no single photo: its three photos are `photos.lookbook.0..2` and their captions `hero.badges`.
   hero: {
     eyebrow: L("طقم الأسبوع", "The weekday kit"),
     title: L("٣ قطع تكفي أسبوعك", "Three pieces, your whole week"),
     line: L("قطن ثقيل وقصّات مريحة، وكل قطعة تتناسق مع الأخرى.", "Heavy cotton and good fits: every piece goes with the others."),
     // The button goes to the newest products.
     cta: L("تسوق الأساسيات", "Shop the basics"),
+    // The three captions, numbered 01 to 03 under the photos `photos.lookbook.0..2`: a product type each, one or two words.
+    badges: [L("تيشيرت ثقيل", "Heavy tee"), L("تريكو", "Knitwear"), L("قميص خارجي", "Overshirt")],
   },
+  // The store's short name, as it reads inside a sentence: "About Zay", "Why Zay?", and the store's column in the comparison.
+  storeShort: L("زي", "Zay"),
   // The shelf's title, over its tabs (new, best sellers, top rated).
   products: { primary: { title: L("هذا الأسبوع", "This week") } },
   // The carousel of best sellers: its title.
@@ -120,13 +132,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     answer: L("القصّة الضيقة محددة، والعادية مريحة، والواسعة بمقاس واسع. جدول المقاسات في صفحة كل منتج.", "Slim is close cut, regular is easy and relaxed is roomy. Each product page has the size chart."),
   },
   custom: {
-    // The store's short name, as it reads inside a sentence: "About Zay", "Why Zay?", and the store's column in the comparison.
-    "store-short": L("زي", "Zay"),
-    // The hero's three captions, numbered 01 to 03 under the photos `hero-piece-1..3`: a product type each, one or two words.
-    "hero-piece-1": L("تيشيرت ثقيل", "Heavy tee"),
-    "hero-piece-2": L("تريكو", "Knitwear"),
-    "hero-piece-3": L("قميص خارجي", "Overshirt"),
-    // The first three of the comparison's five rows (the last two are the library's: cash on delivery, WhatsApp reply in minutes).
+    // Optional (all three, or none): the first three of the comparison's five rows (the last two are the library's: cash on delivery, WhatsApp reply in minutes).
     // Rows 1 and 3 are ticked for the store only: what other shops do not offer. Row 2 is ticked for both.
     "compare-row-1": L("قطن بوزن ٢٤٠ جرامًا", "240 g cotton"),
     "compare-row-2": L("جدول مقاسات واضح", "Clear size chart"),
@@ -137,12 +143,8 @@ const DEFAULT_CONTENT: LookDefaults = {
   photos: {
     // The about page's photo (the look has no story block on its home page).
     story: PHOTOS.shirtShelf,
-    // The hero's collage: three different products, one per caption. 1: portrait 4:5 (the largest); 2: square; 3: landscape 4:3.
-    custom: {
-      "hero-piece-1": pexels(18199559, 1200),
-      "hero-piece-2": PHOTOS.foldedKnits,
-      "hero-piece-3": pexels(5424909, 1400),
-    },
+    // The hero's collage (the photo wall's first three): three different products, one per caption. 1: portrait 4:5 (the largest); 2: square; 3: landscape 4:3.
+    lookbook: [pexels(18199559, 1200), PHOTOS.foldedKnits, pexels(5424909, 1400)],
   },
 };
 
@@ -153,8 +155,12 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const short = x["store-short"]!;
+  const x = c.custom ?? {};
+  const short = c.storeShort;
+  // Optional (not in the kit): the comparison's three rows, all or none.
+  const compare = x["compare-row-1"] && x["compare-row-2"] && x["compare-row-3"] ? [x["compare-row-1"], x["compare-row-2"], x["compare-row-3"]] : undefined;
+  // Without it, the kit's wide banner keeps the shelf and the carousel apart.
+  const banner = !compare && c.banner && c.photos.banner ? c.banner : undefined;
   const aboutName = L(`عن ${short.ar}`, `About ${short.en}`);
   // Optional, together: a pack without buyer messages (or without the store's reply) gets the home page without the chat section.
   const reviews: LookContent["reviews"] | undefined = c.reviews;
@@ -180,15 +186,15 @@ function look(c: LookContent, journey: LookJourney): LookParts {
 
   const home: Design[] = [
     lib("hero-collage", {
-      photo: [c.photos.custom["hero-piece-1"]!, c.photos.custom["hero-piece-2"]!, c.photos.custom["hero-piece-3"]!],
+      photo: [c.photos.lookbook[0]!, c.photos.lookbook[1]!, c.photos.lookbook[2]!],
       text: {
         "حكاية الموسم": c.hero.eyebrow,
         "٣ قطع تكفي أسبوعًا كاملًا": c.hero.title,
         "نسّقها معًا أو مع ما تملكه بالفعل، وكل قطعة متاحة بأكثر من لون.": c.hero.line,
         "تسوّق الإطلالة": c.hero.cta,
-        "القطعة الأولى": x["hero-piece-1"]!,
-        "القطعة الثانية": x["hero-piece-2"]!,
-        "القطعة الثالثة": x["hero-piece-3"]!,
+        "القطعة الأولى": c.hero.badges[0]!,
+        "القطعة الثانية": c.hero.badges[1]!,
+        "القطعة الثالثة": c.hero.badges[2]!,
       },
       links: { "/products": NEW },
     }),
@@ -200,16 +206,33 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       },
       links: { "/products": [NEW, BEST, RATED, SHOP] },
     }),
-    lib("features-compare", {
-      text: {
-        "نحن أم غيرنا؟": L(`لماذا ${short.ar}؟`, `Why ${short.en}?`),
-        "متجرنا": short,
-        "صور ومواصفات لكل منتج": x["compare-row-1"]!,
-        "تفاصيل واضحة": x["compare-row-2"]!,
-        "مقاسات وتفاصيل دقيقة": x["compare-row-3"]!,
-      },
-    }),
-    categoryCarousel(journey.rows[0] ?? 2),
+    ...(compare
+      ? [
+          lib("features-compare", {
+            text: {
+              "نحن أم غيرنا؟": L(`لماذا ${short.ar}؟`, `Why ${short.en}?`),
+              "متجرنا": short,
+              "صور ومواصفات لكل منتج": compare[0]!,
+              "تفاصيل واضحة": compare[1]!,
+              "مقاسات وتفاصيل دقيقة": compare[2]!,
+            },
+          }),
+        ]
+      : banner
+        ? [
+            lib("about-two-tone", {
+              photo: [undefined, undefined, c.photos.banner],
+              text: {
+                "صورة البانر": banner.alt,
+                "مختارات المتجر": banner.eyebrow,
+                "مصنوع ليدوم طويلًا": banner.title,
+                "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": banner.line,
+                "تسوّق الآن": banner.cta,
+              },
+            }),
+          ]
+        : []),
+    ...(compare || banner ? [categoryCarousel(journey.rows[0] ?? 2)] : []),
     ...(reviews && reply
       ? [
           lib("testimonials-chat", {
@@ -328,28 +351,27 @@ export const ZAY = editionTemplate({
   slots: [
     "labels.search",
     "footer.line",
-    "custom.store-short",
+    "storeShort",
     "hero.eyebrow",
     "hero.title",
     "hero.line",
     "hero.cta",
-    "custom.hero-piece-1",
-    "custom.hero-piece-2",
-    "custom.hero-piece-3",
-    "photos.custom.hero-piece-1",
-    "photos.custom.hero-piece-2",
-    "photos.custom.hero-piece-3",
+    // The collage's three captions and photos (1: portrait 4:5, 2: square, 3: landscape 4:3).
+    "hero.badges.0",
+    "hero.badges.1",
+    "hero.badges.2",
+    "photos.lookbook.0",
+    "photos.lookbook.1",
+    "photos.lookbook.2",
     "products.primary.title",
-    "custom.compare-row-1",
-    "custom.compare-row-2",
-    "custom.compare-row-3",
     "about",
     "contact",
     "faq",
     "photos.story",
   ],
   // The chat of three buyer messages and the store's reply, together: without either the section is not built (the home then ends on the carousel).
-  optional: ["reviews", "custom.reviews-reply"],
+  // The comparison's three rows (rows 1 and 3 ticked for the store only, row 2 for both); without them the wide banner (`banner` with `photos.banner`) takes its place.
+  optional: ["reviews", "custom.reviews-reply", "custom.compare-row-1", "custom.compare-row-2", "custom.compare-row-3", "banner", "photos.banner"],
   // The shelf has its own tabs (new, best sellers, top rated), so `primary` is not read; one category row, the carousel (the store's 2nd category).
   journey: { primary: "newest", rows: [2] },
   defaultContent: DEFAULT_CONTENT,

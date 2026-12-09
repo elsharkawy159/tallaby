@@ -34,9 +34,11 @@
  *
  * Content: the `mens-shoes` pack is Ghorza's own shop ("Qaleb"): the look's
  * default content and demo are the pack's, so the template and the niche's
- * edition are one store. Custom slots: `hero-cta-2`, `stats-N-*` (the hero's
- * facts), `hero-tag-*` (the price tag), `story-point-N`, `service-*` (the
- * bench), `banner-*` (the spotlight).
+ * edition are one store. It reads the niche content kit (F-139e):
+ * `hero.cta2`, the story's points (`features.items.0..2.title`) and `banner`
+ * (the spotlight). Optional custom slots: `stats-N-*` (the hero's facts) and
+ * `hero-tag-*` (the price tag), each hidden without its slots, and
+ * `service-*` (the bench), left out without them.
  *
  * Guard: `ghorza.v3.json` was captured from the v3 template (ready-to-wear
  * with a tailoring studio) before any edit. v4 is the deliberate redesign,
@@ -135,25 +137,32 @@ const categoryRow = (place: number, n: number): Design =>
  * drifts with the scroll (transform only, so LCP is unaffected).
  */
 function hero(c: LookContent): Design {
-  const x = c.custom;
+  const x = c.custom ?? {};
+  // Optional: the three facts and the price tag; without them their blocks are hidden.
+  const stats = ["stats-1-value", "stats-1-label", "stats-2-value", "stats-2-label", "stats-3-value", "stats-3-label"].every((key) => x[key]);
+  const tag = ["hero-tag-label", "hero-tag-price", "hero-tag-line"].every((key) => x[key]);
   const product = lib("hero-product", {
     photo: [undefined, undefined, undefined, c.photos.hero.tall],
     text: {
       "الأكثر مبيعًا": c.hero.eyebrow,
       "اسم المنتج المميز هنا": c.hero.title,
       "اكتب هنا ما يميز المنتج في سطرين: الخامة، والمدة، ولماذا سيحبه العميل.": c.hero.line,
-      "٣ ألوان": x["stats-1-value"]!,
-      الألوان: x["stats-1-label"]!,
-      "٢٠٢٦": x["stats-2-value"]!,
-      الإصدار: x["stats-2-label"]!,
-      "خفيف": x["stats-3-value"]!,
-      الوزن: x["stats-3-label"]!,
+      ...(stats && {
+        "٣ ألوان": x["stats-1-value"]!,
+        الألوان: x["stats-1-label"]!,
+        "٢٠٢٦": x["stats-2-value"]!,
+        الإصدار: x["stats-2-label"]!,
+        "خفيف": x["stats-3-value"]!,
+        الوزن: x["stats-3-label"]!,
+      }),
       "اطلب الآن": c.hero.cta,
-      "كل التفاصيل": x["hero-cta-2"]!,
+      "كل التفاصيل": c.hero.cta2,
       "صورة المنتج": c.hero.alt,
-      "جديد": x["hero-tag-label"]!,
-      "وصل حديثًا": x["hero-tag-price"]!,
-      "متوفر الآن": x["hero-tag-line"]!,
+      ...(tag && {
+        "جديد": x["hero-tag-label"]!,
+        "وصل حديثًا": x["hero-tag-price"]!,
+        "متوفر الآن": x["hero-tag-line"]!,
+      }),
     },
     links: { "/products": [SHOP, "/faq"] },
     nodes: {
@@ -161,6 +170,8 @@ function hero(c: LookContent): Design {
       التقييم: HIDDEN,
       // The shoe's own black stage, and first on phones.
       المسرح: { style: { background: "black" }, mobile: { order: -1, minHeight: 0 } },
+      ...(!stats && { المميزات: HIDDEN }),
+      ...(!tag && { "بطاقة العرض": HIDDEN }),
     },
   });
   return calm(retouch(product, "image", (node, index) => (index === 0 ? { ...node, props: { ...node.props, scrollEffect: "parallax" } } : node)));
@@ -174,9 +185,9 @@ function story(c: LookContent): Design {
       "صورة المتجر": c.story.alt,
       "مع كل منتج": c.story.eyebrow,
       "تفاصيل واضحة لكل منتج": c.story.title,
-      "صور ومواصفات لكل منتج": c.custom["story-point-1"]!,
-      "تفاصيل ومقاسات واضحة": c.custom["story-point-2"]!,
-      "تواصل معنا لأي سؤال": c.custom["story-point-3"]!,
+      "صور ومواصفات لكل منتج": c.features.items[0]!.title,
+      "تفاصيل ومقاسات واضحة": c.features.items[1]!.title,
+      "تواصل معنا لأي سؤال": c.features.items[2]!.title,
       "اعرف أكثر": c.story.cta,
     },
   });
@@ -191,6 +202,9 @@ function story(c: LookContent): Design {
     ),
   );
 }
+
+/** The custom keys of the bench (optional: the section is left out without all of them). */
+const BENCH_KEYS = ["title", "line", ...[1, 2, 3, 4].flatMap((n) => [`${n}-title`, `${n}-line`, `${n}-price`])].map((key) => `service-${key}`);
 
 /** The bench's prices: four services, each a link to the contact page. */
 function bench(c: LookContent): Design {
@@ -224,15 +238,14 @@ function bench(c: LookContent): Design {
 
 /** Oxfords and derbies (the row's place in `journey.rows[1]`) beside a tall photo: the photo-led break. */
 function spotlight(c: LookContent, place: number): Design {
-  const x = c.custom;
   const spot = lib("products-spotlight", {
     photo: [undefined, undefined, c.photos.banner],
     text: {
-      "صورة المجموعة": x["banner-alt"]!,
-      مجموعة: x["banner-eyebrow"]!,
-      "مجموعة الموسم": x["banner-title"]!,
-      "قطع مختارة بعناية، بخامات جيدة وتفاصيل هادئة.": x["banner-line"]!,
-      "تسوّق المجموعة": x["banner-cta"]!,
+      "صورة المجموعة": c.banner.alt,
+      مجموعة: c.banner.eyebrow,
+      "مجموعة الموسم": c.banner.title,
+      "قطع مختارة بعناية، بخامات جيدة وتفاصيل هادئة.": c.banner.line,
+      "تسوّق المجموعة": c.banner.cta,
       "من المجموعة": L("من القسم", "From the range"),
     },
     lists: [{ source: "category", categoryIndex: place, limit: 3 }],
@@ -305,7 +318,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       lists: [{ source: journey.primary, limit: 8 }],
     }),
     story(c),
-    bench(c),
+    ...(BENCH_KEYS.every((key) => c.custom?.[key]) ? [bench(c)] : []),
     categoryRow(journey.rows[0]!, 1),
     spotlight(c, journey.rows[1]!),
     icons(
@@ -450,8 +463,24 @@ export const GHORZA = editionTemplate({
     "photos.hero.tall",
     "photos.story",
     "photos.banner",
-    // The hero: the second link, three facts (a short figure and a word or two), and the price tag (a small label, a price, a short line).
-    "custom.hero-cta-2",
+    // The hero's second link.
+    "hero.cta2",
+    // The story's three ticked points (one short line each).
+    "features.items.0.title",
+    "features.items.1.title",
+    "features.items.2.title",
+    // The spotlight on `photos.banner` (its alt, a small label, a title, one line, the button to the whole catalog).
+    "banner.alt",
+    "banner.eyebrow",
+    "banner.title",
+    "banner.line",
+    "banner.cta",
+  ],
+  // `photos.about`: the about page's photo (falls back to the story's).
+  // The hero's three facts (a short figure and a word or two) and its price tag (a small label, a price, a short line): each block is hidden without its slots.
+  // The bench: a heading, a line, then four services (a title of one or two words, one line, a price); the section is left out without all of them.
+  optional: [
+    "photos.about",
     "custom.stats-1-value",
     "custom.stats-1-label",
     "custom.stats-2-value",
@@ -461,11 +490,6 @@ export const GHORZA = editionTemplate({
     "custom.hero-tag-label",
     "custom.hero-tag-price",
     "custom.hero-tag-line",
-    // The story's three ticked points (one short line each).
-    "custom.story-point-1",
-    "custom.story-point-2",
-    "custom.story-point-3",
-    // The bench: a heading, a line, then four services (a title of one or two words, one line, a price).
     "custom.service-title",
     "custom.service-line",
     "custom.service-1-title",
@@ -480,15 +504,7 @@ export const GHORZA = editionTemplate({
     "custom.service-4-title",
     "custom.service-4-line",
     "custom.service-4-price",
-    // The spotlight on `photos.banner` (its alt, a small label, a title, one line, the button to the whole catalog).
-    "custom.banner-alt",
-    "custom.banner-eyebrow",
-    "custom.banner-title",
-    "custom.banner-line",
-    "custom.banner-cta",
   ],
-  // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
   // Eight best sellers, then the store's 1st category as a row (loafers) and its 2nd beside the spotlight photo (oxfords and derbies).
   journey: { primary: "best-sellers", rows: [1, 2] },
   defaultContent: DEFAULT_CONTENT,

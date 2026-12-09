@@ -44,6 +44,11 @@
  * default content and demo are the pack's, so the template and the niche's
  * edition are one store.
  *
+ * Niche content kit (F-139e4): every slot the look requires is a kit slot.
+ * The price menu is not in the kit, so it is optional: without every
+ * `custom.service-*` key, sections 5 and 6 are left out (the story stays the
+ * break between the best sellers and the campaign row).
+ *
  * Guard: `saat.v3.json` was the v3 look (Saat Corner, converted unchanged).
  * v4 is a deliberate redesign, so its fixture is a new capture
  * (`saat.v4.json`) and the v3 one is deleted (`../editions/look-guard.test.ts`).
@@ -149,6 +154,29 @@ const RATED = "/products?sort=rating";
 
 const VIEW_ALL = L("عرض الكل", "View all");
 
+/** The price menu's keys (`custom.<key>`): a title and one line, then three groups (a title, then rows of name and price: 3, 2 and 2 rows). */
+const SERVICE_KEYS = [
+  "service-title",
+  "service-line",
+  "service-1-title",
+  "service-1-1-name",
+  "service-1-1-price",
+  "service-1-2-name",
+  "service-1-2-price",
+  "service-1-3-name",
+  "service-1-3-price",
+  "service-2-title",
+  "service-2-1-name",
+  "service-2-1-price",
+  "service-2-2-name",
+  "service-2-2-price",
+  "service-3-title",
+  "service-3-1-name",
+  "service-3-1-price",
+  "service-3-2-name",
+  "service-3-2-price",
+] as const;
+
 /** The four promises' icons, in the order a pack writes them: delivery, cash on delivery, warranty, exchange. */
 const TRUST_ICONS: readonly ElementIconName[] = [
   "truck",
@@ -178,7 +206,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   const main = c.nav[0]!;
+  // Optional (not in the niche content kit): the price menu, built only with every `custom.service-*` key. Without it the
+  // 1st category row goes too, so two product sections never touch: the best sellers, the story, then the campaign row.
   const x = c.custom;
+  const withService = SERVICE_KEYS.every((key) => x?.[key]);
 
   const header = lib("header-ruled", {
     text: {
@@ -214,7 +245,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
               "صوت أنقى، كل يوم": c.hero.title,
               "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
               "تسوق الآن": c.hero.cta,
-              العروض: x["hero-cta-2"]!,
+              العروض: c.hero.cta2,
               "صورة الحملة": c.hero.alt,
             },
             links: { "/products": [main.href, "/contact"] },
@@ -277,55 +308,59 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         "تعرّف على طريقة عملنا": c.story.cta,
       },
     }),
-    lib("products-category-carousel", {
-      as: "category-row-1",
-      text: { "عرض الكل": VIEW_ALL },
-      lists: [
-        { offset: journey.rows[0]! - 1 },
-        { categoryIndex: journey.rows[0]!, limit: 4 },
-      ],
-    }),
-    // The group headings are small (sm): set in the body face, where the kufi display letters would crowd.
-    retouch(
-      lib("service-price-menu", {
-        text: {
-          "أسعار الخدمات": x["service-title"]!,
-          "الأسعار شاملة قطع الغيار الأصلية والضمان.": x["service-line"]!,
-          الهواتف: x["service-1-title"]!,
-          "تغيير بطارية": x["service-1-1-name"]!,
-          "٦٥٠ ج.م": x["service-1-1-price"]!,
-          "تغيير شاشة": x["service-1-2-name"]!,
-          "٢٤٠٠ ج.م": x["service-1-2-price"]!,
-          "منفذ الشحن": x["service-1-3-name"]!,
-          "٤٥٠ ج.م": x["service-1-3-price"]!,
-          "الشاشات والمنزل": x["service-2-title"]!,
-          "تركيب حائط": x["service-2-1-name"]!,
-          "٣٥٠ ج.م": x["service-2-1-price"]!,
-          "ضبط جهاز الاستقبال": x["service-2-2-name"]!,
-          "١٥٠ ج.م": x["service-2-2-price"]!,
-          السماعات: x["service-3-title"]!,
-          "تغيير وسائد الأذن": x["service-3-1-name"]!,
-          "١٢٠ ج.م": x["service-3-1-price"]!,
-          "تنظيف وفحص": x["service-3-2-name"]!,
-          "٨٠ ج.م": x["service-3-2-price"]!,
-        },
-      }),
-      "heading",
-      (node) =>
-        node.props?.level === "h3"
-          ? { ...node, style: { ...node.style, fontFamily: "body" } }
-          : node,
-    ),
+    ...(withService
+      ? [
+          lib("products-category-carousel", {
+            as: "category-row-1",
+            text: { "عرض الكل": VIEW_ALL },
+            lists: [
+              { offset: journey.rows[0]! - 1 },
+              { categoryIndex: journey.rows[0]!, limit: 4 },
+            ],
+          }),
+          // The group headings are small (sm): set in the body face, where the kufi display letters would crowd.
+          retouch(
+            lib("service-price-menu", {
+              text: {
+                "أسعار الخدمات": x["service-title"]!,
+                "الأسعار شاملة قطع الغيار الأصلية والضمان.": x["service-line"]!,
+                الهواتف: x["service-1-title"]!,
+                "تغيير بطارية": x["service-1-1-name"]!,
+                "٦٥٠ ج.م": x["service-1-1-price"]!,
+                "تغيير شاشة": x["service-1-2-name"]!,
+                "٢٤٠٠ ج.م": x["service-1-2-price"]!,
+                "منفذ الشحن": x["service-1-3-name"]!,
+                "٤٥٠ ج.م": x["service-1-3-price"]!,
+                "الشاشات والمنزل": x["service-2-title"]!,
+                "تركيب حائط": x["service-2-1-name"]!,
+                "٣٥٠ ج.م": x["service-2-1-price"]!,
+                "ضبط جهاز الاستقبال": x["service-2-2-name"]!,
+                "١٥٠ ج.م": x["service-2-2-price"]!,
+                السماعات: x["service-3-title"]!,
+                "تغيير وسائد الأذن": x["service-3-1-name"]!,
+                "١٢٠ ج.م": x["service-3-1-price"]!,
+                "تنظيف وفحص": x["service-3-2-name"]!,
+                "٨٠ ج.م": x["service-3-2-price"]!,
+              },
+            }),
+            "heading",
+            (node) =>
+              node.props?.level === "h3"
+                ? { ...node, style: { ...node.style, fontFamily: "body" } }
+                : node,
+          ),
+        ]
+      : []),
     calm(
       lib("products-campaign", {
         as: "category-row-2",
         photo: [undefined, undefined, undefined, c.photos.banner],
         text: {
-          "صورة الحملة": x["banner-alt"]!,
-          "الخط الجديد": x["banner-eyebrow"]!,
-          "اخترناها لك بعناية": x["banner-title"]!,
-          "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": x["banner-line"]!,
-          "تسوّق المجموعة": x["banner-cta"]!,
+          "صورة الحملة": c.banner.alt,
+          "الخط الجديد": c.banner.eyebrow,
+          "اخترناها لك بعناية": c.banner.title,
+          "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": c.banner.line,
+          "تسوّق المجموعة": c.banner.cta,
         },
         links: { "/products": c.nav[1]!.href },
         lists: [
@@ -459,7 +494,13 @@ export const SAAT = editionTemplate({
     "nav.0",
     "nav.1",
     "footer.line",
-    "hero",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    // The hero's second button, to the contact page.
+    "hero.cta2",
     "categories.title",
     "products.primary.title",
     "story.alt",
@@ -475,37 +516,17 @@ export const SAAT = editionTemplate({
     "photos.hero.wide",
     "photos.banner",
     "photos.story",
-    // The hero's second button, to the contact page.
-    "custom.hero-cta-2",
-    // The price menu: a title and one line, then three groups (a title and rows of name and price; 3, 2 and 2 rows).
-    "custom.service-title",
-    "custom.service-line",
-    "custom.service-1-title",
-    "custom.service-1-1-name",
-    "custom.service-1-1-price",
-    "custom.service-1-2-name",
-    "custom.service-1-2-price",
-    "custom.service-1-3-name",
-    "custom.service-1-3-price",
-    "custom.service-2-title",
-    "custom.service-2-1-name",
-    "custom.service-2-1-price",
-    "custom.service-2-2-name",
-    "custom.service-2-2-price",
-    "custom.service-3-title",
-    "custom.service-3-1-name",
-    "custom.service-3-1-price",
-    "custom.service-3-2-name",
-    "custom.service-3-2-price",
     // The campaign beside the 2nd category row, on `photos.banner`; its button goes to `nav.1`.
-    "custom.banner-alt",
-    "custom.banner-eyebrow",
-    "custom.banner-title",
-    "custom.banner-line",
-    "custom.banner-cta",
+    "banner.alt",
+    "banner.eyebrow",
+    "banner.title",
+    "banner.line",
+    "banner.cta",
   ],
   // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
+  // The price menu (not in the niche content kit): a title and one line, then three groups (a title and rows of name and price;
+  // 3, 2 and 2 rows). Built only with all of them.
+  optional: ["photos.about", ...SERVICE_KEYS.map((key) => `custom.${key}` as const)],
   // Eight best sellers, then the store's 1st category as a row and its 3rd (smart and sport) beside the campaign photo.
   journey: { primary: "best-sellers", rows: [1, 3] },
   defaultContent: DEFAULT_CONTENT,

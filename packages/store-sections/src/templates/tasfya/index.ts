@@ -46,7 +46,9 @@
  *
  * Content: the `slippers-clogs` pack is Tasfya's own shop ("Zannouba"): the
  * look's default content and demo are the pack's, so the template and the
- * niche's edition are one store.
+ * niche's edition are one store. It reads the niche content kit (F-139e):
+ * the sticker is `hero.badges`, plus `banner.alt` and `labels.shopAll`. The
+ * finder is optional: without it the first category row is left out too.
  *
  * Guard: `tasfya.v3.json` was captured from the v3 outlet before any edit,
  * and the edition-ready v3 matched it byte for byte (commit 38347df4). v4
@@ -155,7 +157,6 @@ const categoryRow = (place: number, n: number): Design =>
  * scrolls: the page's one moment. The headline never animates (it is the h1).
  */
 function hero(c: LookContent): Design {
-  const x = c.custom;
   const poster = calm(
     lib("hero-poster", {
       photo: [undefined, undefined, c.photos.hero.wide],
@@ -163,9 +164,9 @@ function hero(c: LookContent): Design {
         "مجموعة الموسم": c.hero.eyebrow,
         "وصل حديثًا": c.announcement[0]!,
         "صورة الحملة": c.hero.alt,
-        مجموعة: x["hero-sticker-1"]!,
-        "٢٠٢٦": x["hero-sticker-2"]!,
-        "الجديدة": x["hero-sticker-3"]!,
+        مجموعة: c.hero.badges[0]!,
+        "٢٠٢٦": c.hero.badges[1]!,
+        "الجديدة": c.hero.badges[2]!,
         "الموسم الجديد وصل": c.hero.title,
         "قطع خفيفة بخامات طبيعية ومقاسات كاملة.": c.hero.line,
         "اكتشف المجموعة": c.hero.cta,
@@ -235,14 +236,13 @@ function finder(c: LookContent): Design {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
 
   // A floating ink capsule: the store, four links, the cart in pink.
   const header = lib("header-pill", {
     text: {
       "اسم متجرك": name,
       الرئيسية: L("الرئيسية", "Home"),
-      المتجر: x["shop-all"]!,
+      المتجر: c.labels.shopAll,
       العروض: L("وصل حديثًا", "New in"),
       المدونة: c.labels.about,
     },
@@ -281,15 +281,15 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         lists: [{ source: journey.primary, limit: 8 }],
       }),
     ),
-    finder(c),
-    categoryRow(journey.rows[0]!, 1),
+    // The trade's own section (optional): without it the first category row goes too, so the grid is followed by the story's photo.
+    ...(c.finder ? [finder(c), categoryRow(journey.rows[0]!, 1)] : []),
     // The story and the photo-led break in one: the beach towels beside the teal half (no scroll scrub: the hero is the page's one moment).
     {
       ...calm(
         lib("about-two-tone", {
           photo: [undefined, undefined, c.photos.banner],
           text: {
-            "صورة البانر": x["banner-alt"]!,
+            "صورة البانر": c.banner.alt,
             "مختارات المتجر": c.story.eyebrow,
             "مصنوع ليدوم طويلًا": c.story.title,
             "خامات مختارة وتفاصيل متقنة تتحمّل الاستخدام اليومي.": c.story.text,
@@ -410,7 +410,6 @@ export const TASFYA = editionTemplate({
     "hero",
     "categories.title",
     "products.primary.title",
-    "finder",
     "story.eyebrow",
     "story.title",
     "story.text",
@@ -429,16 +428,17 @@ export const TASFYA = editionTemplate({
     "photos.banner",
     "photos.story",
     // The round sticker on the poster's photo: three short lines (a word, the size range, a word).
-    "custom.hero-sticker-1",
-    "custom.hero-sticker-2",
-    "custom.hero-sticker-3",
+    "hero.badges.0",
+    "hero.badges.1",
+    "hero.badges.2",
     // The alt of the banner photo (the home story sits beside it).
-    "custom.banner-alt",
+    "banner.alt",
     // The header's link to the whole catalog.
-    "custom.shop-all",
+    "labels.shopAll",
   ],
   // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
+  // `finder`: "where will you wear them?", four places (the trade's own section); without it the first category row is left out too.
+  optional: ["photos.about", "finder"],
   // The newest pairs in a grid of eight, then the store's 1st and 3rd categories (clogs, flip-flops) as rows.
   journey: { primary: "newest", rows: [1, 3] },
   defaultContent: DEFAULT_CONTENT,

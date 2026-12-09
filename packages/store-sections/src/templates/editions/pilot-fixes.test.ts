@@ -36,6 +36,19 @@ const FULL_COPY: EditionCopy = {
   help: { title: T("help"), line: T("help line"), points: [T("point 1"), T("point 2"), T("point 3")] },
   finder: { title: T("finder"), line: T("finder line"), options: [link("option 1"), link("option 2"), link("option 3"), link("option 4")] },
   footer: { line: T("footer") },
+  // The niche content kit's new groups (F-139e), for looks converted to it.
+  hero: { ...TSHIRTS.copy.hero, badges: [T("badge 1"), T("badge 2"), T("badge 3")], cta2: T("hero cta 2"), note: T("hero note") },
+  slides: [1, 2].map((n) => ({ alt: T(`slide ${n} alt`), eyebrow: T(`slide ${n} eyebrow`), title: T(`slide ${n}`), line: T(`slide ${n} line`), cta: T(`slide ${n} cta`) })),
+  banner: { alt: T("banner alt"), eyebrow: T("banner eyebrow"), title: T("banner"), line: T("banner line"), cta: T("banner cta") },
+  features: {
+    eyebrow: T("features eyebrow"),
+    title: T("features"),
+    line: T("features line"),
+    items: [1, 2, 3, 4].map((n) => ({ title: T(`feature ${n}`), line: T(`feature ${n} line`), alt: T(`feature ${n} alt`) })),
+  },
+  lookbook: { handle: T("lookbook handle"), line: T("lookbook line") },
+  contact: { ...TSHIRTS.copy.contact, phone: L("+20 100 000 0000", "+20 100 000 0000"), email: L("shop@store.eg", "shop@store.eg"), address: T("address"), hours: T("hours") },
+  promises: { title: T("promises"), line: T("promises line") },
 };
 
 /** The fixture pack on `look`, with a placeholder for every custom slot the look requires. `reviews` is left out. */
@@ -212,9 +225,19 @@ describe("a look builds without reviews", () => {
   it("the page around the dropped section still reads well", () => {
     const home = (key: string) => build(key).pages.find((p) => p.isHome)!.content.sections.map((s) => s.id.replace(`${key}-`, ""));
     // karat: the shelf is followed by the Instagram bento (not by another product section), then the category carousel (v5).
-    expect(home("karat")).toEqual(["hero-poster", "categories-stories", "products-shelf", "gallery-bento", "products-category-carousel"]);
-    // zay: the home page ends on the category carousel (v5), with the comparison between it and the shelf.
-    expect(home("zay")).toEqual(["hero-collage", "categories-big-type", "products-shelf", "features-compare", "products-category-carousel"]);
+    // (The filler pack writes no story-ring labels, an optional section since the niche content kit, F-139e4.)
+    expect(home("karat")).toEqual(["hero-poster", "products-shelf", "gallery-bento", "products-category-carousel"]);
+    // zay: the home page ends on the category carousel (v5), with the comparison between it and the shelf; a pack without the comparison (optional since the niche content kit, F-139e2) gets the kit's wide banner there.
+    expect(home("zay")).toEqual(["hero-collage", "categories-big-type", "products-shelf", "about-two-tone", "products-category-carousel"]);
+    const compare = fillerPack("zay");
+    const rows = { "compare-row-1": T("row 1"), "compare-row-2": T("row 2"), "compare-row-3": T("row 3") };
+    expect(build("zay", { ...compare, copy: { ...compare.copy, custom: { ...compare.copy.custom, ...rows } } }).pages.find((p) => p.isHome)!.content.sections.map((s) => s.id.replace("zay-", ""))).toEqual([
+      "hero-collage",
+      "categories-big-type",
+      "products-shelf",
+      "features-compare",
+      "products-category-carousel",
+    ]);
     // streetwear: the about page is its header and the story.
     const about = build("streetwear").pages.find((p) => p.slug === "about")!.content.sections.map((s) => s.id);
     expect(about).toEqual(["streetwear-about-header", "streetwear-about-classic"]);
@@ -253,7 +276,7 @@ describe("trade-fixed labels are optional slots", () => {
   };
   const own = (key: string) => JSON.stringify(getCodeTemplate(key)!.config());
 
-  it("fashion-luxe: custom.shop-all and custom.products-noun", () => {
+  it("fashion-luxe: labels.shopAll and custom.products-noun", () => {
     // `"pieces"` is also the role of the shop-the-look list, once.
     const nouns = (site: string) => site.split('"pieces"').length - 2;
     for (const site of [own("fashion-luxe"), json("fashion-luxe")]) {
@@ -261,7 +284,10 @@ describe("trade-fixed labels are optional slots", () => {
       expect(site).toContain("All pieces");
       expect(nouns(site)).toBeGreaterThan(0);
     }
-    const site = json("fashion-luxe", { "shop-all": L("كل التيشيرتات", "All tees"), "products-noun": L("تيشيرت", "tees") });
+    const pack = fillerPack("fashion-luxe");
+    const site = JSON.stringify(
+      build("fashion-luxe", { ...pack, copy: { ...pack.copy, labels: { ...pack.copy.labels, shopAll: L("كل التيشيرتات", "All tees") }, custom: { ...pack.copy.custom, "products-noun": L("تيشيرت", "tees") } } }),
+    );
     for (const gone of ["كل القطع", "All pieces", "Shop all", '"قطع"']) expect(site.includes(gone), gone).toBe(false);
     expect(nouns(site)).toBe(0);
     expect(site.split("All tees").length - 1).toBe(2);

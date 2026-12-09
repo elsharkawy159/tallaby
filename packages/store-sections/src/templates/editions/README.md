@@ -188,7 +188,7 @@ Optional custom slots. Without the key the look shows its own wording (the defau
 
 | Look | Slot | Where | Default |
 |---|---|---|---|
-| `fashion-luxe` | `custom.shop-all` | the link to the whole catalog, header and footer | "كل القطع / Shop all" (footer: "All pieces") |
+| `fashion-luxe`, `fashion-bold` | `labels.shopAll` (kit) | the link to the whole catalog, header and footer | "كل القطع / Shop all" (footer: "All pieces") |
 | `fashion-luxe` | `custom.products-noun` | the noun after a category tile's product count | "قطع / pieces" |
 | `jewelry-luxe` | `custom.shop-all` | the link to the whole catalog: header, footer, the spotlight's "view all" | "كل القطع / Shop all" |
 | `vella` | `custom.categories-cta` | the small link under each category photo | "تسوّقي الآن / Shop now" |

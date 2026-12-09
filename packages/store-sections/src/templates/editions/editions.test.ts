@@ -255,7 +255,7 @@ describe("applyEdition", () => {
       return { ...e, photos, copy };
     });
     expect(() => applyEdition(LOOK, noLook)).toThrow(
-      'edition "tshirts" lacks slots "labels.about", "look", "photos.look.src", "photos.look.dots.0", "photos.look.dots.1", "photos.look.dots.2" for look "fashion-luxe"',
+      'edition "tshirts" lacks slot "labels.about" for look "fashion-luxe"',
     );
     expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, journey: { rows: [1] } })))).toThrow('journey.rows has 1 places, look "fashion-luxe" has 2 category rows');
     expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, journey: { rows: [1, 5] } })))).toThrow("journey.rows 5 is outside its 4 categories");
@@ -263,7 +263,9 @@ describe("applyEdition", () => {
   });
 
   it("declares every slot fashion-luxe needs", () => {
-    expect(lookSlots("fashion-luxe")).toContain("photos.look.src");
+    expect(lookSlots("fashion-luxe")).toContain("photos.story");
+    // Shop the look is optional since the niche content kit (F-139e2).
+    expect(lookSlots("fashion-luxe")).not.toContain("photos.look.src");
     expect(lookSlots("kabl-not-converted")).toEqual([]);
   });
 });

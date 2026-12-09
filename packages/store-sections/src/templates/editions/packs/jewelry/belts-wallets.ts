@@ -14,7 +14,7 @@
  * On jewelry-warm: the hero 6653239 is cropped tall on phones with the copy
  * on it; the workshop band (`about-overlap`) is the banner 4452611; the care
  * block shows the story photo 4452395 beside four care steps
- * (`custom.care-*`), and the about page shows it too.
+ * (`features.items.N.title`), and the about page shows it too.
  *
  * Material, kept the same everywhere: every piece is genuine leather (the
  * packshots show smooth or lightly grained hide, a woven strap on the braided
@@ -211,16 +211,42 @@ export const BELTS_WALLETS: Edition = {
         "Measure a belt you own in centimetres from the buckle to the hole you use, and compare it with the sizes on each belt's page.",
       ),
     },
-    custom: {
-      // jewelry-warm: the workshop band's wide photo (`photos.banner`), its alt text.
-      "banner-alt": L("أدوات العمل بالجلد وبكرة خيط مشمّع وقطع محفظة على لوح القص", "Leather tools, waxed thread and cut wallet pieces on a cutting mat"),
-      // jewelry-warm's care block, beside the story photo: a title, one line and four short care steps.
-      "care-title": L("العناية بالجلد", "Caring for leather"),
-      "care-text": L("يحتاج الجلد الطبيعي إلى عناية بسيطة ليبقى طريًّا ويتحسّن لونه مع الوقت.", "Genuine leather needs a few simple habits to stay supple and age well."),
-      "care-point-1": L("إذا ابتلّ، جفّفه بقطعة قماش واتركه في الهواء", "If it gets wet, blot it and let it air-dry"),
-      "care-point-2": L("ادهنه بكريم الجلد كل بضعة أشهر", "Condition it every few months"),
-      "care-point-3": L("أبعده عن الشمس والحرارة", "Keep it away from sun and heat"),
-      "care-point-4": L("خزّن الحزام ملفوفًا، لا معلّقًا من الإبزيم", "Store a belt rolled, not hung by its buckle"),
+    // The banner on `photos.banner` (jewelry-warm shows only its alt, on the workshop band).
+    banner: {
+      alt: L("أدوات العمل بالجلد وبكرة خيط مشمّع وقطع محفظة على لوح القص", "Leather tools, waxed thread and cut wallet pieces on a cutting mat"),
+      eyebrow: L("جلد طبيعي", "Genuine leather"),
+      title: L("أحزمة ومحافظ وحافظات بطاقات", "Belts, wallets and card holders"),
+      line: L("صور ومواصفات واضحة لكل قطعة.", "Clear photos and details for every piece."),
+      cta: L("تسوّق الجلديات", "Shop the leather goods"),
+    },
+    // Leather care: a title, one line and four short care steps (jewelry-warm's care block shows the steps' titles beside the story photo).
+    features: {
+      eyebrow: L("العناية", "Care"),
+      title: L("العناية بالجلد", "Caring for leather"),
+      line: L("يحتاج الجلد الطبيعي إلى عناية بسيطة ليبقى طريًّا ويتحسّن لونه مع الوقت.", "Genuine leather needs a few simple habits to stay supple and age well."),
+      // Each `alt` names the photo it falls back to (`photos.tiles`, in order).
+      items: [
+        {
+          title: L("إذا ابتلّ، جفّفه بقطعة قماش واتركه في الهواء", "If it gets wet, blot it and let it air-dry"),
+          line: L("لا تجفّفه بالقرب من مصدر حرارة.", "Never dry it near a heater."),
+          alt: L("أحزمة مضفّرة سوداء وبنية وبنية فاتحة ملفوفة على قماش رمادي", "Black, brown and tan braided belts rolled on grey canvas"),
+        },
+        {
+          title: L("ادهنه بكريم الجلد كل بضعة أشهر", "Condition it every few months"),
+          line: L("يحافظ الكريم على طراوة الجلد.", "Conditioner keeps the leather supple."),
+          alt: L("محفظة بنية فاتحة ومحفظة كحلية بسحّاب على قماش أسود", "A tan bifold and a navy zip wallet on black cloth"),
+        },
+        {
+          title: L("أبعده عن الشمس والحرارة", "Keep it away from sun and heat"),
+          line: L("الحرارة تجفّف الجلد وتغيّر لونه.", "Heat dries leather and fades its colour."),
+          alt: L("حافظات بطاقات خضراء وبنية ومشبك نقود على جلد بني", "Green and brown card holders and a money clip on brown leather"),
+        },
+        {
+          title: L("خزّن الحزام ملفوفًا، لا معلّقًا من الإبزيم", "Store a belt rolled, not hung by its buckle"),
+          line: L("يحافظ ذلك على شكل الحزام وثقوبه.", "It keeps the belt's shape and holes."),
+          alt: L("حافظة مفاتيح سوداء وميدالية بنية ومحفظة عملات سوداء على خشب فاتح", "A black key case, a brown key ring and a black coin pouch on light wood"),
+        },
+      ],
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("قطع تكمّل الهدية", "Pieces to finish the gift") } },

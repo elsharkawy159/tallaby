@@ -73,7 +73,13 @@ const DEFAULT_CONTENT: LookDefaults = {
     line: L("إكسسوارات بلون ذهبي وساعات وحقائب.", "Gold-tone jewellery, watches and bags."),
     // The button goes to the newest products.
     cta: L("تسوّق الجديد", "Shop new in"),
+    // The hero's small line beside its eyebrow (a season, a date, "this week").
+    note: L("وصل حديثًا", "New in"),
+    // The hero's round sticker, three short lines: a word, one big figure (at most 4 characters), a word.
+    badges: [L("مجموعة", "The"), L("٢٠٢٦", "2026"), L("الجديدة", "collection")],
   },
+  // The store's short name, as it reads inside a sentence: "About Zeina", "A photo from Zeina's Instagram".
+  storeShort: L("زينة", "Zeina"),
   categories: { title: L("تسوّق حسب القسم", "Shop by category") },
   // The shelf's title, over its tabs (new, best sellers, top rated).
   products: { primary: { title: L("اختر ما يناسبك", "Find your pick") } },
@@ -109,16 +115,11 @@ const DEFAULT_CONTENT: LookDefaults = {
     question: L("هل يتغير لون الإكسسوارات؟", "Does the jewellery tarnish?"),
     answer: L("يختلف ذلك حسب الخامة، وستجد نوعها وطريقة العناية بها في صفحة كل منتج.", "It depends on the material; each product page lists the material and its care."),
   },
+  // The Instagram bento's brand tile: the store's handle, then one short line under it.
+  lookbook: { handle: L(handle("@zeina.shop"), handle("@zeina.shop")), line: L("تابع أحدث صورنا", "Follow our latest photos") },
   custom: {
-    // The store's short name, as it reads inside a sentence: "About Zeina", "A photo from Zeina's Instagram".
-    "store-short": L("زينة", "Zeina"),
-    // The hero's small line beside its eyebrow (a season, a date, "this week").
-    "hero-note": L("وصل حديثًا", "New in"),
-    // The hero's round sticker, three short lines: a word, one big figure (at most 4 characters), a word.
-    "hero-sticker-1": L("مجموعة", "The"),
-    "hero-sticker-2": L("٢٠٢٦", "2026"),
-    "hero-sticker-3": L("الجديدة", "collection"),
-    // The eight story rings: a product type each, one or two words. They all open the categories page.
+    // Optional, all eight or none (without them the story rings are not built): the eight story rings, a product type each,
+    // one or two words. They all open the categories page.
     "stories-1": L("هوب", "Hoops"),
     "stories-2": L("حلق صغير", "Studs"),
     "stories-3": L("أساور", "Bracelets"),
@@ -127,9 +128,6 @@ const DEFAULT_CONTENT: LookDefaults = {
     "stories-6": L("سلاسل", "Necklaces"),
     "stories-7": L("ساعات", "Watches"),
     "stories-8": L("حقائب", "Bags"),
-    // The Instagram bento's brand tile: the store's handle, then one short line under it.
-    "lookbook-handle": L(handle("@zeina.shop"), handle("@zeina.shop")),
-    "lookbook-line": L("تابع أحدث صورنا", "Follow our latest photos"),
   },
   photos: {
     // The poster's photo, 16:9, with the copy over a dark fade.
@@ -151,13 +149,9 @@ const DEFAULT_CONTENT: LookDefaults = {
       "reviews-2": PHOTOS.braided,
       "reviews-3": PHOTOS.watch,
       "reviews-4": PHOTOS.tote,
-      // The Instagram bento, square: one large photo, then four small ones (styled shots, not packshots).
-      "lookbook-1": PHOTOS.vintageTray,
-      "lookbook-2": PHOTOS.tray,
-      "lookbook-3": PHOTOS.ringBox,
-      "lookbook-4": PHOTOS.ringDishes,
-      "lookbook-5": PHOTOS.dish,
     },
+    // The Instagram bento, square: one large photo, then four small ones (styled shots, not packshots).
+    lookbook: [PHOTOS.vintageTray, PHOTOS.tray, PHOTOS.ringBox, PHOTOS.ringDishes, PHOTOS.dish],
   },
 };
 
@@ -169,13 +163,16 @@ const DEFAULT_CONTENT: LookDefaults = {
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const short = c.custom["store-short"]!;
+  const short = c.storeShort;
   const aboutName = L(`عن ${short.ar}`, `About ${short.en}`);
   const tiles = c.photos.tiles;
   // Optional, together: the four photo reviews and their four photos. Without any of them the section is not built (the shelf is then followed by the Instagram bento).
   const reviews: LookContent["reviews"] | undefined = c.reviews;
   const reviewPhotos = [1, 2, 3, 4].map((n) => c.photos.custom?.[`reviews-${n}`] as string | undefined);
   const withReviews = reviews !== undefined && reviewPhotos.every(Boolean);
+  // Optional, together: the eight story-ring labels. Without all of them the rings are not built (the poster is then followed by the shelf).
+  const stories = STORIES.map((n) => c.custom?.[`stories-${n}`]);
+  const withStories = stories.every(Boolean);
 
   const header = lib("header-pill", {
     text: { "اسم متجرك": name, "المتجر": L("الجديد", "New"), "العروض": L("الأكثر مبيعاً", "Best sellers"), "المدونة": L("من نحن", "About") },
@@ -196,31 +193,35 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       photo: [undefined, undefined, c.photos.hero.wide],
       text: {
         "مجموعة الموسم": c.hero.eyebrow,
-        "وصل حديثًا": c.custom["hero-note"]!,
+        "وصل حديثًا": c.hero.note,
         "صورة الحملة": c.hero.alt,
-        "مجموعة": c.custom["hero-sticker-1"]!,
-        "٢٠٢٦": c.custom["hero-sticker-2"]!,
-        "الجديدة": c.custom["hero-sticker-3"]!,
+        "مجموعة": c.hero.badges[0]!,
+        "٢٠٢٦": c.hero.badges[1]!,
+        "الجديدة": c.hero.badges[2]!,
         "الموسم الجديد وصل": c.hero.title,
         "قطع خفيفة بخامات طبيعية ومقاسات كاملة.": c.hero.line,
         "اكتشف المجموعة": c.hero.cta,
       },
       links: { "/products": NEW },
     }),
-    lib("categories-stories", {
-      photo: STORIES.map((n, i) => c.photos.custom?.[`stories-${n}`] ?? tiles[i % tiles.length]!),
-      text: {
-        "الأقسام": c.categories.title,
-        "وصل حديثًا": c.custom["stories-1"]!,
-        "الأكثر مبيعًا": c.custom["stories-2"]!,
-        "العروض": c.custom["stories-3"]!,
-        "هدايا": c.custom["stories-4"]!,
-        "إكسسوارات": c.custom["stories-5"]!,
-        "أساسيات": c.custom["stories-6"]!,
-        "مجموعات": c.custom["stories-7"]!,
-        "الموسم الجديد": c.custom["stories-8"]!,
-      },
-    }),
+    ...(withStories
+      ? [
+          lib("categories-stories", {
+            photo: STORIES.map((n, i) => c.photos.custom?.[`stories-${n}`] ?? tiles[i % tiles.length]!),
+            text: {
+              "الأقسام": c.categories.title,
+              "وصل حديثًا": stories[0]!,
+              "الأكثر مبيعًا": stories[1]!,
+              "العروض": stories[2]!,
+              "هدايا": stories[3]!,
+              "إكسسوارات": stories[4]!,
+              "أساسيات": stories[5]!,
+              "مجموعات": stories[6]!,
+              "الموسم الجديد": stories[7]!,
+            },
+          }),
+        ]
+      : []),
     lib("products-shelf", {
       text: { "تسوّق حسب اختيارك": c.products.primary.title, "عليه خصم": L("الأعلى تقييماً", "Top rated") },
       links: { "/products": [NEW, BEST, RATED, SHOP] },
@@ -253,17 +254,11 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         ]
       : []),
     lib("gallery-bento", {
-      photo: [
-        c.photos.custom["lookbook-1"]!,
-        c.photos.custom["lookbook-2"]!,
-        c.photos.custom["lookbook-3"]!,
-        c.photos.custom["lookbook-4"]!,
-        c.photos.custom["lookbook-5"]!,
-      ],
+      photo: [c.photos.lookbook[0]!, c.photos.lookbook[1]!, c.photos.lookbook[2]!, c.photos.lookbook[3]!, c.photos.lookbook[4]!],
       text: {
         "صورة إنستجرام": L(`صورة من إنستجرام ${short.ar}`, `A photo from ${short.en}’s Instagram`),
-        "@اسم_متجرك": oneString(c.custom["lookbook-handle"]!),
-        "تابع أحدث صورنا": c.custom["lookbook-line"]!,
+        "@اسم_متجرك": oneString(c.lookbook.handle),
+        "تابع أحدث صورنا": c.lookbook.line,
       },
     }),
     // v5 (2026-11-25, owner): the store's 1st category as a carousel (`journey.rows`), after the lookbook's photos.
@@ -365,31 +360,35 @@ export const KARAT = editionTemplate({
   look,
   // Every slot `look` reads; an edition must hold them all.
   slots: [
-    "hero",
-    "custom.hero-note",
-    "custom.hero-sticker-1",
-    "custom.hero-sticker-2",
-    "custom.hero-sticker-3",
+    "hero.alt",
+    "hero.eyebrow",
+    "hero.title",
+    "hero.line",
+    "hero.cta",
+    "hero.note",
+    "hero.badges.0",
+    "hero.badges.1",
+    "hero.badges.2",
     "categories.title",
-    ...STORIES.map((n) => `custom.stories-${n}` as const),
     "products.primary.title",
-    "custom.store-short",
-    "custom.lookbook-handle",
-    "custom.lookbook-line",
-    "photos.custom.lookbook-1",
-    "photos.custom.lookbook-2",
-    "photos.custom.lookbook-3",
-    "photos.custom.lookbook-4",
-    "photos.custom.lookbook-5",
+    "storeShort",
+    "lookbook.handle",
+    "lookbook.line",
+    "photos.lookbook.0",
+    "photos.lookbook.1",
+    "photos.lookbook.2",
+    "photos.lookbook.3",
+    "photos.lookbook.4",
     "about",
     "contact",
     "faq",
     "photos.hero.wide",
     "photos.story",
   ],
-  // A ring without its own photo shows a category tile. The photo reviews are built only with `reviews` (four items) and all four
+  // The story rings are built only with all eight `custom.stories-N` labels; a ring without its own photo shows a category tile. The photo reviews are built only with `reviews` (four items) and all four
   // `photos.custom.reviews-N`; their two fixed lines (`custom.reviews-photo-alt`, `custom.reviews-verified`) default to Zeina's wording.
   optional: [
+    ...STORIES.map((n) => `custom.stories-${n}` as const),
     ...STORIES.map((n) => `photos.custom.stories-${n}` as const),
     "reviews",
     "photos.custom.reviews-1",

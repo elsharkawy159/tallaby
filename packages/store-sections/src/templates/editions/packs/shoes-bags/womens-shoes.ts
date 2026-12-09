@@ -138,11 +138,8 @@ export const WOMENS_SHOES: Edition = {
         { x: 62, y: 78 },
       ],
     },
-    // `kasr`: the hero's two side campaigns, 4:3 (boots for winter, heels for evenings).
-    custom: {
-      "hero-side-1": scene("hero-side-1"),
-      "hero-side-2": scene("hero-side-2"),
-    },
+    // `kasr`: the hero's two side campaigns (`copy.slides`), 4:3 (boots for winter, heels for evenings).
+    slides: [scene("hero-side-1"), scene("hero-side-2")],
   },
   copy: {
     announcement: [
@@ -150,7 +147,7 @@ export const WOMENS_SHOES: Edition = {
       L("جدول مقاسات لكل موديل", "A size chart for every style"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story") },
+    labels: { about: L("حكايتنا", "Our story"), shopAll: L("كل الأحذية", "All shoes") },
     // Kasr's header and hero links, each to a search that finds that kind of pair.
     nav: [
       { label: L("بوتات", "Boots"), href: `/products?search=${encodeURIComponent("بوت")}` },
@@ -168,7 +165,7 @@ export const WOMENS_SHOES: Edition = {
       ),
       cta: L("تسوّق الأحذية", "Shop the shoes"),
     },
-    categories: { title: L("تسوّق حسب النوع", "Shop by type") },
+    categories: { title: L("تسوّق حسب النوع", "Shop by type"), eyebrow: L("على حسب النوع", "By type") },
     products: {
       primary: {
         title: L("الأكثر طلبًا", "Most-ordered pairs"),
@@ -185,6 +182,31 @@ export const WOMENS_SHOES: Edition = {
       ),
       cta: L("تصفّح الجديد", "See what is new"),
     },
+    // Kasr's hero: the two side campaigns beside the shelf (`photos.slides`; there the title is also the photo's alt).
+    slides: [
+      {
+        alt: L("بوت بكعب عريض ثابت", "Boots on a steady block heel"),
+        eyebrow: L("للشتاء", "For winter"),
+        title: L("بوت بكعب عريض ثابت", "Boots on a steady block heel"),
+        line: L("بوتات قصيرة وطويلة من الجلد.", "Ankle and knee boots in leather."),
+        cta: L("تسوّق البوتات", "Shop boots"),
+      },
+      {
+        alt: L("حذاء مفتوح من الخلف بكعب صغير", "Kitten-heel slingbacks"),
+        eyebrow: L("للسهرة", "For evenings"),
+        title: L("حذاء مفتوح من الخلف بكعب صغير", "Kitten-heel slingbacks"),
+        line: L("كعب عالٍ وكعب صغير للمناسبات.", "High heels and kitten heels for occasions."),
+        cta: L("تسوّق الكعب", "Shop heels"),
+      },
+    ],
+    // Kasr's campaign beside the sandals row, on `photos.banner` (its button there is `nav.2`).
+    banner: {
+      alt: L("صندل بكعب عريض بيج على سلالم حجرية في شمس الصيف", "Nude block-heel sandals on stone steps in summer sun"),
+      eyebrow: L("للصيف", "For summer"),
+      title: L("صنادل للمشي الطويل", "Sandals for the long walk"),
+      line: L("كعب عريض ثابت وسيور ناعمة، من الفلات حتى الكعب الإسفيني.", "Steady block heels and soft straps, from flats to wedges."),
+      cta: L("تسوّق الصنادل", "Shop sandals"),
+    },
     look: {
       alt: L("ثلاثة أحذية بكعب ومقدمة مدببة على سلالم بيضاء: برتقالي وأصفر وأسود", "Three pointed pumps on white steps: orange, yellow and black"),
       eyebrow: L("إطلالة المكتب", "The office look"),
@@ -197,6 +219,8 @@ export const WOMENS_SHOES: Edition = {
       { title: L("تسوّق سهل", "Easy shopping"), line: L("اطلب بسهولة من هاتفك", "Order easily from your phone") },
       { title: L("نجيب عن أسئلتك", "Here to help"), line: L("تواصل معنا لأي سؤال", "Contact us with any question") },
     ],
+    // Kasr: the title on the bordeaux tile beside the first three promises.
+    promises: { title: L("ما نقدّمه مع كل موديل", "What comes with every style"), line: L("تفاصيل تساعدك في الاختيار.", "Details that help you choose.") },
     newsletter: {
       title: L("تعرّف على الموديلات الجديدة أولًا", "Hear about new pairs first"),
       line: L("رسالة عند وصول تشكيلة جديدة فقط.", "One letter when a new range arrives, nothing more."),
@@ -235,18 +259,11 @@ export const WOMENS_SHOES: Edition = {
       "contact-hours": L("كل يوم، ١١ ص – ١١ م", "Every day, 11am to 11pm"),
       // Vella's footer link to the whole catalog (its default reads "Offers").
       "footer-offers": L("كل الأحذية", "All shoes"),
-      // fashion-luxe: the link to the whole catalog, and the noun after a category tile's count.
-      "shop-all": L("كل الأحذية", "All shoes"),
+      // Kasr (optional): the noun after a category's count.
       "products-noun": L("موديلات", "styles"),
-      // Kasr's hero: the label on the ticket (like the end of a shoe box), then the two side campaigns (a tag and a title each; the title is also the photo's alt).
+      // Kasr's hero (optional): the label on the ticket, like the end of a shoe box.
       "hero-label": L("مقاسات من ٣٦ حتى ٤١", "Sizes 36 to 41"),
-      "hero-side-1-tag": L("للشتاء", "For winter"),
-      "hero-side-1-title": L("بوت بكعب عريض ثابت", "Boots on a steady block heel"),
-      "hero-side-2-tag": L("للسهرة", "For evenings"),
-      "hero-side-2-title": L("حذاء مفتوح من الخلف بكعب صغير", "Kitten-heel slingbacks"),
-      // Kasr's categories: the small line over their title.
-      "categories-eyebrow": L("على حسب النوع", "By type"),
-      // Kasr's size guide (the trade's own section): a title and a line, then three groups of rows (a size and its foot length).
+      // Kasr's size guide (the trade's own section, optional there): a title and a line, then three groups of rows (a size and its foot length).
       "size-title": L("مقاسك بالسنتيمتر", "Your size in centimetres"),
       "size-line": L(
         "قارن مقاسك المعتاد بالجدول. وإذا كنت بين مقاسين، فاختر الأكبر في الأحذية ذات الكعب والمقدمة المدببة.",
@@ -269,13 +286,6 @@ export const WOMENS_SHOES: Edition = {
       "size-row-6-value": L("٢٦ سم", "26 cm"),
       "size-row-7-name": L("بين مقاسين؟", "Between two sizes?"),
       "size-row-7-value": L("اختر الأكبر في الكعب", "Go up in heels"),
-      // Kasr's campaign beside the sandals row, on `photos.banner`; its button is `nav.2`.
-      "banner-alt": L("صندل بكعب عريض بيج على سلالم حجرية في شمس الصيف", "Nude block-heel sandals on stone steps in summer sun"),
-      "banner-eyebrow": L("للصيف", "For summer"),
-      "banner-title": L("صنادل للمشي الطويل", "Sandals for the long walk"),
-      "banner-line": L("كعب عريض ثابت وسيور ناعمة، من الفلات حتى الكعب الإسفيني.", "Steady block heels and soft straps, from flats to wedges."),
-      // Kasr's promises: the title on the bordeaux tile beside the first three promises.
-      "promises-title": L("ما نقدّمه مع كل موديل", "What comes with every style"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("أحذية قد تعجبك", "Shoes you may like") } },

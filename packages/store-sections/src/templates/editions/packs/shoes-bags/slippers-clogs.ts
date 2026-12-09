@@ -62,7 +62,7 @@
  * Streetwear keeps the sand flat lay (4996730) through `perLook`. Tasfya
  * also reads `finder` (where the pair is worn: beach, pool and shower,
  * errands, home, each a search of its category's word) and
- * `custom.shop-all`; its home story sits beside the banner photo.
+ * `labels.shopAll`; its home story sits beside the banner photo.
  * Looked at for tasfya's hero and left out: 8456247 (tropical flip-flops
  * in sand: the pair sits where English copy would go), 29823200 (heeled
  * sandals on a drained mosaic pool), 12932253 (lime clogs by a pool,
@@ -230,7 +230,7 @@ export const SLIPPERS_CLOGS: Edition = {
       L("مقاسات من ٣٦ حتى ٤٥", "Sizes 36 to 45"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن كلوج، سلايد، شبشب…", "Search clogs, slides, slippers…") },
+    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن كلوج، سلايد، شبشب…", "Search clogs, slides, slippers…"), shopAll: L("كل الشباشب", "All pairs") },
     hero: {
       alt: L("كلوج وردي على أرضية بجوار حمام سباحة", "Pink clogs on a pool deck beside the water"),
       eyebrow: L("تشكيلة الصيف", "The summer range"),
@@ -240,6 +240,8 @@ export const SLIPPERS_CLOGS: Edition = {
         "Clogs and slides for going out and the beach, and soft home slippers, in sizes 36 to 45.",
       ),
       cta: L("تسوّق الشباشب", "Shop the pairs"),
+      // Tasfya's round sticker on the poster photo: the size range, not an offer.
+      badges: [L("مقاسات", "Sizes"), L("٣٦–٤٥", "36–45"), L("للجميع", "for all")],
     },
     categories: { title: L("تسوّق حسب النوع", "Shop by type") },
     // Tasfya: where the pair is worn, each place a search of its category's word (flip-flops, slides, clogs, home slippers).
@@ -270,6 +272,14 @@ export const SLIPPERS_CLOGS: Edition = {
         "We choose every pair for its sole and its material: rubber that takes the water, fur and knit for home. Each style's page lists its sizes.",
       ),
       cta: L("تعرّف علينا", "Our story"),
+    },
+    // Tasfya: the home story sits beside the banner photo (its alt).
+    banner: {
+      alt: L("شبشب أسود وشبشب صباع أبيض على مناشف شاطئ مخططة على الرمال", "Black slides and white flip-flops on striped beach towels on the sand"),
+      eyebrow: L("للصيف", "For summer"),
+      title: L("على الشاطئ", "Beach days"),
+      line: L("سلايد وشباشب صباع مطاطية تتحمّل الرمال والماء.", "Rubber slides and flip-flops that take the sand and the water."),
+      cta: L("تسوّق الآن", "Shop now"),
     },
     // Streetwear's bento and zay's carousel of best sellers.
     rows: [{ title: L("الأكثر طلبًا", "Most ordered") }],
@@ -315,17 +325,8 @@ export const SLIPPERS_CLOGS: Edition = {
       "store-short": L("زنّوبة", "Zannouba"),
       // Streetwear's line beside the hero.
       "hero-note": L("كلوج · سلايد · بيتي", "Clogs · Slides · Home"),
-      // Streetwear's round hero sticker: the size range, not an offer.
-      "hero-sticker-1": L("مقاسات", "Sizes"),
-      "hero-sticker-2": L("٣٦–٤٥", "36–45"),
-      "hero-sticker-3": L("للجميع", "for all"),
-      "banner-alt": L("شبشب أسود وشبشب صباع أبيض على مناشف شاطئ مخططة على الرمال", "Black slides and white flip-flops on striped beach towels on the sand"),
-      "banner-title": L("على الشاطئ", "Beach days"),
-      "banner-line": L("سلايد وشباشب صباع مطاطية تتحمّل الرمال والماء.", "Rubber slides and flip-flops that take the sand and the water."),
       "craft-statement": L("شبشب واحد مريح أفضل من خمسة على رف الأحذية.", "One comfortable pair beats five by the door."),
       "craft-statement-cta": L("كل الشباشب", "Shop all pairs"),
-      // Tasfya: the header's link to the whole catalog.
-      "shop-all": L("كل الشباشب", "All pairs"),
       // Demo handle: the seller's own replaces it.
       "lookbook-handle": L(HANDLE, HANDLE),
       "lookbook-line": L("صور من تشكيلتنا", "Photos from our range"),

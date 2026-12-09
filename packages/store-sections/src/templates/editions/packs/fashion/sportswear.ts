@@ -145,17 +145,11 @@ export const SPORTSWEAR: Edition = {
     tiles: TILES,
     banner: pexels(37718513, 2000),
     story: scene("story"),
+    // Kit: the photo wall (streetwear's lookbook, square: one large photo, then four small ones).
+    lookbook: [pexels(9091137, 1200), pexels(30726631, 900), pexels(18502968, 900), pexels(4162586, 900), pexels(8533779, 900)],
+    // Kit: the features' photos (Madar's fabric guide, landscape close-ups in the order of its rows). The fourth falls back to a tile.
+    features: [scene("fabric-1"), scene("fabric-2"), scene("fabric-3")],
     custom: {
-      // Streetwear's lookbook, square: one large photo, then four small ones.
-      "lookbook-1": pexels(9091137, 1200),
-      "lookbook-2": pexels(30726631, 900),
-      "lookbook-3": pexels(18502968, 900),
-      "lookbook-4": pexels(4162586, 900),
-      "lookbook-5": pexels(8533779, 900),
-      // Madar's fabric guide, landscape close-ups in the order of its rows.
-      "fabric-1": scene("fabric-1"),
-      "fabric-2": scene("fabric-2"),
-      "fabric-3": scene("fabric-3"),
       // Madar's sign-up, beside the form (square on desktop, a band on phones).
       newsletter: scene("newsletter"),
     },
@@ -166,7 +160,8 @@ export const SPORTSWEAR: Edition = {
       L("تفاصيل ومقاسات واضحة لكل قطعة", "Clear details and sizes for every piece"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { search: L("ابحث عن ليجينز، شورت، هودي…", "Search leggings, shorts, hoodies…") },
+    // `shopAll`: Madar's header link to the whole catalog.
+    labels: { search: L("ابحث عن ليجينز، شورت، هودي…", "Search leggings, shorts, hoodies…"), shopAll: L("كل ملابس التمرين", "Shop all") },
     hero: {
       alt: L("ملابس تمرين مطوية على مقعد رمادي: تيشيرت وليجينز كوبالت وجاكيت", "Training pieces folded on a graphite bench: a tee, cobalt leggings and a jacket"),
       eyebrow: L("وصلت ملابس تمرين جديدة", "New training wear is in"),
@@ -176,6 +171,10 @@ export const SPORTSWEAR: Edition = {
         "Quick-dry tees, leggings, shorts and jackets, in sizes S to XXL.",
       ),
       cta: L("تسوّق ملابس التمرين", "Shop training wear"),
+      // Kit: streetwear's line beside the hero's eyebrow.
+      note: L("بلوزات · ليجينز · شورتات", "Tops · Leggings · Shorts"),
+      // Kit: streetwear's round hero sticker, the size range, not an offer.
+      badges: [L("مقاسات", "Sizes"), L("حتى XXL", "up to XXL"), L("للجميع", "for all")],
     },
     categories: { title: L("جهّز نفسك للتمرين", "Gear up for your workout") },
     products: {
@@ -237,44 +236,54 @@ export const SPORTSWEAR: Edition = {
         "Each piece lists its sizes from S to XXL in centimetres on its page. Leggings and cycling shorts have a close fit, so if you are between two sizes take the larger one; hoodies and joggers run a little roomy. For any question, contact us.",
       ),
     },
+    // Kit: the store's short name inside a sentence ("About Tamreen").
+    storeShort: L("تمرين", "Tamreen"),
+    // Kit: streetwear's wide photo band.
+    banner: {
+      alt: L("حارات مرقّمة على مضمار جري أحمر", "Numbered lanes on a red running track"),
+      eyebrow: L("شورتات وتيشيرتات", "Shorts and tees"),
+      title: L("جاهز للجري", "Ready to run"),
+      line: L("شورتات ببطانة وتيشيرتات خفيفة سريعة الجفاف.", "Lined shorts and light, quick-dry tees."),
+      cta: L("تسوّق الشورتات", "Shop the shorts"),
+    },
+    // Kit: Madar's fabric guide (it shows the first three), one point per fabric: its name (also the photo's alt) and what it does.
+    features: {
+      eyebrow: L("الخامات", "Fabrics"),
+      title: L("دليل الخامات", "The fabric guide"),
+      line: L("خامة كل قطعة وما تقدّمه.", "What each piece is made of, and what it does."),
+      items: [
+        {
+          title: L("بوليستر سريع الجفاف", "Quick-dry polyester"),
+          line: L("نسيج بفتحات صغيرة تسمح بمرور الهواء ويجف بسرعة.", "A knit with tiny vents that lets air through and dries fast."),
+          alt: L("بوليستر سريع الجفاف", "Quick-dry polyester"),
+        },
+        {
+          title: L("نايلون بإيلاستين", "Nylon with elastane"),
+          line: L("قماش ناعم ومشدود يتمدد في كل اتجاه ويعود إلى شكله.", "Smooth, firm fabric that stretches every way and springs back."),
+          alt: L("نايلون بإيلاستين", "Nylon with elastane"),
+        },
+        {
+          title: L("قطن فليس", "Cotton fleece"),
+          line: L("قطن من الخارج ووبر ناعم من الداخل، دافئ في أيام الشتاء.", "Cotton outside, soft brushed loops inside, warm on winter days."),
+          alt: L("قطن فليس", "Cotton fleece"),
+        },
+        // The fourth (looks that show four): the track pants' and the zip jacket's fabric; its photo falls back to the fourth tile.
+        {
+          title: L("بوليستر تريكو", "Polyester tricot"),
+          line: L("قماش ناعم ومتين للبناطيل الرياضية والجاكيت بسحّاب.", "A smooth, sturdy knit for the track pants and the zip jacket."),
+          alt: L("جاكيتات وهوديز للتمرين", "Training jackets and hoodies"),
+        },
+      ],
+    },
+    // Kit: the photo wall (streetwear's Instagram bento). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
     custom: {
-      // Streetwear: the store's short name inside a sentence ("About Tamreen").
-      "store-short": L("تمرين", "Tamreen"),
-      // Streetwear's line beside the hero.
-      "hero-note": L("بلوزات · ليجينز · شورتات", "Tops · Leggings · Shorts"),
-      // Streetwear's round hero sticker: the size range, not an offer.
-      "hero-sticker-1": L("مقاسات", "Sizes"),
-      "hero-sticker-2": L("من S حتى XXL", "S to XXL"),
-      "hero-sticker-3": L("للجميع", "for all"),
-      "banner-alt": L("حارات مرقّمة على مضمار جري أحمر", "Numbered lanes on a red running track"),
-      "banner-title": L("جاهز للجري", "Ready to run"),
-      "banner-line": L("شورتات ببطانة وتيشيرتات خفيفة سريعة الجفاف.", "Lined shorts and light, quick-dry tees."),
       "craft-statement": L("ملابس تمرين بخامات مختارة لكل حركة.", "Training wear in fabrics chosen for every move."),
       "craft-statement-cta": L("كل ملابس التمرين", "Shop all training wear"),
-      // Demo handle: the seller's own replaces it.
-      "lookbook-handle": L(HANDLE, HANDLE),
-      "lookbook-line": L("صور من تشكيلتنا", "Photos from our range"),
-      // Madar: the header's link to the whole catalog.
-      "shop-all": L("كل ملابس التمرين", "Shop all"),
-      // Madar's fabric guide, one row per fabric: the pieces made of it, its name (also the photo's alt), what it does.
+      // Madar's fabric guide, one row per fabric: the pieces made of it (the name and what it does are `features.items`).
       "fabric-1-pieces": L("تيشيرتات، شورتات، توب بسحّاب ربعي", "Tees, shorts, the quarter-zip"),
-      "fabric-1-name": L("بوليستر سريع الجفاف", "Quick-dry polyester"),
-      "fabric-1-text": L(
-        "نسيج بفتحات صغيرة تسمح بمرور الهواء ويجف بسرعة.",
-        "A knit with tiny vents that lets air through and dries fast.",
-      ),
       "fabric-2-pieces": L("ليجينز، شورتات دراجات، برا رياضي", "Leggings, cycling shorts, the sports bra"),
-      "fabric-2-name": L("نايلون بإيلاستين", "Nylon with elastane"),
-      "fabric-2-text": L(
-        "قماش ناعم ومشدود يتمدد في كل اتجاه ويعود إلى شكله.",
-        "Smooth, firm fabric that stretches every way and springs back.",
-      ),
       "fabric-3-pieces": L("هوديز، بناطيل رياضية، شورت قطني", "Hoodies, joggers, sweat shorts"),
-      "fabric-3-name": L("قطن فليس", "Cotton fleece"),
-      "fabric-3-text": L(
-        "قطن من الخارج ووبر ناعم من الداخل، دافئ في أيام الشتاء.",
-        "Cotton outside, soft brushed loops inside, warm on winter days.",
-      ),
       "newsletter-alt": L("توب تمرين كوبالت بسحّاب ربعي مطوي", "A cobalt quarter-zip training top, folded flat"),
     },
   },

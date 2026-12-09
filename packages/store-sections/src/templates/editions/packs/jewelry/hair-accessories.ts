@@ -123,11 +123,11 @@ export const HAIR_ACCESSORIES: Edition = {
     story: scene("story"),
     // A shop table with clips, scrunchies and headbands sorted into lilac trays, gift boxes beside them (landscape, the about page).
     about: scene("about"),
-    custom: {
-      // `kholkhal`: the hero carousel's second and third slides (wide, cropped tall on phones; subject centred).
-      "hero-2": scene("hero-2"), // a tortoise, a matte black and a cream claw clip in a row on a white knit
-      "hero-3": scene("hero-3"), // an open lilac gift box with scrunchies, a pearl barrette and gold pins, a cherry ribbon beside it
-    },
+    // The hero carousel's second and third slides (wide, cropped tall on phones; subject centred).
+    slides: [
+      scene("hero-2"), // a tortoise, a matte black and a cream claw clip in a row on a white knit
+      scene("hero-3"), // an open lilac gift box with scrunchies, a pearl barrette and gold pins, a cherry ribbon beside it
+    ],
   },
   copy: {
     announcement: [
@@ -240,16 +240,6 @@ export const HAIR_ACCESSORIES: Edition = {
         "ولأي سؤال عن القطع، تواصل معنا.",
         "For any question about our pieces, contact us.",
       ),
-      // `kholkhal`: hero slides 2 and 3 (`photos.custom.hero-2`, `-3`). Titles of at most 6 words; slide 2's button is `nav.0`, slide 3's opens the shop from the lowest price.
-      "hero-2-alt": L("ثلاث توك كلبس بنقشة الصدف وبالأسود والكريمي فوق بلوفر أبيض", "Tortoise, black and cream claw clips on a white knit"),
-      "hero-2-eyebrow": L("كلبس بمقاسات متعددة", "Claw clips in several sizes"),
-      "hero-2-title": L("تسريحة سريعة في ثانية", "Hair up in a second"),
-      "hero-2-line": L("كلبس كبير للشعر الكثيف، وصغير للشعر الخفيف.", "Large claw clips for thick hair, small ones for fine hair."),
-      "hero-3-alt": L("علبة هدية ليلكية فيها سكرانشي وتوكة لؤلؤ وبنس ذهبي", "A lilac gift box with scrunchies, a pearl barrette and gold pins"),
-      "hero-3-eyebrow": L("هدية صغيرة", "A little gift"),
-      "hero-3-title": L("هدايا بأقل من ٢٥٠ جنيه", "Gifts under EGP 250"),
-      "hero-3-line": L("توك وبنس مناسبة للإهداء في أي مناسبة.", "Clips and pins to give for any occasion."),
-      "hero-3-cta": L("تسوّق الهدايا", "Shop gifts"),
       // `kholkhal`: the finder's three sentences, after each option's item ("for …", "under …"). Prices are true of the catalog.
       "finder-1-for": L("شعر كثيف", "thick hair"),
       "finder-1-under": L("٢٥٠ جنيه", "EGP 250"),
@@ -257,11 +247,33 @@ export const HAIR_ACCESSORIES: Edition = {
       "finder-2-under": L("٢٥٠ جنيه", "EGP 250"),
       "finder-3-for": L("شعر خفيف", "fine hair"),
       "finder-3-under": L("٢٠٠ جنيه", "EGP 200"),
-      // `kholkhal`: the campaign beside the scrunchie row, on `photos.banner` (landscape on desktop, tall on phones).
-      "banner-alt": L("كومة سكرانشي مخمل وساتان على قماش ليلكي", "A pile of velvet and satin scrunchies on lilac fabric"),
-      "banner-eyebrow": L("ساتان ومخمل وقطن", "Satin, velvet and cotton"),
-      "banner-title": L("سكرانشي بدون معدن", "Scrunchies with no metal"),
-      "banner-line": L("بدون أجزاء معدنية، بخامات الساتان والمخمل والقطن.", "No metal parts, in satin, velvet and cotton."),
+    },
+    // Hero slides 2 and 3 (`photos.slides`). Titles of at most 6 words; on `kholkhal` slide 2's button is `nav.0` (its `cta` is
+    // that label), slide 3's opens the shop from the lowest price.
+    slides: [
+      {
+        alt: L("ثلاث توك كلبس بنقشة الصدف وبالأسود والكريمي فوق بلوفر أبيض", "Tortoise, black and cream claw clips on a white knit"),
+        eyebrow: L("كلبس بمقاسات متعددة", "Claw clips in several sizes"),
+        title: L("تسريحة سريعة في ثانية", "Hair up in a second"),
+        line: L("كلبس كبير للشعر الكثيف، وصغير للشعر الخفيف.", "Large claw clips for thick hair, small ones for fine hair."),
+        cta: L("تسوّق الكلبس", "Shop claw clips"),
+      },
+      {
+        alt: L("علبة هدية ليلكية فيها سكرانشي وتوكة لؤلؤ وبنس ذهبي", "A lilac gift box with scrunchies, a pearl barrette and gold pins"),
+        eyebrow: L("هدية صغيرة", "A little gift"),
+        title: L("هدايا بأقل من ٢٥٠ جنيه", "Gifts under EGP 250"),
+        line: L("توك وبنس مناسبة للإهداء في أي مناسبة.", "Clips and pins to give for any occasion."),
+        cta: L("تسوّق الهدايا", "Shop gifts"),
+      },
+    ],
+    // The campaign beside the scrunchie row, on `photos.banner` (landscape on desktop, tall on phones); on `kholkhal` its button
+    // is `nav.1` (its `cta` is that label).
+    banner: {
+      alt: L("كومة سكرانشي مخمل وساتان على قماش ليلكي", "A pile of velvet and satin scrunchies on lilac fabric"),
+      eyebrow: L("ساتان ومخمل وقطن", "Satin, velvet and cotton"),
+      title: L("سكرانشي بدون معدن", "Scrunchies with no metal"),
+      line: L("بدون أجزاء معدنية، بخامات الساتان والمخمل والقطن.", "No metal parts, in satin, velvet and cotton."),
+      cta: L("تسوّق السكرانشي", "Shop scrunchies"),
     },
   },
   productPage: { copy: { reviews: L("آراء العملاء", "Customer reviews"), related: L("تُلبس معها", "Wear it with") } },

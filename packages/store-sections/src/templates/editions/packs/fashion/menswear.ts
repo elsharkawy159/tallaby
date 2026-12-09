@@ -130,12 +130,8 @@ export const MENSWEAR: Edition = {
         { x: 84, y: 48 },
       ],
     },
-    // Zay's hero collage: 1 portrait 4:5, 2 square, 3 landscape 4:3, one per caption (`custom.hero-piece-1..3`).
-    custom: {
-      "hero-piece-1": scene("hero-piece-1"),
-      "hero-piece-2": scene("hero-piece-2"),
-      "hero-piece-3": scene("hero-piece-3"),
-    },
+    // Kit: the photo wall (zay's hero collage: 1 portrait 4:5, 2 square, 3 landscape 4:3, one per badge `hero.badges`). The rest fall back to the tiles.
+    lookbook: [scene("hero-piece-1"), scene("hero-piece-2"), scene("hero-piece-3")],
   },
   copy: {
     announcement: [
@@ -143,7 +139,7 @@ export const MENSWEAR: Edition = {
       L("تفاصيل ومقاسات واضحة لكل قطعة", "Clear details and sizes for every piece"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن قميص، بولو، جاكيت…", "Search shirts, polos, jackets…") },
+    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن قميص، بولو، جاكيت…", "Search shirts, polos, jackets…"), shopAll: L("كل التشكيلة", "Shop all") },
     hero: {
       alt: L("قمصان وبلوفرات وجاكيتات رجالية على حاملين في غرفة بأبواب خشبية", "Men's shirts, sweaters and jackets on two rails in a room with wooden doors"),
       eyebrow: L("ملابس رجالية للعمل والخروج", "For work and after"),
@@ -153,6 +149,8 @@ export const MENSWEAR: Edition = {
         "Shirts, polos, knitwear, trousers and jackets in colours that go together.",
       ),
       cta: L("تسوّق التشكيلة", "Shop the range"),
+      // Kit: zay's hero captions, numbered under the collage photos.
+      badges: [L("طقم كامل", "The full outfit"), L("قمصان", "Shirts"), L("تريكو", "Knitwear")],
     },
     categories: { title: L("ابدأ من هنا", "Start here") },
     products: {
@@ -216,16 +214,11 @@ export const MENSWEAR: Edition = {
         "Each page lists the width and length in centimetres. Measure a piece that fits you well and compare; if you are between two sizes, contact us and we will help you choose.",
       ),
     },
+    // Kit: the store's short name inside a sentence ("Why Hendam?", "About Hendam").
+    storeShort: L("هِندام", "Hendam"),
     custom: {
-      // Fashion-luxe: the link to the whole catalog, and the noun after a category tile's product count.
-      "shop-all": L("كل التشكيلة", "Shop all"),
+      // Fashion-luxe: the noun after a category tile's product count.
       "products-noun": L("قطع", "pieces"),
-      // Zay: the store's short name inside a sentence ("Why Hendam?", "About Hendam").
-      "store-short": L("هِندام", "Hendam"),
-      // Zay's hero captions, numbered under the collage photos.
-      "hero-piece-1": L("طقم كامل", "The full outfit"),
-      "hero-piece-2": L("قمصان", "Shirts"),
-      "hero-piece-3": L("تريكو", "Knitwear"),
       // Zay's comparison: rows 1 and 3 are ticked for the store only, row 2 for both.
       "compare-row-1": L("الخامة مذكورة لكل قطعة", "The fabric named on every piece"),
       "compare-row-2": L("مقاسات بالسنتيمتر لكل قطعة", "Measurements in centimetres for every piece"),

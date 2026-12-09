@@ -101,14 +101,8 @@ export const TSHIRTS: Edition = {
         { x: 70, y: 24 },
       ],
     },
-    // Streetwear's lookbook, square: one large photo, then four small ones.
-    custom: {
-      "lookbook-1": scene("lookbook-1"),
-      "lookbook-2": scene("lookbook-2"),
-      "lookbook-3": scene("lookbook-3"),
-      "lookbook-4": scene("lookbook-4"),
-      "lookbook-5": scene("lookbook-5"),
-    },
+    // Kit: the photo wall (streetwear's lookbook, square: one large photo, then four small ones).
+    lookbook: [scene("lookbook-1"), scene("lookbook-2"), scene("lookbook-3"), scene("lookbook-4"), scene("lookbook-5")],
   },
   copy: {
     announcement: [
@@ -116,13 +110,17 @@ export const TSHIRTS: Edition = {
       L("تفاصيل ومقاسات واضحة لكل تيشيرت", "Clear details and sizes for every tee"),
       L("تسوّق سهل من هاتفك", "Easy shopping from your phone"),
     ],
-    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن تيشيرت", "Search the tees") },
+    labels: { about: L("حكايتنا", "Our story"), search: L("ابحث عن تيشيرت", "Search the tees"), shopAll: L("كل التيشيرتات", "All tees") },
     hero: {
       alt: L("تيشيرتات قطن بألوان متعددة على شماعة", "Cotton tees in many colours on a rail"),
       eyebrow: L("تشكيلة الموسم", "This season's range"),
       title: L("تيشيرتات قطن لكل يوم", "Cotton tees for every day"),
       line: L("تيشيرتات أساسية وبمقاس واسع ومقلّمة وبولو من القطن.", "Basics, oversized, stripes and polos, in cotton."),
       cta: L("تسوّق التيشيرتات", "Shop the tees"),
+      // Kit: streetwear's line beside the hero's eyebrow.
+      note: L("أساسي · مقاس واسع · بولو", "Basics · Oversized · Polos"),
+      // Kit: streetwear's round sticker, a fabric fact, not an offer. Demo value: a seller writes their own fabric.
+      badges: [L("قطن", "Pure"), L("١٠٠٪", "100%"), L("خالص", "cotton")],
     },
     categories: { title: L("اختر القَصّة", "Pick your fit") },
     products: {
@@ -188,25 +186,24 @@ export const TSHIRTS: Edition = {
         "Each tee lists its measurements in centimetres on its page. Measure a tee that fits you well and compare; if you are between two sizes, contact us and we will help you choose.",
       ),
     },
+    // Kit: the store's short name inside a sentence ("About Noss Kom").
+    storeShort: L("نص كم", "Noss Kom"),
+    // Kit: streetwear's wide photo band (its title is a product type, one or two words).
+    banner: {
+      alt: L("تيشيرتات بيضاء على شماعات سوداء", "White tees on black hangers"),
+      eyebrow: L("قطن لكل يوم", "Everyday cotton"),
+      title: L("تيشيرتات", "Tees"),
+      line: L("قطن مريح بقصّة عادية أو واسعة.", "Comfortable cotton, in a regular or an oversized cut."),
+      cta: L("تسوّق التيشيرتات", "Shop the tees"),
+    },
+    // Kit: the photo wall (streetwear's Instagram bento). Demo handle: the seller's own replaces it.
+    lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من تشكيلتنا", "Photos from our range") },
     // Streetwear's own sections.
     custom: {
-      // Fashion-luxe: the link to the whole catalog, and the noun after a category's product count.
-      "shop-all": L("كل التيشيرتات", "All tees"),
+      // Fashion-luxe: the noun after a category's product count.
       "products-noun": L("تيشيرتات", "tees"),
-      "store-short": L("نص كم", "Noss Kom"),
-      "hero-note": L("أساسي · مقاس واسع · بولو", "Basics · Oversized · Polos"),
-      // The hero's round sticker: a fabric fact, not an offer. Demo value: a seller writes their own fabric.
-      "hero-sticker-1": L("قطن", "Pure"),
-      "hero-sticker-2": L("١٠٠٪", "100%"),
-      "hero-sticker-3": L("خالص", "cotton"),
-      "banner-alt": L("تيشيرتات بيضاء على شماعات سوداء", "White tees on black hangers"),
-      "banner-title": L("تيشيرتات", "Tees"),
-      "banner-line": L("قطن مريح بقصّة عادية أو واسعة.", "Comfortable cotton, in a regular or an oversized cut."),
       "craft-statement": L("تيشيرت بمقاس مناسب أفضل من عشرة في الخزانة.", "One tee that fits beats ten in the drawer."),
       "craft-statement-cta": L("كل التيشيرتات", "Shop the tees"),
-      // Demo handle: the seller's own replaces it.
-      "lookbook-handle": L(HANDLE, HANDLE),
-      "lookbook-line": L("صور من تشكيلتنا", "Photos from our range"),
     },
   },
   // Both looks show the newest products in their main section (one title for both).

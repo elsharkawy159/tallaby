@@ -36,7 +36,11 @@
  *
  * Content: the `womens-shoes` pack is Kasr's own shop ("Hanem"): the look's
  * default content and demo are the pack's, so the template and the niche's
- * edition are one store.
+ * edition are one store. It reads the niche content kit (F-139e): the side
+ * campaigns are `slides` (`photos.slides`), plus `banner`, `promises.title`,
+ * `categories.eyebrow` and `labels.shopAll`. Optional custom slots: the
+ * label card's `hero-label` (hidden without it), `products-noun` and the size
+ * guide's `size-*` (the section is left out without them).
  *
  * Guard: `kasr.v4.json` was captured from the v4 look (an editorial
  * clothing studio) before any edit, and the edition-ready v4 matched it byte
@@ -122,6 +126,17 @@ const calm = (design: Design): Design =>
     return node;
   });
 
+/** A node hidden on every screen. */
+const hide = (node: NodeTemplate): NodeTemplate => ({
+  ...node,
+  style: { ...node.style, hidden: true },
+  breakpointStyles: {
+    ...node.breakpointStyles,
+    tablet: { ...node.breakpointStyles?.tablet, hidden: true },
+    mobile: { ...node.breakpointStyles?.mobile, hidden: true },
+  },
+});
+
 const SHOP = "/products";
 const NEW = "/products?sort=newest";
 const BEST = "/products?sort=popularity";
@@ -140,7 +155,7 @@ const DEFAULT_CONTENT: LookDefaults = {
     banner: WOMENS_SHOES.photos.banner,
     story: WOMENS_SHOES.photos.story,
     ...(WOMENS_SHOES.photos.about && { about: WOMENS_SHOES.photos.about }),
-    ...(WOMENS_SHOES.photos.custom && { custom: WOMENS_SHOES.photos.custom }),
+    ...(WOMENS_SHOES.photos.slides && { slides: WOMENS_SHOES.photos.slides }),
   },
 };
 
@@ -161,9 +176,9 @@ const categoryRow = (place: number, n: number): Design =>
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
-  const size = (n: number, part: "name" | "value") =>
-    x[`size-row-${n}-${part}`]!;
+  const x = c.custom ?? {};
+  const label = x["hero-label"];
+  const noun = x["products-noun"];
 
   // Heels, flats and boots as the segments; the row under them: new in, sandals, best sellers, the story, top rated.
   const header = lib("header-departments", {
@@ -198,7 +213,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       م: initialOf(name),
       "اسم متجرك": name,
       "منتجات مختارة بعناية لكل يوم.": c.footer.line,
-      "كل المنتجات": x["shop-all"]!,
+      "كل المنتجات": c.labels.shopAll,
       العروض: L("الأعلى تقييمًا", "Top rated"),
       "من نحن": c.labels.about,
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
@@ -206,61 +221,65 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     links: { "/products": [SHOP, NEW, BEST, RATED] },
   });
 
-  const home: Design[] = [
-    // The page's one moment: the shelf photo drifts as the page scrolls (still with reduced motion); the headline never animates (it is the h1).
+  // The hero's label card: the size range when the pack has one; without it the card's number goes too.
+  const hero = retouch(
+    // The headline on one line on desktop, so the card ends well above the pair.
     retouch(
-      // The headline on one line on desktop, so the card ends well above the pair.
-      retouch(
-        calm(
-          lib("hero-ticket", {
-            photo: [
-              c.photos.hero.wide,
-              c.photos.custom["hero-side-1"]!,
-              c.photos.custom["hero-side-2"]!,
-            ],
-            text: {
-              "صورة الحملة": c.hero.alt,
-              "٠١": x["hero-label"]!,
-              "مجموعة الخريف": c.hero.eyebrow,
-              "ألوان هادئة لأيام أطول": c.hero.title,
-              "تسوّق المجموعة": c.hero.cta,
-              "٠٢": x["hero-side-1-tag"]!,
-              "مختارات الأسبوع": x["hero-side-1-title"]!,
-              "٠٣": x["hero-side-2-tag"]!,
-              "هدايا مختارة": x["hero-side-2-title"]!,
-            },
-            links: { "/products": [SHOP, c.nav[0]!.href, c.nav[1]!.href] },
-            // The label card sits at the top corner, over the empty wall: the pair stays clear below it.
-            nodes: {
-              التذكرة: {
-                style: {
-                  insetTop: "24px",
-                  insetBottom: "auto",
-                  maxWidth: "460px",
-                },
-                mobile: { insetTop: "12px", insetBottom: "auto" },
+      calm(
+        lib("hero-ticket", {
+          photo: [c.photos.hero.wide, c.photos.slides[0]!, c.photos.slides[1]!],
+          text: {
+            "صورة الحملة": c.hero.alt,
+            ...(label && { "٠١": label }),
+            "مجموعة الخريف": c.hero.eyebrow,
+            "ألوان هادئة لأيام أطول": c.hero.title,
+            "تسوّق المجموعة": c.hero.cta,
+            "٠٢": c.slides[0]!.eyebrow,
+            "مختارات الأسبوع": c.slides[0]!.title,
+            "٠٣": c.slides[1]!.eyebrow,
+            "هدايا مختارة": c.slides[1]!.title,
+          },
+          links: { "/products": [SHOP, c.nav[0]!.href, c.nav[1]!.href] },
+          // The label card sits at the top corner, over the empty wall: the pair stays clear below it.
+          nodes: {
+            التذكرة: {
+              style: {
+                insetTop: "24px",
+                insetBottom: "auto",
+                maxWidth: "460px",
               },
+              mobile: { insetTop: "12px", insetBottom: "auto" },
             },
-          }),
-        ),
-        "heading",
-        (node) =>
-          node.props?.role === "title"
-            ? { ...node, style: { ...node.style, fontSize: "4xl" } }
-            : node,
+          },
+        }),
       ),
-      "image",
-      // The shelf photo (the first one) drifts as the page scrolls.
-      (node, index) =>
-        index === 0
-          ? { ...node, props: { ...node.props, scrollEffect: "parallax" } }
+      "heading",
+      (node) =>
+        node.props?.role === "title"
+          ? { ...node, style: { ...node.style, fontSize: "4xl" } }
           : node,
     ),
+    "image",
+    // The shelf photo (the first one) drifts as the page scrolls.
+    (node, index) =>
+      index === 0
+        ? { ...node, props: { ...node.props, scrollEffect: "parallax" } }
+        : node,
+  );
+
+  // The trade's own section (optional): EU size to foot length, set like a menu on the porcelain band.
+  const sizeKeys = ["size-title", "size-line", "size-group-1", "size-group-2", "size-group-3", ...[1, 2, 3, 4, 5, 6, 7].flatMap((n) => [`size-row-${n}-name`, `size-row-${n}-value`])];
+  const sizes = sizeKeys.every((key) => x[key]) ? (key: string) => x[key]! : undefined;
+  const size = (n: number, part: "name" | "value") => sizes!(`size-row-${n}-${part}`);
+
+  const home: Design[] = [
+    // The page's one moment: the shelf photo drifts as the page scrolls (still with reduced motion); the headline never animates (it is the h1).
+    label ? hero : retouch(hero, "text", (node) => (node.props?.text === "٠١" ? hide(node) : node)),
     // The 1st category large, the others as ruled rows with a portrait photo each (the library's 56px thumbs read as icons).
     retouch(
       calm(
         lib("categories-feature-list", {
-          text: { الأقسام: c.categories.title, منتج: x["products-noun"]! },
+          text: { الأقسام: c.categories.title, منتج: noun ?? L("منتج", "products") },
           // The other categories: three rows beside the large one (one full column in the demo).
           lists: [undefined, { limit: 3 }],
           nodes: {
@@ -273,7 +292,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       (node, index) => {
         // The design writes its eyebrow and its title with the same Arabic word, so the text patch cannot tell them apart.
         if (node.props?.role === "eyebrow") {
-          const line = x["categories-eyebrow"]!;
+          const line = c.categories.eyebrow;
           const translations = node.props.translations as
             { en?: Record<string, string> } | undefined;
           return {
@@ -326,25 +345,24 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       }),
     ),
     categoryRow(journey.rows[0]!, 1),
-    // The trade's own section: EU size to foot length, set like a menu on the porcelain band.
-    calm(
+    ...(sizes ? [calm(
       lib("service-price-menu", {
         text: {
-          "أسعار الخدمات": x["size-title"]!,
-          "الأسعار شاملة قطع الغيار الأصلية والضمان.": x["size-line"]!,
-          الهواتف: x["size-group-1"]!,
+          "أسعار الخدمات": sizes("size-title"),
+          "الأسعار شاملة قطع الغيار الأصلية والضمان.": sizes("size-line"),
+          الهواتف: sizes("size-group-1"),
           "تغيير بطارية": size(1, "name"),
           "٦٥٠ ج.م": size(1, "value"),
           "تغيير شاشة": size(2, "name"),
           "٢٤٠٠ ج.م": size(2, "value"),
           "منفذ الشحن": size(3, "name"),
           "٤٥٠ ج.م": size(3, "value"),
-          "الشاشات والمنزل": x["size-group-2"]!,
+          "الشاشات والمنزل": sizes("size-group-2"),
           "تركيب حائط": size(4, "name"),
           "٣٥٠ ج.م": size(4, "value"),
           "ضبط جهاز الاستقبال": size(5, "name"),
           "١٥٠ ج.م": size(5, "value"),
-          السماعات: x["size-group-3"]!,
+          السماعات: sizes("size-group-3"),
           "تغيير وسائد الأذن": size(6, "name"),
           "١٢٠ ج.م": size(6, "value"),
           "تنظيف وفحص": size(7, "name"),
@@ -352,16 +370,16 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         },
         nodes: { "قايمة الأسعار": { style: { background: "secondary" } } },
       }),
-    ),
+    )] : []),
     calm(
       lib("products-campaign", {
         as: "category-row-2",
         photo: [undefined, undefined, undefined, c.photos.banner],
         text: {
-          "صورة الحملة": x["banner-alt"]!,
-          "الخط الجديد": x["banner-eyebrow"]!,
-          "اخترناها لك بعناية": x["banner-title"]!,
-          "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": x["banner-line"]!,
+          "صورة الحملة": c.banner.alt,
+          "الخط الجديد": c.banner.eyebrow,
+          "اخترناها لك بعناية": c.banner.title,
+          "قطع جديدة من خطنا الجديد، مصنوعة لتدوم.": c.banner.line,
           "تسوّق المجموعة": c.nav[2]!.label,
         },
         links: { "/products": c.nav[2]!.href },
@@ -375,7 +393,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         lib("features-bento", {
           text: {
             "وعدنا لك": L("وعدنا لك", "Our promise"),
-            "نختار كل منتج كأننا نختاره لأنفسنا": x["promises-title"]!,
+            "نختار كل منتج كأننا نختاره لأنفسنا": c.promises.title,
             "اعرف أكثر": c.labels.about,
             "الشحن": c.trust[0]!.title,
             "تظهر تكلفة الشحن ومدته عند إتمام الطلب": c.trust[0]!.line,
@@ -509,18 +527,33 @@ export const KASR = editionTemplate({
     "photos.hero.wide",
     "photos.banner",
     "photos.story",
-    // The hero: the label card's size range, then two side campaigns (a 4:3 photo, a tag and a title each).
+    // The hero's two side campaigns (a 4:3 photo, a small tag and a title each).
+    "photos.slides.0",
+    "photos.slides.1",
+    "slides.0.eyebrow",
+    "slides.0.title",
+    "slides.1.eyebrow",
+    "slides.1.title",
+    // The small line over the categories' title.
+    "categories.eyebrow",
+    // The campaign beside the 2nd category row, on `photos.banner`; its button is `nav.2`.
+    "banner.alt",
+    "banner.eyebrow",
+    "banner.title",
+    "banner.line",
+    // The title on the bordeaux promise tile.
+    "promises.title",
+    // The footer's link to the whole catalog.
+    "labels.shopAll",
+  ],
+  // `photos.about`: the about page's photo (falls back to the story's).
+  // `custom.hero-label`: the label card's size range (without it the card shows no number).
+  // `custom.products-noun`: the noun after a category's count (default "منتج / products").
+  // `custom.size-*`: the size guide, a title, a line, three group titles and seven rows (a name and a value each; groups of 3, 2, 2); the section is left out without all of them.
+  optional: [
+    "photos.about",
     "custom.hero-label",
-    "photos.custom.hero-side-1",
-    "photos.custom.hero-side-2",
-    "custom.hero-side-1-tag",
-    "custom.hero-side-1-title",
-    "custom.hero-side-2-tag",
-    "custom.hero-side-2-title",
-    // The categories: the small line over the title, and the noun after a category's count.
-    "custom.categories-eyebrow",
     "custom.products-noun",
-    // The size guide: a title, a line, three group titles and seven rows (a name and a value each; groups of 3, 2, 2).
     "custom.size-title",
     "custom.size-line",
     "custom.size-group-1",
@@ -540,18 +573,7 @@ export const KASR = editionTemplate({
     "custom.size-row-6-value",
     "custom.size-row-7-name",
     "custom.size-row-7-value",
-    // The campaign beside the 2nd category row, on `photos.banner`; its button is `nav.2`.
-    "custom.banner-alt",
-    "custom.banner-eyebrow",
-    "custom.banner-title",
-    "custom.banner-line",
-    // The title on the bordeaux promise tile.
-    "custom.promises-title",
-    // The footer's link to the whole catalog.
-    "custom.shop-all",
   ],
-  // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
   // Eight best sellers, then the store's 1st category as a row and its 3rd beside the campaign photo.
   journey: { primary: "best-sellers", rows: [1, 3] },
   defaultContent: DEFAULT_CONTENT,

@@ -42,9 +42,14 @@
  *
  * Content: the `sportswear` pack is Madar's own shop ("Tamreen"): the look's
  * default content and demo are the pack's, so the template and the niche's
- * edition are one store. Custom slots: `shop-all`, `fabric-N-*` and
- * `photos.custom.fabric-N` (the guide), `newsletter-alt` and
- * `photos.custom.newsletter`.
+ * edition are one store. Niche content kit (F-139e): the header's link to
+ * the whole catalog is `labels.shopAll`, the fabric guide the first three
+ * `features.items` (a fabric's name is the title, also its photo's alt;
+ * what it does is the line) with `photos.features.0..2`. Not in the kit, so
+ * optional: the pieces made of each fabric (`custom.fabric-N-pieces`;
+ * without them the design's step numbers stay) and the sign-up's photo
+ * with its alt (`photos.custom.newsletter`, `custom.newsletter-alt`;
+ * without them the sign-up is one plain row).
  *
  * Category moves from sports to fashion (the plan's map: sportswear is a
  * fashion niche); the sports wave picks other templates.
@@ -128,6 +133,7 @@ const DEFAULT_CONTENT: LookDefaults = {
   photos: {
     hero: SPORTSWEAR.photos.hero,
     story: SPORTSWEAR.photos.story,
+    features: SPORTSWEAR.photos.features,
     custom: SPORTSWEAR.photos.custom,
   },
 };
@@ -213,22 +219,22 @@ function grid(c: LookContent, journey: LookJourney): Design {
   });
 }
 
-/** The fabric guide: three fabrics, each a close-up beside the pieces made of it, its name and what it does. */
+/** The fabric guide: three fabrics (the kit's first three features), each a close-up beside the pieces made of it (optional), its name and what it does. */
 function fabrics(c: LookContent): Design {
-  const x = c.custom;
-  const photos = c.photos.custom ?? {};
+  const x = c.custom ?? {};
+  const [one, two, three] = [c.features.items[0]!, c.features.items[1]!, c.features.items[2]!];
   const rows = lib("about-rows", {
-    photo: [undefined, undefined, undefined, undefined, photos["fabric-1"], photos["fabric-2"], photos["fabric-3"]],
+    photo: [undefined, undefined, undefined, undefined, c.photos.features[0], c.photos.features[1], c.photos.features[2]],
     text: {
-      "٠١": x["fabric-1-pieces"]!,
-      نختار: x["fabric-1-name"]!,
-      "نختار كل منتج بعناية قبل عرضه في المتجر.": x["fabric-1-text"]!,
-      "٠٢": x["fabric-2-pieces"]!,
-      نوضّح: x["fabric-2-name"]!,
-      "نعرض صورًا ومواصفات ومقاسات واضحة لكل منتج.": x["fabric-2-text"]!,
-      "٠٣": x["fabric-3-pieces"]!,
-      نساعدك: x["fabric-3-name"]!,
-      "تواصل معنا لأي سؤال قبل الطلب أو بعده.": x["fabric-3-text"]!,
+      ...(x["fabric-1-pieces"] && { "٠١": x["fabric-1-pieces"] }),
+      نختار: one.title,
+      "نختار كل منتج بعناية قبل عرضه في المتجر.": one.line,
+      ...(x["fabric-2-pieces"] && { "٠٢": x["fabric-2-pieces"] }),
+      نوضّح: two.title,
+      "نعرض صورًا ومواصفات ومقاسات واضحة لكل منتج.": two.line,
+      ...(x["fabric-3-pieces"] && { "٠٣": x["fabric-3-pieces"] }),
+      نساعدك: three.title,
+      "تواصل معنا لأي سؤال قبل الطلب أو بعده.": three.line,
     },
   });
   // The pieces made of the fabric where the design has a big step number: a small line in cobalt. Each photo's alt is its row's title, the fabric's name.
@@ -253,14 +259,17 @@ const categoryRow = (place: number, shaded: boolean): Design =>
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
+  const x = c.custom ?? {};
+  // Optional (not in the kit): the sign-up's photo and its alt, together, with the kit's eyebrow and note over the form.
+  const { eyebrow, note } = c.newsletter;
+  const signupPhoto = c.photos.custom?.newsletter && x["newsletter-alt"] && eyebrow && note ? { src: c.photos.custom.newsletter, alt: x["newsletter-alt"], eyebrow, note } : undefined;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   const [firstRow, secondRow] = journey.rows as [number, number];
 
   const header = lib("header-line", {
     text: {
       "اسم متجرك": name,
-      المتجر: x["shop-all"]!,
+      المتجر: c.labels.shopAll,
       العروض: L("وصل حديثًا", "New in"),
       المدونة: L("الأكثر طلبًا", "Best sellers"),
       "من نحن": L("حكايتنا", "Our story"),
@@ -313,26 +322,36 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       // The promises are not a sequence: the design's big numbers go.
       (node) => (node.style?.fontSize === "4xl" ? hide(node) : node),
     ),
-    retouch(
-      calm(
-        lib("newsletter-photo", {
-          photo: [undefined, undefined, undefined, (c.photos.custom ?? {}).newsletter],
-          text: {
-            "صورة من المتجر": x["newsletter-alt"]!,
-            للمشتركين: c.newsletter.eyebrow!,
-            "اشترك في نشرتنا البريدية": c.newsletter.title,
-            "اشترك لتصلك أخبار المنتجات الجديدة.": c.newsletter.line,
-            "بدون رسائل مزعجة، ويمكنك إلغاء الاشتراك في أي وقت.": c.newsletter.note!,
+    signupPhoto
+      ? retouch(
+          calm(
+            lib("newsletter-photo", {
+              photo: [undefined, undefined, undefined, signupPhoto.src],
+              text: {
+                "صورة من المتجر": signupPhoto.alt,
+                للمشتركين: signupPhoto.eyebrow,
+                "اشترك في نشرتنا البريدية": c.newsletter.title,
+                "اشترك لتصلك أخبار المنتجات الجديدة.": c.newsletter.line,
+                "بدون رسائل مزعجة، ويمكنك إلغاء الاشتراك في أي وقت.": signupPhoto.note,
+              },
+            }),
+          ),
+          "storeForm",
+          // The form on one row; the ready-made form stays the last prop, where the stored ref puts it back.
+          (node) => {
+            const { formTemplate, ...props } = node.props ?? {};
+            return { ...node, props: { ...props, layout: "inline", ...(formTemplate !== undefined && { formTemplate }) } };
           },
-        }),
-      ),
-      "storeForm",
-      // The form on one row; the ready-made form stays the last prop, where the stored ref puts it back.
-      (node) => {
-        const { formTemplate, ...props } = node.props ?? {};
-        return { ...node, props: { ...props, layout: "inline", ...(formTemplate !== undefined && { formTemplate }) } };
-      },
-    ),
+        )
+      : // Without the photo: the sign-up as one plain row.
+        calm(
+          lib("newsletter-strip", {
+            text: {
+              "اعرف الجديد أولًا": c.newsletter.title,
+              "أحدث المجموعات في بريدك الإلكتروني.": c.newsletter.line,
+            },
+          }),
+        ),
   ];
 
   const about: Design[] = [
@@ -423,33 +442,39 @@ export const SPORTS_LUXE = editionTemplate({
     "trust.1",
     "trust.2",
     "trust.3",
-    "newsletter",
+    "newsletter.title",
+    "newsletter.line",
     "about",
     "contact",
     "faq",
     "photos.hero.wide",
     "photos.story",
     // The header's link to the whole catalog.
-    "custom.shop-all",
-    // The fabric guide, three rows: the pieces made of it (a short list), the fabric's name (two or three words; also its photo's alt) and one or two sentences on what it does.
-    "custom.fabric-1-pieces",
-    "custom.fabric-1-name",
-    "custom.fabric-1-text",
-    "custom.fabric-2-pieces",
-    "custom.fabric-2-name",
-    "custom.fabric-2-text",
-    "custom.fabric-3-pieces",
-    "custom.fabric-3-name",
-    "custom.fabric-3-text",
-    // The fabric close-ups (landscape), and the sign-up's square photo with its alt.
-    "photos.custom.fabric-1",
-    "photos.custom.fabric-2",
-    "photos.custom.fabric-3",
-    "photos.custom.newsletter",
-    "custom.newsletter-alt",
+    "labels.shopAll",
+    // The fabric guide, three rows: the fabric's name (two or three words; also its photo's alt) and one or two sentences on what it does, with a landscape close-up each.
+    "features.items.0.title",
+    "features.items.0.line",
+    "features.items.1.title",
+    "features.items.1.line",
+    "features.items.2.title",
+    "features.items.2.line",
+    "photos.features.0",
+    "photos.features.1",
+    "photos.features.2",
   ],
   // `products.primary.eyebrow` is read only to fill the grid's hidden label; `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["products.primary.eyebrow", "photos.about"],
+  // `custom.fabric-N-pieces`: the pieces made of each fabric (a short list), over its name. `photos.custom.newsletter` with `custom.newsletter-alt` (with the kit's `newsletter.eyebrow` and `newsletter.note`): the sign-up's square photo and its alt; without them the sign-up is one plain row.
+  optional: [
+    "products.primary.eyebrow",
+    "photos.about",
+    "custom.fabric-1-pieces",
+    "custom.fabric-2-pieces",
+    "custom.fabric-3-pieces",
+    "photos.custom.newsletter",
+    "custom.newsletter-alt",
+    "newsletter.eyebrow",
+    "newsletter.note",
+  ],
   // The ten newest pieces; then the rows: leggings and joggers, jackets and hoodies.
   journey: { primary: "newest", rows: [2, 4] },
   defaultContent: DEFAULT_CONTENT,

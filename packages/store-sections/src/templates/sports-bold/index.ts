@@ -44,11 +44,12 @@
  *
  * Content: the `sneakers` pack is Nabd's own shop ("Raseef"): the look's
  * default content and demo are the pack's, so the template and the niche's
- * edition are one store. Custom slots: `hero-sticker-2` and
- * `hero-sizes-line` (the size tile), `versus-*` (the head to head),
- * `panel-*` (the high-tops panel), `banner-alt`, `trust-title`,
- * `trust-line`, `newsletter-interest-N`, `shop-all`, `contact-phone`,
- * `contact-email`.
+ * edition are one store. It reads the niche content kit (F-139e): the size
+ * tile is `hero.badges.1`, plus `banner.alt`, `promises`, `newsletter.interests`,
+ * `labels.shopAll` and `contact.phone|email`. Optional custom slots:
+ * `hero-sizes-line` (the line under the size range), `versus-*` (the head
+ * to head) and `panel-*` (the high-tops panel); without them the line is
+ * hidden and the two sections are left out.
  *
  * Category moves from sports to shoes-bags: the sports wave picks other
  * templates (`one-template-per-niche.md` §2).
@@ -165,7 +166,8 @@ const DEFAULT_CONTENT: LookDefaults = {
  * page scrolls on: the page's one motion.
  */
 function hero(c: LookContent): Design {
-  const x = c.custom;
+  // Optional: the line under the size range; without it the tile shows the range alone.
+  const sizesLine = c.custom?.["hero-sizes-line"];
   const bento = lib("hero-bento", {
     photo: [c.photos.hero.tall],
     text: {
@@ -174,8 +176,8 @@ function hero(c: LookContent): Design {
       "منتجات مختارة بمواصفات واضحة لكل يوم.": c.hero.line,
       "تسوق الآن": c.hero.cta,
       "صورة الحملة": c.hero.alt,
-      "٤٫٨": x["hero-sticker-2"]!,
-      "تقييم العملاء": x["hero-sizes-line"]!,
+      "٤٫٨": c.hero.badges[1]!,
+      ...(sizesLine && { "تقييم العملاء": sizesLine }),
     },
     links: { "/products": SHOP },
   });
@@ -204,7 +206,7 @@ function hero(c: LookContent): Design {
         style: { ...node.style, paddingTop: 18, paddingBottom: 18 },
         // The design's phone size (5xl) would outgrow this half-width tile and break "36–45" over two lines.
         children: figure
-          ? [{ ...figure, style: { ...figure.style, fontSize: "4xl" }, breakpointStyles: { ...figure.breakpointStyles, mobile: { ...figure.breakpointStyles?.mobile, fontSize: "3xl" } } }, ...rest]
+          ? [{ ...figure, style: { ...figure.style, fontSize: "4xl" }, breakpointStyles: { ...figure.breakpointStyles, mobile: { ...figure.breakpointStyles?.mobile, fontSize: "3xl" } } }, ...(sizesLine ? rest : rest.map((child) => (child.type === "text" ? hide(child) : child)))]
           : rest,
       };
     }
@@ -221,7 +223,7 @@ function categories(c: LookContent): Design {
   const circles = lib("categories-circles", {
     text: {
       "ما الذي تبحث عنه؟": c.categories.title,
-      "عرض الكل": c.custom["shop-all"]!,
+      "عرض الكل": c.labels.shopAll,
     },
     lists: [{ limit: 4 }],
     nodes: { الحلقة: { style: { maxWidth: "232px" } } },
@@ -250,6 +252,10 @@ function grid(c: LookContent, primary: JourneySource): Design {
     nodes: { التسمية: { style: { hidden: true }, tablet: { hidden: true }, mobile: { hidden: true } } },
   });
 }
+
+/** The custom keys of the head to head and of the panel (optional: each section is left out without all of its keys). */
+const VERSUS_KEYS = ["title", ...[1, 2, 3, 4].flatMap((n) => [`${n}-label`, `${n}-a`, `${n}-b`])].map((key) => `versus-${key}`);
+const PANEL_KEYS = ["eyebrow", "title", "line", "cta"].map((key) => `panel-${key}`);
 
 /** Head to head: the newest pair of one category against the newest of another, four spec rows under them. */
 function versus(c: LookContent, a: number, b: number): Design {
@@ -318,14 +324,13 @@ const categoryRow = (place: number): Design =>
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   const [versusA, versusB, panelPlace, rowPlace] = journey.rows as [number, number, number, number];
 
   const header = lib("header-inline", {
     text: {
       "اسم متجرك": name,
-      المتجر: x["shop-all"]!,
+      المتجر: c.labels.shopAll,
       العروض: L("وصل حديثًا", "New in"),
       المدونة: c.nav[0]!.label,
       "من نحن": L("حكايتنا", "Our story"),
@@ -337,10 +342,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const footer = lib("footer-wordmark", {
     text: {
       "اسم متجرك": name,
-      "كل المنتجات": x["shop-all"]!,
+      "كل المنتجات": c.labels.shopAll,
       العروض: L("الأعلى تقييمًا", "Top rated"),
-      "٠١٠٠ ١٢٣ ٤٥٦٧": x["contact-phone"]!,
-      "‏hello@store.com": x["contact-email"]!,
+      "٠١٠٠ ١٢٣ ٤٥٦٧": c.contact.phone,
+      "‏hello@store.com": c.contact.email,
       "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": copyrightLine(name),
     },
     links: { "/products": [undefined, NEW, BEST, RATED] },
@@ -350,13 +355,15 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     hero(c),
     categories(c),
     grid(c, journey.primary),
-    versus(c, versusA, versusB),
-    panel(c, panelPlace),
+    // The trade's own section (optional), then the panel beside a category: without the head to head the panel goes too, so the grid is followed by the story's photo.
+    ...(VERSUS_KEYS.every((key) => c.custom?.[key])
+      ? [versus(c, versusA, versusB), ...(PANEL_KEYS.every((key) => c.custom?.[key]) ? [panel(c, panelPlace)] : [])]
+      : []),
     calm(
       lib("about-overlap", {
         person: [undefined, undefined, undefined, undefined, c.photos.banner],
         text: {
-          "صورة المتجر": x["banner-alt"]!,
+          "صورة المتجر": c.banner.alt,
           "من داخل المتجر": c.story.eyebrow,
           "منتجات نختارها بعناية": c.story.title,
           "نختار كل منتج بعناية، ونعرض صوره وتفاصيله بوضوح.": c.story.text,
@@ -370,8 +377,8 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         lib("features-columns", {
           text: {
             "لماذا تشتري منا": L(`لماذا ${name.ar}؟`, `Why ${name.en}`),
-            "منتجات مختارة بعناية": x["trust-title"]!,
-            "التفاصيل التي تصنع الفرق في كل طلب.": x["trust-line"]!,
+            "منتجات مختارة بعناية": c.promises.title,
+            "التفاصيل التي تصنع الفرق في كل طلب.": c.promises.line,
             "الشحن": c.trust[0]!.title,
             "تظهر تكلفة الشحن ومدته عند إتمام الطلب.": c.trust[0]!.line,
             "منتجات مختارة": c.trust[1]!.title,
@@ -390,10 +397,10 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         text: {
           "ما الذي يهمك؟": c.newsletter.title,
           "سنرسل إليك ما يهمك فقط.": c.newsletter.line,
-          "وصل حديثًا": x["newsletter-interest-1"]!,
-          العروض: x["newsletter-interest-2"]!,
-          هدايا: x["newsletter-interest-3"]!,
-          نصائح: x["newsletter-interest-4"]!,
+          "وصل حديثًا": c.newsletter.interests[0]!,
+          العروض: c.newsletter.interests[1]!,
+          هدايا: c.newsletter.interests[2]!,
+          نصائح: c.newsletter.interests[3]!,
         },
       }),
       "storeForm",
@@ -504,13 +511,30 @@ export const SPORTS_BOLD = editionTemplate({
     "photos.story",
     "photos.banner",
     // The header's and the circles' link to the whole catalog, and the footer's phone and email.
-    "custom.shop-all",
-    "custom.contact-phone",
-    "custom.contact-email",
-    // The hero's brand tile: the size range (a short figure) and one short line under it.
-    "custom.hero-sticker-2",
+    "labels.shopAll",
+    "contact.phone",
+    "contact.email",
+    // The hero's brand tile: the size range (a short figure).
+    "hero.badges.1",
+    // The home story's photo is `photos.banner`: its alt.
+    "banner.alt",
+    // The promises' heading and its line.
+    "promises.title",
+    "promises.line",
+    // Four topics the letters cover (one or two words each).
+    "newsletter.interests.0",
+    "newsletter.interests.1",
+    "newsletter.interests.2",
+    "newsletter.interests.3",
+  ],
+  // `photos.about`: the about page's photo (falls back to the story's).
+  // `custom.hero-sizes-line`: one short line under the size range on the brand tile (hidden without it).
+  // The head to head (the trade's own section): a title, then four rows of a label and a value per side (the dot marks side a in rows 1–2,
+  // side b in rows 3–4). The panel beside the 3rd row place: a small label, a title, one line, the button to `nav.0`. Each section is
+  // left out without all of its slots, and the panel without the head to head.
+  optional: [
+    "photos.about",
     "custom.hero-sizes-line",
-    // The head to head: a title, then four rows of a label and a value per side (the dot marks side a in rows 1–2, side b in rows 3–4).
     "custom.versus-title",
     "custom.versus-1-label",
     "custom.versus-1-a",
@@ -524,24 +548,11 @@ export const SPORTS_BOLD = editionTemplate({
     "custom.versus-4-label",
     "custom.versus-4-a",
     "custom.versus-4-b",
-    // The panel beside the 3rd row place (a small label, a title, one line, the button to `nav.0`).
     "custom.panel-eyebrow",
     "custom.panel-title",
     "custom.panel-line",
     "custom.panel-cta",
-    // The home story's photo is `photos.banner`: its alt.
-    "custom.banner-alt",
-    // The promises' heading and its line.
-    "custom.trust-title",
-    "custom.trust-line",
-    // Four topics the letters cover (one or two words each).
-    "custom.newsletter-interest-1",
-    "custom.newsletter-interest-2",
-    "custom.newsletter-interest-3",
-    "custom.newsletter-interest-4",
   ],
-  // `photos.about`: the about page's photo (falls back to the story's).
-  optional: ["photos.about"],
   // The eight newest pairs; then the head to head's two sides (running, everyday white), the panel (high-tops) and the row (slip-ons and canvas).
   journey: { primary: "newest", rows: [2, 1, 3, 4] },
   defaultContent: DEFAULT_CONTENT,

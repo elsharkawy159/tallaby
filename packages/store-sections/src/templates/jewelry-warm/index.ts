@@ -28,6 +28,10 @@
  * own gold workshop. v1 (the 2026-10-28 layout) was captured before the
  * redesign; v2 is a deliberate version bump with its own fixture.
  *
+ * Niche content kit (F-139e4): every slot the look requires is a kit slot.
+ * The workshop band's alt is `banner.alt`; the care block is `features`
+ * (its title and line, and the four steps as the points' titles).
+ *
  * Photos: Pexels, checked by eye (2026-10-28, again 2026-11-11). Hero
  * 4155255; workshop band 4155252; care block and about page 4155250 (one
  * shoot, different sections); tiles 12290110, 13292955, 5830200, 37560446,
@@ -163,16 +167,18 @@ const DEFAULT_CONTENT: LookDefaults = {
       "Wipe the piece with a soft cloth after use, and keep it away from water and perfume.",
     ),
   },
-  custom: {
-    // The workshop band's wide photo (`photos.banner`), its alt text.
-    "banner-alt": L("خواتم وغوايش ذهب بجوار صينية خشب", "Gold rings and bangles beside a wooden tray"),
-    // The care block beside `photos.story`: a title (≤ 6 words), one line, then four short care steps (≤ 7 words each).
-    "care-title": L("للحفاظ على اللمعة", "To keep the shine"),
-    "care-text": L("يحتاج الذهب والفضة إلى عناية بسيطة ليحافظا على لمعتهما.", "Gold and silver need a little simple care to keep their shine."),
-    "care-point-1": L("امسح القطعة بقطعة قماش ناعمة", "Wipe each piece with a soft cloth"),
-    "care-point-2": L("احفظها بعيدًا عن الماء والعطور", "Keep it away from water and perfume"),
-    "care-point-3": L("احفظ كل قطعة في كيس منفصل", "Keep each piece in its own pouch"),
-    "care-point-4": L("نظّفها بانتظام بمنظف مخصص للمجوهرات", "Clean it regularly with a jewelry cleaner"),
+  // The workshop band's wide photo (`photos.banner`), its alt text.
+  banner: { alt: L("خواتم وغوايش ذهب بجوار صينية خشب", "Gold rings and bangles beside a wooden tray") },
+  // The care block beside `photos.story`: a title (≤ 6 words), one line, then four short care steps (≤ 7 words each, the points' titles).
+  features: {
+    title: L("للحفاظ على اللمعة", "To keep the shine"),
+    line: L("يحتاج الذهب والفضة إلى عناية بسيطة ليحافظا على لمعتهما.", "Gold and silver need a little simple care to keep their shine."),
+    items: [
+      { title: L("امسح القطعة بقطعة قماش ناعمة", "Wipe each piece with a soft cloth") },
+      { title: L("احفظها بعيدًا عن الماء والعطور", "Keep it away from water and perfume") },
+      { title: L("احفظ كل قطعة في كيس منفصل", "Keep each piece in its own pouch") },
+      { title: L("نظّفها بانتظام بمنظف مخصص للمجوهرات", "Clean it regularly with a jewelry cleaner") },
+    ],
   },
   photos: {
     hero: { wide: PHOTOS.hero },
@@ -196,7 +202,6 @@ const categoryRow = (place: number, n: number): Design =>
  */
 function look(c: LookContent, journey: LookJourney): LookParts {
   const name = c.store.name;
-  const x = c.custom;
 
   const header = lib("header-announcement", {
     text: {
@@ -259,7 +264,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
     lib("about-overlap", {
       person: [undefined, undefined, undefined, undefined, c.photos.banner],
       text: {
-        "صورة المتجر": x["banner-alt"]!,
+        "صورة المتجر": c.banner.alt,
         "من داخل المتجر": c.story.eyebrow,
         "منتجات نختارها بعناية": c.story.title,
         "نختار كل منتج بعناية، ونعرض صوره وتفاصيله بوضوح.": c.story.text,
@@ -274,12 +279,12 @@ function look(c: LookContent, journey: LookJourney): LookParts {
         text: {
           "فريق يجهز الطلبات": c.story.alt,
           "كيف نعمل": L("العناية", "Care"),
-          "كل التفاصيل قبل أن تطلب": x["care-title"]!,
-          "نعرض صور كل منتج ومواصفاته وسعره بوضوح، لتطلب وأنت مطمئن.": x["care-text"]!,
-          "صور واضحة لكل منتج": x["care-point-1"]!,
-          "مواصفات ومقاسات مفصّلة": x["care-point-2"]!,
-          "أسعار واضحة على كل منتج": x["care-point-3"]!,
-          "تواصل معنا لأي سؤال": x["care-point-4"]!,
+          "كل التفاصيل قبل أن تطلب": c.features.title,
+          "نعرض صور كل منتج ومواصفاته وسعره بوضوح، لتطلب وأنت مطمئن.": c.features.line,
+          "صور واضحة لكل منتج": c.features.items[0]!.title,
+          "مواصفات ومقاسات مفصّلة": c.features.items[1]!.title,
+          "أسعار واضحة على كل منتج": c.features.items[2]!.title,
+          "تواصل معنا لأي سؤال": c.features.items[3]!.title,
           "اعرف أكثر": L("أسئلة العناية والمقاسات", "Care and sizing questions"),
         },
         links: { "/about": "/faq" },
@@ -461,13 +466,15 @@ export const JEWELRY_WARM = editionTemplate({
     "about",
     "contact",
     "faq",
-    "custom.banner-alt",
-    "custom.care-title",
-    "custom.care-text",
-    "custom.care-point-1",
-    "custom.care-point-2",
-    "custom.care-point-3",
-    "custom.care-point-4",
+    // The workshop band's photo alt.
+    "banner.alt",
+    // The care block: a title, one line and four short steps (the points' titles).
+    "features.title",
+    "features.line",
+    "features.items.0.title",
+    "features.items.1.title",
+    "features.items.2.title",
+    "features.items.3.title",
     // 16:9, cropped tall on phones with the copy on it.
     "photos.hero.wide",
     // 21:9: the workshop band (`about-overlap`).

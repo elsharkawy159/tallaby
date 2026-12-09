@@ -176,6 +176,11 @@ export const LINGERIE_SLEEPWEAR: Edition = {
       title: L("تواصل معنا", "Contact us"),
       line: L(`القاهرة، مصر، ${PHONE_AR}، ${handle(EMAIL)}`, `Cairo, Egypt | ${PHONE_EN} | ${EMAIL}`),
       heading: L("لديك سؤال عن المقاس أو الخامة؟ اسألنا", "A question about size or fabric? Ask us"),
+      // The contact details (Vella's footer column): demo values, the seller's own replace them.
+      phone: L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
+      email: L(`البريد: ${handle(EMAIL)}`, EMAIL),
+      address: L("القاهرة، مصر", "Cairo, Egypt"),
+      hours: L("كل يوم، ١١ ص – ١١ م", "Every day, 11am to 11pm"),
     },
     faq: {
       line: L("المقاسات والخامات وطريقة الطلب.", "Sizing, fabrics and ordering."),
@@ -185,12 +190,7 @@ export const LINGERIE_SLEEPWEAR: Edition = {
         "Our cuts are relaxed, and each piece lists its measurements in centimetres on its page, from S to XXL. If you are between two sizes, contact us and we will help you choose.",
       ),
     },
-    // Vella's footer contact column: demo values, the seller's own replace them.
     custom: {
-      "contact-phone": L("٠١٠٠ ٠٠٠ ٠٠٠٠", PHONE_EN),
-      "contact-email": L(`البريد: ${handle(EMAIL)}`, EMAIL),
-      "contact-address": L("القاهرة، مصر", "Cairo, Egypt"),
-      "contact-hours": L("كل يوم، ١١ ص – ١١ م", "Every day, 11am to 11pm"),
       // Vella's footer link to the whole catalog (its default reads "Offers").
       "footer-offers": L("كل المنتجات", "All products"),
     },

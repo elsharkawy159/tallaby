@@ -28,6 +28,11 @@
  * photo, its four dots and its heading (one piece with notes, not shop the
  * look); the notes are `custom.anatomy-N-title` / `-line`.
  *
+ * Niche content kit (F-139e4): every slot the look requires is a kit slot.
+ * The anatomy is not in the kit, so it is optional: without its photo, heading
+ * and notes, sections 6 and 7 are left out (the story stays the break before
+ * the one category row).
+ *
  * Guard: `zahra.v2.json` was captured from the v2 look before any edit, and
  * the edition-ready v2 matched it byte for byte (commit 483bfde2). v3 is the
  * deliberate redesign, so its fixture is a new capture (`zahra.v3.json`) and
@@ -37,6 +42,7 @@
  * `editions/fashion-jewelry/scene-*`), the anatomy necklace included; the
  * fixture was recaptured at v3 for the photo and alt swap only.
  */
+import type { Localized } from "../../core/types";
 import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
 import type { NodeTemplate } from "../../elements/tree";
@@ -102,9 +108,15 @@ const categoryRow = (place: number, n: number): Design =>
     lists: [{ offset: place - 1 }, { categoryIndex: place, limit: 4 }],
   });
 
+/** The anatomy's four notes, in the order of `photos.look.dots`; undefined unless the content has the photo, its heading and every note. */
+function anatomyNotes(c: LookContent): { title: Localized; line: Localized }[] | undefined {
+  if (!c.look || !c.photos.look) return undefined;
+  const notes = [1, 2, 3, 4].map((n) => ({ title: c.custom?.[`anatomy-${n}-title`], line: c.custom?.[`anatomy-${n}-line`] }));
+  return notes.every((note) => note.title && note.line) ? (notes as { title: Localized; line: Localized }[]) : undefined;
+}
+
 /** The anatomy: one piece on a 4:5 photo (phones too, so the dots stay put) with a note per dot. */
-function anatomy(c: LookContent): Design {
-  const notes = [1, 2, 3, 4].map((n) => ({ title: c.custom[`anatomy-${n}-title`]!, line: c.custom[`anatomy-${n}-line`]! }));
+function anatomy(c: LookContent, notes: readonly { title: Localized; line: Localized }[]): Design {
   const portrait = (node: NodeTemplate): NodeTemplate => ({
     ...node,
     style: { ...node.style, aspectRatio: "portrait" },
@@ -145,6 +157,9 @@ function look(c: LookContent, journey: LookJourney): LookParts {
   const aboutName = L(`عن ${name.ar}`, `About ${name.en}`);
   const shopAll = c.custom?.["shop-all"];
   const noun = c.custom?.["products-noun"];
+  // Optional: the anatomy (`look`, `photos.look` and the four `custom.anatomy-N-*` notes). Without it the second category row
+  // goes too, so two product sections never touch: the story stays the break before the first row.
+  const notes = anatomyNotes(c);
 
   const header = lib("header-announcement-strip", {
     text: {
@@ -224,8 +239,7 @@ function look(c: LookContent, journey: LookJourney): LookParts {
       }),
     ),
     categoryRow(journey.rows[0]!, 1),
-    anatomy(c),
-    categoryRow(journey.rows[1]!, 2),
+    ...(notes ? [anatomy(c, notes), categoryRow(journey.rows[1]!, 2)] : []),
     retouch(
       lib("features-trust-band", {
         text: {
@@ -338,7 +352,6 @@ export const ZAHRA = editionTemplate({
     "categories.title",
     "products.primary.title",
     "story",
-    "look",
     "trust.0",
     "trust.1",
     "trust.2",
@@ -350,13 +363,22 @@ export const ZAHRA = editionTemplate({
     "faq",
     "photos.hero.wide",
     "photos.story",
+  ],
+  // `photos.about`: the about page's photo (falls back to the story's).
+  // `custom.shop-all`: the header's link to the whole catalog (default "كل القطع / Shop all").
+  // `custom.products-noun`: the noun after a category's product count (default "قطعة / pieces").
+  // The anatomy (not in the niche content kit), built only with all of it: `look` (its heading and the photo's alt),
+  // `photos.look.src` with one dot per hotspot of `about-product-anatomy` in its notes' order, and the four notes the dots open.
+  optional: [
+    "photos.about",
+    "custom.shop-all",
+    "custom.products-noun",
+    "look",
     "photos.look.src",
-    // One dot per hotspot of `about-product-anatomy`, in its notes' order.
     "photos.look.dots.0",
     "photos.look.dots.1",
     "photos.look.dots.2",
     "photos.look.dots.3",
-    // The four notes the dots open.
     "custom.anatomy-1-title",
     "custom.anatomy-1-line",
     "custom.anatomy-2-title",
@@ -366,10 +388,6 @@ export const ZAHRA = editionTemplate({
     "custom.anatomy-4-title",
     "custom.anatomy-4-line",
   ],
-  // `photos.about`: the about page's photo (falls back to the story's).
-  // `custom.shop-all`: the header's link to the whole catalog (default "كل القطع / Shop all").
-  // `custom.products-noun`: the noun after a category's product count (default "قطعة / pieces").
-  optional: ["photos.about", "custom.shop-all", "custom.products-noun"],
   // The eight best sellers, then the store's 2nd and 4th categories (earrings, rings) as rows.
   journey: { primary: "best-sellers", rows: [2, 4] },
   defaultContent: DEFAULT_CONTENT,
