@@ -105,8 +105,8 @@ self.addEventListener("push", (event) => {
       await self.registration.showNotification(title, {
         body: text(data.body, 300),
         icon: "/icons/icon-192.png",
-        // Android draws the badge from its alpha only: a white "T" on transparent, never the full-colour icon (a white square).
-        badge: "/icons/badge-96.png",
+        // Android draws the badge from its alpha only: the app icon's own white "t" on transparent, never the full-colour icon (a white square).
+        badge: "/icons/badge-t-96.png",
         tag: tag || undefined,
         renotify: false,
         lang,
