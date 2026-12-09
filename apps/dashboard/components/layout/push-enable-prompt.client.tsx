@@ -7,14 +7,16 @@ import { BellOff, BellRing, LoaderCircle, X } from "lucide-react";
 import { IconButton, IconTile, SellerButton } from "@/components/seller-ui";
 import { isPushCapable, refreshDeviceSubscription, subscribeDevice } from "@/lib/push/push-device.client";
 
-/** "Later" hides the banner for 7 days on this browser. */
-const DISMISS_KEY = "tallaby:push-prompt-dismissed-at";
-const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * "Later" hides the banner until the app or tab is opened again (owner,
+ * 2026-12-09: ask every time while notifications are off). sessionStorage
+ * lives as long as this tab or app window.
+ */
+const DISMISS_KEY = "tallaby:push-prompt-dismissed";
 
-function dismissedRecently(): boolean {
+function dismissedThisSession(): boolean {
   try {
-    const at = Number(window.localStorage.getItem(DISMISS_KEY));
-    return Number.isFinite(at) && at > 0 && Date.now() - at < DISMISS_MS;
+    return window.sessionStorage.getItem(DISMISS_KEY) === "1";
   } catch {
     return false;
   }
@@ -22,9 +24,9 @@ function dismissedRecently(): boolean {
 
 function rememberDismissed(): void {
   try {
-    window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    window.sessionStorage.setItem(DISMISS_KEY, "1");
   } catch {
-    // Private mode: it shows again next time.
+    // Private mode: it shows again on the next page load.
   }
 }
 
@@ -42,7 +44,8 @@ type View = "hidden" | "ask" | "denied";
  * After sign-in (F-06): a one-tap banner to turn on phone alerts on this
  * device. Permission already given: this device is re-saved silently on every
  * app load (last seen, language, owner), with no banner. Blocked: short steps
- * to allow it in the phone's or browser's settings. Both can be put off for 7 days.
+ * to allow it in the phone's or browser's settings. Shown on every visit until
+ * notifications are on; "Later" hides it for this visit only.
  */
 export function PushEnablePrompt({ publicKey }: { publicKey: string | null }) {
   const t = useTranslations("pushPrompt");
@@ -57,8 +60,8 @@ export function PushEnablePrompt({ publicKey }: { publicKey: string | null }) {
       void refreshDeviceSubscription(publicKey);
       return;
     }
-    if (dismissedRecently()) return;
-    // Browser-only state (permission, localStorage), read once after mount so SSR markup stays empty.
+    if (dismissedThisSession()) return;
+    // Browser-only state (permission, sessionStorage), read once after mount so SSR markup stays empty.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setView(permission === "denied" ? "denied" : "ask");
   }, [publicKey]);

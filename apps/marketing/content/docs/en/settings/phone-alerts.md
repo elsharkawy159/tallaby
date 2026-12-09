@@ -14,7 +14,7 @@ Phone alerts in Tallaby tell you about every new order right away, even with the
 
 ## Turn on alerts
 
-After you sign in, a bar asks you to turn on notifications. Press **Turn on notifications** and agree. You can also:
+After you sign in, a bar asks you to turn on notifications. Press **Turn on notifications** and agree. Until you do, the bar shows each time you open the dashboard. You can also:
 
 1. On the device itself, open **Settings › Phone alerts**.
 2. Press **Turn on alerts**, and agree when the browser asks.
