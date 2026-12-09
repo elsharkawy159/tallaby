@@ -197,3 +197,27 @@ Optional custom slots. Without the key the look shows its own wording (the defau
 | `karat` | `custom.reviews-verified` | the line under each reviewer's name | "اشترت من المتجر / Verified buyer" |
 
 A pack on `vella` should set `custom.footer-offers` (for example "كل المنتجات / All products"): an edition shows no offers, and the validator does not catch that label.
+
+## 4. Industry-wide packs (F-139)
+
+Owner, 2026-12-08: a seller of one niche may see and install **any** edition-ready look of their industry with their niche's pack, never another niche's content (a T-shirts seller sees `fashion-luxe`, the dresses look, with the T-shirts catalog, photos and copy).
+
+- **The rule** (`isIndustryLook` in `index.ts`). A pack is shown on a look outside its `looks` when the look serves a niche of the same industry (`NICHE_TEMPLATES` row → `getNiche(...).industry`, `industry.ts`), the pack as that look shows it (`editionForLook`, plus the derivations below) holds every slot the look declares (`packGaps`), and the look builds with it with no dead link and every list filled (`fill.ts`, the same on-look checks as `validateEdition`). The answer is cached per pack and look, so a gallery builds each pair once per server.
+- **`looks` keeps its meaning**: the pack's approved, best looks. They come first everywhere (`looksOfPack`, `editionsForNiche`, `editionsForLook`, `editionOptions`, `nicheFirst`); industry looks follow in catalog order. `applyEdition` accepts both and still refuses a look of another industry.
+- **Derivations** (`withDerivedSlots`), only on an industry look, only for a slot the look declares and the pack lacks, never over pack content and never in a look's own build:
+
+  | Slot | From | Why it is safe |
+  |---|---|---|
+  | `nav.N` | the pack's categories in order: the name, linked as `/products?search=<Arabic name>` (the packs' `search()` links); a category the pack's own `nav` already names is skipped | the pack's own data |
+  | `labels.search` | "ابحث في المتجر / Search the store" | `streetwear`'s own placeholder, names no trade |
+  | `labels.about` | "حكايتنا / Our story" | used by three packs and `jewelry-warm` |
+  | `custom.shop-all` | "كل المنتجات / All products" | a link to the whole catalog (§3's advice for `vella`) |
+  | `custom.best-label` | "الأكثر طلبًا / Most ordered" | the best-sellers link label of four looks |
+  | `products.primary.eyebrow` | what the main section shows on that look: "الأكثر طلبًا", "وصل حديثًا / New in" or "مختاراتنا / Our picks" | a generic shop label (`mafrash`, `rokn`) |
+  | `footer.line` | the pack's store description | the pack's own copy |
+  | `custom.store-short` | the pack's store name | the pack's own copy |
+  | `photos.about` | the pack's story photo | the about page's documented fallback |
+
+  Nothing else is derived: a look photo, a finder, a banner, hero stickers, contact details or any other custom section stay missing, and the pair is not offered until the pack writes them.
+- **The content work**: `crossLookGaps()` lists every same-industry pair that is not offered, with its missing slots grouped (`custom.hero-sticker-2`, `photos.look`, `finder`) or, when nothing is missing, what the built look lacks. Writing a look's slots into a pack (`copy.custom`, `photos.custom`, `look`, `finder`) is enough for the pair to appear; it does not need to be added to `looks`.
+- **Tests**: `industry.test.ts` validates every offered pair with `validateEdition` (the guarantee), checks the derivations never write over pack content, and checks every gallery function agrees.

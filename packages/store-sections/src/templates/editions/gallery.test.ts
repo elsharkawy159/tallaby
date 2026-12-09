@@ -76,8 +76,12 @@ describe("what a gallery offers", () => {
     expect(offeredNiches("fashion", PACKS)).toEqual([TSHIRTS_OPTION]);
     expect(offeredNiches("electronics", PACKS)).toEqual([]);
     expect(offeredNiches(null, PACKS)).toEqual([]);
-    // A pack whose looks are not converted yet leads nowhere, so its niche is not offered.
-    expect(offeredNiches("fashion", [{ ...TSHIRTS, looks: ["tallaby-classic"] }])).toEqual([]);
+    // A pack that leads nowhere (its looks are not converted, and no look of its industry builds with it) is not offered.
+    const broken = structuredClone(TSHIRTS) as Edition;
+    delete (broken.copy as { hero?: unknown }).hero;
+    expect(offeredNiches("fashion", [{ ...broken, looks: ["tallaby-classic"] }])).toEqual([]);
+    // One whose looks are not converted but that builds on a look of its industry (F-139) leads there.
+    expect(offeredNiches("fashion", [{ ...TSHIRTS, looks: ["tallaby-classic"] }])).toEqual([TSHIRTS_OPTION]);
   });
 
   it("offers nothing with no pack: no niche filter and no chips anywhere", () => {

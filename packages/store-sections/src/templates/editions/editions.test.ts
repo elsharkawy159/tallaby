@@ -247,7 +247,8 @@ describe("applyEdition", () => {
   it("throws a clear error for a template that is not edition-ready, a pack not approved on the look, a missing slot and a wrong journey", () => {
     const notReady = CODE_TEMPLATES.find((t) => !isEditionReady(t.key))!;
     expect(() => applyEdition(notReady, TSHIRTS)).toThrow(`applyEdition: template "${notReady.key}" is not edition-ready`);
-    expect(() => applyEdition(LOOK, { ...TSHIRTS, looks: ["vella"] })).toThrow('applyEdition: edition "tshirts" is not approved on look "fashion-luxe"');
+    // A look of another industry (`kabl`: chargers, mobile accessories). One of its own industry builds (F-139, industry.test.ts).
+    expect(() => applyEdition(getCodeTemplate("kabl")!, TSHIRTS)).toThrow('applyEdition: edition "tshirts" is not approved on look "kabl"');
     const noLook = withChange((e) => {
       const { look: _photo, ...photos } = e.photos;
       const { look: _copy, labels: _labels, ...copy } = e.copy;

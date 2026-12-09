@@ -8,7 +8,9 @@
  */
 import { CODE_TEMPLATES, getCodeTemplate } from "../catalog";
 import type { TemplateDefinition } from "../types";
-import { applyEdition, isEditionReady } from "./apply";
+import { applyEdition, isEditionReady, packGaps } from "./apply";
+import { deadLinks, shortLists } from "./fill";
+import { sameIndustry } from "./industry";
 import { matchNiche, type MatchNicheInput } from "./match";
 import { getNiche, nichesOfIndustry, type Niche } from "./niches";
 import { MENS_GROOMING } from "./packs/beauty/mens-grooming";
@@ -53,7 +55,8 @@ export * from "./match";
 export { editionForLook } from "./per-look";
 export * from "./niche-templates";
 export * from "./landing-templates";
-export { applyEdition, copyrightLine, editionTemplate, initialOf, isEditionReady, lookJourney, lookSlots, missingSlots, primaryHref, type EditionLookSpec, type LookParts } from "./apply";
+export { DERIVED_SLOTS, lookIndustry, sameIndustry } from "./industry";
+export { applyEdition, copyrightLine, editionTemplate, initialOf, isEditionReady, lookJourney, lookSlots, missingSlots, packGaps, primaryHref, type EditionLookSpec, type LookParts } from "./apply";
 
 /**
  * Every pack, in gallery order. To register one:
@@ -67,20 +70,115 @@ export function getEdition(nicheId: string | null | undefined): Edition | undefi
   return nicheId ? EDITIONS.find((edition) => edition.niche === nicheId) : undefined;
 }
 
-/** The packs approved on a look, in gallery order (empty until the look is edition-ready). */
-export function editionsForLook(templateKey: string): Edition[] {
-  return isEditionReady(templateKey) ? EDITIONS.filter((edition) => edition.looks.includes(templateKey)) : [];
-}
-
-/** A niche's editions: its pack on each of its looks that is edition-ready, best look first. */
-export function editionsForNiche(nicheId: string): { edition: Edition; look: string }[] {
-  const edition = getEdition(nicheId);
-  return edition ? edition.looks.filter(isEditionReady).map((look) => ({ edition, look })) : [];
-}
-
 /** The keys of the templates that take editions, in catalog order. */
 export function editionReadyLooks(): string[] {
   return CODE_TEMPLATES.map((template) => template.key).filter(isEditionReady);
+}
+
+// ── Industry-wide packs (F-139, `industry.ts`) ──────────────────────────────
+
+/** Per pack object (tests pass their own), per look: may the pack be shown on that industry look. Builds once per pair. */
+const INDUSTRY_OFFERS = new WeakMap<Edition, Map<string, boolean>>();
+
+/**
+ * What stops a pack that holds every slot of a look from being shown on it:
+ * the build fails (a copy, link or list the look's sections do not hold), a
+ * link goes nowhere, or its catalog does not fill a list. The on-look checks
+ * of `validateEdition`, without the section registry (`fill.ts`).
+ */
+function builtProblems(edition: Edition, templateKey: string): string[] {
+  const template = getCodeTemplate(templateKey);
+  if (!template) return [`"${templateKey}" is not a code template`];
+  try {
+    const built = applyEdition(template, edition);
+    // Builds every page.
+    const config = built.config();
+    const short = shortLists(built, config);
+    return [...deadLinks(config).map((link) => `a link goes nowhere: ${link}`), ...short.rows, ...short.lists.map((list) => `its catalog does not fill a list: ${list}`)];
+  } catch (error) {
+    return [`does not build: ${error instanceof Error ? error.message : String(error)}`];
+  }
+}
+
+/**
+ * True when a pack may be shown and installed on an edition-ready look
+ * outside its `looks` (F-139): the look serves a niche of the pack's
+ * industry, the pack (after the safe derivations of `industry.ts`) holds
+ * every slot the look declares, and the look builds with it with no dead
+ * link and every list filled. Cached per pack and look, so a gallery builds
+ * each pair once per server process.
+ */
+export function isIndustryLook(edition: Edition, templateKey: string): boolean {
+  if (edition.looks.includes(templateKey) || !isEditionReady(templateKey) || !getNiche(edition.niche) || !sameIndustry(edition.niche, templateKey)) return false;
+  let offers = INDUSTRY_OFFERS.get(edition);
+  if (!offers) INDUSTRY_OFFERS.set(edition, (offers = new Map()));
+  const known = offers.get(templateKey);
+  if (known !== undefined) return known;
+  const ok = packGaps(edition, templateKey)?.length === 0 && builtProblems(edition, templateKey).length === 0;
+  offers.set(templateKey, ok);
+  return ok;
+}
+
+/** True when the pack may be shown on the look: approved (in `looks`) and edition-ready, or an industry look. */
+function packOnLook(edition: Edition, templateKey: string): boolean {
+  return edition.looks.includes(templateKey) ? isEditionReady(templateKey) : isIndustryLook(edition, templateKey);
+}
+
+/** Every look a pack may be shown on: its approved looks that are edition-ready (best first), then its industry looks in catalog order. */
+export function looksOfPack(edition: Edition): string[] {
+  return [...edition.looks.filter(isEditionReady), ...editionReadyLooks().filter((look) => isIndustryLook(edition, look))];
+}
+
+/** The packs a look may be shown with: those approved on it, then those of its industry, each in gallery order (empty until the look is edition-ready). */
+export function editionsForLook(templateKey: string, editions: readonly Edition[] = EDITIONS): Edition[] {
+  if (!isEditionReady(templateKey)) return [];
+  return [...editions.filter((edition) => edition.looks.includes(templateKey)), ...editions.filter((edition) => isIndustryLook(edition, templateKey))];
+}
+
+/** A missing slot's group: `custom.*` and `photos.custom.*` by their key, `photos.<x>`, else the first segment (`nav`, `finder`, `labels`). */
+const slotGroup = (slot: string): string => {
+  const parts = slot.split(".");
+  if (parts[0] === "custom") return slot;
+  if (parts[0] === "photos") return parts[1] === "custom" ? parts.slice(0, 3).join(".") : parts.slice(0, 2).join(".");
+  return parts[0]!;
+};
+
+/** A pack on an industry look it is not offered on yet: what it lacks there. */
+export type CrossLookGap = {
+  niche: string;
+  look: string;
+  /** Every slot the look declares that the pack lacks, after the derivations. */
+  missing: string[];
+  /** `missing` by group (`nav`, `photos.look`, `custom.finder-title`). */
+  groups: Record<string, string[]>;
+  /** When nothing is missing: why the look is still not offered (`builtProblems`). */
+  problems?: string[];
+};
+
+/**
+ * For the content work of F-139: every pack × edition-ready look of its
+ * industry outside its `looks` that is not offered, with what the pack still
+ * has to write for it. Builds the pairs it has to; not for request paths.
+ */
+export function crossLookGaps(editions: readonly Edition[] = EDITIONS): CrossLookGap[] {
+  const gaps: CrossLookGap[] = [];
+  for (const edition of editions) {
+    for (const look of editionReadyLooks()) {
+      if (edition.looks.includes(look) || !sameIndustry(edition.niche, look) || isIndustryLook(edition, look)) continue;
+      const missing = packGaps(edition, look) ?? [];
+      const groups: Record<string, string[]> = {};
+      for (const slot of missing) (groups[slotGroup(slot)] ??= []).push(slot);
+      const problems = missing.length ? [] : builtProblems(edition, look);
+      gaps.push({ niche: edition.niche, look, missing, groups, ...(problems.length && { problems }) });
+    }
+  }
+  return gaps;
+}
+
+/** A niche's editions: its pack on each look it may be shown on, approved looks first (best first), then its industry looks. */
+export function editionsForNiche(nicheId: string, editions: readonly Edition[] = EDITIONS): { edition: Edition; look: string }[] {
+  const edition = editions.find((e) => e.niche === nicheId);
+  return edition ? looksOfPack(edition).map((look) => ({ edition, look })) : [];
 }
 
 // ── Galleries, previews and installs (plan §4.5) ────────────────────────────
@@ -88,13 +186,15 @@ export function editionReadyLooks(): string[] {
 
 /**
  * The pack of a niche when it may be shown on a look: the niche exists, the
- * look is edition-ready and the pack is approved on it. Anything else (an
- * unknown id, a client's made-up value) is undefined, and the caller keeps
- * the look's own content.
+ * look is edition-ready and the pack is approved on it or the look is one of
+ * its industry looks (`isIndustryLook`, F-139). Anything else (an unknown id,
+ * a client's made-up value) is undefined, and the caller keeps the look's
+ * own content.
  */
 export function editionOnLook(templateKey: string, nicheId: unknown, editions: readonly Edition[] = EDITIONS): Edition | undefined {
   if (typeof nicheId !== "string" || !getNiche(nicheId) || !isEditionReady(templateKey)) return undefined;
-  return editions.find((edition) => edition.niche === nicheId && edition.looks.includes(templateKey));
+  const edition = editions.find((e) => e.niche === nicheId);
+  return edition && packOnLook(edition, templateKey) ? edition : undefined;
 }
 
 /** The look built with a niche's edition, or undefined when `editionOnLook` finds none or the pack cannot be built on it. */
@@ -114,11 +214,10 @@ export type NicheOption = { id: string; name: { ar: string; en: string } };
 
 const option = (niche: Niche): NicheOption => ({ id: niche.id, name: niche.name });
 
-/** The editions a template card offers, in gallery order (empty for a look with none). */
+/** The editions a template card offers: those approved on it, then its industry ones (F-139), each in gallery order (empty for a look with none). */
 export function editionOptions(templateKey: string, editions: readonly Edition[] = EDITIONS): NicheOption[] {
-  if (!isEditionReady(templateKey)) return [];
-  return editions.flatMap((edition) => {
-    const niche = edition.looks.includes(templateKey) ? getNiche(edition.niche) : null;
+  return editionsForLook(templateKey, editions).flatMap((edition) => {
+    const niche = getNiche(edition.niche);
     return niche ? [option(niche)] : [];
   });
 }
@@ -130,7 +229,7 @@ export function editionOptions(templateKey: string, editions: readonly Edition[]
  */
 export function offeredNiches(industryId: string | null | undefined, editions: readonly Edition[] = EDITIONS): NicheOption[] {
   if (!industryId) return [];
-  const ready = new Set(editions.filter((edition) => edition.looks.some(isEditionReady)).map((edition) => edition.niche));
+  const ready = new Set(editions.filter((edition) => looksOfPack(edition).length > 0).map((edition) => edition.niche));
   return nichesOfIndustry(industryId)
     .filter((niche) => ready.has(niche.id))
     .map(option);
@@ -145,10 +244,12 @@ export function defaultNiche(store: MatchNicheInput, offered: readonly NicheOpti
 
 /**
  * A gallery list with a niche chosen: the looks that have its edition first,
- * best look first (the pack's order), then the others as they were.
+ * its approved looks first (best first, the pack's order), then its industry
+ * looks (F-139), then the others as they were.
  */
 export function nicheFirst<T extends { key: string }>(templates: readonly T[], nicheId: string | null | undefined, editions: readonly Edition[] = EDITIONS): T[] {
-  const looks = (nicheId ? editions.find((edition) => edition.niche === nicheId)?.looks : undefined)?.filter(isEditionReady) ?? [];
+  const edition = nicheId ? editions.find((e) => e.niche === nicheId) : undefined;
+  const looks = edition ? looksOfPack(edition) : [];
   if (!looks.length) return [...templates];
   const lead = looks.flatMap((look) => templates.filter((template) => template.key === look));
   return [...lead, ...templates.filter((template) => !looks.includes(template.key))];

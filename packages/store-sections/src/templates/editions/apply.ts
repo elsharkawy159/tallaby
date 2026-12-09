@@ -19,6 +19,7 @@ import type { NodeTemplate } from "../../elements/tree";
 import type { Lib } from "../_pages";
 import { libraryTemplate, type LibraryTemplatePage, type LibraryTemplateSpec } from "../library-template";
 import type { TemplateDefinition, TemplateDemo, TemplatePreview } from "../types";
+import { sameIndustry, withDerivedSlots } from "./industry";
 import { editionForLook } from "./per-look";
 import type { Edition, EditionExtra, EditionPhotos, JourneySource, LookContent, LookDefaults, LookJourney, LookSlot, ProductStage } from "./types";
 
@@ -292,10 +293,26 @@ function photosFor(edition: Edition, dark: boolean): EditionPhotos {
 }
 
 /**
+ * The slots a look declares that a pack does not hold as that look shows it
+ * (`perLook`, its dark photos and, on a look outside its `looks`, the
+ * derivations of `industry.ts`). Builds nothing. Undefined when the template
+ * is not edition-ready.
+ */
+export function packGaps(pack: Edition, templateKey: string): string[] | undefined {
+  const spec = LOOKS.get(templateKey);
+  if (!spec) return undefined;
+  const edition = editionForLook(pack, templateKey);
+  const lookPhotos = photosFor(edition, spec.dark === true);
+  const derived = edition.looks.includes(templateKey) ? { copy: edition.copy, photos: lookPhotos } : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  return missingSlots({ ...derived.copy, store: edition.demo.store, photos: derived.photos }, spec.slots);
+}
+
+/**
  * The look built with an edition: its copy, catalog, photos, product stage,
  * journey and extras. The key stays the look's; `edition` names the niche.
- * Throws when the template is not edition-ready, the pack is not approved on
- * it, or the pack lacks a slot the look needs. A copy or link the look's
+ * Throws when the template is not edition-ready, the pack is neither approved
+ * on it nor of its industry (F-139: then `industry.ts` fills the slots it
+ * safely can), or the pack lacks a slot the look needs. A copy or link the look's
  * sections do not hold throws when a page is built (`config()`), as for any
  * library template.
  */
@@ -305,12 +322,17 @@ export function applyEdition(template: TemplateDefinition, pack: Edition): Templ
   const edition = editionForLook(pack, template.key);
   const label = `edition "${edition.niche}"`;
   if (!spec) throw new Error(`applyEdition: template "${template.key}" is not edition-ready (it is not built with editionTemplate)`);
-  if (!edition.looks.includes(template.key)) throw new Error(`applyEdition: ${label} is not approved on look "${template.key}"`);
+  // An approved look (in `looks`), or a look of the pack's industry (F-139, `industry.ts`).
+  const approved = edition.looks.includes(template.key);
+  if (!approved && !sameIndustry(edition.niche, template.key)) throw new Error(`applyEdition: ${label} is not approved on look "${template.key}"`);
 
-  const photos = photosFor(edition, spec.dark === true);
+  const lookPhotos = photosFor(edition, spec.dark === true);
+  // On an industry look only: the safe derivations fill the slots the pack lacks, never over pack content.
+  const derived = approved ? { copy: edition.copy, photos: lookPhotos } : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  const photos = derived.photos;
   // A category's photo is its tile.
   const demo: TemplateDemo = { ...edition.demo, categories: edition.demo.categories.map((c, i) => ({ ...c, image: photos.tiles[i] ?? c.image })) };
-  const content = { ...edition.copy, store: demo.store, photos };
+  const content = { ...derived.copy, store: demo.store, photos };
   const journey: LookJourney = { primary: edition.journey?.primary ?? spec.journey.primary, rows: edition.journey?.rows ?? spec.journey.rows };
   const productPage = edition.productPage
     ? { ...spec.productPage, ...edition.productPage, copy: { ...spec.productPage?.copy, ...edition.productPage.copy } }
