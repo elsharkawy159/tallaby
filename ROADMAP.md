@@ -1894,7 +1894,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-140 Google Play requirements for the Android app — P0 · Owner request 2026-12-09
 
 **What:** the seller dashboard ships on Google Play as a Trusted Web Activity ("Tallaby - Online Store Builder", `com.tallaby.dashboard.twa`). Play needs Digital Asset Links, a public account deletion page, in-app account deletion and a privacy policy that covers the app.
-**Status:** [Live] 2026-12-09 for F-140a–b; F-140c built 2026-12-09, live once 0207 is applied (until then the page says "email us"); F-140d (purge) open. No changelog (a store-listing requirement, not a feature to announce).
+**Status:** [Live] 2026-12-09 for F-140a–b; F-140c live 2026-12-09 (2cc790e8; 0207 applied on production the same day); F-140d (purge) open. No changelog (a store-listing requirement, not a feature to announce).
 
 - **F-140a · P0 · deps: —** `assetlinks.json` with the upload key fingerprint; add the Play App Signing key's SHA-256 as a second entry of `sha256_cert_fingerprints` once Play shows it.
 - **F-140b · P0 · deps: —** tallaby.com/delete-account (ar/en, legal page layout, footer, sitemap) and the privacy policy: Android app scope, owner, children (18+), push tokens, IP/device, processors (Supabase, Hetzner, Cloudflare, Vercel, Resend, Twilio, Web Push/FCM, GA, Meta, Clarity, Gemini, Kashier, Paymob, EasyKash, Bosta, Egypt Post/Wassalha), retention, links to /delete-account.
@@ -2324,7 +2324,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-139g Convert the remaining fixed themes
 - [x] F-140a Digital Asset Links for the Android app (`apps/dashboard/public/.well-known/assetlinks.json`) — 2026-12-09 (ec370389)
 - [x] F-140b tallaby.com/delete-account and the privacy policy for the app — 2026-12-09 (3cabe62c)
-- [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09
+- [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09 (2cc790e8; 0207 applied on production)
 - [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
@@ -2740,7 +2740,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 - **Asset links:** `apps/dashboard/public/.well-known/assetlinks.json` now names `com.tallaby.dashboard.twa` and the upload key fingerprint (the file and the proxy's `/.well-known/` skip were already live). Commit ec370389.
 - **tallaby.com:** new `/delete-account` (ar/en) and a revised `/privacy` (app scope, owner, children, processors, retention); footer and sitemap. Commit 3cabe62c.
-- **Dashboard:** Store settings › Account › Delete account (F-140c). Migration `0207_seller_account_deletions.sql` adds `seller_account_deletions` (no FK, survives the purge; one pending row per seller) and `seller_account_deletion_codes` (HMAC only, CASCADE), RLS on, no policies, and the admin bell type `account_deletion_requested` (widened from the live check) with an AFTER INSERT trigger. **Not applied anywhere**; staging, then production with owner approval; the page tolerates its absence. Needs the backend deployed too (new email route).
+- **Dashboard:** Store settings › Account › Delete account (F-140c). Migration `0207_seller_account_deletions.sql` adds `seller_account_deletions` (no FK, survives the purge; one pending row per seller) and `seller_account_deletion_codes` (HMAC only, CASCADE), RLS on, no policies, and the admin bell type `account_deletion_requested` (widened from the live check) with an AFTER INSERT trigger. **Applied on production 2026-12-09** (owner: "apply 0207"), after a rolled-back dry run (2 tables, RLS on, no policies, 3 indexes, the trigger, the bell type; no existing bell type lost); staging not reachable (pooler: tenant not found). Dashboard, marketing and backend deployed through the CI image workflows.
 - **Not done:** the purge (F-140d). Signed-in sessions on other devices keep working until their access token expires (about an hour). A store an admin set read-only is skipped by `unpublishStoreSite`.
 - **Checks:** typecheck db, lib, emails, backend, dashboard, admin clean; tests lib, emails, backend, docs (40) pass; marketing tests, typecheck and lint pass; dashboard tests pass except the known `templates.lib.test.ts` failure (F-139e). Not yet checked end to end against a database.
 
