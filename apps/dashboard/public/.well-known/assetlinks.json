@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.tallaby.dashboard.twa",
       "sha256_cert_fingerprints": [
-        "B9:D4:34:A4:FC:A4:2A:FC:5C:4B:7B:BC:FE:6B:9B:28:64:90:75:39:5E:7F:EF:C9:5A:28:4F:73:A8:06:13:AE"
+        "B9:D4:34:A4:FC:A4:2A:FC:5C:4B:7B:BC:FE:6B:9B:28:64:90:75:39:5E:7F:EF:C9:5A:28:4F:73:A8:06:13:AE",
+        "D3:40:B1:8B:F6:CA:51:05:01:6B:0F:96:9A:AE:A4:C8:DC:FA:08:52:99:03:00:E9:46:53:92:07:8A:E0:7A:A9"
       ]
     }
   }
