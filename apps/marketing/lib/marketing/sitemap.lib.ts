@@ -16,7 +16,7 @@ export const STATIC_PAGE_LASTMOD: Record<string, string> = {
   "/about": "2026-11-04",
   "/careers": "2026-11-04",
   "/contact": "2026-11-06",
-  "/faq": "2026-11-04",
+  "/faq": "2026-12-10",
   "/terms": "2026-11-16",
   "/privacy": "2026-12-09",
   "/refund-policy": "2026-11-16",
