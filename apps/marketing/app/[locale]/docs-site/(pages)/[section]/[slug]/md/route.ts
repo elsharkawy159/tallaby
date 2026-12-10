@@ -3,8 +3,6 @@ import { getDocsPage, getDocsPages } from "@/lib/docs/docs-content.server";
 import { docsMarkdownResponse, docsPageMarkdown } from "@/lib/docs/docs-files.server";
 
 /** A page's Markdown twin, `<page>.md` on the docs host. */
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => getDocsPages(locale).map(({ section, slug }) => ({ locale, section, slug })));

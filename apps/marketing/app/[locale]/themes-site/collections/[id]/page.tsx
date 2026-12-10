@@ -14,7 +14,8 @@ import { getThemes } from "@/lib/themes/themes.server";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
-export const dynamicParams = false;
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
 
 export async function generateStaticParams({ params }: { params: { locale: string } }) {
   return themeCollections(await getThemes(params.locale)).map(({ id }) => ({ id }));

@@ -19,6 +19,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Container, Ltr, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { Link } from "@/i18n/navigation";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { alternativesLinkTargets } from "@/lib/marketing/compare.lib";
 
 /** The box every bento cell shares: a mock-up stage on top, then the title and one line. */
@@ -269,9 +270,9 @@ async function ImportStage() {
  * The support and marketers boxes are the owner's claims (2026-11-25).
  */
 export async function HomeBento() {
-  const t = await getTranslations("home.bento");
+  const [t, now] = await Promise.all([getTranslations("home.bento"), getPageNow()]);
   // A plain, server-rendered link to /alternatives/shopify, only while that page is public (#136).
-  const shopifyAlternatives = alternativesLinkTargets().some((competitor) => competitor.id === "shopify");
+  const shopifyAlternatives = alternativesLinkTargets(now).some((competitor) => competitor.id === "shopify");
   return (
     <Section id="what-is-tallaby" aria-labelledby="what-is-tallaby-title">
       <Container>

@@ -10,6 +10,9 @@ import { metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import "./marketing.css";
 
+// Every tallaby.com page is static HTML: its data is cached ("use cache"), and the build fails if a page would render per request.
+export const ensureStatic = "navigation";
+
 // The tallaby.com site (moved from apps/marketing). Store hosts never reach
 // these pages: proxy.ts rewrites them to app/[locale]/(shop)/storefront.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {

@@ -8,6 +8,11 @@ import { useInView } from "./use-demo.client";
 
 const noSubscription = () => () => {};
 
+/** One random number per page load, drawn in the browser only (a static prerender may not draw one). */
+let pageRandom: number | undefined;
+const browserRandom = () => (pageRandom ??= Math.random());
+const noRandom = () => null;
+
 /**
  * The hero phone's screen (owner, 2026-11-17): one template's phone
  * screenshot, picked at random in the browser (the page itself is rebuilt only
@@ -18,10 +23,9 @@ const noSubscription = () => () => {};
  */
 export function HeroPhoneScreen({ shots, className }: { shots: readonly HeroPhoneShot[]; className?: string }) {
   const [ref, inView] = useInView<HTMLDivElement>(0.2);
-  const hydrated = React.useSyncExternalStore(noSubscription, () => true, () => false);
-  const [random] = React.useState(() => Math.random());
+  const random = React.useSyncExternalStore(noSubscription, browserRandom, noRandom);
   const [loaded, setLoaded] = React.useState(false);
-  const shot = hydrated ? pickHeroPhoneShot(shots, random) : null;
+  const shot = random !== null ? pickHeroPhoneShot(shots, random) : null;
   // The files are already phone-sized (600 px wide): served as they are.
   const img = shot ? getImageProps({ src: shot.src, alt: "", width: shot.width, height: shot.height, unoptimized: true, loading: "eager" }).props : null;
 

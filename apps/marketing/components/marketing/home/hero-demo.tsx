@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { cacheLife } from "next/cache";
 import Image from "next/image";
 import {
   AppWindow,
@@ -25,7 +26,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Ltr } from "@/components/marketing/site/layout-primitives";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { HeroPhoneScreen } from "./hero-phone.client";
-import { heroPhoneShots } from "./hero-phone.lib";
+import { type HeroPhoneShot, heroPhoneShots } from "./hero-phone.lib";
 
 /** The order list's rows: each row's placeholder text width and its status pill's tint (pending, shipped, delivered). */
 const ROWS = [
@@ -112,6 +113,17 @@ function DemoSidebar({ label, storeName, storeUrl }: { label: (key: string) => s
 }
 
 /**
+ * The phone's shots: a new random set every minute (`minute`, the home page's old
+ * `revalidate = 60`), cached because a static page can't draw random numbers while
+ * it is prerendered.
+ */
+async function getHeroPhoneShots(locale: string): Promise<HeroPhoneShot[]> {
+  "use cache";
+  cacheLife("minute");
+  return heroPhoneShots(await getTemplateGallery(locale));
+}
+
+/**
  * The hero's stage: the seller's dashboard, where an order has just landed,
  * and the store on a phone. The dashboard is a simple coded mockup of the real
  * seller dashboard (its sidebar, top bar, greeting, stat cards and order list)
@@ -122,8 +134,7 @@ function DemoSidebar({ label, storeName, storeUrl }: { label: (key: string) => s
  */
 export async function HeroDemo() {
   const locale = await getLocale();
-  const [t, tm, gallery] = await Promise.all([getTranslations("home.demo.hero"), getTranslations("home.hero.mockup"), getTemplateGallery(locale)]);
-  const phoneShots = heroPhoneShots(gallery);
+  const [t, tm, phoneShots] = await Promise.all([getTranslations("home.demo.hero"), getTranslations("home.hero.mockup"), getHeroPhoneShots(locale)]);
   const hasPhone = phoneShots.length > 0;
   const kpis = [
     { label: t("kpi.sales"), icon: Banknote },

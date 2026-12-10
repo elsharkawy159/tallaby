@@ -9,8 +9,6 @@ import { PRODUCT_PAGES, findProductPage } from "@/lib/marketing/product-pages.li
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-export const dynamicParams = false;
-
 /** The older detail pages and the product pages (product-pages.lib.ts) share /features/[slug]. */
 export function generateStaticParams() {
   return [...FEATURE_PAGES, ...PRODUCT_PAGES].map((page) => ({ slug: page.slug }));

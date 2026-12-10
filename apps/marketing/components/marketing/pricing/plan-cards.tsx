@@ -5,7 +5,7 @@ import { PLANS } from "@workspace/lib/plans";
 import { Num } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
-import { getTallabyPayFacts } from "@/lib/marketing/tallaby-pay.server";
+import { getTallabyPayFacts, type TallabyPayRefresh } from "@/lib/marketing/tallaby-pay.server";
 import { PLAN_PRICES, formatNumber, usdPriceParts } from "@/lib/marketing/pricing.lib";
 import { PlanPrice } from "./plan-price.client";
 
@@ -20,10 +20,11 @@ import { PlanPrice } from "./plan-price.client";
  *
  * `reveal={false}` where the cards are above the fold (/pricing): a `Reveal`
  * keeps them at opacity 0 until hydration, which made them the page's late LCP.
+ * `payRefresh`: how long Tallaby Pay's switch is kept (the home page: a minute; /pricing: with its rates).
  */
-export async function PlanCards({ reveal = true }: { reveal?: boolean } = {}) {
+export async function PlanCards({ reveal = true, payRefresh = "threeHours" }: { reveal?: boolean; payRefresh?: TallabyPayRefresh } = {}) {
   const Card = reveal ? Reveal : "article";
-  const [t, locale, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getLocale(), getTallabyPayFacts()]);
+  const [t, locale, tallabyPay] = await Promise.all([getTranslations("pricing.plans"), getLocale(), getTallabyPayFacts(payRefresh)]);
   const { free, pro } = PLAN_PRICES;
   const usd = (cents: number) => t.rich("usd", { ...usdPriceParts(cents), num: (chunks) => <Num>{chunks}</Num> });
 

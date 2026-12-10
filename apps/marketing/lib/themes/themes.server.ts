@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { cacheProfiles, createCachedQuery, templateTags } from "@workspace/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { templateTags } from "@workspace/cache";
 import { offeredTemplates } from "@workspace/lib/store-sites/server";
 import { getNiche, templateReleasedAt, themeFacts, type ThemeFacts } from "@workspace/store-sections/templates";
 import { getTemplateGallery, getTemplateNicheTabs } from "@/lib/marketing/templates.server";
@@ -11,14 +12,13 @@ import type { ThemeEntry, ThemeListItem } from "./themes.types";
 
 export type { ThemeEntry, ThemeListItem } from "./themes.types";
 
-/** Cached because each template's config has to be built first; a deploy brings changes. */
-const getCachedFacts = createCachedQuery({
-  name: "marketing:theme-facts:v1",
-  ttl: cacheProfiles.taxonomy,
-  perDeploy: true,
-  tags: () => [templateTags.catalog()],
-  query: async (): Promise<Record<string, ThemeFacts>> => Object.fromEntries(offeredTemplates().map((template) => [template.key, themeFacts(template)])),
-});
+/** Cached a day because each template's config has to be built first; a deploy brings changes. */
+async function getCachedFacts(): Promise<Record<string, ThemeFacts>> {
+  "use cache";
+  cacheLife("day");
+  cacheTag(templateTags.catalog());
+  return Object.fromEntries(offeredTemplates().map((template) => [template.key, themeFacts(template)]));
+}
 
 /**
  * Every theme of themes.tallaby.com (the tallaby.com gallery's templates, all

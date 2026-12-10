@@ -6,11 +6,12 @@ import { parseDirectoryPage } from "@/lib/marketing/store-directory.lib";
 
 type Props = { params: Promise<{ locale: string; page: string }> };
 
-export const revalidate = 900;
-
-/** No page is built ahead: each one is rendered on its first visit, then cached like /stores. */
+/**
+ * Only page 2 is built ahead (Cache Components needs one sample to check the route is static); any
+ * other page is rendered on its first visit, then cached like /stores. A page past the end is a 404.
+ */
 export function generateStaticParams() {
-  return [];
+  return [{ page: "2" }];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

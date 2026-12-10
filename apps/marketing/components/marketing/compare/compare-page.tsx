@@ -7,6 +7,7 @@ import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Num, Section } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
 import { withPrices } from "@/components/marketing/pricing/with-prices";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { alternativesPath, compareLinkTargets, compareSlug, factsCheckedOn, hasCostExample, type Competitor } from "@/lib/marketing/compare.lib";
 import { formatLongDate } from "@/lib/marketing/format.lib";
 import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
@@ -18,13 +19,13 @@ const H2 = "mb-[22px] text-[clamp(24px,3.2vw,34px)] leading-[1.35] font-bold tex
 
 /** One comparison (`SEO_PLAN.md` §9.2). Everything about the competitor comes from its sourced facts; a missing fact is left out. */
 export async function ComparePageView({ competitor }: { competitor: Competitor }) {
-  const [locale, t, c] = await Promise.all([getLocale(), getTranslations("comparePage"), getTranslations(`competitors.${competitor.id}`)]);
+  const [locale, t, c, now] = await Promise.all([getLocale(), getTranslations("comparePage"), getTranslations(`competitors.${competitor.id}`), getPageNow()]);
   // Prices stay tokens here; `withPrices` shows them in the visitor's currency.
   const prices = PRICE_TOKENS;
   const bidi = (part: string) => <BidiText text={part} />;
   const name = c("name");
   const path = `/compare/${compareSlug(competitor)}`;
-  const others = compareLinkTargets(competitor).filter((other) => other.id !== competitor.id);
+  const others = compareLinkTargets(competitor, now).filter((other) => other.id !== competitor.id);
   const alternatives = alternativesPath(competitor);
   const dateOf = (iso: string) => formatLongDate(iso, locale);
 

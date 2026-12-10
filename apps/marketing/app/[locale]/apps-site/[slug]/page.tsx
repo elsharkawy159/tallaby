@@ -22,7 +22,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 const RELATED = 6;
 
-export const dynamicParams = false;
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
   return SITE_APPS.map(({ slug }) => ({ slug }));

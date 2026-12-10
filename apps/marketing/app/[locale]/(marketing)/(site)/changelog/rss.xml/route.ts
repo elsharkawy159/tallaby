@@ -5,8 +5,6 @@ import { getChangelogEntries } from "@/lib/changelog/changelog.server";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 
 /** /changelog/rss.xml and /en/changelog/rss.xml: RSS 2.0, built with the pages. */
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

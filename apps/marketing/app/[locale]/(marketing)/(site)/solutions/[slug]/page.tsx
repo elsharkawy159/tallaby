@@ -7,8 +7,6 @@ import { findSolution, SOLUTIONS } from "@/lib/marketing/solutions.lib";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return SOLUTIONS.map((solution) => ({ slug: solution.slug }));
 }

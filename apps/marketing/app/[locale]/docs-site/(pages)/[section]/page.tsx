@@ -10,8 +10,6 @@ import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
 
 type Props = { params: Promise<{ locale: string; section: string }> };
 
-export const dynamicParams = false;
-
 export function generateStaticParams({ params }: { params: { locale: string } }) {
   return docsNavigation(getDocsPages(params.locale)).map(({ id }) => ({ section: id }));
 }

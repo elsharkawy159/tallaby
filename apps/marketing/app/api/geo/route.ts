@@ -2,8 +2,6 @@ import { type NextRequest, NextResponse } from "next/server";
 import { requestCountry } from "@/lib/marketing/visitor-country.lib";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 
-export const dynamic = "force-dynamic";
-
 /**
  * The visitor's country from Vercel's IP header, for tallaby.com's prices to
  * show in the local currency (the pages stay static). Pages read it from the

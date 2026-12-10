@@ -58,6 +58,12 @@ vi.mock("@/components/marketing/signup/signup-trigger.client", () => ({
   SignupTrigger: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
   SlugClaimForm: ({ submitLabel }: { submitLabel?: React.ReactNode }) => <form>{submitLabel}</form>,
 }));
+// No database here: the rate read fails at once, so the pages show the fallback rate (exchange-rate.server.ts).
+vi.mock("@workspace/lib/billing/server", () => ({
+  getBillingState: async () => {
+    throw new Error("no database in tests");
+  },
+}));
 vi.mock("@/lib/marketing/templates.server", () => ({
   getTemplateGallery: async () => [
     { id: "fashion-one", category: "fa", name: "Fashion one", description: "A real blurb", thumbnailUrl: null, previewUrl: null, price: null, palette: [], pages: [], sortOrder: 1 },

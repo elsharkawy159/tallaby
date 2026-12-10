@@ -2,6 +2,7 @@ import { APPS } from "@workspace/apps";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Container, Ltr } from "@/components/marketing/site/layout-primitives";
 import { monthsSinceLaunch, roundUpStat } from "@/lib/marketing/platform-stats.lib";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { getPlatformStats } from "@/lib/marketing/platform-stats.server";
 import { getTemplateGallery } from "@/lib/marketing/templates.server";
 import { CountUp } from "./count-up.client";
@@ -15,14 +16,14 @@ type Stat = { key: string; value: number | null; text?: string; label: string };
  */
 export async function HomeStats() {
   const locale = await getLocale();
-  const [t, stats, templates] = await Promise.all([getTranslations("home.stats"), getPlatformStats(), getTemplateGallery(locale)]);
+  const [t, stats, templates, now] = await Promise.all([getTranslations("home.stats"), getPlatformStats(), getTemplateGallery(locale), getPageNow()]);
   const templateCount = templates.length >= 10 ? roundUpStat(templates.length) : null;
   // Live App Center apps (code catalog), rounded up like the other figures.
   const liveApps = APPS.filter((app) => app.status === "live").length;
   const appCount = roundUpStat(liveApps);
 
   const cells: Stat[] = [
-    stats.stores !== null ? { key: "stores", value: stats.stores, label: t("stores", { months: monthsSinceLaunch(new Date()) }) } : { key: "minutes", value: null, text: "3", label: t("minutes") },
+    stats.stores !== null ? { key: "stores", value: stats.stores, label: t("stores", { months: monthsSinceLaunch(new Date(now)) }) } : { key: "minutes", value: null, text: "3", label: t("minutes") },
     stats.products !== null ? { key: "products", value: stats.products, label: t("products") } : { key: "ai", value: null, text: "AI", label: t("ai") },
     stats.orders !== null ? { key: "orders", value: stats.orders, label: t("orders") } : { key: "apps", value: appCount, label: t("apps") },
     templateCount !== null ? { key: "templates", value: templateCount, label: t("templates") } : { key: "noCode", value: null, text: "0", label: t("noCode") },

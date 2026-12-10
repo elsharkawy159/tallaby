@@ -3,14 +3,12 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AlternativesPageView } from "@/components/marketing/compare/alternatives-page";
 import { alternativeCompetitors, compareRobots } from "@/lib/marketing/compare.lib";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
-export const dynamicParams = false;
-// Rebuilt daily, so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
-export const revalidate = 86400;
-
+// Rebuilt daily (`getPageNow`), so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
 export function generateStaticParams() {
   return alternativeCompetitors().map((competitor) => ({ id: competitor.id }));
 }
@@ -23,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!competitor) return {};
   const t = await getTranslations({ locale, namespace: `competitors.${competitor.id}` });
   const meta = await pageMetadata({ locale, page: `alternatives-${competitor.id}`, path: `/alternatives/${competitor.id}`, values: { name: t("name") } });
-  const robots = compareRobots(competitor);
+  const robots = compareRobots(competitor, await getPageNow());
   return robots ? { ...meta, robots } : meta;
 }
 

@@ -6,6 +6,7 @@ import { CookieSettingsLink } from "@/components/layout/cookie-settings-link.cli
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { SubsiteLocaleLink, SubsiteMobileMenu, SubsiteModeToggle, SubsiteNav } from "@/components/marketing/site/subsite-header.client";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { getCurrentYear } from "@/lib/marketing/clock.server";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { sisterSiteHome } from "@/lib/marketing/sister-sites.lib";
 import { dashboardUrl, themesPath } from "@/lib/themes/themes-urls.lib";
@@ -51,7 +52,7 @@ export async function ThemesHeader() {
 
 /** One quiet row back to tallaby.com, the docs and the apps. */
 export async function ThemesFooter() {
-  const [locale, t, tCookies] = await Promise.all([getLocale(), getTranslations("themes.footer"), getTranslations("trackingConsent")]);
+  const [locale, t, tCookies, year] = await Promise.all([getLocale(), getTranslations("themes.footer"), getTranslations("trackingConsent"), getCurrentYear()]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
     { href: localizedUrl(locale, "/pricing"), label: t("pricing") },
@@ -64,7 +65,7 @@ export async function ThemesFooter() {
   return (
     <footer data-print="hide" className="border-t border-line text-sm text-ink-600">
       <Container className="flex flex-col gap-3 py-7 md:flex-row md:items-center md:justify-between">
-        <span>{t("rights", { year: String(new Date().getFullYear()) })}</span>
+        <span>{t("rights", { year: String(year) })}</span>
         <nav aria-label={t("label")} className="flex flex-wrap gap-x-5">
           {links.map((link) => (
             <a key={link.href} href={link.href} className="inline-flex min-h-10 items-center hover:text-ink-900">

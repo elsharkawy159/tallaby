@@ -10,6 +10,7 @@ import { Container } from "@/components/marketing/site/layout-primitives";
 import { SubsiteLocaleLink, SubsiteMobileMenu, SubsiteModeToggle, SubsiteNav } from "@/components/marketing/site/subsite-header.client";
 import { appsPath, appsUrl, categoryPath, dashboardUrl } from "@/lib/apps-site/apps-urls.lib";
 import { docsUrl } from "@/lib/docs/docs-urls.lib";
+import { getCurrentYear } from "@/lib/marketing/clock.server";
 import { localizedUrl } from "@/lib/marketing/seo.lib";
 import { breadcrumbSchema } from "@/lib/marketing/structured-data.lib";
 import { themesUrl } from "@/lib/themes/themes-urls.lib";
@@ -50,7 +51,7 @@ export async function AppsHeader() {
 
 /** One quiet row back to tallaby.com, the themes and the docs. */
 export async function AppsFooter() {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations("apps.footer")]);
+  const [locale, t, year] = await Promise.all([getLocale(), getTranslations("apps.footer"), getCurrentYear()]);
   const links = [
     { href: localizedUrl(locale, "/"), label: t("site") },
     { href: themesUrl(locale, "/"), label: t("themes") },
@@ -63,7 +64,7 @@ export async function AppsFooter() {
   return (
     <footer data-print="hide" className="border-t border-line text-sm text-ink-600">
       <Container className="flex flex-col gap-3 py-7 md:flex-row md:items-center md:justify-between">
-        <span>{t("rights", { year: String(new Date().getFullYear()) })}</span>
+        <span>{t("rights", { year: String(year) })}</span>
         <nav aria-label={t("label")} className="flex flex-wrap gap-x-5">
           {links.map((link) => (
             <a key={link.href} href={link.href} className="inline-flex min-h-10 items-center hover:text-ink-900">

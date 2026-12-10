@@ -1,5 +1,5 @@
-import { cache } from "react";
-import { createCachedQuery, marketingStoreTags } from "@workspace/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { marketingStoreTags } from "@workspace/cache";
 import { db, sql } from "@workspace/db";
 import { type PlatformCounts, type PlatformStats, toPlatformStats } from "./platform-stats.lib";
 
@@ -24,31 +24,29 @@ export async function readPlatformCounts(): Promise<PlatformCounts> {
 }
 
 /**
+ * The home page's stats, rounded up; every figure null when the database can't be read in time.
  * Read at most once a day for every visitor (the figures are rounded up to a round step, so a
- * day-old count is close enough). It also clears with the store directory's tag.
+ * day-old count is close enough); it also clears with the store directory's tag. A failed read is
+ * cached a few minutes only.
  */
-const getCachedPlatformCounts = createCachedQuery({
-  name: "marketing:platform-stats:v2",
-  ttl: 86_400,
-  tags: () => [marketingStoreTags.directory()],
-  query: () => readPlatformCounts(),
-});
-
-/** The home page's stats, rounded up; every figure null when the database can't be read in time. */
-export const getPlatformStats = cache(async (): Promise<PlatformStats> => {
+export async function getPlatformStats(): Promise<PlatformStats> {
+  "use cache";
+  cacheTag(marketingStoreTags.directory());
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const counts = await Promise.race([
-      getCachedPlatformCounts(),
+      readPlatformCounts(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`no answer in ${READ_TIMEOUT_MS} ms`)), READ_TIMEOUT_MS);
       }),
     ]);
+    cacheLife("day");
     return toPlatformStats(counts);
   } catch (error) {
     console.error("[marketing] platform stats failed", error);
+    cacheLife("minutes");
     return toPlatformStats(null);
   } finally {
     clearTimeout(timer);
   }
-});
+}

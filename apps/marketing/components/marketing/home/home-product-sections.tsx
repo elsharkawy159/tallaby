@@ -67,7 +67,7 @@ function PayMark({ src, alt, className }: { src: string; alt: string; className?
  * waits for migration 0178, so it isn't claimed here.
  */
 export async function HomeTallabyPay() {
-  const facts = await getTallabyPayFacts();
+  const facts = await getTallabyPayFacts("minute");
   if (!facts?.live) return null;
   const t = await getTranslations("home.pay");
   const points = ["methods", "release", "egp"] as const;
@@ -561,7 +561,7 @@ const APPS_WIDE_COLUMNS = 4;
  * turns it on).
  */
 export async function HomeApps() {
-  const [t, locale, pay] = await Promise.all([getTranslations("home.apps"), getLocale(), getTallabyPayFacts()]);
+  const [t, locale, pay] = await Promise.all([getTranslations("home.apps"), getLocale(), getTallabyPayFacts("minute")]);
   const lang = locale === "en" ? "en" : "ar";
   // An app shows only with its own home line (home.apps.items.<id>): the manifests' summaries promise more than some apps do today.
   const apps = APPS.filter((app) => app.status === "live" && (app.id !== "tallaby_pay" || pay?.live) && t.has(`items.${app.id}`)).sort(

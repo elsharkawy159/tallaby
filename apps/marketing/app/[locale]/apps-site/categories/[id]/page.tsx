@@ -12,7 +12,8 @@ import { getApps } from "@/lib/apps-site/apps.server";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
-export const dynamicParams = false;
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
   return usedCategories().map((id) => ({ id }));

@@ -15,8 +15,8 @@ import { FaqJsonLd, ProductJsonLd } from "@/components/marketing/site/json-ld";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
 import { metaUsdPriceVars } from "@/lib/marketing/pricing.lib";
 
-// The hero's live store line, the stats, the store logos and Tallaby Pay's switch read the database, so the static page is rebuilt at most once a minute.
-export const revalidate = 60;
+// Static HTML, rebuilt at most once a minute: the hero's live store line, Tallaby Pay's switch and the
+// phone's templates are cached reads with `cacheLife("minute")`; the stats daily.
 
 /** The home page's share image: the owner's 3D art with the white wordmark (public/marketing/home, 2026-11-16). */
 const HOME_OG_IMAGE = { url: "/marketing/home/og-home.jpg", width: 1200, height: 630 };

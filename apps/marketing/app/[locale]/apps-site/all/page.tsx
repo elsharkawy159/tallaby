@@ -8,6 +8,9 @@ import { getApps } from "@/lib/apps-site/apps.server";
 
 type Props = { params: Promise<{ locale: string }> };
 
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
+
 // The canonical has no query: a searched list is the same page.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;

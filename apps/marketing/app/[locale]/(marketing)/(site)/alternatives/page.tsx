@@ -5,22 +5,21 @@ import { HubPageFrame } from "@/components/marketing/hub/hub-page";
 import { JsonLd } from "@/components/marketing/site/json-ld";
 import { CompetitorChip } from "@/components/marketing/compare/compare-table";
 import { alternativesLinkTargets, COMPARE_CATEGORIES, isAlternativesHubPublic } from "@/lib/marketing/compare.lib";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { localizedUrl, pageMetadata } from "@/lib/marketing/metadata.lib";
 
-// Rebuilt daily, so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
-export const revalidate = 86400;
-
+// Rebuilt daily (`getPageNow`), so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const meta = await pageMetadata({ locale, page: "alternatives", path: "/alternatives" });
-  const robots = isAlternativesHubPublic() ? undefined : { index: false, follow: false };
+  const [meta, now] = await Promise.all([pageMetadata({ locale, page: "alternatives", path: "/alternatives" }), getPageNow()]);
+  const robots = isAlternativesHubPublic(undefined, now) ? undefined : { index: false, follow: false };
   return robots ? { ...meta, robots } : meta;
 }
 
 /** /alternatives: every "<X> alternatives" page as a card (`SEO_PLAN.md` §9.3, same gate as /compare). */
 export default async function AlternativesHubPage() {
-  const [locale, t, page] = await Promise.all([getLocale(), getTranslations("alternativesHub"), getTranslations("alternativesPage")]);
-  const competitors = alternativesLinkTargets();
+  const [locale, t, page, now] = await Promise.all([getLocale(), getTranslations("alternativesHub"), getTranslations("alternativesPage"), getPageNow()]);
+  const competitors = alternativesLinkTargets(now);
 
   const items: HubCardItem[] = await Promise.all(
     competitors.map(async (competitor) => {

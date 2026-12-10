@@ -5,23 +5,23 @@ import { HubPageFrame } from "@/components/marketing/hub/hub-page";
 import { Link } from "@/i18n/navigation";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { alternativesLinkTargets, COMPARE_CATEGORIES, compareLinkTargets, compareRobots, compareSlug } from "@/lib/marketing/compare.lib";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { pageMetadata } from "@/lib/marketing/metadata.lib";
 
-// Rebuilt daily, so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
-export const revalidate = 86400;
-
+// Rebuilt daily (`getPageNow`), so a comparison whose facts pass MAX_FACT_AGE_DAYS turns noindex without a deploy (compare.lib.ts).
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const meta = await pageMetadata({ locale, page: "compare", path: "/compare" });
-  const robots = compareRobots();
+  const [meta, now] = await Promise.all([pageMetadata({ locale, page: "compare", path: "/compare" }), getPageNow()]);
+  const robots = compareRobots(undefined, now);
   return robots ? { ...meta, robots } : meta;
 }
 
 export default async function CompareHubPage() {
   const t = await getTranslations("compareHub");
   const page = await getTranslations("comparePage");
+  const now = await getPageNow();
   // Public: only released comparisons; in preview, every built one.
-  const competitors = compareLinkTargets();
+  const competitors = compareLinkTargets(undefined, now);
 
   const items: HubCardItem[] = await Promise.all(
     competitors.map(async (competitor) => {
@@ -63,7 +63,7 @@ export default async function CompareHubPage() {
           noneBody: t("noneBody"),
         }}
       />
-      {alternativesLinkTargets().length ? (
+      {alternativesLinkTargets(now).length ? (
         <Link href="/alternatives" className="mt-8 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-ink-brand">
           {t("alternativesLink")}
           <ForwardArrow />

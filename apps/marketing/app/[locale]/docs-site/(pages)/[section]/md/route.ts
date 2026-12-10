@@ -4,8 +4,6 @@ import { docsNavigation, getDocsPages, getDocsSection } from "@/lib/docs/docs-co
 import { docsMarkdownResponse, docsSectionMarkdown } from "@/lib/docs/docs-files.server";
 
 /** A section's Markdown twin, `/<section>.md` on the docs host: links to its pages. */
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) => docsNavigation(getDocsPages(locale)).map(({ id }) => ({ locale, section: id })));

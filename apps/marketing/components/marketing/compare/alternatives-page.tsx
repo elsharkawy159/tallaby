@@ -6,6 +6,7 @@ import { BidiText, ClosingCta, FaqBlock, PageTrail, type FaqItem } from "@/compo
 import { withPrices } from "@/components/marketing/pricing/with-prices";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container, Num } from "@/components/marketing/site/layout-primitives";
+import { getPageNow } from "@/lib/marketing/clock.server";
 import { alternativesShortlist, compareSlug, factsCheckedOn, type Competitor } from "@/lib/marketing/compare.lib";
 import { formatLongDate } from "@/lib/marketing/format.lib";
 import { PRICE_TOKENS } from "@/lib/marketing/pricing.lib";
@@ -23,13 +24,13 @@ type ShortlistPick = { bestFor: string; pros: string[]; cons: string[] };
  * scores), the Tallaby vs <X> table, how to move, FAQ and sources.
  */
 export async function AlternativesPageView({ competitor }: { competitor: Competitor }) {
-  const [locale, t, c] = await Promise.all([getLocale(), getTranslations("alternativesPage"), getTranslations(`competitors.${competitor.id}`)]);
+  const [locale, t, c, now] = await Promise.all([getLocale(), getTranslations("alternativesPage"), getTranslations(`competitors.${competitor.id}`), getPageNow()]);
   const bidi = (part: string) => <BidiText text={part} />;
   const name = c("name");
   const path = `/alternatives/${competitor.id}`;
   const dateOf = (iso: string) => formatLongDate(iso, locale);
   const why = c.raw("alternatives.why") as { title: string; body: string }[];
-  const shortlist = alternativesShortlist(competitor);
+  const shortlist = alternativesShortlist(competitor, undefined, now);
   const picks = await Promise.all(
     shortlist.map(async (other) => {
       const o = await getTranslations(`competitors.${other.id}`);

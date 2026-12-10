@@ -1,5 +1,5 @@
-import { cache } from "react";
-import { createCachedQuery, marketingStoreTags } from "@workspace/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { marketingStoreTags } from "@workspace/cache";
 import { db, sql } from "@workspace/db";
 import { products } from "@workspace/db/schema";
 import { storeUrl } from "@workspace/lib/storefront";
@@ -36,25 +36,22 @@ export async function readRecentStores(windowDays = 7): Promise<RecentStore[]> {
   }));
 }
 
-/** One short-lived read for every visitor. It holds no store name, customer or seller data. */
-const getCachedRecentStores = createCachedQuery({
-  name: "marketing:recent-stores:v3",
-  ttl: 60,
-  tags: () => [marketingStoreTags.recent()],
-  query: () => readRecentStores(),
-});
-
 /**
  * The stores for the home page's live line, and the time the page and the browser
  * both start from so their first render matches (`stableReadAt`: the hour, or the
  * newest store's time, so a rebuild with the same stores gives the same HTML).
- * Empty (the line hides) if the database cannot be read.
+ * Empty (the line hides) if the database cannot be read. One short-lived read for
+ * every visitor (`minute`, the home page's old `revalidate = 60`); it holds no
+ * store name, customer or seller data.
  */
-export const getRecentStores = cache(async (): Promise<{ stores: RecentStore[]; readAt: number }> => {
+export async function getRecentStores(): Promise<{ stores: RecentStore[]; readAt: number }> {
+  "use cache";
+  cacheLife("minute");
+  cacheTag(marketingStoreTags.recent());
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const stores = await Promise.race([
-      getCachedRecentStores(),
+      readRecentStores(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`no answer in ${READ_TIMEOUT_MS} ms`)), READ_TIMEOUT_MS);
       }),
@@ -66,7 +63,7 @@ export const getRecentStores = cache(async (): Promise<{ stores: RecentStore[]; 
   } finally {
     clearTimeout(timer);
   }
-});
+}
 
 /** The directory is a list of links: it can wait a little longer than the live line, then the page renders without it. */
 const DIRECTORY_TIMEOUT_MS = 4000;
@@ -111,34 +108,34 @@ export async function readDirectoryStores(catalogSplit: boolean): Promise<Direct
     .filter((store): store is DirectoryStore => store !== null);
 }
 
-/** One entry per catalog mode for every visitor. Public store data only, no customer or seller data. */
-const getCachedDirectoryStores = createCachedQuery<[catalogSplit: boolean], DirectoryStore[]>({
-  name: "marketing:store-directory:v1",
-  ttl: 900,
-  tags: () => [marketingStoreTags.directory()],
-  query: (catalogSplit: boolean) => readDirectoryStores(catalogSplit),
-});
-
 /**
- * The directory stores, read once per request. The catalog switch is read here,
- * outside the cached function, and is part of its key. Empty (the strip hides,
- * /stores shows its empty state, the sitemap lists pages only) when the
- * database can't be read in time.
+ * The directory stores (home logo strip, /stores, the sitemap): one cached entry
+ * for every visitor, 15 minutes (`quarterHour`, the pages' old `revalidate = 900`),
+ * cleared with `marketing-stores:directory`. The catalog switch is read with it,
+ * as each page read it once per rebuild before. Public store data only, no
+ * customer or seller data. Empty (the strip hides, /stores shows its empty state,
+ * the sitemap lists pages only), and cached a few minutes only, when the database
+ * can't be read in time.
  */
-export const getDirectoryStores = cache(async (): Promise<DirectoryStore[]> => {
+export async function getDirectoryStores(): Promise<DirectoryStore[]> {
+  "use cache";
+  cacheTag(marketingStoreTags.directory());
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const catalogSplit = await isSwitchOn("stores_catalog_split");
-    return await Promise.race([
-      getCachedDirectoryStores(catalogSplit),
+    const stores = await Promise.race([
+      readDirectoryStores(catalogSplit),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`no answer in ${DIRECTORY_TIMEOUT_MS} ms`)), DIRECTORY_TIMEOUT_MS);
       }),
     ]);
+    cacheLife("quarterHour");
+    return stores;
   } catch (error) {
     console.error("[marketing] store directory failed", error);
+    cacheLife("minutes");
     return [];
   } finally {
     clearTimeout(timer);
   }
-});
+}

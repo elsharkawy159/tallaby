@@ -287,7 +287,7 @@ export async function PricingTeaser() {
         <Reveal>
           <SectionHeading id="pricing-title" kicker={t("kicker")} title={t("title")} description={t("body")} centered />
         </Reveal>
-        <PlanCards />
+        <PlanCards payRefresh="minute" />
       </Container>
     </Section>
   );

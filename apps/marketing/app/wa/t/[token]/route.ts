@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveWhatsAppTrackingTarget } from "@workspace/lib/whatsapp/tracking";
 
-export const dynamic = "force-dynamic";
-
 const NO_STORE = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 
 /**

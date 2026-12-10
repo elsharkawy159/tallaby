@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "node",
     // next-intl imports "next/navigation" without an extension, which Node ESM can't resolve: let Vite load it.
     server: { deps: { inline: ["next-intl"] } },
+    // cacheLife/cacheTag as no-ops (vitest.setup.ts).
+    setupFiles: ["./vitest.setup.ts"],
     include: ["i18n/**/*.test.ts", "lib/**/*.test.ts", "components/**/*.test.ts", "components/**/*.test.tsx"],
   },
   resolve: {

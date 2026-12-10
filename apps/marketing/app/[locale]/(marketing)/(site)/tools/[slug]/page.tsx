@@ -13,8 +13,6 @@ const TOOL_PAGES: Record<ToolSlug, () => Promise<React.JSX.Element>> = {
   "profit-margin-calculator": MarginToolPage,
 };
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return TOOL_SLUGS.map((slug) => ({ slug }));
 }

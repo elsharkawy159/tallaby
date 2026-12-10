@@ -787,11 +787,17 @@ export function publicCompetitors(comparePublic: boolean = COMPARE_PUBLIC, list:
 }
 
 /** True when the /compare hub is public: the switch is on and at least one comparison is released. */
-export const isCompareHubPublic = (comparePublic: boolean = COMPARE_PUBLIC) => publicCompetitors(comparePublic).length > 0;
+export const isCompareHubPublic = (comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()) =>
+  publicCompetitors(comparePublic, undefined, now).length > 0;
+
+/*
+ * Pages and route handlers pass `now` from `getPageNow()` (clock.server.ts) to the
+ * functions below: a static page can't read the clock while it is prerendered.
+ */
 
 /** Robots for a compare or alternatives page (or the hub, with no competitor); undefined leaves the indexable default. */
-export function compareRobots(competitor?: Competitor) {
-  const open = competitor ? isComparePublic(competitor) : isCompareHubPublic();
+export function compareRobots(competitor?: Competitor, now: number = Date.now()) {
+  const open = competitor ? isComparePublic(competitor, COMPARE_PUBLIC, now) : isCompareHubPublic(COMPARE_PUBLIC, now);
   return open ? undefined : { index: false, follow: false };
 }
 
@@ -799,9 +805,9 @@ export function compareRobots(competitor?: Competitor) {
  * Which comparisons a page may link: a public page links only public ones (never
  * a gated URL from a public page, §12.5); a preview page links every built one.
  */
-export function compareLinkTargets(from?: Competitor): Competitor[] {
-  const open = from ? isComparePublic(from) : isCompareHubPublic();
-  return open ? publicCompetitors() : publishableCompetitors();
+export function compareLinkTargets(from?: Competitor, now: number = Date.now()): Competitor[] {
+  const open = from ? isComparePublic(from, COMPARE_PUBLIC, now) : isCompareHubPublic(COMPARE_PUBLIC, now);
+  return open ? publicCompetitors(COMPARE_PUBLIC, undefined, now) : publishableCompetitors();
 }
 
 export function findCompetitorBySlug(slug: string): Competitor | undefined {
@@ -864,20 +870,21 @@ export const worksInEgypt = (competitor: Competitor) => competitor.facts.availab
  * The /alternatives/<id> shortlist after Tallaby: other built comparisons that
  * work for sellers in Egypt, Egyptian platforms first, at most `max`.
  */
-export function alternativesShortlist(competitor: Competitor, max = 4): Competitor[] {
+export function alternativesShortlist(competitor: Competitor, max = 4, now: number = Date.now()): Competitor[] {
   const order = { eg: 0, global: 1, other: 2 } as const;
-  return compareLinkTargets(competitor)
+  return compareLinkTargets(competitor, now)
     .filter((other) => other.id !== competitor.id && worksInEgypt(other) && other.category !== "other")
     .sort((a, b) => order[a.category] - order[b.category])
     .slice(0, max);
 }
 
 /** True when the /alternatives hub is public: at least one released competitor has an alternatives page. */
-export const isAlternativesHubPublic = (comparePublic: boolean = COMPARE_PUBLIC) => publicCompetitors(comparePublic).some((competitor) => competitor.alternative);
+export const isAlternativesHubPublic = (comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()) =>
+  publicCompetitors(comparePublic, undefined, now).some((competitor) => competitor.alternative);
 
 /** The alternatives pages a page may link: public ones from a public page, every built one in preview. */
-export function alternativesLinkTargets(): Competitor[] {
-  const linkable = new Set(compareLinkTargets());
+export function alternativesLinkTargets(now: number = Date.now()): Competitor[] {
+  const linkable = new Set(compareLinkTargets(undefined, now));
   return alternativeCompetitors().filter((competitor) => linkable.has(competitor));
 }
 
@@ -886,8 +893,8 @@ export function alternativesLinkTargets(): Competitor[] {
  * read (`factsCheckedOn`), and for the two hubs the newest of their pages.
  * Undefined for any other path.
  */
-export function compareLastModified(path: string, comparePublic: boolean = COMPARE_PUBLIC): string | undefined {
-  const open = publicCompetitors(comparePublic);
+export function compareLastModified(path: string, comparePublic: boolean = COMPARE_PUBLIC, now: number = Date.now()): string | undefined {
+  const open = publicCompetitors(comparePublic, undefined, now);
   const newest = (list: Competitor[]) => list.map(factsCheckedOn).sort().at(-1);
   if (path === "/compare") return newest(open);
   if (path === "/alternatives") return newest(open.filter((competitor) => competitor.alternative));

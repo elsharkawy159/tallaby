@@ -6,8 +6,6 @@ import { pageMetadata } from "@/lib/marketing/metadata.lib";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return INDUSTRIES.map((industry) => ({ slug: industry.slug }));
 }

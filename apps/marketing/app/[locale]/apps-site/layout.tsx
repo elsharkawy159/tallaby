@@ -11,9 +11,6 @@ import "../(marketing)/marketing.css";
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
-// Tallaby Pay's Admin switch is the only thing here that changes without a deploy.
-export const revalidate = 600;
-
 // apps.tallaby.com (ROADMAP.md F-124). Only the apps host reaches these pages:
 // proxy.ts rewrites it here and answers 404 for this path on any other host.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

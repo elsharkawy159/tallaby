@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { getMarketingSitemapEntries } from "@/lib/marketing/sitemap.server";
 import { serializeMarketingSitemap } from "@/lib/marketing/sitemap.lib";
 
@@ -7,18 +8,19 @@ import { serializeMarketingSitemap } from "@/lib/marketing/sitemap.lib";
  * that lets a person opening it in a browser see a readable page
  * (app/sitemap.xsl). Same entries and XML as the metadata route wrote.
  *
- * Caching matches the metadata route it replaces: static (built once, then
- * revalidated by the cached queries it reads), dropping to dynamic only if a
- * request-time API is used. A numeric `revalidate` turns on static generation
- * while keeping that "auto" tracking (a plain GET handler would run on every
- * request); daily, so a comparison whose facts pass MAX_FACT_AGE_DAYS leaves
- * the sitemap without a deploy (compare.lib.ts).
+ * Static: prerendered from a cached read and rebuilt every 15 minutes
+ * (`quarterHour`, as the store directory it lists), so new stores and a
+ * comparison whose facts pass MAX_FACT_AGE_DAYS (compare.lib.ts) reach it
+ * without a deploy.
  */
-export const revalidate = 86400;
+async function sitemapXml(): Promise<string> {
+  "use cache";
+  cacheLife("quarterHour");
+  return serializeMarketingSitemap(await getMarketingSitemapEntries());
+}
 
 export async function GET() {
-  const xml = serializeMarketingSitemap(await getMarketingSitemapEntries());
-  return new Response(xml, {
+  return new Response(await sitemapXml(), {
     headers: {
       "Content-Type": "application/xml",
       // The header Next's sitemap metadata route sent.

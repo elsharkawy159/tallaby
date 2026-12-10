@@ -7,8 +7,6 @@ import { docsLlmsFullTxt, docsLlmsTxt, docsRobots, docsSearchIndex, docsSitemap,
  * The docs host's machine-readable files; docs-routing.ts maps their public
  * names here. Only the search index differs by language.
  */
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 const TEXT = "text/plain; charset=utf-8";
 const FILES: Record<string, { type: string; build: (locale: string, title: DocsSectionTitle) => string }> = {

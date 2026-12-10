@@ -11,6 +11,9 @@ type Props = { params: Promise<{ locale: string }> };
 /** Pages shown per section; the rest are on the section's own page. */
 const MAIN_PAGES = 5;
 
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "docs.meta" });

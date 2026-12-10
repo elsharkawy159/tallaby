@@ -3,8 +3,6 @@ import { themesRobots, themesSitemap } from "@/lib/themes/themes-seo.lib";
 import { getThemes } from "@/lib/themes/themes.server";
 
 /** The themes host's robots.txt and sitemap.xml; themes-routing.ts maps their public names here. */
-export const dynamic = "force-static";
-export const dynamicParams = false;
 
 const FILES: Record<string, { type: string; build: () => string | Promise<string> }> = {
   robots: { type: "text/plain; charset=utf-8", build: themesRobots },

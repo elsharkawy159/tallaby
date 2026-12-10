@@ -18,6 +18,9 @@ type Props = { params: Promise<{ locale: string }> };
 
 const STEPS = ["press", "store", "settings"] as const;
 
+// Static HTML; the build fails if this page would render per request.
+export const ensureStatic = "navigation";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "apps.meta" });

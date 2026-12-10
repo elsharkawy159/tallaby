@@ -64,7 +64,7 @@ function StepCard({ index, title, body, children }: { index: number; title: stri
  * field both open the signup dialog). Payment logos list Tallaby Pay first, while its switch is on.
  */
 export async function HomeSteps() {
-  const [t, pay] = await Promise.all([getTranslations("home.steps"), getTallabyPayFacts()]);
+  const [t, pay] = await Promise.all([getTranslations("home.steps"), getTallabyPayFacts("minute")]);
   const payLive = Boolean(pay?.live);
   const themes = [
     { key: "a", top: "bg-teal-700", tile: "bg-amber-100" },

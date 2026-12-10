@@ -17,6 +17,27 @@ const nextConfig = {
   // The sitemap is rebuilt daily at run time and lists the changelog entries.
   outputFileTracingIncludes: { "/*/docs-site/**": ["./content/docs/**/*"], "/sitemap.xml": ["./content/changelog/**/*"] },
   typescript: { ignoreBuildErrors: true },
+  // Cache Components: the public pages are prerendered as static HTML, their data cached with
+  // "use cache" + cacheLife/cacheTag, and each route group declares `ensureStatic` so a later
+  // change can't make a page render per request.
+  cacheComponents: true,
+  // A <Link> prefetches one shared App Shell per route instead of the whole page it points to.
+  partialPrefetching: true,
+  // The windows the pages had as `export const revalidate` before Cache Components, now set per
+  // cached read with `cacheLife("<name>")`. A page is rebuilt as often as its shortest one. `expire`
+  // stays a year like ISR's, so a quiet page is served stale and rebuilt in the background.
+  cacheLife: {
+    // The home page's live facts: the newest stores and Tallaby Pay's switch (was `revalidate = 60`).
+    minute: { stale: 30, revalidate: 60, expire: 31_536_000 },
+    // apps.tallaby.com: Tallaby Pay's switch (was `revalidate = 600`).
+    tenMinutes: { stale: 300, revalidate: 600, expire: 31_536_000 },
+    // The store directory (/stores, the sitemap, the home logo strip; was 900).
+    quarterHour: { stale: 300, revalidate: 900, expire: 31_536_000 },
+    // The exchange rates behind every price (the billing cron's interval; cleared by `billing:rate`).
+    threeHours: { stale: 300, revalidate: 10_800, expire: 31_536_000 },
+    // Daily facts: the date (compare pages turn noindex as their facts age), platform counts, templates.
+    day: { stale: 300, revalidate: 86_400, expire: 31_536_000 },
+  },
   transpilePackages: ["@workspace/ui"],
   // Avoid serving stale homepage RSC payloads on client-side navigation.
   experimental: {

@@ -12,8 +12,6 @@ import {
 } from "@/lib/store-build/intake-request.server";
 import { createClient } from "@/supabase/server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * POST /api/store-build/intake/complete (ROADMAP.md F-82d). After the browser
  * uploaded through the signed URLs: checks each object (one we signed, size,

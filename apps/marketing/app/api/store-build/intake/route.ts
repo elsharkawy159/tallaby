@@ -9,8 +9,6 @@ import {
   storeBuilderEnabled,
 } from "@/lib/store-build/intake-request.server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * POST /api/store-build/intake (ROADMAP.md F-82d). Saves what a visitor typed
  * in the tallaby.com hero composer before any account exists (no model call,

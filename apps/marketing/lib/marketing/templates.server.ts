@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { cacheProfiles, createCachedQuery, templateTags } from "@workspace/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { templateTags } from "@workspace/cache";
 import { codeTemplateConfig, getPublicTemplate, offeredTemplates, templateEditionId } from "@workspace/lib/store-sites/server";
 import { siteConfigSchema, type SiteConfig } from "@workspace/store-sections";
 import {
@@ -20,16 +21,14 @@ import { buildGallery, buildNicheTabs, type CatalogNiche, type CatalogTemplate, 
 /**
  * The tallaby.com gallery: every code template (templates are code-only since
  * 2026-10-27; 0109 dropped the template tables) with a valid config. Cached
- * because each entry is built from a ~95 KB config; a deploy brings changes.
+ * a day because each entry is built from a ~95 KB config; templates are code,
+ * and a "use cache" entry never outlives the deploy that built it.
  */
-const getCachedCatalog = createCachedQuery({
-  name: "marketing:template-catalog:v5",
-  ttl: cacheProfiles.taxonomy,
-  // Templates and sections are code: a deploy brings new trees.
-  perDeploy: true,
-  tags: () => [templateTags.catalog()],
-  query: async (): Promise<CatalogTemplate[]> =>
-    offeredTemplates().flatMap((template) => {
+async function getCachedCatalog(): Promise<CatalogTemplate[]> {
+  "use cache";
+  cacheLife("day");
+  cacheTag(templateTags.catalog());
+  return offeredTemplates().flatMap((template) => {
       const config = codeTemplateConfig(template.key);
       if (!config) return []; // A broken template is never offered.
       const meta = templateMeta(template);
@@ -56,8 +55,8 @@ const getCachedCatalog = createCachedQuery({
           preview: template.preview ?? null,
         },
       ];
-    }),
-});
+    });
+}
 
 /** The gallery for a locale. If the database is unreachable, the gallery is empty rather than failing the page. */
 export const getTemplateGallery = cache(async (locale: string): Promise<GalleryEntry[]> => {
@@ -90,15 +89,13 @@ export const getTemplateNicheTabs = cache(async (locale: string): Promise<Galler
   return buildNicheTabs(niches, (await getTemplateGallery(locale)).map((entry) => entry.id), locale);
 });
 
-const getCachedTemplatePreview = createCachedQuery({
-  name: "marketing:template-preview:v4",
-  ttl: cacheProfiles.taxonomy,
-  // Templates and sections are code: a deploy brings new trees.
-  perDeploy: true,
-  // The niche edition (a checked niche id, or null) is an argument, so it is part of the cache key.
-  tags: (_key: string, _edition: string | null) => [templateTags.catalog()],
-  query: (key: string, edition: string | null) => getPublicTemplate(key, undefined, edition),
-});
+/** The niche edition (a checked niche id, or null) is an argument, so it is part of the cache key. Code only, like the catalog. */
+async function getCachedTemplatePreview(key: string, edition: string | null) {
+  "use cache";
+  cacheLife("day");
+  cacheTag(templateTags.catalog());
+  return getPublicTemplate(key, undefined, edition);
+}
 
 export type TemplatePreview = {
   config: SiteConfig;
