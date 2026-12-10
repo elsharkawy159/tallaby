@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   // Pages render a static frame and stream admin data inside <Suspense>
   // (same approach as apps/dashboard, docs/plans/dashboard-static-shell.md).
   cacheComponents: true,
+  // Links prefetch each route's App Shell once (static frame + per-session
+  // header), so a click shows the page frame instantly and data streams in.
+  // No link sets `prefetch`; see the Next 16.5 "Adopting Partial Prefetching" guide.
+  partialPrefetching: true,
   typescript: { ignoreBuildErrors: true },
   images: {
     // Storage paths are unique (uploads never overwrite), so optimized sizes

@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   // Rollout in docs/plans/dashboard-static-shell.md: segments keep
   // `instant = false` until they adopt a static shell.
   cacheComponents: true,
+  // Links prefetch each route's App Shell once (static frame + per-session
+  // header), so a click shows the page frame instantly and data streams in.
+  // No link sets `prefetch`; see the Next 16.5 "Adopting Partial Prefetching" guide.
+  partialPrefetching: true,
   typescript: { ignoreBuildErrors: true },
   experimental: {
     // app/global-not-found.tsx: the root layout sits under [locale] (owner, plan §5.4).
