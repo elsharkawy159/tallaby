@@ -18,6 +18,8 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "@workspace/ui/lib/utils";
 import { Container, Ltr, Num, Section, SectionHeading } from "@/components/marketing/site/layout-primitives";
 import { Reveal } from "@/components/marketing/site/reveal.client";
+import { Link } from "@/i18n/navigation";
+import { alternativesLinkTargets } from "@/lib/marketing/compare.lib";
 
 /** The box every bento cell shares: a mock-up stage on top, then the title and one line. */
 function BentoBox({
@@ -268,6 +270,8 @@ async function ImportStage() {
  */
 export async function HomeBento() {
   const t = await getTranslations("home.bento");
+  // A plain, server-rendered link to /alternatives/shopify, only while that page is public (#136).
+  const shopifyAlternatives = alternativesLinkTargets().some((competitor) => competitor.id === "shopify");
   return (
     <Section id="what-is-tallaby" aria-labelledby="what-is-tallaby-title">
       <Container>
@@ -286,7 +290,23 @@ export async function HomeBento() {
           <BentoBox title={t("marketers.title")} body={t("marketers.body")} stage={<MarketersStage />} />
           <BentoBox title={t("world.title")} body={t("world.body")} stage={<WorldStage />} />
           <BentoBox id="marketing" title={t("marketing.title")} body={t("marketing.body")} stage={<MarketingStage />} />
-          <BentoBox title={t("import.title")} body={t("import.body")} stage={<ImportStage />} />
+          <BentoBox
+            title={t("import.title")}
+            body={
+              <>
+                {t("import.body")}
+                {shopifyAlternatives ? (
+                  <>
+                    {" "}
+                    <Link href="/alternatives/shopify" className="font-semibold text-ink-brand underline-offset-2 hover:underline">
+                      {t("import.shopifyLink")}
+                    </Link>
+                  </>
+                ) : null}
+              </>
+            }
+            stage={<ImportStage />}
+          />
           <BentoBox title={t("ads.title")} body={t("ads.body")} stage={<AdsStage />} />
           <BentoBox
             title={t("domain.title")}
