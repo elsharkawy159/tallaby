@@ -1,8 +1,7 @@
 import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// Redirect page: answers with a real HTTP redirect (Kashier returns land here), which a streamed boundary would turn into a client-side one.
 export const instant = false;
 
 /**

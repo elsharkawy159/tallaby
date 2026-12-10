@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "@/i18n/navigation";
 import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,14 +7,15 @@ import { db, eq, sellers } from "@workspace/db";
 import { getClientCountry } from "@workspace/lib/http/client-ip";
 import { toPhoneCountry } from "@workspace/lib/sellers/phone";
 import { createClient } from "@/supabase/server";
+import { AuthSkeleton } from "../login/auth-ui";
 import { SignupForm } from "./signup.client";
 import { StoreSetup } from "./store-setup.client";
 import { afterSignupPath } from "./signup.dto";
 import { cleanSubdomainPrefill, readSignupPrefillCookie } from "./signup-intent.server";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
+
+type SearchParams = { error?: string; subdomain?: string; next?: string };
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("signup");
@@ -26,13 +28,18 @@ const KNOWN_ERRORS = new Set(["subdomainTaken", "generic"]);
  * Seller signup (PLAN.md §6.1). Signed out: the account (Google, or email +
  * password). Signed in without a seller row (after that, or an existing
  * customer): the store, in one form; then the dashboard home. Existing
- * sellers go straight there.
+ * sellers go straight there. The shell is the form's skeleton; the session,
+ * the redirect for existing sellers and the right form stream in.
  */
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string; subdomain?: string; next?: string }>;
-}) {
+export default function SignupPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense fallback={<AuthSkeleton />}>
+      <SignupContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SignupContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient();
   const {
     data: { user },

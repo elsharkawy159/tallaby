@@ -15,23 +15,29 @@ import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getStoreWalletBalance } from "../../wallet/store-wallet.server";
 import { SignupPixelData } from "../../_components/signup-pixel.data";
+import { PageSkeleton } from "../../_components/page.skeletons";
 import { PlanLive } from "./plan-live.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 const FEATURES: (keyof PlanFeatures)[] = ["customDomain", "ai", "advancedSettings", "removeTallabyBadge"];
+
+type SearchParams = { welcome?: string | string[]; signup?: string | string[] };
 
 /**
  * Plan & usage (PLAN.md §7.3, P3-05). Everyone is on Free for now; limits come
  * from the plans module (@workspace/lib/plans). No prices until paid plans exist.
+ * Money page: streamed, never cached (rule 8).
  */
-export default async function PlanPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ welcome?: string | string[]; signup?: string | string[] }>;
-}) {
+export default function PlanPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense fallback={<PageSkeleton narrow rows={4} />}>
+      <PlanContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function PlanContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { welcome, signup } = await searchParams;
   if ((await loadBillingState()).usdLive) {
     return (

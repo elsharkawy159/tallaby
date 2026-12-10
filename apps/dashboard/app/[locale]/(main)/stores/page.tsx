@@ -3,17 +3,21 @@ import { PageContainer } from "@/components/seller-ui";
 import { StoresData } from "./stores.data";
 import { StoresSkeleton } from "./stores.skeleton";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
-export default async function StoresPage({ searchParams }: { searchParams: Promise<{ create?: string }> }) {
-  const { create } = await searchParams;
+type SearchParams = { create?: string };
+
+export default function StoresPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <PageContainer>
       <Suspense fallback={<StoresSkeleton />}>
-        <StoresData openCreate={create === "1"} />
+        <StoresContent searchParams={searchParams} />
       </Suspense>
     </PageContainer>
   );
+}
+
+async function StoresContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { create } = await searchParams;
+  return <StoresData openCreate={create === "1"} />;
 }

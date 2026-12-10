@@ -1,15 +1,16 @@
 import { Suspense } from "react";
-import { PageContainer } from "@/components/seller-ui";
+import { useTranslations } from "next-intl";
+import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { VendorReviewsData } from "./vendor-reviews.data";
 import { VendorReviewsSkeleton } from "./reviews.chunks";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export default function ReviewsPage() {
+  const t = useTranslations("reviews");
   return (
     <PageContainer>
+      <PageHeader title={t("title")} description={t("description")} />
       <Suspense fallback={<VendorReviewsSkeleton />}>
         <VendorReviewsData />
       </Suspense>

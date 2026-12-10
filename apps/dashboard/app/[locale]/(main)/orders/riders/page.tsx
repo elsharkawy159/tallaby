@@ -5,12 +5,24 @@ import { PageContainer } from "@/components/seller-ui";
 import { ShippingData } from "../delivery/shipping.data";
 import { ShippingSkeleton } from "../delivery/shipping.skeleton";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /** Riders (PLAN.md §7.2, P3-06): the delivery workspace opened on its riders view. */
-export default async function RidersPage() {
+export default function RidersPage() {
+  return (
+    <Suspense
+      fallback={
+        <PageContainer>
+          <ShippingSkeleton />
+        </PageContainer>
+      }
+    >
+      <RidersContent />
+    </Suspense>
+  );
+}
+
+async function RidersContent() {
   const lock = await currentOrderLock();
   if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
   return (

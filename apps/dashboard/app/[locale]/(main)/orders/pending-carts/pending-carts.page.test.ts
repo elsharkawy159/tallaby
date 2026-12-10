@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** The first top-up lock (ROADMAP.md F-68): locked means placeholders, and no cart query runs. */
@@ -14,6 +15,16 @@ vi.mock("./pending-carts.data", () => ({
   },
 }));
 
+type Element = ReactElement<Record<string, unknown> & { children: Element }>;
+
+/** The page is a static shell: its Suspense child does the lock check and reads the URL. */
+async function renderContent(searchParams: Promise<unknown>): Promise<Element> {
+  const { default: Page } = await import("./page");
+  const shell = Page({ searchParams: searchParams as never }) as Element;
+  const child = shell.props.children;
+  return (child.type as (props: unknown) => Promise<Element>)(child.props);
+}
+
 describe("Pending carts page lock", () => {
   beforeEach(() => {
     state.dataRendered = false;
@@ -21,11 +32,10 @@ describe("Pending carts page lock", () => {
 
   it("shows the locked placeholders, without touching the search params or the data", async () => {
     state.locked = true;
-    const { default: Page } = await import("./page");
     const { OrdersLocked } = await import("@/components/orders/orders-locked");
     const unread = Promise.reject(new Error("must not be read"));
     unread.catch(() => {});
-    const element = await Page({ searchParams: unread });
+    const element = await renderContent(unread);
     expect(element.type).toBe(OrdersLocked);
     expect(JSON.stringify(element.props)).not.toContain("store");
     expect(state.dataRendered).toBe(false);
@@ -33,8 +43,7 @@ describe("Pending carts page lock", () => {
 
   it("renders the list when unlocked", async () => {
     state.locked = false;
-    const { default: Page } = await import("./page");
-    const element = await Page({ searchParams: Promise.resolve({ store: "abc", page: "2" } as never) });
+    const element = await renderContent(Promise.resolve({ store: "abc", page: "2" }));
     const { PendingCartsData } = await import("./pending-carts.data");
     const suspense = element.props.children;
     expect(suspense.props.children.type).toBe(PendingCartsData);

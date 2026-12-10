@@ -6,16 +6,27 @@ import { VendorOrdersData } from "./vendor-orders.data";
 import { ListPageSkeleton } from "./orders-page-frame";
 import type { OrdersListFilters } from "./orders-view.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
-export default async function OrdersPage({
-  searchParams,
-}: {
-  // Filters and paging live in the URL. `order` (from the header search) opens that order on load.
-  searchParams: Promise<Partial<Record<keyof OrdersListFilters | "order", string | string[] | undefined>>>;
-}) {
+// Filters and paging live in the URL. `order` (from the header search) opens that order on load.
+type SearchParams = Partial<Record<keyof OrdersListFilters | "order", string | string[] | undefined>>;
+
+/** The shell is the list skeleton; the lock, the URL and the orders stream in below it. */
+export default function OrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense
+      fallback={
+        <PageContainer>
+          <ListPageSkeleton />
+        </PageContainer>
+      }
+    >
+      <OrdersContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function OrdersContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const lock = await currentOrderLock();
   // Not activated: no order shows, the first one included, only the top-up message (F-84; owner 2026-11-16).
   if (lock.ordersLocked) return <OrdersLocked lock={lock} />;

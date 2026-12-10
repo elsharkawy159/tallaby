@@ -1,29 +1,28 @@
 import { Suspense } from "react";
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { PageContainer } from "@/components/seller-ui";
+import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { SubscribersData } from "./subscribers.data";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
+
+type SearchParams = { q?: string; status?: string; page?: string };
 
 /** Marketing › Subscribers: newsletter sign-ups from the store's forms (ROADMAP.md F-16d). */
-export default async function SubscribersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
-}) {
-  const params = await searchParams;
-  const one = (value: unknown) => (typeof value === "string" ? value : null);
+export default function SubscribersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const t = useTranslations("subscribers");
   return (
     <PageContainer>
+      <PageHeader title={t("title")} description={t("description")} />
       <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
-        <SubscribersData
-          query={one(params.q)}
-          status={one(params.status)}
-          page={one(params.page)}
-        />
+        <SubscribersContent searchParams={searchParams} />
       </Suspense>
     </PageContainer>
   );
+}
+
+async function SubscribersContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const one = (value: unknown) => (typeof value === "string" ? value : null);
+  return <SubscribersData query={one(params.q)} status={one(params.status)} page={one(params.page)} />;
 }

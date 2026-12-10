@@ -227,10 +227,6 @@ function ReviewRow({ row, reviewType }: { row: VendorReviewRow; reviewType: "pro
 export function VendorReviewsSkeleton() {
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-48 max-w-full" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
       <Skeleton className="h-[42px] w-full max-w-[420px] rounded-full" />
       <Skeleton className="h-64 rounded-[20px]" />
     </>

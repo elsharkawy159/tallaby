@@ -10,8 +10,7 @@ import { PRINT_DOCS, parsePrintDoc, parsePrintIds, parsePrintLocale, printOrders
 import { loadPrintOrders } from "./print-orders.server";
 import { PrintToolbar } from "./print-toolbar.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// Print view: the whole sheet renders at once before printing; blocking is intended.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {

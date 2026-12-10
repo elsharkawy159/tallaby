@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { emailCampaignLimits } from "@workspace/lib/email-campaigns";
 import {
   countCampaignsQueuedToday,
@@ -11,7 +11,6 @@ import {
 import { isAutomaticEmailPaused } from "@workspace/lib/emails/policy";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { PageHeader } from "@/components/seller-ui";
 import { EmailCampaignsView } from "./email-campaigns.client";
 
 /**
@@ -21,10 +20,9 @@ import { EmailCampaignsView } from "./email-campaigns.client";
  * fresh on every request (personal data; counts only, never addresses).
  */
 export async function EmailCampaignsData() {
-  const [seller, { selected: store }, t, locale] = await Promise.all([
+  const [seller, { selected: store }, locale] = await Promise.all([
     requireSeller(),
     getSellerStores(),
-    getTranslations("emailCampaigns"),
     getLocale(),
   ]);
   const [allowance, winbackPaused] = await Promise.all([getEmailAllowance(seller.sellerId), isAutomaticEmailPaused("store_winback")]);
@@ -41,7 +39,6 @@ export async function EmailCampaignsData() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
       <EmailCampaignsView
         key={store?.id ?? "none"}
         storeId={store?.id ?? null}

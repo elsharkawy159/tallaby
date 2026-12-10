@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Link, redirect } from "@/i18n/navigation";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { CheckCircle2, Clock, LockKeyhole, XCircle } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { topUpCredit } from "@workspace/lib/store-wallet";
@@ -8,20 +10,30 @@ import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { walletMoney } from "../store-wallet.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
+
+type SearchParams = { topUp?: string | string[] };
 
 /**
  * Kashier sends the seller back here (PLAN.md P6-09). The status shown is the
  * stored one, set only by the signed webhook; the redirect's query string is
- * never trusted.
+ * never trusted. A money page: the result streams in, never cached (rule 8).
  */
-export default async function TopUpReturnPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ topUp?: string | string[] }>;
-}) {
+export default function TopUpReturnPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense
+      fallback={
+        <PageContainer className="max-w-[480px]">
+          <Skeleton className="h-[340px] rounded-[24px]" />
+        </PageContainer>
+      }
+    >
+      <TopUpReturnContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TopUpReturnContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [{ topUp }, seller] = await Promise.all([searchParams, requireSeller().catch((error) => error)]);
   if (isAccessError(seller)) redirect({ href: seller.code === "no_seller" ? "/signup" : "/login", locale: await getLocale() });
   if (seller instanceof Error) throw seller;

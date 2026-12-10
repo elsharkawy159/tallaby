@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { Store } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { SellerButton } from "@/components/seller-ui";
+import { PageContainer, SellerButton } from "@/components/seller-ui";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { OrdersLocked } from "@/components/orders/orders-locked";
 import { currentOrderLock } from "@/lib/auth/require-seller.server";
@@ -12,9 +12,9 @@ import { ReportsShell } from "./reports.client";
 import { StoreReportData } from "./reports.data";
 import { parseReportRange, pickReportStore } from "./reports.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
+
+type SearchParams = { store?: string | string[]; range?: string | string[] };
 
 /**
  * Reports (ROADMAP.md F-15a): one store's funnel, sales by source, refusals
@@ -22,11 +22,15 @@ export const instant = false;
  * `?store=` is only kept when it is one of the seller's own stores; the
  * sidebar's store is the default.
  */
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ store?: string | string[]; range?: string | string[] }>;
-}) {
+export default function ReportsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense fallback={<ReportsPageSkeleton />}>
+      <ReportsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ReportsContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   // Sales totals wait for activation like the orders behind them (ROADMAP.md F-68).
   const lock = await currentOrderLock();
   if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
@@ -64,6 +68,19 @@ export default async function ReportsPage({
         </HomeCard>
       )}
     </ReportsShell>
+  );
+}
+
+/** The whole page while the lock and the store list load: the header, then the report. */
+function ReportsPageSkeleton() {
+  return (
+    <PageContainer>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-48 max-w-full" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <ReportSkeleton />
+    </PageContainer>
   );
 }
 

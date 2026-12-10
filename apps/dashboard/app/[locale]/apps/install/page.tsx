@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
 import { LayoutGrid, Store } from "lucide-react";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { getLocale, getTranslations } from "next-intl/server";
 import { appPaths, getAppBySlug, localize } from "@workspace/apps";
 import { getStoreApp } from "@workspace/lib/integrations";
@@ -22,9 +23,7 @@ import { AppLogo } from "../../(main)/stores/[storeId]/apps/app-logo";
 import { InstallApp } from "./install-app.client";
 import { installLinkPath, installOffer, preselectedInstallStore } from "./install-app.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("installApp");
@@ -36,8 +35,30 @@ export async function generateMetadata(): Promise<Metadata> {
  * picks one of their stores and confirms. Outside (main), so it has no sidebar
  * and fits a small window. Opening it changes nothing: the buttons use the App
  * Center's own actions, which check the store, the app and the price again.
+ * The shell is the pop-up's frame with a skeleton; the session check, its
+ * redirects and the store list stream in.
  */
-export default async function InstallAppPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default function InstallAppPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense
+      fallback={
+        <Frame>
+          <div className="flex flex-col gap-4">
+            <Skeleton className="size-14 rounded-[18px]" />
+            <Skeleton className="h-7 w-48 max-w-full" />
+            <Skeleton className="h-4 w-72 max-w-full" />
+            <Skeleton className="h-40 w-full rounded-[24px]" />
+            <Skeleton className="h-[52px] w-full rounded-full" />
+          </div>
+        </Frame>
+      }
+    >
+      <InstallAppContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function InstallAppContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ app: slug, welcome, signup }, locale, { user, access }] = await Promise.all([searchParams, getLocale(), loadShellAccess()]);
   const link = installLinkPath({ app: slug });
 

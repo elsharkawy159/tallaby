@@ -9,8 +9,7 @@ import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/pro
 import { VendorProductsData } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/vendor-products.data";
 import { VendorProductsSkeleton } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/vendor-products.skeleton";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
 export const instant = false;
 
 /**

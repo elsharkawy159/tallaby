@@ -18,6 +18,7 @@ import {
   HomeLayout,
   HomeLockedLayout,
   HomeOfflineLayout,
+  HomeSkeleton,
   KpisSkeleton,
   MetricsSkeleton,
   ListCardSkeleton,
@@ -34,19 +35,25 @@ import { getHomeSnapshot } from "../_components/home.queries";
 import { isSetupDone, showSetupOnlyHome } from "../_components/setup-checklist.lib";
 import { SetupHomeData } from "../_components/setup-home.data";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
+
+type SearchParams = { range?: string | string[]; channel?: string | string[]; welcome?: string | string[]; signup?: string | string[] };
 
 /**
- * Seller home. Each section streams in behind its own Suspense boundary; the
- * period (`?range=7|30|90`) only re-renders the sections that depend on it.
+ * Seller home. The shell is the home skeleton; the lock, the stores and the
+ * snapshot pick the layout below it, then each section streams in behind its
+ * own Suspense boundary. The period (`?range=7|30|90`) only re-renders the
+ * sections that depend on it.
  */
-export default async function VendorDashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ range?: string | string[]; channel?: string | string[]; welcome?: string | string[]; signup?: string | string[] }>;
-}) {
+export default function VendorDashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <VendorDashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function VendorDashboardContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const lockPromise = currentOrderLock();
   const [{ range: rawRange, channel: rawChannel, welcome, signup }, { stores, selected }, orderLock, snapshot, graceStoreReady] = await Promise.all([
     searchParams,

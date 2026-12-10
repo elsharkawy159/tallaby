@@ -10,8 +10,7 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher.client";
 import { checkConsentRequest } from "./authorize.server";
 import { ConsentForm } from "./authorize.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// OAuth consent: reads the session and the client up front and answers with real redirects; blocking is intended.
 export const instant = false;
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };

@@ -17,13 +17,12 @@ import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { loadCachedTemplateCards } from "@/lib/store-templates.data";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { SignupPixelData } from "../../_components/signup-pixel.data";
+import { PageSkeleton } from "../../_components/page.skeletons";
 import { storeFontVariables } from "../../stores/[storeId]/website/_components/store-fonts";
 import { UseTheme } from "./use-theme.client";
 import { isWritableStore, preselectedStoreId, themeLinkPath } from "./use-theme.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("useTheme");
@@ -36,7 +35,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * `applyTemplate` action does the rest and checks everything again. Opening
  * the page changes nothing.
  */
-export default async function UseThemePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default function UseThemePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <Suspense fallback={<PageSkeleton narrow />}>
+      <UseThemeContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function UseThemeContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { theme: key, edition, welcome, signup } = await searchParams;
   const link = themeLinkPath({ theme: key, edition });
 

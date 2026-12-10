@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CalendarRange, Clock, FileText, Info } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -23,10 +24,9 @@ import {
 } from "@workspace/lib/fulfillment/server";
 import { FulfillmentRequestForm } from "./fulfillment-request.client";
 import { initialRequestValues } from "./fulfillment-request.lib";
+import { PageSkeleton } from "../../_components/page.skeletons";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /**
  * Agreement states a seller sees. Drafts are still being prepared internally;
@@ -49,9 +49,17 @@ const STATUS_TONES: Record<FulfillmentServiceStatus, BadgeTone> = {
   rejected: "danger",
 };
 
-export default async function FulfillmentSetupPage() {
-  // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31).
+export default function FulfillmentSetupPage() {
+  // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31). Before the boundary: a real 404.
   if (!TALLABY_SERVICES_ENABLED) notFound();
+  return (
+    <Suspense fallback={<PageSkeleton narrow rows={4} />}>
+      <FulfillmentSetupContent />
+    </Suspense>
+  );
+}
+
+async function FulfillmentSetupContent() {
   const t = await getTranslations("fulfillment");
   const locale = await getLocale();
   // The page's own access check: the layout's gate streams beside the page, it doesn't block it (sellers.id = users.id).

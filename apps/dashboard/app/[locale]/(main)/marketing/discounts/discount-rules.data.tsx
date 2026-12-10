@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { parseStoreCurrency } from "@workspace/lib";
 import { getStore } from "@workspace/lib/stores/server";
 import { asc, db, sellerProductCategories } from "@workspace/db";
@@ -6,7 +6,6 @@ import { taxonomyInStore } from "@workspace/lib/stores/scope/server";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { PageHeader } from "@/components/seller-ui";
 import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { DiscountRulesView } from "./discount-rules.client";
 import { listDiscountRules } from "./discount-rules.server";
@@ -18,10 +17,9 @@ import { labelStoreCategories } from "@/lib/stores/category-labels.lib";
  * page). Saves still name their store and check it on the server.
  */
 export async function DiscountRulesData() {
-  const [seller, { selected: store }, t, locale, catalogSplit] = await Promise.all([
+  const [seller, { selected: store }, locale, catalogSplit] = await Promise.all([
     requireSeller(),
     getSellerStores(),
-    getTranslations("discountRules"),
     getLocale(),
     isSwitchOn("stores_catalog_split"),
   ]);
@@ -44,7 +42,6 @@ export async function DiscountRulesData() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
       {/* The gift product picker lists this store's products (F-87c); the save checks them again. */}
       <ProductStoreProvider storeId={store?.id ?? ""}>
         <DiscountRulesView

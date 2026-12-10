@@ -1,14 +1,15 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { ExternalLink, ShieldCheck, Trash2, UserX } from "lucide-react";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Note, PageContainer, PageHeader, Row, Rows, SectionCard } from "@/components/seller-ui";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { ACCOUNT_DELETION_CONTACT_EMAIL, ACCOUNT_DELETION_DAYS } from "./delete-account.dto";
 import { accountDeletionAvailable } from "./delete-account.data";
 import { DeleteAccountForm } from "./delete-account.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /** The public page about deleting a Tallaby account (Google Play's deletion link). */
 const publicPage = (locale: string) => `https://www.tallaby.com${locale === "en" ? "/en" : ""}/delete-account`;
@@ -16,11 +17,13 @@ const publicPage = (locale: string) => `https://www.tallaby.com${locale === "en"
 /**
  * Settings › Account › Delete account (0207; Google Play's in-app deletion for
  * the Android app). Account-level like /settings/plan: the session's seller
- * only. Without 0207 the page explains how to ask by email instead.
+ * only. Without 0207 the page explains how to ask by email instead. The
+ * explanation is static (no seller data); the session check and the form
+ * stream in below it.
  */
-export default async function DeleteAccountPage() {
-  await requireSeller();
-  const [t, locale, available] = await Promise.all([getTranslations("deleteAccount"), getLocale(), accountDeletionAvailable()]);
+export default function DeleteAccountPage() {
+  const t = useTranslations("deleteAccount");
+  const locale = useLocale();
   const email = ACCOUNT_DELETION_CONTACT_EMAIL;
   const days = ACCOUNT_DELETION_DAYS;
 
@@ -43,13 +46,23 @@ export default async function DeleteAccountPage() {
         </Note>
       </SectionCard>
 
-      {available ? (
-        <SectionCard title={t("confirmTitle")} description={t("confirmDescription")}>
-          <DeleteAccountForm />
-        </SectionCard>
-      ) : (
-        <Note tone="amber">{t("unavailable", { email })}</Note>
-      )}
+      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
+        <DeleteAccountContent />
+      </Suspense>
     </PageContainer>
+  );
+}
+
+async function DeleteAccountContent() {
+  await requireSeller();
+  const [t, available] = await Promise.all([getTranslations("deleteAccount"), accountDeletionAvailable()]);
+  const email = ACCOUNT_DELETION_CONTACT_EMAIL;
+
+  return available ? (
+    <SectionCard title={t("confirmTitle")} description={t("confirmDescription")}>
+      <DeleteAccountForm />
+    </SectionCard>
+  ) : (
+    <Note tone="amber">{t("unavailable", { email })}</Note>
   );
 }

@@ -2,7 +2,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { getSellerReviews } from "@/actions/reviews";
 import { getSellerQuestions } from "@/actions/products";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { PageHeader } from "@/components/seller-ui";
 import {
   VendorReviewsTabs,
   VendorQASection,
@@ -71,7 +70,6 @@ export async function VendorReviewsData() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
       <VendorReviewsTabs
         productRows={mapReviewRows(productReviews, t, locale)}
         storeRows={mapReviewRows(storeReviews, t, locale)}
