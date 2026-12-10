@@ -35,7 +35,7 @@
           },
           {
             "q": "What do I need to pay before I can start?",
-            "a": "Creating and publishing a store costs nothing, and your store takes orders from day one. On the Free plan, make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online. The first approved top-up shows every order for good."
+            "a": "Creating and publishing a store costs nothing, and your store takes orders from day one. On the Free plan, make a first top-up from {topUpMin} within {days} days to send campaigns and keep your store online."
           },
           {
             "q": "How do wallet top-ups work?",

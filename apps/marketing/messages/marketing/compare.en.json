@@ -140,7 +140,7 @@
       },
       "activation": {
         "label": "Activation",
-        "tallaby": "Orders from day one. A first top-up from {topUpMin} within {days} days shows your orders and keeps your store online"
+        "tallaby": "Orders from day one. A first top-up from {topUpMin} within {days} days keeps your store online"
       },
       "limits": {
         "label": "Product and order limits",
