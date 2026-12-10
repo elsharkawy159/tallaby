@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SettingsTabSkeleton } from "../settings.skeleton";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Store } from "lucide-react";
@@ -13,9 +15,7 @@ import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { parseSouqSettingsQuery } from "./souq.dto";
 import { SouqListingSettings } from "./souq.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("storeSouq");
@@ -29,7 +29,21 @@ export async function generateMetadata(): Promise<Metadata> {
  * store only; a foreign or forged store is a 404. Until migration 0195 is
  * applied the page says the feature isn't available yet.
  */
-export default async function StoreSouqPage({
+export default function StoreSouqPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<SettingsTabSkeleton />}>
+      <StoreSouqPageContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function StoreSouqPageContent({
   params,
   searchParams,
 }: {

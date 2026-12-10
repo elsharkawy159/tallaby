@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SettingsTabSkeleton } from "../settings.skeleton";
 import { listStoreBlockedPhones } from "@workspace/lib/stores/blocked-phones/server";
 import { parseStoreOrderCountries, storeSellingCountries } from "@workspace/lib/stores/order-countries";
 import { db, eq, storeShippingZones } from "@workspace/db";
@@ -7,12 +9,18 @@ import { BlockedCustomersSettings } from "./protection.client";
 import { OrderConfirmTemplateSettings } from "./order-confirm-template.client";
 import { StoreOrderCountriesSettings } from "./order-countries.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /** Store settings › Order protection (ROADMAP.md F-02): WhatsApp confirm message, phone blocklist, orders from my country only (F-115 A5). */
-export default async function StoreOrderProtectionPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function StoreOrderProtectionPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <Suspense fallback={<SettingsTabSkeleton />}>
+      <StoreOrderProtectionPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StoreOrderProtectionPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
   // The store was checked against the session by loadStorePage; zones are read by its id.

@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { ExternalLink, FileText, FolderTree, ImageOff, Pencil, Plus, Search, X } from "lucide-react";
 import { BLOG_CATEGORY_ID_RE } from "@workspace/lib/cms";
 import { listBlogCategories, listBlogPosts } from "@workspace/lib/cms/server";
@@ -8,14 +11,13 @@ import { storeUrl } from "@workspace/lib/storefront";
 import { EmptyState, IconButton, PageHeader, SellerButton, SellerCard, StatusBadge, type BadgeTone } from "@/components/seller-ui";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { cn } from "@/lib/utils";
+import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import type { BlogPostListItem, BlogPostState } from "./blog.dto";
 import { DeletePostButton } from "./delete-post-button.client";
 import { RemoteImage } from "@/components/media/remote-image";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 const STATES = ["all", "published", "scheduled", "draft"] as const;
 type StateFilter = (typeof STATES)[number];
@@ -35,13 +37,65 @@ function first(value: string | string[] | undefined) {
  * text filters. Opening the page creates the store's system blog collection
  * on first use. Seller data: never cached.
  */
-export default async function StoreBlogPage({
-  params,
-  searchParams,
-}: {
+export default function StoreBlogPage({ params, searchParams }: Props) {
+  const t = useTranslations("websiteBlog");
+
+  return (
+    <>
+      <PageHeader
+        className="sui-rise"
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Suspense fallback={<Skeleton className="h-10 w-72 max-w-full rounded-full" />}>
+            <BlogActions params={params} />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<ListCardSkeleton rows={6} />}>
+        <StoreBlogContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+type Props = {
   params: Promise<{ storeId: string }>;
   searchParams: Promise<{ state?: string | string[]; tag?: string | string[]; category?: string | string[]; q?: string | string[] }>;
-}) {
+};
+
+/** The header buttons: they link into this store, and "New post" shows only while it can be edited. */
+async function BlogActions({ params }: { params: Props["params"] }) {
+  const [store, t] = await Promise.all([params.then((p) => loadWebsiteStorePage(p.storeId)), getTranslations("websiteBlog")]);
+  const base = `/stores/${store.id}/website/blog`;
+
+  return (
+    <>
+      <SellerButton asChild variant="outline">
+        <Link href={`${base}/categories`}>
+          <FolderTree aria-hidden />
+          {t("manageCategories")}
+        </Link>
+      </SellerButton>
+      <SellerButton asChild variant="outline">
+        <a href={`${storeUrl(store.subdomain)}/blog`} target="_blank" rel="noopener noreferrer">
+          <ExternalLink aria-hidden className="rtl:-scale-x-100" />
+          {t("viewBlog")}
+        </a>
+      </SellerButton>
+      {store.status === "active" && (
+        <SellerButton asChild>
+          <Link href={`${base}/new`}>
+            <Plus aria-hidden />
+            {t("newPost")}
+          </Link>
+        </SellerButton>
+      )}
+    </>
+  );
+}
+
+async function StoreBlogContent({ params, searchParams }: Props) {
   const { storeId } = await params;
   const query = await searchParams;
   const store = await loadWebsiteStorePage(storeId);
@@ -94,35 +148,6 @@ export default async function StoreBlogPage({
 
   return (
     <>
-      <PageHeader
-        className="sui-rise"
-        title={t("title")}
-        description={t("subtitle")}
-        actions={
-          <>
-            <SellerButton asChild variant="outline">
-              <Link href={`${base}/categories`}>
-                <FolderTree aria-hidden />
-                {t("manageCategories")}
-              </Link>
-            </SellerButton>
-            <SellerButton asChild variant="outline">
-              <a href={`${liveBase}/blog`} target="_blank" rel="noopener noreferrer">
-                <ExternalLink aria-hidden className="rtl:-scale-x-100" />
-                {t("viewBlog")}
-              </a>
-            </SellerButton>
-            {!readOnly && (
-              <SellerButton asChild>
-                <Link href={`${base}/new`}>
-                  <Plus aria-hidden />
-                  {t("newPost")}
-                </Link>
-              </SellerButton>
-            )}
-          </>
-        }
-      />
       <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
 
       <div className="sui-rise flex flex-wrap items-center gap-2">

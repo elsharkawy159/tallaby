@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CardGridSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -9,9 +11,7 @@ import { SiteOfflineNote } from "../_components/site-offline-note";
 import { loadMediaLibrary } from "./media.data";
 import { MediaManager } from "./media-manager.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("mediaLibrary");
@@ -24,7 +24,17 @@ export async function generateMetadata(): Promise<Metadata> {
  * foreign store); every action checks it again. The picker and the editor's
  * panel keep the shared `MediaLibrary` from @workspace/store-editor.
  */
-export default async function StoreMediaPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function StoreMediaPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <PageContainer>
+      <Suspense fallback={<><PageHeaderSkeleton /><CardGridSkeleton /></>}>
+        <StoreMediaPageContent params={params} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function StoreMediaPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
   if (!storeBuilderEnabled(store.sellerId)) notFound();
@@ -32,12 +42,10 @@ export default async function StoreMediaPage({ params }: { params: Promise<{ sto
   if (!library) notFound();
 
   return (
-    <PageContainer>
-      <MediaAdapterProvider storeId={store.id}>
-        <MediaManager initial={library} readOnly={store.status !== "active"}>
-          <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
-        </MediaManager>
-      </MediaAdapterProvider>
-    </PageContainer>
+    <MediaAdapterProvider storeId={store.id}>
+      <MediaManager initial={library} readOnly={store.status !== "active"}>
+        <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
+      </MediaManager>
+    </MediaAdapterProvider>
   );
 }

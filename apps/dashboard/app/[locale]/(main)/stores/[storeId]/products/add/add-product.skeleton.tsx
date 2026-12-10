@@ -1,7 +1,7 @@
 import { Skeleton } from "@workspace/ui/components/skeleton";
 
-/** The product form while it loads: its header bar, first cards and, on desktop, the side column. */
-export default function Loading() {
+/** The product form while it streams: its header bar, first cards and, on desktop, the side column. */
+export function AddProductSkeleton() {
   return (
     <div>
       <div className="border-b border-(--s-line)">

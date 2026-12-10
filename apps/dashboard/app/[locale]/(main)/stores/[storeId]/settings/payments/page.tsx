@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SettingsTabSkeleton } from "../settings.skeleton";
 import { parseStoreCurrency } from "@workspace/lib";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { parseStorePayments } from "@workspace/lib/payments/store-methods";
@@ -12,11 +14,17 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { StorePaymentsSettings } from "./payments.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
-export default async function StorePaymentsPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function StorePaymentsPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <Suspense fallback={<SettingsTabSkeleton />}>
+      <StorePaymentsPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StorePaymentsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
   const payments = parseStorePayments((store.settings as Record<string, unknown> | null)?.payments);

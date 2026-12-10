@@ -2,8 +2,7 @@ import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/auth/access.lib";
 import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// A redirect only: it has no UI to show first, so navigating here may block on it.
 export const instant = false;
 
 /**

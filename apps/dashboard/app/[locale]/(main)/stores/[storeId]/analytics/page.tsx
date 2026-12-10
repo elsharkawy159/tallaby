@@ -1,27 +1,72 @@
+import { Suspense } from "react";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { logServerError } from "@workspace/db/log";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { parseStoreViewsRange, type StoreViewsReport } from "@/lib/analytics/store-views.lib";
 import { getStoreViews, isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
+import { ChartSkeleton, ListCardSkeleton } from "../../../_components/home.skeletons";
 import { StoreViews } from "./analytics.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
-/** Store › Analytics: views of the store's website from Tallaby's GA4 (PLAN.md SA-01). */
-export default async function StoreAnalyticsPage({
+type StoreParams = Promise<{ storeId: string }>;
+
+/**
+ * Store › Analytics: views of the store's website from Tallaby's GA4 (PLAN.md SA-01).
+ * The title is in the static shell; the store name and the report stream.
+ */
+export default function StoreAnalyticsPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ storeId: string }>;
+  params: StoreParams;
+  searchParams: Promise<{ range?: string | string[] }>;
+}) {
+  const t = useTranslations("storeAnalytics");
+
+  return (
+    <PageContainer>
+      <PageHeader
+        className="sui-rise"
+        title={t("title")}
+        description={
+          <Suspense fallback={<Skeleton className="mt-1.5 h-4 w-80 max-w-full" />}>
+            <AnalyticsDescription params={params} />
+          </Suspense>
+        }
+      />
+      <Suspense
+        fallback={
+          <>
+            <ChartSkeleton />
+            <ListCardSkeleton />
+          </>
+        }
+      >
+        <StoreAnalyticsContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function AnalyticsDescription({ params }: { params: StoreParams }) {
+  const [store, t] = await Promise.all([params.then((p) => loadStorePage(p.storeId)), getTranslations("storeAnalytics")]);
+  return t("description", { store: store.name });
+}
+
+async function StoreAnalyticsContent({
+  params,
+  searchParams,
+}: {
+  params: StoreParams;
   searchParams: Promise<{ range?: string | string[] }>;
 }) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
   const store = await loadStorePage(storeId);
   const range = parseStoreViewsRange(query.range);
-  const t = await getTranslations("storeAnalytics");
 
   let report: StoreViewsReport | null = null;
   let state: "ready" | "notConfigured" | "error" = "ready";
@@ -36,10 +81,5 @@ export default async function StoreAnalyticsPage({
     }
   }
 
-  return (
-    <PageContainer>
-      <PageHeader className="sui-rise" title={t("title")} description={t("description", { store: store.name })} />
-      <StoreViews storeId={store.id} range={range} report={report} state={state} offline={store.siteStatus !== "published"} />
-    </PageContainer>
-  );
+  return <StoreViews storeId={store.id} range={range} report={report} state={state} offline={store.siteStatus !== "published"} />;
 }

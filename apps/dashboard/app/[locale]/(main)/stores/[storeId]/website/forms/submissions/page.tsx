@@ -2,8 +2,7 @@ import { redirect } from "@/i18n/navigation";
 import { getLocale } from "next-intl/server";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+// A redirect only: it has no UI to show first, so navigating here may block on it.
 export const instant = false;
 
 /** Old Submissions tab URL: the inbox is now a section of the single Forms page (filters kept). */

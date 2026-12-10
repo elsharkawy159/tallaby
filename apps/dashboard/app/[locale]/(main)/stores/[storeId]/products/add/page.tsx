@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AddProductSkeleton } from "./add-product.skeleton";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { aiConfigured } from "@workspace/ai";
@@ -10,12 +12,18 @@ import { loadSellerPricing } from "./seller-pricing.data";
 import { loadProductStoreRounding } from "@/lib/products/price-rounding.server";
 import type { CategoryOption } from "./add-product.schema";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 // Main page component
-export default async function AddProductPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function AddProductPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <Suspense fallback={<AddProductSkeleton />}>
+      <AddProductPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function AddProductPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   // The URL store, checked against the session (F-87c); the form saves into it.
   const access = await loadProductStorePage((await params).storeId);
   const { seller } = access;

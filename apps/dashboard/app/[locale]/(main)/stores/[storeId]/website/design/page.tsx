@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { storeProfilePaymentMethods } from "@workspace/lib/payments/store-methods";
 import { getStorefrontGateway } from "@workspace/lib/payments/store-gateways/server";
 import { parseStoreCurrency } from "@workspace/lib";
@@ -20,9 +23,7 @@ import { DesignSystemEditor } from "./design.client";
 import { findHeroBanners, heroBannerSrcs } from "@workspace/store-sections/hero-banners";
 import { parseStoreHeroBanners } from "@workspace/lib/stores/hero-banners";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("websiteDesign");
@@ -40,7 +41,18 @@ export async function generateMetadata(): Promise<Metadata> {
  * draft so the editor matches; its first photo is also the store's banner.
  * The loading screen (F-96) is `stores.settings.loadingScreen`, saved at once.
  */
-export default async function WebsiteDesignPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function WebsiteDesignPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    // Full width: the settings and a tall live preview side by side on one screen.
+    <PageContainer className="max-w-[1536px]">
+      <Suspense fallback={<><PageHeaderSkeleton /><Skeleton className="h-[640px] rounded-[24px]" /></>}>
+        <WebsiteDesignPageContent params={params} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function WebsiteDesignPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadWebsiteStorePage(storeId);
   const [editor, catalog] = await Promise.all([
@@ -66,8 +78,7 @@ export default async function WebsiteDesignPage({ params }: { params: Promise<{ 
   });
 
   return (
-    // Full width: the settings and a tall live preview side by side on one screen.
-    <PageContainer className="max-w-[1536px]">
+    <>
       <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
       <DesignSystemEditor
         storeId={store.id}
@@ -112,6 +123,6 @@ export default async function WebsiteDesignPage({ params }: { params: Promise<{ 
         fontClassName={storeFontVariables}
         translated={new Set(store.supportedLocales).size > 1}
       />
-    </PageContainer>
+    </>
   );
 }

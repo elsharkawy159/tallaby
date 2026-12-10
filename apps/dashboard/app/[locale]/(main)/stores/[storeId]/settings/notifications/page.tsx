@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SettingsTabSkeleton } from "../settings.skeleton";
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { Note } from "@/components/seller-ui";
@@ -5,9 +7,7 @@ import { getSellerPushPrefs, getVapidPublicKey } from "@/lib/push/push-alerts.se
 import { loadStorePageAccess } from "@/lib/stores/store-page.server";
 import { PushAlertsSection } from "./push-alerts.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /**
  * Store settings › Phone alerts (ROADMAP.md F-06; moved from /settings, owner
@@ -17,7 +17,15 @@ export const instant = false;
  * (the bell's settings button, an old alert) opens General settings instead;
  * a failed read (e.g. 0124 not applied) shows a note, never an error page.
  */
-export default async function StorePhoneAlertsPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function StorePhoneAlertsPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <Suspense fallback={<SettingsTabSkeleton />}>
+      <StorePhoneAlertsPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StorePhoneAlertsPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePageAccess(storeId);
   const vapidPublicKey = getVapidPublicKey();

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CardGridSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageContainer } from "@/components/seller-ui";
@@ -7,9 +9,7 @@ import { storeFontVariables } from "../_components/store-fonts";
 import { CustomThemeCta } from "./custom-theme-cta";
 import { TemplateGallery } from "./templates.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("websiteTemplates");
@@ -24,12 +24,22 @@ export async function generateMetadata(): Promise<Metadata> {
  * page of templates at a time on the client (`listTemplatesPage`, React
  * Query), with the page and category in the URL (owner request 2026-10-24).
  */
-export default async function WebsiteTemplatesPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function WebsiteTemplatesPage({ params }: { params: Promise<{ storeId: string }> }) {
+  return (
+    <PageContainer>
+      <Suspense fallback={<><PageHeaderSkeleton /><CardGridSkeleton /></>}>
+        <WebsiteTemplatesPageContent params={params} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function WebsiteTemplatesPageContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadWebsiteStorePage(storeId);
 
   return (
-    <PageContainer>
+    <>
       <TemplateGallery storeId={store.id} readOnly={store.status !== "active"} fontClassName={storeFontVariables}>
         <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
         {/* "Didn't find a theme?" (ROADMAP.md F-77) is hidden for now (owner, 2026-11-07: most sellers clicked it
@@ -37,6 +47,6 @@ export default async function WebsiteTemplatesPage({ params }: { params: Promise
             <ThemeRequests storeId={store.id} readOnly={store.status !== "active"} /> from "./theme-requests.client" here. */}
       </TemplateGallery>
       <CustomThemeCta storeName={store.name} />
-    </PageContainer>
+    </>
   );
 }

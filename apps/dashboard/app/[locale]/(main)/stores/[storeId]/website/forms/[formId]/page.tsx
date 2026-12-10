@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { FormCardSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -5,9 +7,7 @@ import { getStoreForm } from "@workspace/lib/store-forms/server";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { FormEditor } from "./form-editor.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("storeForms.editor");
@@ -15,7 +15,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Field editor for one form; the form must belong to this store (404 otherwise). */
-export default async function StoreFormEditorPage({ params }: { params: Promise<{ storeId: string; formId: string }> }) {
+export default function StoreFormEditorPage({ params }: { params: Promise<{ storeId: string; formId: string }> }) {
+  return (
+    <Suspense fallback={<><PageHeaderSkeleton /><FormCardSkeleton rows={4} /></>}>
+      <StoreFormEditorPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StoreFormEditorPageContent({ params }: { params: Promise<{ storeId: string; formId: string }> }) {
   const { storeId, formId } = await params;
   const store = await loadWebsiteStorePage(storeId);
   const form = await getStoreForm(store.sellerId, store.id, formId);

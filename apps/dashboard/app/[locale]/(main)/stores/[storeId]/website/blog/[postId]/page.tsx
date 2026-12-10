@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { FormCardSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { notFound } from "next/navigation";
 import { getCmsItem, listBlogCategories } from "@workspace/lib/cms/server";
 import { storeUrl } from "@workspace/lib/storefront";
@@ -5,12 +7,18 @@ import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { toPostForm } from "../blog.lib";
 import { PostEditor } from "../post-editor.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /** Edit one post. A post of another store (or a non-blog item) is a 404. */
-export default async function EditBlogPostPage({ params }: { params: Promise<{ storeId: string; postId: string }> }) {
+export default function EditBlogPostPage({ params }: { params: Promise<{ storeId: string; postId: string }> }) {
+  return (
+    <Suspense fallback={<><PageHeaderSkeleton /><FormCardSkeleton rows={4} /></>}>
+      <EditBlogPostPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function EditBlogPostPageContent({ params }: { params: Promise<{ storeId: string; postId: string }> }) {
   const { storeId, postId } = await params;
   const store = await loadWebsiteStorePage(storeId);
   const [found, categories] = await Promise.all([getCmsItem(store.sellerId, store.id, postId), listBlogCategories(store.sellerId, store.id)]);

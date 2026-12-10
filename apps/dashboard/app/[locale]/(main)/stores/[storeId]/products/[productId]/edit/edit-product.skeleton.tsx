@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/seller-ui";
 
 // The product form's shape. The add page's skeleton draws the AI/file/manual
 // choice, which the edit page never shows.
-export default function Loading() {
+export function EditProductSkeleton() {
   return (
     <PageContainer>
       <Skeleton className="h-10 w-64 rounded-full" />

@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { useTranslations } from "next-intl";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import { DEFAULT_CURRENCY, parseStoreCurrency } from "@workspace/lib";
 import { getStoreShipping } from "@workspace/lib/stores/server";
 import { parseShippingMode, resolveShippingMode } from "@workspace/lib/shipping/mode";
@@ -17,14 +20,48 @@ import { StoreSiteStatusNote } from "@/components/stores/store-site-status-note"
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { cn } from "@/lib/utils";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
+import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
 import { StoreShippingSettings } from "./shipping.client";
 import { currencyCountry, type CoverageItem, type TemplateOption, type ZoneView } from "./shipping.dto";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
-export default async function StoreShippingPage({ params }: { params: Promise<{ storeId: string }> }) {
+type StoreParams = Promise<{ storeId: string }>;
+
+/** Store › Shipping: the title is in the static shell; the store name, zones and carriers stream. */
+export default function StoreShippingPage({ params }: { params: StoreParams }) {
+  const t = useTranslations("storeShipping");
+  return (
+    <PageContainer narrow>
+      <PageHeader
+        title={t("pageTitle")}
+        description={t("pageDescription")}
+        actions={
+          <>
+            <Suspense fallback={<Skeleton className="h-7 w-24 rounded-full" />}>
+              <StoreNameTag params={params} />
+            </Suspense>
+            <TutorialVideoButton video="T-06" />
+          </>
+        }
+      />
+      <Suspense fallback={<ListCardSkeleton rows={6} />}>
+        <StoreShippingContent params={params} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function StoreNameTag({ params }: { params: StoreParams }) {
+  const store = await loadStorePage((await params).storeId);
+  return (
+    <Tag className="h-7 px-3 text-xs">
+      <bdi>{store.name}</bdi>
+    </Tag>
+  );
+}
+
+async function StoreShippingContent({ params }: { params: StoreParams }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
   const [shipping, bosta, wassalha] = await Promise.all([
@@ -100,19 +137,7 @@ export default async function StoreShippingPage({ params }: { params: Promise<{ 
   const offline = store.siteStatus === "unpublished" || store.siteStatus === "draft";
 
   return (
-    <PageContainer narrow>
-      <PageHeader
-        title={t("pageTitle")}
-        description={t("pageDescription")}
-        actions={
-          <>
-            <Tag className="h-7 px-3 text-xs">
-              <bdi>{store.name}</bdi>
-            </Tag>
-            <TutorialVideoButton video="T-06" />
-          </>
-        }
-      />
+    <>
       {offline && (
         <div
           className={cn(
@@ -148,6 +173,6 @@ export default async function StoreShippingPage({ params }: { params: Promise<{ 
         mode={mode}
         readOnly={store.status !== "active"}
       />
-    </PageContainer>
+    </>
   );
 }

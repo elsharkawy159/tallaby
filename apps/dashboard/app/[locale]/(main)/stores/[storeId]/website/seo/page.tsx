@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { appPaths, getApp } from "@workspace/apps";
@@ -6,6 +8,7 @@ import { parseStoreSeo, storeSeoDefaults } from "@workspace/lib/stores";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { PageContainer, PageHeader } from "@/components/seller-ui";
 import { Link } from "@/i18n/navigation";
+import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import { loadStorePage } from "@/lib/stores/store-page.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { loadLiveDomain } from "../domain/domain.data";
@@ -14,9 +17,7 @@ import { loadNoindexReasons, loadSeoDefaults, loadSeoPages } from "./seo.data";
 import { toSeoFormValues } from "./seo.dto";
 import { StoreSeoForm } from "./seo-form.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sellerWebsite.seoPage");
@@ -28,7 +29,26 @@ export async function generateMetadata(): Promise<Metadata> {
  * SEO, then every page's SEO. Google Search Console (code, sitemap, robots)
  * is its own app now: Apps › Google Search Console.
  */
-export default async function StoreSeoPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default function StoreSeoPage({ params }: { params: Promise<{ storeId: string }> }) {
+  const tp = useTranslations("sellerWebsite.seoPage");
+  return (
+    <PageContainer narrow>
+      <PageHeader className="sui-rise" title={tp("title")} description={tp("description")} />
+      <Suspense
+        fallback={
+          <>
+            <FormCardSkeleton rows={3} />
+            <FormCardSkeleton rows={2} />
+          </>
+        }
+      >
+        <StoreSeoContent params={params} />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function StoreSeoContent({ params }: { params: Promise<{ storeId: string }> }) {
   const { storeId } = await params;
   const store = await loadStorePage(storeId);
   const liveDomain = await loadLiveDomain(store);
@@ -49,8 +69,7 @@ export default async function StoreSeoPage({ params }: { params: Promise<{ store
   const searchConsole = getApp("google_search_console");
 
   return (
-    <PageContainer narrow>
-      <PageHeader className="sui-rise" title={tp("title")} description={tp("description")} />
+    <>
       <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
 
       <StoreSeoForm
@@ -93,6 +112,6 @@ export default async function StoreSeoPage({ params }: { params: Promise<{ store
           <ChevronRight aria-hidden className="size-4 shrink-0 text-(--s-subtle) rtl:-scale-x-100" />
         </Link>
       )}
-    </PageContainer>
+    </>
   );
 }

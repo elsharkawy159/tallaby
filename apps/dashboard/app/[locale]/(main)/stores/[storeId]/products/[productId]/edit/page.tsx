@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { EditProductSkeleton } from "./edit-product.skeleton";
 import { CrossSellSection } from "./cross-sell.client";
 import { listCrossSells } from "./cross-sell.server";
 import { BundleSection } from "./bundle.client";
@@ -29,9 +31,7 @@ import { loadProductDigital } from "../../_digital/digital-files.data";
 import type { EditProductStatus } from "./edit-product-actions.client";
 import type { CategoryOption } from "../../add/add-product.schema";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,7 +44,17 @@ type EditProductPageProps = {
   params: Promise<{ storeId: string; productId: string }>;
 };
 
-export default async function EditProductPage({
+export default function EditProductPage({
+  params,
+}: EditProductPageProps) {
+  return (
+    <Suspense fallback={<EditProductSkeleton />}>
+      <EditProductPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function EditProductPageContent({
   params,
 }: EditProductPageProps) {
   const { storeId, productId } = await params;

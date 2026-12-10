@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -13,16 +15,22 @@ import { appStartKind, appStartSteps } from "./app-start.lib";
 import { OtherApps, type OtherApp } from "./other-apps.client";
 import { pickOtherApps } from "./other-apps.lib";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 /**
  * Store › App Center › <app> › Overview (ROADMAP.md F-93): what it does, how to
  * start, its price and its main action, then a few apps this store has not
  * installed yet (owner, 2026-11-27).
  */
-export default async function AppDetailPage({ params }: { params: Promise<{ storeId: string; slug: string }> }) {
+export default function AppDetailPage({ params }: { params: Promise<{ storeId: string; slug: string }> }) {
+  return (
+    <Suspense fallback={<FormCardSkeleton rows={3} />}>
+      <AppDetailPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function AppDetailPageContent({ params }: { params: Promise<{ storeId: string; slug: string }> }) {
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();

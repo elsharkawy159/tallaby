@@ -1,9 +1,13 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Inbox, LayoutList, ShoppingBag } from "lucide-react";
 import { listFormSubmissions, listStoreFormDefinitions, listStoreForms } from "@workspace/lib/store-forms/server";
 import { parseStoreCheckoutForm, visibleCheckoutFields } from "@workspace/lib/stores/checkout-form";
 import { PageHeader } from "@/components/seller-ui";
+import { FormCardSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
+import { ListCardSkeleton } from "@/app/[locale]/(main)/_components/home.skeletons";
 import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
 import { SiteOfflineNote } from "../_components/site-offline-note";
 import { InPageNav } from "../_components/section-group";
@@ -13,9 +17,7 @@ import { INBOX_STATUSES, type InboxFilter } from "./forms.dto";
 import { FormsList } from "./forms-list.client";
 import { SubmissionsInbox } from "./submissions/submissions.client";
 
-// TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
+export const instant = true;
 
 const PAGE_SIZE = 25;
 
@@ -33,21 +35,55 @@ export async function generateMetadata(): Promise<Metadata> {
  * submissions inbox (#submissions; customer PII: owner only, never cached).
  * The inbox filter and page come from the URL (?form=…&status=…&page=…).
  */
-export default async function StoreFormsPage({
-  params,
-  searchParams,
-}: {
+export default function StoreFormsPage({ params, searchParams }: Props) {
+  const t = useTranslations("storeForms.sections");
+  const tNav = useTranslations("nav");
+  const tw = useTranslations("sellerWebsite.forms");
+
+  return (
+    <>
+      <PageHeader className="sui-rise" title={tNav("forms")} description={tw("description")} />
+      <Suspense fallback={null}>
+        <FormsOfflineNote params={params} />
+      </Suspense>
+      <InPageNav
+        label={t("label")}
+        items={[
+          { id: "built-in", label: t("builtIn"), icon: ShoppingBag },
+          { id: "forms", label: t("forms"), icon: LayoutList },
+          { id: "submissions", label: t("submissions"), icon: Inbox },
+        ]}
+      />
+      <Suspense
+        fallback={
+          <>
+            <FormCardSkeleton rows={2} />
+            <ListCardSkeleton rows={5} />
+          </>
+        }
+      >
+        <StoreFormsContent params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+type Props = {
   params: Promise<{ storeId: string }>;
   searchParams: Promise<{ form?: string; status?: string; page?: string }>;
-}) {
+};
+
+async function FormsOfflineNote({ params }: { params: Props["params"] }) {
+  const store = await loadWebsiteStorePage((await params).storeId);
+  return <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />;
+}
+
+async function StoreFormsContent({ params, searchParams }: Props) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
   const store = await loadWebsiteStorePage(storeId);
-  const [forms, definitions, t, tNav, tw] = await Promise.all([
+  const [forms, definitions] = await Promise.all([
     listStoreForms(store.sellerId, store.id),
     listStoreFormDefinitions(store.sellerId, store.id),
-    getTranslations("storeForms.sections"),
-    getTranslations("nav"),
-    getTranslations("sellerWebsite.forms"),
   ]);
 
   const filter: InboxFilter = {
@@ -80,16 +116,6 @@ export default async function StoreFormsPage({
 
   return (
     <>
-      <PageHeader className="sui-rise" title={tNav("forms")} description={tw("description")} />
-      <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
-      <InPageNav
-        label={t("label")}
-        items={[
-          { id: "built-in", label: t("builtIn"), icon: ShoppingBag },
-          { id: "forms", label: t("forms"), icon: LayoutList },
-          { id: "submissions", label: t("submissions"), icon: Inbox },
-        ]}
-      />
       <div id="built-in" className="flex scroll-mt-24 flex-col gap-3.5">
         <BuiltInForms storeId={store.id} readOnly={readOnly} checkoutFieldCount={checkoutFieldCount} cards={cards} />
       </div>
