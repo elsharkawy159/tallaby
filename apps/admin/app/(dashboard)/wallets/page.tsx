@@ -35,7 +35,7 @@ import type {
   WalletsPageProps,
 } from "./wallets.types";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const EMPTY_STATS = {
   totalWallets: 0,

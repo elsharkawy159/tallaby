@@ -3,6 +3,8 @@
 // were dropped (0109). The original code is kept below, commented out, for reference.
 import { redirect } from "next/navigation";
 
+export const instant = true;
+
 export default function DisabledPage(): never {
   redirect("/");
 }

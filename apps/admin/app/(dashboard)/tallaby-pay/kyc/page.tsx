@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@workspace/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
@@ -5,8 +6,9 @@ import { loadTallabyPayKyc } from "../tallaby-pay.data";
 import { KYC_STATUS_LABEL, cairoTime } from "../tallaby-pay.lib";
 import { EmptyState, LoadError, Tone, ViewLinks } from "../tallaby-pay.ui";
 import { KycActions } from "./kyc.client";
+import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const VIEWS = { submitted: "To review", reviewed: "Reviewed (latest 100)" } as const;
 
@@ -15,7 +17,15 @@ const VIEWS = { submitted: "To review", reviewed: "Reviewed (latest 100)" } as c
  * name and national ID or commercial register. Every payout destination must
  * be in this name.
  */
-export default async function TallabyPayKycPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default function TallabyPayKycPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <TallabyPayKycContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TallabyPayKycContent({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const view = (await searchParams).view === "reviewed" ? "reviewed" : "submitted";
   const result = await loadTallabyPayKyc(view);
   if (!result.data) return <LoadError error={result.error} />;

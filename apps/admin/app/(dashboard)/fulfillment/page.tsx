@@ -27,7 +27,7 @@ import {
   formatDateTime,
 } from "./fulfillment.lib";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -46,11 +46,7 @@ const QUEUE_COLUMNS: AdminTableColumn[] = [
 const STATE_LABELS = { open: "Open requests", active: "Active services", all: "All sellers" } as const;
 
 /** One row per seller (docs/admin-saas.md §3.1); the services open on the detail page. */
-export default async function FulfillmentQueuePage({ searchParams }: PageProps) {
-  const filters = parseFulfillmentQueueFilters(await searchParams);
-  const href = (next: Partial<FulfillmentQueueFilters>) =>
-    `/fulfillment${fulfillmentQueueQuery({ ...filters, page: 1, ...next })}`;
-
+export default function FulfillmentQueuePage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,6 +63,21 @@ export default async function FulfillmentQueuePage({ searchParams }: PageProps) 
         </Button>
       </div>
 
+      <Suspense fallback={<QueueSkeleton />}>
+        <FulfillmentQueueContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The filters and the queue: both read the query string. */
+async function FulfillmentQueueContent({ searchParams }: PageProps) {
+  const filters = parseFulfillmentQueueFilters(await searchParams);
+  const href = (next: Partial<FulfillmentQueueFilters>) =>
+    `/fulfillment${fulfillmentQueueQuery({ ...filters, page: 1, ...next })}`;
+
+  return (
+    <>
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {(Object.keys(STATE_LABELS) as (keyof typeof STATE_LABELS)[]).map((state) => (
@@ -103,7 +114,7 @@ export default async function FulfillmentQueuePage({ searchParams }: PageProps) 
       <Suspense key={JSON.stringify(filters)} fallback={<QueueSkeleton />}>
         <QueueTable filters={filters} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

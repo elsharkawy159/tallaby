@@ -17,14 +17,32 @@ import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminPager, buildHref } from "../_components/admin-pager";
 import { AD_STATUS_LABELS, AdRequestsTable } from "./ad-requests-table";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /** Sellers' paid product ads (docs/admin-saas.md §3.8). Pending requests sort first. */
-export default async function AdRequestsPage({ searchParams }: PageProps) {
+export default function AdRequestsPage({ searchParams }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Ad campaigns</h1>
+        <p className="text-sm text-muted-foreground">
+          Product ads sellers bought from their dashboard. Check the payment, then approve, run and complete
+          them. Rejecting a wallet-paid request refunds the store wallet.
+        </p>
+      </div>
+      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <AdRequestsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The filters and the list: both read the query string. */
+async function AdRequestsContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const { q, page } = parseAdminListParams(params);
   const input: AdminAdListInput = {
@@ -37,14 +55,7 @@ export default async function AdRequestsPage({ searchParams }: PageProps) {
     buildHref("/ad-requests", { q, status: input.status, seller: input.sellerId, page: null, ...next });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Ad campaigns</h1>
-        <p className="text-sm text-muted-foreground">
-          Product ads sellers bought from their dashboard. Check the payment, then approve, run and complete
-          them. Rejecting a wallet-paid request refunds the store wallet.
-        </p>
-      </div>
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="sm" variant={!input.status ? "default" : "outline"}>
           <Link href={link({ status: null })}>All</Link>
@@ -65,7 +76,7 @@ export default async function AdRequestsPage({ searchParams }: PageProps) {
       <Suspense key={JSON.stringify(input)} fallback={<Skeleton className="h-64 w-full" />}>
         <AdRequestsList input={input} link={link} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

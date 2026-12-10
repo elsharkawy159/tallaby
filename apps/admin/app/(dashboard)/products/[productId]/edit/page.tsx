@@ -1,17 +1,27 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { getProductById } from "@/actions/products";
 import { getProductFormOptions } from "@/actions/products-list";
 import { ProductForm } from "../../_components/form";
 import { getStorefrontBaseUrl, transformProductForForm } from "../../products.lib";
+import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
+
+export const instant = true;
 
 interface EditProductPageProps {
   params: Promise<{ productId: string }>;
 }
 
-export const dynamic = "force-dynamic";
+export default function EditProductPage({ params }: EditProductPageProps) {
+  return (
+    <Suspense fallback={<FormSkeleton fields={8} />}>
+      <EditProductContent params={params} />
+    </Suspense>
+  );
+}
 
-export default async function EditProductPage({ params }: EditProductPageProps) {
+async function EditProductContent({ params }: EditProductPageProps) {
   const { productId } = await params;
 
   // Sequential: the serverless DB pool is small (see products.data.tsx).

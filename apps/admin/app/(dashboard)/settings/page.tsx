@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
@@ -9,8 +10,9 @@ import { DEFAULT_PLAN, PLANS, type PlanId } from "@workspace/lib/plans";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { AdminTable, type AdminTableColumn } from "../_components/admin-table/admin-table";
 import { formatAdminDate, localizedText } from "../stores/stores.lib";
+import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const TEAM_COLUMNS: AdminTableColumn[] = [
   { id: "name", header: "Admin", sortable: true },
@@ -63,7 +65,24 @@ function serviceStatus() {
  * the business rules that live in code (plans, fee, trial) and which services
  * are configured. Read-only; each rule links to where it is changed.
  */
-export default async function SettingsPage() {
+export default function SettingsPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <p className="text-sm text-muted-foreground">
+          Your account, the admin team and the rules every seller is on. Plans, the fee and the trial are set in code
+          (PLAN.md §13), so they are shown here, not edited.
+        </p>
+      </div>
+      <Suspense fallback={<OverviewSkeleton />}>
+        <SettingsContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function SettingsContent() {
   const me = await getCurrentAdminUser();
   let data: AdminPlatformSettings;
   try {
@@ -78,14 +97,6 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Your account, the admin team and the rules every seller is on. Plans, the fee and the trial are set in code
-          (PLAN.md §13), so they are shown here, not edited.
-        </p>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>

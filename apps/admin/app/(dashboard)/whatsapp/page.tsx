@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
@@ -46,8 +47,9 @@ import {
   type Tone,
   type WhatsAppTab,
 } from "./whatsapp.lib";
+import { TableSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 type Search = { tab?: string; days?: string; page?: string; code?: string; provider?: string; status?: string };
 type SettingsLoad = Awaited<ReturnType<typeof loadWhatsAppSettings>>;
@@ -99,12 +101,7 @@ function OffBanner() {
 }
 
 /** Admin › WhatsApp (ROADMAP.md F-109, docs/whatsapp.md §6). Same permission as Billing. Never cached. */
-export default async function WhatsAppPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const sp = await searchParams;
-  const tab = parseTab(sp.tab);
-  // The banner shows unless the saved switch is on (also when settings can't load, e.g. no 0180).
-  const settings = await loadWhatsAppSettings();
-  const isOn = settings.data?.enabled === true;
+export default function WhatsAppPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
@@ -114,6 +111,21 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
           sellers use it for free. Every change here is logged.
         </p>
       </div>
+      <Suspense fallback={<TableSkeleton />}>
+        <WhatsAppContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function WhatsAppContent({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
+  const tab = parseTab(sp.tab);
+  // The banner shows unless the saved switch is on (also when settings can't load, e.g. no 0180).
+  const settings = await loadWhatsAppSettings();
+  const isOn = settings.data?.enabled === true;
+  return (
+    <div className="space-y-5">
       {!isOn && <OffBanner />}
       <nav className="-mx-1 flex gap-1 overflow-x-auto border-b px-1" aria-label="WhatsApp sections">
         {WHATSAPP_TABS.map((t) => (

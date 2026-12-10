@@ -20,9 +20,11 @@ import { ReasonGate } from "./reason-gate.client";
 import { storeFontVariables } from "./store-fonts";
 import { toTemplateCardViews } from "./templates.lib";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = { title: "Website editor" };
+
+// The editor needs the store, its draft and the admin up front to mount, so it
+// blocks instead of streaming (builder routes keep the old behaviour).
+export const instant = false;
 
 const asLocale = (value: unknown): SiteLocale => (value === "en" ? "en" : "ar");
 

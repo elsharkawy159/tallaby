@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { parseDateRange } from "@workspace/lib/tallaby-pay";
@@ -6,8 +7,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { loadTallabyPayOverview } from "./tallaby-pay.data";
 import { egpAmount, isNegativeAmount } from "./tallaby-pay.lib";
 import { FilterForm, LoadError } from "./tallaby-pay.ui";
+import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 function Figure({ label, value, note, negative }: { label: string; value: string; note?: ReactNode; negative?: boolean }) {
   return (
@@ -20,7 +22,15 @@ function Figure({ label, value, note, negative }: { label: string; value: string
 }
 
 /** Totals: what customers paid, Tallaby's fees, what Tallaby owes the stores and what it paid out. */
-export default async function TallabyPayOverviewPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default function TallabyPayOverviewPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+  return (
+    <Suspense fallback={<OverviewSkeleton />}>
+      <TallabyPayOverviewContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TallabyPayOverviewContent({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const range = parseDateRange(await searchParams);
   const result = await loadTallabyPayOverview(range);
   if (!result.data) return <LoadError error={result.error} />;

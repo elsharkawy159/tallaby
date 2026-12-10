@@ -16,20 +16,16 @@ import { PROVIDER_LABELS, formatAdminDate } from "../stores/stores.lib";
 import { IntegrationsTable } from "./integrations-table";
 import { getCachedIntegrationSummary } from "./integrations.data";
 
-export const dynamic = "force-dynamic";
-
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const TABS = ["overview", "connections", "errors"] as const;
 
-/** Store apps across all sellers (docs/admin-saas.md §3.5). */
-export default async function IntegrationsPage({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const tab = pickTab(params.tab, TABS);
-  await getCurrentAdminUser();
+export const instant = true;
 
+/** Store apps across all sellers (docs/admin-saas.md §3.5). */
+export default function IntegrationsPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -39,6 +35,21 @@ export default async function IntegrationsPage({ searchParams }: PageProps) {
           credentials stay encrypted.
         </p>
       </div>
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <IntegrationsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The tabs (active one from the URL) and the tab's content. */
+async function IntegrationsContent({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const tab = pickTab(params.tab, TABS);
+  await getCurrentAdminUser();
+
+  return (
+    <>
       <UrlTabs
         baseHref="/integrations"
         active={tab}
@@ -55,7 +66,7 @@ export default async function IntegrationsPage({ searchParams }: PageProps) {
       ) : (
         <Connections params={params} errorsOnly={tab === "errors"} />
       )}
-    </div>
+    </>
   );
 }
 

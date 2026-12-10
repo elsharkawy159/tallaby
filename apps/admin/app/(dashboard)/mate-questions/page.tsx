@@ -23,7 +23,7 @@ import {
 } from "./mate-questions.lib";
 import { getMateQuestions, type MateQuestionRow, type MateQuestionStats } from "./mate-questions.server";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -35,7 +35,25 @@ interface PageProps {
  * team knows which docs pages to write or fix. Read-only; rows older than 90
  * days are deleted by the dashboard cron `mate-questions-cleanup`.
  */
-export default async function MateQuestionsPage({ searchParams }: PageProps) {
+export default function MateQuestionsPage({ searchParams }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Mate questions</h1>
+        <p className="text-sm text-muted-foreground">
+          What sellers ask Tallaby Mate in the dashboard. Use the 👎 answers and the questions with no docs page to
+          decide which docs pages to write or fix. Questions are kept for 90 days.
+        </p>
+      </div>
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <MateQuestionsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The filter tabs and search (from the URL) and the list. */
+async function MateQuestionsContent({ searchParams }: PageProps) {
   const params = parseMateQuestionParams(await searchParams);
   const link = (next: Partial<Record<"filter" | "q" | "page", string | number | null>>) =>
     buildHref("/mate-questions", {
@@ -46,14 +64,7 @@ export default async function MateQuestionsPage({ searchParams }: PageProps) {
     });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Mate questions</h1>
-        <p className="text-sm text-muted-foreground">
-          What sellers ask Tallaby Mate in the dashboard. Use the 👎 answers and the questions with no docs page to
-          decide which docs pages to write or fix. Questions are kept for 90 days.
-        </p>
-      </div>
+    <>
       <UrlTabs
         baseHref="/mate-questions"
         param="filter"
@@ -82,7 +93,7 @@ export default async function MateQuestionsPage({ searchParams }: PageProps) {
       <Suspense key={JSON.stringify(params)} fallback={<Skeleton className="h-64 w-full" />}>
         <MateQuestionsList params={params} link={link} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

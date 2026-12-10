@@ -6,7 +6,7 @@ import { parseSellersParams } from "./sellers.params";
 import { SellersTableSkeleton } from "./sellers.skeleton";
 import type { Seller, SellerStats } from "./sellers.types";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const EMPTY_STATS: SellerStats = {
   totalSellers: 0,

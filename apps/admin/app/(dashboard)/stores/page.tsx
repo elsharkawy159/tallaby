@@ -31,15 +31,33 @@ import { AdminTable, type AdminTableColumn } from "../_components/admin-table/ad
 import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-table.lib";
 import { AiStoreBadge } from "../_components/entity/ai-store-badge";
 import { SiteStatusBadge, StoreStatusBadge, formatAdminDate } from "./stores.lib";
+import { TableSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 /** Every store across all sellers (docs/admin-saas.md §3.3). */
-export default async function StoresPage({ searchParams }: PageProps) {
+export default function StoresPage({ searchParams }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Stores</h1>
+        <p className="text-sm text-muted-foreground">
+          Every seller store, its website, domain and catalog. Open a store for its pages, integrations,
+          forms, content and audit trail.
+        </p>
+      </div>
+      <Suspense fallback={<TableSkeleton />}>
+        <StoresContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function StoresContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const { q, page } = parseAdminListParams(params);
   const domainParam = firstParam(params.domain);
@@ -66,14 +84,6 @@ export default async function StoresPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Stores</h1>
-        <p className="text-sm text-muted-foreground">
-          Every seller store, its website, domain and catalog. Open a store for its pages, integrations,
-          forms, content and audit trail.
-        </p>
-      </div>
-
       <Suspense fallback={<KpiSkeleton />}>
         <StoreKpis />
       </Suspense>

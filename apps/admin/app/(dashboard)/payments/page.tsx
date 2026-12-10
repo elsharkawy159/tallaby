@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
@@ -10,9 +11,10 @@ import { AdminTable, type AdminTableColumn } from "../_components/admin-table/ad
 import { MetricCard } from "../_components/cards/metric-card";
 import { formatPaymentMethodLabel, getStatusLabel } from "../orders/orders.lib";
 import { formatAdminDate } from "../stores/stores.lib";
+import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { summarizePayments, type PaymentGroup } from "./payments.lib";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const GROUP_CARDS: { group: PaymentGroup; title: string; help: string }[] = [
   { group: "received", title: "Received", help: "Paid online or collected on delivery, EGP orders" },
@@ -74,7 +76,24 @@ const money = (amount: number, currency?: string | null) =>
  * orders, online gateway transactions (`payments`) and seller store top-ups.
  * Read-only; payments are changed from the order or the top-up review.
  */
-export default async function PaymentsPage() {
+export default function PaymentsPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Payments</h1>
+        <p className="text-sm text-muted-foreground">
+          Customer payments recorded on orders, online gateway transactions and seller store top-ups. To mark an
+          order paid, open the order; top-ups are reviewed in Store top-ups.
+        </p>
+      </div>
+      <Suspense fallback={<OverviewSkeleton />}>
+        <PaymentsContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function PaymentsContent() {
   await getCurrentAdminUser();
   let data: AdminPaymentsOverview;
   try {
@@ -86,15 +105,7 @@ export default async function PaymentsPage() {
   const { totals, methods } = summarizePayments(data.byMethod);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Payments</h1>
-        <p className="text-sm text-muted-foreground">
-          Customer payments recorded on orders, online gateway transactions and seller store top-ups. To mark an
-          order paid, open the order; top-ups are reviewed in Store top-ups.
-        </p>
-      </div>
-
+    <>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {GROUP_CARDS.map(({ group, title, help }) => (
           <MetricCard
@@ -226,7 +237,7 @@ export default async function PaymentsPage() {
           />
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }
 

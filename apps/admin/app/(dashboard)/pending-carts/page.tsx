@@ -1,7 +1,7 @@
 import type { RawSearchParams } from "../_components/data-table/search-params";
 import { PendingCartsDataWrapper } from "./pending-carts.data";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 export default function PendingCartsPage({
   searchParams,

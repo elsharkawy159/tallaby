@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatCurrency } from "@workspace/lib";
@@ -6,15 +7,24 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { ReverseButton } from "../referrals-admin.client";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const day = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("en-EG", { dateStyle: "medium", timeZone: "Africa/Cairo" }).format(new Date(iso)) : "—";
 
 /** One referrer: who they brought, what each topped up, and fraud tools (F-37). */
-export default async function ReferrerPage({ params }: { params: Promise<{ sellerId: string }> }) {
+export default function ReferrerPage({ params }: { params: Promise<{ sellerId: string }> }) {
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <ReferrerContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ReferrerContent({ params }: { params: Promise<{ sellerId: string }> }) {
   await getCurrentAdminUser();
   const { sellerId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(sellerId)) notFound();

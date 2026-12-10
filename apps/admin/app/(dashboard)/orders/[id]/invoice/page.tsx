@@ -1,11 +1,13 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getOrderById } from "@/actions/orders";
 import type { AddressData } from "@workspace/lib/address";
 import type { PlacedExternalOrderResult } from "../../../external-orders/external-orders.types";
 import type { OrderDetailWithRelations } from "../order-detail.types";
 import { OrderInvoiceContent } from "./invoice.client";
+import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface OrderInvoicePageProps {
   params: Promise<{ id: string }>;
@@ -64,9 +66,15 @@ function toInvoiceData(
   };
 }
 
-export default async function OrderInvoicePage({
-  params,
-}: OrderInvoicePageProps) {
+export default function OrderInvoicePage({ params }: OrderInvoicePageProps) {
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <OrderInvoiceData params={params} />
+    </Suspense>
+  );
+}
+
+async function OrderInvoiceData({ params }: OrderInvoicePageProps) {
   const { id } = await params;
   const result = await getOrderById(id);
 

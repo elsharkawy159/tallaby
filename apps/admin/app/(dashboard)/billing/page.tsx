@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { TriangleAlert } from "lucide-react";
 import { PRO_MONTHLY_USD_CENTS } from "@workspace/lib/billing";
 import { RATE_STALE_HOURS, isRateStale, rateAgeHours } from "@workspace/lib/admin";
@@ -6,8 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/componen
 import { cairoDateTime, egp, walletMoney } from "../wallets/store-wallets.lib";
 import { BillingSettingsForm } from "./billing.client";
 import { getBillingPageData } from "./billing.data";
+import { OverviewSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const rateText = (rate: number | null) => (rate === null ? "—" : `$1 = ${rate.toFixed(4)} EGP`);
 
@@ -22,7 +24,21 @@ function Fact({ label, children, hint }: { label: string; children: React.ReactN
 }
 
 /** The USD switch, exchange rates, margin and tax, and Pro income (ROADMAP.md F-55f, F-56). */
-export default async function BillingPage() {
+export default function BillingPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Billing</h1>
+        <p className="text-sm text-muted-foreground">The USD store wallet: exchange rates, margin, tax and Pro income.</p>
+      </div>
+      <Suspense fallback={<OverviewSkeleton />}>
+        <BillingContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function BillingContent() {
   const data = await getBillingPageData();
   if (!data) return <p className="text-sm text-muted-foreground">Billing could not be loaded. Try again.</p>;
 
@@ -33,12 +49,7 @@ export default async function BillingPage() {
   const proIncome = (pro.paid * PRO_MONTHLY_USD_CENTS) / 100;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Billing</h1>
-        <p className="text-sm text-muted-foreground">The USD store wallet: exchange rates, margin, tax and Pro income.</p>
-      </div>
-
+    <>
       {stale && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -189,6 +200,6 @@ export default async function BillingPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </>
   );
 }

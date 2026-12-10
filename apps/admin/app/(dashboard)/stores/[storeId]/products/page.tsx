@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ImageOff, Search } from "lucide-react";
@@ -11,8 +12,9 @@ import { StoreProductsAccessError } from "./store-products-access.server";
 import { loadStoreProducts } from "./store-products.data";
 import { STORE_PRODUCTS_PAGE_SIZE, STORE_PRODUCT_STATUS_FILTERS, parseStoreProductsParams, type StoreProductStatusFilter } from "./store-products.lib";
 import { AddStoreProductButton, StoreProductRowActions } from "./store-products.client";
+import { TableSkeleton } from "../../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   params: Promise<{ storeId: string }>;
@@ -27,7 +29,15 @@ const FILTER_LABELS: Record<StoreProductStatusFilter, string> = { all: "All", ac
  * written as the store's seller through the same commands the seller's tools
  * use; editing opens the existing product editor.
  */
-export default async function StoreProductsPage({ params, searchParams }: PageProps) {
+export default function StoreProductsPage({ params, searchParams }: PageProps) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <StoreProductsContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function StoreProductsContent({ params, searchParams }: PageProps) {
   const { storeId } = await params;
   const filters = parseStoreProductsParams(await searchParams);
   let data;

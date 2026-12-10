@@ -14,7 +14,7 @@ import { SORT_PARAM, parseSortParam } from "../_components/admin-table/admin-tab
 import { auditActionLabel, describeChange } from "../sellers/[id]/seller-admin.lib";
 import { formatAdminDate } from "../stores/stores.lib";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -30,7 +30,25 @@ const AUDIT_COLUMNS: AdminTableColumn[] = [
 ];
 
 /** Every audited admin change, newest first (docs/admin-saas.md §3.11). Read-only. */
-export default async function AuditPage({ searchParams }: PageProps) {
+export default function AuditPage({ searchParams }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Audit log</h1>
+        <p className="text-sm text-muted-foreground">
+          Every admin change to a seller account, store, wallet, coupon, integration, domain, ad or template,
+          with the reason given. Rows cannot be edited or deleted.
+        </p>
+      </div>
+      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <AuditContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The filters and the table: both read the query string. */
+async function AuditContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const { q, page } = parseAdminListParams(params);
   const input: AdminAuditListInput = {
@@ -54,14 +72,7 @@ export default async function AuditPage({ searchParams }: PageProps) {
     });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Audit log</h1>
-        <p className="text-sm text-muted-foreground">
-          Every admin change to a seller account, store, wallet, coupon, integration, domain, ad or template,
-          with the reason given. Rows cannot be edited or deleted.
-        </p>
-      </div>
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="sm" variant={!input.scope ? "default" : "outline"}>
           <Link href={link({ scope: null })}>All</Link>
@@ -95,7 +106,7 @@ export default async function AuditPage({ searchParams }: PageProps) {
       <Suspense key={JSON.stringify(input)} fallback={<Skeleton className="h-64 w-full" />}>
         <AuditTable input={input} link={link} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

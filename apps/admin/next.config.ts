@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   // `eslint` was removed in Next.js 16 — builds no longer run ESLint, so the
   // key only produced an "Unrecognized key(s)" warning on every dev start.
   // Linting runs via the `lint` script instead.
+  // Pages render a static frame and stream admin data inside <Suspense>
+  // (same approach as apps/dashboard, docs/plans/dashboard-static-shell.md).
+  cacheComponents: true,
   typescript: { ignoreBuildErrors: true },
   images: {
     // Storage paths are unique (uploads never overwrite), so optimized sizes

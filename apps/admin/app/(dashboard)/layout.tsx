@@ -1,8 +1,8 @@
 import { ReactNode, Suspense } from "react";
 import SidebarData from "./_components/layout/sidebar.data";
-import Header from "./_components/layout/header";
+import HeaderData from "./_components/layout/header.data";
+import { HeaderSkeleton } from "./_components/layout/header-skeleton";
 import { Skeleton } from "@workspace/ui/components/skeleton";
-import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
 import { MobileNavProvider } from "./_components/layout/mobile-nav";
 
 interface DashboardShellProps {
@@ -21,14 +21,15 @@ function SidebarFallback() {
 }
 
 /**
- * `getCurrentAdminUser` is React.cache-wrapped and `proxy.ts` already ran the
- * same auth check moments ago, so this costs one warm round trip shared with
- * every page below it — not a second, separate auth fetch. Passed down as a
- * prop so Header/UserNav don't each run their own client-side Supabase call.
+ * The admin frame. It awaits nothing, so the frame (sidebar and header
+ * skeletons) is a prerendered static shell with no admin data; the sidebar and
+ * the header (signed-in admin) stream into their own <Suspense> holes. Access
+ * stays enforced: `proxy.ts` sends anyone who isn't a verified admin to
+ * /login, and every page's data loader re-checks with `getCurrentAdminUser`
+ * (React.cache-wrapped, one auth round trip per request shared by the
+ * header, sidebar and page).
  */
-export default async function DashboardLayout({ children }: DashboardShellProps) {
-  const user = await getCurrentAdminUser();
-
+export default function DashboardLayout({ children }: DashboardShellProps) {
   return (
     <MobileNavProvider>
       {/* Pinned to the viewport so the document itself can never scroll:
@@ -41,7 +42,9 @@ export default async function DashboardLayout({ children }: DashboardShellProps)
         {/* min-w-0 lets wide content (tables) scroll inside the page instead
             of stretching it past the viewport. */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Header user={user} />
+          <Suspense fallback={<HeaderSkeleton />}>
+            <HeaderData />
+          </Suspense>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <main className="bg-muted/40 min-h-full min-w-0 p-3 sm:p-4 md:p-6">
               {children}

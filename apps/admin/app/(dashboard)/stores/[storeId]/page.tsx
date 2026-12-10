@@ -42,8 +42,9 @@ import {
   StoreOverviewSection,
   StoreWebsiteSection,
 } from "./store-sections";
+import { DetailSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   params: Promise<{ storeId: string }>;
@@ -55,7 +56,15 @@ interface PageProps {
  * integrations, content and activity. Each group streams in on its own, so a
  * slow query never holds up the rest. Section ids are the old `?tab=` keys.
  */
-export default async function StoreDetailPage({ params }: PageProps) {
+export default function StoreDetailPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <StoreDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StoreDetailContent({ params }: PageProps) {
   const { storeId } = await params;
   const admin = await getCurrentAdminUser();
   const [store, counts] = await Promise.all([

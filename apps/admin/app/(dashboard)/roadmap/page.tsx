@@ -1,26 +1,18 @@
+import { Suspense } from "react";
 import { logServerError } from "@workspace/db/log";
 import { listRoadmapCardsForAdmin, type AdminRoadmapCard } from "@workspace/lib/admin/server";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
+import { TableSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { RoadmapAdmin } from "./roadmap-admin.client";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /**
  * The public seller roadmap (0115, dashboard.tallaby.com/roadmap): move cards
  * between the four columns, edit their Arabic and English text, add team
  * cards and hide spam. Not cached: votes and new ideas change all the time.
  */
-export default async function RoadmapAdminPage() {
-  await getCurrentAdminUser();
-  let cards: AdminRoadmapCard[];
-  try {
-    cards = await listRoadmapCardsForAdmin();
-  } catch (error) {
-    logServerError("admin", "roadmap list failed", {}, error);
-    return <p className="text-sm text-destructive">The roadmap could not be loaded. Is migration 0115 applied?</p>;
-  }
-  const dashboardUrl = process.env.DASHBOARD_URL?.replace(/\/$/, "") ?? null;
-
+export default function RoadmapAdminPage() {
   return (
     <div className="space-y-6">
       <div>
@@ -31,7 +23,23 @@ export default async function RoadmapAdminPage() {
           its launch date. Hidden cards stay here but leave the public page.
         </p>
       </div>
-      <RoadmapAdmin cards={cards} publicUrl={dashboardUrl ? `${dashboardUrl}/roadmap` : null} />
+      <Suspense fallback={<TableSkeleton />}>
+        <RoadmapAdminData />
+      </Suspense>
     </div>
   );
+}
+
+async function RoadmapAdminData() {
+  await getCurrentAdminUser();
+  let cards: AdminRoadmapCard[];
+  try {
+    cards = await listRoadmapCardsForAdmin();
+  } catch (error) {
+    logServerError("admin", "roadmap list failed", {}, error);
+    return <p className="text-sm text-destructive">The roadmap could not be loaded. Is migration 0115 applied?</p>;
+  }
+  const dashboardUrl = process.env.DASHBOARD_URL?.replace(/\/$/, "") ?? null;
+
+  return <RoadmapAdmin cards={cards} publicUrl={dashboardUrl ? `${dashboardUrl}/roadmap` : null} />;
 }

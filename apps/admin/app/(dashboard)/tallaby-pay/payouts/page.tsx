@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { parseAdminPage } from "@workspace/lib/tallaby-pay";
 import type { TallabyPayAdminPayoutRow } from "@workspace/lib/tallaby-pay/server";
@@ -16,8 +17,9 @@ import {
 } from "../tallaby-pay.lib";
 import { EmptyState, LoadError, Pager, Tone } from "../tallaby-pay.ui";
 import { PayoutQueueActions, ReversePayoutAction } from "./payouts.client";
+import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /** Why Mark paid would be refused for this request, or null. The server checks both again under its lock. */
 function payBlock(r: TallabyPayAdminPayoutRow): string | null {
@@ -93,7 +95,15 @@ function QueueCard({ row }: { row: TallabyPayAdminPayoutRow }) {
 }
 
 /** Open withdrawal requests (oldest first) and the history, with Reverse for a paid transfer that came back. */
-export default async function TallabyPayPayoutsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default function TallabyPayPayoutsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <TallabyPayPayoutsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TallabyPayPayoutsContent({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const page = parseAdminPage((await searchParams).page);
   const result = await loadTallabyPayPayouts(page);
   if (!result.data) return <LoadError error={result.error} />;

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   TALLABY_PAY_WALLET_FILTERS,
@@ -13,8 +14,9 @@ import { loadTallabyPayWallets } from "../tallaby-pay.data";
 import { cairoTime, egpAmount, filterHref, isNegativeAmount } from "../tallaby-pay.lib";
 import { EmptyState, FilterForm, LoadError, Pager, Tone, ViewLinks } from "../tallaby-pay.ui";
 import { AdjustAction, FreezeAction } from "./wallets.client";
+import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const FILTER_LABEL: Record<TallabyPayWalletFilter, string> = {
   all: "All",
@@ -24,7 +26,15 @@ const FILTER_LABEL: Record<TallabyPayWalletFilter, string> = {
 };
 
 /** Each store's Tallaby Pay earnings, with freeze and adjustments (chargeback fees). Frozen first, then the lowest. */
-export default async function TallabyPayWalletsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string }> }) {
+export default function TallabyPayWalletsPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string }> }) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <TallabyPayWalletsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TallabyPayWalletsContent({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string }> }) {
   const sp = await searchParams;
   const filter = parseWalletFilter(sp.filter);
   const search = parseAdminSearch(sp.q);

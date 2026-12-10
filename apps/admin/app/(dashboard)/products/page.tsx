@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import type { RawSearchParams } from "../_components/data-table/search-params";
 import { ProductsPageData } from "./products.data";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface ProductsPageProps {
   searchParams: Promise<RawSearchParams>;

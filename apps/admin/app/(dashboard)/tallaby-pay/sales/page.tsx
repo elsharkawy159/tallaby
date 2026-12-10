@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   TALLABY_PAY_SALE_FILTERS,
@@ -12,8 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { loadTallabyPaySales } from "../tallaby-pay.data";
 import { bpsPercent, cairoTime, egpAmount, filterHref, saleStatusLabel } from "../tallaby-pay.lib";
 import { EmptyState, FilterForm, LoadError, Pager, Tone } from "../tallaby-pay.ui";
+import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const FILTER_LABEL: Record<TallabyPaySaleFilter, string> = {
   all: "All",
@@ -28,7 +30,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type Search = { q?: string; status?: string; from?: string; to?: string; page?: string; store?: string };
 
 /** Every Tallaby Pay payment: store, order, gross, fee, net and where the money is now. */
-export default async function TallabyPaySalesPage({ searchParams }: { searchParams: Promise<Search> }) {
+export default function TallabyPaySalesPage({ searchParams }: { searchParams: Promise<Search> }) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <TallabyPaySalesContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TallabyPaySalesContent({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
   const range = parseDateRange(sp);
   const filter = parseSaleFilter(sp.status);

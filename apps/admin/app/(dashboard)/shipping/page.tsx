@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card";
@@ -9,8 +10,9 @@ import { AdminTable, type AdminTableColumn } from "../_components/admin-table/ad
 import { MetricCard } from "../_components/cards/metric-card";
 import { getStatusLabel } from "../orders/orders.lib";
 import { formatAdminDate } from "../stores/stores.lib";
+import { OverviewSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const STATUS_CARDS: { title: string; statuses: string[] }[] = [
   { title: "Waiting to ship", statuses: ["pending", "assigned"] },
@@ -52,7 +54,24 @@ const SHIPMENT_COLUMNS: AdminTableColumn[] = [
  * automation switches and the latest shipments. Read-only here; providers,
  * riders and assignment are managed in the shipping app.
  */
-export default async function ShippingPage() {
+export default function ShippingPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Shipping</h1>
+        <p className="text-sm text-muted-foreground">
+          Delivery providers, automation and shipments. Providers, riders and assignment are managed in the shipping
+          app; sellers set their own shipping zones per store.
+        </p>
+      </div>
+      <Suspense fallback={<OverviewSkeleton />}>
+        <ShippingContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ShippingContent() {
   await getCurrentAdminUser();
   let data: AdminShippingOverview;
   try {
@@ -64,14 +83,6 @@ export default async function ShippingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Shipping</h1>
-        <p className="text-sm text-muted-foreground">
-          Delivery providers, automation and shipments. Providers, riders and assignment are managed in the shipping
-          app; sellers set their own shipping zones per store.
-        </p>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STATUS_CARDS.map(({ title, statuses }) => {
           const count = statuses.reduce((sum, status) => sum + (data.byStatus[status] ?? 0), 0);

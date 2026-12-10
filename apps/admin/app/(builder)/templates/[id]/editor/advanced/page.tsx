@@ -3,6 +3,9 @@
 // were dropped (0109). The original code is kept below, commented out, for reference.
 import { redirect } from "next/navigation";
 
+// Builder route: not part of the static-shell rollout (it only redirects home).
+export const instant = false;
+
 export default function DisabledPage(): never {
   redirect("/");
 }

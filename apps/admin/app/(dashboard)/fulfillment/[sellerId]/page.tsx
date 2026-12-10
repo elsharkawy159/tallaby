@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -19,8 +20,9 @@ import { MODEL_LABELS, SERVICE_LABELS, formatDateTime } from "../fulfillment.lib
 import { DETAIL_LABELS, formatDetail } from "./fulfillment-detail.lib";
 import { ReviewControl } from "./fulfillment-dialogs.client";
 import { FulfillmentServiceTab } from "./fulfillment-service-tab.client";
+import { DetailSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   params: Promise<{ sellerId: string }>;
@@ -30,7 +32,16 @@ interface PageProps {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** All five services of one seller in one place (docs/admin-saas.md §3.1). */
-export default async function SellerFulfillmentPage({ params, searchParams }: PageProps) {
+export default function SellerFulfillmentPage({ params, searchParams }: PageProps) {
+  // Every line of this page names the seller, so all of it streams.
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <SellerFulfillmentContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SellerFulfillmentContent({ params, searchParams }: PageProps) {
   const [{ sellerId }, raw] = await Promise.all([params, searchParams]);
   if (!UUID_RE.test(sellerId)) notFound();
   await getCurrentAdminUser();

@@ -3,7 +3,7 @@ import type { RawSearchParams } from "../_components/data-table/search-params";
 import { OrdersPageData } from "./orders.data";
 import { OrdersSkeleton } from "./orders.skeleton";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface OrdersPageProps {
   searchParams: Promise<RawSearchParams>;

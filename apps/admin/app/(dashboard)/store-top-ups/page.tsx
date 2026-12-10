@@ -1,12 +1,22 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { cn } from "@workspace/ui/lib/utils";
 import { getStoreTopUps } from "./store-top-ups.data";
 import { StoreTopUpsList } from "./store-top-ups.client";
+import { TableSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /** Manual store-wallet top-ups: review the receipt, then approve (credits the wallet) or reject. */
-export default async function StoreTopUpsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default function StoreTopUpsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <StoreTopUpsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function StoreTopUpsContent({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const view = (await searchParams).view === "reviewed" ? "reviewed" : "pending";
   const rows = await getStoreTopUps(view);
 

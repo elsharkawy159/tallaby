@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -8,11 +9,20 @@ import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { getThemeRequestWithImages } from "../theme-requests.data";
 import { formatWhen, STATUS_LABELS } from "../theme-requests.lib";
 import { ThemeRequestForm } from "./theme-request-form.client";
+import { DetailSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /** One theme request (ROADMAP.md F-77): what the seller sent, and the status and reply form. */
-export default async function ThemeRequestPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ThemeRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<DetailSkeleton />}>
+      <ThemeRequestContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ThemeRequestContent({ params }: { params: Promise<{ id: string }> }) {
   await validateAdminAccess("canManageUsers");
   const { id } = await params;
   if (!isUuid(id)) notFound();

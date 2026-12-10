@@ -6,19 +6,12 @@ import { CouponsSkeleton } from "./coupons.skeleton";
 import { SELLER_COUPON_VIEWS, ScopedCouponsData } from "./seller-coupons.data";
 import type { CouponsPageProps } from "./coupons.types";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 const TABS = ["platform", "sellers", "affiliates"] as const;
 
 /** Platform coupons (CRUD), every seller's coupons and affiliate coupons (docs/admin-saas.md §3.2). */
-export default async function CouponsPage({ searchParams }: CouponsPageProps) {
-  const params = await searchParams;
-  const tab = pickTab(params.tab, TABS);
-  const { q, page } = parseAdminListParams(params);
-  const state = pickEnum(params.state, COUPON_STATES);
-  const seller = firstParam(params.seller);
-  const view = pickEnum(params.view, SELLER_COUPON_VIEWS);
-
+export default function CouponsPage({ searchParams }: CouponsPageProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -28,6 +21,24 @@ export default async function CouponsPage({ searchParams }: CouponsPageProps) {
           reason; sellers edit them in their dashboard.
         </p>
       </div>
+      <Suspense fallback={<CouponsSkeleton />}>
+        <CouponsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The tabs and the active tab's list: both read the query string. */
+async function CouponsContent({ searchParams }: CouponsPageProps) {
+  const params = await searchParams;
+  const tab = pickTab(params.tab, TABS);
+  const { q, page } = parseAdminListParams(params);
+  const state = pickEnum(params.state, COUPON_STATES);
+  const seller = firstParam(params.seller);
+  const view = pickEnum(params.view, SELLER_COUPON_VIEWS);
+
+  return (
+    <>
       <UrlTabs
         baseHref="/coupons"
         active={tab}
@@ -51,6 +62,6 @@ export default async function CouponsPage({ searchParams }: CouponsPageProps) {
           />
         </Suspense>
       )}
-    </div>
+    </>
   );
 }

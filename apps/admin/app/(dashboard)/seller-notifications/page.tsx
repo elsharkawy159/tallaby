@@ -1,15 +1,16 @@
+import { Suspense } from "react";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
+import { FormSkeleton } from "@/app/(dashboard)/_components/skeletons/page-skeletons";
 import { SellerNotificationsForm } from "./seller-notifications.client";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /**
  * Admin › Seller notifications (owner request 2026-11-15): one message to a
  * group of sellers, from a ready template or written by hand. Same bell row
  * and push as the one-seller "Send notification" dialog on a seller's page.
  */
-export default async function SellerNotificationsPage() {
-  await validateAdminAccess("canManageUsers");
+export default function SellerNotificationsPage() {
   return (
     <div className="space-y-5">
       <div>
@@ -20,7 +21,15 @@ export default async function SellerNotificationsPage() {
           seller&apos;s audit tab.
         </p>
       </div>
-      <SellerNotificationsForm />
+      <Suspense fallback={<FormSkeleton fields={4} />}>
+        <SellerNotificationsData />
+      </Suspense>
     </div>
   );
+}
+
+/** The form only renders after the permission check (canManageUsers). */
+async function SellerNotificationsData() {
+  await validateAdminAccess("canManageUsers");
+  return <SellerNotificationsForm />;
 }

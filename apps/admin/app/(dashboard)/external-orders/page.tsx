@@ -12,6 +12,8 @@ import { notFound } from "next/navigation";
 //   return <ExternalOrdersClient />
 // }
 
+export const instant = true;
+
 export default function ExternalOrdersPage() {
   notFound();
 }

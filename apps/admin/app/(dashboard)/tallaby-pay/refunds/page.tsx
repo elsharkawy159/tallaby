@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@workspace/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@workspace/ui/components/table";
@@ -5,8 +6,9 @@ import { loadTallabyPayRefunds } from "../tallaby-pay.data";
 import { cairoTime, egpAmount, refundReasonLabel } from "../tallaby-pay.lib";
 import { EmptyState, LoadError, Tone } from "../tallaby-pay.ui";
 import { DeclineRefundAction, RefundDuplicateAction, RefundSaleAction } from "./refunds.client";
+import { TableSkeleton } from "../../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /**
  * Money to give back from Tallaby's EasyKash account: sales with a refund
@@ -14,7 +16,15 @@ export const dynamic = "force-dynamic";
  * second payments for an order already paid. Refund in EasyKash first, then
  * record it here.
  */
-export default async function TallabyPayRefundsPage() {
+export default function TallabyPayRefundsPage() {
+  return (
+    <Suspense fallback={<TableSkeleton />}>
+      <TallabyPayRefundsContent />
+    </Suspense>
+  );
+}
+
+async function TallabyPayRefundsContent() {
   const result = await loadTallabyPayRefunds();
   if (!result.data) return <LoadError error={result.error} />;
   const { sales, duplicates } = result.data;

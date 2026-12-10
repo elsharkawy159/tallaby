@@ -4,6 +4,8 @@ import { AnalyticsRefreshButton } from '../_components/analytics-refresh-button'
 import { ChartCardSkeleton, MetricsSkeleton } from '../dashboard.skeleton'
 import { AnalyticsDashboard } from './analytics.client'
 
+export const instant = true
+
 /**
  * This page's dashboard is a single client component that needs every series
  * at once, so the fetch cannot be split the way the main dashboard is. It can

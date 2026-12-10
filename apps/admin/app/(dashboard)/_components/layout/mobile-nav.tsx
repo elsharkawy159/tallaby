@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Suspense,
   useContext,
   useEffect,
   useState,
@@ -21,16 +22,23 @@ const MobileNavContext = createContext<MobileNavState | null>(null);
 /** Shares the mobile sidebar drawer state between the header and sidebar. */
 export function MobileNavProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-
-  // Close the drawer once a link navigates away.
-  useEffect(() => setOpen(false), [pathname]);
 
   return (
     <MobileNavContext.Provider value={{ open, setOpen }}>
+      {/* The URL is request data on [id] routes: reading it under <Suspense> keeps the layout in the static shell. */}
+      <Suspense fallback={null}>
+        <CloseOnNavigate setOpen={setOpen} />
+      </Suspense>
       {children}
     </MobileNavContext.Provider>
   );
+}
+
+/** Closes the drawer once a link navigates away. */
+function CloseOnNavigate({ setOpen }: { setOpen: (open: boolean) => void }) {
+  const pathname = usePathname();
+  useEffect(() => setOpen(false), [pathname, setOpen]);
+  return null;
 }
 
 export function useMobileNav() {

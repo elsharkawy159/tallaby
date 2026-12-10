@@ -6,15 +6,20 @@ import { AiCostEstimateNote, AiFeaturesCard, AiSellersCard, AiUsageKpis } from "
 import { AI_USAGE_RANGES, AI_USAGE_RANGE_LABELS, type AiUsageRange } from "./ai-usage.lib";
 import { getAiUsageOverview } from "./ai-usage.server";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface AiUsagePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+const spinner = (
+  <div className="flex items-center justify-center py-12">
+    <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+  </div>
+);
+
 /** Seller AI usage: calls, tokens and cost from ai_usage_logs (0110), plus AI-made products (0112). */
-export default async function AiUsagePage({ searchParams }: AiUsagePageProps) {
-  const range = pickTab((await searchParams).range, AI_USAGE_RANGES);
+export default function AiUsagePage({ searchParams }: AiUsagePageProps) {
   return (
     <div className="space-y-6">
       <div>
@@ -23,23 +28,28 @@ export default async function AiUsagePage({ searchParams }: AiUsagePageProps) {
           Every AI call sellers make in the dashboard, with tokens and cost. Blocked calls hit the daily cap and cost nothing.
         </p>
       </div>
+      <Suspense fallback={spinner}>
+        <AiUsageContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The range tabs and the data: both read `?range=`. */
+async function AiUsageContent({ searchParams }: AiUsagePageProps) {
+  const range = pickTab((await searchParams).range, AI_USAGE_RANGES);
+  return (
+    <>
       <UrlTabs
         baseHref="/ai-usage"
         param="range"
         active={range}
         tabs={AI_USAGE_RANGES.map((key) => ({ key, label: AI_USAGE_RANGE_LABELS[key] }))}
       />
-      <Suspense
-        key={range}
-        fallback={
-          <div className="flex items-center justify-center py-12">
-            <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        }
-      >
+      <Suspense key={range} fallback={spinner}>
         <AiUsageData range={range} />
       </Suspense>
-    </div>
+    </>
   );
 }
 

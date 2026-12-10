@@ -37,8 +37,6 @@ import { SendSellerNotification } from "./seller-notify.client";
 import { SellerStoresPanel } from "./seller-stores.client";
 import { SellerWalletPanel } from "./seller-wallet.client";
 
-export const dynamic = "force-dynamic";
-
 interface SellerPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -59,12 +57,22 @@ const TAB_LABELS: Record<SellerTab, string> = {
   audit: "Audit",
 };
 
+export const instant = true;
+
 /**
  * One seller account (docs/admin-saas.md §3.4). The header is one small
  * query; only the open tab loads its data, so the page stays fast as more
  * seller data is added.
  */
-export default async function SellerDetailPage({ params, searchParams }: SellerPageProps) {
+export default function SellerDetailPage({ params, searchParams }: SellerPageProps) {
+  return (
+    <Suspense fallback={<SellerDetailSkeleton />}>
+      <SellerDetailPageContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SellerDetailPageContent({ params, searchParams }: SellerPageProps) {
   const [{ id }, raw] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
   await getCurrentAdminUser();

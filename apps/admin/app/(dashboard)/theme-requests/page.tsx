@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent } from "@workspace/ui/components/card";
@@ -5,19 +6,16 @@ import { cn } from "@workspace/ui/lib/utils";
 import { listThemeRequestsForAdmin } from "@workspace/lib/admin/server";
 import { validateAdminAccess } from "@/lib/auth/admin-auth";
 import { FILTER_LABELS, FILTERS, formatWhen, parseFilter, STATUS_LABELS } from "./theme-requests.lib";
+import { TableSkeleton } from "../_components/skeletons/page-skeletons";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 /**
  * Themes sellers asked for from Website › Templates (ROADMAP.md F-77, 0156).
  * A built theme ships in the code gallery for everyone; here the team tracks
  * each request, replies, and the seller is told by bell, push and email.
  */
-export default async function ThemeRequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  await validateAdminAccess("canManageUsers");
-  const filter = parseFilter((await searchParams).status);
-  const rows = await listThemeRequestsForAdmin(filter);
-
+export default function ThemeRequestsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   return (
     <div className="space-y-5">
       <div>
@@ -28,6 +26,20 @@ export default async function ThemeRequestsPage({ searchParams }: { searchParams
           declined also send an email.
         </p>
       </div>
+      <Suspense fallback={<TableSkeleton />}>
+        <ThemeRequestsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ThemeRequestsContent({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await validateAdminAccess("canManageUsers");
+  const filter = parseFilter((await searchParams).status);
+  const rows = await listThemeRequestsForAdmin(filter);
+
+  return (
+    <div className="space-y-5">
       <nav className="flex flex-wrap gap-1.5" aria-label="Filter by status">
         {FILTERS.map((key) => (
           <Link

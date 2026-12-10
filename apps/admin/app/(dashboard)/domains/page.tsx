@@ -17,7 +17,7 @@ import { ReasonActionButton } from "../_components/dialogs/reason-action.client"
 import { formatAdminDate } from "../stores/stores.lib";
 import { domainAdminAction } from "./domains.server";
 
-export const dynamic = "force-dynamic";
+export const instant = true;
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -38,7 +38,24 @@ const DOMAIN_COLUMNS: AdminTableColumn[] = [
 ];
 
 /** Sellers' custom domains, failing ones first (docs/admin-saas.md §3.7). */
-export default async function DomainsPage({ searchParams }: PageProps) {
+export default function DomainsPage({ searchParams }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Domains</h1>
+        <p className="text-sm text-muted-foreground">
+          Custom domains connected to seller stores. Re-check asks the domain&apos;s provider (Vercel or Cloudflare) for the current DNS state.
+        </p>
+      </div>
+      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <DomainsContent searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The filters and the table: both read the query string. */
+async function DomainsContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const { q, page } = parseAdminListParams(params);
   const sortParam = firstParam(params[SORT_PARAM]);
@@ -52,13 +69,7 @@ export default async function DomainsPage({ searchParams }: PageProps) {
     buildHref("/domains", { q, status: input.status, sort: sortParam, page: null, ...next });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Domains</h1>
-        <p className="text-sm text-muted-foreground">
-          Custom domains connected to seller stores. Re-check asks the domain&apos;s provider (Vercel or Cloudflare) for the current DNS state.
-        </p>
-      </div>
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="sm" variant={!input.status ? "default" : "outline"}>
           <Link href={link({ status: null })}>All</Link>
@@ -80,7 +91,7 @@ export default async function DomainsPage({ searchParams }: PageProps) {
       <Suspense key={JSON.stringify(input)} fallback={<Skeleton className="h-64 w-full" />}>
         <DomainsTable input={input} link={link} />
       </Suspense>
-    </div>
+    </>
   );
 }
 
