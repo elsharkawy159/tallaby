@@ -78,7 +78,7 @@
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "9.39.2",
-    "next": "16.3.3",
+    "next": "16.5.1",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3"
   },

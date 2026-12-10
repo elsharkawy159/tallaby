@@ -1,7 +1,7 @@
 # Caching & Data Fetching Architecture
 
 This document covers the production caching architecture for the three
-Next.js 16.3.3 apps in this monorepo (`ecommerce`, `dashboard`, `admin`),
+Next.js 16.5.1 apps in this monorepo (`ecommerce`, `dashboard`, `admin`),
 implemented in `packages/cache` and `packages/db/src/{inventory,coupons}`.
 
 ## 1. Architecture overview

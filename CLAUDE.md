@@ -1,6 +1,6 @@
 # Tallaby — Instructions for Claude Code sessions
 
-Read these before changing anything: [`PROJECT.md`](PROJECT.md) (architecture), [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md) (product), and [`PLAN.md`](PLAN.md) (the main roadmap, with tasks, dependencies and decisions). New seller features are planned in [`ROADMAP.md`](ROADMAP.md) (rule 19). Each app's `AGENTS.md` (pulled in by the app-level `CLAUDE.md` files) says this Next.js version (16.3.3) differs from what you may know. Read `node_modules/next/dist/docs/` before writing Next.js code. `proxy.ts` replaces `middleware.ts`.
+Read these before changing anything: [`PROJECT.md`](PROJECT.md) (architecture), [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md) (product), and [`PLAN.md`](PLAN.md) (the main roadmap, with tasks, dependencies and decisions). New seller features are planned in [`ROADMAP.md`](ROADMAP.md) (rule 19). Each app's `AGENTS.md` (pulled in by the app-level `CLAUDE.md` files) says this Next.js version (16.5.1) differs from what you may know. Read `node_modules/next/dist/docs/` before writing Next.js code. `proxy.ts` replaces `middleware.ts`.
 
 ## Durable rules
 
