@@ -15,7 +15,7 @@ import {
   customer,
   SHIPPABLE,
   stageConditions,
-} from "@/app/(admin)/orders/orders.query";
+} from "@/app/[locale]/(admin)/orders/orders.query";
 import { applyBulkAssign, type ApplyBulkAssignOutcome } from "@/lib/apply-bulk-assign";
 
 /**

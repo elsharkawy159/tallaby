@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n/config";
+
 const PUBLIC_PREFIXES = ["/login", "/auth", "/error"];
 
 const isPublicPath = (pathname: string) =>
@@ -60,8 +62,26 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (isPublicPath(pathname)) {
+  // Route handlers under app/api and Next internals stay outside `[locale]`.
+  if (pathname.startsWith("/api/") || pathname.startsWith("/_next")) {
     return supabaseResponse;
+  }
+
+  // Serves `target` (the visible path by default) from the internal
+  // `[locale]` segment picked by the `locale` cookie. The browser URL never
+  // changes; the rewrite only lets each language prerender its own static
+  // shell. The refreshed Supabase cookies are carried over.
+  const pass = (target: string = pathname) => {
+    const url = request.nextUrl.clone();
+    const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value);
+    url.pathname = `/${locale}${target === "/" ? "" : target}`;
+    const response = NextResponse.rewrite(url, { request });
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+    return response;
+  };
+
+  if (isPublicPath(pathname)) {
+    return pass();
   }
 
   if (!userId) {
@@ -96,9 +116,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     if (pathname === "/") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/rider";
-      return NextResponse.rewrite(url);
+      return pass("/rider");
     }
 
     // Riders only ever see their own deliveries.
@@ -108,7 +126,7 @@ export async function updateSession(request: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url);
     }
-    return supabaseResponse;
+    return pass();
   }
 
   if (profile.role === "admin") {
@@ -121,7 +139,7 @@ export async function updateSession(request: NextRequest) {
       url.search = "";
       return NextResponse.redirect(url);
     }
-    return supabaseResponse;
+    return pass();
   }
 
   // Customers, sellers, support — no business in the shipping app.

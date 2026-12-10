@@ -7,7 +7,7 @@ import {
   runAutoAssign,
   runAutoConfirm,
 } from "@/lib/automation";
-import { revalidateShipping } from "@/app/(admin)/orders/orders.query";
+import { revalidateShipping } from "@/app/[locale]/(admin)/orders/orders.query";
 
 /**
  * The headless half of Auto Confirm / Auto Assign.
@@ -20,9 +20,10 @@ import { revalidateShipping } from "@/app/(admin)/orders/orders.query";
  *
  * Authenticated by a shared secret rather than a user session, so it must be
  * excluded from the session proxy (see proxy.ts's matcher).
+ *
+ * POST only, so it always runs per request (no `dynamic` export needed under
+ * Cache Components).
  */
-
-export const dynamic = "force-dynamic";
 
 const payloadSchema = z.object({
   kind: z.enum(["confirm", "assign"]),

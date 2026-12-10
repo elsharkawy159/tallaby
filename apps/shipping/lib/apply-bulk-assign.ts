@@ -12,8 +12,8 @@ import {
 } from "@workspace/db";
 import type { PackageVolume } from "@workspace/lib/shipping";
 
-import { buildRiderSplit, loadBulkAssignOrders, loadEligibleRiders } from "@/app/(admin)/orders/batch.query";
-import type { BulkInvalidOrder, RiderSplitEntry } from "@/app/(admin)/orders/batch.types";
+import { buildRiderSplit, loadBulkAssignOrders, loadEligibleRiders } from "@/app/[locale]/(admin)/orders/batch.query";
+import type { BulkInvalidOrder, RiderSplitEntry } from "@/app/[locale]/(admin)/orders/batch.types";
 import { getProviderAdapter } from "@/providers";
 import {
   EGYPT_POST_MERCHANT_CODE,
