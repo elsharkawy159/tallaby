@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { deleteStaleCustomerUploads } from "@workspace/lib/products/customer-fields/server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /**

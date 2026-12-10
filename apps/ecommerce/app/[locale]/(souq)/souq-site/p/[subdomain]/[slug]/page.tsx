@@ -1,4 +1,4 @@
-import { cache, type CSSProperties } from "react";
+import { cache, Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,6 +37,8 @@ import { souqBreadcrumbJsonLd } from "@/lib/souq/souq-jsonld.lib";
 import { souqMetaDescription, souqShareImage, souqSocialMetadata } from "@/lib/souq/souq-meta.lib";
 import { souqStoreLink } from "@/lib/souq/souq-store-link.lib";
 import { JsonLd } from "@/components/seo/json-ld";
+import { SouqPageFallback } from "@/components/souq/souq-page-fallback";
+import { isPlaceholderParam, PLACEHOLDER_PARAM } from "@/lib/static-params.lib";
 
 type Props = { params: Promise<{ subdomain: string; slug: string }> };
 
@@ -44,12 +46,10 @@ const RAIL_SIZE = 12;
 /** Bullet points shown beside the photos; all of them are in the specs section. */
 const KEY_POINTS = 5;
 
-// The page reads no request data, so it is ISR: rendered on the first visit and
-// refreshed every 300 s, like the catalog cache it reads (audit M2).
-export const revalidate = 300;
-
+// The page reads no request data, so its shell is ISR: rendered on the first
+// visit and refreshed with the catalog cache it reads (300 s, audit M2).
 export function generateStaticParams() {
-  return [];
+  return [{ subdomain: PLACEHOLDER_PARAM, slug: PLACEHOLDER_PARAM }];
 }
 
 async function pageLocale(): Promise<SouqLocale> {
@@ -62,6 +62,7 @@ async function pageLocale(): Promise<SouqLocale> {
  * Null (a 404) unless the product is on Souq and the store still shows it.
  */
 const loadProduct = cache(async (subdomain: string, slug: string, locale: SouqLocale) => {
+  if (isPlaceholderParam(subdomain)) return null;
   const ref = await getSouqProductRef(subdomain, slug, locale);
   if (!ref) return null;
   const result = await getProductBySlug(ref.sellerId, ref.storeId, slug, locale);
@@ -119,7 +120,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SouqProductPage({ params }: Props) {
+/**
+ * The product's read includes uncached data (the store page canonical's slug
+ * lookups, a bundle's live stock) that a prerender may not keep, so the page
+ * streams into the Souq shell (header, footer), which is kept per URL.
+ */
+export default async function SouqProductPage(props: Props) {
+  const [{ subdomain, slug }, locale] = await Promise.all([props.params, pageLocale()]);
+  // A product that is not on Souq is a real 404, decided before anything streams (cached read).
+  if (isPlaceholderParam(subdomain) || !(await getSouqProductRef(subdomain, slug, locale))) notFound();
+  return (
+    <Suspense fallback={<SouqPageFallback />}>
+      <SouqProductPageContent {...props} />
+    </Suspense>
+  );
+}
+
+async function SouqProductPageContent({ params }: Props) {
   const [{ subdomain, slug }, locale] = await Promise.all([params, pageLocale()]);
   const found = await loadProduct(subdomain, slug, locale);
   if (!found) notFound();

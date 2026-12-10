@@ -4,7 +4,6 @@ import { logServerError } from "@workspace/db/log";
 import { isAutomaticEmailPaused } from "@workspace/lib/emails/policy";
 import { sendAbandonedCartEmail } from "@workspace/lib/orders";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /** Carts idle this long get one reminder… */

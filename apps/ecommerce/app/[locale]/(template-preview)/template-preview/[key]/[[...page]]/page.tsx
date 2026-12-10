@@ -30,6 +30,10 @@ import { storeFontVariables, storefrontFont } from "../../../../(shop)/storefron
 import s from "../../../../(shop)/storefront/[subdomain]/storefront.module.css";
 import { FrameGuard } from "./frame-guard.client";
 
+// Drawn from the URL's query, with a real 404 for an unknown template or
+// page: allowed to block (a never-indexed gallery frame, no shell to gain).
+export const instant = false;
+
 type Props = {
   params: Promise<{ locale: string; key: string; page?: string[] }>;
   searchParams: Promise<{ thumb?: string; edition?: string | string[]; product?: string | string[]; category?: string | string[]; search?: string | string[] }>;

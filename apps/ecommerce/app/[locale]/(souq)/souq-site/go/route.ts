@@ -12,8 +12,6 @@ import type { SouqLocale } from "@/lib/souq/souq-links.lib";
  * signs the cart handoff and sends the shopper to the store. Only the Souq
  * host reaches it (lib/souq-routing.ts); never cached, never indexed.
  */
-export const dynamic = "force-dynamic";
-
 // Per server instance, like the other limiters (rate-limit.lib.ts): a shopper clicks a few times a minute.
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 

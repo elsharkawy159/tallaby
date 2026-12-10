@@ -19,8 +19,6 @@ import type { SouqLocale } from "@/lib/souq/souq-links.lib";
  * through a store host (subdomain or custom domain, lib/storefront-routing.ts);
  * tallaby.com and the Souq host 404 it. Never cached, never indexed.
  */
-export const dynamic = "force-dynamic";
-
 // Per server instance (rate-limit.lib.ts). Generous: many shoppers share a carrier IP.
 const limiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 

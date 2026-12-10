@@ -4,8 +4,6 @@ import { mergeGuestAccount } from "@/actions/merge-guest-account";
 import { consumeHandoffCode, safeNextPath } from "@/lib/auth-handoff.server";
 import { getRequestSiteUrl } from "@/lib/storefront.server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Lands a sign-in that happened on tallaby.com on a seller's own domain:
  * redeems the single-use code from /api/auth/callback and sets the session

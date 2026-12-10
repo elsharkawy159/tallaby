@@ -12,6 +12,7 @@ import { headers } from "next/headers";
 import { parseStoreCurrency, type CurrencyLabel, type StoreCurrency } from "@workspace/lib";
 import { unstable_cache } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
   db,
   carts,
@@ -601,6 +602,10 @@ export async function getStorefrontCategories(sellerId: string, storeId: string)
  * has since changed redirects to the new one; anything else is a 404.
  */
 export async function resolveStorefront(subdomain: string): Promise<Storefront> {
+  // Store pages render per request (Cache Components): everything after this
+  // is request-time work, so the clock reads below it (trial days, the switch
+  // memo, section countdowns) are not refused as prerender reads.
+  await connection();
   const store = await getStorefrontBySubdomain(subdomain);
   if (store) return store;
 

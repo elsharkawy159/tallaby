@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SouqPageFallback } from "@/components/souq/souq-page-fallback";
 import { souqDealsMetadata, SouqDealsPageView } from "../_pages/deals-page.data";
 import type { SouqRawQuery } from "../_pages/souq-page-props";
 
@@ -9,6 +11,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return souqDealsMetadata(await searchParams);
 }
 
-export default async function SouqDealsPage({ searchParams }: Props) {
+export default function SouqDealsPage(props: Props) {
+  return (
+    <Suspense fallback={<SouqPageFallback />}>
+      <SouqDealsPageContent {...props} />
+    </Suspense>
+  );
+}
+
+async function SouqDealsPageContent({ searchParams }: Props) {
   return <SouqDealsPageView raw={await searchParams} />;
 }

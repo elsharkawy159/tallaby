@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { expireUnpaidDeposits } from "@workspace/lib/orders/cod-deposit/server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /**

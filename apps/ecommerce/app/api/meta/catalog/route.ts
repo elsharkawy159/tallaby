@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, connection } from 'next/server'
 import { and, db, products, eq, sql } from '@workspace/db'
 import { getPublicUrl } from '@workspace/ui/lib/utils'
 import { richTextToPlainText } from '@workspace/tiptap/plain-text'
@@ -12,15 +12,14 @@ import {
 } from '@/lib/meta/meta.catalog'
 import { notAStoreCopy } from '@/lib/products/product-list.server'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 1800
-
 /**
  * Dynamic Meta Product Catalog feed (CSV).
  * Catalog id = products.id (UUID) — must match Pixel/CAPI content_ids.
  * Links use Arabic (default locale) slugs: /products/{slug}
  */
 export async function GET () {
+  // Request-time only: reads no request data first, so it would otherwise be prerendered.
+  await connection();
   try {
     if (!BASE_URL) {
       return NextResponse.json(

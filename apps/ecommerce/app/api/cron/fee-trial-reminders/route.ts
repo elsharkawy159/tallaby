@@ -3,7 +3,6 @@ import { and, db, gt, lte, sellers, sql } from "@workspace/db";
 import { logServerError } from "@workspace/db/log";
 import { feeTrialReminderStage } from "@workspace/lib/sellers";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**

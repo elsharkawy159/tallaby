@@ -18,12 +18,6 @@ import { AffiliateClient } from "./affiliate.client";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
-// The viewer's own affiliate account, orders and wallet-derived earnings.
-// Never cached, never prerendered — same posture as /profile/wallet.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
-
 export default async function AffiliatePage() {
   if (!AFFILIATE_PROGRAM_ENABLED) notFound();
 

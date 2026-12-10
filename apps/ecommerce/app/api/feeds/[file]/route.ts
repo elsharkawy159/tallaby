@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { type NextRequest, connection } from "next/server";
 import {
   buildProductItems,
   FEED_ITEM_LIMIT,
@@ -12,10 +12,6 @@ import {
 } from "@/lib/product-feed/product-feed.lib";
 import { feedProductPages, getRequestFeedStore } from "@/lib/product-feed/product-feed.server";
 import { renamedStoreFileResponse } from "@/lib/sitemap/store-sitemap.server";
-
-// The store comes from the request host, so this runs per request; the
-// product pages it reads are cached (product-feed.server.ts).
-export const dynamic = "force-dynamic";
 
 const notFound = () =>
   new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -34,6 +30,9 @@ const notFound = () =>
  * old subdomain redirects to its current address.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ file: string }> }) {
+  // The store comes from the request host, so this runs per request; the
+  // product pages it reads are cached (product-feed.server.ts).
+  await connection();
   const { file } = await params;
   const format = parseFeedFile(file);
   if (!format) return notFound();

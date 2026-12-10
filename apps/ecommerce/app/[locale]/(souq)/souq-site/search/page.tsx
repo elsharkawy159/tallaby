@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SouqPageFallback } from "@/components/souq/souq-page-fallback";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -26,7 +28,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: title }, description, robots: SOUQ_NOINDEX, ...souqSocialMetadata({ locale, title, description }) };
 }
 
-export default async function SouqSearchPage({ searchParams }: Props) {
+export default function SouqSearchPage(props: Props) {
+  return (
+    <Suspense fallback={<SouqPageFallback />}>
+      <SouqSearchResults {...props} />
+    </Suspense>
+  );
+}
+
+async function SouqSearchResults({ searchParams }: Props) {
   const [raw, localeRaw] = await Promise.all([searchParams, getLocale()]);
   const locale: SouqLocale = localeRaw === "en" ? "en" : "ar";
   const tree = await getSouqCategoryTree();

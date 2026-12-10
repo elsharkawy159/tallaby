@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ProfileSidebar } from "./_components/profile.chunks";
 import { DynamicBreadcrumb } from "@/components/layout/dynamic-breadcrumb";
 import { generateNoIndexMetadata } from "@/lib/metadata";
@@ -6,11 +7,6 @@ import { getAddresses } from "@/actions/customer";
 import { getTranslations } from "next-intl/server";
 import { getProfileContext } from "./_components/profile.server";
 export const metadata: Metadata = generateNoIndexMetadata();
-
-// Everything under /profile is the signed-in viewer's own data. Declaring it
-// on the layout covers every nested page, so none of them are attempted as
-// static renders during `next build`.
-export const dynamic = "force-dynamic";
 
 // Profile Layout Data Component (Server Component)
 async function ProfileLayoutData({ children }: { children: React.ReactNode }) {
@@ -38,8 +34,8 @@ async function ProfileLayoutData({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Loading fallback for sidebar
-function ProfileLayoutSkeleton({ children }: { children: React.ReactNode }) {
+// The static shell's stand-in for the sidebar and the page (the viewer's own data streams in).
+function ProfileLayoutSkeleton() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
       {/* Sidebar Skeleton */}
@@ -75,7 +71,15 @@ function ProfileLayoutSkeleton({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Main Content */}
-      <div className="lg:col-span-3">{children}</div>
+      <div className="lg:col-span-3">
+        <div className="rounded-lg bg-background p-6">
+          <div className="animate-pulse space-y-2">
+            <div className="h-4 w-32 rounded bg-foreground/10" />
+            <div className="h-3 w-48 rounded bg-foreground/10" />
+            <div className="h-2 w-full rounded bg-foreground/10" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -105,7 +109,9 @@ export default async function ProfileLayout({
 
       {/* Main Content */}
       <main className="container pb-8">
-        <ProfileLayoutData>{children}</ProfileLayoutData>
+        <Suspense fallback={<ProfileLayoutSkeleton />}>
+          <ProfileLayoutData>{children}</ProfileLayoutData>
+        </Suspense>
       </main>
     </div>
   );

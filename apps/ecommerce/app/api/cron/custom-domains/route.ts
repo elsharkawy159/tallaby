@@ -5,7 +5,6 @@ import { refreshCustomDomain } from "@workspace/lib/storefront/server";
 import { customDomainPublicHost } from "@workspace/lib/storefront/custom-domain-provider.lib";
 import { purgeExpiredHandoffCodes } from "@/lib/auth-handoff.server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**

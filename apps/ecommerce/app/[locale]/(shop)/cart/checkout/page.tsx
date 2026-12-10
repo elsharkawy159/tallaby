@@ -6,6 +6,7 @@ import { CheckoutData } from "./_components/checkout.data";
 import { CurrencyLabelProvider } from "@/lib/currency-label.client";
 import { generateNoIndexMetadata } from "@/lib/metadata";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { getAddresses } from "@/actions/customer";
 import { getTranslations } from "next-intl/server";
 import { getUser } from "@/actions/auth";
@@ -16,10 +17,13 @@ import { isRequestStoreOffline } from "@/lib/storefront.server";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
-// Session-scoped (cart + addresses + auth) — never prerenderable.
-export const dynamic = "force-dynamic";
+// Allowed to block: the visitor's cart, addresses and session decide the whole
+// page. It is never cached and streams behind the host shell's <Suspense>.
+export const instant = false;
 
 export default async function Checkout() {
+  // Request-time work from here on (the offline check reads the clock: trial days).
+  await connection();
   // On the host of a store whose website is offline: no checkout.
   if (await isRequestStoreOffline()) {
     const ts = await getTranslations("storefront");

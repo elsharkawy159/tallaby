@@ -1,12 +1,10 @@
 import { souqOrigin } from "@workspace/lib/storefront/platform-hosts";
 import { serializeRobots } from "@/lib/sitemap/robots.lib";
 import { souqRobotsFile } from "@/lib/souq/souq-crawl.lib";
-
-export const revalidate = 3600;
-export const dynamicParams = true;
+import { routing } from "@/i18n/routing";
 
 export async function generateStaticParams() {
-  return [];
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 /**

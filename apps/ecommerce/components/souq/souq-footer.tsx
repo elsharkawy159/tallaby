@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PackageCheckIcon, RotateCcwIcon, StoreIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { currentYear } from "@/lib/current-year.server";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import type { SouqNavItem } from "@/lib/souq/souq-departments.lib";
 import { SELL_ON_TALLABY_URL, souqHref, type SouqLocale } from "@/lib/souq/souq-links.lib";
@@ -20,7 +21,7 @@ const link = "block py-1 text-[13px] leading-6 text-[#cfe3e8] hover:text-white h
  * links and Tallaby's own links.
  */
 export async function SouqFooter({ locale, departments }: { locale: SouqLocale; departments: SouqNavItem[] }) {
-  const t = await getTranslations("souq");
+  const [t, year] = await Promise.all([getTranslations("souq"), currentYear()]);
   const site = (path: string) => `${SITE_URL}${locale === "en" ? "/en" : ""}${path}`;
   const trust = [
     { key: "trust1", Icon: StoreIcon },
@@ -103,7 +104,7 @@ export async function SouqFooter({ locale, departments }: { locale: SouqLocale; 
       </div>
 
       <p className="mx-auto max-w-[1440px] border-t border-white/10 px-3 py-4 text-xs md:px-6">
-        {t("footer.copyright", { year: String(new Date().getFullYear()) })}
+        {t("footer.copyright", { year: String(year) })}
       </p>
     </footer>
   );

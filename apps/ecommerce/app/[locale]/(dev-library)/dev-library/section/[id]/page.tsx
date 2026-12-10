@@ -30,6 +30,10 @@ import { optimizeStoreImage } from "@/lib/store-site/optimize-image.lib";
 import { storeFontVariables, storefrontFont } from "../../../../(shop)/storefront/[subdomain]/_components/storefront-font";
 import s from "../../../../(shop)/storefront/[subdomain]/storefront.module.css";
 
+// Internal design library frame, drawn from the URL's query: allowed to block
+// (no static shell to gain for a never-indexed dev tool).
+export const instant = false;
+
 type Props = {
   params: Promise<{ locale: string; id: string }>;
   searchParams: Promise<{ demo?: string; motion?: string }>;

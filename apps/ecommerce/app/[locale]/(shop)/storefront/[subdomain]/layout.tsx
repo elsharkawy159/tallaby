@@ -10,6 +10,17 @@ type StorefrontLayoutProps = {
   params: Promise<{ locale: string; subdomain: string }>;
 };
 
+/**
+ * Store hosts (proxy.ts rewrites the host to `[subdomain]`). Rendered per
+ * request, as before Cache Components: the store is resolved before anything
+ * streams (a real 404 for an unknown store, a real redirect for a renamed
+ * one), and its data comes from the seller-tagged caches. No ISR copy is
+ * kept: the shared section renderer (@workspace/store-sections) reads the
+ * clock while drawing (countdowns, footer year), which a prerender refuses.
+ * Allowed to block: there is no store-less shell to show before the store is known.
+ */
+export const instant = false;
+
 export async function generateMetadata({
   params,
 }: StorefrontLayoutProps): Promise<Metadata> {

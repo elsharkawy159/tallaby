@@ -5,7 +5,6 @@ import { sendBackInStockEmail } from "@workspace/lib/orders";
 import { STOCK_ALERT_BATCH } from "@workspace/lib/stock-alerts";
 import { claimStockAlerts, releaseStockAlertClaim } from "@workspace/lib/stock-alerts/server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**

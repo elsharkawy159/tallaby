@@ -1,13 +1,11 @@
 import { getStorefrontBySubdomain } from "@/lib/storefront.server";
 import { SITEMAP_XSL_HEADERS, sitemapStylesheet } from "@/lib/sitemap/sitemap-xsl.lib";
+import { isPlaceholderParam, PLACEHOLDER_PARAM } from "@/lib/static-params.lib";
 
 // Cached per store (the path has the subdomain), refreshed with the store's
 // profile tags when the seller renames it, like robots.txt and sitemap.xml.
-export const revalidate = 3600;
-export const dynamicParams = true;
-
 export async function generateStaticParams() {
-  return [];
+  return [{ subdomain: PLACEHOLDER_PARAM }];
 }
 
 /**
@@ -21,7 +19,8 @@ export async function GET(
   { params }: { params: Promise<{ locale: string; subdomain: string }> },
 ) {
   const { subdomain } = await params;
-  const store = await getStorefrontBySubdomain(subdomain).catch(() => null);
+  // The build-time placeholder gets the plain Tallaby stylesheet, with no database read.
+  const store = isPlaceholderParam(subdomain) ? null : await getStorefrontBySubdomain(subdomain).catch(() => null);
   return new Response(sitemapStylesheet(store?.displayName ?? null), {
     headers: { ...SITEMAP_XSL_HEADERS, "Cache-Control": "public, max-age=3600" },
   });

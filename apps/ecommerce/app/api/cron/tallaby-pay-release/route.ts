@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { releaseDueTallabyPaySales } from "@workspace/lib/tallaby-pay/server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /**

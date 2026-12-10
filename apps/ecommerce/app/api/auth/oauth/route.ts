@@ -3,8 +3,6 @@ import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { createClient } from "@/supabase/server";
 import { safeNextPath, trustedHandoffOrigin } from "@/lib/auth-handoff.server";
 
-export const dynamic = "force-dynamic";
-
 const PROVIDERS = new Set(["google", "github", "facebook", "twitter"]);
 
 /**

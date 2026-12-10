@@ -7,7 +7,6 @@ import { countSetupRemindersSentToday, loadSetupReminderSellers } from "@workspa
 import { runSellerInsights } from "@/lib/seller-emails/seller-insights-run.server";
 import { runSellerStoreOfflineWhatsApp } from "@/lib/seller-emails/seller-store-offline-whatsapp-run.server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**

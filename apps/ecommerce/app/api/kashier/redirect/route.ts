@@ -7,8 +7,6 @@ import {
 import { buildOrderPagePath } from "@/lib/order-access-token";
 import { getRequestSiteUrl } from "@/lib/storefront.server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * Kashier's merchantRedirect target. The browser query string is forgeable, so
  * this route only proves the redirect came from Kashier (HMAC with the Payment

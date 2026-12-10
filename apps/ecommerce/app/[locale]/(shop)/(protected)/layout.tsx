@@ -2,9 +2,6 @@ import { storeRedirect } from "@/i18n/store-navigation.server";
 import { getLocale } from "next-intl/server";
 import { getAuthClaimsUser } from "@/lib/auth/current-user";
 
-// Auth gate — resolved per request from the session cookie.
-export const dynamic = "force-dynamic";
-
 export default async function ProtectedLayout({
   children,
 }: {

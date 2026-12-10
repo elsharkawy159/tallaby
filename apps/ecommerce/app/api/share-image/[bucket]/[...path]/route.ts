@@ -8,8 +8,6 @@ import {
 } from "@/lib/share-image/share-image.lib";
 import { fetchOriginalImage, renderShareImage } from "@/lib/share-image/share-image.server";
 
-export const runtime = "nodejs";
-
 /**
  * Storage paths are unique (uploads never overwrite, docs/egress-audit.md §9),
  * so one path always gives the same card: cached for a year in browsers and on

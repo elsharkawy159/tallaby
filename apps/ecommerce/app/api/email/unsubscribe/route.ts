@@ -3,8 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { isEmailUnsubscribeToken } from "@workspace/lib/email-campaigns";
 import { unsubscribeByEmailToken } from "@workspace/lib/email-campaigns/server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * The unsubscribe link of store campaign and win-back emails (0129, ROADMAP.md
  * F-16a/F-16e), served on the store's own host. GET only shows a confirm

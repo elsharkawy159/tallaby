@@ -12,11 +12,6 @@ import { getWalletSummaryCardData } from "./wallet/_components/wallet.server";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
-// Force dynamic rendering - no caching for user profile
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
-
 export default async function ProfilePage() {
   const profileContext = await getProfileContext();
   const { user, isGuest, orderCount } = profileContext;

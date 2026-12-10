@@ -7,32 +7,28 @@ import { HostStoreTracking } from "@/components/storefront/host-store-tracking";
 
 export const metadata: Metadata = generateNoIndexMetadata();
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
-
-export default async function OrderConfirmationPage({
-  params,
-  searchParams,
-}: {
+type OrderConfirmationPageProps = {
   params: Promise<{ orderId: string }>;
   searchParams: Promise<{ review?: string; access?: string }>;
-}) {
-  const { orderId } = await params;
-  const { review: autoExpandReviewItemId, access: accessToken } = await searchParams;
+};
 
+/** The shopper's own order: never cached; the URL and the order stream in behind the skeleton. */
+export default function OrderConfirmationPage({ params, searchParams }: OrderConfirmationPageProps) {
   return (
     <div className="py-4 md:py-8">
       <Suspense fallback={<OrderConfirmationSkeleton />}>
-        <OrderConfirmationData
-          orderId={orderId}
-          accessToken={accessToken}
-          autoExpandReviewItemId={autoExpandReviewItemId}
-        />
+        <OrderConfirmation params={params} searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={null}>
         <HostStoreTracking />
       </Suspense>
     </div>
+  );
+}
+
+async function OrderConfirmation({ params, searchParams }: OrderConfirmationPageProps) {
+  const [{ orderId }, { review: autoExpandReviewItemId, access: accessToken }] = await Promise.all([params, searchParams]);
+  return (
+    <OrderConfirmationData orderId={orderId} accessToken={accessToken} autoExpandReviewItemId={autoExpandReviewItemId} />
   );
 }

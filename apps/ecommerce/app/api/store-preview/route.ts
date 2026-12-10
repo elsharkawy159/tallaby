@@ -1,5 +1,5 @@
 import { cookies, draftMode } from "next/headers";
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse, connection } from "next/server";
 import {
   STORE_PREVIEW_COOKIE,
   storePreviewSecret,
@@ -7,7 +7,6 @@ import {
 } from "@workspace/lib/store-sites/preview";
 import { getRequestSiteUrl, getRequestStoreSubdomain, getStorefrontBySubdomain } from "@/lib/storefront.server";
 
-export const dynamic = "force-dynamic";
 
 const NO_STORE = {
   "Cache-Control": "private, no-store",
@@ -28,6 +27,8 @@ function refuse(status: number, message: string) {
  * STORE_PREVIEW_SECRET the endpoint does nothing (fails closed).
  */
 export async function GET(request: NextRequest) {
+  // Request-time only: reads no request data first, so it would otherwise be prerendered.
+  await connection();
   const secret = storePreviewSecret();
   if (!secret) return refuse(404, "Not found");
 

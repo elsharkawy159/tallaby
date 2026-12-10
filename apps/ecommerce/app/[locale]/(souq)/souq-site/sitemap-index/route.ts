@@ -1,13 +1,11 @@
 import { parseSouqQuery } from "@workspace/lib/souq";
 import { getSouqCategoryTree, getSouqListing, getSouqStores } from "@workspace/lib/souq/server";
 import { buildSouqSitemapEntries, serializeSouqSitemap } from "@/lib/souq/souq-crawl.lib";
+import { routing } from "@/i18n/routing";
 
-// The catalog reads behind it are cached for 300 s (`souq:catalog`); the file itself for an hour.
-export const revalidate = 3600;
-export const dynamicParams = true;
-
+// Prerendered per locale and refreshed with the catalog reads behind it (cached 300 s, `souq:catalog`).
 export async function generateStaticParams() {
-  return [];
+  return routing.locales.map((locale) => ({ locale }));
 }
 
 /**

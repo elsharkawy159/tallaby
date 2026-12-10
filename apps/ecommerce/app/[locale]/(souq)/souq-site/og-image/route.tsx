@@ -5,9 +5,6 @@ import { getTranslations } from "next-intl/server";
 import { SOUQ_SITE_NAME } from "@/lib/souq/souq-meta.lib";
 import { SOUQ_SHARE_IMAGE_SIZE, SOUQ_SHARE_IMAGE_TEAL, SOUQ_SHARE_IMAGE_AMBER } from "@/lib/souq/souq-share-image.lib";
 
-export const revalidate = 86400;
-export const dynamicParams = true;
-
 export async function generateStaticParams() {
   return [{ locale: "ar" }, { locale: "en" }];
 }

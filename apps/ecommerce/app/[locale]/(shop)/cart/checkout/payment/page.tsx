@@ -27,7 +27,10 @@ import { readOrderDepositGateway } from "@workspace/lib/payments/store-gateways"
 import { DepositPayment, type DepositTransferOption } from "./_components/deposit-payment.client";
 
 export const metadata: Metadata = generateNoIndexMetadata();
-export const dynamic = "force-dynamic";
+
+// Allowed to block: the order in the URL and its payment state decide the whole
+// page. It is never cached and streams behind the host shell's <Suspense>.
+export const instant = false;
 
 interface PaymentPageProps {
   searchParams: Promise<{ orderId?: string }>;

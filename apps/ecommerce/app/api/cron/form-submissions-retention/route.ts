@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { purgeExpiredFormSubmissions } from "@workspace/lib/store-forms/server";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**

@@ -3,8 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { isUnsubscribeToken } from "@workspace/lib/stock-alerts";
 import { cancelStockAlertsByToken } from "@workspace/lib/stock-alerts/server";
 
-export const dynamic = "force-dynamic";
-
 /**
  * The back-in-stock email's unsubscribe link (0126, ROADMAP.md F-23a), served
  * on the store's own host. GET shows a confirm button only (mail scanners

@@ -70,15 +70,33 @@ export async function getStoreCrawlInfo(subdomain: string): Promise<StoreCrawlIn
 }
 
 /**
+ * A store crawl file (robots.txt, sitemap.xml) as plain data, so its route can
+ * keep it in a `"use cache"` function: the file's text, a permanent redirect
+ * to the store's current address, or null (404).
+ */
+export type StoreCrawlFile = { body: string } | { redirect: string } | null;
+
+/**
  * A crawl file requested on a store's previous subdomain: a permanent
  * redirect to the same file on the store's current address (as its pages
- * do), else 404.
+ * do), else null (404).
  */
-export async function renamedStoreFileResponse(subdomain: string, path: string): Promise<Response> {
+export async function renamedStoreFileTarget(subdomain: string, path: string): Promise<StoreCrawlFile> {
   const renamed = await getRenamedStoreSubdomain(subdomain);
   const store = renamed ? await getStorefrontBySubdomain(renamed) : null;
-  if (!store) return new Response("Not found", { status: 404 });
-  return Response.redirect(`${storeUrl(store.subdomain, store.customDomain)}${path}`, 308);
+  return store ? { redirect: `${storeUrl(store.subdomain, store.customDomain)}${path}` } : null;
+}
+
+/** The HTTP answer for a crawl file. */
+export function storeCrawlFileResponse(file: StoreCrawlFile, contentType: string): Response {
+  if (!file) return new Response("Not found", { status: 404 });
+  if ("redirect" in file) return Response.redirect(file.redirect, 308);
+  return new Response(file.body, { headers: { "Content-Type": contentType } });
+}
+
+/** `renamedStoreFileTarget` as a response: the redirect, else 404. */
+export async function renamedStoreFileResponse(subdomain: string, path: string): Promise<Response> {
+  return storeCrawlFileResponse(await renamedStoreFileTarget(subdomain, path), "text/plain; charset=utf-8");
 }
 
 /**
