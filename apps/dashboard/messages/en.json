@@ -8695,9 +8695,6 @@
     "alwaysOn": "Messages from the Tallaby team always reach you."
   },
   "pushPrompt": {
-    "title": "Turn on notifications to get new orders right away",
-    "enable": "Turn on notifications",
-    "later": "Later",
     "close": "Close",
     "ok": "OK",
     "deniedTitle": "Notifications are off on this device",

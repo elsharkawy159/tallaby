@@ -56,7 +56,8 @@ export type SubscribeResult =
 
 /**
  * Asks for permission (when needed), subscribes and saves this device for the
- * signed-in seller. Must be called from a tap (the permission prompt needs it).
+ * signed-in seller. Some browsers (Safari/iOS, Firefox) show the permission
+ * prompt only from a tap; elsewhere it can run on app open.
  */
 export async function subscribeDevice(publicKey: string): Promise<SubscribeResult> {
   if (!isPushCapable()) return { ok: false, error: "unsupported" };
