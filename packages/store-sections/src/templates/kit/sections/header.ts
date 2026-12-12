@@ -20,7 +20,7 @@ const element = (type: string) => `{% store_element '${type}', class: 'hd__el' %
 const MARKUP = (variant: HeaderVariant): string => {
   const inlineNav = variant !== "minimal";
   return `{%- assign s = section.settings -%}
-{%- assign home = routes.root_url | remove_last: "/" -%}
+{%- assign home = routes.root_url | append: "/" | replace: "//", "/" -%}
 <header class="hd hd--${variant}" dir="{{ shop.dir }}">
 {%- if s.announcement != blank -%}<div class="hd__note">{%- if s.announcement_link != blank -%}<a href="{{ s.announcement_link }}">{{ s.announcement }}</a>{%- else -%}<span>{{ s.announcement }}</span>{%- endif -%}</div>{%- endif -%}
 <div class="hd__bar">
@@ -34,7 +34,7 @@ ${linkLoop("hd__link")}
     : ""
 }
 <div class="hd__util">
-{%- if s.show_wishlist -%}<a class="hd__icon" href="{{ home }}/profile/wishlist" aria-label="${tr("المفضلة", "Wishlist")}">${ICON_HEART}</a>{%- endif -%}
+{%- if s.show_wishlist -%}<a class="hd__icon" href="{{ home }}profile/wishlist" aria-label="${tr("المفضلة", "Wishlist")}">${ICON_HEART}</a>{%- endif -%}
 {%- if s.show_account -%}${element("account_button")}{%- endif -%}
 {%- if s.show_language -%}${element("language_switch")}{%- endif -%}
 {%- if s.show_theme -%}${element("theme_switch")}{%- endif -%}

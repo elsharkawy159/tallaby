@@ -116,3 +116,143 @@ describe("css rules", () => {
     expect(section.css).not.toMatch(/(margin|padding|border)-(left|right)|(?<![-\w])(left|right)\s*:|text-align\s*:\s*(left|right)|text-transform|letter-spacing/);
   });
 });
+
+/** Draws a header or footer with the seller's own settings and blocks, as the settings panel would save them. */
+function drawSet(kind: "header" | "footer", variant: string, edit: { settings?: Record<string, unknown>; blocks?: { type: string; settings: Record<string, unknown> }[] }, locale: "ar" | "en" = "en", store: "full" | "bare" = "full") {
+  const section = kind === "header" ? headerSection(variant as never) : footerSection(variant as never);
+  const props = place(kind, section).componentTree![0]!.children[0]!.props as { settings: Record<string, unknown>; blocks: unknown[] };
+  Object.assign(props.settings, edit.settings);
+  props.blocks = (edit.blocks ?? []).map((block, i) => ({ id: `b${i}`, ...block }));
+  return drawCode(props as never, storeContext(locale, store)).html;
+}
+
+const link = (label: string, url: string) => ({ type: "link", settings: { label, url } });
+const THEME = /<span class="inline-grid size-10[^"]*">\*<\/span>/;
+const APP = />App<\/span>/;
+const SIGN_IN = />Sign in</;
+const LANGUAGE = />عربي<\/span>/;
+const SEARCH = 'aria-label="search"';
+const ALL_OFF_HEADER = { show_search: false, show_account: false, show_language: false, show_theme: false, show_wishlist: false, show_app: false, show_categories: false };
+
+describe.each(HEADER_VARIANTS)("header %s: seller settings", (variant) => {
+  it("draws the categories drop-down from the picked categories, in the page's language", () => {
+    const out = drawSet("header", variant, {});
+    if (variant === "minimal") expect(out).not.toContain("hd__dd");
+    else {
+      expect(out).toContain('<summary class="hd__link">Shop');
+      expect(out).toContain('<a class="hd__sub" href="/en/products?category=c1">Shoes</a>');
+    }
+    expect(out).toContain('<span class="hd__mlabel">Shop</span>');
+    expect(out).toContain('<a class="hd__mlink hd__mlink--sub" href="/en/products?category=c1">Shoes</a>');
+    expect(drawSet("header", variant, { settings: { categories_label: { ar: "تسوّق", en: "Browse" } } })).toContain(">Browse<");
+  });
+
+  it("leaves the categories drop-down out when the seller turns it off", () => {
+    const out = drawSet("header", variant, { settings: { show_categories: false } });
+    expect(out).not.toContain("hd__dd");
+    expect(out).not.toContain("hd__mlabel");
+    expect(out).not.toContain("Shoes");
+  });
+
+  it("draws the announcement with a link, without one, and not at all when empty", () => {
+    const text = { ar: "شحن لكل المحافظات", en: "We ship everywhere" };
+    expect(drawSet("header", variant, { settings: { announcement: text, announcement_link: "/about" } })).toContain('<div class="hd__note"><a href="/en/about">We ship everywhere</a></div>');
+    const plain = drawSet("header", variant, { settings: { announcement: text } });
+    expect(plain).toContain('<div class="hd__note"><span>We ship everywhere</span></div>');
+    expect(plain).not.toContain('<div class="hd__note"><a');
+    expect(drawSet("header", variant, { settings: { announcement_link: "/about" } })).not.toContain("hd__note");
+    expect(drawSet("header", variant, { settings: { announcement: text } }, "ar")).toContain('<div class="hd__note"><span>شحن لكل المحافظات</span></div>');
+  });
+
+  it("uses the seller's own link blocks instead of the store pages, and skips an empty block", () => {
+    const out = drawSet("header", variant, { settings: { show_categories: false }, blocks: [link("Sale", "/sale"), link("", "/no-text"), link("No link", ""), link("Gifts", "/gifts")] });
+    expect(out).toContain('href="/en/sale" data-block-id="b0">Sale</a>');
+    expect(out).toContain('href="/en/gifts" data-block-id="b3">Gifts</a>');
+    expect(out).toContain('data-block-id="b0"');
+    expect(out).not.toContain("/no-text");
+    expect(out).not.toContain("No link");
+    expect(out).not.toContain(">About<");
+    expect(out).not.toContain(">Home<");
+    expect(out).not.toMatch(/<a [^>]*href=""/);
+  });
+
+  it("falls back to the store pages when every block is empty or there are none", () => {
+    expect(drawSet("header", variant, {})).toContain(">About<");
+  });
+
+  it("shows the logo text instead of the store name, and an image logo wins over it", () => {
+    const text = { ar: "اسم مخصص", en: "Custom name" };
+    const bare = drawSet("header", variant, { settings: { logo_text: text } }, "en", "bare");
+    expect(bare).toContain('<span class="hd__name">Custom name</span>');
+    expect(bare).not.toContain(">Glow<");
+    const withLogo = drawSet("header", variant, { settings: { logo_text: text } }, "en", "full");
+    expect(withLogo).toContain('<img class="hd__logo"');
+    expect(withLogo).not.toContain("Custom name");
+  });
+
+  it("draws every tool the seller turns on", () => {
+    const out = drawSet("header", variant, { settings: { show_theme: true, show_app: true, show_wishlist: true } });
+    expect(out).toContain(SEARCH);
+    expect(out).toMatch(SIGN_IN);
+    expect(out).toMatch(LANGUAGE);
+    expect(out).toMatch(THEME);
+    expect(out).toMatch(APP);
+    expect(out).toContain('<a class="hd__icon" href="/en/profile/wishlist" aria-label="Wishlist">');
+    expect(drawSet("header", variant, { settings: { show_wishlist: true } }, "ar")).toContain('<a class="hd__icon" href="/profile/wishlist"');
+  });
+
+  it("draws none of the optional tools when every toggle is off, but keeps the cart and the menu", () => {
+    const out = drawSet("header", variant, { settings: ALL_OFF_HEADER });
+    expect(out).not.toContain(SEARCH);
+    expect(out).not.toMatch(SIGN_IN);
+    expect(out).not.toMatch(LANGUAGE);
+    expect(out).not.toMatch(THEME);
+    expect(out).not.toMatch(APP);
+    expect(out).not.toContain("wishlist");
+    expect(out).not.toContain("hd__dd");
+    expect(out).toContain("data-tl-cart-count");
+    expect(out).toContain('<details class="hd__burger">');
+    expect(out).toContain('<div class="hd__util"></div>');
+  });
+});
+
+describe.each(FOOTER_VARIANTS)("footer %s: seller settings", (variant) => {
+  it("draws the language, app, theme and account tools the seller turns on, each once", () => {
+    const out = drawSet("footer", variant, { settings: { show_theme: true, show_account: true } });
+    for (const tool of [LANGUAGE, APP, THEME, SIGN_IN]) expect(out.match(new RegExp(tool.source, "g"))).toHaveLength(1);
+  });
+
+  it("draws only the default tools: language and app, not theme or account", () => {
+    const out = drawSet("footer", variant, {});
+    expect(out).toMatch(LANGUAGE);
+    expect(out).toMatch(APP);
+    expect(out).not.toMatch(THEME);
+    expect(out).not.toMatch(SIGN_IN);
+  });
+
+  it("draws no tools and no extra blocks when every toggle is off", () => {
+    const off = { show_language: false, show_app: false, show_theme: false, show_account: false, show_pages: false, show_contact: false, show_social: false, show_payments: false };
+    const out = drawSet("footer", variant, { settings: off });
+    for (const tool of [LANGUAGE, APP, THEME, SIGN_IN]) expect(out).not.toMatch(tool);
+    expect(out).toContain('<div class="ft__tools"></div>');
+    expect(out).not.toContain("ft__social");
+    expect(out).not.toContain("ft__pay");
+    expect(out).not.toContain("care@glow.example");
+    expect(out).not.toContain('aria-label="Pages"');
+    expect(out).toContain("© Glow");
+  });
+
+  it("uses the seller's link blocks and skips an empty one", () => {
+    const out = drawSet("footer", variant, { blocks: [link("Returns", "/returns"), link("", "/x")] });
+    expect(out).toContain('<a class="ft__link" href="/en/returns" data-block-id="b0">Returns</a>');
+    expect(out).not.toContain('href="/x"');
+    expect(out).not.toContain(">About<");
+  });
+
+  it("shows the seller's about and copyright text, else the store description and the name", () => {
+    const out = drawSet("footer", variant, { settings: { about: { ar: "نبذة", en: "Our story" }, copyright: { ar: "كل الحقوق", en: "All rights kept" } } });
+    expect(out).toContain('<p class="ft__about">Our story</p>');
+    expect(out).toContain('<p class="ft__copy">All rights kept</p>');
+    expect(drawSet("footer", variant, {})).toContain("© Glow");
+  });
+});
