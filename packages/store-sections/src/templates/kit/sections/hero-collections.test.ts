@@ -43,8 +43,21 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
     expect(html).toContain('alt="A folded shirt"');
     expect(html).toContain('loading="eager"');
     expect(html).not.toContain('loading="lazy"');
-    expect(html).toContain('<source media="(max-width: 699px)" srcset="https://cdn.example.com/hero-tall.jpg"');
+    // The phone crop is its own <img> (the host resizes only <img>, never a <source>): each photo is drawn
+    // 1px wide where it is hidden, so a device fetches only the smallest copy of the other crop.
+    expect(html).not.toContain("<source");
+    expect(html).toMatch(/<img class="hr__img hr__img--wide" src="https:\/\/cdn\.example\.com\/hero\.jpg"[^>]* sizes="\(max-width: 699px\) 1px, /);
+    expect(html).toMatch(/<img class="hr__img hr__img--tall" src="https:\/\/cdn\.example\.com\/hero-tall\.jpg"[^>]* sizes="\(min-width: 700px\) 1px, \d+vw"/);
+    expect(html.match(/alt="A folded shirt"/g)).toHaveLength(2);
     expect(cssIssues).toEqual([]);
+  });
+
+  it("holds no <source> in its file, and every photo says how wide it is (testLiquidTemplate's resize rule)", () => {
+    const { markup, css } = make();
+    expect(markup).not.toContain("<source");
+    for (const [img] of markup.matchAll(/<img\b[^>]*>/g)) expect(img).toMatch(/ sizes="/);
+    expect(css).toMatch(/\.hr__img--tall \{[^}]*display: none/);
+    expect(css).toMatch(/@media \(max-width: 699px\) \{[^@]*\.hr__img--wide \{[^}]*display: none/);
   });
 
   it("uses the bilingual defaults when nothing is set (no button until a link is chosen)", () => {
@@ -84,9 +97,11 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
   it("serves one image when there is no phone crop", () => {
     const html = draw(make(), "en", { ...FULL, image_tall: "" }).html;
     expect(html).not.toContain("<source");
+    expect(html.match(/<img/g)).toHaveLength(1);
     expect(html).toContain("hero.jpg");
     const tallOnly = draw(make(), "en", { ...FULL, image: "" }).html;
     expect(tallOnly).not.toContain("<source");
+    expect(tallOnly.match(/<img/g)).toHaveLength(1);
     expect(tallOnly).toContain('src="https://cdn.example.com/hero-tall.jpg"');
   });
 

@@ -36,12 +36,20 @@ export const HERO_TEXT = `{%- if has_copy -%}<div class="hr__text">
 /**
  * The hero photo. It is the page's biggest picture, so it is never lazy
  * (`loading="eager"`): the cleaner keeps no `fetchpriority`, so eager plus
- * `decoding="async"` is as far as markup can go. With a phone crop the
- * `<picture>` serves it under 700px, else one image serves both.
+ * `decoding="async"` is as far as markup can go. With a phone crop each crop
+ * is its own `<img>`, shown on its side of 700px: the host resizes only an
+ * `<img>` (a `<source>` would serve the phone crop at full size), and each
+ * photo is 1px wide where it is hidden, so a device fetches only the smallest
+ * copy of the other crop. One image serves both when there is no phone crop.
+ * `phone` is how wide the photo is drawn under 700px.
  */
-export const heroPicture = (sizes: string): string => `{%- if has_img -%}
-<picture>{%- if s.image_tall != blank and s.image != blank -%}<source media="(max-width: 699px)" srcset="{{ s.image_tall | image_url }}">{%- endif -%}
+export const heroPicture = (sizes: string, phone = "100vw"): string => `{%- if has_img -%}
+<picture>{%- if s.image_tall != blank and s.image != blank -%}
+<img class="hr__img hr__img--wide" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(max-width: 699px) 1px, ${sizes}">
+<img class="hr__img hr__img--tall" src="{{ s.image_tall | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(min-width: 700px) 1px, ${phone}">
+{%- else -%}
 <img class="hr__img" src="{%- if s.image != blank -%}{{ s.image | image_url }}{%- else -%}{{ s.image_tall | image_url }}{%- endif -%}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">
+{%- endif -%}
 </picture>{%- endif -%}`;
 
 /** The whole section: nothing drawn when nothing is set. `inner` lets a hero wrap its parts in a container. */
@@ -68,6 +76,8 @@ export const HERO_CSS = `
 .hr__media { min-inline-size: 0; }
 .hr__media picture { display: block; block-size: 100%; }
 .hr__img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.hr__img--tall { display: none; }
+@media (max-width: 699px) { .hr__img--wide { display: none; } .hr__img--tall { display: block; } }
 @keyframes hr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .hr__text > * { animation: hr-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
