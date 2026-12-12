@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { themeCollections } from "./theme-collections";
-import { themeShareImage, themesRobots, themesSitemap } from "./themes-seo.lib";
+import ar from "@/messages/marketing/themes.ar.json";
+import en from "@/messages/marketing/themes.en.json";
+import { THEMES_TITLE_MAX, themePageTitle, themeShareImage, themesRobots, themesSitemap } from "./themes-seo.lib";
 import { themesDecision } from "./themes-routing";
 import { getThemes } from "./themes.server";
 
@@ -45,5 +47,42 @@ describe("themes.tallaby.com for search engines", { timeout: 120_000 }, () => {
       const { pathname } = new URL(themeShareImage(id));
       expect(fs.existsSync(path.resolve(__dirname, "../../public", `.${pathname}`)), id).toBe(true);
     }
+  });
+});
+
+describe("titles", { timeout: 120_000 }, () => {
+  const languages = [
+    ["ar", ar.themes],
+    ["en", en.themes],
+  ] as const;
+  const translator = (messages: (typeof languages)[number][1]) => (key: "theme.metaTitle" | "theme.metaTitleTrade", values: Record<string, string>) =>
+    Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, value), messages.theme[key === "theme.metaTitle" ? "metaTitle" : "metaTitleTrade"]);
+
+  it(`the home, the list and every collection title, " | {siteName}" included, are ${THEMES_TITLE_MAX} characters or fewer`, () => {
+    for (const [locale, messages] of languages) {
+      const suffix = ` | ${messages.meta.siteName}`;
+      expect(messages.meta.titleTemplate).toBe(`%s${suffix}`);
+      expect(`${messages.meta.title}${suffix}`.length, `${locale} home`).toBeLessThanOrEqual(THEMES_TITLE_MAX);
+      expect(`${messages.list.metaTitle}${suffix}`.length, `${locale} list`).toBeLessThanOrEqual(THEMES_TITLE_MAX);
+      for (const [id, { metaTitle }] of Object.entries(messages.collections)) expect(`${metaTitle}${suffix}`.length, `${locale} ${id}`).toBeLessThanOrEqual(THEMES_TITLE_MAX);
+    }
+  });
+
+  it(`every theme page's title fits in ${THEMES_TITLE_MAX} characters`, async () => {
+    for (const [locale, messages] of languages) {
+      const siteName = messages.meta.siteName;
+      for (const theme of await getThemes(locale)) {
+        const title = themePageTitle({ name: theme.name, trade: theme.niches[0]?.name, siteName, t: translator(messages) });
+        expect(`${title} | ${siteName}`.length, `${locale} ${theme.id}`).toBeLessThanOrEqual(THEMES_TITLE_MAX);
+      }
+    }
+  });
+
+  it("keeps the trade when it fits and falls back to the theme's name when it does not", () => {
+    const t = translator(en.themes);
+    const siteName = en.themes.meta.siteName;
+    expect(themePageTitle({ name: "Shanta", trade: "fashion", siteName, t })).toBe("Shanta, a free theme: fashion");
+    expect(themePageTitle({ name: "Shanta", siteName, t })).toBe("Shanta theme");
+    expect(themePageTitle({ name: "Shanta", trade: "handmade jewelry, watches and leather accessories", siteName, t })).toBe("Shanta theme");
   });
 });
