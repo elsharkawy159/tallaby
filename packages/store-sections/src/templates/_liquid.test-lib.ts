@@ -11,6 +11,7 @@ import { contrastRatio } from "../core/palette";
 import { collectCatalogQueries } from "../core/registry";
 import { renderElementTree } from "../elements/render";
 import { storeSectionRegistry } from "../render";
+import type { SectionInstance } from "../config/schema";
 import { isLiquidSection } from "./_liquid";
 import { CODE_TEMPLATES, isLiquidTemplate } from "./catalog";
 import { templateEssentials } from "./essentials";
@@ -28,8 +29,22 @@ type Options = {
   homeEssentials?: string[];
 };
 
+/** The code element of a section that is one Liquid section, else undefined. */
+const codeOf = (section: SectionInstance) => (isLiquidSection(section) ? section.componentTree![0]!.children[0]! : undefined);
+
+/** The values of the `form` settings of a section's code element (kit newsletter and contact page). */
+function codeFormIds(section: SectionInstance): unknown[] {
+  const code = codeOf(section);
+  const props = code?.props as { schema?: { settings?: { id?: string; type?: string }[] }; settings?: Record<string, unknown> } | undefined;
+  return (props?.schema?.settings ?? []).filter((def) => def.type === "form" && def.id).map((def) => props?.settings?.[def.id!]);
+}
+
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 export function testLiquidTemplate(template: TemplateDefinition, { released = true, landing = false, homeEssentials = ["hero", "collections", "products", "products-category-carousel", "products-grid"] }: Options = {}) {
   const site = template.config();
+  // A kit theme's header and footer are Liquid too (`placeChrome`): they are checked with the Liquid sections.
+  const liquidChrome = [site.header!, site.footer!].filter(isLiquidSection);
 
   it("keeps the text legible on the theme surfaces and buttons", () => {
     const colors = site.designSystem.colors;
@@ -58,11 +73,12 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
     for (const name of [template.name.ar, template.name.en]) {
       for (const [, value] of shown.matchAll(/"(?:text|alt|title)":"([^"]*)"/g)) expect(value).not.toContain(name);
     }
-    expect(shown).toContain('"formId":"c1"');
-    expect(shown).toContain('"formId":"n1"');
-    for (const page of site.pages) for (const { componentTree } of page.content.sections) {
-      const code = componentTree?.[0]?.children[0];
-      if (code?.type === "code") {
+    // A library form gets the store's form id; a kit section's `form` setting gets it too.
+    const codeForms = [applied.header, applied.footer, ...applied.pages.flatMap(page => page.content.sections)].flatMap(section => (section ? codeFormIds(section) : []));
+    for (const id of ["c1", "n1"]) expect(shown.includes(`"formId":"${id}"`) || codeForms.includes(id), id).toBe(true);
+    for (const section of [...liquidChrome, ...site.pages.flatMap(page => page.content.sections)]) {
+      const code = codeOf(section);
+      if (code) {
         for (const name of [template.name.ar, template.name.en]) expect(JSON.stringify(code.props)).not.toContain(name);
       }
     }
@@ -92,7 +108,7 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
       ctx.product = templateDemoProduct(template.demo, { locale });
       ctx.formatPrice = price => String(price);
       const productPage = site.pages.find(page => page.kind === "product")!;
-      const sections = [site.header!, ...productPage.content.sections, site.footer!];
+      const sections = [site.header!, ...productPage.content.sections, site.footer!].filter(section => !liquidChrome.includes(section));
       ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { product: ctx.product }), template.demo, locale);
       for (const section of sections) {
         const tree = resolveSectionForLocale(section, locale, "ar").componentTree;
@@ -107,7 +123,7 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
       const demo = catalogue === "sparse" ? sparse : catalogue === "full" ? template.demo : null;
       for (const page of site.pages.filter(page => page.kind !== "product")) {
         // The library sections between them are checked with every other template's.
-        const sections = page.content.sections.filter(isLiquidSection);
+        const sections = [...liquidChrome, ...page.content.sections.filter(isLiquidSection)];
         const ctx = storeContext(locale, "bare");
         ctx.catalog = resolveDemoCatalog(collectCatalogQueries(sections, storeSectionRegistry, { codeSections: true }), demo, locale);
         let html = "";
@@ -127,7 +143,10 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
           for (const def of code.schema.settings) {
             if ("label" in def) expect(def.label).toMatchObject(bilingual);
             if (def.type === "text" || def.type === "textarea") {
-              expect(code.settings[def.id]).toMatchObject(bilingual);
+              // Both languages, or neither: a kit setting left empty hides its part (or falls back to the store's own data).
+              const value = code.settings[def.id] as { ar: string; en: string };
+              expect(value, def.id).toMatchObject({ ar: expect.any(String), en: expect.any(String) });
+              if (value.ar.trim() || value.en.trim()) expect(value, def.id).toMatchObject(bilingual);
             }
           }
           expect(Buffer.byteLength(code.source)).toBeLessThanOrEqual(65536);
@@ -149,7 +168,7 @@ export function testLiquidTemplate(template: TemplateDefinition, { released = tr
           }
           if (catalogue === "full") {
             expect(html).toContain(template.demo.products[0]!.title[locale]);
-            if (!landing) for (const group of template.demo.categories) expect(html).toContain(group.name[locale]);
+            if (!landing) for (const group of template.demo.categories) expect(html).toContain(escapeHtml(group.name[locale]));
           }
         }
       }

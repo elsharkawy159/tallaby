@@ -16,6 +16,7 @@ import { CODE_TEMPLATES, getCodeTemplate } from "../catalog";
 import { resolveDemoCatalog } from "../demo-catalog";
 import { pexels } from "../library-template";
 import { applyEdition, editionTemplate, isEditionReady, lookSlots, missingSlots } from "./apply";
+import { FIXTURE_KEY, FIXTURE_THEME } from "../kit/__fixtures__/theme.fixture";
 import { TSHIRTS } from "./tshirts.fixture";
 import { EDITIONS, editionReadyLooks, editionsForLook, editionsForNiche, getEdition } from "./index";
 import type { Edition, LookSlot } from "./types";
@@ -48,6 +49,13 @@ describe("registered editions", () => {
   it.each(pairs)("%s is valid", (_name, edition, look) => {
     if (!edition) return;
     const problems = validateEdition(edition, getCodeTemplate(look)!);
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+
+  // Every pack on a Liquid theme (`defineTheme`, kit/theme.ts) too: the fixture theme binds every
+  // slot a kit theme binds by default. Approved on it here, since it serves no niche of its own.
+  it.each(EDITIONS.map((edition): [string, Edition] => [edition.niche, edition]))("%s is valid on a Liquid theme", (_niche, edition) => {
+    const problems = validateEdition({ ...edition, looks: [FIXTURE_KEY, ...edition.looks] }, FIXTURE_THEME);
     expect(problems, problems.join("\n")).toEqual([]);
   });
 
@@ -400,6 +408,15 @@ describe("validateEdition", () => {
   it.each(broken)("reports %s", (_name, edition, problem) => {
     const problems = problemsOf(edition);
     expect(problems.some((p) => (typeof problem === "string" ? p === problem : problem.test(p))), problems.join("\n") || "(no problems)").toBe(true);
+  });
+
+  it("reports a link a pack sends nowhere through a Liquid theme's bound link setting", () => {
+    const dresses = getEdition("dresses")!;
+    const withNav = (href: string): Edition => ({ ...dresses, looks: [FIXTURE_KEY], copy: { ...dresses.copy, nav: [{ label: L("دليل المقاسات", "Size guide"), href }] } });
+    const pack = withNav("/size-guide");
+    const problems = validateEdition(pack, FIXTURE_THEME);
+    expect(problems, problems.join("\n")).toContain(`on look "${FIXTURE_KEY}", a link goes to no page or catalog route: ${FIXTURE_KEY}-header: "/size-guide"`);
+    expect(validateEdition(withNav("/products?search=dress"), FIXTURE_THEME)).toEqual([]);
   });
 
   it("reports a look that is not edition-ready", () => {

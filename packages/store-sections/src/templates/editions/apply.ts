@@ -45,9 +45,40 @@ export type EditionLookSpec = Omit<LibraryTemplateSpec, "header" | "footer" | "p
   preview?: TemplatePreview;
 };
 
-const LOOKS = new Map<string, EditionLookSpec>();
+/**
+ * What the edition machinery needs of an edition-ready look, whatever it is
+ * built from: a tree look (`editionTemplate`) or a Liquid theme (`defineTheme`,
+ * `../kit/theme.ts`). `applyEdition`, `packGaps`, `lookSlots` and the
+ * gallery helpers read only this, so both kinds take packs the same way.
+ */
+export type EditionLook = {
+  key: string;
+  /** The slots it needs (kit slots only, `kit.test.ts`). */
+  slots: readonly LookSlot[];
+  /** True when the page is dark: an edition's `photos.dark` replaces its light photos. */
+  dark: boolean;
+  /** What its main product section and its category rows show by default. */
+  journey: LookJourney;
+  /** Its product page spec, under an edition's `productPage`. */
+  productPage?: LibraryTemplateSpec["productPage"];
+  preview?: TemplatePreview;
+  /**
+   * The look built with a content object (copy, `store`, `photos`): every
+   * slot in `slots` is there (`assertSlots`), the rest of the edition comes
+   * in `o`. Throws a clear error for anything else it cannot build.
+   */
+  build: (content: object, journey: LookJourney, o: BuildOptions) => TemplateDefinition;
+};
 
-/** True for a template built with `editionTemplate` (by its key). */
+const LOOKS = new Map<string, EditionLook>();
+
+/** Makes a look edition-ready. `editionTemplate` and `defineTheme` call it once their default build has worked. */
+export function registerEditionLook(look: EditionLook): void {
+  if (LOOKS.has(look.key)) throw new Error(`registerEditionLook: look "${look.key}" is registered twice`);
+  LOOKS.set(look.key, look);
+}
+
+/** True for a template built with `editionTemplate` or `defineTheme` (by its key). */
 export function isEditionReady(templateKey: string): boolean {
   return LOOKS.has(templateKey);
 }
@@ -80,7 +111,8 @@ export const primaryHref = (source: JourneySource): string => PRIMARY_HREF[sourc
 const isLeaf = (value: unknown): boolean =>
   typeof value !== "object" || value === null || (typeof (value as Localized).ar === "string" && typeof (value as Localized).en === "string");
 
-function valueAt(content: unknown, slot: string): unknown {
+/** The value of a slot path in a content object (`hero.title`, `trust.2.line`), or undefined. */
+export function slotValue(content: unknown, slot: string): unknown {
   let value = content;
   for (const key of slot.split(".")) {
     if (typeof value !== "object" || value === null) return undefined;
@@ -93,7 +125,13 @@ const present = (value: unknown): boolean => value !== undefined && value !== nu
 
 /** The slots of `slots` that `content` does not hold. */
 export function missingSlots(content: unknown, slots: readonly string[]): string[] {
-  return slots.filter((slot) => !present(valueAt(content, slot)));
+  return slots.filter((slot) => !present(slotValue(content, slot)));
+}
+
+/** Throws `<label> lacks slot(s) "…" for look "<key>"` when `content` misses any of `slots`. */
+export function assertSlots(content: unknown, slots: readonly string[], label: string, key: string): void {
+  const missing = missingSlots(content, slots);
+  if (missing.length) throw new Error(`${label} lacks ${missing.length === 1 ? "slot" : "slots"} ${missing.map((s) => `"${s}"`).join(", ")} for look "${key}"`);
 }
 
 const covers = (declared: readonly string[], path: string) => declared.some((slot) => path === slot || path.startsWith(`${slot}.`));
@@ -176,7 +214,7 @@ const isList = (type: string) => type === "productList" || type === "categoryLis
  * set on the built tree (after the look's own retouches) and in the stored
  * patch (`libraryRef.patch.lists`, the design's lists in tree order).
  */
-function fitCategoryLists(design: Design, demo: TemplateDemo): Design {
+export function fitCategoryLists(design: Design, demo: TemplateDemo): Design {
   const limits = new Map<number, number>();
   let index = 0;
   const find = (node: NodeTemplate): void => {
@@ -212,7 +250,8 @@ function fitCategoryLists(design: Design, demo: TemplateDemo): Design {
 
 // ── Building ────────────────────────────────────────────────────────────────
 
-type BuildOptions = {
+/** What an edition adds to a look build (`EditionLook.build`). */
+export type BuildOptions = {
   demo: TemplateDemo;
   productStage?: ProductStage;
   productPage?: LibraryTemplateSpec["productPage"];
@@ -224,17 +263,22 @@ type BuildOptions = {
   label: string;
 };
 
-/** The home sections with an edition's extras in their two fixed places. */
-function withExtras(spec: EditionLookSpec, home: readonly Design[], extras: readonly EditionExtra[], label: string): Design[] {
+/**
+ * The home sections with an edition's extras in their two fixed places:
+ * after the first products section, before the last newsletter. `category`
+ * names an item's library category (a Liquid theme names its kit sections by
+ * id); the extras are built with the look's `lib`.
+ */
+export function withExtras<T>(lib: Lib, home: readonly (T | Design)[], extras: readonly EditionExtra[], label: string, category: (item: T | Design) => string | undefined): (T | Design)[] {
   const out = [...home];
   for (const extra of extras) {
     if (!getDesign(extra.design)) throw new Error(`${label}: extra "${extra.design}" is not a section library design`);
-    const design = spec.lib(extra.design, { as: `edition-${extra.design}`, ...extra.patch });
+    const design = lib(extra.design, { as: `edition-${extra.design}`, ...extra.patch });
     if (extra.slot === "after-products") {
-      const at = out.findIndex((d) => d.category === "products");
+      const at = out.findIndex((d) => category(d) === "products");
       out.splice(at === -1 ? Math.min(2, out.length) : at + 1, 0, design);
     } else {
-      const at = out.map((d) => d.category).lastIndexOf("newsletter");
+      const at = out.map(category).lastIndexOf("newsletter");
       out.splice(at === -1 ? out.length : at, 0, design);
     }
   }
@@ -243,8 +287,7 @@ function withExtras(spec: EditionLookSpec, home: readonly Design[], extras: read
 
 function build(spec: EditionLookSpec, content: object, journey: LookJourney, o: BuildOptions): TemplateDefinition {
   const { slots, optional = [], dark: _dark, journey: _journey, defaultContent: _defaults, look, preview: _preview, ...base } = spec;
-  const missing = missingSlots(content, slots);
-  if (missing.length) throw new Error(`${o.label} lacks ${missing.length === 1 ? "slot" : "slots"} ${missing.map((s) => `"${s}"`).join(", ")} for look "${spec.key}"`);
+  assertSlots(content, slots, o.label, spec.key);
   if (journey.rows.length !== spec.journey.rows.length) {
     throw new Error(`${o.label}: journey.rows has ${journey.rows.length} places, look "${spec.key}" has ${spec.journey.rows.length} category rows`);
   }
@@ -253,7 +296,7 @@ function build(spec: EditionLookSpec, content: object, journey: LookJourney, o: 
 
   // The store and the tiles are in every content, so a look never declares them.
   const parts = look(guarded(content, [...slots, ...optional, "store", "photos.tiles"], `look "${spec.key}"`) as LookContent, journey);
-  const withHome = o.extras?.length ? parts.pages.map((page, i) => (i === 0 ? { ...page, sections: withExtras(spec, page.sections, o.extras!, o.label) } : page)) : parts.pages;
+  const withHome = o.extras?.length ? parts.pages.map((page, i) => (i === 0 ? { ...page, sections: withExtras<Design>(spec.lib, page.sections, o.extras!, o.label, (d) => d.category) } : page)) : parts.pages;
   // The look's own build keeps its limits (and its bytes): only an edition's catalog is fitted.
   const pages = o.fitCategoryRows ? withHome.map((page) => ({ ...page, sections: page.sections.map((design) => fitCategoryLists(design, o.demo)) })) : withHome;
   return libraryTemplate({
@@ -280,7 +323,15 @@ export function editionTemplate(spec: EditionLookSpec): TemplateDefinition {
     photos: { ...spec.defaultContent.photos, tiles: spec.demo.categories.map((c) => c.image) },
   };
   const template = build(spec, content, spec.journey, { demo: spec.demo, label: `look "${spec.key}": its default content` });
-  LOOKS.set(spec.key, spec);
+  registerEditionLook({
+    key: spec.key,
+    slots: spec.slots,
+    dark: spec.dark === true,
+    journey: spec.journey,
+    productPage: spec.productPage,
+    preview: spec.preview,
+    build: (content, journey, o) => build(spec, content, journey, o),
+  });
   return spec.preview ? { ...template, preview: spec.preview } : template;
 }
 
@@ -302,7 +353,7 @@ export function packGaps(pack: Edition, templateKey: string): string[] | undefin
   const spec = LOOKS.get(templateKey);
   if (!spec) return undefined;
   const edition = editionForLook(pack, templateKey);
-  const lookPhotos = photosFor(edition, spec.dark === true);
+  const lookPhotos = photosFor(edition, spec.dark);
   const derived = edition.looks.includes(templateKey) ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
   return missingSlots({ ...derived.copy, store: edition.demo.store, photos: derived.photos }, spec.slots);
 }
@@ -321,12 +372,12 @@ export function applyEdition(template: TemplateDefinition, pack: Edition): Templ
   // The pack as this look shows it: its `perLook` entry for the look applied.
   const edition = editionForLook(pack, template.key);
   const label = `edition "${edition.niche}"`;
-  if (!spec) throw new Error(`applyEdition: template "${template.key}" is not edition-ready (it is not built with editionTemplate)`);
+  if (!spec) throw new Error(`applyEdition: template "${template.key}" is not edition-ready (it is not built with editionTemplate or defineTheme)`);
   // An approved look (in `looks`), or a look of the pack's industry (F-139, `industry.ts`).
   const approved = edition.looks.includes(template.key);
   if (!approved && !sameIndustry(edition.niche, template.key)) throw new Error(`applyEdition: ${label} is not approved on look "${template.key}"`);
 
-  const lookPhotos = photosFor(edition, spec.dark === true);
+  const lookPhotos = photosFor(edition, spec.dark);
   // The safe derivations fill the slots the pack lacks, never over pack content: on an approved look only the kit's (F-139e), on an industry look all of them.
   const derived = approved ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
   const photos = derived.photos;
@@ -337,6 +388,6 @@ export function applyEdition(template: TemplateDefinition, pack: Edition): Templ
   const productPage = edition.productPage
     ? { ...spec.productPage, ...edition.productPage, copy: { ...spec.productPage?.copy, ...edition.productPage.copy } }
     : undefined;
-  const built = build(spec, content, journey, { demo, productStage: edition.productStage, productPage, extras: edition.extras, fitCategoryRows: true, card: edition.card, label });
+  const built = spec.build(content, journey, { demo, productStage: edition.productStage, productPage, extras: edition.extras, fitCategoryRows: true, card: edition.card, label });
   return { ...built, edition: edition.niche, ...(spec.preview && { preview: spec.preview }) };
 }

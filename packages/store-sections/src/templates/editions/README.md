@@ -241,3 +241,7 @@ Spec: [`docs/superpowers/specs/2026-12-09-niche-content-kit.md`](../../../../../
 
   The other way round, for looks not converted yet: `custom.shop-all`, `custom.best-label` and `custom.store-short` on an industry look come from the pack's `labels.shopAll`, `labels.best` and `storeShort` when it has them.
 - **The validator** checks the kit copy like any copy (both languages, Arabic on the Arabic side only, no offer words), plus `kitCopyProblems`: at most 3 badges of at most 3 words, at most 5 FAQ items with a question and an answer, exactly 4 features, 2 slides and 4 newsletter interests when present. `kitCoverage(pack)` lists the kit slots a pack still has to write (after the derivations).
+
+## 6. Liquid themes (`defineTheme`)
+
+A Liquid theme (`kit/theme.ts`, guide in `../kit/README.md` "Writing a theme") is edition-ready like a tree look: `defineTheme` registers it with `registerEditionLook` (`apply.ts`), the same entry `editionTemplate` uses, so `applyEdition`, `packGaps`, `lookSlots`, `editionsForLook`, `editionReadyLooks` and the industry offers treat both kinds alike. Its `bind` map writes slot values into its sections' settings instead of a `look()` function reading them; its required slots are kit slots only, so `kit.test.ts` holds for it too. `editions.test.ts` validates every registered pack on the fixture theme (`kit/__fixtures__/theme.fixture.ts`).

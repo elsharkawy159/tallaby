@@ -73,6 +73,20 @@ export function shortLists(template: TemplateDefinition, config: SiteConfig, reg
 const ROUTE =
   /^(\/|\/products(\?(category=[\w-]+|search=[^&]+|sort=(newest|popularity|rating|price-low|price-high)))?|\/(cart|profile|profile\/wishlist|profile\/orders)|\/(privacy|terms|shipping|returns|blog)|https:\/\/(www\.facebook\.com|www\.instagram\.com|www\.youtube\.com|www\.tiktok\.com|wa\.me|maps\.google\.com)\/\S*|https:\/\/(www\.)?tallaby\.com|tel:\+\d+|mailto:[^\s]+)$/;
 
+type SettingDefs = readonly { id?: string; type?: string }[] | undefined;
+type CodeLinks = { schema?: { settings?: SettingDefs; blocks?: { type?: string; settings?: SettingDefs }[] }; settings?: Record<string, unknown>; blocks?: { type?: string; settings?: Record<string, unknown> }[] };
+
+/** The `url` settings of a Liquid code element (section settings and block settings): a Liquid theme's links (`kit/theme.ts` binds). */
+function codeLinks(node: ComponentNode): unknown[] {
+  if (node.type !== "code") return [];
+  const props = node.props as CodeLinks;
+  const urls = (defs: SettingDefs, values: Record<string, unknown> | undefined) => (defs ?? []).filter((def) => def.type === "url" && def.id).map((def) => values?.[def.id!]);
+  return [
+    ...urls(props.schema?.settings, props.settings),
+    ...(props.blocks ?? []).flatMap((block) => urls(props.schema?.blocks?.find((def) => def.type === block.type)?.settings, block.settings)),
+  ];
+}
+
 /** Links of the built site that go nowhere: not a page of the look, not a catalog route. */
 export function deadLinks(config: SiteConfig): string[] {
   const pages = new Set(config.pages.filter((p) => p.kind !== "product").map((p) => `/${p.slug}`));
@@ -80,8 +94,9 @@ export function deadLinks(config: SiteConfig): string[] {
   const dead = new Set<string>();
   for (const section of sections) {
     for (const node of walk(section?.componentTree)) {
-      const href = node.props.href;
-      if (typeof href === "string" && !pages.has(href) && !ROUTE.test(href)) dead.add(`${section!.id}: "${href}"`);
+      for (const href of [node.props.href, ...codeLinks(node)]) {
+        if (typeof href === "string" && !pages.has(href) && !ROUTE.test(href)) dead.add(`${section!.id}: "${href}"`);
+      }
     }
   }
   return [...dead];

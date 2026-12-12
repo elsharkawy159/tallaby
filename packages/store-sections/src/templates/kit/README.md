@@ -6,14 +6,17 @@ Shared Liquid sections for niche themes (spec: `docs/superpowers/specs/2026-12-1
 
 ```
 templates/kit/
-  compose.ts      KitSection, composeSection, kitSections
+  compose.ts      KitSection, composeSection, kitSections (settings and blocks)
+  theme.ts        ThemeSpec, defineTheme, themeLib: a Liquid theme as a template and an edition-ready look
+  bind.ts         Bind, optional, firstOf and the kit's default binds (heroBinds, storyBinds, ...)
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
                   hero-editorial, collection-grid, collection-rail, products-grid,
-                  products-rail, story, promises, newsletter)
+                  products-rail, story, promises, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
                   (chrome, icons, i18n, hero-parts, collection-parts, product-card, product-parts)
-  index.ts        public API: KitSection, composeSection, kitSections, BASE_CSS
+  __fixtures__/   theme.fixture.ts: a small complete theme for tests (never registered)
+  index.ts        public API
 ```
 
 ## The rule
@@ -36,21 +39,127 @@ by string composition (`BASE_CSS`, `snippets/`), not by Liquid tags.
 The base styles are kept as `styles/base.ts` (a TS string), not `base.css` as the spec
 says, because TS strings stay (see the spike below).
 
-## Using it from a template
+## Writing a theme (`defineTheme`)
+
+A theme is **tokens + a home composition + content + binds**. `defineTheme(spec)` (`theme.ts`) returns a
+`TemplateDefinition` whose config is Liquid (`isLiquidConfig` is true): the kit header and footer (placed with
+`placeChrome`), the home and content pages from kit sections (placed with `placeLiquid`), library designs
+between them, and the product page as a library tree (`libraryTemplate`, see "Product page" below). It also
+registers the theme as an **edition-ready look**, so niche packs apply to it through the same path as the tree
+looks: `applyEdition`, `packGaps`, `lookSlots`, `editionsForLook`, `editionReadyLooks` and the industry offers
+(F-139) need nothing else.
+
+### Folder
 
 ```
 templates/<key>/
-  index.ts     TemplateDefinition; builds pages with kitSections("<key>")
-  theme.ts     tokens: colours, fonts, radius
-  home.ts      the home composition: which kit sections, in what order, with what settings
-  sections/    sections only this template has (rare)
-  demo.ts      demo copy and photos
+  index.ts       export const <KEY> = defineTheme({ ...THEME, key, version, name, ..., home: HOME, pages: PAGES, demo, content: CONTENT, bind: BIND })
+  theme.ts       tokens: palette, colors, fonts, radius, containerMaxWidth, productStage, motion, productPage, card
+  home.ts        HOME (ordered sections and their non-copy settings), PAGES, BIND
+  sections/      bespoke sections only (0-3), same shape as a kit section (`KitSection`)
+  demo.ts        the demo store (demoStore(...)) and CONTENT: the theme's own copy and photos, in kit slots
+  <key>.test.ts  testLiquidTemplate(<KEY>) + the theme's own checks
 ```
 
+Copy never lives in `home.ts`. It lives in `CONTENT` (a `LookDefaults`, the same shape a niche pack's copy has,
+so the `template-copywriter` rules and the pack checks read it the same way), and reaches a section only through
+a bind. `home.ts` holds structure and the settings that are true for every store: links, toggles, variants,
+list sources, the `form` kind.
+
+### How binds work
+
+`bind` maps a section setting to a kit slot (`editions/kit.ts`):
+
+| Key | Means |
+|---|---|
+| `"hero.heading": "hero.title"` | setting `heading` of the section placed as `kitSections(key)("hero", ...)` |
+| `"faq.question.2.answer": optional("faq.items.2.answer")` | setting `answer` of the 3rd `question` block |
+| `"feature.image": "photos.tiles.0"` | a photo slot into an `image_picker` setting |
+| `"about.image": firstOf("photos.about", "photos.story")` | the first slot the content has; the last is the one required |
+
+- **One path.** The theme's own build is its `content` written through the binds, exactly as a pack's is, so the
+  two never drift. `store` and `photos.tiles` come from `demo`, as for tree looks.
+- **Required and optional.** A plain slot is required: the theme's `lookSlots`, checked by `packGaps` and by
+  `applyEdition` with the same message `missingSlots` gives (`edition "x" lacks slot "hero.title" for look "<key>"`).
+  A required slot must be a kit slot. `optional(slot)` is not required; when the content lacks it, a text
+  setting is emptied (the part hides), a photo or link setting is removed, and a block with none of its slots
+  is dropped. Use it for numbered places a pack may not fill (FAQ items, nav links) and for the footer line.
+- **Blocks.** Binding any setting of a block type makes the binds the only source of that type's blocks; their
+  ids are `<type>-<n>` (`kitBlockId`), so builds are stable.
+- **Defaults to compose, not rewrite.** `heroBinds(id, { tall })`, `collectionBinds`, `productsBinds`,
+  `storyBinds`, `bannerBinds` (a `story` used as a banner), `promisesBinds`, `newsletterBinds`, `headerBinds`
+  (announcement), `navBinds` (header link blocks from `nav`, optional), `footerBinds`, `aboutBinds`,
+  `contactBinds` (heading and line only: the address and hours are the seller's facts, never a pack's),
+  `faqBinds`. Spread the ones you place and override single keys after the spread.
+
+`defineTheme` checks the whole map when the module loads and throws a message naming the bind:
+
+- `bind "hero.titel": section "hero" has no setting "titel"`; `no Liquid section "banner" (it has ...)`;
+  `section "faq" has no block "answer"`;
+- a photo slot into a non-`image_picker` setting, copy into a photo or link setting, a link (`*.href`) into a
+  non-`url` setting;
+- a required slot outside the kit;
+- `its default content lacks slot "..."`;
+- copy or a photo written in `home.ts`: on a bound setting (`write its copy in content, not in home.ts`), or on
+  an unbound one (`it would show with every niche pack`). A setting the theme writes whose words name no trade
+  (a menu label) goes in `neutral: ["header.categories_label"]`;
+- a section not placed with `kitSections(<key>)`, two Liquid sections with one id, a theme defined twice.
+
+### A minimal theme
+
 ```ts
-const section = kitSections("loaf");
-section("hero", heroSection, { heading: "..." });  // instance id "loaf-hero"
+// templates/sand/index.ts
+const section = kitSections("sand");
+export const SAND = defineTheme({
+  key: "sand", version: 1, name: L("رمل", "Sand"), description: L("...", "..."),
+  category: "fashion", style: ["minimal"], sortOrder: 2100, changelog: "Sand v1.",
+  palette: ["#1f2a37", "#fbf8f3"], colors: { primary: "#1f2a37", foreground: "#1f2a37", background: "#fbf8f3", secondary: "#efe7da", muted: "#4a5563", accent: "#c9a46c", border: "#d9d0c3" },
+  fonts: { heading: "Reem Kufi", body: "Noto Sans Arabic" }, radius: 4,
+  header: section("header", headerSection("bar"), { show_wishlist: true }),
+  footer: footerSection("columns"),
+  home: [
+    section("hero", heroSplit(), { link: "/products" }),
+    section("collections", collectionGrid(), { link: "/products" }),
+    section("products", productsGrid(), { link: "/products?sort=newest" }),
+    themeLib("sand", 4)("products-category-carousel", { nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
+    section("story", story(), { link: "/about" }),
+    themeLib("sand", 4)("products-grid"),
+    section("promises", promises()),
+    section("newsletter", newsletter(), { form: "newsletter" }),
+  ],
+  pages: [
+    { slug: "about", name: L("من نحن", "About us"), sections: [section("about", aboutPage())] },
+    { slug: "contact", name: L("تواصل معنا", "Contact"), sections: [section("contact", contactPage()), themeLib("sand", 4)("contact-form", { form: "contact" })] },
+    { slug: "faq", name: L("الأسئلة الشائعة", "FAQ"), sections: [section("faq", faqPage())] },
+  ],
+  demo: DEMO,          // demoStore({ name, description, categories (with their photos), products })
+  content: CONTENT,    // LookDefaults: hero, categories, products.primary, story, trust, promises, newsletter, about, contact, faq, footer, photos
+  bind: {
+    ...headerBinds(), ...heroBinds(), ...collectionBinds(), ...productsBinds(), ...storyBinds(),
+    ...promisesBinds(), ...newsletterBinds(), ...footerBinds(), ...aboutBinds(), ...contactBinds(), ...faqBinds(),
+  },
+});
 ```
+
+`kit/__fixtures__/theme.fixture.ts` is the same theme with a banner and nav links, and passes
+`testLiquidTemplate(theme, { released: false })`; copy it to start.
+
+### What else a theme must know
+
+- **Library designs between kit sections** keep their generic library copy: a `text` patch on one would show
+  with every pack (nothing checks it yet, so the reviewer does). Patch layout and lists only. A pack's catalogue
+  fits their category rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three
+  products.
+- **`themeLib(key, radius)`** is the default `lib`: library designs with the theme's corners, and a product page
+  whose buy box makes no generic delivery or call-back promise.
+- **A pack's `journey`** does not apply: the kit product sections list the store's own products by their
+  `items` setting. A pack's **extras** go after the section placed as `products` and before the one placed as
+  `newsletter`; its **product stage**, **product page copy** and **card style** apply as on a tree look; its
+  `photos.dark` applies when the theme sets `dark: true`.
+- **Links a pack sends through a bind** (`navBinds`) are checked like tree links: `validateEdition` reports one
+  that goes to no page or catalogue route (`editions/fill.ts` `deadLinks` reads code `url` settings).
+- **Bespoke sections** in `<key>/sections/` follow the kit's rule (everything through settings) and are bound
+  like kit sections. Copy written into their markup is not bindable: keep it to words true for every niche.
 
 ## Spike: raw `.liquid` / `.css` imports (2026-12-13)
 
@@ -117,7 +226,7 @@ picture, base CSS) and differ in composition: text and photo side by side, a ful
 photo under a dark scrim, or oversized type with a small framed photo.
 
 Settings (all optional): `heading`, `line`, `button`, `link`, `image`, `image_tall` (phone crop, served
-through `<picture>` under 700px), `image_alt`; collections take a `categories` `collection_list`.
+as its own `<img>` under 700px), `image_alt`; collections take a `categories` `collection_list`.
 An empty part is not drawn (no button without both text and link, no `<img>` without an image),
 a hero with nothing set draws nothing, and a collection with 0 categories draws nothing.
 `link` has no default: a cleared URL setting is restored to its default by the platform, so a
@@ -144,6 +253,11 @@ against white text (needs 4.5). The test pins the alpha and computes the ratio w
 
 The hero photo is `loading="eager"` with `decoding="async"`: the cleaner does not keep
 `fetchpriority`, so that is as far as markup can go for the LCP image. Collection images are lazy.
+
+With a phone crop the hero draws two `<img>`, one per side of 700px (CSS hides the other), never a
+`<source>`: the host resizes only `<img>` (`withCopies` in `code/sanitize-code.ts`), so a `<source>` served
+the phone crop at full size, and `testLiquidTemplate` refuses it. Each `<img>` is `1px` wide in `sizes`
+where it is hidden, so a device fetches only the smallest copy of the other crop.
 Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.
 
 ## Products, story, promises, newsletter
@@ -189,6 +303,12 @@ the rail, so the card is written once and no `render` tag is used.
 - `testLiquidTemplate` expects `templateFormNeeds(site)` to equal `["contact", "newsletter"]`
   (sorted): a theme using `newsletter()` plus a library contact form reports exactly that.
 - Exactly one `<h1>` on the whole home: the hero's. Every kit product, story, promises and newsletter heading is an `h2`.
+- A Liquid header and footer are rendered and checked with each page's Liquid sections (not as library chrome);
+  a kit `form` setting that gets the store's form id counts like a library form's `formId`; a text setting is
+  in both languages or empty in both (an empty kit setting hides its part); a category name is matched
+  HTML-escaped (`Shirts &amp; polos`).
+- The contact page is the kit `contactPage()` with no `form` plus the library `contact-form` (form `contact`):
+  `testLiquidTemplate` expects the page's sections `["contact", "contact-form"]`.
 
 ## Content pages
 

@@ -5,7 +5,7 @@ import type { Localized } from "../core/types";
 import type { Design } from "../designs/builder";
 
 export function liquidSection(key: string) {
-  return function section(id: string, file: string, settings: Record<string, string> = {}): SectionInstance {
+  return function section(id: string, file: string, settings: Readonly<Record<string, unknown>> = {}): SectionInstance {
     const split = splitSectionFile(file);
     const normalized = normalizeCodeNodeProps({ ...split, settings });
     if (split.issues.length || normalized.issues.length) throw new Error(`Invalid ${key} section: ${id}`);
