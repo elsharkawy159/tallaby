@@ -8,8 +8,10 @@ Shared Liquid sections for niche themes (spec: `docs/superpowers/specs/2026-12-1
 templates/kit/
   compose.ts      KitSection, composeSection, kitSections
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
-  sections/       one file per kit section (hero, collections, products, ...)
+  sections/       one file per kit section (header, footer, hero-split, hero-full,
+                  hero-editorial, collection-grid, collection-rail, products, ...)
   snippets/       shared markup and CSS strings that sections splice in
+                  (chrome, icons, i18n, hero-parts, collection-parts)
   index.ts        public API: KitSection, composeSection, kitSections, BASE_CSS
 ```
 
@@ -105,3 +107,21 @@ Liquid objects, so a brands drop-down is not possible.
 Every element in `store_element` is printed once per section, so the burger
 panel repeats only links; tools sit in `.hd__util` (a strip under the bar on
 phones, in the bar on computers) and `.hd__tools` (search, cart, burger).
+
+## Hero and collections
+
+`heroSplit({ mediaSide })`, `heroFull()`, `heroEditorial()`, `collectionGrid({ columns })`
+and `collectionRail()`. The three heroes share `snippets/hero-parts.ts` (settings, text,
+picture, base CSS) and differ in composition: text and photo side by side, a full-bleed
+photo under a dark scrim, or oversized type with a small framed photo.
+
+Settings (all optional): `heading`, `line`, `button`, `link`, `image`, `image_tall` (phone crop, served
+through `<picture>` under 700px), `image_alt`; collections take a `categories` `collection_list`.
+An empty part is not drawn (no button without both text and link, no `<img>` without an image),
+a hero with nothing set draws nothing, and a collection with 0 categories draws nothing.
+`link` has no default: a cleared URL setting is restored to its default by the platform, so a
+default would make the button impossible to hide. A theme binds the link.
+
+The hero photo is `loading="eager"` with `decoding="async"`: the cleaner does not keep
+`fetchpriority`, so that is as far as markup can go for the LCP image. Collection images are lazy.
+Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.
