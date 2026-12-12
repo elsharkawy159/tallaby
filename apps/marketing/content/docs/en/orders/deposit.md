@@ -1,9 +1,9 @@
 ---
 title: Deposit
-description: Ask for part of the money upfront with cash on delivery in your Tallaby store, and set the share, places and order total.
+description: Ask for part of the money upfront with cash on delivery in your Tallaby store, as a share or a fixed amount, and set the places and order total.
 order: 70
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/orders/cod-deposit.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
@@ -16,7 +16,7 @@ A deposit in Tallaby makes customers who choose cash on delivery pay a share fir
 
 1. Open **Settings › Payment methods** and scroll to **Deposit**.
 2. Turn on **Ask for a deposit on cash on delivery**.
-3. Choose the share, from 1% to 90%.
+3. Choose **Share of the total** (from 1% to 90%) or **Fixed amount** (the same amount on every order).
 4. Choose the places: everywhere, certain places, or everywhere except some.
 5. Choose every order, or orders from a certain total.
 6. Press **Save deposit settings**.
@@ -33,7 +33,7 @@ The order is cancelled by itself if the deposit isn't paid within 48 hours.
 
 ## How is it worked out?
 
-The deposit is rounded up to the nearest 5, and is never more than the order total.
+A share is rounded up to the nearest 5. A fixed amount stays as you set it. The deposit is never more than the order total: if an order costs less than your fixed amount, the customer pays the whole order first.
 
 ## What next
 

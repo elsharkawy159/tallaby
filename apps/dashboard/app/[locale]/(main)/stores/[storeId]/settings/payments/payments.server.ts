@@ -26,6 +26,7 @@ const ERRORS: Record<string, StorePaymentsErrorKey> = {
   store_read_only: "readOnly",
   not_found: "notFound",
   invalid_percent: "invalidDetails",
+  invalid_amount: "invalidDetails",
   invalid_rules: "depositInvalidRules",
   cod_off: "depositCodOff",
   no_payment_method: "depositNoMethod",

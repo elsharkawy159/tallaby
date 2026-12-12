@@ -9,6 +9,7 @@ import {
   DEPOSIT_MAX_PERCENT,
   DEPOSIT_MIN_PERCENT,
   DEPOSIT_PRESETS,
+  MAX_DEPOSIT_AMOUNT,
   MAX_DEPOSIT_MIN_TOTAL,
   MAX_DEPOSIT_PLACES,
   computeDepositPiastres,
@@ -597,9 +598,13 @@ const DEPOSIT_EXAMPLE_TOTAL = 1000;
 const DEFAULT_DEPOSIT_PERCENT = 20;
 
 type DepositWhere = "all" | DepositPlaceMode;
+/** A share of the order total, or the same fixed amount on every order (owner, 2026-12-13). */
+type DepositKind = "percent" | "amount";
 
 /** The deposit editor's values as typed ("" = empty). */
 type DepositDraft = {
+  kind: DepositKind;
+  amount: string;
   percentChoice: number | "custom";
   customPercent: string;
   where: DepositWhere;
@@ -613,6 +618,8 @@ const isPreset = (p: number) => (DEPOSIT_PRESETS as readonly number[]).includes(
 function draftFrom(setting: CodDepositSetting | null): DepositDraft {
   const percent = setting?.percent ?? DEFAULT_DEPOSIT_PERCENT;
   return {
+    kind: setting?.amount != null ? "amount" : "percent",
+    amount: setting?.amount != null ? String(setting.amount) : "",
     percentChoice: isPreset(percent) ? percent : "custom",
     customPercent: isPreset(percent) ? "" : String(percent),
     where: setting?.places?.mode ?? "all",
@@ -625,11 +632,14 @@ function draftFrom(setting: CodDepositSetting | null): DepositDraft {
 /** The draft as a setting, with what is wrong with it (the server checks it again). */
 function settingFrom(draft: DepositDraft): {
   setting: CodDepositSetting | null;
-  errors: { percent?: boolean; places?: "empty" | "tooMany"; minTotal?: boolean };
+  errors: { percent?: boolean; amount?: boolean; places?: "empty" | "tooMany"; minTotal?: boolean };
 } {
   const percent = draft.percentChoice === "custom" ? Number(draft.customPercent) : draft.percentChoice;
+  const amount = Number(draft.amount);
   const errors: ReturnType<typeof settingFrom>["errors"] = {};
-  if (!(draft.percentChoice !== "custom" || (draft.customPercent.trim() && Number.isInteger(percent) && percent >= DEPOSIT_MIN_PERCENT && percent <= DEPOSIT_MAX_PERCENT))) {
+  if (draft.kind === "amount") {
+    if (!(draft.amount.trim() && Number.isInteger(amount) && amount >= 1 && amount <= MAX_DEPOSIT_AMOUNT)) errors.amount = true;
+  } else if (!(draft.percentChoice !== "custom" || (draft.customPercent.trim() && Number.isInteger(percent) && percent >= DEPOSIT_MIN_PERCENT && percent <= DEPOSIT_MAX_PERCENT))) {
     errors.percent = true;
   }
   if (draft.where !== "all" && draft.places.length === 0) errors.places = "empty";
@@ -641,7 +651,7 @@ function settingFrom(draft: DepositDraft): {
   if (Object.keys(errors).length > 0) return { setting: null, errors };
   return {
     setting: {
-      percent,
+      ...(draft.kind === "amount" ? { amount } : { percent }),
       ...(draft.where !== "all" && { places: { mode: draft.where, keys: draft.places } }),
       ...(draft.minTotalOn && { minTotal }),
     },
@@ -751,8 +761,13 @@ function DepositSettings({
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const percent = setting?.percent ?? saved?.percent ?? DEFAULT_DEPOSIT_PERCENT;
-  const exampleDeposit = computeDepositPiastres(DEPOSIT_EXAMPLE_TOTAL * 100, percent) / 100;
+  // The example follows what is typed; while a fixed amount is still empty or wrong, it shows nothing.
+  const exampleRule =
+    setting ??
+    (draft.kind === "amount"
+      ? saved?.amount != null ? { amount: saved.amount } : null
+      : { percent: saved?.percent ?? DEFAULT_DEPOSIT_PERCENT });
+  const exampleDeposit = exampleRule ? computeDepositPiastres(DEPOSIT_EXAMPLE_TOTAL * 100, exampleRule) / 100 : null;
 
   return (
     <div className={cn("mt-3 flex flex-col gap-3 rounded-2xl border border-(--s-line) p-3.5", toggleCardClass)}>
@@ -763,7 +778,11 @@ function DepositSettings({
         <div className="min-w-0 flex-1 basis-[180px]">
           <b className="flex flex-wrap items-center gap-2 text-sm font-bold text-(--s-text)">
             {t("title")}
-            {on && !paused && saved && <Tag tone="success">{t("onTag", { percent: fmt(saved.percent) })}</Tag>}
+            {on && !paused && saved && (
+              <Tag tone="success">
+                {saved.amount != null ? t("onTagAmount", { amount: fmt(saved.amount), currency: unit }) : t("onTag", { percent: fmt(saved.percent) })}
+              </Tag>
+            )}
             {paused && <Tag tone="warning">{t("pausedTag")}</Tag>}
           </b>
           <small className="block text-xs leading-relaxed text-(--s-subtle)">{t("description")}</small>
@@ -801,7 +820,32 @@ function DepositSettings({
       {on && (
         <>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[13px] font-bold text-(--s-text)">{t("percentLabel")}</legend>
+            <legend className="mb-2 text-[13px] font-bold text-(--s-text)">{t("kindLabel")}</legend>
+            <div role="radiogroup" aria-label={t("kindLabel")} className="grid grid-cols-2 gap-2">
+              {(["percent", "amount"] as const).map((kind) => (
+                <ChoiceButton key={kind} selected={draft.kind === kind} disabled={readOnly || pending} onClick={() => update({ kind })}>
+                  {t(`kind.${kind}`)}
+                </ChoiceButton>
+              ))}
+            </div>
+            {draft.kind === "amount" ? (
+              <Field
+                htmlFor="deposit-amount"
+                note={t("amountHelp")}
+                error={submitted && errors.amount ? t("amountError") : undefined}
+              >
+                <CurrencyInput
+                  {...money}
+                  id="deposit-amount"
+                  placeholder="100"
+                  decimals={false}
+                  value={draft.amount}
+                  onChange={(amount) => update({ amount })}
+                  invalid={submitted && !!errors.amount}
+                />
+              </Field>
+            ) : (
+            <>
             <div role="radiogroup" aria-label={t("percentLabel")} className="grid grid-cols-4 gap-2 max-[420px]:grid-cols-2">
               {DEPOSIT_PRESETS.map((p) => (
                 <ChoiceButton
@@ -845,6 +889,8 @@ function DepositSettings({
                   <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center font-montserrat text-sm font-bold text-(--s-subtle)">%</span>
                 </div>
               </Field>
+            )}
+            </>
             )}
           </fieldset>
 
@@ -909,17 +955,19 @@ function DepositSettings({
             )}
           </fieldset>
 
-          <p className="rounded-xl bg-(--s-tint) px-3 py-2 text-[12.5px] leading-relaxed text-(--s-muted)">
-            {t("example", {
-              total: fmt(DEPOSIT_EXAMPLE_TOTAL),
-              deposit: fmt(exampleDeposit),
-              rest: fmt(DEPOSIT_EXAMPLE_TOTAL - exampleDeposit),
-              currency: unit,
-            })}
-          </p>
+          {exampleDeposit != null && (
+            <p className="rounded-xl bg-(--s-tint) px-3 py-2 text-[12.5px] leading-relaxed text-(--s-muted)">
+              {t("example", {
+                total: fmt(DEPOSIT_EXAMPLE_TOTAL),
+                deposit: fmt(exampleDeposit),
+                rest: fmt(DEPOSIT_EXAMPLE_TOTAL - exampleDeposit),
+                currency: unit,
+              })}
+            </p>
+          )}
           <Note tone="info">
             <ul className="flex list-disc flex-col gap-1 ps-4">
-              <li>{t("ruleRounding")}</li>
+              <li>{t(draft.kind === "amount" ? "ruleAmount" : "ruleRounding")}</li>
               <li>{t("ruleWhere")}</li>
               <li>{t("ruleWait")}</li>
             </ul>

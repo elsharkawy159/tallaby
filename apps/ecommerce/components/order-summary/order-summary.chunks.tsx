@@ -495,7 +495,8 @@ export interface OrderSummaryDeposit {
   /** Currency units, already rounded (cod-deposit.lib). */
   amount: number
   remainder: number
-  percent: number
+  /** Null for a fixed-amount deposit. */
+  percent: number | null
 }
 
 /**
@@ -513,7 +514,7 @@ export function OrderSummaryDepositRows ({ deposit }: { deposit: OrderSummaryDep
       <div className='flex items-center justify-between gap-3 px-3 py-2.5'>
         <span className='flex min-w-0 items-center gap-2 text-xs md:text-sm font-bold text-gray-900'>
           <span className='size-2 shrink-0 rounded-full bg-primary' aria-hidden />
-          {t('payNow', { percent: deposit.percent })}
+          {deposit.percent != null ? t('payNow', { percent: deposit.percent }) : t('payNowPlain')}
         </span>
         <span
           className='shrink-0 text-sm md:text-base font-bold text-primary'

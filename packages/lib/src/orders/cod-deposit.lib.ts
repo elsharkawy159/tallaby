@@ -5,7 +5,9 @@
  * A store can ask COD orders for a deposit of a share of the order total (a
  * preset 10, 20 or 50 %, or any whole percent from 1 to 90, owner 2026-11-28),
  * rounded UP to the nearest 5 currency units (owner, 2026-10-29), never more
- * than the total. The customer pays it to the SELLER (their own card gateway,
+ * than the total; or a fixed amount in whole currency units (owner,
+ * 2026-12-13), the same on every order, capped at the total and not rounded.
+ * The customer pays it to the SELLER (their own card gateway,
  * or their own wallet / InstaPay with a screenshot); Tallaby never holds it
  * and the store wallet is never credited. The rest is cash on delivery. Money
  * in integer piastres (CLAUDE.md rule 7); the same numbers work for a store in
@@ -16,10 +18,11 @@
  * see `@workspace/lib/places`), and only from an order total. With neither,
  * every COD order pays it, as before.
  *
- * The setting lives in `stores.settings.codDeposit = { percent, places?, minTotal? }`,
- * outside `settings.payments`, so code that does not know it ignores it (the
- * payments schema is strict and would drop every method on an unknown key).
- * The old `{ percent }` shape reads the same.
+ * The setting lives in `stores.settings.codDeposit = { percent | amount, places?, minTotal? }`
+ * (exactly one of `percent` and `amount`), outside `settings.payments`, so code
+ * that does not know it ignores it (the payments schema is strict and would
+ * drop every method on an unknown key). The old `{ percent }` shape reads the
+ * same. A fixed-amount order snapshots `deposit_percent = NULL` (0166 allows it).
  */
 import type { OrderGatewayMeta } from "../payments/store-gateways.lib";
 
@@ -46,12 +49,16 @@ export type DepositPlaceMode = (typeof DEPOSIT_PLACE_MODES)[number];
 export const MAX_DEPOSIT_PLACES = 40;
 /** The highest "from an order total of" a seller can set, in currency units. */
 export const MAX_DEPOSIT_MIN_TOTAL = 10_000_000;
+/** The highest fixed deposit a seller can set, in currency units. */
+export const MAX_DEPOSIT_AMOUNT = 1_000_000;
 
 /** A place key: a country code, then up to two path segments (`EG`, `EG/CAIRO`, `EG/CAIRO/nasr-city`). */
 const PLACE_KEY_RE = /^[A-Z]{2}(?:\/[A-Za-z0-9_-]{1,60}){0,2}$/;
 
-export type CodDepositSetting = {
-  percent: DepositPercent;
+/** How much the deposit is: a share of the total, or a fixed amount (whole currency units). */
+export type DepositRule = { percent: DepositPercent; amount?: never } | { amount: number; percent?: never };
+
+export type CodDepositSetting = DepositRule & {
   /** Absent: everywhere. `only`: just these places. `except`: everywhere but these. */
   places?: { mode: DepositPlaceMode; keys: string[] };
   /** Absent: any total. Else asked only when the order total is at least this (currency units). */
@@ -60,6 +67,18 @@ export type CodDepositSetting = {
 
 export function isDepositPercent(value: unknown): value is DepositPercent {
   return typeof value === "number" && Number.isInteger(value) && value >= DEPOSIT_MIN_PERCENT && value <= DEPOSIT_MAX_PERCENT;
+}
+
+export function isDepositAmount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_DEPOSIT_AMOUNT;
+}
+
+/** `{ percent }` or `{ amount }`: exactly one, and valid; else null. */
+function parseRule(r: Record<string, unknown>): DepositRule | null {
+  const hasPercent = r.percent != null;
+  if (hasPercent === (r.amount != null)) return null;
+  if (hasPercent) return isDepositPercent(r.percent) ? { percent: r.percent } : null;
+  return isDepositAmount(r.amount) ? { amount: r.amount } : null;
 }
 
 function parsePlaces(raw: unknown): CodDepositSetting["places"] | null | "invalid" {
@@ -81,11 +100,12 @@ function parseMinTotal(raw: unknown): number | null | "invalid" {
 export function normalizeCodDeposit(raw: unknown): CodDepositSetting | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  if (!isDepositPercent(r.percent)) return null;
+  const rule = parseRule(r);
+  if (!rule) return null;
   const places = parsePlaces(r.places);
   const minTotal = parseMinTotal(r.minTotal);
   if (places === "invalid" || minTotal === "invalid") return null;
-  return { percent: r.percent, ...(places && { places }), ...(minTotal != null && { minTotal }) };
+  return { ...rule, ...(places && { places }), ...(minTotal != null && { minTotal }) };
 }
 
 /** Whether a place key is the rule key or inside it (`EG/CAIRO/nasr-city` is in `EG/CAIRO` and `EG`). */
@@ -117,12 +137,16 @@ export function isDepositPending(status: string | null | undefined): boolean {
 }
 
 /**
- * The deposit for a total: `percent` of it, rounded up to the nearest 5
- * (`ceil(piastres × percent / 100 / 500) × 500`, all in integers), capped at the total.
+ * The deposit for a total, capped at the total. A percent (a bare number or
+ * `{ percent }`) is rounded up to the nearest 5
+ * (`ceil(piastres × percent / 100 / 500) × 500`, all in integers); a fixed
+ * `{ amount }` is taken as it is.
  */
-export function computeDepositPiastres(totalPiastres: number, percent: DepositPercent): number {
+export function computeDepositPiastres(totalPiastres: number, rule: DepositPercent | DepositRule): number {
   if (!Number.isFinite(totalPiastres) || totalPiastres <= 0) return 0;
   const total = Math.round(totalPiastres);
+  if (typeof rule === "object" && rule.amount != null) return Math.min(total, Math.max(0, Math.round(rule.amount * 100)));
+  const percent = typeof rule === "number" ? rule : (rule.percent ?? 0);
   const rounded = Math.ceil((total * percent) / (100 * ROUND_TO)) * ROUND_TO;
   return Math.min(total, rounded);
 }
@@ -130,9 +154,9 @@ export function computeDepositPiastres(totalPiastres: number, percent: DepositPe
 const toPiastres = (amount: string | number | null | undefined) => Math.round(Number(amount ?? 0) * 100);
 
 /** The deposit and what is left to collect on delivery, from a total in currency units. */
-export function splitDeposit(total: string | number, percent: DepositPercent): { depositPiastres: number; remainderPiastres: number } {
+export function splitDeposit(total: string | number, rule: DepositPercent | DepositRule): { depositPiastres: number; remainderPiastres: number } {
   const totalPiastres = Math.max(0, toPiastres(total));
-  const depositPiastres = computeDepositPiastres(totalPiastres, percent);
+  const depositPiastres = computeDepositPiastres(totalPiastres, rule);
   return { depositPiastres, remainderPiastres: totalPiastres - depositPiastres };
 }
 
@@ -152,7 +176,7 @@ export function codDepositFor(input: { codEnabled: boolean; setting: CodDepositS
   return input.codEnabled && input.setting && input.payable ? input.setting : null;
 }
 
-export type CodDepositChangeError = "invalid_percent" | "invalid_rules" | "cod_off" | "no_payment_method";
+export type CodDepositChangeError = "invalid_percent" | "invalid_amount" | "invalid_rules" | "cod_off" | "no_payment_method";
 
 /**
  * Store settings › Payment methods › Deposit: null turns it off; a setting (or,
@@ -164,7 +188,11 @@ export function validateCodDepositChange(
 ): { success: true; data: CodDepositSetting | null } | { success: false; error: CodDepositChangeError } {
   if (input === null) return { success: true, data: null };
   const raw = typeof input === "number" ? { percent: input } : input;
-  if (!raw || typeof raw !== "object" || !isDepositPercent((raw as Record<string, unknown>).percent)) {
+  if (!raw || typeof raw !== "object") return { success: false, error: "invalid_percent" };
+  const r = raw as Record<string, unknown>;
+  if (r.amount != null && r.percent == null) {
+    if (!isDepositAmount(r.amount)) return { success: false, error: "invalid_amount" };
+  } else if (!isDepositPercent(r.percent)) {
     return { success: false, error: "invalid_percent" };
   }
   const data = normalizeCodDeposit(raw);

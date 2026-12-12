@@ -985,11 +985,11 @@ export async function placeOrderFromCart(
     })
       ? offeredDeposit
       : null
-  const depositSplit = depositSetting ? splitDeposit(totalAmount, depositSetting.percent) : null
+  const depositSplit = depositSetting ? splitDeposit(totalAmount, depositSetting) : null
   const deposit =
     depositSetting && depositSplit && depositSplit.depositPiastres > 0
       ? {
-          percent: depositSetting.percent,
+          percent: depositSetting.percent ?? null,
           amount: formatDecimal(depositSplit.depositPiastres / 100),
           snapshot: {
             ...(storefrontPayments?.gateway && {

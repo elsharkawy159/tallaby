@@ -328,6 +328,7 @@
       "onDelivery": "Cash on delivery",
       "summaryHint": "After you place the order, you pay the deposit to the store by card or transfer. The rest is paid in cash on delivery.",
       "codOptionNote": "{percent}% deposit before shipping",
+      "codOptionNoteAmount": "{amount} deposit before shipping",
       "pageTitle": "Pay the deposit to confirm your order",
       "pageIntro": "This store asks for a deposit on cash on delivery orders. Pay it now; the rest is paid in cash when your order arrives.",
       "deadline": "Your order ships once the store receives the deposit. Orders whose deposit isn't paid are cancelled after 48 hours.",

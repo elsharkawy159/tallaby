@@ -1,5 +1,5 @@
 {
- "version": "c10e6767770d52a95640021eaf092328395652c173bc4dd825945f320e0d2ab7",
+ "version": "ca6a7601438f2f702c5e058e4ea77c67ad1a48dd8f95ef71984b29da1b326b38",
  "pages": {
   "ar": [
    {
@@ -702,7 +702,7 @@
     "path": "/orders/deposit",
     "section": "orders",
     "title": "العربون",
-    "description": "اطلب جزءًا من المبلغ مقدمًا مع الدفع عند الاستلام في متجرك على طلبي، وحدد النسبة والأماكن وقيمة الطلب.",
+    "description": "اطلب جزءًا من المبلغ مقدمًا مع الدفع عند الاستلام في متجرك على طلبي، كنسبة أو مبلغ ثابت، وحدد الأماكن وقيمة الطلب.",
     "headings": [
      {
       "id": "turn-on-the-deposit",
@@ -721,7 +721,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "العربون في طلبي يجعل من يختار الدفع عند الاستلام يدفع جزءًا أولًا، والباقي عند وصول الطلب. يقلل ذلك الطلبات الوهمية والمرفوضة.\n\n## فعّل العربون\n\n1. افتح **الإعدادات › طرق الدفع**، وانزل إلى **العربون**.\n2. فعّل **اطلب عربونًا على الدفع عند الاستلام**.\n3. اختر النسبة، من 1% إلى 90%.\n4. اختر الأماكن: كل الأماكن، أو أماكن محددة، أو كل الأماكن ما عدا بعضها.\n5. اختر كل الطلبات، أو من مبلغ معين.\n6. اضغط **حفظ إعدادات العربون**.\n\nتحتاج إلى الدفع عند الاستلام، وإلى طريقة دفع أخرى مفعّلة ليدفع بها العميل العربون.\n\n## عندما يصل طلب بعربون\n\n1. يظهر الطلب **بانتظار العربون**. لا تشحنه بعد.\n2. إذا كان تحويلًا، فراجع حسابك ثم اضغط **تم استلام العربون**، أو **لم يصل**. الدفع بالبطاقة يتأكد تلقائيًا.\n3. أكّد الطلب واشحنه. يحصّل المندوب الباقي فقط.\n\nيُلغى الطلب تلقائيًا إذا لم يُدفع العربون خلال 48 ساعة.\n\n## كيف يُحسب؟\n\nيُقرَّب العربون لأعلى إلى أقرب 5، ولا يزيد على إجمالي الطلب.\n\n## الخطوة التالية\n\n- [حماية الطلبات](/orders/order-protection)\n- [طرق الدفع](/payments/payment-methods)"
+    "body": "العربون في طلبي يجعل من يختار الدفع عند الاستلام يدفع جزءًا أولًا، والباقي عند وصول الطلب. يقلل ذلك الطلبات الوهمية والمرفوضة.\n\n## فعّل العربون\n\n1. افتح **الإعدادات › طرق الدفع**، وانزل إلى **العربون**.\n2. فعّل **اطلب عربونًا على الدفع عند الاستلام**.\n3. اختر **نسبة من الإجمالي** (من 1% إلى 90%)، أو **مبلغ ثابت** (نفس المبلغ على كل طلب).\n4. اختر الأماكن: كل الأماكن، أو أماكن محددة، أو كل الأماكن ما عدا بعضها.\n5. اختر كل الطلبات، أو من مبلغ معين.\n6. اضغط **حفظ إعدادات العربون**.\n\nتحتاج إلى الدفع عند الاستلام، وإلى طريقة دفع أخرى مفعّلة ليدفع بها العميل العربون.\n\n## عندما يصل طلب بعربون\n\n1. يظهر الطلب **بانتظار العربون**. لا تشحنه بعد.\n2. إذا كان تحويلًا، فراجع حسابك ثم اضغط **تم استلام العربون**، أو **لم يصل**. الدفع بالبطاقة يتأكد تلقائيًا.\n3. أكّد الطلب واشحنه. يحصّل المندوب الباقي فقط.\n\nيُلغى الطلب تلقائيًا إذا لم يُدفع العربون خلال 48 ساعة.\n\n## كيف يُحسب؟\n\nتُقرَّب النسبة لأعلى إلى أقرب 5. المبلغ الثابت يبقى كما حددته. ولا يزيد العربون على إجمالي الطلب: إذا كان الطلب أقل من المبلغ الثابت، يدفع العميل الطلب كله أولًا.\n\n## الخطوة التالية\n\n- [حماية الطلبات](/orders/order-protection)\n- [طرق الدفع](/payments/payment-methods)"
    },
    {
     "path": "/orders/shipping",
@@ -4585,7 +4585,7 @@
     "path": "/orders/deposit",
     "section": "orders",
     "title": "Deposit",
-    "description": "Ask for part of the money upfront with cash on delivery in your Tallaby store, and set the share, places and order total.",
+    "description": "Ask for part of the money upfront with cash on delivery in your Tallaby store, as a share or a fixed amount, and set the places and order total.",
     "headings": [
      {
       "id": "turn-on-the-deposit",
@@ -4604,7 +4604,7 @@
       "text": "What next"
      }
     ],
-    "body": "A deposit in Tallaby makes customers who choose cash on delivery pay a share first, and the rest when the order arrives. It cuts fake and refused orders.\n\n## Turn on the deposit\n\n1. Open **Settings › Payment methods** and scroll to **Deposit**.\n2. Turn on **Ask for a deposit on cash on delivery**.\n3. Choose the share, from 1% to 90%.\n4. Choose the places: everywhere, certain places, or everywhere except some.\n5. Choose every order, or orders from a certain total.\n6. Press **Save deposit settings**.\n\nYou need cash on delivery on, and another payment method on so customers can pay the deposit.\n\n## When an order with a deposit arrives\n\n1. It shows as **Awaiting deposit**. Don't ship it yet.\n2. For a transfer, check your account, then press **Deposit received** or **Not received**. Card payments confirm by themselves.\n3. Confirm the order and ship it. The courier collects only the rest.\n\nThe order is cancelled by itself if the deposit isn't paid within 48 hours.\n\n## How is it worked out?\n\nThe deposit is rounded up to the nearest 5, and is never more than the order total.\n\n## What next\n\n- [Order protection](/orders/order-protection)\n- [Payment methods](/payments/payment-methods)"
+    "body": "A deposit in Tallaby makes customers who choose cash on delivery pay a share first, and the rest when the order arrives. It cuts fake and refused orders.\n\n## Turn on the deposit\n\n1. Open **Settings › Payment methods** and scroll to **Deposit**.\n2. Turn on **Ask for a deposit on cash on delivery**.\n3. Choose **Share of the total** (from 1% to 90%) or **Fixed amount** (the same amount on every order).\n4. Choose the places: everywhere, certain places, or everywhere except some.\n5. Choose every order, or orders from a certain total.\n6. Press **Save deposit settings**.\n\nYou need cash on delivery on, and another payment method on so customers can pay the deposit.\n\n## When an order with a deposit arrives\n\n1. It shows as **Awaiting deposit**. Don't ship it yet.\n2. For a transfer, check your account, then press **Deposit received** or **Not received**. Card payments confirm by themselves.\n3. Confirm the order and ship it. The courier collects only the rest.\n\nThe order is cancelled by itself if the deposit isn't paid within 48 hours.\n\n## How is it worked out?\n\nA share is rounded up to the nearest 5. A fixed amount stays as you set it. The deposit is never more than the order total: if an order costs less than your fixed amount, the customer pays the whole order first.\n\n## What next\n\n- [Order protection](/orders/order-protection)\n- [Payment methods](/payments/payment-methods)"
    },
    {
     "path": "/orders/shipping",

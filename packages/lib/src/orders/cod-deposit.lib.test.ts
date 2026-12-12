@@ -187,3 +187,43 @@ describe("depositAppliesTo (where and when, owner 2026-11-28)", () => {
     expect(depositAppliesTo(s, { place: "EG/GIZA", totalPiastres: total(5000) })).toBe(true);
   });
 });
+
+describe("fixed-amount deposit (owner 2026-12-13)", () => {
+  it("takes the amount as it is, not rounded, capped at the total", () => {
+    expect(computeDepositPiastres(120_000, { amount: 103 })).toBe(10_300);
+    expect(splitDeposit("1200.00", { amount: 150 })).toEqual({ depositPiastres: 15_000, remainderPiastres: 105_000 });
+    expect(splitDeposit(80, { amount: 150 })).toEqual({ depositPiastres: 8_000, remainderPiastres: 0 });
+    expect(computeDepositPiastres(0, { amount: 150 })).toBe(0);
+  });
+
+  it("still rounds a percent rule given as an object", () => {
+    expect(computeDepositPiastres(121_300, { percent: 20 })).toBe(24_500);
+  });
+
+  it("parses exactly one of percent and amount", () => {
+    expect(parseCodDeposit({ codDeposit: { amount: 100, minTotal: 500 } })).toEqual({ amount: 100, minTotal: 500 });
+    expect(parseCodDeposit({ codDeposit: { percent: 20 } })).toEqual({ percent: 20 });
+    expect(parseCodDeposit({ codDeposit: { percent: 20, amount: 100 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: {} })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { amount: 0 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { amount: 12.5 } })).toBeNull();
+    expect(parseCodDeposit({ codDeposit: { amount: 1_000_001 } })).toBeNull();
+  });
+
+  it("validates a change to a fixed amount", () => {
+    const state = { codEnabled: true, payable: true };
+    expect(validateCodDepositChange({ amount: 100 }, state)).toEqual({ success: true, data: { amount: 100 } });
+    expect(validateCodDepositChange({ amount: -5 }, state)).toEqual({ success: false, error: "invalid_amount" });
+    expect(validateCodDepositChange({ amount: 100, percent: 20 }, state)).toEqual({ success: false, error: "invalid_rules" });
+    expect(validateCodDepositChange({ amount: 100 }, { codEnabled: false, payable: true })).toEqual({ success: false, error: "cod_off" });
+  });
+
+  it("reads a fixed-amount order (no percent snapshot)", () => {
+    expect(readOrderDeposit({ totalAmount: "1200.00", depositAmount: "150.00", depositPercent: null, depositStatus: "awaiting" })).toEqual({
+      percent: null,
+      status: "awaiting",
+      amountPiastres: 15_000,
+      remainderPiastres: 105_000,
+    });
+  });
+});

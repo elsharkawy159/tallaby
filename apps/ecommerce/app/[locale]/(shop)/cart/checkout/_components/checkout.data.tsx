@@ -374,9 +374,9 @@ export const CheckoutData = ({
       : null;
   const depositRows = useMemo(() => {
     if (!codDeposit || paymentMethod !== "cash_on_delivery") return null;
-    const split = splitDeposit(summary.totalAfterDiscount ?? summary.total ?? 0, codDeposit.percent);
+    const split = splitDeposit(summary.totalAfterDiscount ?? summary.total ?? 0, codDeposit);
     return split.depositPiastres > 0
-      ? { amount: split.depositPiastres / 100, remainder: split.remainderPiastres / 100, percent: codDeposit.percent }
+      ? { amount: split.depositPiastres / 100, remainder: split.remainderPiastres / 100, percent: codDeposit.percent ?? null }
       : null;
   }, [codDeposit, paymentMethod, summary.totalAfterDiscount, summary.total]);
 
@@ -472,7 +472,11 @@ export const CheckoutData = ({
               title: t("cashOnDelivery"),
               description: [
                 storePayments?.codNote || t("cashOnDeliveryDescription"),
-                codDeposit ? t("deposit.codOptionNote", { percent: codDeposit.percent }) : null,
+                codDeposit
+                  ? codDeposit.amount != null
+                    ? t("deposit.codOptionNoteAmount", { amount: formatPricePlain(codDeposit.amount, locale, currencyLabel) })
+                    : t("deposit.codOptionNote", { percent: codDeposit.percent })
+                  : null,
               ]
                 .filter(Boolean)
                 .join(" · "),
@@ -531,6 +535,8 @@ export const CheckoutData = ({
     return groups;
   }, [
     codDeposit,
+    locale,
+    currencyLabel,
     onlineCardPaymentEnabled,
     onlineTallabyPay,
     codAllowed,
