@@ -9,6 +9,7 @@ import { HIDE_IN_APP, HOME_STEP_ICONS, HOME_STEP_IMAGES } from "./setup-checklis
 import { buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
 import { showAppStepFor } from "./setup-app-step.server";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
+import { SetupSkipAppButton } from "./setup-skip-app.client";
 
 /** Length of the progress ring's circle (r = 26). */
 const RING = 163.4;
@@ -23,7 +24,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
   const t = await getTranslations("home.setupHome");
   const tSetup = await getTranslations("home.setup");
   // "Get the app" leads on Android and computers until the app is opened; it never counts in the ring (F-141).
-  const showApp = await showAppStepFor(snapshot.appOpened);
+  const showApp = await showAppStepFor(snapshot.appStepClosed);
   const steps = buildHomeSteps(snapshot.setup, snapshot.setupStoreId, { showApp });
   const required = countedHomeSteps(steps);
   const doneCount = required.filter((step) => step.done).length;
@@ -141,6 +142,10 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   {(step.canMark || step.markedByHand) && step.key !== "app" && (
                     // Above the card's link (z-index), so it is its own button, not part of the link.
                     <SetupMarkDoneButton step={step.key} storeId={snapshot.setupStoreId} undo={step.markedByHand} className="relative z-[2]" />
+                  )}
+                  {step.key === "app" && (
+                    // "Skip" (owner, 2026-12-12): above the card's link, so it is its own button.
+                    <SetupSkipAppButton className="relative z-[2] justify-center max-[600px]:w-full" />
                   )}
                 </div>
               </SellerCard>

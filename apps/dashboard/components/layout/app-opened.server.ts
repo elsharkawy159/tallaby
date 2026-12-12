@@ -29,3 +29,27 @@ export async function recordAppOpened(): Promise<{ changed: boolean }> {
   revalidateDashboardPath("/");
   return { changed: true };
 }
+
+/**
+ * "Skip" on the home's "Get the app" card (F-141, owner 2026-12-12): sets
+ * `sellers.seller_metrics.appStepSkippedAt` once for the session seller (no ids
+ * from the client), so the card is gone on every device and the next step
+ * leads. Skipping twice is a no-op.
+ */
+export async function skipAppStep(): Promise<{ success: boolean }> {
+  try {
+    const { sellerId } = await requireSeller();
+    await db.execute(sql`
+      UPDATE sellers
+         SET seller_metrics = coalesce(seller_metrics, '{}'::jsonb)
+               || jsonb_build_object('appStepSkippedAt', to_jsonb(now()))
+       WHERE id = ${sellerId}
+         AND (seller_metrics -> 'appStepSkippedAt') IS NULL
+    `);
+  } catch (error) {
+    if (error instanceof AccessError) return { success: false };
+    throw error;
+  }
+  revalidateDashboardPath("/");
+  return { success: true };
+}

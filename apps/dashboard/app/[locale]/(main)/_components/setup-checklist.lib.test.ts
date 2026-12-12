@@ -166,10 +166,10 @@ describe("Get the app (F-141, owner 2026-12-12)", () => {
     expect(buildHomeSteps(none, STORE, {}).every((s) => s.counts && !s.external)).toBe(true);
   });
 
-  it("is hidden on iPhone and iPad, and once the app was opened", () => {
-    expect(shouldShowAppStep({ ios: false, appOpened: false })).toBe(true);
-    expect(shouldShowAppStep({ ios: true, appOpened: false })).toBe(false);
-    expect(shouldShowAppStep({ ios: false, appOpened: true })).toBe(false);
+  it("is hidden on iPhone and iPad, and once the app was opened or the card skipped", () => {
+    expect(shouldShowAppStep({ ios: false, closed: false })).toBe(true);
+    expect(shouldShowAppStep({ ios: true, closed: false })).toBe(false);
+    expect(shouldShowAppStep({ ios: false, closed: true })).toBe(false);
     const ua = (s: string) => isIosUserAgent(s);
     expect(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe(true);
     expect(ua("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)")).toBe(true);

@@ -1360,7 +1360,9 @@
       "markDoneLabel": "Mark the \"{step}\" step as done",
       "markNotDone": "Undo",
       "markNotDoneLabel": "Mark the \"{step}\" step as not done",
-      "markDoneError": "We couldn't save the change. Please try again."
+      "markDoneError": "We couldn't save the change. Please try again.",
+      "skipApp": "Skip",
+      "skipAppLabel": "Skip getting the app"
     },
     "setupHome": {
       "title": "Store setup guide",

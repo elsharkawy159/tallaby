@@ -11,6 +11,7 @@ import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
 import { SetupStepsToggle } from "./setup-steps-toggle.client";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
+import { SetupSkipAppButton } from "./setup-skip-app.client";
 import { showAppStepFor } from "./setup-app-step.server";
 
 import { buildHomeSteps, countedHomeSteps, isSetupDone, nextHomeStep, type HomeStepKey } from "./setup-checklist.lib";
@@ -59,7 +60,7 @@ export async function SetupChecklistData() {
   if (!snapshot || isSetupDone(snapshot.setup, snapshot.setupStoreId)) return null;
   if (cookieStore.get(SETUP_DISMISS_COOKIE)?.value === "1") return null;
 
-  const showApp = await showAppStepFor(snapshot.appOpened);
+  const showApp = await showAppStepFor(snapshot.appStepClosed);
   const TASKS = buildHomeSteps(snapshot.setup, snapshot.setupStoreId, { showApp }).map((task) => ({
     ...task,
     icon: HOME_STEP_ICONS[task.key],
@@ -215,6 +216,10 @@ export async function SetupChecklistData() {
                         tone={next ? "light" : "dark"}
                         className="relative z-[1]"
                       />
+                    )}
+                    {task.key === "app" && (
+                      // "Skip" (owner, 2026-12-12): above the card's link, so it is its own button.
+                      <SetupSkipAppButton tone={next ? "light" : "dark"} className="relative z-[1]" />
                     )}
                   </div>
                 </>

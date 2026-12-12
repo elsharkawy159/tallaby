@@ -28,7 +28,7 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 
 Your store is created, and the dashboard home opens with the steps to get it ready. Start with your first product.
 
-On Android or a computer, the first step is to get the Tallaby app from Google Play. It goes away once you open the dashboard in the app. There is no iPhone app, so on iPhone you start with the product.
+On Android or a computer, the first step is to get the Tallaby app from Google Play. Tap Skip if you don't want it now. It also goes away once you open the dashboard in the app. There is no iPhone app, so on iPhone you start with the product.
 
 ## What happens next?
 

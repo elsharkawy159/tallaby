@@ -75,8 +75,8 @@ export type HomeSnapshot = {
   /** Setup flags for the store selected in the sidebar (setup-checklist.lib.ts). */
   setup: SetupFlags;
   setupStoreId: string | null;
-  /** The seller opened the dashboard in the Android app at least once (`seller_metrics.appOpenedAt`, F-141). */
-  appOpened: boolean;
+  /** The "Get the app" card is closed: the seller opened the dashboard in the Android app or skipped the card (`seller_metrics.appOpenedAt` / `appStepSkippedAt`, F-141). */
+  appStepClosed: boolean;
   /** Platform fee trial (0059), for the trial banner. */
   feeTrial: FeeTrialFields;
   hasOrders: boolean;
@@ -128,7 +128,7 @@ export const getHomeSnapshot = cache(async (): Promise<HomeSnapshot | null> => {
       s.fee_trial_eligible,
       s.fee_trial_started_at,
       s.fee_trial_ends_at,
-      (s.seller_metrics -> 'appOpenedAt') IS NOT NULL AS app_opened,
+      ((s.seller_metrics -> 'appOpenedAt') IS NOT NULL OR (s.seller_metrics -> 'appStepSkippedAt') IS NOT NULL) AS app_step_closed,
       ${setupFlagColumns(productScope)},
       EXISTS (SELECT 1 FROM order_items oi WHERE oi.seller_id = s.id) AS has_orders,
       EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON o.id = oi.order_id
@@ -160,7 +160,7 @@ export const getHomeSnapshot = cache(async (): Promise<HomeSnapshot | null> => {
     totalRatings: Number(row.total_ratings),
     setup: toSetupFlags(row),
     setupStoreId: storeId,
-    appOpened: Boolean(row.app_opened),
+    appStepClosed: Boolean(row.app_step_closed),
     feeTrial: {
       feeTrialEligible: Boolean(row.fee_trial_eligible),
       feeTrialStartedAt: row.fee_trial_started_at ?? null,

@@ -1360,7 +1360,9 @@
       "markDoneLabel": "تحديد خطوة «{step}» كمكتملة",
       "markNotDone": "تراجع",
       "markNotDoneLabel": "إلغاء تحديد خطوة «{step}» كمكتملة",
-      "markDoneError": "تعذّر حفظ التغيير. حاول مرة أخرى."
+      "markDoneError": "تعذّر حفظ التغيير. حاول مرة أخرى.",
+      "skipApp": "تخطّي",
+      "skipAppLabel": "تخطّي تحميل التطبيق"
     },
     "setupHome": {
       "title": "دليل إعداد المتجر",

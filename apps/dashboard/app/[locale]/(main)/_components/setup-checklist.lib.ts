@@ -73,14 +73,14 @@ export type HomeStep = {
 export type HomeStepOptions = {
   /**
    * Lead with "Get the app" (F-141): only when the device isn't an iPhone or iPad (no iOS app) and the
-   * seller has never opened the dashboard in the app (shouldShowAppStep). Absent: no app card, as before.
+   * seller has never opened the dashboard in the app nor skipped the card (shouldShowAppStep). Absent: no app card, as before.
    */
   showApp?: boolean;
 };
 
-/** Whether the "Get the app" card shows: not iOS, and the app was never opened. */
-export function shouldShowAppStep(input: { ios: boolean; appOpened: boolean }): boolean {
-  return !input.ios && !input.appOpened;
+/** Whether the "Get the app" card shows: not iOS, and the app was never opened nor the card skipped. */
+export function shouldShowAppStep(input: { ios: boolean; closed: boolean }): boolean {
+  return !input.ios && !input.closed;
 }
 
 /** iPhone, iPad or iPod, from the request's user agent; no user agent is not iOS. */
