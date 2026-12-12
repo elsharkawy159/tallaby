@@ -7,6 +7,8 @@ description: Source of truth for Tallaby (طلبي) storefront templates and sec
 
 A **template** is a whole starting site (header, footer, home, about, contact, FAQ and the product page) that a seller picks in the gallery. Every section in it is an **element tree** built with `defineDesign` and inserted as a `custom-section` whose single root is a `section` node, so the seller can select, restyle and move every element (`CLAUDE.md` rule 17).
 
+**Niche templates are Liquid themes (owner, 2026-12-13).** They are built on the shared kit in `packages/store-sections/src/templates/kit` (see its `README.md` and `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`): kit sections take everything through schema settings, and a template changes them by settings and tokens, never by forking. The element-tree description in this paragraph still applies to Tallaby Classic (until its conversion) and the library designs.
+
 Code wins over every doc, this one included (`CLAUDE.md` rule 1). The numbers below were read from the code on 2026-11-15; re-count before you quote them.
 
 ## What exists (2026-11-15)
