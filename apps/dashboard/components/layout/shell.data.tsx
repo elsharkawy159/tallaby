@@ -20,6 +20,7 @@ import { resolvePlanId } from "@workspace/lib/plans";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
 import { PushEnablePrompt } from "./push-enable-prompt.client";
+import { AppOpenedTracker } from "./app-opened.client";
 import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
 import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
@@ -99,6 +100,8 @@ export async function HeaderData() {
       />
       {/* Once per signed-in load: the enable banner, or a silent re-save of this device. */}
       <PushEnablePrompt publicKey={pushPublicKey} />
+      {/* In the Android app: records it once, so the home's "Get the app" card goes away (F-141). */}
+      <AppOpenedTracker />
     </>
   );
 }

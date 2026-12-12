@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Fingerprint, Globe, Package, Palette, Search, Wallet, type LucideIcon } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { HomeStepKey } from "@/app/[locale]/(main)/_components/setup-checklist.lib";
+import type { SetupStepKey } from "@/app/[locale]/(main)/_components/setup-checklist.lib";
 import { SETUP_PROMPT_CHECK_EVENT } from "@/app/[locale]/(main)/_components/setup-prompts.lib";
 import {
   headerSetupAction,
@@ -19,7 +19,7 @@ const PILL =
   "inline-flex h-10 min-w-0 shrink items-center gap-2.5 whitespace-nowrap rounded-full border border-(--s-field) px-3.5 text-[12.5px] font-semibold no-underline transition-colors duration-150 hover:border-(--s-outline) max-[600px]:h-9 max-[600px]:gap-2 max-[600px]:px-2.5 [&_svg]:size-[15px] [&_svg]:shrink-0";
 
 /** Same icons as the home setup cards (HOME_STEP_ICONS, a server file). */
-const STEP_ICONS: Record<HomeStepKey, LucideIcon> = {
+const STEP_ICONS: Record<SetupStepKey, LucideIcon> = {
   product: Package,
   theme: Palette,
   identity: Fingerprint,

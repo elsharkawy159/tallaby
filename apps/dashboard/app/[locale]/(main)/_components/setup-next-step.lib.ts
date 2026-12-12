@@ -8,23 +8,24 @@
  */
 
 import { STORE_SETUP_STEP_KEYS } from "@workspace/lib/sellers";
-import { buildHomeSteps, nextHomeStep, type HomeStepKey, type SetupFlags } from "./setup-checklist.lib";
+import { buildHomeSteps, nextHomeStep, type SetupFlags, type SetupStepKey } from "./setup-checklist.lib";
 
 /** What the server says about the selected store's setup. */
-export type SetupNextStep = { done: false; key: HomeStepKey; href: string } | { done: true };
+export type SetupNextStep = { done: false; key: SetupStepKey; href: string } | { done: true };
 
 /** What the header shows in the slot. */
 export type HeaderSetupAction =
-  | { kind: "step"; key: HomeStepKey; href: string }
+  | { kind: "step"; key: SetupStepKey; href: string }
   | { kind: "visit"; href: string }
   | null;
 
-const HOME_STEP_KEYS: readonly HomeStepKey[] = STORE_SETUP_STEP_KEYS;
+const HOME_STEP_KEYS: readonly SetupStepKey[] = STORE_SETUP_STEP_KEYS;
 
 /** The first open required home step, in the home checklist's order, or done. */
 export function pickSetupNextStep(flags: SetupFlags, storeId: string | null): SetupNextStep {
+  // No app card here (no showApp): the header points only at setup steps.
   const next = nextHomeStep(buildHomeSteps(flags, storeId));
-  return next ? { done: false, key: next.key, href: next.href } : { done: true };
+  return next && next.key !== "app" ? { done: false, key: next.key, href: next.href } : { done: true };
 }
 
 /** Next step while setup is open; "Visit store" once it is done and the store has a link; else nothing. */
@@ -71,5 +72,5 @@ export function parseSetupNextStep(value: unknown): SetupNextStep | null {
   if (body.done !== false) return null;
   if (typeof body.key !== "string" || !(HOME_STEP_KEYS as readonly string[]).includes(body.key)) return null;
   if (typeof body.href !== "string" || !/^\/(?![/\\])/.test(body.href)) return null;
-  return { done: false, key: body.key as HomeStepKey, href: body.href };
+  return { done: false, key: body.key as SetupStepKey, href: body.href };
 }

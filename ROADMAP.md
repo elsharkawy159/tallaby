@@ -378,6 +378,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 107 | F-138 | A daily WhatsApp message to sellers whose stores went offline because the trial ended without a top-up: top up once to come back online for good; buttons Top up wallet and Contact support; once per seller, ever | P1 | F-109f, F-113 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 | 108 | F-139 | Theme content follows the store's niche: every theme preview and install, and the auto-applied Tallaby Classic, use the photos and copy of the seller's niche (T-shirts on a dresses theme), never overriding products, categories, logo or a design system the seller changed | P1 | F-90 | Owner request 2026-12-08 |
 | 109 | F-140 | Google Play requirements for the Android app: asset links, tallaby.com/delete-account, in-app account deletion, privacy policy for the app | P0 | — | Owner request 2026-12-09 |
+| 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, not deployed |
 
 ---
 
@@ -1902,6 +1903,13 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-140c · P0 · deps: F-140b** Store settings › Account › Delete account (`apps/dashboard/app/[locale]/(main)/settings/account/delete/`): a 6-digit code (our own, HMAC-stored, 10 min, 5 tries, 3 sends an hour; backend route `/api/emails/seller-account-deletion-code`), then in one transaction: stores offline through `unpublishStoreSite`, agent grants and tokens revoked, `seller_account_deletions` row with `purge_after` = +30 days; then sign-in banned (`ban_duration`), global sign-out, `/login?deleted=` notice; Admin bell `account_deletion_requested`. Cancel is manual: unban, set the row `cancelled`, republish `stores_unpublished`. Nothing is deleted.
 - **F-140d · P0 · deps: F-140c** The purge after 30 days. Deleting the auth user cascades (0134) through products → order_items and the wallet ledger, but the policy keeps order, invoice and fee records 5 years: needs the owner's decision (anonymise and keep vs. delete), then a cron or an Admin action. Until then the owner purges by hand within 30 days.
 
+### F-141 "Get the app" as the first setup step — P1 · Owner request 2026-12-12
+
+**What:** the home setup (setup-only home and the checklist card) leads with "Get the Tallaby app", a card that opens the Google Play page of the Android app (`com.tallaby.dashboard.twa`) in a new tab, with the "Next step" badge. Not shown on iPhone or iPad (no iOS app; from the request's user agent), where the product stays the first step. Once the seller opens the dashboard inside the Android app (standalone display on Android), `seller_metrics.appOpenedAt` is set once and the card is gone on every device. Inside the app the card is also hidden with CSS so it never flashes. The card is home-only: it never counts toward setup (ring, "setup done", setup-only home), and the shared step lists, reminder emails, mark-done and the header's "Next step" are unchanged.
+**Status:** [Built] 2026-12-12, not deployed; no migration (jsonb key on `sellers.seller_metrics`). No changelog (a setup-guide nudge, not a feature).
+
+- **F-141a · P1 · deps: F-140a** The home-only `app` step (`buildHomeSteps(..., { showApp })`, `counts: false`, `external`), iOS detection, `recordAppOpened` (session seller only, one idempotent update) with `AppOpenedTracker` in the shell, copy (ar/en), docs (Start › Create your store, Dashboard tour).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2183,6 +2191,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-09 | Google Play needs, for the Android app (TWA `com.tallaby.dashboard.twa`): a public account deletion page (www.tallaby.com/delete-account) with in-app and email steps, what is deleted and kept, partial deletion; in-app Settings › Account › Delete account (code confirm, soft delete, scheduled hard delete); the privacy policy covering the app (18+, data, processors, HTTPS, retention, owner and email); dashboard.tallaby.com/.well-known/assetlinks.json with the app's fingerprint | F-140 | Done 2026-12-09 (F-140d purge open) |
 | 2026-12-10 | "ensure that all pages render in the best and most updated Next.js page rendering recommendations; same for admin project; simple and clear, no need for loading.tsx as the page will be instantly rendered" | Dashboard static shells (no ID; `docs/plans/dashboard-performance.md` B3–B5, plus admin) | **Live** 2026-12-11 (`655da311`, `f64b87c5`; PLAN.md §23): each page renders its title and frame in the prerendered shell, data streams in an in-page `<Suspense>`, `instant = true`, `loading.tsx` removed; admin gets Cache Components first; no changelog (internal speed work) |
 | 2026-12-10 | "update next.js to latest version for all projects and ensure that all projects run in the best and simple page render recommended by the most recent Next.js (maybe PPR) so all apps have the best performance, best LCP and fastest initial loads" | Next.js 16.5 + rendering (no ID; PLAN.md §23) | **Live** 2026-12-11 (PLAN.md §23): Next 16.5.1 everywhere (`09c77697`); Cache Components + Partial Prefetching in all five apps (`eb27b4c1` shipping, `ae6a63db` dashboard/admin, `0aa94a2f` marketing, `c9a4bf79` ecommerce); open: prerendered store pages (store-sections reads the clock while rendering); no changelog (internal speed work) |
+| 2026-12-12 | "For new sellers, make the first step to download the Tallaby mobile app. If iOS, show the add product step normally. If installed, show the next step." | F-141 | **Built** 2026-12-12 (§7), not deployed; no changelog |
 
 ---
 
@@ -2330,6 +2339,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-140b tallaby.com/delete-account and the privacy policy for the app — 2026-12-09 (3cabe62c)
 - [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09 (2cc790e8; 0207 applied on production)
 - [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
+- [x] F-141a "Get the app" first setup step (Android and computers, gone once the app is opened) — 2026-12-12 (not deployed)
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2739,6 +2749,11 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-123h Links from the dashboard to the docs (later)
 
 ## 7. Log
+
+### 2026-12-12 — F-141 "Get the app" as the first setup step (owner request; no migration; not deployed; no changelog)
+
+- **Done:** `buildHomeSteps` takes `{ showApp }` and then puts a home-only `app` step first (Google Play link, `external`, `counts: false`, never optional or markable); `nextHomeStep` gives it the "Next step" badge while it shows. `isSetupDone`, `showSetupOnlyHome` and the ring (`countedHomeSteps`) ignore it, and callers without the option (header next step, `pickSetupNextStep`) are unchanged; `@workspace/lib/sellers` step lists untouched. `showAppStepFor` (setup-app-step.server.ts) shows it unless the user agent is iPhone/iPad/iPod or `seller_metrics.appOpenedAt` is set (read in `getHomeSnapshot`). `AppOpenedTracker` (shell, next to the push prompt) calls the server action `recordAppOpened` once per session when the dashboard runs standalone on Android; the action uses `requireSeller()` (no ids from the client), sets the key only while it is missing (`RETURNING`), revalidates `/` and the client refreshes. The app card's `<li>` is also hidden under `display-mode: standalone`. `isInstalledApp` moved to `lib/app/installed-app.client.ts`. Copy in `home.setup.tasks.app`; docs: Start › Create your store and Dashboard tour (ar/en), docs bundle rebuilt.
+- **Checks:** see the task report; unit tests in `setup-checklist.lib.test.ts`. Not yet seen in a browser or in the Android app.
 
 ### 2026-12-09 — F-138d Admin › WhatsApp › Messages to sellers (owner request; no migration; deployed 2026-12-09 (548019a3); no changelog, Admin only)
 

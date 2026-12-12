@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { BellOff, X } from "lucide-react";
 import { IconButton, IconTile, SellerButton } from "@/components/seller-ui";
 import { isPushCapable, refreshDeviceSubscription, subscribeDevice } from "@/lib/push/push-device.client";
+import { isInstalledApp } from "@/lib/app/installed-app.client";
 
 /**
  * "OK" hides the blocked-notifications card until the app or tab is opened
@@ -26,14 +27,6 @@ function rememberDismissed(): void {
   } catch {
     // Private mode: it shows again on the next page load.
   }
-}
-
-/** The installed app (Android TWA or a home-screen app), not a browser tab. */
-function isInstalledApp(): boolean {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }
 
 /**

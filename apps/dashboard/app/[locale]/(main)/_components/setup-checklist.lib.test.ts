@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANDROID_APP_URL,
   buildHomeSteps,
   buildSetupTasks,
+  countedHomeSteps,
+  isIosUserAgent,
   isSetupDone,
+  shouldShowAppStep,
   nextHomeStep,
   showSetupOnlyHome,
   type SetupFlags,
@@ -137,6 +141,56 @@ describe("a wallet above 0 (owner 2026-11-28)", () => {
 
   it("keeps the wallet step for an empty or negative wallet", () => {
     expect(buildHomeSteps({ ...none, walletFunded: false }, STORE).map((s) => s.key)).toContain("wallet");
+  });
+});
+
+describe("Get the app (F-141, owner 2026-12-12)", () => {
+  it("leads with the app card and makes it the next step when asked", () => {
+    const steps = buildHomeSteps(none, STORE, { showApp: true });
+    expect(steps.map((s) => s.key)).toEqual(["app", "product", "theme", "identity", "domain", "seo", "wallet"]);
+    expect(steps[0]).toMatchObject({
+      href: ANDROID_APP_URL,
+      external: true,
+      counts: false,
+      optional: false,
+      canMark: false,
+      markedByHand: false,
+      done: false,
+    });
+    expect(nextHomeStep(steps)?.key).toBe("app");
+    expect(buildHomeSteps(none, null, { showApp: true }).map((s) => s.key)).toEqual(["app", "product", "wallet"]);
+  });
+
+  it("shows no app card by default, so other callers keep their steps", () => {
+    expect(buildHomeSteps(none, STORE).map((s) => s.key)).not.toContain("app");
+    expect(buildHomeSteps(none, STORE, {}).every((s) => s.counts && !s.external)).toBe(true);
+  });
+
+  it("is hidden on iPhone and iPad, and once the app was opened", () => {
+    expect(shouldShowAppStep({ ios: false, appOpened: false })).toBe(true);
+    expect(shouldShowAppStep({ ios: true, appOpened: false })).toBe(false);
+    expect(shouldShowAppStep({ ios: false, appOpened: true })).toBe(false);
+    const ua = (s: string) => isIosUserAgent(s);
+    expect(ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe(true);
+    expect(ua("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)")).toBe(true);
+    expect(ua("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe(false);
+    expect(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe(false);
+    expect(isIosUserAgent(null)).toBe(false);
+    expect(isIosUserAgent(undefined)).toBe(false);
+  });
+
+  it("makes the product the next step when the app card isn't shown", () => {
+    expect(nextHomeStep(buildHomeSteps(none, STORE, { showApp: false }))?.key).toBe("product");
+  });
+
+  it("never counts toward setup: the ring, isSetupDone and showSetupOnlyHome are unchanged", () => {
+    expect(countedHomeSteps(buildHomeSteps(none, STORE, { showApp: true })).map((s) => s.key)).toEqual(["product", "theme", "identity", "wallet"]);
+    expect(countedHomeSteps(buildHomeSteps(none, STORE, { showApp: true }))).toEqual(countedHomeSteps(buildHomeSteps(none, STORE)));
+    // Setup done with the app card still open: the card is next, but setup is done.
+    const steps = buildHomeSteps(required, STORE, { showApp: true });
+    expect(nextHomeStep(steps)?.key).toBe("app");
+    expect(isSetupDone(required, STORE)).toBe(true);
+    expect(showSetupOnlyHome({ flags: required, storeId: STORE, hasRealOrders: false })).toBe(false);
   });
 });
 
