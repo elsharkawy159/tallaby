@@ -27,9 +27,9 @@ import { fromLibrary } from "../_library";
 import { isLiquidSection, libraryPages, placeLiquid, type LiquidPage } from "../_liquid";
 import type { Lib } from "../_pages";
 import type { ProductPageSpec } from "../_product-page";
-import { assertSlots, fitCategoryLists, isEditionReady, missingSlots, registerEditionLook, slotValue, withExtras, type BuildOptions, type EditionLook } from "../editions/apply";
+import { assertSlots, fitCategoryLists, primaryHref, isEditionReady, missingSlots, registerEditionLook, slotValue, withExtras, type BuildOptions, type EditionLook } from "../editions/apply";
 import { isKitSlot } from "../editions/kit";
-import type { LookDefaults, LookJourney, LookSlot, ProductStage } from "../editions/types";
+import type { JourneySource, LookDefaults, LookJourney, LookSlot, ProductStage } from "../editions/types";
 import { libraryTemplate } from "../library-template";
 import type { TemplateStyle } from "../traits";
 import type { TemplateDefinition, TemplateDemo, TemplatePreview } from "../types";
@@ -82,11 +82,20 @@ export type ThemeSpec = {
   /** Slot → setting (`bind.ts`). */
   bind: Bind;
   /**
-   * Settings the theme writes itself (`"<section>.<setting>"`) whose words name
-   * no trade, so they stay with every pack (a menu label). Any other copy or
-   * photo the theme writes must be bound.
+   * Copy the theme writes itself whose words name no trade, so it stays with
+   * every pack (a menu label, "All products"): a kit setting
+   * (`"<section>.<setting>"`) or a library design's patch
+   * (`"<design>.text.<Arabic key>"`, `"<design>.photo.<n>"`,
+   * `"<design>.nodes.<label>.<prop>"`, the design by the id after the key).
+   * Any other copy or photo the theme writes must be bound.
    */
   neutral?: readonly string[];
+  /**
+   * What the section placed as `products` shows by default (its `items` source
+   * and its link, `primaryHref`): default `newest`. A pack's journey, else what
+   * its own approved look shows, replaces it, so the pack's heading stays true.
+   */
+  primary?: JourneySource;
   /** True when the page is dark: a pack's `photos.dark` replaces its light photos. */
   dark?: boolean;
   preview?: TemplatePreview;
@@ -96,8 +105,8 @@ const HOME_NAME: Localized = { ar: "الرئيسية", en: "Home" };
 /** `libraryTemplate` needs a header and a footer design; the Liquid chrome replaces them in `config()`. */
 const PLACEHOLDER_HEADER = getDesign("header-topbar")!;
 const PLACEHOLDER_FOOTER = getDesign("footer-links")!;
-/** What a theme's main product section shows (the kit grid's `items` default). */
-const THEME_JOURNEY: LookJourney = { primary: "newest", rows: [] };
+/** The section whose `items` and `link` follow the journey (`ThemeSpec.primary`). */
+const PRIMARY_SECTION = "products";
 
 const COPY_TYPES = new Set(["text", "textarea", "inline_richtext", "richtext"]);
 const KIND_TYPES = { photo: new Set(["image_picker"]), link: new Set(["url"]), copy: COPY_TYPES } as const;
@@ -186,6 +195,44 @@ function checkWritten(sections: ReadonlyMap<string, SectionInstance>, plan: read
   }
 }
 
+/**
+ * The copy and photos a library design's patch writes (`text`, `photo`, `person`,
+ * string `nodes.*.props`), refused unless listed in `neutral`: they would show
+ * with every pack. Links, lists, styles, toggles and the form kind are layout.
+ */
+function checkDesignPatches(designs: readonly Design[], key: string, neutral: readonly string[], label: string): void {
+  for (const design of designs) {
+    const patch = design.libraryRef?.patch;
+    if (!patch) continue;
+    const local = design.id.startsWith(`${key}-`) ? design.id.slice(key.length + 1) : design.id;
+    const refuse = (field: string, at: string, what: string) => {
+      const target = `${local}.${field}.${at}`;
+      if (neutral.includes(target)) return;
+      throw new Error(`${label}: library design "${local}": its ${field} patch "${at}" is ${what} that would show with every niche pack (list "${target}" in neutral if it names no trade, else leave the library's own)`);
+    };
+    for (const at of Object.keys(patch.text ?? {})) refuse("text", at, "copy");
+    for (const field of ["photo", "person"] as const) (patch[field] ?? []).forEach((url, i) => url && refuse(field, String(i), "a photo"));
+    for (const [node, value] of Object.entries(patch.nodes ?? {})) {
+      for (const [prop, v] of Object.entries(value.props ?? {})) if (typeof v === "string") refuse("nodes", `${node}.${prop}`, "copy");
+    }
+  }
+}
+
+/** The section placed as `products` showing `primary`: its `items` source (limit kept) and its link. */
+function withPrimary(section: SectionInstance, primary: JourneySource): SectionInstance {
+  const out = structuredClone(section);
+  const props = codeProps(out);
+  for (const def of props.schema.settings) {
+    if (!hasValue(def)) continue;
+    if (def.type === "product_list" && def.id === "items") {
+      const items = normalizeSettingValue(def, { ...(props.settings.items as object), source: primary });
+      if (items !== undefined) props.settings.items = items;
+    }
+    if (def.type === "url" && def.id === "link") props.settings.link = primaryHref(primary);
+  }
+  return out;
+}
+
 /** A setting's value for a slot the content lacks: empty text, or no photo or link. */
 const cleared = (def: SettingDef): unknown => (COPY_TYPES.has(def.type) ? { ar: "", en: "" } : undefined);
 
@@ -249,13 +296,20 @@ export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   }
   const plan = planBinds(spec.bind, sections, label);
   checkWritten(sections, plan, spec.neutral ?? [], label);
+  checkDesignPatches(pages.flatMap((page) => page.sections.filter(isDesign)), key, spec.neutral ?? [], label);
+  const journey: LookJourney = { primary: spec.primary ?? "newest", rows: [] };
   const slots = [...new Set(plan.filter((entry) => !entry.optional).map((entry) => entry.slot))] as LookSlot[];
   const lib: Lib = spec.lib ?? themeLib(key, spec.radius);
   const localOf = (section: SectionInstance) => section.id.slice(key.length + 1);
 
-  const build = (content: object, _journey: LookJourney, o: BuildOptions): TemplateDefinition => {
+  const build = (content: object, shown: LookJourney, o: BuildOptions): TemplateDefinition => {
     assertSlots(content, slots, o.label, key);
-    const bound = new Map([...sections].map(([local, section]) => [section, bindSection(section, plan.filter((e) => e.section === local), content, o.label)]));
+    const bound = new Map(
+      [...sections].map(([local, section]) => {
+        const filled = bindSection(section, plan.filter((e) => e.section === local), content, o.label);
+        return [section, local === PRIMARY_SECTION ? withPrimary(filled, shown.primary) : filled];
+      }),
+    );
     const live: LiquidPage[] = pages.map((page, i) => {
       let items: readonly ThemeSection[] = page.sections.map((item) => (isDesign(item) ? item : bound.get(item)!));
       if (i === 0 && o.extras?.length) items = withExtras<SectionInstance>(lib, items, o.extras, o.label, (item) => (isDesign(item) ? item.category : localOf(item)));
@@ -300,11 +354,11 @@ export function defineTheme(spec: ThemeSpec): TemplateDefinition {
 
   const own = build(
     { ...spec.content, store: spec.demo.store, photos: { ...spec.content.photos, tiles: spec.demo.categories.map((category) => category.image) } },
-    THEME_JOURNEY,
+    journey,
     { demo: spec.demo, label: `${label}: its default content` },
   );
   if (isEditionReady(key)) throw new Error(`defineTheme: theme "${key}" is defined twice`);
-  const look: EditionLook = { key, slots, dark: spec.dark === true, journey: THEME_JOURNEY, productPage: spec.productPage, preview: spec.preview, build };
+  const look: EditionLook = { key, slots, dark: spec.dark === true, journey, inheritsPackJourney: true, productPage: spec.productPage, preview: spec.preview, build };
   registerEditionLook(look);
   return spec.preview ? { ...own, preview: spec.preview } : own;
 }

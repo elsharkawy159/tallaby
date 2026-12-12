@@ -59,6 +59,12 @@ export type EditionLook = {
   dark: boolean;
   /** What its main product section and its category rows show by default. */
   journey: LookJourney;
+  /**
+   * A pack with no `journey` shows what its own approved look shows by default
+   * (the main section's heading was written for it), not this look's default.
+   * Liquid themes only: a tree look keeps its own default (unchanged).
+   */
+  inheritsPackJourney?: boolean;
   /** Its product page spec, under an edition's `productPage`. */
   productPage?: LibraryTemplateSpec["productPage"];
   preview?: TemplatePreview;
@@ -335,6 +341,16 @@ export function editionTemplate(spec: EditionLookSpec): TemplateDefinition {
   return spec.preview ? { ...template, preview: spec.preview } : template;
 }
 
+/** What the main product section shows for a pack on a look (`EditionLook.inheritsPackJourney`). */
+function primaryFor(edition: Edition, look: EditionLook): JourneySource {
+  if (edition.journey?.primary) return edition.journey.primary;
+  if (look.inheritsPackJourney) {
+    const own = edition.looks.find((key) => key !== look.key && LOOKS.has(key));
+    if (own) return LOOKS.get(own)!.journey.primary;
+  }
+  return look.journey.primary;
+}
+
 /** An edition's photos for a look: its dark set over its light one when the look's page is dark. */
 function photosFor(edition: Edition, dark: boolean): EditionPhotos {
   const { dark: darkSet, ...light } = edition.photos;
@@ -354,7 +370,7 @@ export function packGaps(pack: Edition, templateKey: string): string[] | undefin
   if (!spec) return undefined;
   const edition = editionForLook(pack, templateKey);
   const lookPhotos = photosFor(edition, spec.dark);
-  const derived = edition.looks.includes(templateKey) ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  const derived = edition.looks.includes(templateKey) ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, primaryFor(edition, spec));
   return missingSlots({ ...derived.copy, store: edition.demo.store, photos: derived.photos }, spec.slots);
 }
 
@@ -379,12 +395,12 @@ export function applyEdition(template: TemplateDefinition, pack: Edition): Templ
 
   const lookPhotos = photosFor(edition, spec.dark);
   // The safe derivations fill the slots the pack lacks, never over pack content: on an approved look only the kit's (F-139e), on an industry look all of them.
-  const derived = approved ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, edition.journey?.primary ?? spec.journey.primary);
+  const derived = approved ? withKitDerivations(edition.copy, lookPhotos, edition.demo, spec.slots) : withDerivedSlots(edition.copy, lookPhotos, edition.demo, spec.slots, primaryFor(edition, spec));
   const photos = derived.photos;
   // A category's photo is its tile.
   const demo: TemplateDemo = { ...edition.demo, categories: edition.demo.categories.map((c, i) => ({ ...c, image: photos.tiles[i] ?? c.image })) };
   const content = { ...derived.copy, store: demo.store, photos };
-  const journey: LookJourney = { primary: edition.journey?.primary ?? spec.journey.primary, rows: edition.journey?.rows ?? spec.journey.rows };
+  const journey: LookJourney = { primary: primaryFor(edition, spec), rows: edition.journey?.rows ?? spec.journey.rows };
   const productPage = edition.productPage
     ? { ...spec.productPage, ...edition.productPage, copy: { ...spec.productPage?.copy, ...edition.productPage.copy } }
     : undefined;

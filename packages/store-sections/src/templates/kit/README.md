@@ -103,6 +103,7 @@ list sources, the `form` kind.
 - copy or a photo written in `home.ts`: on a bound setting (`write its copy in content, not in home.ts`), or on
   an unbound one (`it would show with every niche pack`). A setting the theme writes whose words name no trade
   (a menu label) goes in `neutral: ["header.categories_label"]`;
+- copy or a photo patched into a library design (see "What else a theme must know");
 - a section not placed with `kitSections(<key>)`, two Liquid sections with one id, a theme defined twice.
 
 ### A minimal theme
@@ -146,14 +147,20 @@ export const SAND = defineTheme({
 
 ### What else a theme must know
 
-- **Library designs between kit sections** keep their generic library copy: a `text` patch on one would show
-  with every pack (nothing checks it yet, so the reviewer does). Patch layout and lists only. A pack's catalogue
-  fits their category rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three
-  products.
+- **Library designs between kit sections** keep their generic library copy. `defineTheme` refuses a patch that
+  writes copy or a photo into one (`text`, `photo`, `person`, a string `nodes.<label>.props` value:
+  `library design "products-grid": its text patch "وصل حديثًا" is copy that would show with every niche pack`),
+  unless the target is in `neutral`: `"<design>.text.<Arabic key>"`, `"<design>.photo.<n>"`,
+  `"<design>.nodes.<label>.<prop>"` (the design by its id after the key). List only generic shop labels
+  ("All products"). Links, lists, styles and toggles are layout and free. A pack's catalogue fits their category
+  rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three products.
 - **`themeLib(key, radius)`** is the default `lib`: library designs with the theme's corners, and a product page
   whose buy box makes no generic delivery or call-back promise.
-- **A pack's `journey`** does not apply: the kit product sections list the store's own products by their
-  `items` setting. A pack's **extras** go after the section placed as `products` and before the one placed as
+- **The journey** sets what the section placed as `products` shows: its `items` source (limit kept) and its
+  `link` (`primaryHref`: `newest` -> `/products?sort=newest`, `best-sellers` -> `/products?sort=popularity`,
+  `featured` -> `/products`). The theme's own default is `primary` (default `newest`); a pack's `journey.primary`
+  wins, else what the pack's own approved look shows (its heading was written for it: skincare's "Best sellers"
+  shows best sellers), else the theme's. Other product sections keep their `items`. A pack's **extras** go after the section placed as `products` and before the one placed as
   `newsletter`; its **product stage**, **product page copy** and **card style** apply as on a tree look; its
   `photos.dark` applies when the theme sets `dark: true`.
 - **Links a pack sends through a bind** (`navBinds`) are checked like tree links: `validateEdition` reports one

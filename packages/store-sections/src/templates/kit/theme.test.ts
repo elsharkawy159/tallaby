@@ -24,7 +24,10 @@ import { footerSection } from "./sections/footer";
 import { headerSection } from "./sections/header";
 import { heroSplit } from "./sections/hero-split";
 import { story } from "./sections/story";
-import { defineTheme, type ThemeSpec } from "./theme";
+import { defineTheme, themeLib, type ThemeSpec } from "./theme";
+import { SPORTSWEAR } from "../editions/packs/fashion/sportswear";
+
+const libOf = (key: string) => themeLib(key, 4);
 
 testLiquidTemplate(FIXTURE_THEME, { released: false });
 
@@ -69,6 +72,12 @@ describe("defineTheme", () => {
     expect(code(own, "faq").blocks.map((block) => [block.id, block.settings.question])).toEqual(FIXTURE_CONTENT.faq!.items!.map((item, i) => [`question-${i + 1}`, item.question]));
   });
 
+  it("takes a library design's copy patch the theme lists as neutral", () => {
+    const grid = FIXTURE_THEME.designs.find((design) => design.id === `${FIXTURE_KEY}-products-grid`)!;
+    expect(grid.libraryRef?.patch?.text).toEqual({ "وصل حديثًا": L("كل المنتجات", "All products") });
+    expect(FIXTURE_SPEC.neutral).toContain("products-grid.text.وصل حديثًا");
+  });
+
   it("keeps the settings it does not bind as home.ts wrote them", () => {
     expect(settingsOf(own, "hero").link).toBe("/products");
     expect(settingsOf(own, "header").show_wishlist).toBe(true);
@@ -95,11 +104,12 @@ describe("a niche pack on a Liquid theme", () => {
 
   it("leaves every setting it does not bind as the theme has it", () => {
     const own = FIXTURE_THEME.config();
-    for (const [id, bound] of [["hero", ["heading", "line", "button", "image", "image_tall", "image_alt"]], ["header", ["announcement"]], ["products", ["heading", "line"]]] as const) {
+    for (const [id, bound] of [["hero", ["heading", "line", "button", "image", "image_tall", "image_alt"]], ["header", ["announcement"]], ["products", ["heading", "line", "items", "link"]]] as const) {
       const unbound = (settings: Record<string, unknown>) => Object.fromEntries(Object.entries(settings).filter(([key]) => !(bound as readonly string[]).includes(key)));
       expect(unbound(settingsOf(config, id)), id).toEqual(unbound(settingsOf(own, id)));
     }
     expect(settingsOf(config, "hero").link).toBe("/products");
+    // The main products section's `items` and `link` follow the journey (next test).
   });
 
   it("fills optional places the pack has and drops those it lacks", () => {
@@ -149,6 +159,21 @@ describe("a niche pack on a Liquid theme", () => {
     }
   });
 
+  it("shows what the pack's journey says in the main products section, with its link", () => {
+    const products = (pack: Edition) => settingsOf(applyEdition(FIXTURE_THEME, pack).config(), "products");
+    // Skincare writes no journey: its approved look (pure) shows best sellers, under its "Best sellers" heading.
+    expect(SKINCARE.journey).toBeUndefined();
+    expect(products(onFixture(SKINCARE))).toMatchObject({ items: { source: "best-sellers" }, link: "/products?sort=popularity" });
+    // A journey the pack writes wins.
+    expect(products(onFixture(SPORTSWEAR))).toMatchObject({ items: { source: "newest" }, link: "/products?sort=newest" });
+    expect(products(onFixture({ ...DRESSES, journey: { primary: "best-sellers" } }))).toMatchObject({ items: { source: "best-sellers" } });
+    // No journey and no other approved look: the theme's own default (the fixture's: newest), never its approved look's.
+    expect(products({ ...DRESSES, looks: [FIXTURE_KEY] })).toMatchObject({ items: { source: "newest" }, link: "/products?sort=newest" });
+    expect(products(onFixture(DRESSES))).toMatchObject({ items: { source: "best-sellers" } });
+    // The limit stays the theme's.
+    expect((products(onFixture(SKINCARE)).items as { limit: number }).limit).toBe((settingsOf(FIXTURE_THEME.config(), "products").items as { limit: number }).limit);
+  });
+
   it("is found by the gallery helpers like any edition-ready look", () => {
     expect(editionsForLook(FIXTURE_KEY, [onFixture(DRESSES), SKINCARE])).toEqual([onFixture(DRESSES)].map((pack) => expect.objectContaining({ niche: pack.niche })));
   });
@@ -178,7 +203,22 @@ describe("defineTheme refuses what cannot work, with a clear message", () => {
       /section "story": "heading" is written in the theme but not bound, so it would show with every niche pack/,
     ],
     ["a section placed with another theme's key", () => variant((s) => ({ ...s, home: [...s.home, place("other")("extra", story())] })), /section "other-extra" is not placed with kitSections\("test-theme"\)/],
-    ["two Liquid sections with one id", () => variant((s) => ({ ...s, pages: [...s.pages, { slug: "more", name: L("المزيد", "More"), sections: [place(s.key)("story", story())] }] })), /two Liquid sections have the id "story"/],
+    [
+      "copy patched into a library design",
+      () => variant((s) => ({ ...s, neutral: [], home: s.home.map((item) => ("tree" in item && item.id === `${s.key}-products-grid` ? libOf(s.key)("products-grid", { text: { "وصل حديثًا": L("خبز الصبح", "Morning bread") } }) : item)) })),
+      /library design "products-grid": its text patch "وصل حديثًا" is copy that would show with every niche pack \(list "products-grid\.text\.وصل حديثًا" in neutral/,
+    ],
+    [
+      "a photo patched into a library design",
+      () => variant((s) => ({ ...s, home: [...s.home.slice(0, -1), libOf(s.key)("about-two-tone", { photo: [undefined, undefined, FIXTURE_CONTENT.photos!.story!] }), s.home.at(-1)!] })),
+      /library design "about-two-tone": its photo patch "2" is a photo that would show with every niche pack/,
+    ],
+    [
+      "a copy prop patched into a library design's node",
+      () => variant((s) => ({ ...s, home: s.home.map((item) => ("tree" in item && item.id === `${s.key}-products-grid` ? libOf(s.key)("products-grid", { nodes: { المنتجات: { props: { emptyText: "Fresh bread every morning" } } } }) : item)) })),
+      /library design "products-grid": its nodes patch "المنتجات\.emptyText" is copy/,
+    ],
+    ["two Liquid sections with one id",() => variant((s) => ({ ...s, pages: [...s.pages, { slug: "more", name: L("المزيد", "More"), sections: [place(s.key)("story", story())] }] })), /two Liquid sections have the id "story"/],
   ];
 
   it.each(cases)("%s", (_name, spec, message) => {

@@ -80,7 +80,8 @@ export const FIXTURE_SPEC: ThemeSpec = {
     // Three across: a pack category holds at least three products, so its row is always full.
     lib("products-category-carousel", { nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
     section("feature", story({ mediaSide: "start" }), { link: "/products" }),
-    lib("products-grid"),
+    // A generic shop label over the library grid: allowed because it is listed in `neutral`.
+    lib("products-grid", { text: { "وصل حديثًا": L("كل المنتجات", "All products") } }),
     section("story", story(), { link: "/about" }),
     section("promises", promises()),
     section("newsletter", newsletter(), { form: "newsletter" }),
@@ -92,6 +93,7 @@ export const FIXTURE_SPEC: ThemeSpec = {
   ],
   demo,
   content: FIXTURE_CONTENT,
+  neutral: ["products-grid.text.وصل حديثًا"],
   bind: {
     ...headerBinds(),
     ...navBinds(),
