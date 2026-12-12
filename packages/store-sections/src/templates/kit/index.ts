@@ -7,3 +7,8 @@ export { heroFull } from "./sections/hero-full";
 export { heroEditorial } from "./sections/hero-editorial";
 export { collectionGrid } from "./sections/collection-grid";
 export { collectionRail } from "./sections/collection-rail";
+export { productsGrid } from "./sections/products-grid";
+export { productsRail } from "./sections/products-rail";
+export { story } from "./sections/story";
+export { promises } from "./sections/promises";
+export { newsletter } from "./sections/newsletter";

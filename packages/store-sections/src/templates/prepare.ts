@@ -27,13 +27,34 @@ function sectionsOf(config: SiteConfig): SectionInstance[] {
   return [config.header, config.footer, ...config.pages.flatMap((page) => page.content.sections)].filter((s): s is SectionInstance => s !== null);
 }
 
-/** The ready-made forms a template needs (`storeForm` nodes with a `formTemplate`), in first-seen order. */
+/** A ready-made form kind (`newsletter`, `contact`), never a form id: ids hold digits. */
+const FORM_KIND = /^[a-z][a-z_-]*$/;
+
+/**
+ * The `form` settings of a code section (Liquid) that hold a ready-made form kind, as
+ * `[setting id, kind]`. A Liquid theme sets the kind and the store gets its own form id
+ * in `prepareTemplateForStore`.
+ */
+function codeFormKinds(node: ComponentNode): [string, string][] {
+  if (node.type !== "code") return [];
+  const props = node.props as { schema?: { settings?: unknown }; settings?: Record<string, unknown> };
+  const defs = Array.isArray(props.schema?.settings) ? (props.schema.settings as { id?: unknown; type?: unknown }[]) : [];
+  const out: [string, string][] = [];
+  for (const def of defs) {
+    const value = def.type === "form" && typeof def.id === "string" ? props.settings?.[def.id] : undefined;
+    if (typeof def.id === "string" && typeof value === "string" && FORM_KIND.test(value)) out.push([def.id, value]);
+  }
+  return out;
+}
+
+/** The ready-made forms a template needs (`storeForm` nodes with a `formTemplate`, and code `form` settings that name one), in first-seen order. */
 export function templateFormNeeds(config: SiteConfig): string[] {
   const out = new Set<string>();
   for (const section of sectionsOf(config)) {
     walk(section.componentTree, (node) => {
       const kind = node.type === "storeForm" ? node.props?.formTemplate : undefined;
       if (typeof kind === "string" && kind) out.add(kind);
+      for (const [, codeKind] of codeFormKinds(node)) out.add(codeKind);
     });
   }
   return [...out];
@@ -61,6 +82,12 @@ function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNod
     const { formTemplate, ...rest } = props;
     const formId = store.formIds?.[formTemplate as string];
     props = formId ? { ...rest, formId } : { ...rest, formTemplate };
+  }
+  const kinds = codeFormKinds(node);
+  if (kinds.length) {
+    const settings = { ...(props.settings as Record<string, unknown>) };
+    for (const [id, kind] of kinds) if (store.formIds?.[kind]) settings[id] = store.formIds[kind];
+    props = { ...props, settings };
   }
   if (name && props.role === "storeName") {
     props = { ...props, text: name, translations: { ...props.translations, en: { ...props.translations?.en, text: name } } };

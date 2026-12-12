@@ -9,9 +9,10 @@ templates/kit/
   compose.ts      KitSection, composeSection, kitSections
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
-                  hero-editorial, collection-grid, collection-rail, products, ...)
+                  hero-editorial, collection-grid, collection-rail, products-grid,
+                  products-rail, story, promises, newsletter)
   snippets/       shared markup and CSS strings that sections splice in
-                  (chrome, icons, i18n, hero-parts, collection-parts)
+                  (chrome, icons, i18n, hero-parts, collection-parts, product-card, product-parts)
   index.ts        public API: KitSection, composeSection, kitSections, BASE_CSS
 ```
 
@@ -144,3 +145,47 @@ against white text (needs 4.5). The test pins the alpha and computes the ratio w
 The hero photo is `loading="eager"` with `decoding="async"`: the cleaner does not keep
 `fetchpriority`, so that is as far as markup can go for the LCP image. Collection images are lazy.
 Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.
+
+## Products, story, promises, newsletter
+
+`productsGrid({ cardStyle })` (`plain`, `framed`, `overlay`), `productsRail()`, `story({ mediaSide })`,
+`promises()` and `newsletter()`. The product card is `snippets/product-card.ts`, a build-time partial
+(`productCard` markup, `productCardCss`) that `snippets/product-parts.ts` splices into both the grid and
+the rail, so the card is written once and no `render` tag is used.
+
+- **Card.** Photo (lazy, with `sizes`), title (two lines, then cut), price through `money`, the previous
+  price in `<s>` only when `product.on_sale`, a "Sold out" mark when `product.available` is false, and
+  one action under the card: "Choose options" when `product.has_options`, else "Add to cart"
+  (`data-tl-action="add-to-cart"`). The `actions` setting (`show` | `hide`) removes the button.
+  Overlay text sits on a scrim that never drops below `SCRIM_MIN_ALPHA` (the hero-full floor).
+- **Grid.** 2 across on a phone, 4 from 900px. The `items` `product_list` defaults to the newest 4 and
+  can be raised to 12. No products draws nothing (no empty heading).
+- **Rail.** Snap-scrolls sideways (the one `overflow-x`), 4 cards fit on a computer, default 8 products.
+- **Story.** Eyebrow, heading, text, button (needs text and link), photo. Every part hides on its own; with
+  no photo the words are centred, with no words the photo stands alone, with neither nothing is drawn.
+- **Promises.** Four slots (`icon_n`, `title_n`, `line_n`); the fourth is empty by default. A slot with no title
+  and no line is skipped, none at all draws nothing. Icons: truck, box, shield, chat, refresh, heart.
+- **Newsletter.** `{% store_element 'form', form: s.form, layout: 'inline' %}`. The `form` setting has no
+  default (a `form` setting cannot have one). A theme sets it to the **kind** `newsletter`
+  (`section("newsletter", file, { form: "newsletter" })`); `templateFormNeeds` then reports `newsletter`
+  (it reads code `form` settings that hold a kind, besides `storeForm` nodes) and
+  `prepareTemplateForStore` swaps the kind for the store's own form id. A store whose form does not exist
+  yet, or a section with no `form`, hides the whole section.
+
+### What a theme must declare (`testLiquidTemplate` and the products-grid rule)
+
+- `testLiquidTemplate(theme, { homeEssentials })`: the default list is
+  `["hero", "collections", "products", "products-category-carousel", "products-grid"]`. The kit grid
+  must be placed with the id `products` (instance `<key>-products`), and the two library designs
+  `products-category-carousel` and `products-grid` must be on the home too, or the theme passes its own
+  `homeEssentials`. A section is kept on apply when its schema has a list setting (`liquidListsRecords`), so the kit
+  grid, rail and collections are kept.
+- `templates/products-grid.test.ts` looks for a `productList` **tree node** with a limit of at least 4 and
+  3 or more columns. A Liquid code section is not one, so the kit grid does **not** satisfy it: the home
+  needs the library `products-grid` design (as Noura does).
+- `testLiquidTemplate` counts `data-tl-action="add-to-cart"` on the Liquid home: it expects
+  `min(4, products)`. One kit product section with its default 4 products gives exactly 4. A second
+  product section (the rail) on the same home must set `actions: "hide"`, or keep the total at 4.
+- `testLiquidTemplate` expects `templateFormNeeds(site)` to equal `["contact", "newsletter"]`
+  (sorted): a theme using `newsletter()` plus a library contact form reports exactly that.
+- Exactly one `<h1>` on the whole home: the hero's. Every kit product, story, promises and newsletter heading is an `h2`.
