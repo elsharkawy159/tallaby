@@ -568,6 +568,10 @@ describe("matchCategory", () => {
     expect(firstLeafCategory(tree)).toBe("face");
     expect(firstLeafCategory([])).toBeNull();
   });
+  it("the last resort is the neutral catch-all when there is one", () => {
+    const withOther = [...tree, ...nestCategories([node("other", "Other", null, "أخرى")]) as never[]];
+    expect(firstLeafCategory(withOther)).toBe("other");
+  });
 });
 
 describe("looksLikeProductName", () => {

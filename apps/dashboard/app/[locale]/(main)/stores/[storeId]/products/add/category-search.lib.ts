@@ -1,4 +1,4 @@
-import { flattenCategoryTree, normalizeSearchText, suggestCategories, type CategoryPathEntry } from "./add-product.lib";
+import { findCatchAllCategory, flattenCategoryTree, normalizeSearchText, suggestCategories, type CategoryPathEntry } from "./add-product.lib";
 import type { CategoryOption } from "./add-product.schema";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
 
@@ -50,12 +50,7 @@ export function storeOptionLabel(option: SellerTaxonomyOption, locale: string): 
 /** Catch-all Tallaby category ("Other", "Misc"…), else the first leaf: the match of last resort. */
 export function fallbackTallabyCategoryId(tallaby: TallabyCategory[]): string | undefined {
   const leaves = tallaby.filter((c) => c.isLeaf);
-  const catchAll = leaves.find((c) =>
-    /\b(other|others|misc|miscellaneous|general)\b|أخرى|اخرى|متنوع/i.test(
-      `${c.category.name} ${c.category.nameAr ?? ""} ${c.category.slug}`
-    )
-  );
-  return (catchAll ?? leaves[0] ?? tallaby[0])?.category.id;
+  return (findCatchAllCategory(tallaby) ?? leaves[0] ?? tallaby[0])?.category.id;
 }
 
 /** Closest Tallaby category for a store/new category name, then that name plus the product names. */

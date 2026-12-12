@@ -2752,6 +2752,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 
 ## 7. Log
 
+### 2026-12-13 — Products filed as "Other Pet Supplies" (owner bug report; migration 0208; no changelog: our own regression)
+
+- **Cause:** `products.category_id` (the hidden Tallaby category) is picked without asking when a store category has no close match. The catch-all was the first leaf whose name said "Other", which was "Other Pet Supplies" (مستلزمات حيوانات أخرى): 293 live products in 45 stores (power tools, jewellery, food, clothes…), and the dashboard products card showed that name.
+- **Code:** the products list card, table, Excel export and category filter show the store's own category (`seller_category_id`), falling back to the Tallaby one only without it. The product form and the file import fall back to the catch-all slugs `other` / `digital-other` (`CATCH_ALL_CATEGORY_SLUGS`), never a niche "Other …" leaf.
+- **Migration 0208** (applied on production 2026-12-13, rolled-back dry run first): inserts the neutral top-level category `other` (أخرى). Insert-only, idempotent.
+- **Data (production, owner "change it on live"):** 287 products re-filed by hand per store category (undo: `~/tallaby-backups/pet-category-fix-2026-12-13.sql`), 6 service listings moved to `other`, and 18 more mis-filed products moved out of other Pet Supplies leaves (perfumes, track lights, meals, a hoodie, adult items, tools). Every live product left under Pet Supplies is a pet product.
+- **Checks:** dashboard typecheck (only another session's unrelated errors), lint, `category-search`/`category-kind`/`from-file.lib`/`add-product.lib`/`products-view` tests pass (3 new). Not deployed: the deployed form already prefers the new `other` (its name sorts before "Pet Supplies") once its 24 h category cache refreshes; the new code ships with the next deploy.
+
 ### 2026-12-13 — F-21e Deposit as a fixed amount (owner request; no migration; not deployed)
 
 - **Done:** `stores.settings.codDeposit` takes `{ percent }` or `{ amount }`, exactly one (`DepositRule`; `amount` = whole currency units, 1 to `MAX_DEPOSIT_AMOUNT` 1,000,000). `computeDepositPiastres` / `splitDeposit` take the rule: a percent is rounded up to the nearest 5 as before, a fixed amount is taken as it is; both are capped at the order total (an order below the amount pays it all first). `placeOrderFromCart` snapshots `deposit_percent = NULL` for a fixed amount (0166's `orders_deposit_check` already allows it), so the order page, emails, API and dashboard show the plain "Deposit" title they already had for a null percent. Old `{ percent }` settings read the same. `validateCodDepositChange` gains `invalid_amount`.

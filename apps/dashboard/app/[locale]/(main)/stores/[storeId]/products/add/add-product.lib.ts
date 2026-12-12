@@ -247,6 +247,23 @@ export interface CategoryPathEntry {
   isLeaf: boolean;
 }
 
+/**
+ * The neutral Tallaby categories a product goes to when nothing matches:
+ * `other` (0208) for physical products, `digital-other` (0191) for digital ones.
+ * Never a niche "Other …" leaf: the old name-based pick found "Other Pet Supplies"
+ * first and filed hundreds of products there (2026-12-13).
+ */
+export const CATCH_ALL_CATEGORY_SLUGS = ["other", "digital-other"] as const;
+
+/** The first catch-all leaf (`CATCH_ALL_CATEGORY_SLUGS`) in these entries, if any. */
+export function findCatchAllCategory<T extends { category: CategoryOption; isLeaf: boolean }>(entries: readonly T[]): T | undefined {
+  for (const slug of CATCH_ALL_CATEGORY_SLUGS) {
+    const hit = entries.find((entry) => entry.isLeaf && entry.category.slug === slug);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 /** Every category with its ancestry, depth-first. */
 export function flattenCategoryTree(
   categories: (CategoryOption | NestedCategory)[],

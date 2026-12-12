@@ -1,7 +1,7 @@
 import slugify from "slugify";
 import { normalizeHeaderKey } from "@/lib/product-import-headers";
 import { paragraphsToHtml, seoDescription, seoTitle } from "../ai/ai-autofill.lib";
-import { flattenCategoryTree, normalizeSearchText, suggestCategories, tokenize } from "../add-product.lib";
+import { findCatchAllCategory, flattenCategoryTree, normalizeSearchText, suggestCategories, tokenize } from "../add-product.lib";
 import type { CategoryOption } from "../add-product.schema";
 import { cleanKeywords } from "../meta-keywords.lib";
 import { BULK_PRODUCTS_PER_CREDIT, creditsForItems } from "@workspace/lib/billing/credit-costs";
@@ -762,7 +762,10 @@ export function matchCategory(tree: readonly CategoryOption[], row: ValidRow, co
 }
 
 /** Last resort for a product that must be saved somewhere: it is a draft, and the seller is told to check it. */
-export const firstLeafCategory = (tree: readonly CategoryOption[]) => flattenCategoryTree([...tree]).find((entry) => entry.isLeaf)?.category.id ?? null;
+export function firstLeafCategory(tree: readonly CategoryOption[]): string | null {
+  const entries = flattenCategoryTree([...tree]);
+  return (findCatchAllCategory(entries) ?? entries.find((entry) => entry.isLeaf))?.category.id ?? null;
+}
 
 export const categoryNames = (tree: readonly CategoryOption[]) => new Map(flattenCategoryTree([...tree]).map(({ category }) => [category.id, category.nameAr || category.name]));
 

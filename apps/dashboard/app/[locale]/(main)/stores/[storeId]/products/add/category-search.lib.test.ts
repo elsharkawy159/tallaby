@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { highlightMatch, indexTallabyCategories, searchCategoryChoices, storeOptionLabel } from "./category-search.lib"
+import { fallbackTallabyCategoryId, highlightMatch, indexTallabyCategories, searchCategoryChoices, storeOptionLabel } from "./category-search.lib"
 import type { CategoryOption } from "./add-product.schema"
 
 type Node = CategoryOption & { categories?: Node[] }
@@ -97,5 +97,23 @@ describe("store sub-categories (0171)", () => {
   it("finds sub-categories by their main category's name", () => {
     expect(run("تأسيس", "ar").map((r) => r.label)).toEqual(["تأسيس", "تأسيس › أسلاك"])
     expect(run("wires", "en").map((r) => r.label)).toEqual(["Rough-in › Wires"])
+  })
+})
+
+describe("fallbackTallabyCategoryId", () => {
+  const pets = cat("pet-supplies", "Pet Supplies", "مستلزمات الحيوانات الأليفة", [
+    cat("other-pet-supplies", "Other Pet Supplies", "مستلزمات حيوانات أخرى"),
+  ])
+
+  it("never picks a niche 'Other …' leaf", () => {
+    const id = fallbackTallabyCategoryId(indexTallabyCategories([...TREE, pets], "ar"))
+    expect(id).not.toBe("other-pet-supplies")
+  })
+
+  it("picks the neutral catch-all when there is one", () => {
+    const tree = [pets, ...TREE, cat("other", "Other", "أخرى")]
+    expect(fallbackTallabyCategoryId(indexTallabyCategories(tree, "ar"))).toBe("other")
+    const digital = [cat("digital-products", "Digital products", "منتجات رقمية", [cat("digital-other", "Other digital files", "ملفات رقمية أخرى")])]
+    expect(fallbackTallabyCategoryId(indexTallabyCategories(digital, "ar"))).toBe("digital-other")
   })
 })
