@@ -248,31 +248,52 @@
         }
       },
       "reduce-refused-deliveries": {
-        "title": "How to reduce refused cash-on-delivery orders",
-        "excerpt": "Use a confirmation message, an address check and a carrier log to find out why shoppers turn parcels away.",
+        "title": "How to reduce RTO and refused COD orders",
+        "excerpt": "Cut returned cash on delivery orders: confirm each order before shipping, check the address, ask for a deposit and show the full price with delivery.",
+        "related": {
+          "text": "Selling with cash on delivery?",
+          "label": "See how a Tallaby cash on delivery store works"
+        },
         "sections": {
-          "total": {
-            "heading": "Confirm the amount before shipping",
+          "why": {
+            "heading": "Why cash on delivery orders come back",
             "paragraphs": [
-              "If the item costs EGP 350 and delivery costs EGP 50, say that EGP 400 is due at the door. List the color, size and quantity next to the total so the shopper can spot an error while the parcel is still with you."
+              "RTO (return to origin) is a parcel that went out and came back unpaid. You pay for delivery both ways, and the stock is out of reach until it returns. Common causes are a total the shopper did not expect, an order they forgot or did not mean, and an address or phone number the courier cannot use. Each step below targets one of these before the parcel leaves."
             ]
           },
-          "message": {
-            "heading": "A confirmation message you can adapt",
+          "price": {
+            "heading": "Show the full price with delivery before the order",
             "paragraphs": [
-              "“Hi Mona, we’re preparing one black shoulder bag for you. The total is EGP 400 on delivery. We expect it to arrive between Sunday and Tuesday. Does that work for you? Reply here if you need to change the address or cancel before dispatch.” Replace the sample dates, item and total with the actual order details."
+              "A shopper who expects EGP 350 and is asked for EGP 400 at the door may refuse. Show the delivery fee in the total before the shopper orders, and repeat the amount due at the door in your confirmation: if the item costs EGP 350 and delivery costs EGP 50, say that EGP 400 is due.",
+              "In a Tallaby store you set a shipping price for each zone, and the customer sees it in the total before ordering."
+            ]
+          },
+          "confirm": {
+            "heading": "Confirm the order before shipping",
+            "paragraphs": [
+              "Message every cash on delivery order before you pack it. List the item, color, size, quantity and total so the shopper can spot an error while the parcel is still with you. If there is no reply, call once before you dispatch.",
+              "“Hi Mona, we’re preparing one black shoulder bag for you. The total is EGP 400 on delivery. We expect it to arrive between Sunday and Tuesday. Does that work for you? Reply here if you need to change the address or cancel before dispatch.” Replace the sample dates, item and total with the actual order details.",
+              "In your Tallaby dashboard, a button opens WhatsApp with a ready confirmation message for the customer. You edit it if needed and send it yourself."
             ]
           },
           "address": {
-            "heading": "Check the details the courier needs",
+            "heading": "Check the address and phone number",
             "paragraphs": [
-              "Check the governorate, district, street, building, floor and contact number. If two districts share a street name, clarify which one before printing the label. Use the delivery window your carrier can actually offer."
+              "Check the governorate, district, street, building, floor and contact number. If two districts share a street name, clarify which one before printing the label. Use the delivery window your carrier can actually offer.",
+              "The Tallaby order form is one step. The customer can fill the address from their location with one button, and in Egypt picks the governorate and then the area."
+            ]
+          },
+          "deposit": {
+            "heading": "Ask for a deposit when the risk is high",
+            "paragraphs": [
+              "A deposit is part of the total paid before shipping, with the rest due at the door. It shows the shopper means to buy and covers part of your loss if the parcel comes back. Consider it for high-value products, or if refusals stay high after the steps above.",
+              "In Tallaby you can ask for a deposit on cash on delivery orders. An order whose deposit isn't paid is cancelled after 48 hours. In Egypt the customer can pay it by card through your Paymob or Kashier account, or by InstaPay or a wallet. Your dashboard also warns you about numbers that refused earlier orders and lets you block numbers."
             ]
           },
           "measure": {
-            "heading": "Count refusals separately from missed deliveries",
+            "heading": "Measure refusals separately from failed deliveries",
             "paragraphs": [
-              "Suppose all 40 dispatched parcels have a final outcome. Three customers declined delivery and two addresses could not be found. The refusal rate is 3 out of 40, or 7.5%. Record the two address failures separately. Repeated disputes over the amount point to the confirmation message. Repeated address failures point to the address check."
+              "Suppose all 40 dispatched parcels have a final outcome. Three customers declined delivery and two addresses could not be found. The refusal rate is 3 out of 40, or 7.5%. Record the two address failures separately. Repeated disputes over the amount point to the price and confirmation steps. Repeated address failures point to the address check."
             ]
           }
         }
