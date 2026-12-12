@@ -12,3 +12,6 @@ export { productsRail } from "./sections/products-rail";
 export { story } from "./sections/story";
 export { promises } from "./sections/promises";
 export { newsletter } from "./sections/newsletter";
+export { aboutPage } from "./sections/about-page";
+export { contactPage } from "./sections/contact-page";
+export { faqPage } from "./sections/faq-page";

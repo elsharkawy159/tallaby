@@ -189,3 +189,51 @@ the rail, so the card is written once and no `render` tag is used.
 - `testLiquidTemplate` expects `templateFormNeeds(site)` to equal `["contact", "newsletter"]`
   (sorted): a theme using `newsletter()` plus a library contact form reports exactly that.
 - Exactly one `<h1>` on the whole home: the hero's. Every kit product, story, promises and newsletter heading is an `h2`.
+
+## Content pages
+
+`aboutPage()`, `contactPage()` and `faqPage()` (`sections/about-page.ts`, `contact-page.ts`, `faq-page.ts`),
+sharing `snippets/page-parts.ts` (head, paragraph splitter, frame CSS). All settings are optional; a cleared
+part disappears and a page with nothing left draws nothing. The title is the page's only `h1`.
+
+- **About.** `heading`, `line`, `text` (one paragraph per line; the first is set larger), `image`, `image_alt`;
+  blocks `value` (`title`, `text`: ruled rows) and `stat` (`figure`, `label`: big numbers; a figure is enough).
+- **Contact.** `heading`, `line`, `address`, `hours`, `form`. Phone, email and WhatsApp come from `shop.*`
+  (a detail the store lacks is skipped). `form` works like the newsletter's: the theme sets the kind
+  `contact`, `templateFormNeeds` reports `contact`, `prepareTemplateForStore` binds the store's form id,
+  and without a usable form the form column is hidden.
+- **FAQ.** `heading`, `line` and `question` blocks (`question`, `answer`) drawn as native `<details>` and
+  `<summary>` (opens with no script). A block missing its question or answer is skipped; with none left the
+  whole section is hidden. The title column stays in view on computers (`position: sticky`, a vertical
+  offset, not a left/right property).
+
+## Product page (spike, 2026-12-13)
+
+**Decision: no Liquid product page for now.** It stays a library tree (`productPageSpec` in
+`templates/_product-page.ts`, the `product-main` design), as Noura does. A code section can show a product but
+cannot sell one: a customer would lose features the platform sells today.
+
+| Feature | Reachable from Liquid? | How / gap |
+|---|---|---|
+| Title, price, previous price, discount percent | yes | `product.title`, `price`, `compare_at_price`, `on_sale`, `discount_percent` (`code/liquid-objects.ts` `LiquidProduct`) |
+| Gallery images | yes, as a plain list | `product.images`, `featured_image`. Thumbs that swap the big photo need script; CSS-only would need `input`/`:target` hacks (`input` and `form` are removed by the cleaner) |
+| Availability | yes | `product.available`, variants' `available` |
+| Rating and review count | yes (numbers only) | `rating`, `review_count`. **The review list, review form and photos are not in any Liquid object** |
+| Questions and answers | **no** | no object, no store element |
+| Variants | partly | `product.variants` holds only `id`, `title`, `price`, `available`. **No option names or values** (size, colour), no picker, no way to pick one |
+| Add to cart / buy now / wishlist | yes, for a simple product | `data-tl-action` + `data-tl-product` (`code/code-actions.ts`); the host (`code-actions.client.tsx`) always adds **quantity 1** |
+| Product with options (`has_options`) | **no** | `codeProductStep` returns `product-page`: on its own page the button only scrolls to the top, so a Liquid page could never add a product with options |
+| Quantity selector, minimum order (`min_order_quantity`) | **no** | not in the product object; the action sends quantity 1 |
+| Customer requirements (`products.customer_fields`) and uploads | **no** | not in the object, no store element; they are priced into the cart line |
+| Pre-order (`preorder_enabled`, `preorder_ships_in_days`) | **no** | not in the object (the page could not show "ships in N days") |
+| Digital products | **no** | not in the object |
+| Bundles (`is_bundle`, items) | **no** | not in the object |
+| Quantity offers, size chart, low-stock badge, live views, countdown on the product | **no** | tree product elements only |
+| Sticky buy bar, perks, shipping, related products | no (sticky) / partly | a section cannot stick across the page (own wrapper); related could be a `product_list` but not "the same category as this product" |
+| JSON-LD, breadcrumbs, `og:` tags | host | drawn by the platform's page, not by the section |
+
+Because option selection, quantity and customer fields cannot be done in Liquid, a partial product page would
+break buying for any product that has options, which most stores have. To unblock it the platform would need
+(1) option groups on the Liquid `product` object, (2) a `product_buy` store element (options, quantity,
+customer fields, pre-order, bundles, digital, add to cart) drawn by the same component as the tree page, and
+(3) a `product_reviews` element. Until then the product page stays a library tree.
