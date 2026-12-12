@@ -26,8 +26,12 @@ The renderer blocks `include`, `render`, `section` and `sections`, and caps a
 section file at 64 KB (`code/liquid.server.ts`). So a kit section is a
 TypeScript object `{ markup, css, schema }`; `composeSection` joins it into
 one file (markup, `{% stylesheet %}`, `{% schema %}`) and throws on a blocked
-tag, a schema error, or a file over 64 KB. Shared CSS and markup are shared
+tag, a schema error, a file over 64 KB, or a stylesheet over 32 KB
+(`MAX_CODE_CSS_BYTES` in `code/code-node.ts`). Shared CSS and markup are shared
 by string composition (`BASE_CSS`, `snippets/`), not by Liquid tags.
+
+The base styles are kept as `styles/base.ts` (a TS string), not `base.css` as the spec
+says, because TS strings stay (see the spike below).
 
 ## Using it from a template
 

@@ -2,7 +2,8 @@
  * Kit sections are built at build time, not at render time: the Liquid
  * renderer blocks `include`/`render`/`section`/`sections` and caps a section
  * file at 64 KB, so shared code is shared by TypeScript composition. A kit
- * section is `{ markup, css, schema }`; `composeSection` joins it into the
+ * section is `{ markup, css, schema }` (file at most 64 KB, stylesheet at most
+ * 32 KB, `MAX_CODE_CSS_BYTES`); `composeSection` joins it into the
  * one-file format and checks it, so a bad section fails a test, not a publish.
  */
 import { blockedCodeIssues, normalizeCodeNodeProps, utf8Length, MAX_CODE_SOURCE_BYTES } from "../../code/code-node";

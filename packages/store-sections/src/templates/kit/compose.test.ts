@@ -21,8 +21,22 @@ describe("composeSection", () => {
     expect(() => composeSection({ ...tiny, css: `.k{}/*${"x".repeat(65 * 1024)}*/` })).toThrow(/64 KB/);
   });
 
+  it("throws on 64 KB when the markup is the big part and the css is small", () => {
+    expect(() => composeSection({ ...tiny, markup: `<p>${"x".repeat(65 * 1024)}</p>` })).toThrow(/64 KB/);
+  });
+
+  it("throws when the css is over its 32 KB cap", () => {
+    expect(() => composeSection({ ...tiny, css: `.k{}/*${"x".repeat(40 * 1024)}*/` })).toThrow(/stylesheet is too long/);
+  });
+
+  it("accepts BASE_CSS as real CSS", () => {
+    const parts = splitSectionFile(composeSection({ ...tiny, css: BASE_CSS }));
+    expect(parts.issues).toEqual([]);
+    expect(parts.css).toBe(BASE_CSS);
+  });
+
   it.each([`{% render 'x' %}`, `{% include 'x' %}`, `{% section 'x' %}`, `{% sections 'x' %}`, `{% javascript %}alert(1){% endjavascript %}`])("throws on %s", (tag) => {
-    expect(() => composeSection({ ...tiny, markup: `${tiny.markup}${tag}` })).toThrow();
+    expect(() => composeSection({ ...tiny, markup: `${tiny.markup}${tag}` })).toThrow(/blocked/);
   });
 
   it("throws on an invalid schema", () => {
