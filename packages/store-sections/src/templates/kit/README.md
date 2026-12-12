@@ -122,6 +122,25 @@ a hero with nothing set draws nothing, and a collection with 0 categories draws 
 `link` has no default: a cleared URL setting is restored to its default by the platform, so a
 default would make the button impossible to hide. A theme binds the link.
 
+### Settings that have no default (theme authors: bind them)
+
+The platform resets a cleared `url` setting to its default, so a `url` setting with a
+default can never be hidden. These have none, and the part they gate shows **only when the
+theme (or the seller) sets them**:
+
+- `link` of `heroSplit`, `heroFull`, `heroEditorial`: the hero button needs `button` text and `link`.
+- `link` of `collectionGrid`, `collectionRail`: the "view all" anchor needs `button` text and `link`.
+- `image`, `image_tall` (pickers, no default): no `<img>` without them.
+- Header and footer: `announcement_link` and each link block's `url` also have none (their text hides with them).
+
+Tests: `sections/hero-collections.test.ts` ("link binding") renders every new section bound and unbound.
+
+### Contrast of the full hero
+
+White text sits over a scrim that never drops below alpha 0.64 (`SCRIM_MIN_ALPHA`; 0.84 at the
+bottom). Worst case, a pure white photo: the blended background is about #67 65 63, about 5.6:1
+against white text (needs 4.5). The test pins the alpha and computes the ratio with `contrastRatio`.
+
 The hero photo is `loading="eager"` with `decoding="async"`: the cleaner does not keep
 `fetchpriority`, so that is as far as markup can go for the LCP image. Collection images are lazy.
 Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.

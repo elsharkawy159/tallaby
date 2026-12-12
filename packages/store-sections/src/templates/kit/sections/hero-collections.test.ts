@@ -4,7 +4,8 @@ import { composeSection, kitSections, type KitSection } from "../index";
 import { collectionGrid } from "./collection-grid";
 import { collectionRail } from "./collection-rail";
 import { heroEditorial } from "./hero-editorial";
-import { heroFull } from "./hero-full";
+import { contrastRatio } from "../../../core/palette";
+import { heroFull, SCRIM_BOTTOM_ALPHA, SCRIM_MIN_ALPHA } from "./hero-full";
 import { heroSplit } from "./hero-split";
 
 const place = kitSections("t");
@@ -171,4 +172,23 @@ it("makes the grid 4 across only when asked and the rail snap-scrolls", () => {
 it("uses only logical properties for position and spacing", () => {
   const css = [heroSplit(), heroFull(), heroEditorial(), collectionGrid(), collectionRail()].map((s) => s.css).join("\n");
   expect(css).not.toMatch(/(?<![\w-])(margin|padding)-(left|right)|(?<![\w-])(left|right):|text-align:\s*(left|right)|(?<![\w-])float:|text-transform|(?<![\w-])width:|(?<![\w-])height:/);
+});
+
+it("keeps white hero text at 4.5:1 over the lightest possible photo, under the weakest scrim alpha", () => {
+  const blend = (alpha: number) => "#" + [10, 8, 6].map((c) => Math.round(255 * (1 - alpha) + c * alpha).toString(16).padStart(2, "0")).join("");
+  expect(contrastRatio("#ffffff", blend(SCRIM_MIN_ALPHA))).toBeGreaterThanOrEqual(4.5);
+  expect(SCRIM_BOTTOM_ALPHA).toBeGreaterThanOrEqual(SCRIM_MIN_ALPHA);
+  const css = heroFull().css;
+  expect(css).toContain(`rgb(10 8 6 / ${SCRIM_MIN_ALPHA}) 100%`);
+  expect(css).not.toMatch(/rgb\(10 8 6 \/ 0\.(?:[0-5]\d?|6[0-3])\)/);
+  expect(contrastRatio("#14110d", "#ffffff")).toBeGreaterThanOrEqual(4.5);
+});
+
+describe.each([...HEROES.map(([n, m]) => [n, m, "hr__btn"] as const), ...COLLECTIONS.map(([n, m, p]) => [n, m, `${p}__all`] as const)])("%s link binding", (_n, make, anchor) => {
+  it("shows the button or anchor when a link is bound and none when it is not", () => {
+    const bound = draw(make(), "en", { ...FULL, button: "Go", link: "/products" }).html;
+    expect(bound).toContain(`class="${anchor === "hr__btn" ? "button " : "link "}${anchor}" href="/en/products"`);
+    const unbound = draw(make(), "en", { ...FULL, button: "Go", link: "" }).html;
+    expect(unbound).not.toContain(anchor);
+  });
 });
