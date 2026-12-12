@@ -57,3 +57,51 @@ section("hero", heroSection, { heading: "..." });  // instance id "loaf-hero"
 
 Decision: **TS strings stay.** Switching to real files is a follow-up for the
 owner, only if all three bundlers are shown to work.
+
+## Header and footer
+
+`sections/header.ts` (`bar`, `centered`, `minimal`), `sections/footer.ts`
+(`columns`, `line`, `brand`) and `placeChrome(config, { header, footer })`.
+Shared strings live in `snippets/` (`chrome.ts`, `icons.ts`, `i18n.ts`).
+
+**The mark.** The storefront draws a header or footer around its tree
+(`drawChrome` in `config/header.ts`): logo, burger menu, drop-downs, tools,
+announcement bar, footer columns. A header that is one `code` element **and**
+has `props.codePart === true` (`CODE_PART_PROP`) is drawn alone, and a code
+footer gets only the Tallaby credit, plus the tools its source does not draw
+itself. `placeChrome` sets the mark; without it the storefront would add a
+second logo and menu.
+
+### Spike (2026-12-13): what a code header or footer reaches
+
+| Feature | Reachable from Liquid? | How |
+|---|---|---|
+| Logo | yes | `shop.logo` (image or null), else `shop.name` |
+| Menu links | yes, flat | `menu.links` (store pages, home first); the section's own `link` blocks replace them |
+| Burger menu | no platform burger for code | `<details>`/`<summary>` panel, no JS (`input` and `form` are removed by the cleaner) |
+| Drop-down items | seller's F-134 settings: **no**; the look: yes | `props.chromeDesign` is not in the Liquid scope. The kit offers a categories drop-down from a `collection_list` setting |
+| Footer columns (F-134) | seller's settings: **no**; the look: yes | Same: pages, contact, social, payments columns from `menu`/`shop` |
+| Social links | yes | `shop.social` (platform, url, name, icon) |
+| Payment methods | yes | `shop.payment_methods` (image, icon, name) |
+| Contact | yes | `shop.phone`, `phone_url`, `email`, `email_url`, `whatsapp_url` |
+| Search | yes | `{% store_element 'search' %}` (icon button when no placeholder) |
+| Account | yes | `{% store_element 'account_button' %}` |
+| Language switch | yes | `{% store_element 'language_switch' %}` (nothing in a one-language store) |
+| Theme switch | yes | `{% store_element 'theme_switch' %}`; `codePartDraws` makes the storefront load the dark theme |
+| App button (F-36) | yes | `{% store_element 'app_button' %}`; the storefront skips its own once the source has the tag |
+| Cart count | yes | `<span data-tl-cart-count></span>` (empty until the runtime writes it) and `routes.cart_url` |
+| Wishlist | yes | `<a href="{{ home }}/profile/wishlist">`, `home` from `routes.root_url` |
+| Announcement bar | yes, twice | the section's own `announcement` setting; the seller's F-134 bar (`chromeDesign.bar.mode = "on"`) is still drawn above a code header |
+| Sticky header | **no** | the section sits in its own wrapper, so `position: sticky` cannot stick across the page |
+| Active menu link | no | `menu.links[].active` is always false (header is drawn once per site) |
+
+Gaps to know about: the seller's **Header & footer page settings** (drop-down
+items with brands, footer columns, phone menu groups, logo size, colours,
+sticky) do not apply to a code header or footer; ROADMAP F-134d already lists
+"drop-downs kept when converting to code". The kit gives sellers the same
+layouts through its own settings and blocks instead. Brands are not in the
+Liquid objects, so a brands drop-down is not possible.
+
+Every element in `store_element` is printed once per section, so the burger
+panel repeats only links; tools sit in `.hd__util` (a strip under the bar on
+phones, in the bar on computers) and `.hd__tools` (search, cart, burger).
