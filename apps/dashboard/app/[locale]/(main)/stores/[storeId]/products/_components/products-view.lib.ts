@@ -27,7 +27,7 @@ export const LOW_STOCK_THRESHOLD = 10;
 export type ProductsListFilters = {
   tab: ProductsTab;
   q: string;
-  /** A Tallaby category id, or "" for all. */
+  /** A store category id (`products.seller_category_id`), or "" for all. */
   category: string;
   sort: ProductsSort;
   page: number;

@@ -1,7 +1,6 @@
 import {
   and,
   asc,
-  categories as categoriesTable,
   db,
   desc,
   eq,
@@ -12,6 +11,7 @@ import {
   or,
   productTranslations,
   products,
+  sellerProductCategories,
   sql,
 } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
@@ -62,7 +62,8 @@ function tabCondition(tab: ProductsTab): SQL | undefined {
 
 function filterConditions(sellerId: string, inStore: SQL | undefined, filters: ListFilters): SQL {
   const conditions: (SQL | undefined)[] = [...baseConditions(sellerId, inStore), tabCondition(filters.tab)];
-  if (filters.category) conditions.push(eq(products.categoryId, filters.category));
+  // The store's own category (F-125); the Tallaby one is hidden from sellers.
+  if (filters.category) conditions.push(eq(products.sellerCategoryId, filters.category));
   if (filters.q) {
     const pattern = likePattern(filters.q);
     // A title in either language, or the SKU.
@@ -145,6 +146,7 @@ async function loadProductsByIds(sellerId: string, inStore: SQL | undefined, ids
     with: {
       brand: { columns: { name: true } },
       category: { columns: { name: true, nameAr: true } },
+      sellerCategory: { columns: { name: true, nameAr: true } },
       productTranslations: {
         columns: { locale: true, title: true, slug: true, description: withDescription },
       },
@@ -180,12 +182,18 @@ function toVendorProduct(p: LoadedProduct, isArabic: boolean): Omit<VendorProduc
     basePrice: price.base,
     salePrice: price.final,
     brand: p.brand ? { name: p.brand.name } : null,
-    category: p.category
-      ? { name: (isArabic ? p.category.nameAr || p.category.name : p.category.name || p.category.nameAr) ?? null }
-      : null,
+    // The store's own category. `products.category_id` (Tallaby's) is picked
+    // without asking when a store category has no close match, often a far-off
+    // catch-all such as "Other Pet Supplies", so it shows only with no store category.
+    category: categoryLabel(p.sellerCategory ?? p.category, isArabic),
     averageRating: p.averageRating ?? null,
     reviewCount: p.reviewCount ?? 0,
   };
+}
+
+function categoryLabel(category: { name: string | null; nameAr: string | null } | null | undefined, isArabic: boolean) {
+  if (!category) return null;
+  return { name: (isArabic ? category.nameAr || category.name : category.name || category.nameAr) ?? null };
 }
 
 /** Ids in list order, for one page or (no paging) for every filtered product. */
@@ -264,13 +272,16 @@ export async function countSellerProductsByTab(sellerId: string, inStore: SQL | 
   return Object.fromEntries(PRODUCTS_TABS.map((tab) => [tab, row?.[tab] ?? 0])) as Record<ProductsTab, number>;
 }
 
-/** The categories the seller's products are in, sorted for the language. */
+/** The store categories the seller's products are in, sorted for the language. */
 export async function listSellerProductCategories(sellerId: string, inStore: SQL | undefined, locale: string): Promise<ProductsCategoryOption[]> {
   const isArabic = locale.startsWith("ar");
   const rows = await db
-    .selectDistinct({ id: categoriesTable.id, name: categoriesTable.name, nameAr: categoriesTable.nameAr })
+    .selectDistinct({ id: sellerProductCategories.id, name: sellerProductCategories.name, nameAr: sellerProductCategories.nameAr })
     .from(products)
-    .innerJoin(categoriesTable, eq(categoriesTable.id, products.categoryId))
+    .innerJoin(
+      sellerProductCategories,
+      and(eq(sellerProductCategories.id, products.sellerCategoryId), eq(sellerProductCategories.sellerId, sellerId)),
+    )
     .where(and(...baseConditions(sellerId, inStore)));
   return rows
     .map((c) => ({ id: c.id, name: (isArabic ? c.nameAr || c.name : c.name || c.nameAr) ?? "" }))

@@ -18,6 +18,8 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
   let sellerId = "";
   let otherSellerId = "";
   let categoryId = "";
+  // The store category the list shows and filters by; the Tallaby one is hidden.
+  const storeCategoryId = randomUUID();
 
   const load = async () => ({
     ...(await import("@workspace/db")),
@@ -29,21 +31,22 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
   const filters = (over = {}) => ({ tab: "all", q: run, category: "", sort: "newest", page: 1, size: 20, ...over }) as const;
 
   beforeAll(async () => {
-    const { db, products, productTranslations, sellers, categories } = await load();
+    const { db, products, productTranslations, sellers, categories, sellerProductCategories } = await load();
     const found = await db.select({ id: sellers.id }).from(sellers).limit(2);
     sellerId = found[0]!.id;
     otherSellerId = found[1]!.id;
     const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
     categoryId = category!.id;
 
-    const base = { categoryId, images: [] as string[] };
+    await db.insert(sellerProductCategories).values({ id: storeCategoryId, sellerId, name: `Store cat ${run}` });
+    const base = { categoryId, sellerCategoryId: storeCategoryId, images: [] as string[] };
     await db.insert(products).values([
       // The three price shapes parsePriceJson reads: object, number and string.
       { ...base, id: ids.a, sellerId, status: "active", quantity: "50", price: { base: 500, final: 300 }, createdAt: "2026-01-01T00:00:00Z", sku: `SKU-${run}-A` },
       { ...base, id: ids.b, sellerId, status: "draft", quantity: "5", price: 100, createdAt: "2026-01-02T00:00:00Z", sku: `SKU-${run}-B` },
       { ...base, id: ids.c, sellerId, status: "active", quantity: "0", price: "200", createdAt: "2026-01-03T00:00:00Z", sku: `SKU-${run}-C` },
       { ...base, id: ids.trashed, sellerId, status: "draft", quantity: "1", price: 1, deletedAt: "2026-01-04T00:00:00Z", sku: `SKU-${run}-T` },
-      { ...base, id: ids.other, sellerId: otherSellerId, status: "active", quantity: "1", price: 1, sku: `SKU-${run}-O` },
+      { ...base, sellerCategoryId: null, id: ids.other, sellerId: otherSellerId, status: "active", quantity: "1", price: 1, sku: `SKU-${run}-O` },
     ]);
     const translation = (productId: string, locale: "ar" | "en", title: string) => ({
       productId,
@@ -63,10 +66,11 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
   }, 60_000);
 
   afterAll(async () => {
-    const { db, inArray, products, productTranslations } = await load();
+    const { db, eq, inArray, products, productTranslations, sellerProductCategories } = await load();
     const all = Object.values(ids);
     await db.delete(productTranslations).where(inArray(productTranslations.productId, all));
     await db.delete(products).where(inArray(products.id, all));
+    await db.delete(sellerProductCategories).where(eq(sellerProductCategories.id, storeCategoryId));
   }, 60_000);
 
   const page = async (over = {}, locale = "en") => {
@@ -93,7 +97,9 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     expect((await page({ tab: "draft" })).ids).toEqual([ids.b]);
     expect((await page({ tab: "lowStock" })).ids).toEqual([ids.b]);
     expect((await page({ tab: "outOfStock" })).ids).toEqual([ids.c]);
-    expect((await page({ category: categoryId })).ids).toEqual([ids.c, ids.b, ids.a]);
+    expect((await page({ category: storeCategoryId })).ids).toEqual([ids.c, ids.b, ids.a]);
+    // The hidden Tallaby category is not a filter any more.
+    expect((await page({ category: categoryId })).total).toBe(0);
     expect((await page({ category: randomUUID() })).total).toBe(0);
   });
 
@@ -123,6 +129,7 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const [row] = result.products;
     expect(row).toMatchObject({ id: ids.a, title: `ألف ${run}`, status: "active", quantity: 50, basePrice: 500, salePrice: 300 });
     expect(row!.description).toBeNull();
+    expect(row!.category).toEqual({ name: `Store cat ${run}` });
   });
 
   it("exports every filtered product with its description, across pages", async () => {
@@ -146,7 +153,7 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const counts = await countSellerProductsByTab(sellerId, undefined);
     expect(counts.all).toBeGreaterThanOrEqual(3);
     expect(counts.published + counts.draft).toBe(counts.all);
-    expect((await listSellerProductCategories(sellerId, undefined, "en")).map((c) => c.id)).toContain(categoryId);
+    expect((await listSellerProductCategories(sellerId, undefined, "en")).map((c) => c.id)).toContain(storeCategoryId);
   });
 
   it("keeps the ad picker light", async () => {
