@@ -25,6 +25,7 @@ import {
   type HeaderDesign,
   type HeaderTool,
 } from "./chrome-design";
+import { appLocaleFor } from "./store-languages";
 import {
   MENU_LINK_TYPES,
   TEXT_TYPES,
@@ -280,7 +281,7 @@ function toolNode(tool: HeaderTool, id: string, locale: string): Node {
   return {
     id: `${id}-${tool}`,
     type: "linkBlock",
-    props: { href, label: locale === "en" ? en : ar },
+    props: { href, label: appLocaleFor(locale) === "en" ? en : ar },
     style: { width: "44px", paddingTop: 11, paddingBottom: 9, paddingStart: 0, paddingEnd: 0, radius: 999, textAlign: "center", hover: { opacity: 70 } },
     children: [{ id: `${id}-${tool}-icon`, type: "icon", props: { name: icon }, style: { fontSize: "lg" }, children: [] }],
   };

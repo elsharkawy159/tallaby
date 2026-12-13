@@ -37,8 +37,10 @@ import type { ReactNode } from "react";
 import { chromeOptionOn } from "../config/header";
 import { bottomNavHref, bottomNavIcon, bottomNavItems, type BottomNavFixedType, type BottomNavIcon, type BottomNavItem } from "../config/bottom-nav";
 import type { SectionInstance, SiteLocale } from "../config/schema";
-import { sectionText, type SectionCopyKey } from "../core/copy";
+import { sectionText, type SectionCopyKey, type UiText } from "../core/copy";
 import type { RenderContext } from "../core/types";
+import { firstText, languageOf } from "../core/language";
+import { appLocaleFor, isStoreLanguage } from "../config/store-languages";
 
 export const BOTTOM_NAV_ATTR = "data-sf-bottom-nav";
 
@@ -85,21 +87,22 @@ type DrawnItem = { key: string; href: string; label: string; icon: LucideIcon; p
  * The bar's items as drawn. A page item takes the page's current slug when
  * the host passes `pages` (found by id, else by slug) and is left out when
  * the page is gone; its name is the one saved for this language, else the
- * page's own.
+ * page's own. `locale`: the page's language (any store language).
  */
-export function drawnBottomNavItems(header: SectionInstance | null | undefined, locale: SiteLocale, pages?: readonly BottomNavPage[]): DrawnItem[] {
+export function drawnBottomNavItems(header: SectionInstance | null | undefined, locale: SiteLocale | (string & {}), pages?: readonly BottomNavPage[], uiText?: UiText): DrawnItem[] {
+  const appLocale = appLocaleFor(locale);
   const out: DrawnItem[] = [];
   for (const item of bottomNavItems(header)) {
     const icon = BOTTOM_NAV_ICON_COMPONENTS[bottomNavIcon(item)];
     if (item.type !== "page") {
       const label = BOTTOM_NAV_FIXED_LABELS[item.type];
-      out.push({ key: item.type, href: bottomNavHref(item), label: sectionText(label, locale), icon, part: `bottom-nav-${label}`, cart: item.type === "cart" });
+      out.push({ key: item.type, href: bottomNavHref(item), label: sectionText(label, appLocale, undefined, uiText), icon, part: `bottom-nav-${label}`, cart: item.type === "cart" });
       continue;
     }
     const page = pages && ((item.pageId && pages.find((p) => p.id === item.pageId)) || pages.find((p) => p.slug === item.slug));
     if (pages && !page) continue;
     const resolved: BottomNavItem = page ? { ...item, slug: page.slug } : item;
-    const label = item.label[locale] || page?.name || item.label.ar || item.label.en || item.slug;
+    const label = (isStoreLanguage(locale) ? firstText(item.label, [locale]) : "") || page?.name || item.label.ar || item.label.en || item.slug;
     out.push({ key: `page:${item.pageId ?? item.slug}`, href: bottomNavHref(resolved), label, icon, part: "bottom-nav-page", cart: false });
   }
   return out;
@@ -142,7 +145,7 @@ export function SiteBottomNav({
   pages,
 }: {
   header: SectionInstance | null | undefined;
-  ctx: Pick<RenderContext, "locale" | "Link" | "renderCartBadge">;
+  ctx: Pick<RenderContext, "locale" | "language" | "uiText" | "Link" | "renderCartBadge">;
   /** The site's pages now; page items follow a renamed slug and drop a deleted page. Unset: as saved. */
   pages?: readonly BottomNavPage[];
 }): ReactNode {
@@ -152,8 +155,8 @@ export function SiteBottomNav({
     <>
       <style>{CSS}</style>
       <div className="sf-bnav-space" aria-hidden />
-      <nav className="sf-bnav" aria-label={sectionText("bottomNav", locale)} {...{ [BOTTOM_NAV_ATTR]: "" }}>
-        {drawnBottomNavItems(header, locale, pages).map(({ key, href, label, icon: Icon, part, cart }) => (
+      <nav className="sf-bnav" aria-label={sectionText("bottomNav", locale, undefined, ctx.uiText)} {...{ [BOTTOM_NAV_ATTR]: "" }}>
+        {drawnBottomNavItems(header, languageOf(ctx), pages, ctx.uiText).map(({ key, href, label, icon: Icon, part, cart }) => (
           <Link key={key} href={href} data-part={part}>
             <span className="sf-bnav-ico">
               <Icon aria-hidden />

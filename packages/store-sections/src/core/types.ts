@@ -17,6 +17,8 @@ import type { DataRecord } from "../elements/data";
 import type { LowStockSetting } from "./low-stock";
 import type { SlotDefinition } from "./slots";
 import type { ScrollPlan } from "../elements/scroll-plan";
+import type { StoreLanguage } from "../config/store-languages";
+import type { UiText } from "./copy";
 import type { ShellScrollEffect } from "../elements/scroll-progress.lib";
 
 export type Localized = { ar: string; en: string };
@@ -480,7 +482,21 @@ export interface RenderContext {
   crossSellOnPage?: boolean;
   /** Store industry; picks the photos for library photo slots (`designs/photo-slots.ts`). Editor only. */
   industry?: string;
+  /**
+   * Tallaby's app language of the page (Arabic or English): built-in words, number and
+   * date formats. For a store language it is `appLocaleFor(language)` (`languageContext`).
+   */
   locale: SiteLocale;
+  /**
+   * The store content language of the page (ROADMAP.md F-144a): which overlay, menu
+   * label and setting text is shown. Absent: `locale` (every Arabic and English page).
+   */
+  language?: StoreLanguage;
+  /** The language of the store's unprefixed address, where a missing text is looked for next (`chainOf`). Absent: `language`. */
+  defaultLocale?: StoreLanguage;
+  /** Built-in storefront words of `language` when it is neither Arabic nor English (`section.<key>`, `liquid.<key>`). */
+  uiText?: UiText;
+  /** `languageDir(language)`. */
   dir: "rtl" | "ltr";
   store: StoreProfile;
   pages: NavPage[];
@@ -627,9 +643,9 @@ export type CodeSectionsContext = {
   designSystem?: { colors?: Record<string, unknown>; typography?: Record<string, unknown>; spacing?: Record<string, unknown> } | null;
   /**
    * The language of the store's unprefixed address (`stores.default_locale`; absent = Arabic).
-   * Liquid's URLs (`routes`, product and collection `url`) get `/<locale>` on a page in the other language.
+   * Liquid's URLs (`routes`, product and collection `url`) get `/<language>` on a page in another language.
    */
-  defaultLocale?: "ar" | "en";
+  defaultLocale?: StoreLanguage;
 };
 
 export type SectionRenderProps<P> = {

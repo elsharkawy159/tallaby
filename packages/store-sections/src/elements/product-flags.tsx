@@ -6,7 +6,7 @@
  * markup on theme tokens; nothing comes from seller text.
  */
 import { Flame, Leaf } from "lucide-react";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import type { ProductSummary, RenderContext } from "../core/types";
 import { cn } from "../sections/_primitives";
 
@@ -24,13 +24,13 @@ export function ProductFlags({ product, ctx, className }: { product: Pick<Produc
       {product.trending === true && (
         <span className={cn(CHIP, "bg-(--sf-ink) text-(--sf-paper)")}>
           <Flame className="size-3 shrink-0" aria-hidden />
-          {sectionText("trending", ctx.locale)}
+          {ctxText(ctx, "trending")}
         </span>
       )}
       {product.seasonal === true && (
         <span className={cn(CHIP, "bg-(--sf-paper) text-(--sf-ink) ring-1 ring-(--sf-line)")}>
           <Leaf className="size-3 shrink-0 text-(--sf-brand)" aria-hidden />
-          {sectionText("seasonal", ctx.locale)}
+          {ctxText(ctx, "seasonal")}
         </span>
       )}
     </span>

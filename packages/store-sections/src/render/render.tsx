@@ -5,6 +5,7 @@
 import type { PageContent, SectionInstance, SiteLocale } from "../config/schema";
 import { flushHeaderOnMobile } from "../config/header";
 import { resolveSectionForLocale } from "../core/locale";
+import { languageOf } from "../core/language";
 import { applyMigrations, resolveSectionProps, type SectionRegistry } from "../core/registry";
 import { SITE_ROOT_CLASS, SITE_THEME_INIT_SCRIPT, designSystemToCss, siteDarkCss, type ThemeInput } from "../core/theme";
 import { IMAGE_SIZES, imageLoading, imageSource, type RenderContext } from "../core/types";
@@ -35,7 +36,7 @@ export function SectionRenderer({
   // Unknown or retired sections are skipped, never an error page.
   if (!definition) return null;
   const migrated = applyMigrations(instance, definition);
-  const localizedInstance = resolveSectionForLocale(migrated, ctx.locale, defaultLocale);
+  const localizedInstance = resolveSectionForLocale(migrated, languageOf(ctx), defaultLocale);
   const props = resolveSectionProps(definition, localizedInstance.props);
   const Component = definition.Component;
   const shellStyle = normalizeSectionStyle(instance.style).shell;

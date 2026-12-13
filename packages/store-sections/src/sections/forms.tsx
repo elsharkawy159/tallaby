@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { SiteLocale } from "../config/schema";
-import { sectionText } from "../core/copy";
+import { sectionText, type UiText } from "../core/copy";
 import type { PublicFormField, PublicStoreForm } from "../core/types";
 import { cn } from "./_primitives";
 
@@ -181,9 +181,9 @@ export const FORM_SUBMIT_CLASS =
   "inline-flex h-11 items-center justify-center rounded-(--sf-radius,12px) bg-(--sf-brand) px-6 text-sm font-semibold text-(--sf-brand-ink,#fff) transition-opacity hover:opacity-90 disabled:opacity-60";
 
 /** The submit label and thank-you text of a form, with the section copy as fallback. */
-export function formCopy(form: PublicStoreForm, locale: SiteLocale) {
+export function formCopy(form: PublicStoreForm, locale: SiteLocale, uiText?: UiText) {
   return {
-    submitLabel: form.submitLabel || sectionText("formSubmit", locale),
-    successMessage: form.successMessage || sectionText("formSuccess", locale),
+    submitLabel: form.submitLabel || sectionText("formSubmit", locale, undefined, uiText),
+    successMessage: form.successMessage || sectionText("formSuccess", locale, undefined, uiText),
   };
 }

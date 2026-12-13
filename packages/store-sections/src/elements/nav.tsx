@@ -9,7 +9,7 @@ import { Fragment, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ComponentNode } from "../config/schema";
 import { relabel } from "../config/mobile-menu";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import { safeHref } from "../core/links";
 import type { BrandSummary, CategorySummary, RenderContext } from "../core/types";
 import { SmartLink, cn } from "../sections/_primitives";
@@ -59,10 +59,10 @@ export function navEntry(node: ComponentNode, ctx: RenderContext): Entry | null 
     }
     case "categories": {
       const top = categories.filter((c) => !c.parentKey).slice(0, MAX_ENTRIES);
-      return top.length ? named({ id: node.id, label: sectionText("menuCategories", ctx.locale), href: "/products", children: top.map((c) => categoryEntry(c, categories, MAX_LEVELS - 1)) }) : null;
+      return top.length ? named({ id: node.id, label: ctxText(ctx, "menuCategories"), href: "/products", children: top.map((c) => categoryEntry(c, categories, MAX_LEVELS - 1)) }) : null;
     }
     case "brands":
-      return brands.length ? named({ id: node.id, label: sectionText("menuBrands", ctx.locale), href: "/brands", children: brands.slice(0, MAX_ENTRIES).map(brandEntry) }) : null;
+      return brands.length ? named({ id: node.id, label: ctxText(ctx, "menuBrands"), href: "/brands", children: brands.slice(0, MAX_ENTRIES).map(brandEntry) }) : null;
     case "links":
       return trigger
         ? { id: node.id, label: own || textOf(trigger), href: str(trigger.props.href), children: links.map((link) => ({ id: link.id, label: textOf(link), href: str(link.props.href), children: [] })) }
@@ -100,7 +100,7 @@ function Rows({ entries, ctx, row, inner }: { entries: readonly Entry[]; ctx: Re
         </summary>
         <div className={inner}>
           <SmartLink ctx={ctx} href={entry.href} className={cn(row, "font-semibold")}>
-            {sectionText("menuAll", ctx.locale, { name: entry.label })}
+            {ctxText(ctx, "menuAll", { name: entry.label })}
           </SmartLink>
           <Rows entries={entry.children} ctx={ctx} row={row} inner={inner} />
         </div>
@@ -206,7 +206,7 @@ function columnBody(node: ComponentNode, ctx: RenderContext): ComponentNode[] {
   const { phone, whatsapp, whatsappNumber, email } = storeContact(ctx);
   return [
     ...(phone ? [like("phone", `tel:${phone.replace(/[^\d+]/g, "")}`, phone)] : []),
-    ...(whatsapp ? [like("whatsapp", whatsapp, `${sectionText("whatsappChat", ctx.locale)}${whatsappNumber && whatsappNumber !== phone ? ` ${whatsappNumber}` : ""}`)] : []),
+    ...(whatsapp ? [like("whatsapp", whatsapp, `${ctxText(ctx, "whatsappChat")}${whatsappNumber && whatsappNumber !== phone ? ` ${whatsappNumber}` : ""}`)] : []),
     ...(email ? [like("email", `mailto:${email}`, email)] : []),
   ].filter((link) => safeHref(link.props.href));
 }

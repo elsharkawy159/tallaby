@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import { Facebook, Film, Instagram, Music2, Play, Youtube, type LucideIcon } from "lucide-react";
 import type { ComponentNode } from "../config/schema";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import { IMAGE_SIZES, imageSource, type RenderContext } from "../core/types";
 import { resolvePhotoSlot } from "../designs/photo-slots";
 import { cn } from "../sections/_primitives";
@@ -107,11 +107,11 @@ function Still({ options, poster, ctx, compact = false }: { options: VideoOption
       )}
       {!options && !compact && (
         <span data-editor-only className="absolute inset-x-3 bottom-3 rounded-md bg-black/70 px-3 py-2 text-center text-xs text-white">
-          {sectionText("videoEmpty", ctx.locale)}
+          {ctxText(ctx, "videoEmpty")}
         </span>
       )}
       {options?.autoplay && !compact && (
-        <span className="absolute end-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">{sectionText("videoAutoplay", ctx.locale)}</span>
+        <span className="absolute end-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">{ctxText(ctx, "videoAutoplay")}</span>
       )}
     </>
   );
@@ -173,7 +173,7 @@ function BackgroundVideo({ attrs, props, ctx }: { attrs: Attrs; props: Record<st
 export function VideoElement({ attrs, props, ctx }: { attrs: Attrs; props: Record<string, unknown>; ctx: RenderContext }) {
   if (props.background === true) return <BackgroundVideo attrs={attrs} props={props} ctx={ctx} />;
   const options = readVideoOptions(props);
-  const title = str(props.title, 120) || sectionText("videoTitle", ctx.locale);
+  const title = str(props.title, 120) || ctxText(ctx, "videoTitle");
   // The design's photo stands in on the canvas until a link is pasted.
   const poster = stillOf(options, props, ctx, !options || options.thumbnail === "custom");
 
@@ -252,7 +252,7 @@ export function VideoPlaylist({ attrs, node, ctx }: { attrs: Attrs; node: Compon
   // Only letters, digits, - and _ in a frame name.
   const frame = `vp-${node.id.replace(/[^A-Za-z0-9_-]/g, "")}`;
   const poster = itemStill(first?.options ?? null, (first?.item ?? items[0])?.props ?? {}, ctx);
-  const title = first ? str(first.item.props?.title, 120) || sectionText("videoTitle", ctx.locale) : "";
+  const title = first ? str(first.item.props?.title, 120) || ctxText(ctx, "videoTitle") : "";
 
   return (
     <div {...attrs} className={cn("grid min-w-0 items-start gap-6", layout.grid, attrs.className)}>
@@ -266,7 +266,7 @@ export function VideoPlaylist({ attrs, node, ctx }: { attrs: Attrs; node: Compon
       <div className={cn("flex min-w-0 flex-col gap-1.5 md:max-h-[520px] md:overflow-y-auto", layout.list)}>
         {items.length === 0 && ctx.mode === "edit" ? (
           <span data-editor-only className="block rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center text-xs text-(--sf-muted)">
-            {sectionText("emptyPlaylist", ctx.locale)}
+            {ctxText(ctx, "emptyPlaylist")}
           </span>
         ) : (
           items.map((item) => <PlaylistRow key={item.id} item={item} ctx={ctx} frame={frame} controls={controls} />)

@@ -173,8 +173,7 @@ describe("code sections (F-144a T0)", () => {
       both: normalizeSettingValue(def("text"), { ar: "مرحبا", en: "Hello" }),
       arOnly: normalizeSettingValue(def("textarea"), { ar: "مرحبا" }),
       enOnly: normalizeSettingValue(def("richtext"), { en: "<p>Hi</p>" }),
-      otherKey: normalizeSettingValue(def("text"), { fr: "Bonjour" }),
-      extraKey: normalizeSettingValue(def("text"), { ar: "مرحبا", fr: "Bonjour" }),
+      // A third language (`{ fr }`, `{ ar, fr }`) is kept since F-144a T4 (`core/language.test.ts`), so it is not frozen here.
       number: normalizeSettingValue(def("text"), 3),
       nullish: normalizeSettingValue(def("inline_richtext"), null),
       tooLong: (normalizeSettingValue(def("text"), "x".repeat(1200)) as { ar: string }).ar.length,
@@ -192,13 +191,8 @@ describe("code sections (F-144a T0)", () => {
           "ar": "",
           "en": "<p>Hi</p>",
         },
-        "extraKey": {
-          "ar": "مرحبا",
-          "en": "",
-        },
         "nullish": undefined,
         "number": undefined,
-        "otherKey": undefined,
         "string": {
           "ar": "Hi",
           "en": "Hi",

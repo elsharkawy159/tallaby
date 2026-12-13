@@ -4,7 +4,7 @@
  * no HTML, CSS or script input anywhere (CLAUDE.md rule 9).
  */
 import { z } from "zod";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import type { SectionDefinition } from "../core/types";
 import { renderElementTree } from "../elements/render";
 import { EmptyState, SectionShell } from "./_primitives";
@@ -26,7 +26,7 @@ export const customSection: SectionDefinition<CustomProps> = {
     if (!tree.length) {
       return ctx.mode === "edit" ? (
         <SectionShell>
-          <EmptyState>{sectionText("emptyCustom", ctx.locale)}</EmptyState>
+          <EmptyState>{ctxText(ctx, "emptyCustom")}</EmptyState>
         </SectionShell>
       ) : null;
     }

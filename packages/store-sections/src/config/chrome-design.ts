@@ -14,10 +14,13 @@
  */
 import type { SectionInstance } from "./schema";
 import { safeHref } from "../core/links";
+import { cleanLanguageTexts, firstText } from "../core/language";
+import { fallbackChain, type StoreLanguage } from "./store-languages";
 
 export const CHROME_DESIGN_PROP = "chromeDesign";
 
-export type ChromeText = { ar?: string; en?: string };
+/** The words in each store language (Arabic and English, and any other store language since F-144a). */
+export type ChromeText = Partial<Record<StoreLanguage, string>>;
 export type ChromeDevice = "desktop" | "mobile";
 
 export const MAX_BAR_MESSAGES = 5;
@@ -128,14 +131,8 @@ const number = (value: unknown, { min, max }: { min: number; max: number }) =>
   typeof value === "number" && Number.isFinite(value) ? Math.round(Math.min(max, Math.max(min, value))) : undefined;
 
 function text(value: unknown, max = 80): ChromeText | undefined {
-  const raw = record(value);
-  const out: ChromeText = {};
-  for (const locale of ["ar", "en"] as const) {
-    const words = raw[locale];
-    const clean = typeof words === "string" ? words.replace(/\s+/g, " ").trim().slice(0, max) : "";
-    if (clean) out[locale] = clean;
-  }
-  return out.ar || out.en ? out : undefined;
+  const out = cleanLanguageTexts(record(value), (words) => (typeof words === "string" ? words.replace(/\s+/g, " ").trim().slice(0, max) : ""));
+  return Object.keys(out).length ? out : undefined;
 }
 
 function colors(background: unknown, ink: unknown): { background?: string; text?: string } {
@@ -295,5 +292,10 @@ function withDesign<T extends object>(instance: SectionInstance, design: T, read
 export const setHeaderDesign = (header: SectionInstance, design: HeaderDesign): SectionInstance => withDesign(header, design, readHeaderDesign, DEFAULT_HEADER_DESIGN);
 export const setFooterDesign = (footer: SectionInstance, design: FooterDesign): SectionInstance => withDesign(footer, design, readFooterDesign, DEFAULT_FOOTER_DESIGN);
 
-/** The words in a language, else in the other one. */
-export const chromeText = (value: ChromeText | undefined, locale: string): string => (locale === "en" ? value?.en || value?.ar : value?.ar || value?.en) ?? "";
+/**
+ * The words in a language, else in the store's default (`storeDefault`, the
+ * language asked when not given), else English, else Arabic: for Arabic and
+ * English the same as "this language, else the other one".
+ */
+export const chromeText = (value: ChromeText | undefined, locale: string, storeDefault: string = locale): string =>
+  firstText(value, fallbackChain(locale, storeDefault));

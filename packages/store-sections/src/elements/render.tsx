@@ -55,7 +55,7 @@ import {
 import { MOBILE_COLLAPSE, MOBILE_GROUP, MOBILE_SPLIT } from "../config/header";
 import { clampLogoHeight, defaultLogoHeight, logoMaxWidth } from "../config/logo-size";
 import type { ComponentNode } from "../config/schema";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import { IMAGE_SIZES, addToCartLook, imageLoading, imageSource, type RenderContext } from "../core/types";
 import { AddToCartStill } from "./add-to-cart-look";
 import { DataEmpty } from "../sections/_data";
@@ -297,7 +297,7 @@ export const MOBILE_MENU_BUTTON_CLASS =
  * the editor shows the still button; without a host, a plain dropdown.
  */
 function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number, scope?: DataRecord): ReactNode {
-  const label = sectionText("openMenu", ctx.locale);
+  const label = ctxText(ctx, "openMenu");
   if (ctx.mode === "edit" && !ctx.openMenus) {
     return (
       <span className={MOBILE_MENU_BUTTON_CLASS} aria-label={label}>
@@ -319,7 +319,7 @@ function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number
   );
   const links = (
     <nav
-      aria-label={sectionText("menu", ctx.locale)}
+      aria-label={ctxText(ctx, "menu")}
       className="flex flex-col text-base font-medium text-(--sf-ink) [&_a]:flex [&_a]:min-h-12 [&_a]:items-center [&_a]:border-b [&_a]:border-(--sf-line) [&_a]:hover:text-(--sf-brand)"
     >
       {rows}
@@ -350,7 +350,7 @@ function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number
       <dialog
         id={id}
         data-sf-sheet
-        aria-label={sectionText("menu", ctx.locale)}
+        aria-label={ctxText(ctx, "menu")}
         className="fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-none w-[85%] max-w-sm overflow-y-auto border-0 bg-(--sf-paper) p-5 text-(--sf-ink) shadow-xl backdrop:bg-black/45"
       >
         <div className="flex items-center justify-between gap-3 pb-3">
@@ -358,7 +358,7 @@ function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number
           <button
             type="button"
             className={MOBILE_MENU_BUTTON_CLASS}
-            aria-label={sectionText("closeMenu", ctx.locale)}
+            aria-label={ctxText(ctx, "closeMenu")}
             data-sf-menu-close
             {...({ commandfor: id, command: "close" } as Record<string, string>)}
           >
@@ -369,7 +369,7 @@ function renderMobileMenu(node: ComponentNode, ctx: RenderContext, depth: number
         <div className="mt-3 border-t border-(--sf-line) pt-3">
           <SmartLink ctx={ctx} href="/profile" className="flex min-h-11 items-center gap-2 text-base font-medium hover:text-(--sf-brand)">
             <User className="size-5" aria-hidden />
-            {sectionText("signIn", ctx.locale)}
+            {ctxText(ctx, "signIn")}
           </SmartLink>
         </div>
       </dialog>
@@ -693,7 +693,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       if (node.type !== "accordion") return <span data-editor-only aria-hidden className="block min-h-6" />;
       return (
         <span data-editor-only className="block rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center text-xs text-(--sf-muted)">
-          {sectionText("emptyAccordion", ctx.locale)}
+          {ctxText(ctx, "emptyAccordion")}
         </span>
       );
     }
@@ -923,7 +923,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       return ctx.mode === "edit" ? (
         <div {...attrs} className="flex min-h-24 items-center justify-center gap-2 rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center font-mono text-xs text-(--sf-muted)">
           <span aria-hidden>{"</>"}</span>
-          {sectionText("codePreviewSoon", ctx.locale)}
+          {ctxText(ctx, "codePreviewSoon")}
         </div>
       ) : null;
     case "divider":
@@ -978,7 +978,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         const placeholder = parts?.text ? str(parts.text.props.text, 120) : "";
         if (parts && placeholder) {
           const submit = (
-            <button type="submit" className="inline-flex shrink-0 cursor-pointer" aria-label={sectionText("searchSubmit", ctx.locale)}>
+            <button type="submit" className="inline-flex shrink-0 cursor-pointer" aria-label={ctxText(ctx, "searchSubmit")}>
               {renderNode(parts.icon, ctx, depth + 1, scope)}
             </button>
           );
@@ -1061,11 +1061,11 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         return (
           <div data-rail-wrap="" className="relative min-w-0">
             {grid}
-            <button type="button" data-rail-step="-1" aria-label={sectionText("carouselPrevious", ctx.locale)} className={cn(RAIL_ARROW, "-start-5")}>
+            <button type="button" data-rail-step="-1" aria-label={ctxText(ctx, "carouselPrevious")} className={cn(RAIL_ARROW, "-start-5")}>
               {/* Back points to the start side: right in Arabic, left in English. */}
               <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
             </button>
-            <button type="button" data-rail-step="1" aria-label={sectionText("carouselNext", ctx.locale)} className={cn(RAIL_ARROW, "-end-5")}>
+            <button type="button" data-rail-step="1" aria-label={ctxText(ctx, "carouselNext")} className={cn(RAIL_ARROW, "-end-5")}>
               <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden />
             </button>
           </div>
@@ -1109,7 +1109,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
               locale={ctx.locale}
               disabled
               layout="inline"
-              submit={<span className={cn(FORM_SUBMIT_CLASS, FORM_SUBMIT_INLINE_CLASS)}>{formCopy(form, ctx.locale).submitLabel}</span>}
+              submit={<span className={cn(FORM_SUBMIT_CLASS, FORM_SUBMIT_INLINE_CLASS)}>{formCopy(form, ctx.locale, ctx.uiText).submitLabel}</span>}
             />
           </div>
         );
@@ -1117,7 +1117,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       return (
         <div {...attrs} className={cn("flex min-w-0 flex-col gap-4", attrs.className)}>
           <FormFieldsView form={form} idPrefix={node.id} locale={ctx.locale} disabled />
-          <span className={cn(FORM_SUBMIT_CLASS, "w-fit")}>{formCopy(form, ctx.locale).submitLabel}</span>
+          <span className={cn(FORM_SUBMIT_CLASS, "w-fit")}>{formCopy(form, ctx.locale, ctx.uiText).submitLabel}</span>
         </div>
       );
     }
@@ -1134,7 +1134,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       return ctx.mode === "edit" ? (
         <div {...attrs} className="flex">
           <span
-            aria-label={sectionText("addToWishlist", ctx.locale)}
+            aria-label={ctxText(ctx, "addToWishlist")}
             className="inline-flex size-9 items-center justify-center rounded-full border border-(--sf-line) bg-(--sf-paper) opacity-70"
           >
             <Heart className="size-4" aria-hidden />
@@ -1156,7 +1156,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <Globe className="size-4" aria-hidden />
-            <span className="max-sm:sr-only">{sectionText("otherLanguage", ctx.locale)}</span>
+            <span className="max-sm:sr-only">{ctxText(ctx, "otherLanguage")}</span>
           </span>
         </div>
       ) : null;
@@ -1212,7 +1212,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-grid size-10 place-items-center rounded-full">
             <Moon className="size-4.5" aria-hidden />
-            <span className="sr-only">{sectionText("themeToggle", ctx.locale)}</span>
+            <span className="sr-only">{ctxText(ctx, "themeToggle")}</span>
           </span>
         </div>
       ) : null;
@@ -1230,7 +1230,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-current/20 px-3.5 text-sm font-medium">
             <Smartphone className="size-4" aria-hidden />
-            {sectionText("downloadApp", ctx.locale)}
+            {ctxText(ctx, "downloadApp")}
           </span>
         </div>
       ) : null;
@@ -1248,7 +1248,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
         <div {...attrs} className={cn("flex", attrs.className)}>
           <span className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium">
             <User className="size-4.5" aria-hidden />
-            <span className="max-sm:sr-only">{sectionText("signIn", ctx.locale)}</span>
+            <span className="max-sm:sr-only">{ctxText(ctx, "signIn")}</span>
           </span>
         </div>
       ) : null;
@@ -1272,7 +1272,7 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       // Outside a product list (or for a variant product) there is nothing to add: a still preview in the editor only.
       return ctx.mode === "edit" ? (
         <div {...attrs} className={wrap}>
-          <AddToCartStill look={look} label={sectionText("addToCart", ctx.locale)} />
+          <AddToCartStill look={look} label={ctxText(ctx, "addToCart")} />
         </div>
       ) : null;
     }

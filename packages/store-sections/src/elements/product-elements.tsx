@@ -13,7 +13,7 @@
  */
 import { Fragment, type ReactNode } from "react";
 import { BadgeCheck, Banknote, Check, ChevronDown, ChevronRight, Download, Flame, Image as ImageIcon, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck, Zap } from "lucide-react";
-import { sectionText, type SectionCopyKey } from "../core/copy";
+import { ctxText, type SectionCopyKey } from "../core/copy";
 import { CROSS_SELL_ELSEWHERE_PROP } from "../core/cross-sell";
 import { DEMO_PRODUCT } from "../core/demo-product";
 import { STOCK_ALERT_ELSEWHERE_PROP, lowStockAlertText, lowStockLeft } from "../core/low-stock";
@@ -201,7 +201,7 @@ function Gallery({ product, props, attrs, ctx }: StillProps) {
     <div
       {...attrs}
       role="group"
-      aria-label={sectionText("productPhotos", ctx.locale)}
+      aria-label={ctxText(ctx, "productPhotos")}
       className={cn("flex min-w-0 gap-3", thumbs === "side" ? "flex-col-reverse md:flex-row" : "flex-col")}
     >
       {thumbs === "side" ? (
@@ -224,7 +224,7 @@ function Price({ product, props, attrs, ctx }: StillProps) {
   const percent = props.showDiscount !== false ? discountOf(product) : null;
   const endsAt = props.showCountdown !== false && list && product.discountEndsAt && Date.parse(product.discountEndsAt) > Date.now() ? product.discountEndsAt : null;
   // Split around the amount: the price can be markup.
-  const saveCopy = sectionText("saveAmount", ctx.locale, { amount: "\0" }).split("\0");
+  const saveCopy = ctxText(ctx, "saveAmount", { amount: "\0" }).split("\0");
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-2">
       <ProductFlags product={product} ctx={ctx} />
@@ -240,13 +240,13 @@ function Price({ product, props, attrs, ctx }: StillProps) {
       </div>
       {endsAt && (
         <p className="text-sm text-(--sf-muted)">
-          {ctx.renderCountdown?.(endsAt, attrs["data-node-id"]!) ?? sectionText("offerEnds", ctx.locale, { date: ctx.formatDate?.(endsAt) ?? endsAt.slice(0, 10) })}
+          {ctx.renderCountdown?.(endsAt, attrs["data-node-id"]!) ?? ctxText(ctx, "offerEnds", { date: ctx.formatDate?.(endsAt) ?? endsAt.slice(0, 10) })}
         </p>
       )}
       {product.seller.freeDelivery && (
         <p className="inline-flex items-center gap-1.5 text-sm font-medium text-(--sf-ink)">
           <Truck className="size-4 text-(--sf-brand)" aria-hidden />
-          {sectionText("freeDelivery", ctx.locale)}
+          {ctxText(ctx, "freeDelivery")}
         </p>
       )}
     </div>
@@ -274,7 +274,7 @@ function Stock({ product, props, attrs, ctx }: StillProps) {
   // page has its own badge element (F-34d) the alert is drawn there, and this line steps aside.
   const left = lowStockLeft(count, product.lowStockAlert);
   if (left != null) return props[STOCK_ALERT_ELSEWHERE_PROP] === true ? null : <LowStockBadge left={left} attrs={attrs} ctx={ctx} />;
-  const text = count <= 0 ? sectionText("outOfStock", ctx.locale) : count <= LOW_STOCK ? sectionText("onlyLeft", ctx.locale, { n: count }) : sectionText("inStock", ctx.locale);
+  const text = count <= 0 ? ctxText(ctx, "outOfStock") : count <= LOW_STOCK ? ctxText(ctx, "onlyLeft", { n: count }) : ctxText(ctx, "inStock");
   // A clear pill: brand dot in stock, amber when few are left, muted when sold out.
   const tone = count <= 0 ? "out" : count <= LOW_STOCK ? "low" : "in";
   return (
@@ -297,7 +297,7 @@ function DigitalNote({ attrs, ctx }: { attrs: Attrs; ctx: RenderContext }) {
   return (
     <p {...attrs} data-stock="digital" className="inline-flex w-fit items-center gap-2 rounded-full bg-(--sf-shelf) px-3 py-1.5 text-[13px] font-semibold leading-none text-(--sf-ink)">
       <Download aria-hidden className="size-3.5 shrink-0 text-(--sf-brand)" />
-      {sectionText("digitalProduct", ctx.locale)}
+      {ctxText(ctx, "digitalProduct")}
     </p>
   );
 }
@@ -315,7 +315,7 @@ function StockBadge({ product, attrs, ctx }: StillProps) {
   const left = lowStockLeft(productStockCount(product), product.lowStockAlert);
   if (left != null) return <LowStockBadge left={left} attrs={attrs} ctx={ctx} />;
   if (ctx.mode !== "edit") return null;
-  return <LowStockBadge left={SAMPLE_LEFT} attrs={{ ...attrs, "data-sample": "" }} ctx={ctx} title={sectionText("stockBadgeSample", ctx.locale)} />;
+  return <LowStockBadge left={SAMPLE_LEFT} attrs={{ ...attrs, "data-sample": "" }} ctx={ctx} title={ctxText(ctx, "stockBadgeSample")} />;
 }
 
 /** "N left" of a product list card (`ProductSummary.stockLeft`, set only when the seller's alert applies). */
@@ -325,12 +325,12 @@ function CardStockBadge({ left, attrs, ctx }: { left: number | null | undefined;
   return (
     <span
       {...attrs}
-      {...(sample && { "data-sample": "", title: sectionText("stockBadgeSample", ctx.locale) })}
+      {...(sample && { "data-sample": "", title: ctxText(ctx, "stockBadgeSample") })}
       data-stock-left={sample ? undefined : left}
       className="inline-flex w-fit items-center gap-1 rounded-full bg-[#dc2626]/10 px-2 py-0.5 text-[11px] font-bold text-[#b91c1c]"
     >
       <Flame aria-hidden className="size-3 shrink-0" />
-      {sectionText("stockLeft", ctx.locale, { n: sample ? SAMPLE_LEFT : left })}
+      {ctxText(ctx, "stockLeft", { n: sample ? SAMPLE_LEFT : left })}
     </span>
   );
 }
@@ -384,10 +384,10 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
         {reviewed ? (
           <>
             <span className="font-bold tabular-nums text-(--sf-ink)">{rating.toFixed(1)}</span>
-            {props.showCount !== false && <span className="text-(--sf-muted)">({sectionText("reviewsCount", ctx.locale, { n: product.reviewCount })})</span>}
+            {props.showCount !== false && <span className="text-(--sf-muted)">({ctxText(ctx, "reviewsCount", { n: product.reviewCount })})</span>}
           </>
         ) : (
-          <span className="text-(--sf-muted)">{sectionText("reviewsNone", ctx.locale)}</span>
+          <span className="text-(--sf-muted)">{ctxText(ctx, "reviewsNone")}</span>
         )}
       </>
     ) : null;
@@ -446,7 +446,7 @@ function Rating({ product, props, attrs, ctx }: StillProps) {
  * sub; the chevrons turn with the reading direction.
  */
 function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
-  const home = str(props.homeLabel, 40).trim() || sectionText("crumbHome", ctx.locale);
+  const home = str(props.homeLabel, 40).trim() || ctxText(ctx, "crumbHome");
   const category = props.showCategory !== false && product.category?.name.trim() ? product.category : null;
   const parents = category?.parents?.filter((parent) => parent.name.trim()) ?? [];
   const deep = parents.length > 1;
@@ -458,7 +458,7 @@ function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
   );
   const link = "truncate transition-colors hover:text-(--sf-ink) motion-reduce:transition-none";
   return (
-    <nav {...attrs} aria-label={sectionText("breadcrumb", ctx.locale)} className="min-w-0">
+    <nav {...attrs} aria-label={ctxText(ctx, "breadcrumb")} className="min-w-0">
       <ol className={cn("flex min-w-0 items-center gap-1.5 text-[13px] text-(--sf-muted)", deep && "flex-wrap")}>
         <li className="shrink-0">
           <StoreLink ctx={ctx} href="/" className={link}>
@@ -495,12 +495,12 @@ function Breadcrumbs({ product, props, attrs, ctx }: StillProps) {
 }
 
 function Variants({ product, attrs, ctx }: StillProps) {
-  if (!product.variants.length) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{sectionText("productNoOptions", ctx.locale)}</EditorNote> : null;
+  if (!product.variants.length) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{ctxText(ctx, "productNoOptions")}</EditorNote> : null;
   const selected = product.variants.find((variant) => variant.quantity > 0) ?? product.variants[0]!;
   return (
     <div {...attrs} className="flex min-w-0 flex-col gap-3">
       <p className="text-sm font-semibold text-(--sf-ink)">
-        {product.optionName || sectionText("productOptions", ctx.locale)}: <span className="font-normal text-(--sf-muted)">{selected.label}</span>
+        {product.optionName || ctxText(ctx, "productOptions")}: <span className="font-normal text-(--sf-muted)">{selected.label}</span>
       </p>
       <div className="flex flex-wrap gap-2.5">
         {product.variants.map((variant) => {
@@ -549,8 +549,8 @@ function Variants({ product, attrs, ctx }: StillProps) {
 
 function BuyBox({ product, props, attrs, ctx }: StillProps) {
   const out = productStockCount(product) <= 0;
-  const addLabel = out ? sectionText("outOfStock", ctx.locale) : str(props.addLabel, 60) || sectionText("addToCart", ctx.locale);
-  const buyLabel = str(props.buyLabel, 60) || sectionText("buyNow", ctx.locale);
+  const addLabel = out ? ctxText(ctx, "outOfStock") : str(props.addLabel, 60) || ctxText(ctx, "addToCart");
+  const buyLabel = str(props.buyLabel, 60) || ctxText(ctx, "buyNow");
   const step = "pointer-events-none flex h-full w-[42px] items-center justify-center text-(--sf-ink) disabled:opacity-60";
   // Outline: the cart button is drawn in brand lines and "buy now" is the filled one, so the two stay apart.
   const outline = props.variant === "outline";
@@ -560,14 +560,14 @@ function BuyBox({ product, props, attrs, ctx }: StillProps) {
       <div className="flex items-center gap-3">
         <div
           role="group"
-          aria-label={sectionText("quantity", ctx.locale)}
+          aria-label={ctxText(ctx, "quantity")}
           className="inline-flex h-12 shrink-0 items-center rounded-full border-[1.5px] border-(--sf-line) bg-(--sf-paper)"
         >
-          <button type="button" disabled tabIndex={-1} aria-label={sectionText("quantityLess", ctx.locale)} className={step}>
+          <button type="button" disabled tabIndex={-1} aria-label={ctxText(ctx, "quantityLess")} className={step}>
             <Minus className="size-4" aria-hidden />
           </button>
           <span className="w-7 text-center text-base font-bold tabular-nums text-(--sf-ink)">1</span>
-          <button type="button" disabled tabIndex={-1} aria-label={sectionText("quantityMore", ctx.locale)} className={step}>
+          <button type="button" disabled tabIndex={-1} aria-label={ctxText(ctx, "quantityMore")} className={step}>
             <Plus className="size-4" aria-hidden />
           </button>
         </div>
@@ -604,7 +604,7 @@ function offersCashOnDelivery(ctx: RenderContext): boolean {
  * live buy box, so every store gets it (`perks` switch, default on).
  */
 function Perks({ ctx, digital = false }: { ctx: RenderContext; digital?: boolean }) {
-  const t = (key: SectionCopyKey) => sectionText(key, ctx.locale);
+  const t = (key: SectionCopyKey) => ctxText(ctx, key);
   const methods = ctx.store.paymentMethods;
   const others = !methods || methods.some((method) => method.key !== "cash_on_delivery");
   // A digital product (F-108b) is downloaded, not delivered, and takes no cash on delivery.
@@ -630,7 +630,7 @@ function Perks({ ctx, digital = false }: { ctx: RenderContext; digital?: boolean
 
 /** The delivery row's text: the seller's own, else the generic note. */
 function deliveryNote(props: Record<string, unknown>, ctx: RenderContext): string {
-  return str(props.deliveryText, 600).trim() || sectionText("productDeliveryText", ctx.locale);
+  return str(props.deliveryText, 600).trim() || ctxText(ctx, "productDeliveryText");
 }
 
 /**
@@ -645,7 +645,7 @@ function Details({ product, props, attrs, ctx }: StillProps) {
   const bullets = props.showBullets !== false ? product.bulletPoints.filter((point) => point.trim()).map(decodeTextEntities) : [];
   // A digital product (F-108b) has no delivery row.
   const delivery = props.showDelivery !== false && !product.digital ? deliveryNote(props, ctx) : "";
-  if (!description && !bullets.length && !delivery) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{sectionText("productNoDetails", ctx.locale)}</EditorNote> : null;
+  if (!description && !bullets.length && !delivery) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{ctxText(ctx, "productNoDetails")}</EditorNote> : null;
   const returns = ctx.store.policies?.find((policy) => policy.key === "return");
   const row = (title: string, open: boolean, body: ReactNode) => (
     <details open={open} className="group border-b border-(--sf-line)">
@@ -660,7 +660,7 @@ function Details({ product, props, attrs, ctx }: StillProps) {
     <div {...attrs} className="flex min-w-0 flex-col">
       {description &&
         row(
-          sectionText("productDescription", ctx.locale),
+          ctxText(ctx, "productDescription"),
           true,
           descriptionHtml ? (
             <div className={cn(CONTENT_BASE, "[&>:first-child]:mt-0 [&>:last-child]:mb-0")} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
@@ -670,7 +670,7 @@ function Details({ product, props, attrs, ctx }: StillProps) {
         )}
       {bullets.length > 0 &&
         row(
-          sectionText("productFeatures", ctx.locale),
+          ctxText(ctx, "productFeatures"),
           // Always open when the product has features, under the description too (owner, 2026-10-30).
           true,
           <ul data-part="highlights" className="flex flex-col gap-2">
@@ -686,14 +686,14 @@ function Details({ product, props, attrs, ctx }: StillProps) {
         )}
       {delivery &&
         row(
-          sectionText("productDelivery", ctx.locale),
+          ctxText(ctx, "productDelivery"),
           !description && !bullets.length,
           <>
             <p className="whitespace-pre-line text-pretty">{delivery}</p>
             {returns && (
               <p className="mt-2">
                 <StoreLink ctx={ctx} href={returns.href} className="font-semibold text-(--sf-brand) underline underline-offset-4">
-                  {sectionText("returnPolicy", ctx.locale)}
+                  {ctxText(ctx, "returnPolicy")}
                 </StoreLink>
               </p>
             )}
@@ -732,7 +732,7 @@ const CONTENT_CLASS = cn(CONTENT_BASE, "text-base leading-[1.8] text-(--sf-ink) 
 
 function Content({ product, attrs, ctx }: StillProps) {
   const html = product.contentHtml?.trim() ?? "";
-  if (!html) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{sectionText("productNoContent", ctx.locale)}</EditorNote> : null;
+  if (!html) return ctx.mode === "edit" ? <EditorNote attrs={attrs}>{ctxText(ctx, "productNoContent")}</EditorNote> : null;
   // `contentHtml` is sanitised by the host on the server when it builds the ProductDetail (core/types.ts).
   return <div {...attrs} className={CONTENT_CLASS} dangerouslySetInnerHTML={{ __html: html }} />;
 }
@@ -744,7 +744,7 @@ function Content({ product, attrs, ctx }: StillProps) {
  */
 function Seller({ attrs, ctx }: StillProps) {
   if (ctx.mode !== "edit") return null;
-  return <EditorNote attrs={attrs}>{sectionText("productSellerHidden", ctx.locale)}</EditorNote>;
+  return <EditorNote attrs={attrs}>{ctxText(ctx, "productSellerHidden")}</EditorNote>;
 }
 
 function Reviews({ product, attrs, ctx }: StillProps) {
@@ -756,10 +756,10 @@ function Reviews({ product, attrs, ctx }: StillProps) {
         <span className="text-5xl font-bold tabular-nums text-(--sf-ink)">{count > 0 ? rating.toFixed(1) : "0.0"}</span>
         <div className="flex flex-col gap-1">
           <Stars rating={count > 0 ? rating : 0} className="text-lg" />
-          <span className="text-sm text-(--sf-muted)">{count > 0 ? sectionText("reviewsCount", ctx.locale, { n: count }) : sectionText("reviewsNone", ctx.locale)}</span>
+          <span className="text-sm text-(--sf-muted)">{count > 0 ? ctxText(ctx, "reviewsCount", { n: count }) : ctxText(ctx, "reviewsNone")}</span>
         </div>
       </div>
-      {count <= 0 && <p className="rounded-(--sf-radius,12px) bg-(--sf-shelf) p-6 text-center text-sm text-(--sf-muted)">{sectionText("reviewsEmpty", ctx.locale)}</p>}
+      {count <= 0 && <p className="rounded-(--sf-radius,12px) bg-(--sf-shelf) p-6 text-center text-sm text-(--sf-muted)">{ctxText(ctx, "reviewsEmpty")}</p>}
     </div>
   );
 }
@@ -771,17 +771,17 @@ function Reviews({ product, attrs, ctx }: StillProps) {
 function CrossSell({ attrs, ctx }: StillProps) {
   if (ctx.mode !== "edit") return null;
   return (
-    <div {...attrs} data-sample="" title={sectionText("crossSellSample", ctx.locale)} className="min-w-0 rounded-(--sf-radius,12px) border border-(--sf-line) p-4">
-      <p className="mb-2 text-sm font-semibold text-(--sf-ink)">{sectionText("crossSellTitle", ctx.locale)}</p>
+    <div {...attrs} data-sample="" title={ctxText(ctx, "crossSellSample")} className="min-w-0 rounded-(--sf-radius,12px) border border-(--sf-line) p-4">
+      <p className="mb-2 text-sm font-semibold text-(--sf-ink)">{ctxText(ctx, "crossSellTitle")}</p>
       <div className="flex items-center gap-3">
         <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-(--sf-shelf) text-(--sf-muted)">
           <ImageIcon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-(--sf-ink)">{sectionText("crossSellSampleName", ctx.locale)}</p>
-          <p className="text-xs text-(--sf-brand)">{sectionText("crossSellSampleOff", ctx.locale)}</p>
+          <p className="truncate text-sm font-medium text-(--sf-ink)">{ctxText(ctx, "crossSellSampleName")}</p>
+          <p className="text-xs text-(--sf-brand)">{ctxText(ctx, "crossSellSampleOff")}</p>
         </div>
-        <span className="rounded-md border border-(--sf-line) px-3 py-1.5 text-sm font-medium text-(--sf-ink)">{sectionText("crossSellAdd", ctx.locale)}</span>
+        <span className="rounded-md border border-(--sf-line) px-3 py-1.5 text-sm font-medium text-(--sf-ink)">{ctxText(ctx, "crossSellAdd")}</span>
       </div>
     </div>
   );

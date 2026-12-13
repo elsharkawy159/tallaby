@@ -12,6 +12,7 @@ import { findBlockedConstructs } from "./blocked";
 import type { CodeIssue } from "./code-issues";
 import { LIQUID_API_VERSION, type LiquidApiVersion } from "./liquid-objects";
 import { splitSectionFile } from "./section-file";
+import { isStoreLanguage } from "../config/store-languages";
 import {
   type LocalizedText,
   type SectionSchema,
@@ -92,7 +93,10 @@ function plainName(value: unknown): string | undefined {
 function cleanLocalized(value: unknown, clean: (html: string) => string): unknown {
   if (!isPlainObject(value)) return value;
   const text = value as LocalizedText;
-  return { ar: clean(text.ar), en: clean(text.en) };
+  const out: LocalizedText = { ar: clean(text.ar), en: clean(text.en) };
+  // Every other store language it holds (ROADMAP.md F-144a), cleaned the same way.
+  for (const key of Object.keys(text)) if (key !== "ar" && key !== "en" && isStoreLanguage(key) && typeof text[key] === "string") out[key] = clean(text[key]);
+  return out;
 }
 
 function cleanRichValues(defs: readonly SettingDef[], values: Record<string, unknown>, clean: (html: string) => string) {

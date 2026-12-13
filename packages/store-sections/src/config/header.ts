@@ -12,6 +12,7 @@
  * cart or search icons sat at different heights. A row that sets one keeps it.
  */
 import type { SectionInstance } from "./schema";
+import { appLocaleFor } from "./store-languages";
 import { applyMobileMenu, mobileMenuEntries, readMobileMenu, type MobileMenuConfig, type MobileMenuEntry } from "./mobile-menu";
 import { readLogoHeights, type LogoDevice } from "./logo-size";
 import { readFooterDesign, readHeaderDesign, type HeaderDesign, type HeaderTool } from "./chrome-design";
@@ -468,7 +469,7 @@ function compactBar(bar: Node, id: string, locale: string, keep: ReadonlySet<Hea
         {
           id: `${id}-mobile-search`,
           type: "linkBlock",
-          props: { href: "/products", label: locale === "en" ? "Search" : "بحث" },
+          props: { href: "/products", label: appLocaleFor(locale) === "en" ? "Search" : "بحث" },
           style: { width: "44px", paddingTop: 11, paddingBottom: 9, paddingStart: 0, paddingEnd: 0, radius: 999, textAlign: "center" },
           children: [{ id: `${id}-mobile-search-icon`, type: "icon", props: { name: "search" }, style: { fontSize: "lg" }, children: [] }],
         },

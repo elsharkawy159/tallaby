@@ -18,6 +18,8 @@ export const FILTER_CONTEXT_REGISTER = "tallaby:code";
 
 export type FilterContext = {
   locale: "ar" | "en";
+  /** Built-in words of a store language other than Arabic and English (`liquid.<key>`, ROADMAP.md F-144a); `t` reads them first. */
+  uiText?: Readonly<Record<string, string>>;
   /** ISO code of the store currency, e.g. "EGP". */
   currency: string;
   /**
@@ -237,8 +239,10 @@ export const STOREFRONT_STRINGS = {
   next: { ar: "التالي", en: "Next" },
 } as const;
 
-export function translate(key: unknown, locale: "ar" | "en"): string {
+export function translate(key: unknown, locale: "ar" | "en", uiText?: Readonly<Record<string, string>>): string {
   const k = String(key ?? "");
+  const word = uiText && Object.hasOwn(STOREFRONT_STRINGS, k) && Object.hasOwn(uiText, `liquid.${k}`) ? uiText[`liquid.${k}`] : undefined;
+  if (typeof word === "string" && word) return word;
   return Object.hasOwn(STOREFRONT_STRINGS, k) ? STOREFRONT_STRINGS[k as keyof typeof STOREFRONT_STRINGS][locale] : k;
 }
 
@@ -289,7 +293,8 @@ export function registerCodeFilters(engine: Liquid): void {
   engine.registerFilter("link_to", html((text, url, title) => linkTo(text, url, title)));
   engine.registerFilter("placeholder_svg_tag", html((name, cls) => placeholderSvgTag(name, cls)));
   engine.registerFilter("t", function (this: FilterThis, value: unknown) {
-    return translate(value, filterContext(this).locale);
+    const ctx = filterContext(this);
+    return translate(value, ctx.locale, ctx.uiText);
   });
   engine.registerFilter("handleize", (value: unknown) => handleize(value));
 }

@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowLeft, Pause, Play } from "lucide-react";
 import type { ComponentNode } from "../config/schema";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import type { RenderContext } from "../core/types";
 import { cn } from "../sections/_primitives";
 
@@ -72,7 +72,7 @@ export function CarouselElement({
       {...(live && { style: { "--sf-slide": `${seconds + 1}s` } as CSSProperties })}
       role="region"
       aria-roledescription="carousel"
-      aria-label={sectionText("carousel", ctx.locale)}
+      aria-label={ctxText(ctx, "carousel")}
       className={cn("group/carousel relative min-w-0 overflow-hidden", boxedClass)}
     >
       <div data-carousel-track className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -83,7 +83,7 @@ export function CarouselElement({
           <button
             type="button"
             data-carousel-go="-1"
-            aria-label={sectionText("carouselPrevious", ctx.locale)}
+            aria-label={ctxText(ctx, "carouselPrevious")}
             className={cn(sideControlClass, "absolute start-4 top-1/2 hidden -translate-y-1/2 sm:group-data-[carousel-ready]/carousel:inline-grid md:start-6")}
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
@@ -91,7 +91,7 @@ export function CarouselElement({
           <button
             type="button"
             data-carousel-go="1"
-            aria-label={sectionText("carouselNext", ctx.locale)}
+            aria-label={ctxText(ctx, "carouselNext")}
             className={cn(sideControlClass, "absolute end-4 top-1/2 hidden -translate-y-1/2 sm:group-data-[carousel-ready]/carousel:inline-grid md:end-6")}
           >
             <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden />
@@ -107,7 +107,7 @@ export function CarouselElement({
                   type="button"
                   data-carousel-dot={i}
                   aria-current={i === 0 ? "true" : "false"}
-                  aria-label={sectionText("carouselSlide", ctx.locale, { n: i + 1 })}
+                  aria-label={ctxText(ctx, "carouselSlide", { n: i + 1 })}
                   className="grid h-7 w-6 cursor-pointer place-items-center transition-[width] duration-300 aria-[current=true]:w-10 focus-visible:outline-2 focus-visible:outline-(--sf-ink,#111) motion-reduce:transition-none"
                 >
                   <i className="relative block h-0.75 w-full overflow-hidden rounded-full bg-(--sf-ink,#111)/25">
@@ -119,7 +119,7 @@ export function CarouselElement({
                 type="button"
                 data-carousel-play
                 aria-pressed="false"
-                aria-label={sectionText("carouselPause", ctx.locale)}
+                aria-label={ctxText(ctx, "carouselPause")}
                 className="group/play grid size-7 cursor-pointer place-items-center text-(--sf-ink,#111) focus-visible:outline-2 focus-visible:outline-(--sf-ink,#111)"
               >
                 <Pause className="size-3.5 group-aria-pressed/play:hidden" aria-hidden />
@@ -141,7 +141,7 @@ export function CarouselElement({
                 type="button"
                 data-carousel-dot={i}
                 aria-current={i === 0 ? "true" : "false"}
-                aria-label={sectionText("carouselSlide", ctx.locale, { n: i + 1 })}
+                aria-label={ctxText(ctx, "carouselSlide", { n: i + 1 })}
                 className="grid h-7 w-7 cursor-pointer place-items-center transition-[width] duration-300 aria-[current=true]:w-13 focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
               >
                 <i className="relative block h-0.75 w-full overflow-hidden rounded-full bg-white/40">
@@ -150,15 +150,15 @@ export function CarouselElement({
               </button>
             ))}
           </div>
-          <button type="button" data-carousel-play aria-pressed="false" aria-label={sectionText("carouselPause", ctx.locale)} className={cn(controlClass, "group/play")}>
+          <button type="button" data-carousel-play aria-pressed="false" aria-label={ctxText(ctx, "carouselPause")} className={cn(controlClass, "group/play")}>
             <Pause className="size-4 group-aria-pressed/play:hidden" aria-hidden />
             <Play className="hidden size-4 group-aria-pressed/play:block" aria-hidden />
           </button>
-          <button type="button" data-carousel-go="-1" aria-label={sectionText("carouselPrevious", ctx.locale)} className={cn(controlClass, "max-sm:hidden")}>
+          <button type="button" data-carousel-go="-1" aria-label={ctxText(ctx, "carouselPrevious")} className={cn(controlClass, "max-sm:hidden")}>
             {/* Back points to the start side: right in Arabic, left in English. */}
             <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
           </button>
-          <button type="button" data-carousel-go="1" aria-label={sectionText("carouselNext", ctx.locale)} className={cn(controlClass, "max-sm:hidden")}>
+          <button type="button" data-carousel-go="1" aria-label={ctxText(ctx, "carouselNext")} className={cn(controlClass, "max-sm:hidden")}>
             <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden />
           </button>
         </div>

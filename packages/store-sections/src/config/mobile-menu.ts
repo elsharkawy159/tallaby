@@ -11,11 +11,14 @@
  */
 import type { ComponentNode, SectionInstance } from "./schema";
 import { TEXT_TYPES } from "./chrome-tree";
+import { isStoreLanguage, type StoreLanguage } from "./store-languages";
+import { cleanLanguageTexts, firstText } from "../core/language";
 
 export const MOBILE_MENU_PROP = "mobileMenu";
 export const MOBILE_MENU_MAX_ADDED = 12;
 
-export type MobileMenuLabel = { ar?: string; en?: string };
+/** A label in each store language (Arabic and English, and any other store language since F-144a). */
+export type MobileMenuLabel = Partial<Record<StoreLanguage, string>>;
 /** A link the seller added to the sheet (a store page or a fixed place). */
 export type MobileMenuLink = { id: string; href: string; label: MobileMenuLabel };
 export type MobileMenuConfig = {
@@ -40,13 +43,7 @@ const cleanText = (value: unknown) => (typeof value === "string" ? value.replace
 const ids = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === "string" && ID.test(v)))].slice(0, 60) : []);
 
 function readLabel(value: unknown): MobileMenuLabel {
-  const out: MobileMenuLabel = {};
-  if (!isRecord(value)) return out;
-  for (const locale of ["ar", "en"] as const) {
-    const text = cleanText(value[locale]);
-    if (text) out[locale] = text;
-  }
-  return out;
+  return isRecord(value) ? cleanLanguageTexts(value, cleanText) : {};
 }
 
 export const EMPTY_MOBILE_MENU: MobileMenuConfig = { order: [], hidden: [], labels: {}, added: [] };
@@ -101,7 +98,7 @@ export function linkText(node: Node, locale: string): string {
   return walk(node.children);
 }
 
-const pick = (label: MobileMenuLabel | undefined, locale: string) => (locale === "en" ? label?.en : label?.ar) || "";
+const pick = (label: MobileMenuLabel | undefined, locale: string) => firstText(label, [isStoreLanguage(locale) ? locale : "ar"]);
 
 /** The link with its first text replaced (the other language's overlay goes too: the label is per language already). */
 export function relabel(node: Node, text: string): Node {

@@ -15,7 +15,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronsLeftRight } from "lucide-react";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import type { RenderContext } from "../core/types";
 import { cn } from "../sections/_primitives";
 import { BEFORE_AFTER, BEFORE_AFTER_VAR, beforeAfterStart, beforeClip, handleShift } from "./before-after.lib";
@@ -43,7 +43,7 @@ export function BeforeAfterElement({
       <div {...attrs} className="relative isolate min-w-0 overflow-hidden">
         {before ?? (
           <span data-editor-only className="block rounded-(--sf-radius,12px) border border-dashed border-(--sf-line) p-4 text-center text-xs text-(--sf-muted)">
-            {sectionText("beforeAfterEmpty", ctx.locale)}
+            {ctxText(ctx, "beforeAfterEmpty")}
           </span>
         )}
       </div>
@@ -72,7 +72,7 @@ export function BeforeAfterElement({
           role="slider"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label={sectionText("beforeAfterHandle", ctx.locale)}
+          aria-label={ctxText(ctx, "beforeAfterHandle")}
           aria-valuemin={BEFORE_AFTER.min}
           aria-valuemax={BEFORE_AFTER.max}
           aria-valuenow={start}

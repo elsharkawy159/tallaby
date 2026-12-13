@@ -19,6 +19,10 @@
       "types": "./src/config/store-languages.ts",
       "default": "./src/config/store-languages.ts"
     },
+    "./storefront-ui-source": {
+      "types": "./src/core/storefront-ui-source.ts",
+      "default": "./src/core/storefront-ui-source.ts"
+    },
     "./code-file": {
       "types": "./src/code/section-file.ts",
       "default": "./src/code/section-file.ts"

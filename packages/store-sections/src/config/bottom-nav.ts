@@ -13,6 +13,8 @@
  * `render/bottom-nav.tsx`.
  */
 import type { SectionInstance } from "./schema";
+import type { StoreLanguage } from "./store-languages";
+import { cleanLanguageTexts } from "../core/language";
 
 export const BOTTOM_NAV_ITEMS_PROP = "bottomNavItems";
 export const BOTTOM_NAV_MAX_ITEMS = 5;
@@ -54,7 +56,8 @@ export const BOTTOM_NAV_ICONS = [
 ] as const;
 export type BottomNavIcon = (typeof BOTTOM_NAV_ICONS)[number];
 
-export type BottomNavLabel = { ar?: string; en?: string };
+/** A label in each store language (Arabic and English, and any other store language since F-144a). */
+export type BottomNavLabel = Partial<Record<StoreLanguage, string>>;
 export type BottomNavItem =
   | { type: BottomNavFixedType; icon?: BottomNavIcon }
   | {
@@ -82,11 +85,7 @@ function parseItem(value: unknown): BottomNavItem | null {
   if (typeof value.type === "string" && value.type in BOTTOM_NAV_FIXED) return { type: value.type as BottomNavFixedType, ...icon };
   if (value.type !== "page" || typeof value.slug !== "string" || !SLUG.test(value.slug) || value.slug.length > 80) return null;
   const raw = isRecord(value.label) ? value.label : {};
-  const label: BottomNavLabel = {};
-  for (const locale of ["ar", "en"] as const) {
-    const text = cleanText(raw[locale]);
-    if (text) label[locale] = text;
-  }
+  const label: BottomNavLabel = cleanLanguageTexts(raw, cleanText);
   const pageId = typeof value.pageId === "string" && PAGE_ID.test(value.pageId) ? { pageId: value.pageId } : {};
   return { type: "page", ...pageId, slug: value.slug, label, ...icon };
 }

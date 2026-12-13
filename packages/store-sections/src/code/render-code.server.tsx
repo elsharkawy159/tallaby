@@ -45,6 +45,8 @@ import {
 import { scopeCss } from "./scope-css";
 import { shopLinks } from "./shop-links";
 import { hasValue, type SettingDef } from "./section-schema";
+import { fallbackChain, isStoreLanguage, languageName, type StoreLanguage } from "../config/store-languages";
+import { firstText, languageOf } from "../core/language";
 
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -107,15 +109,16 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("hex
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object" && !Array.isArray(v);
 
-/** A stored `{ ar, en }` (or plain) text in the request locale, falling back to the other language. */
-export function localText(value: unknown, locale: "ar" | "en"): string {
+/**
+ * A stored `{ ar, en, … }` (or plain) text in the page language: the first
+ * non-empty one along `chain` (`fallbackChain`), else "". A language code
+ * stands for its own chain (`"ar"`: Arabic, then English; `"en"`: English,
+ * then Arabic), so Arabic and English read as they always did.
+ */
+export function localText(value: unknown, chain: readonly StoreLanguage[] | StoreLanguage): string {
   if (typeof value === "string") return value;
   if (!isPlainObject(value)) return "";
-  const other = locale === "ar" ? "en" : "ar";
-  const mine = Object.hasOwn(value, locale) ? value[locale] : undefined;
-  const fallback = Object.hasOwn(value, other) ? value[other] : undefined;
-  if (typeof mine === "string" && mine) return mine;
-  return typeof fallback === "string" ? fallback : "";
+  return firstText(value, typeof chain === "string" ? fallbackChain(chain, chain) : chain);
 }
 
 const image = (src: string | null | undefined, alt = ""): LiquidImage | null => (src ? { src, alt, width: null, height: null } : null);
@@ -124,10 +127,10 @@ const image = (src: string | null | undefined, alt = ""): LiquidImage | null => 
  * The path prefix of the page's language on the store, by the storefront's own
  * link rule (`storeLocalePrefix` in `@workspace/lib/storefront`, which the
  * storefront's `Link` follows): "" in the language of the store's unprefixed
- * address, else "/ar" or "/en".
+ * address, else "/<language>" ("/ar", "/en", any store language since F-144a).
  */
-export function codeLocalePrefix(locale: "ar" | "en", defaultLocale: string | null | undefined): string {
-  const base = defaultLocale === "en" ? "en" : "ar";
+export function codeLocalePrefix(locale: string, defaultLocale: string | null | undefined): string {
+  const base = isStoreLanguage(defaultLocale) ? defaultLocale : "ar";
   return locale === base ? "" : `/${locale}`;
 }
 
@@ -139,7 +142,7 @@ export function codeLocalePrefix(locale: "ar" | "en", defaultLocale: string | nu
  */
 export function localizeCodePath(url: string, prefix: string): string {
   if (!prefix || !url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\")) return url;
-  if (/^\/(?:ar|en)(?=$|[/?#])/.test(url)) return url;
+  if (/^\/(?:ar|en)(?=$|[/?#])/.test(url) || (url.startsWith(prefix) && /^(?:$|[/?#])/.test(url.slice(prefix.length)))) return url;
   return url === "/" ? prefix : `${prefix}${url}`;
 }
 
@@ -255,23 +258,24 @@ function catalogLookup(nodeId: string, ctx: CodeScopeContext, prefix: string) {
   return { product, collection, sourceProducts, sourceCollections, articles };
 }
 
-type Lookup = ReturnType<typeof catalogLookup> & { prefix: string };
+type Lookup = ReturnType<typeof catalogLookup> & { prefix: string; chain: StoreLanguage[] };
 
 /** Setting values in the request locale, with picks resolved; only the defined settings. */
 function localizeSettings(defs: readonly SettingDef[], values: Record<string, unknown>, ctx: CodeScopeContext, lookup: Lookup): Record<string, unknown> {
   const out: Record<string, unknown> = {};
+  const chain = lookup.chain;
   for (const def of defs) {
     if (!hasValue(def) || !Object.hasOwn(values, def.id)) continue;
     const value = values[def.id];
     switch (def.type) {
       case "text":
       case "textarea":
-        out[def.id] = localText(value, ctx.locale);
+        out[def.id] = localText(value, chain);
         break;
       case "richtext":
       case "inline_richtext":
         // Cleaned on save; the whole output is cleaned again after Liquid runs.
-        out[def.id] = new LiquidHtml(localText(value, ctx.locale));
+        out[def.id] = new LiquidHtml(localText(value, chain));
         break;
       case "image_picker":
         out[def.id] = typeof value === "string" ? image(ctx.imageUrl(value)) : null;
@@ -347,7 +351,7 @@ function storeMenu(pages: CodeScopeContext["pages"], path: (p: string) => string
  * storefront passes its `RenderContext`, the editor preview (`preview-code.server.ts`)
  * a context of the seller's own store.
  */
-export type CodeScopeContext = Pick<RenderContext, "locale" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate"> & {
+export type CodeScopeContext = Pick<RenderContext, "locale" | "language" | "dir" | "imageUrl" | "pages" | "forms" | "content" | "formatDate"> & {
   store: Pick<RenderContext["store"], "name" | "url" | "logoUrl" | "description" | "contact" | "social" | "paymentMethods">;
   catalog: Pick<RenderContext["catalog"], "products" | "categories">;
 };
@@ -364,8 +368,9 @@ export function buildCodeScope(
   scope: DataRecord | undefined,
   options: { designMode?: boolean } = {},
 ): LiquidScope {
-  const prefix = codeLocalePrefix(ctx.locale, cs.defaultLocale);
-  const lookup: Lookup = { ...catalogLookup(node.id, ctx, prefix), prefix };
+  const language = languageOf(ctx);
+  const prefix = codeLocalePrefix(language, cs.defaultLocale);
+  const lookup: Lookup = { ...catalogLookup(node.id, ctx, prefix), prefix, chain: fallbackChain(language, cs.defaultLocale ?? language) };
   const path = (p: string) => localizeCodePath(p, prefix);
   const shop = {
     name: ctx.store.name,
@@ -397,7 +402,7 @@ export function buildCodeScope(
     routes: { root_url: path("/"), collections_url: path("/products"), cart_url: path("/cart"), search_url: path("/products") },
     settings: designSettings(cs.designSystem, ctx.locale),
     localization: {
-      language: { iso_code: ctx.locale, name: ctx.locale === "ar" ? "العربية" : "English" },
+      language: { iso_code: language, name: language === "ar" ? "العربية" : language === "en" ? "English" : languageName(language) },
       direction: ctx.dir,
     },
   };
@@ -432,7 +437,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   const data = buildCodeScope(node, code, ctx, cs, scope);
   const cacheable = !cs.preview && ctx.mode === "public";
   const key = cacheable
-    ? [cs.storeId, cs.revisionId || "live", node.id, ctx.locale, sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
+    ? [cs.storeId, cs.revisionId || "live", node.id, languageOf(ctx), sha256(JSON.stringify([code.source, data, cs.currency, cs.currencyLabel ?? "", cs.currencyIcon ?? ""]))].join("\u0000")
     : "";
   if (cacheable) {
     const hit = outputCache.get(key);
@@ -440,7 +445,7 @@ function renderCodeOutput(node: ComponentNode, ctx: RenderContext, scope?: DataR
   }
   let output = NOTHING;
   try {
-    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon });
+    const run = () => renderLiquid(code.source, data, { locale: ctx.locale, currency: cs.currency, currencyLabel: cs.currencyLabel, currencyIcon: cs.currencyIcon, uiText: ctx.uiText });
     let result = run();
     // The time limit is wall-clock: a template's first render on a busy server can pass it with a long list, and the
     // section would be missing for a minute. Parsed by now, the second try is fast; a really slow template fails again.

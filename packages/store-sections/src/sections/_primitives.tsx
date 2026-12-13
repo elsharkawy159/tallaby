@@ -7,7 +7,7 @@ import { Fragment, type ReactNode } from "react";
 import { z } from "zod";
 import { isExternalHref, safeHref } from "../core/links";
 import { IMAGE_SIZES, imageSource, priceNode, type ProductSummary, type RenderContext } from "../core/types";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 
 // ---------------------------------------------------------------------------
 // Prop schema helpers
@@ -274,11 +274,11 @@ export function ProductCardView({ product, ctx }: { product: ProductSummary; ctx
         </div>
         {product.inStock !== false && product.stockLeft != null && product.stockLeft > 0 && (
           <span className="w-fit rounded-full bg-[#dc2626]/10 px-2 py-0.5 text-[11px] font-bold text-[#b91c1c]" data-stock-left={product.stockLeft}>
-            {sectionText("stockLeft", ctx.locale, { n: product.stockLeft })}
+            {ctxText(ctx, "stockLeft", { n: product.stockLeft })}
           </span>
         )}
         {product.inStock === false ? (
-          <span className="text-xs text-(--sf-muted)">{sectionText("outOfStock", ctx.locale)}</span>
+          <span className="text-xs text-(--sf-muted)">{ctxText(ctx, "outOfStock")}</span>
         ) : (
           ctx.renderAddToCart?.(product)
         )}

@@ -7,7 +7,7 @@
  * fake or expired deadline; the editor shows zeros and the date field.
  */
 import type { ReactNode } from "react";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import type { RenderContext } from "../core/types";
 
 export const COUNTDOWN_UNITS = ["days", "hours", "minutes", "seconds"] as const;
@@ -54,7 +54,7 @@ export function CountdownElement({ attrs, props, ctx }: { attrs: Record<string, 
       {caption && <span className="text-sm font-semibold opacity-75">{caption}</span>}
       <div
         role="timer"
-        aria-label={caption || sectionText("countdownLabel", ctx.locale)}
+        aria-label={caption || ctxText(ctx, "countdownLabel")}
         {...(parts && { "data-countdown-ends": endsAt, "data-countdown-locale": ctx.locale })}
         className="flex min-w-0 flex-row flex-wrap items-stretch gap-2 [justify-content:inherit]"
       >
@@ -68,7 +68,7 @@ export function CountdownElement({ attrs, props, ctx }: { attrs: Record<string, 
           <b data-countdown-value={unit} suppressHydrationWarning className="text-2xl font-bold leading-none tabular-nums md:text-3xl">
             {formatCountdownUnit(shown[unit], ctx.locale)}
           </b>
-          <small className="text-[11px] font-medium leading-none opacity-75">{sectionText(UNIT_COPY[unit], ctx.locale)}</small>
+          <small className="text-[11px] font-medium leading-none opacity-75">{ctxText(ctx, UNIT_COPY[unit])}</small>
         </span>
       ))}
       </div>

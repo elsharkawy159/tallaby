@@ -41,12 +41,13 @@ export type StoreLanguage = (typeof STORE_LANGUAGE_CODES)[number];
 export type AppLocale = "ar" | "en";
 
 /** Languages written right to left. */
-const RTL_LANGUAGES: ReadonlySet<string> = new Set(["ar", "fa", "he", "ur", "ps", "sd", "ug", "yi", "dv", "ks"]);
+const RTL_LANGUAGES: ReadonlySet<string> = /* @__PURE__ */ new Set(["ar", "fa", "he", "ur", "ps", "sd", "ug", "yi", "dv", "ks"]);
 
 /** The languages a store's default can be, until F-144b. */
 export const DEFAULT_CAPABLE_LANGUAGES = ["ar", "en"] as const satisfies readonly StoreLanguage[];
 
-const CODES: ReadonlySet<string> = new Set(STORE_LANGUAGE_CODES);
+// Pure, so a client bundle that imports this module and uses none of it drops the list.
+const CODES: ReadonlySet<string> = /* @__PURE__ */ new Set(STORE_LANGUAGE_CODES);
 
 /** Withdrawn ISO 639-1 codes still sent by older systems. */
 const LEGACY_ALIASES: Readonly<Record<string, StoreLanguage>> = { iw: "he", in: "id", ji: "yi" };

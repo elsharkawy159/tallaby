@@ -12,11 +12,22 @@ import { animationDefaultSchema, animationSpeedSchema } from "@workspace/motion/
 import { isHttpOrRelativeUrl } from "./url";
 import { PAGE_KINDS, PRODUCT_PAGE_SLUG } from "./product-page.lib";
 import { seoKeywordsSchema } from "./seo-keywords";
+import { isStoreLanguage, STORE_LANGUAGE_CODES } from "./store-languages";
 
 export const SITE_CONFIG_VERSION = 1 as const;
 
 export const SUPPORTED_LOCALES = ["ar", "en"] as const;
 export type SiteLocale = (typeof SUPPORTED_LOCALES)[number];
+
+/** A store content language key (ROADMAP.md F-144a); `SUPPORTED_LOCALES` stays the app languages and the site default. */
+const storeLanguageSchema = z.enum(STORE_LANGUAGE_CODES);
+
+/** Only the store language keys of a map, Arabic and English first (the key order a `{ ar, en }` object always had). */
+function languageKeysOnly(value: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of ["ar", "en", ...Object.keys(value)]) if (isStoreLanguage(key) && Object.hasOwn(value, key) && !Object.hasOwn(out, key)) out[key] = value[key];
+  return out;
+}
 
 /**
  * Free-form node types the builder may store. The reference list minus
@@ -243,7 +254,8 @@ export const sectionInstanceSchema = z.object({
   sectionId: z.string().min(1).max(100).regex(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/),
   version: z.number().int().min(1).max(1000),
   props: looseRecord.default({}),
-  translations: z.partialRecord(z.enum(SUPPORTED_LOCALES), looseRecord).optional(),
+  /** Overlays of the store's other languages (any store language since F-144a; `props` holds the default language). */
+  translations: z.partialRecord(storeLanguageSchema, looseRecord).optional(),
   style: styleSchema.optional(),
   breakpointStyles: z.record(z.string(), styleSchema).optional(),
   animation: looseRecord.optional(),
@@ -291,9 +303,15 @@ export const sitePageSchema = z.object({
   /**
    * The page's name in each language it has, so live menus name it in the
    * visitor's language (`name` is the default language's). Absent from
-   * revisions published before 2026-11-14: menus then use `name`.
+   * revisions published before 2026-11-14: menus then use `name`. Any store
+   * language since F-144a; other keys are dropped, as before.
    */
-  names: z.object({ ar: z.string().trim().min(1).max(80).optional(), en: z.string().trim().min(1).max(80).optional() }).optional(),
+  names: z
+    .preprocess(
+      (value) => (value && typeof value === "object" && !Array.isArray(value) ? languageKeysOnly(value as Record<string, unknown>) : value),
+      z.partialRecord(storeLanguageSchema, z.string().trim().min(1).max(80).optional()),
+    )
+    .optional(),
   showInNav: z.boolean().optional(),
   seo: pageSeoSchema.default({}),
   content: pageContentSchema,

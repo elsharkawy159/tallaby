@@ -16,6 +16,7 @@ import { hasDangerousScheme, isHttpOrRelativeUrl } from "../config/url";
 import { VIDEO_PROVIDERS, parseVideoUrl, videoPageUrl, type VideoProvider } from "../elements/video";
 import type { CodeIssue } from "./code-issues";
 import { isListSource, normalizeListSource, type ListSettingType } from "./list-source";
+import { isStoreLanguage, type StoreLanguage } from "../config/store-languages";
 
 /** A setting id or block type. */
 export const SETTING_ID = /^[a-z][a-z0-9_]{0,39}$/;
@@ -107,7 +108,8 @@ const settingDefSchema = z.discriminatedUnion("type", [
 
 export type SettingDef = z.infer<typeof settingDefSchema>;
 export type ValueSettingDef = Exclude<SettingDef, { type: "header" | "paragraph" }>;
-export type LocalizedText = { ar: string; en: string };
+/** A text setting's value: Arabic and English always, and any other store language it has (ROADMAP.md F-144a). */
+export type LocalizedText = { ar: string; en: string } & Partial<Record<StoreLanguage, string>>;
 
 function settingsList(max: number) {
   return z
@@ -229,8 +231,11 @@ function localized(value: unknown, max: number): LocalizedText | undefined {
   if (!isPlainObject(value)) return undefined;
   const ar = own(value, "ar");
   const en = own(value, "en");
-  if (typeof ar !== "string" && typeof en !== "string") return undefined;
-  return { ar: typeof ar === "string" ? ar.slice(0, max) : "", en: typeof en === "string" ? en.slice(0, max) : "" };
+  const others = Object.keys(value).filter((key) => key !== "ar" && key !== "en" && isStoreLanguage(key) && typeof value[key] === "string");
+  if (typeof ar !== "string" && typeof en !== "string" && others.length === 0) return undefined;
+  const out: LocalizedText = { ar: typeof ar === "string" ? ar.slice(0, max) : "", en: typeof en === "string" ? en.slice(0, max) : "" };
+  for (const key of others) out[key as StoreLanguage] = (value[key] as string).slice(0, max);
+  return out;
 }
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

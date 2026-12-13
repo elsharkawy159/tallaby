@@ -192,10 +192,28 @@ export const SECTION_COPY = {
 
 export type SectionCopyKey = keyof typeof SECTION_COPY;
 
-export function sectionText(key: SectionCopyKey, locale: SiteLocale, values?: Record<string, string | number>): string {
-  let text: string = SECTION_COPY[key][locale] ?? SECTION_COPY[key].ar;
+/**
+ * Built-in storefront words in a store language other than Arabic and English
+ * (ROADMAP.md F-144a): `section.<key>` for `SECTION_COPY`, `liquid.<key>` for
+ * Liquid's `t` words. Set by the storefront for such a language only.
+ */
+export type UiText = Readonly<Record<string, string>>;
+
+/** The word `key` of `uiText`, when it has a non-empty one. */
+export function uiWord(uiText: UiText | undefined, key: string): string | undefined {
+  const word = uiText && Object.hasOwn(uiText, key) ? uiText[key] : undefined;
+  return typeof word === "string" && word ? word : undefined;
+}
+
+export function sectionText(key: SectionCopyKey, locale: SiteLocale, values?: Record<string, string | number>, uiText?: UiText): string {
+  let text: string = uiWord(uiText, `section.${key}`) ?? SECTION_COPY[key][locale] ?? SECTION_COPY[key].ar;
   for (const [name, value] of Object.entries(values ?? {})) text = text.replace(`{${name}}`, String(value));
   return text;
+}
+
+/** `sectionText` in a render context's language: its `uiText` word first (a store language other than Arabic and English), else its app `locale`. */
+export function ctxText(ctx: { locale: SiteLocale; uiText?: UiText }, key: SectionCopyKey, values?: Record<string, string | number>): string {
+  return sectionText(key, ctx.locale, values, ctx.uiText);
 }
 
 export function localized(value: Localized, locale: SiteLocale): string {

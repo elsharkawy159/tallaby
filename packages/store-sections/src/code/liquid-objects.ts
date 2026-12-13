@@ -140,7 +140,8 @@ export type LiquidRequest = { locale: "ar" | "en"; page_type: string; design_mod
 export type LiquidRoutes = { root_url: string; collections_url: string; cart_url: string; search_url: string };
 
 export type LiquidLocalization = {
-  language: { iso_code: "ar" | "en"; name: string };
+  /** The page's store language (ISO 639-1; any store language since F-144a). */
+  language: { iso_code: string; name: string };
   direction: "rtl" | "ltr";
 };
 

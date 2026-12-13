@@ -25,7 +25,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Plus } from "lucide-react";
 import type { ComponentNode } from "../config/schema";
-import { sectionText } from "../core/copy";
+import { ctxText } from "../core/copy";
 import { IMAGE_SIZES, imageSource, priceNode, type ProductSummary, type RenderContext } from "../core/types";
 import { DataEmpty } from "../sections/_data";
 import { SmartLink } from "../sections/_primitives";
@@ -84,13 +84,13 @@ export function HotspotElement({ attrs, node, props, ctx }: { attrs: Attrs; node
     const product = hotspotProduct(node, ctx);
     // No product (none in the store, or the picked one is gone): no dot publicly; the editor says what to do.
     if (!product && !edit) return null;
-    name = product ? sectionText("hotspotProduct", ctx.locale, { name: product.title }) : sectionText("hotspotShow", ctx.locale);
+    name = product ? ctxText(ctx, "hotspotProduct", { name: product.title }) : ctxText(ctx, "hotspotShow");
     card = product ? <ProductCard product={product} ctx={ctx} /> : <DataEmpty need="products" ctx={ctx} filtered={(ctx.catalog.counts?.products ?? 0) > 0} />;
   } else {
     const title = str(props.title, HOTSPOT_TEXT.title);
     const body = str(props.body, HOTSPOT_TEXT.body);
     if (!title && !body && !edit) return null;
-    name = title || sectionText("hotspotShow", ctx.locale);
+    name = title || ctxText(ctx, "hotspotShow");
     card =
       title || body ? (
         <>
@@ -98,7 +98,7 @@ export function HotspotElement({ attrs, node, props, ctx }: { attrs: Attrs; node
           {body && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-(--sf-muted)">{body}</p>}
         </>
       ) : (
-        <p className="text-xs text-(--sf-muted)">{sectionText("hotspotEmpty", ctx.locale)}</p>
+        <p className="text-xs text-(--sf-muted)">{ctxText(ctx, "hotspotEmpty")}</p>
       );
   }
   const point = hotspotPoint(props.x, props.y);
