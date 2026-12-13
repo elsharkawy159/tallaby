@@ -29,7 +29,7 @@ export default defineApp({
     en: "Your customer gets an email confirming their order, in your store's name, for free. The app is installed on every store. In its settings you can turn on order status emails: shipped, delivered, cancelled and refund, for a small price per order. You can stop messages to one customer from the Customers page.",
   },
   highlights: [
-    { ar: "تأكيد الطلب مجاني ومفعّل تلقائيًا", en: "Order confirmation is free and on by default" },
+    { ar: "تأكيد الطلب مشمول ومفعّل تلقائيًا", en: "Order confirmation is included and on by default" },
     { ar: "رسائل حالة الطلب اختيارية، بسعر لكل طلب", en: "Order status emails are optional, priced per order" },
     { ar: "باسم متجرك وشعاره", en: "Under your store's name and logo" },
   ],

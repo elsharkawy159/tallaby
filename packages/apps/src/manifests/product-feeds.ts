@@ -7,10 +7,10 @@ export default defineApp({
   kind: "app",
   category: "tracking",
   mechanism: "feed",
-  name: { ar: "كتالوج الإعلانات (Product feed)", en: "Product feeds" },
+  name: { ar: "كتالوج الإعلانات", en: "Product feeds" },
   vendor: { ar: "Meta · Google · TikTok", en: "Meta · Google · TikTok" },
   summary: {
-    ar: "رابط بمنتجات متجرك تضيفه في Meta وGoogle Merchant Center وTikTok لإعلانات الكتالوج.",
+    ar: "رابط بمنتجات متجرك لإعلانات الكتالوج على ميتا وجوجل وتيك توك.",
     en: "A link to your store's products for Meta, Google Merchant Center and TikTok catalog ads.",
   },
   description: {

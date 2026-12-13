@@ -29,7 +29,7 @@ export default defineApp({
     en: "With every new order, your customer gets a WhatsApp message from Tallaby's official number, in your store's name, with the order details and buttons to confirm or cancel it, for free. The app is installed on every store. In its settings you can turn on order status messages: confirmed, shipped, out for delivery, delivered and cancelled, for a small price per order. You can stop messages to one customer from the Customers page.",
   },
   highlights: [
-    { ar: "تأكيد الطلب مجاني ومفعّل تلقائيًا", en: "Order confirmation is free and on by default" },
+    { ar: "تأكيد الطلب مشمول ومفعّل تلقائيًا", en: "Order confirmation is included and on by default" },
     { ar: "العميل يؤكد طلبه أو يلغيه بزر", en: "Customers confirm or cancel with one tap" },
     { ar: "رسائل حالة الطلب اختيارية، بسعر لكل طلب", en: "Order status messages are optional, priced per order" },
     { ar: "من رقم طلبي الرسمي وباسم متجرك", en: "From Tallaby's official number, in your store's name" },

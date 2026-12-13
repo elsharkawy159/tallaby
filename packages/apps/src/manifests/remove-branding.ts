@@ -26,7 +26,7 @@ export default defineApp({
   highlights: [
     { ar: "يخفي الشارة من أسفل كل الصفحات", en: "Hides the badge from every page's footer" },
     { ar: "لهذا المتجر فقط", en: "For this store only" },
-    { ar: "مجاني مع خطة Pro", en: "Free with Pro" },
+    { ar: "مشمول في خطة Pro", en: "Included with Pro" },
   ],
   keywords: ["remove branding", "white label", "powered by", "badge", "tallaby badge", "شارة"],
   icon: { background: "#E6F0F2", foreground: "#145163" },

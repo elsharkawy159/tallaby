@@ -11,7 +11,7 @@ export default defineApp({
   kind: "app",
   category: "marketing",
   mechanism: "widget",
-  name: { ar: "إشعارات المبيعات (Sales pop-up)", en: "Sales pop-up" },
+  name: { ar: "إشعارات المبيعات", en: "Sales pop-up" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: {
     ar: "اعرض لزوار متجرك إشعارات بطلبات حديثة، فيشعروا بأن المتجر نشط وتزداد ثقتهم ورغبتهم في الشراء.",
