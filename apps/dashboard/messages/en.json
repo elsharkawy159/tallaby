@@ -10257,17 +10257,9 @@
       "open": "Preview"
     },
     "chat": {
-      "log": "Messages",
-      "you": "You",
-      "assistant": "Tallaby AI",
-      "thinking": "Working on it…",
-      "stopped": "Stopped. Any answer that comes later is ignored.",
       "changesTitle": "Changed on your website",
-      "undo": "Undo",
-      "undoLabel": "Undo the AI's changes",
       "stale": "Your website changed while the AI was working, so nothing was changed. Try again.",
       "skipped": "{count, plural, one {One change couldn't be made.} other {# changes couldn't be made.}}",
-      "credits": "{count, plural, one {1 AI credit} other {# AI credits}}",
       "clear": "Clear chat"
     },
     "card": {
@@ -10310,9 +10302,6 @@
         "import": "Import the products in this file"
       }
     },
-    "followUps": {
-      "label": "Ideas for the next step"
-    },
     "links": {
       "label": "Pages in your dashboard",
       "pages": "Website pages",
@@ -10325,12 +10314,9 @@
       "blog": "Blog"
     },
     "composer": {
-      "label": "Your message",
       "placeholder": "Write what you want to change…",
       "attach": "Attach photos or files",
       "attachments": "Attachments",
-      "send": "Send",
-      "stop": "Stop",
       "hint": "Enter to send, Shift+Enter for a new line. Drag & Drop photos or files here.",
       "dropHere": "Drop photos or files here",
       "waitingUploads": "Sending when the uploads finish…",

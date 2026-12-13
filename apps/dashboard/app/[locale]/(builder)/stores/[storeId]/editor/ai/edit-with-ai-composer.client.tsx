@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUp, AtSign, FileSpreadsheet, Loader2, Paperclip, Square, TriangleAlert, X } from "lucide-react";
-import { useLayoutEffect, type ReactNode, type RefObject } from "react";
+import { AtSign, FileSpreadsheet, Loader2, Paperclip, TriangleAlert, X } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { EDIT_WITH_AI_LIMITS } from "./server/edit-with-ai.dto";
@@ -10,142 +10,81 @@ import type { PendingAttachment } from "./edit-with-ai-chat.lib";
 /** What the file picker offers; the chat checks each file again (`classifyFile`) and the server checks the bytes. */
 export const ATTACH_ACCEPT = "image/jpeg,image/png,image/webp,.csv,.xls,.xlsx,.pdf";
 
-const MAX_HEIGHT = 200;
-
 /**
- * Enter sends on a keyboard (Shift+Enter is a new line), Ctrl/⌘+Enter always
- * sends, and on a touch screen Enter is a new line. Never while composing
- * (Arabic and other input methods).
+ * The page's part of `<AiChat>`'s message box (its `composerSlot`, beside the
+ * send button): the section selected on the canvas, the photo and file chips
+ * with their upload state, the attach button, "sending when the uploads
+ * finish", the length counter and the AI credits chip. `<AiChat>` owns the
+ * text box, the keys, Send and Stop.
  */
-export function composerKey(event: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; isComposing: boolean }, touch: boolean): "send" | null {
-  if (event.key !== "Enter" || event.isComposing) return null;
-  if (event.ctrlKey || event.metaKey) return "send";
-  if (event.shiftKey || touch) return null;
-  return "send";
-}
-
-export function Composer({
-  value,
-  onChange,
-  onSend,
-  onStop,
+export function ComposerExtras({
+  draftLength,
   onPickFiles,
   onRemove,
   attachments,
   pending,
   waitingUploads,
-  disabled,
-  touch,
-  inputRef,
   fileRef,
   mention,
   onRemoveMention,
   footer,
 }: {
-  value: string;
-  onChange: (value: string) => void;
-  onSend: () => void;
-  onStop: () => void;
+  draftLength: number;
   onPickFiles: (files: File[]) => void;
   onRemove: (id: string) => void;
   attachments: readonly PendingAttachment[];
   pending: boolean;
   waitingUploads: boolean;
-  disabled: boolean;
-  touch: boolean;
-  inputRef: RefObject<HTMLTextAreaElement | null>;
   fileRef: RefObject<HTMLInputElement | null>;
   /** The section selected on the canvas: a site edit then changes it. */
   mention?: { label: string; context: string } | null;
   onRemoveMention?: () => void;
-  /** Beside the send button (the AI credits chip). */
+  /** At the end of the row (the AI credits chip). */
   footer?: ReactNode;
 }) {
   const t = useTranslations("editWithAi.composer");
   const tAgent = useTranslations("storeEditor.agent");
   const max = EDIT_WITH_AI_LIMITS.message;
-  const canSend = !pending && !disabled && !waitingUploads && value.trim().length > 0;
-
-  useLayoutEffect(() => {
-    const box = inputRef.current;
-    if (!box) return;
-    box.style.height = "auto";
-    box.style.height = `${Math.min(MAX_HEIGHT, box.scrollHeight)}px`;
-  }, [value, inputRef]);
 
   return (
-    <form
-      className={cn(
-        "flex flex-col gap-1 rounded-[22px] border border-(--s-field) bg-(--s-surface) p-2 shadow-[0_8px_30px_rgb(13_55_67/0.06)] transition-colors focus-within:border-(--tallaby-teal-300)",
-        disabled && "opacity-70",
-      )}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (canSend) onSend();
-      }}
-    >
-      {mention && (
-        <div className="flex px-1 pt-1">
-          <span
-            className="inline-flex max-w-full items-center gap-1 rounded-lg bg-(--s-tint) py-1 ps-2 pe-1 text-[12.5px] text-(--s-ink)"
-            title={tAgent("mentionTitle", { name: mention.label, context: mention.context })}
-          >
-            <AtSign className="size-3.5 shrink-0 text-(--s-subtle)" aria-hidden />
-            <span className="truncate font-semibold">{mention.label}</span>
-            {mention.context && mention.context !== mention.label && <span className="truncate text-(--s-subtle)">· {mention.context}</span>}
-            <button
-              type="button"
-              aria-label={tAgent("removeMention")}
-              onClick={onRemoveMention}
-              className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-(--s-subtle) hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-8"
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {(mention || attachments.length > 0) && (
+        <div className="flex flex-wrap gap-1.5">
+          {mention && (
+            <span
+              className="inline-flex max-w-full items-center gap-1 rounded-lg bg-(--s-tint) py-1 ps-2 pe-1 text-[12.5px] text-(--s-ink)"
+              title={tAgent("mentionTitle", { name: mention.label, context: mention.context })}
             >
-              <X className="size-3.5" aria-hidden />
-            </button>
-          </span>
+              <AtSign className="size-3.5 shrink-0 text-(--s-subtle)" aria-hidden />
+              <span className="truncate font-semibold">{mention.label}</span>
+              {mention.context && mention.context !== mention.label && <span className="truncate text-(--s-subtle)">· {mention.context}</span>}
+              <button
+                type="button"
+                aria-label={tAgent("removeMention")}
+                onClick={onRemoveMention}
+                className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-(--s-subtle) hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-8"
+              >
+                <X className="size-3.5" aria-hidden />
+              </button>
+            </span>
+          )}
+          {attachments.length > 0 && (
+            <ul aria-label={t("attachments")} className="flex flex-wrap gap-1.5">
+              {attachments.map((a) => (
+                <AttachmentChip key={a.id} attachment={a} onRemove={() => onRemove(a.id)} />
+              ))}
+            </ul>
+          )}
         </div>
       )}
-      {attachments.length > 0 && (
-        <ul aria-label={t("attachments")} className="flex flex-wrap gap-1.5 px-1 pt-1">
-          {attachments.map((a) => (
-            <AttachmentChip key={a.id} attachment={a} onRemove={() => onRemove(a.id)} />
-          ))}
-        </ul>
-      )}
-      <textarea
-        ref={inputRef}
-        rows={1}
-        value={value}
-        maxLength={max}
-        disabled={disabled}
-        // Read-only (not disabled) while waiting, so focus stays and Escape still stops.
-        readOnly={pending}
-        aria-disabled={pending || undefined}
-        placeholder={mention ? tAgent("placeholderMention", { name: mention.label }) : t("placeholder")}
-        aria-label={t("label")}
-        className={cn(
-          "max-h-[200px] min-h-11 w-full resize-none bg-transparent px-2.5 py-2 text-[14.5px] leading-[1.7] text-(--s-ink) outline-none placeholder:text-(--s-placeholder) focus-visible:outline-none disabled:cursor-not-allowed max-lg:text-base",
-          pending && "opacity-60",
-        )}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          const action = composerKey(
-            { key: event.key, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, isComposing: event.nativeEvent.isComposing },
-            touch,
-          );
-          if (action === "send") {
-            event.preventDefault();
-            if (canSend) onSend();
-          }
-        }}
-      />
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"
-          disabled={pending || disabled}
+          disabled={pending}
           aria-label={t("attach")}
           title={t("attach")}
           onClick={() => fileRef.current?.click()}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40 [&_svg]:size-[19px]"
+          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-(--s-subtle) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-default disabled:opacity-40 [&_svg]:size-[18px]"
         >
           <Paperclip aria-hidden />
         </button>
@@ -164,32 +103,11 @@ export function Composer({
           }}
         />
         <span className="min-w-0 flex-1 truncate px-1 text-[11.5px] text-(--s-faint)" aria-live="polite">
-          {waitingUploads ? t("waitingUploads") : value.length > max * 0.8 ? t("counter", { count: value.length, max }) : ""}
+          {waitingUploads ? t("waitingUploads") : draftLength > max * 0.8 ? t("counter", { count: draftLength, max }) : ""}
         </span>
         {footer}
-        {pending ? (
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label={t("stop")}
-            title={t("stop")}
-            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-(--s-fill) text-(--s-ink) transition-transform active:scale-95"
-          >
-            <Square className="size-3.5 fill-current" aria-hidden />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label={t("send")}
-            title={t("send")}
-            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-(--s-solid) text-(--s-solid-fg) transition-[opacity,transform] hover:bg-(--s-solid-hover) active:scale-95 disabled:cursor-default disabled:opacity-30"
-          >
-            {waitingUploads ? <Loader2 className="size-[18px] animate-spin" aria-hidden /> : <ArrowUp className="size-[18px]" aria-hidden />}
-          </button>
-        )}
       </div>
-    </form>
+    </div>
   );
 }
 

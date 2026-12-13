@@ -8,7 +8,7 @@ import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import dashboardAr from "@/messages/ar.json";
 import dashboardEn from "@/messages/en.json";
 import type { EditWithAiError } from "./server/edit-with-ai.dto";
-import { createEditWithAiChat, type ChatActions, type ChatMessage, type ProposalView } from "./edit-with-ai-chat.lib";
+import { createEditWithAiChat, type ChatActions, type EditWithAiView, type ProposalView } from "./edit-with-ai-chat.lib";
 
 // As the app serves them: the editor package's strings merged into the dashboard's (i18n/request.tsx).
 const ar = { ...dashboardAr, ...editorAr };
@@ -21,14 +21,13 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-const { ChatMessages, ConfirmCard, ErrorText, ImportCard } = await import("./edit-with-ai-messages.client");
-const { CreditsChip, EditWithAiPanel, FollowUps } = await import("./edit-with-ai-panel.client");
+const { ConfirmCard, ErrorText, ImportCard, ReplyExtra } = await import("./edit-with-ai-messages.client");
+const { CreditsChip, EditWithAiPanel } = await import("./edit-with-ai-panel.client");
 
 const render = (node: ReactNode, locale: "ar" | "en" = "en") =>
   renderToStaticMarkup(createElement(NextIntlClientProvider, { locale, timeZone: "Africa/Cairo", messages: locale === "ar" ? ar : en } as never, node));
 
 const noop = () => {};
-const handlers = { storeId: "s1", canUndo: () => true, onUndo: noop, onConfirm: noop, onCancel: noop };
 
 const ERRORS: EditWithAiError[] = [
   "notFound",
@@ -137,51 +136,52 @@ describe("the import card", () => {
   });
 });
 
-describe("the chat", () => {
-  const messages: ChatMessage[] = [
-    { id: "1", role: "user", text: "Change the hero", attachments: [] },
-    { id: "2", role: "assistant", text: "Done!", siteChanges: { lines: ["Changed the hero photo"] }, proposals: [], cards: [], rejected: 2, creditsUsed: 1 },
-    { id: "3", role: "notice", notice: "stopped" },
-  ];
+describe("a reply's extras", () => {
+  const extras = (patch: Partial<EditWithAiView> = {}): EditWithAiView => ({
+    siteChanges: { lines: ["Changed the hero photo"] },
+    proposals: [],
+    cards: [],
+    rejected: 2,
+    links: [],
+    attachments: [],
+    ...patch,
+  });
+  const extra = (patch: Partial<EditWithAiView> = {}, locale: "ar" | "en" = "en") => render(createElement(ReplyExtra, { view: extras(patch), storeId: "s1", onConfirm: noop, onCancel: noop }), locale);
 
-  it("shows the reply, the checklist with Undo, skipped changes muted and the credit", () => {
-    const html = render(createElement(ChatMessages, { messages, pending: false, ...handlers }));
-    expect(html).toContain('aria-live="polite"');
+  it("shows the checklist of changes and the skipped ones (Undo and credits are AiChat's)", () => {
+    const html = extra();
+    expect(html).toContain("Changed on your website");
     expect(html).toContain("Changed the hero photo");
-    expect(html).toContain(">Undo<");
     expect(html).toContain("2 changes couldn&#x27;t be made.");
-    expect(html).toContain("1 AI credit");
-    expect(html).toContain("Stopped.");
+    expect(html).not.toContain(">Undo<");
+  });
+
+  it("shows the photos and files sent with the turn", () => {
+    const html = extra({ attachments: [{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }, { kind: "file", name: "products.csv" }] });
+    expect(html).toContain('src="https://cdn/hero.jpg"');
+    expect(html).toContain("products.csv");
   });
 
   it("links to the dashboard page that does what the chat couldn't, in a new tab", () => {
-    const withLinks: ChatMessage[] = [{ id: "9", role: "assistant", text: "Not from here.", siteChanges: null, proposals: [], cards: [], rejected: 0, creditsUsed: 0, links: [{ key: "coupons", href: "/coupons" }, { key: "domain", href: "/stores/s1/website/domain" }] }];
-    const html = render(createElement(ChatMessages, { messages: withLinks, pending: false, ...handlers }));
+    const links = [{ key: "coupons", href: "/coupons" }, { key: "domain", href: "/stores/s1/website/domain" }] as EditWithAiView["links"];
+    const html = extra({ siteChanges: null, links });
     expect(html).toContain('href="/coupons"');
     expect(html).toContain(">Coupons<");
     expect(html).toContain('href="/stores/s1/website/domain"');
     expect(html).toContain('target="_blank"');
-    expect(render(createElement(ChatMessages, { messages: withLinks, pending: false, ...handlers }), "ar")).toContain("الكوبونات");
+    expect(extra({ links }, "ar")).toContain("الكوبونات");
     // A link that isn't a dashboard path is never rendered.
-    const bad: ChatMessage[] = [{ ...withLinks[0]!, links: [{ key: "coupons", href: "https://evil.example" }] } as ChatMessage];
-    expect(render(createElement(ChatMessages, { messages: bad, pending: false, ...handlers }))).not.toContain("evil.example");
-  });
-
-  it("offers Undo only while the turn is still the editor's newest undo step", () => {
-    const html = render(createElement(ChatMessages, { messages, pending: false, ...handlers, canUndo: () => false }));
-    expect(html).toContain("Changed the hero photo");
-    expect(html).not.toContain(">Undo<");
+    expect(extra({ links: [{ key: "coupons", href: "https://evil.example" as "/x" }] })).not.toContain("evil.example");
   });
 
   it("says when the website changed meanwhile and nothing was applied", () => {
-    const stale = render(createElement(ChatMessages, { messages: [{ ...(messages[1] as Extract<ChatMessage, { role: "assistant" }>), siteChanges: { lines: [], stale: true } }], pending: false, ...handlers }));
+    const stale = extra({ siteChanges: { lines: [], stale: true } });
     expect(stale).toContain("Your website changed while the AI was working");
     expect(stale).not.toContain("Changed on your website");
-    expect(stale).not.toContain(">Undo<");
   });
 
-  it("shows the typing indicator while waiting", () => {
-    expect(render(createElement(ChatMessages, { messages: [], pending: true, ...handlers }))).toContain("Working on it");
+  it("shows confirm cards", () => {
+    expect(extra({ proposals: [card()] })).toContain(">Confirm<");
   });
 });
 
@@ -224,8 +224,19 @@ describe("the chat panel", () => {
     showCanvas: noop,
     ...patch,
   });
-  const panel = (api: EditorAssistantApi, credits: number | null = 12) => {
-    const chat = createEditWithAiChat({ uiLocale: "en", actions: {} as ChatActions, uploadFile: vi.fn(), beforeTurn: async () => true, applySiteTurn: vi.fn() });
+  const panel = (api: EditorAssistantApi, credits: number | null = 12, stored?: string) => {
+    const chat = createEditWithAiChat({
+      uiLocale: "en",
+      stream: vi.fn(),
+      actions: {} as ChatActions,
+      uploadFile: vi.fn(),
+      ...(stored && { storage: { getItem: () => stored, setItem: noop }, storageKey: "k" }),
+      context: () => ({}),
+      flush: async () => true,
+      applySiteTurn: vi.fn(),
+      canUndo: () => false,
+      undo: noop,
+    });
     return render(createElement(EditWithAiPanel, { api, apiRef: { current: null }, chat, storeId: "s1", credits }));
   };
 
@@ -233,21 +244,29 @@ describe("the chat panel", () => {
     const html = panel(editor());
     for (const chip of ["Change the hero image", "Add an FAQ section", "Add a new product from a photo", "Change the announcement bar text", "Import products from a file"]) expect(html).toContain(chip);
     expect(html).toContain('aria-label="12 AI credits left"');
+    expect(html).toContain('aria-label="Attach photos or files"');
     expect(html).not.toContain("<header");
     expect(html).not.toContain("<iframe");
     // The canvas is beside the chat from lg up: no Preview button.
     expect(html).not.toContain(">Preview<");
+    expect(html).not.toContain("Clear chat");
   });
 
-  it("shows the AI's follow-up ideas as chips under its newest reply only", () => {
-    // Which reply's ideas are shown is `activeSuggestions` (tested with the chat); here, how they look.
-    const html = render(createElement(FollowUps, { items: ["Shorten the headline", "Add trust points"], onPick: noop }));
-    expect(html).toContain('aria-label="Ideas for the next step"');
-    expect(html).toContain(">Shorten the headline<");
-    expect(html).toContain(">Add trust points<");
-    expect(html.match(/<button/g)).toHaveLength(2);
-    expect(render(createElement(FollowUps, { items: ["قصّر العنوان"], onPick: noop }), "ar")).toContain('aria-label="أفكار للخطوة التالية"');
-    expect(render(createElement(FollowUps, { items: [], onPick: noop }))).toBe("");
+  it("shows a stored conversation with the reply's changes and cards, and Clear chat", () => {
+    const stored = JSON.stringify({
+      messages: [
+        { id: "u", role: "user", text: "Change the hero" },
+        { id: "a", role: "assistant", text: "Done!", status: "done", step: null, creditsUsed: 1, view: { siteChanges: { lines: ["Changed the hero photo"] }, proposals: [card()], cards: [], rejected: 0, links: [], attachments: [] } },
+      ],
+      draft: "",
+    });
+    const html = panel(editor(), 12, stored);
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain("Change the hero");
+    expect(html).toContain("Done!");
+    expect(html).toContain("Changed the hero photo");
+    expect(html).toContain("Change the delivery zone &quot;Cairo&quot;");
+    expect(html).toContain("Clear chat");
   });
 
   it("hides the credits before the USD switch", () => {
@@ -268,6 +287,6 @@ describe("the chat panel", () => {
   it("a read-only store can't send", () => {
     const html = panel(editor({ readOnly: true }));
     expect(html).toContain("the chat is read-only");
-    expect(html).toMatch(/<textarea[^>]*disabled=""/);
+    expect(html).not.toContain("<textarea");
   });
 });

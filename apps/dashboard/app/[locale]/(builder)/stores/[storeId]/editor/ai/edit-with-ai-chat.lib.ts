@@ -1,3 +1,5 @@
+import { createStore } from "zustand/vanilla";
+import { createAiChatStore, type AiChatConfig, type AiChatMessage, type AiChatStore, type AiStreamHandlers } from "@workspace/store-editor/ai-chat";
 import {
   OUT_OF_REACH_KEYS,
   EDIT_AI_FILE_TYPES,
@@ -19,22 +21,23 @@ import {
 } from "./server/edit-with-ai.dto";
 
 /**
- * The "Edit with AI" chat's state, outside React (owner request 2026-11-26):
- * messages, the composer's draft and attachments, a turn in flight, undo and
- * the confirm cards. The server actions, the browser upload and the editor
- * (save before a turn, apply a site turn's ops) are injected, so every flow
- * is unit-tested with mocks. The chat is kept per store in `sessionStorage`
- * (the last 50 messages and the draft), so a visit to the from-file import
- * and back restores it. Paths sent back are only the ones the server signed;
- * nothing here builds a storage path.
+ * The "Edit with AI" chat (owner request 2026-11-26) on the shared streaming
+ * `<AiChat>` (ROADMAP F-142x): `<AiChat>` keeps the messages, the draft, the
+ * turn in flight, Stop and Undo; this file adds what is the page's own: the
+ * composer's photos and files (uploaded at once to server-signed paths), the
+ * turn's body, applying a site turn's ops, and the confirm cards. The server
+ * actions, the stream, the browser upload and the editor are injected, so
+ * every flow is unit-tested with fakes. The chat is kept per store in
+ * `sessionStorage` (the last 50 messages and the draft), so a visit to the
+ * from-file import and back restores it.
  *
- * A site turn: the editor's pending edits are saved first (the server reads
- * the saved drafts), the answer's ops are applied to the editor's drafts as
- * one undo step, and that step's marker is kept in memory only: after a
- * reload the change stays, and Undo is simply not offered here.
+ * A turn: Send waits for uploads still running, the editor's pending edits
+ * are saved (the server reads the saved drafts), then the turn streams over
+ * the SSE route. The answer's ops are applied to the editor's drafts as one
+ * undo step, whose marker is kept in memory only: after a reload the change
+ * stays, and Undo is simply not offered.
  */
 
-export const CHAT_MAX_MESSAGES = 50;
 export const chatStorageKey = (storeId: string) => `tallaby:edit-with-ai:${storeId}`;
 
 export type AttachmentError = "type" | "size" | "tooMany" | "upload" | "uploadUnavailable";
@@ -84,55 +87,57 @@ export type TurnContext = {
 export type SiteTurnChanges = NonNullable<EditWithAiTurnView["siteChanges"]>;
 export type AppliedSiteTurn = { applied: string[]; undoMarker: object | null; stale: boolean };
 
-export type ChatMessage =
-  | { id: string; role: "user"; text: string; attachments: SentAttachment[] }
-  | {
-      id: string;
-      role: "assistant";
-      text: string;
-      siteChanges: SiteChangesView | null;
-      proposals: ProposalView[];
-      cards: EditWithAiCard[];
-      rejected: number;
-      creditsUsed: number;
-      /** Follow-up requests to tap (shown while this is the newest message). Missing in chats stored before they existed. */
-      suggestions?: string[];
-      /** Dashboard pages that do what the chat couldn't. */
-      links?: EditWithAiLink[];
-    }
-  | { id: string; role: "error"; error: EditWithAiError }
-  | { id: string; role: "notice"; notice: "stopped" };
+/**
+ * One finished reply as the chat keeps (and stores) it: what it changed, its
+ * cards and links, and the photos and files sent with it. Never the ops or
+ * previews themselves.
+ */
+export type EditWithAiView = {
+  siteChanges: SiteChangesView | null;
+  proposals: ProposalView[];
+  cards: EditWithAiCard[];
+  /** How many ops or proposals were refused. */
+  rejected: number;
+  /** Dashboard pages that do what the chat couldn't. */
+  links: EditWithAiLink[];
+  attachments: SentAttachment[];
+};
 
-export type AssistantMessage = Extract<ChatMessage, { role: "assistant" }>;
+export type EditWithAiMessage = AiChatMessage<EditWithAiView>;
 
-export type ChatState = {
-  messages: ChatMessage[];
-  draft: string;
+/** The composer's attachments, beside `<AiChat>`'s draft. */
+export type ComposerState = {
   attachments: PendingAttachment[];
-  /** A turn is running. */
-  pending: boolean;
-  /** Send was pressed while photos or files were still uploading. */
+  /** A sent turn waits for photos or files still uploading. */
   waitingUploads: boolean;
 };
 
 export type ChatActions = {
-  turn: (input: EditWithAiInput) => Promise<EditWithAiResult<EditWithAiTurnView>>;
   uploads: (input: EditWithAiUploadsInput) => Promise<EditWithAiResult<EditWithAiUpload[]>>;
   confirm: (actionId: string) => Promise<EditWithAiResult<EditWithAiConfirmView>>;
   cancel: (actionId: string) => Promise<EditWithAiResult<null>>;
 };
 
+/** Streams one turn (the SSE route `chat`): today's `EditWithAiInput`, the action's view as `result`. */
+export type EditWithAiStream = (body: EditWithAiInput, handlers: AiStreamHandlers<EditWithAiTurnView>, signal: AbortSignal) => Promise<void>;
+
 export type ChatDeps = {
   uiLocale: "ar" | "en";
+  stream: EditWithAiStream;
   actions: ChatActions;
   /** Puts the file at the signed path (`uploadToSignedUrl`). Throws on failure. */
   uploadFile: (upload: EditWithAiUpload, file: File) => Promise<void>;
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
   storageKey?: string;
+  /** The page and section the editor shows, read when the seller sends. */
+  context: () => TurnContext;
   /** Saves the editor's pending edits before a turn; false stops the turn (`draftChanged`). */
-  beforeTurn: () => Promise<boolean>;
+  flush: () => Promise<boolean>;
   /** Applies a site turn's ops to the editor's drafts as one undo step. */
   applySiteTurn: (changes: SiteTurnChanges) => AppliedSiteTurn;
+  /** Whether a turn's undo step is still the editor's newest. */
+  canUndo: (marker: object) => boolean;
+  undo: (marker: object) => void;
   /** A confirmed store change ran; `skill` says what kind (products, settings, shipping, design). */
   onStoreChanged?: (tool: string, skill: string) => void;
   /** The seller's AI credits after a turn or a confirmed card. */
@@ -160,17 +165,6 @@ export function classifyFile(file: { name: string; type: string; size: number })
   return file.size > EDIT_WITH_AI_LIMITS.fileBytes ? { error: "size", kind: "file" } : { kind: "file" };
 }
 
-/** The last turns the server reads (its caps: 8 entries, 2000 characters each). */
-export function historyOf(messages: readonly ChatMessage[]): { role: "user" | "assistant"; text: string }[] {
-  const turns: { role: "user" | "assistant"; text: string }[] = [];
-  for (const message of messages) {
-    if ((message.role === "user" || message.role === "assistant") && message.text.trim()) {
-      turns.push({ role: message.role, text: message.text.slice(0, EDIT_WITH_AI_LIMITS.historyText) });
-    }
-  }
-  return turns.slice(-EDIT_WITH_AI_LIMITS.history);
-}
-
 const PRODUCT_TOOLS = new Set(["create_product"]);
 
 /** The product a confirmed create_product made, read defensively from its result. */
@@ -184,12 +178,7 @@ export function productOfResult(tool: string, result: unknown): { id: string; li
 const FINAL_CONFIRM_ERRORS = new Set<EditWithAiError>(["actionExpired", "actionFailed", "notFound", "invalidInput"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value != null && typeof value === "object" && !Array.isArray(value);
-
-/** Suggestions as plain short strings, at most 3 (the server cleaned them; a stored chat is read back defensively). */
-export function cleanSuggestions(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item.length <= 60).slice(0, 3);
-}
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 
 /** Links to dashboard pages: a known key and a path inside the dashboard (never another site). */
 export function cleanLinks(value: unknown): EditWithAiLink[] {
@@ -202,42 +191,64 @@ export function cleanLinks(value: unknown): EditWithAiLink[] {
     .slice(0, 2);
 }
 
+const PROPOSAL_STATUSES = new Set<ProposalView["status"]>(["pending", "confirming", "cancelling", "done", "cancelled", "failed"]);
+
 /**
- * The follow-up suggestions to show: those of the newest message, while it
- * is the assistant's and no turn is running. Older ones disappear.
+ * A reply's view read back defensively (a stored chat is untrusted data).
+ * Work in flight comes back idle: a card that was confirming is pending again.
  */
-export function activeSuggestions(state: Pick<ChatState, "messages" | "pending">): string[] {
-  const last = state.messages.at(-1);
-  return !state.pending && last?.role === "assistant" ? cleanSuggestions(last.suggestions) : [];
+export function normalizeView(value: unknown): EditWithAiView {
+  const view = isRecord(value) ? value : {};
+  const proposals = (Array.isArray(view.proposals) ? view.proposals : [])
+    .filter((p): p is ProposalView => isRecord(p) && typeof p.actionId === "string" && isRecord(p.card) && Array.isArray((p.card as Record<string, unknown>).lines))
+    .map((p) => (!PROPOSAL_STATUSES.has(p.status) || p.status === "confirming" || p.status === "cancelling" ? { ...p, status: "pending" as const } : p));
+  const cards = (Array.isArray(view.cards) ? view.cards : []).filter(
+    (c): c is EditWithAiCard => isRecord(c) && typeof c.href === "string" && typeof c.fileName === "string" && typeof c.fileRef === "string",
+  );
+  const site = view.siteChanges;
+  const attachments = (Array.isArray(view.attachments) ? view.attachments : []).flatMap((a): SentAttachment[] =>
+    isRecord(a) && (a.kind === "image" || a.kind === "file") && typeof a.name === "string"
+      ? [{ kind: a.kind, name: a.name, ...(typeof a.url === "string" && { url: a.url }) }]
+      : [],
+  );
+  return {
+    siteChanges: isRecord(site) && Array.isArray(site.lines) ? { lines: strings(site.lines), ...(site.stale === true && { stale: true }) } : null,
+    proposals,
+    cards,
+    rejected: typeof view.rejected === "number" && view.rejected > 0 ? Math.floor(view.rejected) : 0,
+    links: cleanLinks(view.links),
+    attachments,
+  };
 }
 
-/** Reads a stored chat back; anything malformed is dropped. Work in flight comes back idle. */
-export function restoreChat(raw: string | null): { messages: ChatMessage[]; draft: string } {
-  if (!raw) return { messages: [], draft: "" };
+/**
+ * Reads a chat stored before `<AiChat>` (its replies had no status and kept
+ * their cards beside the text) into today's shape; anything else as it is.
+ * `<AiChat>` then drops what is still malformed.
+ */
+export function migrateStoredChat(raw: string | null): string | null {
+  if (!raw) return raw;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || !Array.isArray(parsed.messages)) return { messages: [], draft: "" };
-    const messages = (parsed.messages as unknown[])
-      .filter((m): m is ChatMessage => isRecord(m) && typeof m.id === "string" && ["user", "assistant", "error", "notice"].includes(String(m.role)))
-      .slice(-CHAT_MAX_MESSAGES)
-      .map((message): ChatMessage => {
-        if (message.role !== "assistant") return message;
-        return {
-          ...message,
-          proposals: (Array.isArray(message.proposals) ? message.proposals : []).map((p) =>
-            p.status === "confirming" || p.status === "cancelling" ? { ...p, status: "pending" } : p,
-          ),
-          cards: Array.isArray(message.cards) ? message.cards : [],
-          suggestions: cleanSuggestions(message.suggestions),
-          links: cleanLinks(message.links),
-          siteChanges: isRecord(message.siteChanges) && Array.isArray(message.siteChanges.lines)
-            ? { lines: (message.siteChanges.lines as unknown[]).filter((line): line is string => typeof line === "string"), ...(message.siteChanges.stale === true && { stale: true }) }
-            : null,
-        };
-      });
-    return { messages, draft: typeof parsed.draft === "string" ? parsed.draft.slice(0, EDIT_WITH_AI_LIMITS.message) : "" };
+    if (!isRecord(parsed) || !Array.isArray(parsed.messages)) return raw;
+    const messages = parsed.messages.map((m: unknown) => {
+      if (!isRecord(m) || typeof m.id !== "string") return m;
+      if (m.role === "user" && Array.isArray(m.attachments)) return { id: m.id, role: "user", text: m.text };
+      if (m.role !== "assistant" || "status" in m) return m;
+      return {
+        id: m.id,
+        role: "assistant",
+        text: typeof m.text === "string" ? m.text : "",
+        status: "done",
+        step: null,
+        view: normalizeView({ ...m, attachments: [] }),
+        ...(typeof m.creditsUsed === "number" && { creditsUsed: m.creditsUsed }),
+        suggestions: strings(m.suggestions),
+      };
+    });
+    return JSON.stringify({ ...parsed, messages });
   } catch {
-    return { messages: [], draft: "" };
+    return raw;
   }
 }
 
@@ -249,51 +260,154 @@ export type EditWithAiChat = ReturnType<typeof createEditWithAiChat>;
 
 export function createEditWithAiChat(deps: ChatDeps) {
   const makeId = deps.makeId ?? (() => Math.random().toString(36).slice(2, 12));
-  const stored = (() => {
-    try {
-      return deps.storage && deps.storageKey ? deps.storage.getItem(deps.storageKey) : null;
-    } catch {
-      return null;
-    }
-  })();
-  const restored = restoreChat(stored);
-  let state: ChatState = { messages: restored.messages, draft: restored.draft, attachments: [], pending: false, waitingUploads: false };
-  const listeners = new Set<() => void>();
-  /** Bumped by every turn and by Stop: an answer for an older number is ignored. */
-  let turnSeq = 0;
+  const composer = createStore<ComposerState>()(() => ({ attachments: [], waitingUploads: false }));
   const files = new Map<string, File>();
-  /** The undo step each site turn made, by message id. In memory only (never stored). */
-  const undoMarkers = new Map<string, object>();
-  /** The context of a Send that is waiting for uploads. */
-  let waitingContext: TurnContext = {};
+  /** The answer behind each reply's view while it is applied (the view keeps only what it shows). */
+  const turns = new WeakMap<EditWithAiView, EditWithAiTurnView>();
 
-  const persist = () => {
-    if (!deps.storage || !deps.storageKey) return;
-    try {
-      deps.storage.setItem(deps.storageKey, JSON.stringify({ messages: state.messages.slice(-CHAT_MAX_MESSAGES), draft: state.draft }));
-    } catch {
-      // Full or blocked storage: the chat still works, it just isn't kept.
-    }
-  };
-
-  const set = (patch: Partial<ChatState>, save = true) => {
-    state = { ...state, ...patch };
-    if (save) persist();
-    listeners.forEach((listener) => listener());
-  };
-
-  const push = (message: ChatMessage) => set({ messages: [...state.messages, message].slice(-CHAT_MAX_MESSAGES) });
-
-  const updateMessage = (id: string, update: (message: AssistantMessage) => AssistantMessage) =>
-    set({ messages: state.messages.map((m) => (m.id === id && m.role === "assistant" ? update(m) : m)) });
-
-  const updateProposal = (messageId: string, actionId: string, patch: Partial<ProposalView>) =>
-    updateMessage(messageId, (m) => ({ ...m, proposals: m.proposals.map((p) => (p.actionId === actionId ? { ...p, ...patch } : p)) }));
-
+  const uploading = () => composer.getState().attachments.some((a) => a.status === "uploading");
   const updateAttachment = (id: string, patch: Partial<PendingAttachment>) =>
-    set({ attachments: state.attachments.map((a) => (a.id === id ? { ...a, ...patch } : a)) }, false);
+    composer.setState((s) => ({ attachments: s.attachments.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
+  const hasAttachment = (id: string) => composer.getState().attachments.some((a) => a.id === id);
+  const revokeAll = () => {
+    for (const a of composer.getState().attachments) if (a.previewUrl) deps.objectUrl?.revoke(a.previewUrl);
+  };
 
-  const uploading = () => state.attachments.some((a) => a.status === "uploading");
+  const storage = deps.storage
+    ? {
+        getItem: (key: string) => migrateStoredChat(deps.storage!.getItem(key)),
+        setItem: (key: string, value: string) => deps.storage!.setItem(key, value),
+      }
+    : null;
+
+  /** Resolves when no upload runs any more, or when the turn was stopped meanwhile. */
+  const uploadsDone = () =>
+    new Promise<void>((resolve) => {
+      if (!uploading()) return resolve();
+      composer.setState({ waitingUploads: true });
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        offComposer();
+        offChat();
+        composer.setState({ waitingUploads: false });
+        resolve();
+      };
+      const offComposer = composer.subscribe(() => {
+        if (!uploading()) done();
+      });
+      const offChat = chat.store.subscribe((s) => {
+        if (!s.pending) done();
+      });
+    });
+
+  const config: AiChatConfig<EditWithAiView> = {
+    historyTurns: EDIT_WITH_AI_LIMITS.history,
+    maxMessage: EDIT_WITH_AI_LIMITS.message,
+    makeId,
+    ...(deps.storageKey && { persistKey: deps.storageKey, storage }),
+    // The context is read when Send is pressed; then uploads finish and the editor saves (the server edits the SAVED drafts).
+    beforeTurn: async () => {
+      const context = deps.context();
+      await uploadsDone();
+      if (!chat.store.getState().pending) return;
+      const saved = await deps.flush().catch(() => false);
+      if (!saved) throw "draftChanged";
+      return { extra: context };
+    },
+    transport: async (input, handlers, signal) => {
+      const context = (input.extra ?? {}) as TurnContext;
+      const chips = composer.getState().attachments;
+      const ready = chips.filter((a): a is PendingAttachment & { path: string } => a.status === "ready" && !!a.path);
+      const attachments: EditWithAiAttachment[] = ready.map((a) =>
+        a.kind === "image" ? { kind: "image", path: a.path } : { kind: "file", path: a.path, name: a.name.slice(0, EDIT_WITH_AI_LIMITS.fileName) },
+      );
+      const sent: SentAttachment[] = ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) }));
+      revokeAll();
+      composer.setState({ attachments: [] });
+      const body: EditWithAiInput = {
+        message: input.message,
+        uiLocale: deps.uiLocale,
+        history: input.history,
+        attachments,
+        ...(context.pageId && { pageId: context.pageId }),
+        ...(context.target && { target: context.target }),
+        ...(context.contentLocale && { contentLocale: context.contentLocale }),
+      };
+      await deps.stream(
+        body,
+        {
+          onStep: handlers.onStep,
+          onDelta: handlers.onDelta,
+          onError: (error) => {
+            if (error === "aiNoCredits" && !signal.aborted) deps.onCredits?.(0);
+            handlers.onError(error);
+          },
+          onResult: (turn) => {
+            const view: EditWithAiView = {
+              siteChanges: null,
+              proposals: turn.proposals.map((p) => ({ ...p, status: "pending" as const })),
+              cards: turn.cards,
+              rejected: turn.rejected.length,
+              links: cleanLinks(turn.links),
+              attachments: sent,
+            };
+            turns.set(view, turn);
+            handlers.onResult(view);
+          },
+        },
+        signal,
+      );
+    },
+    // The ops go onto the canvas now, as one undo step of the editor.
+    onResult: (view) => {
+      const turn = turns.get(view);
+      if (!turn) return { text: "" };
+      let undoMarker: object | null = null;
+      if (turn.siteChanges) {
+        let outcome: AppliedSiteTurn;
+        try {
+          outcome = deps.applySiteTurn(turn.siteChanges);
+        } catch {
+          outcome = { applied: [], undoMarker: null, stale: true };
+        }
+        view.siteChanges = { lines: outcome.applied, ...(outcome.stale && { stale: true }) };
+        undoMarker = outcome.undoMarker;
+      }
+      if (typeof turn.creditsRemaining === "number") deps.onCredits?.(turn.creditsRemaining);
+      return { text: turn.reply, creditsUsed: turn.creditsUsed, suggestions: turn.suggestions, ...(undoMarker && { undoMarker }) };
+    },
+    canUndo: (marker) => typeof marker === "object" && marker !== null && deps.canUndo(marker),
+    undo: (marker) => {
+      if (typeof marker === "object" && marker !== null) deps.undo(marker);
+    },
+  };
+  // The closures above read `chat` only once a turn runs, after this line.
+  const chat: AiChatStore<EditWithAiView> = createAiChatStore(config);
+
+  // A stored chat's views are read back defensively, once.
+  if (chat.store.getState().messages.some((m) => m.role === "assistant")) {
+    chat.store.setState((s) => ({ messages: s.messages.map((m) => (m.role === "assistant" && m.view !== undefined ? { ...m, view: normalizeView(m.view) } : m)) }));
+  }
+
+  const findProposal = (actionId: string) => {
+    for (const m of chat.store.getState().messages) {
+      if (m.role !== "assistant" || !m.view) continue;
+      const found = m.view.proposals.find((p) => p.actionId === actionId);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
+  const updateProposal = (actionId: string, patch: Partial<ProposalView>) =>
+    chat.store.setState((s) => ({
+      messages: s.messages.map((m) =>
+        m.role === "assistant" && m.view?.proposals.some((p) => p.actionId === actionId)
+          ? { ...m, view: { ...m.view, proposals: m.view.proposals.map((p) => (p.actionId === actionId ? { ...p, ...patch } : p)) } }
+          : m,
+      ),
+    }));
 
   async function upload(id: string, kind: "image" | "file", file: File) {
     let signed: EditWithAiResult<EditWithAiUpload[]>;
@@ -302,7 +416,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
     } catch {
       signed = { success: false, error: "generic" };
     }
-    if (!state.attachments.some((a) => a.id === id)) return;
+    if (!hasAttachment(id)) return;
     const target = signed.success ? signed.data[0] : undefined;
     if (!target) {
       const error = !signed.success && signed.error === "uploadUnavailable" ? "uploadUnavailable" : !signed.success && signed.error === "attachmentInvalid" ? "type" : "upload";
@@ -310,30 +424,24 @@ export function createEditWithAiChat(deps: ChatDeps) {
     } else {
       try {
         await deps.uploadFile(target, file);
-        if (state.attachments.some((a) => a.id === id)) updateAttachment(id, { status: "ready", path: target.path, ...(target.url && { url: target.url }) });
+        if (hasAttachment(id)) updateAttachment(id, { status: "ready", path: target.path, ...(target.url && { url: target.url }) });
       } catch {
-        if (state.attachments.some((a) => a.id === id)) updateAttachment(id, { status: "error", error: "upload" });
+        if (hasAttachment(id)) updateAttachment(id, { status: "error", error: "upload" });
       }
     }
     files.delete(id);
-    if (state.waitingUploads && !uploading()) void chat.send(waitingContext);
   }
 
-  const chat = {
-    getState: () => state,
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    setDraft(draft: string) {
-      set({ draft: draft.slice(0, EDIT_WITH_AI_LIMITS.message) });
-    },
+  return {
+    /** The `<AiChat>` store: messages, draft, the turn in flight, Stop and Undo. */
+    chat,
+    composer,
 
     /** Picked or dropped files: each becomes a chip and starts uploading at once. */
     addFiles(list: readonly File[]) {
       const added: PendingAttachment[] = [];
       const toUpload: { id: string; kind: "image" | "file"; file: File }[] = [];
-      let count = state.attachments.filter((a) => a.status !== "error").length;
+      let count = composer.getState().attachments.filter((a) => a.status !== "error").length;
       for (const file of list) {
         const id = makeId();
         const checked = classifyFile(file);
@@ -352,124 +460,21 @@ export function createEditWithAiChat(deps: ChatDeps) {
         toUpload.push({ id, kind: checked.kind, file });
         files.set(id, file);
       }
-      set({ attachments: [...state.attachments, ...added] }, false);
+      composer.setState((s) => ({ attachments: [...s.attachments, ...added] }));
       for (const item of toUpload) void upload(item.id, item.kind, item.file);
     },
 
     removeAttachment(id: string) {
-      const found = state.attachments.find((a) => a.id === id);
+      const found = composer.getState().attachments.find((a) => a.id === id);
       if (found?.previewUrl) deps.objectUrl?.revoke(found.previewUrl);
       files.delete(id);
-      set({ attachments: state.attachments.filter((a) => a.id !== id) }, false);
-      if (state.waitingUploads && !uploading()) void chat.send(waitingContext);
+      composer.setState((s) => ({ attachments: s.attachments.filter((a) => a.id !== id) }));
     },
 
-    /**
-     * Sends the draft (or `text`) about the page and section the editor shows
-     * (`context`). With uploads still running it waits for them, then sends.
-     */
-    async send(context: TurnContext = {}, text?: string) {
-      if (text !== undefined) set({ draft: text.slice(0, EDIT_WITH_AI_LIMITS.message) });
-      const message = state.draft.trim();
-      if (state.pending || !message) {
-        if (state.waitingUploads) set({ waitingUploads: false }, false);
-        return;
-      }
-      if (uploading()) {
-        waitingContext = context;
-        set({ waitingUploads: true }, false);
-        return;
-      }
-      const ready = state.attachments.filter((a): a is PendingAttachment & { path: string } => a.status === "ready" && !!a.path);
-      const attachments: EditWithAiAttachment[] = ready.map((a) => (a.kind === "image" ? { kind: "image", path: a.path } : { kind: "file", path: a.path, name: a.name.slice(0, EDIT_WITH_AI_LIMITS.fileName) }));
-      const history = historyOf(state.messages);
-      for (const a of state.attachments) if (a.previewUrl) deps.objectUrl?.revoke(a.previewUrl);
-      const seq = ++turnSeq;
-      set({
-        messages: [...state.messages, { id: makeId(), role: "user" as const, text: message, attachments: ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) })) }].slice(-CHAT_MAX_MESSAGES),
-        draft: "",
-        attachments: [],
-        pending: true,
-        waitingUploads: false,
-      });
-
-      let result: EditWithAiResult<EditWithAiTurnView>;
-      try {
-        // The server edits the SAVED drafts, so they must be what the canvas shows.
-        const saved = await deps.beforeTurn().catch(() => false);
-        if (seq !== turnSeq) return;
-        result = saved
-          ? await deps.actions.turn({
-              message,
-              uiLocale: deps.uiLocale,
-              history,
-              attachments,
-              ...(context.pageId && { pageId: context.pageId }),
-              ...(context.target && { target: context.target }),
-              ...(context.contentLocale && { contentLocale: context.contentLocale }),
-            })
-          : { success: false, error: "draftChanged" };
-      } catch {
-        result = { success: false, error: "generic" };
-      }
-      // Stopped, or a newer turn started: this answer is ignored.
-      if (seq !== turnSeq) return;
-      set({ pending: false }, false);
-      if (!result.success) {
-        if (result.error === "aiNoCredits") deps.onCredits?.(0);
-        push({ id: makeId(), role: "error", error: result.error });
-        return;
-      }
-      const view = result.data;
-      // The ops go onto the canvas now, as one undo step of the editor.
-      let siteChanges: SiteChangesView | null = null;
-      const id = makeId();
-      if (view.siteChanges) {
-        let outcome: AppliedSiteTurn;
-        try {
-          outcome = deps.applySiteTurn(view.siteChanges);
-        } catch {
-          outcome = { applied: [], undoMarker: null, stale: true };
-        }
-        siteChanges = { lines: outcome.applied, ...(outcome.stale && { stale: true }) };
-        if (outcome.undoMarker) undoMarkers.set(id, outcome.undoMarker);
-      }
-      if (typeof view.creditsRemaining === "number") deps.onCredits?.(view.creditsRemaining);
-      push({
-        id,
-        role: "assistant",
-        text: view.reply,
-        siteChanges,
-        proposals: view.proposals.map((p) => ({ ...p, status: "pending" as const })),
-        cards: view.cards,
-        rejected: view.rejected.length,
-        creditsUsed: view.creditsUsed,
-        suggestions: cleanSuggestions(view.suggestions),
-        links: cleanLinks(view.links),
-      });
-    },
-
-    /** Stops waiting: the late answer is ignored, so nothing is applied to the website. */
-    stop() {
-      if (!state.pending) return;
-      turnSeq += 1;
-      set({ pending: false }, false);
-      push({ id: makeId(), role: "notice", notice: "stopped" });
-    },
-
-    /**
-     * The undo step a site turn made (the editor says whether it is still its
-     * newest step); null for other messages and after a reload.
-     */
-    undoMarkerOf(messageId: string): object | null {
-      return undoMarkers.get(messageId) ?? null;
-    },
-
-    async confirm(messageId: string, actionId: string) {
-      const message = state.messages.find((m): m is AssistantMessage => m.id === messageId && m.role === "assistant");
-      const proposal = message?.proposals.find((p) => p.actionId === actionId);
+    async confirm(actionId: string) {
+      const proposal = findProposal(actionId);
       if (!proposal || proposal.status !== "pending") return;
-      updateProposal(messageId, actionId, { status: "confirming", error: undefined });
+      updateProposal(actionId, { status: "confirming", error: undefined });
       let result: Awaited<ReturnType<ChatActions["confirm"]>>;
       try {
         result = await deps.actions.confirm(actionId);
@@ -477,20 +482,19 @@ export function createEditWithAiChat(deps: ChatDeps) {
         result = { success: false, error: "generic" };
       }
       if (!result.success) {
-        updateProposal(messageId, actionId, { status: FINAL_CONFIRM_ERRORS.has(result.error) ? "failed" : "pending", error: result.error });
+        updateProposal(actionId, { status: FINAL_CONFIRM_ERRORS.has(result.error) ? "failed" : "pending", error: result.error });
         return;
       }
       const product = productOfResult(result.data.tool, result.data.result);
-      updateProposal(messageId, actionId, { status: "done", creditsUsed: result.data.creditsUsed, ...(product && { product }) });
+      updateProposal(actionId, { status: "done", creditsUsed: result.data.creditsUsed, ...(product && { product }) });
       if (typeof result.data.creditsRemaining === "number") deps.onCredits?.(result.data.creditsRemaining);
       deps.onStoreChanged?.(result.data.tool, proposal.skill);
     },
 
-    async cancel(messageId: string, actionId: string) {
-      const message = state.messages.find((m): m is AssistantMessage => m.id === messageId && m.role === "assistant");
-      const proposal = message?.proposals.find((p) => p.actionId === actionId);
+    async cancel(actionId: string) {
+      const proposal = findProposal(actionId);
       if (!proposal || proposal.status !== "pending") return;
-      updateProposal(messageId, actionId, { status: "cancelling", error: undefined });
+      updateProposal(actionId, { status: "cancelling", error: undefined });
       let result: EditWithAiResult<null>;
       try {
         result = await deps.actions.cancel(actionId);
@@ -498,17 +502,16 @@ export function createEditWithAiChat(deps: ChatDeps) {
         result = { success: false, error: "generic" };
       }
       // An expired or missing action is as good as cancelled.
-      if (result.success || result.error === "actionExpired" || result.error === "notFound") updateProposal(messageId, actionId, { status: "cancelled" });
-      else updateProposal(messageId, actionId, { status: "pending", error: result.error });
+      if (result.success || result.error === "actionExpired" || result.error === "notFound") updateProposal(actionId, { status: "cancelled" });
+      else updateProposal(actionId, { status: "pending", error: result.error });
     },
 
-    /** Empties the chat (and its stored copy). */
+    /** Empties the chat (and its stored copy) and the composer's attachments. */
     clear() {
-      for (const a of state.attachments) if (a.previewUrl) deps.objectUrl?.revoke(a.previewUrl);
-      turnSeq += 1;
-      undoMarkers.clear();
-      set({ messages: [], draft: "", attachments: [], pending: false, waitingUploads: false });
+      revokeAll();
+      files.clear();
+      composer.setState({ attachments: [], waitingUploads: false });
+      chat.clear();
     },
   };
-  return chat;
 }

@@ -1,24 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, Check, FileSpreadsheet, Loader2, ShieldAlert, Undo2 } from "lucide-react";
+import { ArrowUpRight, Check, FileSpreadsheet, Loader2, ShieldAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { SellerButton } from "@/components/seller-ui";
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
-import { AssistantMessage as AssistantRow, SellerMessage } from "@/app/[locale]/(builder)/ai-builder/_components/chat-thread.client";
 import type { EditWithAiCard, EditWithAiError } from "./server/edit-with-ai.dto";
-import { cleanLinks, type AssistantMessage, type ChatMessage, type ProposalView } from "./edit-with-ai-chat.lib";
+import { cleanLinks, type EditWithAiView, type ProposalView, type SentAttachment } from "./edit-with-ai-chat.lib";
 
 /**
- * The "Edit with AI" conversation: the seller's bubbles, the AI's replies
- * with what they changed on the canvas (a checklist; Undo while that change
- * is still the editor's newest undo step), confirm cards for store changes,
- * the products-file card, links to the dashboard page that does what the
- * chat couldn't, skipped changes and credits. Replies are announced
- * (`role="log"`, `aria-live="polite"`).
+ * The page's own parts of the "Edit with AI" conversation, shown by
+ * `<AiChat>` (which draws the bubbles, the streamed text, Stop and Undo):
+ * what a reply changed, its confirm cards, the products-file card, links and
+ * the page's error texts.
  */
 
 /** Every error code of the server, plus nothing else: unknown ones are the generic text. */
@@ -60,142 +57,95 @@ export function ErrorText({ error }: { error: EditWithAiError }) {
   );
 }
 
-type Handlers = {
+/**
+ * Under a finished reply (`<AiChat>`'s `renderExtra`): the photos and files
+ * sent with it, what it changed on the canvas (a checklist), confirm cards for
+ * store changes, the products-file card, links to the dashboard page that
+ * does what the chat couldn't, and skipped changes. `<AiChat>` shows the text,
+ * "Done", the credits used and Undo.
+ */
+export function ReplyExtra({
+  view,
+  storeId,
+  onConfirm,
+  onCancel,
+}: {
+  view: EditWithAiView;
   storeId: string;
-  /** The turn's change is still the editor's newest undo step. */
-  canUndo: (messageId: string) => boolean;
-  onUndo: (messageId: string) => void;
-  onConfirm: (messageId: string, actionId: string) => void;
-  onCancel: (messageId: string, actionId: string) => void;
-};
-
-export function ChatMessages({ messages, pending, ...handlers }: { messages: readonly ChatMessage[]; pending: boolean } & Handlers) {
-  const t = useTranslations("editWithAi.chat");
-  return (
-    <ol role="log" aria-live="polite" aria-relevant="additions" aria-label={t("log")} className="flex flex-col gap-5">
-      {messages.map((message) => {
-        if (message.role === "user") {
-          return (
-            <SellerMessage key={message.id}>
-              <span className="sr-only">{t("you")}: </span>
-              {message.attachments.length > 0 && <SentAttachments attachments={message.attachments} />}
-              {message.text}
-            </SellerMessage>
-          );
-        }
-        if (message.role === "error") {
-          return (
-            <li key={message.id} role="alert" className="ms-10 rounded-2xl bg-destructive-soft px-3.5 py-2.5 text-[13px] leading-[1.8] text-destructive">
-              <ErrorText error={message.error} />
-            </li>
-          );
-        }
-        if (message.role === "notice") {
-          return (
-            <li key={message.id} className="ms-10 text-[12.5px] text-(--s-subtle)">
-              {t("stopped")}
-            </li>
-          );
-        }
-        return <AssistantTurn key={message.id} message={message} {...handlers} />;
-      })}
-      {pending && (
-        <li className="flex items-center gap-3" aria-busy>
-          <span className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-(--s-surface) ring-1 ring-(--s-line)">
-            <Loader2 className="size-3.5 animate-spin text-(--s-primary)" aria-hidden />
-          </span>
-          <TypingDots />
-          <span className="text-[13px] text-(--s-muted)">{t("thinking")}</span>
-        </li>
-      )}
-    </ol>
-  );
-}
-
-function SentAttachments({ attachments }: { attachments: Extract<ChatMessage, { role: "user" }>["attachments"] }) {
-  return (
-    <span className="mb-1.5 flex flex-wrap gap-1.5">
-      {attachments.map((a, i) =>
-        a.kind === "image" && a.url ? (
-          // Decorative: the photo's name is next to it for screen readers.
-          // eslint-disable-next-line @next/next/no-img-element -- the store's own media URL, any host
-          <img key={i} src={a.url} alt={a.name} className="size-14 rounded-lg object-cover ring-1 ring-(--s-line)" />
-        ) : (
-          <span key={i} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-(--s-surface) px-2 py-1 text-[12px] text-(--s-muted) ring-1 ring-(--s-line)">
-            <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{a.name}</span>
-          </span>
-        ),
-      )}
-    </span>
-  );
-}
-
-function AssistantTurn({ message, storeId, canUndo, onUndo, onConfirm, onCancel }: { message: AssistantMessage } & Handlers) {
+  onConfirm: (actionId: string) => void;
+  onCancel: (actionId: string) => void;
+}) {
   const t = useTranslations("editWithAi.chat");
   const tLinks = useTranslations("editWithAi.links");
-  const changes = message.siteChanges;
-  const links = cleanLinks(message.links);
+  const changes = view.siteChanges;
+  const links = cleanLinks(view.links);
   return (
-    <AssistantRow>
-      <span className="sr-only">{t("assistant")}: </span>
-      <div className="flex flex-col gap-3">
-        {message.text && <span className="whitespace-pre-line break-words">{message.text}</span>}
-        {changes && changes.lines.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
-            <span className="text-[12.5px] font-bold text-(--s-ink)">{t("changesTitle")}</span>
-            <ul className="flex flex-col gap-1">
-              {changes.lines.map((line, i) => (
-                <li key={i} className="flex items-start gap-2 text-[13px] text-(--s-muted)">
-                  <Check className="mt-1 size-3.5 shrink-0 text-(--s-primary)" aria-hidden />
-                  <span className="min-w-0 break-words">{line}</span>
-                </li>
-              ))}
-            </ul>
-            {canUndo(message.id) && (
-              <span>
-                <button
-                  type="button"
-                  onClick={() => onUndo(message.id)}
-                  aria-label={t("undoLabel")}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-(--s-primary) hover:bg-(--s-hover)"
-                >
-                  <Undo2 className="size-3.5 rtl:-scale-x-100" aria-hidden />
-                  {t("undo")}
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-        {changes?.stale && <span className="text-[12.5px] text-(--s-subtle)">{t("stale")}</span>}
-        {message.proposals.map((proposal) => (
-          <ConfirmCard key={proposal.actionId} proposal={proposal} storeId={storeId} onConfirm={() => onConfirm(message.id, proposal.actionId)} onCancel={() => onCancel(message.id, proposal.actionId)} />
-        ))}
-        {message.cards.map((card) => (
-          <ImportCard key={card.fileRef} card={card} />
-        ))}
-        {links.length > 0 && (
-          <ul aria-label={tLinks("label")} className="flex flex-wrap gap-2">
-            {links.map((link) => (
-              <li key={link.key}>
-                {/* A new tab, so the editor and this chat stay open. */}
-                <Link
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-link) transition-colors hover:border-(--s-primary)"
-                >
-                  {tLinks(link.key)}
-                  <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
-                </Link>
+    <div className="flex flex-col gap-3">
+      {view.attachments.length > 0 && <SentAttachments attachments={view.attachments} />}
+      {changes && changes.lines.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
+          <span className="text-[12.5px] font-bold text-(--s-ink)">{t("changesTitle")}</span>
+          <ul className="flex flex-col gap-1">
+            {changes.lines.map((line, i) => (
+              <li key={i} className="flex items-start gap-2 text-[13px] text-(--s-muted)">
+                <Check className="mt-1 size-3.5 shrink-0 text-(--s-primary)" aria-hidden />
+                <span className="min-w-0 break-words">{line}</span>
               </li>
             ))}
           </ul>
-        )}
-        {message.rejected > 0 && <span className="text-[12.5px] text-(--s-subtle)">{t("skipped", { count: message.rejected })}</span>}
-        {message.creditsUsed > 0 && <span className="text-[11.5px] text-(--s-subtle)">{t("credits", { count: message.creditsUsed })}</span>}
-      </div>
-    </AssistantRow>
+        </div>
+      )}
+      {changes?.stale && <span className="text-[12.5px] text-(--s-subtle)">{t("stale")}</span>}
+      {view.proposals.map((proposal) => (
+        <ConfirmCard key={proposal.actionId} proposal={proposal} storeId={storeId} onConfirm={() => onConfirm(proposal.actionId)} onCancel={() => onCancel(proposal.actionId)} />
+      ))}
+      {view.cards.map((card) => (
+        <ImportCard key={card.fileRef} card={card} />
+      ))}
+      {links.length > 0 && (
+        <ul aria-label={tLinks("label")} className="flex flex-wrap gap-2">
+          {links.map((link) => (
+            <li key={link.key}>
+              {/* A new tab, so the editor and this chat stay open. */}
+              <Link
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-(--s-line) bg-(--s-surface) px-3.5 text-[13px] font-semibold text-(--s-link) transition-colors hover:border-(--s-primary)"
+              >
+                {tLinks(link.key)}
+                <ArrowUpRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {view.rejected > 0 && <span className="text-[12.5px] text-(--s-subtle)">{t("skipped", { count: view.rejected })}</span>}
+    </div>
+  );
+}
+
+/** The photos and files the seller sent with this turn. */
+function SentAttachments({ attachments }: { attachments: readonly SentAttachment[] }) {
+  const t = useTranslations("editWithAi.composer");
+  return (
+    <ul aria-label={t("attachments")} className="flex flex-wrap gap-1.5">
+      {attachments.map((a, i) => (
+        <li key={i}>
+          {a.kind === "image" && a.url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the store's own media URL, any host
+            <img src={a.url} alt={a.name} className="size-14 rounded-lg object-cover ring-1 ring-(--s-line)" />
+          ) : (
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-(--s-surface) px-2 py-1 text-[12px] text-(--s-muted) ring-1 ring-(--s-line)">
+              <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate" dir="auto">
+                {a.name}
+              </span>
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -311,15 +261,5 @@ export function ImportCard({ card }: { card: EditWithAiCard }) {
         </span>
       </div>
     </div>
-  );
-}
-
-export function TypingDots() {
-  return (
-    <span className="inline-flex items-center gap-1" aria-hidden>
-      {[0, 150, 300].map((delay) => (
-        <span key={delay} className="size-1.5 animate-bounce rounded-full bg-(--s-subtle) motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
-      ))}
-    </span>
   );
 }

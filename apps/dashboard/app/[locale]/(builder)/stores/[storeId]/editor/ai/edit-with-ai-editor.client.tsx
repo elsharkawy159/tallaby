@@ -2,20 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useLocale } from "next-intl";
+import { streamAiTurn } from "@workspace/store-editor/ai-chat";
 import type { EditorAssistantApi, EditorInitial } from "@workspace/store-editor/editor.client";
 import { AI_POINTS_ADDED_EVENT, askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { createClient } from "@/supabase/client";
 import { SellerEditor } from "../seller-editor.client";
-import { cancelEditWithAiAction, confirmEditWithAiAction, createEditWithAiUploads, editWithAiTurn } from "./server/edit-with-ai.server";
+import { cancelEditWithAiAction, confirmEditWithAiAction, createEditWithAiUploads } from "./server/edit-with-ai.server";
 import type { EditWithAiUpload } from "./server/edit-with-ai.dto";
 import { chatStorageKey, createEditWithAiChat, type EditWithAiChat } from "./edit-with-ai-chat.lib";
 import { EditWithAiPanel } from "./edit-with-ai-panel.client";
+import { turnContextOf } from "./edit-with-ai-page.lib";
 
 /**
  * The website editor in its AI layout (owner request 2026-11-26, F-83c): the
  * seller's editor (same top bar, same canvas, same save and publish) with the
- * "Edit with AI" chat as its assistant panel. A site turn's ops are applied
- * to the editor's drafts at once, as one undo step; autosave saves them.
+ * "Edit with AI" chat as its assistant panel. A turn streams over the
+ * same-origin SSE route (`/api/stores/<id>/ai/chat`, ROADMAP F-142w); a site
+ * turn's ops are applied to the editor's drafts at once, as one undo step;
+ * autosave saves them. Uploads, Confirm and Cancel stay server actions.
  */
 
 async function uploadToSignedUrl(upload: EditWithAiUpload, file: File) {
@@ -52,8 +56,8 @@ function useEditWithAiChat(storeId: string, uiLocale: "ar" | "en", apiRef: RefOb
   const [chat] = useState<EditWithAiChat>(() =>
     createEditWithAiChat({
       uiLocale,
+      stream: (body, handlers, signal) => streamAiTurn(`/api/stores/${encodeURIComponent(storeId)}/ai/chat`, body, handlers, signal),
       actions: {
-        turn: (input) => editWithAiTurn(storeId, input),
         uploads: (input) => createEditWithAiUploads(storeId, input),
         confirm: (actionId) => confirmEditWithAiAction(storeId, actionId),
         cancel: (actionId) => cancelEditWithAiAction(storeId, actionId),
@@ -61,13 +65,16 @@ function useEditWithAiChat(storeId: string, uiLocale: "ar" | "en", apiRef: RefOb
       uploadFile: uploadToSignedUrl,
       storage: typeof window === "undefined" ? null : safeSessionStorage(),
       storageKey: chatStorageKey(storeId),
+      context: () => (apiRef.current ? turnContextOf(apiRef.current) : {}),
       // Without the editor (never while the panel is shown) nothing is sent and nothing is applied.
-      beforeTurn: () => apiRef.current?.flush() ?? Promise.resolve(false),
+      flush: () => apiRef.current?.flush() ?? Promise.resolve(false),
       applySiteTurn: (changes) =>
         apiRef.current?.applyTurn(
           { pageId: changes.pageId, target: changes.target, contentLocale: changes.contentLocale },
           { ops: changes.ops, applied: changes.applied, previews: changes.previews },
         ) ?? { applied: [], undoMarker: null, stale: true },
+      canUndo: (marker) => apiRef.current?.canUndo(marker) ?? false,
+      undo: (marker) => apiRef.current?.undo(marker),
       onStoreChanged: (_tool, skill) => void afterStoreChange(apiRef.current, skill),
       onCredits,
       objectUrl: typeof URL !== "undefined" && "createObjectURL" in URL ? { create: (file) => URL.createObjectURL(file), revoke: (url) => URL.revokeObjectURL(url) } : undefined,
