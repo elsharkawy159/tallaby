@@ -3,7 +3,7 @@ import { aiConfigured } from "@workspace/ai";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
 import { validatePageContent, type SiteLocale } from "@workspace/store-sections";
-import { codeSectionNode, MAX_AGENT_FILE_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
+import { codeSectionNode, MAX_CODE_PROMPT_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
@@ -66,8 +66,8 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
     const parsed = codeEditorAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;
-    // The engine's cap on a code file (a fixed file must fit it too); the dto caps characters only.
-    if (turn.draft !== undefined && Buffer.byteLength(turn.draft, "utf8") > MAX_AGENT_FILE_BYTES) return fail("invalidInput");
+    // The prompt's cap on a code file, so a fix costs no more than its point; the dto caps characters only.
+    if (turn.draft !== undefined && Buffer.byteLength(turn.draft, "utf8") > MAX_CODE_PROMPT_BYTES) return fail("invalidInput");
     const ref = parseFileId(turn.fileId);
     if (ref?.type !== "page") return fail("invalidInput");
     const { sectionId } = ref;

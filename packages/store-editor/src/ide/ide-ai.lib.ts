@@ -79,11 +79,10 @@ export function ideAiTransport(ai: IdeAi, ide: IdeStore, current: () => { mode: 
 }
 
 /** The chat's errors when the open file can't be saved before a turn (`storeEditor.ide.ai.errors`). */
-export const IDE_AI_SAVE_ERRORS = ["aiSaveIssues", "aiSaveConflict", "aiSaveFailed"] as const;
+export const IDE_AI_SAVE_ERRORS = ["aiSaveIssues", "aiSaveConflict", "aiSaveFailed", "aiFixTooLong"] as const;
 
-/** The server's caps on a fix's unsaved text (`CODE_EDITOR_AI_MAX_DRAFT` characters, `MAX_AGENT_FILE_BYTES` bytes). */
-const DRAFT_MAX_CHARS = 65_536;
-const DRAFT_MAX_BYTES = 128 * 1024;
+/** The server's cap on a fix's unsaved text: the prompt's 24 KB for a code file (`MAX_CODE_PROMPT_BYTES`, `CODE_EDITOR_AI_MAX_DRAFT`). */
+const DRAFT_MAX_BYTES = 24 * 1024;
 
 /**
  * Before each turn (as Edit with AI flushes its draft): unsaved edits of the
@@ -103,7 +102,9 @@ export function ideAiBeforeTurn(ide: IdeStore): (turn?: { extra?: unknown }) => 
     const outcome = await ide.save(buffer.id);
     if (outcome.ok) return;
     const given = (turn?.extra ?? null) as IdeAiExtra | null;
-    if (outcome.reason === "issues" && given?.mode === "fix" && given.issue && given.fileId === buffer.id && draftFits(text)) {
+    if (outcome.reason === "issues" && given?.mode === "fix" && given.issue && given.fileId === buffer.id) {
+      // Too long to send: the same stop as a save with problems, with its own hint.
+      if (!draftFits(text)) throw "aiFixTooLong";
       return { extra: { ...given, draft: text } };
     }
     throw outcome.reason === "issues" ? "aiSaveIssues" : outcome.reason === "conflict" ? "aiSaveConflict" : "aiSaveFailed";
@@ -111,7 +112,7 @@ export function ideAiBeforeTurn(ide: IdeStore): (turn?: { extra?: unknown }) => 
 }
 
 function draftFits(text: string): boolean {
-  return text.length <= DRAFT_MAX_CHARS && new TextEncoder().encode(text).length <= DRAFT_MAX_BYTES;
+  return text.length <= DRAFT_MAX_BYTES && new TextEncoder().encode(text).length <= DRAFT_MAX_BYTES;
 }
 
 /** True when the file's text changed since the turn was asked, so Accept would replace those edits. */

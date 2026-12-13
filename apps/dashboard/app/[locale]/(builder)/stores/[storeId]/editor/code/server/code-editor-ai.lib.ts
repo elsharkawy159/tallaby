@@ -5,8 +5,12 @@
  */
 export const CODE_EDITOR_AI_MAX_MESSAGE = 1500;
 
-/** The longest unsaved file a fix turn may send, in characters; the server also caps its UTF-8 size at `MAX_AGENT_FILE_BYTES`. */
-export const CODE_EDITOR_AI_MAX_DRAFT = 65_536;
+/**
+ * The longest unsaved file a fix turn may send, in characters: the prompt cap
+ * on a code file (`MAX_CODE_PROMPT_BYTES`, 24 KB), so a fix costs no more than
+ * its one point (docs/ai.md). The server also checks its UTF-8 size.
+ */
+export const CODE_EDITOR_AI_MAX_DRAFT = 24 * 1024;
 
 export type CodeEditorAiIssue = { code: string; message: string; line?: number };
 

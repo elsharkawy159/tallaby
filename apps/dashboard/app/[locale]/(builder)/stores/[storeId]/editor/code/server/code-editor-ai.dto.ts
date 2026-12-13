@@ -18,7 +18,7 @@ export const codeEditorAiInputSchema = z
     issue: z.object({ code: z.string().max(64), message: z.string().max(500), line: z.number().int().min(1).optional() }).optional(),
     uiLocale: z.enum(["ar", "en"]),
     history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).max(6).default([]),
-    /** `fix` only: the seller's unsaved text of the file, when the save refused it. The server also refuses one past `MAX_AGENT_FILE_BYTES`. */
+    /** `fix` only: the seller's unsaved text of the file, when the save refused it. The server also refuses one past `MAX_CODE_PROMPT_BYTES` bytes. */
     draft: z.string().max(CODE_EDITOR_AI_MAX_DRAFT).optional(),
   })
   .superRefine((turn, ctx) => {

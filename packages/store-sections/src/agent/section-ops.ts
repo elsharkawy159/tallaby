@@ -54,6 +54,8 @@ export const MAX_PAGE_OPS_PER_TURN = 40;
 export const MAX_CODE_OPS_PER_TURN = 3;
 /** A code op's file: the template (64 KB), stylesheet (32 KB) and schema together. */
 export const MAX_AGENT_FILE_BYTES = 128 * 1024;
+/** A code section's file as the prompt shows it, and a fix turn's unsaved file at most: one point covers the turn (docs/ai.md). */
+export const MAX_CODE_PROMPT_BYTES = 24 * 1024;
 const MAX_TEXT_LENGTH = 2000;
 const MAX_URL_LENGTH = 2048;
 const MAX_NAME_LENGTH = 80;

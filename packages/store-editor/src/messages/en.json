@@ -1421,7 +1421,8 @@
         "errors": {
           "aiSaveIssues": "Save your changes first: this file has a problem. Fix it or undo your change, then ask again.",
           "aiSaveConflict": "This file was changed somewhere else, so your changes weren't saved. Compare the two, then ask again.",
-          "aiSaveFailed": "We couldn't save your changes, so your message wasn't sent. Try again."
+          "aiSaveFailed": "We couldn't save your changes, so your message wasn't sent. Try again.",
+          "aiFixTooLong": "This file is too long for AI to fix before it's saved. Fix the problem or undo your change, then ask again."
         },
         "diff": {
           "title": "Proposed change",

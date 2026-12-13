@@ -10,7 +10,7 @@ import { sanitizeCodeHtml } from "../code/sanitize-code";
 import { SETTING_TYPES } from "../code/section-schema";
 import { STYLE_KEYS } from "../elements/style";
 import type { SectionInstance } from "../config/schema";
-import { MAX_AGENT_FILE_BYTES, SECTION_OP_NAMES } from "./section-ops";
+import { MAX_CODE_PROMPT_BYTES, SECTION_OP_NAMES } from "./section-ops";
 import { serializeCodeSection, UNSAVED_FILE_LINE } from "./serialize";
 import {
   buildEditorAgentSystemPrompt,
@@ -278,12 +278,16 @@ describe("turn text", () => {
       expect(text).toContain("n-h heading");
     });
 
-    it("shows a file past the saved-file prompt cap in full, and cuts one past MAX_AGENT_FILE_BYTES", () => {
-      const big = `<p>${"x".repeat(40_000)}</p>`;
-      expect(buildEditorAgentTurnText({ ...base, section: codeSection, currentFile: big })).toContain(big);
-      const { text, truncated } = serializeCodeSection(codeSection, { unsavedFile: "y".repeat(MAX_AGENT_FILE_BYTES + 10) });
-      expect(truncated).toBe(true);
-      expect(text).not.toContain("y".repeat(MAX_AGENT_FILE_BYTES + 1));
+    it("shows an unsaved file up to MAX_CODE_PROMPT_BYTES whole, and ignores a longer one (the saved file is shown)", () => {
+      const fits = `<p>${"x".repeat(MAX_CODE_PROMPT_BYTES - 7)}</p>`;
+      expect(new TextEncoder().encode(fits).length).toBe(MAX_CODE_PROMPT_BYTES);
+      expect(buildEditorAgentTurnText({ ...base, section: codeSection, currentFile: fits })).toContain(fits);
+      const tooLong = `<p>${"x".repeat(MAX_CODE_PROMPT_BYTES)}</p>`;
+      const { text, truncated } = serializeCodeSection(codeSection, { unsavedFile: tooLong });
+      expect(truncated).toBe(false);
+      expect(text).not.toContain(UNSAVED_FILE_LINE);
+      expect(text).not.toContain("xxxxxxxxxx");
+      expect(text).toContain("SAVED_SOURCE");
     });
   });
 

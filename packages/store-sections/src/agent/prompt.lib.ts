@@ -329,7 +329,7 @@ export type EditorAgentTurnText = {
   /**
    * The seller's unsaved version of the targeted code section's file (a fix
    * on code that can't be saved yet). Shown instead of the saved file, at most
-   * `MAX_AGENT_FILE_BYTES` (the host refuses a longer one). Ignored when the
+   * `MAX_CODE_PROMPT_BYTES` (a longer one is ignored here and refused by the host). Ignored when the
    * target isn't a code section. The ops still apply to the saved section.
    */
   currentFile?: string;

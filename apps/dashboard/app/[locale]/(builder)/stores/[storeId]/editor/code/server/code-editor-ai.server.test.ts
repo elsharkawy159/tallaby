@@ -248,9 +248,9 @@ describe("codeEditorAiTurn", () => {
     it("is refused outside fix and over the caps, before any AI", async () => {
       expect(await codeEditorAiTurn(STORE_ID, input({ draft: DRAFT }))).toEqual({ success: false, error: "invalidInput" });
       expect(await codeEditorAiTurn(STORE_ID, input({ mode: "explain", message: "what?", draft: DRAFT }))).toEqual({ success: false, error: "invalidInput" });
-      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "x".repeat(65_537) }))).toEqual({ success: false, error: "invalidInput" });
-      // Under the character cap (50,000), over the engine's 128 KB file cap (150,000 bytes).
-      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "€".repeat(50_000) }))).toEqual({ success: false, error: "invalidInput" });
+      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "x".repeat(24 * 1024 + 1) }))).toEqual({ success: false, error: "invalidInput" });
+      // Under the character cap (10,000), over the 24 KB byte cap (30,000 bytes).
+      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "€".repeat(10_000) }))).toEqual({ success: false, error: "invalidInput" });
       expect(mocks.generateStructured).not.toHaveBeenCalled();
       expect(mocks.claimAiCredits).not.toHaveBeenCalled();
     });

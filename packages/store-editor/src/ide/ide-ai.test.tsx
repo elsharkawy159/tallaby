@@ -231,13 +231,14 @@ describe("the Code Editor's AI", () => {
       expect(calls[0]!.extra.draft).toBeUndefined();
     });
 
-    it("an unsaved text past the server's cap still stops the fix", async () => {
-      const { ide } = setup();
-      ide.setText(PROMO, `${textOf(ide).replace("{{ section.settings.title }}", "{{ section.settings.title | nope }}")}${"x".repeat(70_000)}`);
+    it("an unsaved text past the 24 KB cap stops the fix with its own hint", async () => {
+      const { ide, host } = setup();
+      ide.setText(PROMO, `${textOf(ide).replace("{{ section.settings.title }}", "{{ section.settings.title | nope }}")}${"x".repeat(24 * 1024)}`);
       const { ai, calls } = fakeAi(() => ({}));
       const { error } = await turn(ide, ai, "change", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
       expect(calls).toEqual([]);
-      expect(error).toBe("aiSaveIssues");
+      expect(error).toBe("aiFixTooLong");
+      expect(host.fileText(PROMO)).not.toContain("nope");
     });
   });
 
@@ -298,12 +299,13 @@ describe("<IdeAiPanel>", () => {
   it("shows the save errors in the seller's language", () => {
     const { ide } = setup();
     const chat = createAiChatStore<IdeAiTurnView>({ transport: async () => {}, onResult: (v) => ({ text: v.reply }) });
-    chat.store.setState({ messages: [{ id: "e1", role: "error", error: "aiSaveIssues" }, { id: "e2", role: "error", error: "aiSaveConflict" }] });
+    chat.store.setState({ messages: [{ id: "e1", role: "error", error: "aiSaveIssues" }, { id: "e2", role: "error", error: "aiSaveConflict" }, { id: "e3", role: "error", error: "aiFixTooLong" }] });
     chat.store.getInitialState = chat.store.getState;
     const controller = { chat, mode: "change" as const, setMode: () => {}, fix: () => {}, decisions: {}, decide: () => {} };
     const html = render(<IdeAiPanel controller={controller} ide={ide} buffer={ide.getState().buffers[PROMO]!} phrases={{}} creditsHref="/plan" />);
     expect(html).toContain("Save your changes first: this file has a problem.");
     expect(html).toContain("This file was changed somewhere else");
+    expect(html).toContain("This file is too long for AI to fix before it");
   });
 
   it("every ide.ai key exists in both languages", () => {
