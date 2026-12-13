@@ -2851,6 +2851,23 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
 
+### 2026-12-13 — F-142 final review of batches C–E, fix wave, migration 0209 (not applied anywhere; not deployed; AI still off for sellers)
+
+- **Review:** approved with fixes, no critical findings. The six warnings are fixed (649746c7..aa843ec7):
+  - the stronger-AI turn makes one model call, so 12 points stays honest
+  - brand image edits use one sharp pipeline per output, with input capped at 24 MP
+  - hard-coded colours never start a look-check retry
+  - Edit with AI reloads the editor after a pages, brand or design confirm, so no version conflict
+  - footer menu requests go back to the site edit
+  - Admin margins count only bought points as revenue, show monthly points apart, and keep p90 per call
+  - seven small findings
+- **Migration `0209_ai_usage_logs_seller_created_idx`:** additive index `(seller_id, created_at DESC)` for `checkDailySpend`. Not applied anywhere. Apply on staging, then on production with owner approval, using CONCURRENTLY. The code works without it, only slower.
+- **Parked:**
+  - M8: `editsJson`/`kit` on every op row, a few tokens.
+  - M9: a rare race on a banner write between a design save and a confirm; a jsonb compare-and-set would fix it.
+  - M10: `sharp` is a devDependency of `packages/lib`. Make it a runtime dependency at deploy if another host calls `editStoreImage`.
+- **Checks:** ai 42, agent 156, store-sections agent 176, store-editor 124, dashboard editor + api 394 passed (3 skipped); typecheck of ai, agent, lib, store-sections, store-editor, dashboard, admin, 0 errors.
+
 ### 2026-12-13 — F-142 batch E: prices, spend cap, stronger AI, admin margins, eval (no migration; not deployed; AI still off for sellers)
 
 - **Done:**
