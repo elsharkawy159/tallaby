@@ -156,14 +156,29 @@ async function callOnce<TSchema extends z.ZodType>(
     let output: unknown
     let rawUsage: unknown
     if (stream) {
-      const streamed = streamText(settings)
-      for await (const partial of streamed.partialOutputStream) {
-        if (signal?.aborted) break
-        options.onPartial?.(partial)
+      // streamText's default onError prints the whole provider error, whose
+      // request body holds the prompt (seller text, drafts). Keep it instead,
+      // print nothing, and rethrow it so the busy retry and errorCode see the
+      // provider error, not the generic NoOutputGeneratedError.
+      let streamError: unknown
+      const streamed = streamText({
+        ...settings,
+        onError: ({ error }: { error: unknown }) => {
+          streamError ??= error
+        },
+      })
+      try {
+        for await (const partial of streamed.partialOutputStream) {
+          if (signal?.aborted) break
+          options.onPartial?.(partial)
+        }
+        if (signal?.aborted) throw abortError(signal)
+        output = await streamed.output
+        rawUsage = await streamed.usage
+      } catch (error) {
+        if (signal?.aborted) throw abortError(signal)
+        throw streamError ?? error
       }
-      if (signal?.aborted) throw abortError(signal)
-      output = await streamed.output
-      rawUsage = await streamed.usage
     } else {
       const result = await generateText(settings)
       output = result.output

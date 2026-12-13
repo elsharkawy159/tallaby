@@ -307,6 +307,62 @@ describe("streamStructured", () => {
     }
   })
 
+  it("surfaces a provider error in the stream: busy retry, APICallError_503 rows, nothing printed", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      // Both ways a stream fails: the request itself throws, or the stream carries an error part.
+      const failures = [
+        async () => { throw busyErrorWithPrompt() },
+        async () => ({
+          stream: simulateReadableStream({
+            chunks: [{ type: "stream-start" as const, warnings: [] }, { type: "error" as const, error: busyErrorWithPrompt() }],
+          }),
+        }),
+      ]
+      for (const fail of failures) {
+        logs.length = 0
+        errorSpy.mockClear()
+        warnSpy.mockClear()
+        const models: string[] = []
+        const out = await streamStructured({
+          ...base, schema: replySchema, tier: "fast", content: [{ type: "text", text: "SECRET-PROMPT" }],
+          model: (id) => {
+            models.push(id)
+            return new MockLanguageModelV4({ doStream: id === "gemini-3.1-flash-lite" ? fail : async () => streamed(json) })
+          },
+        })
+        expect(models).toEqual(["gemini-3.1-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"])
+        expect(out.modelId).toBe("gemini-3.5-flash-lite")
+        expect(logs).toMatchObject([
+          { status: "error", errorCode: "APICallError_503" },
+          { status: "error", errorCode: "APICallError_503" },
+          { status: "ok" },
+        ])
+        expect(errorSpy).not.toHaveBeenCalled()
+        const printed = JSON.stringify([...errorSpy.mock.calls, ...warnSpy.mock.calls], (_k, v) => (v instanceof Error ? { ...v, message: v.message } : v))
+        expect(printed).not.toContain("SECRET-PROMPT")
+      }
+    } finally {
+      errorSpy.mockRestore()
+      warnSpy.mockRestore()
+    }
+  })
+
+  it("rethrows the provider error (busy) after the whole chain fails in the stream", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const call = streamStructured({
+        ...base, schema: replySchema, tier: "fast",
+        model: () => new MockLanguageModelV4({ doStream: async () => { throw busyErrorWithPrompt() } }),
+      })
+      await expect(call).rejects.toSatisfy((error) => aiErrorKind(error) === "busy" && APICallError.isInstance(error))
+      expect(errorSpy).not.toHaveBeenCalled()
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it("stops without trying the next model when aborted during the stream", async () => {
     const models: string[] = []
     const controller = new AbortController()
@@ -330,6 +386,15 @@ const busyError = () =>
     message: "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
     url: "https://example.test",
     requestBodyValues: {},
+    statusCode: 503,
+    isRetryable: true,
+  })
+
+const busyErrorWithPrompt = () =>
+  new APICallError({
+    message: "This model is currently experiencing high demand.",
+    url: "https://example.test",
+    requestBodyValues: { contents: [{ parts: [{ text: "SECRET-PROMPT" }] }] },
     statusCode: 503,
     isRetryable: true,
   })
