@@ -1,6 +1,6 @@
 # Liquid niche templates: redesign of the ~85 niche templates
 
-Status: draft for owner approval, 2026-12-13. Owner request (2026-12-13): "Redesign all ~85 niche templates to be built with Liquid", trendy, Shopify-style, clean folder structure and clean code.
+Status: approved by the owner 2026-12-13; foundations and the three pilot themes built 2026-12-13 (not deployed), see ROADMAP F-143. Owner request (2026-12-13): "Redesign all ~85 niche templates to be built with Liquid", trendy, Shopify-style, clean folder structure and clean code.
 
 ## 1. Intent
 

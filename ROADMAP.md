@@ -380,6 +380,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 109 | F-140 | Google Play requirements for the Android app: asset links, tallaby.com/delete-account, in-app account deletion, privacy policy for the app | P0 | — | Owner request 2026-12-09 |
 | 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, not deployed |
 | 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners from chat uploads) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Approved |
+| 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 
 ---
 
@@ -1923,6 +1924,26 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-142m–o · P2 · deps: F-142e** Phase 4: `pages`, `copy` and `site` (build a whole website as a job) skills.
 - **F-142p–q · P2 · deps: F-142f** Phase 5: Code Editor AI panel; MCP site tools.
 - **F-142r–u · P1** Phase 6: price constants, new `AI_CREDIT_COSTS` rows, daily USD spend cap, Admin › AI costs, docs, staged turn-on and changelog.
+### F-143 Every template as a Liquid theme on one shared kit — P1 · Owner request 2026-12-13
+
+**What:** the niche templates were element trees (`defineTheme`'s predecessor, 28.5k lines); only six were hand-written Liquid. Now each template is a Liquid theme built from one shared **kit** (`packages/store-sections/src/templates/kit/`: build-time TypeScript that composes self-contained Liquid sections; the renderer blocks `include`/`render` and caps a section at 64 KB) and a small folder per template (`theme.ts` tokens, `home.ts` order + settings + binds, `demo.ts`, `index.ts` = `defineTheme`). Niche packs still fill every theme: `bind` maps the niche content kit slots to section settings, `applyEdition` writes them. Spec: `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`; plan: `docs/superpowers/plans/2026-12-13-liquid-templates-foundations-and-pilot.md`. The theme guide is `kit/README.md`.
+**Owner decisions (2026-12-13):** redesign ALL templates as Liquid ("all of our templates"), trendy, Shopify-like; settings-based editing replaces per-element editing; every seller who picks a template gets the Liquid version; Tallaby Classic is converted last as a faithful copy (a redesign needs its own approval, rule 12). CLAUDE.md rule 17 and the store-templates skill were updated for this.
+**Status:** [Pilot built, not deployed] 2026-12-13: kit, theme builder, AI builder support and three themes (`fashion-luxe`/Hareer, `pure`, `loaf`) on `main`, not pushed; no migration. Nothing is live: the changelog and docs entries come with the release (rules 22, 24).
+
+- **F-143a · P1** Kit core, composition API, base CSS, rule updates. Done 2026-12-13 (0f04bd6d, 81afa43d).
+- **F-143b · P1** Liquid header and footer (3 variants each). Done (0653e534, 33c68578).
+- **F-143c · P1** Home sections: 3 heroes, 2 collection sections, products grid and rail, story, promises, newsletter, numbered steps, shelf/framed/overlay cards. Done (f9914f50 … a4981e95).
+- **F-143d · P1** Content pages: about, contact, FAQ. Done (764bedd5).
+- **F-143e · P1** `defineTheme`, `bind`, editions for Liquid themes (pack journey, library-design copy guard). Done (1d37ccd7, ae20647b, da414e91).
+- **F-143f · P1** The AI store builder and gallery offer and fill Liquid themes through the niche pack; demo shop name swapped only in settings bound to shop-name slots. Done (6a4392f4, aff8da50, 124e0486).
+- **F-143g · P1** Pilot themes: `fashion-luxe` (ff0031f2, 33d1687b), `pure` (450e1f90), `loaf` (a4981e95), with fresh card shots.
+- **F-143h · P1 · owner** Liquid product page: needs options and quantity on the Liquid product, a `product_buy` store element and a `product_reviews` element (renderer work). Until then every theme keeps its product page as a library tree.
+- **F-143i · P1 · owner** The seller's Header & footer page settings (F-134: drop-downs, brands, footer columns, sticky, phone groups, logo size) must reach Liquid chrome; today they only reach tree chrome.
+- **F-143j · P2 · owner** Platform category carousel sizes cards for 4 on desktop whatever `columns` says: a category with 3 products shows an empty slot (pure, loaf, dafa, fadda). Fix: honour `columns` on large screens, or grow-to-fill for short rows.
+- **F-143k · P1** Batches by industry: the other ~80 niche templates (per template: concept, kit variants unlike its niche neighbours, home order, shots, tests); up to 3 agents at a time, each diff reviewed.
+- **F-143l · P2** The six native Liquid themes onto the kit; Tallaby Classic as a faithful Liquid copy; retire every tree template and the test-only tree fixture (`hareer-tree.fixture.ts`).
+- **F-143m · P1 · owner** Builder fallback: once every template is Liquid, a store whose niche is unknown or has no pack gets no builder suggestions: decide before the trees go.
+- **F-143n · P1** Release: docs pages (Arabic and English), changelog entry, `docs:bundle`, card shots check (rules 22, 24).
 
 ## 5. Owner feature requests (intake)
 
@@ -2208,6 +2229,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-10 | "update next.js to latest version for all projects and ensure that all projects run in the best and simple page render recommended by the most recent Next.js (maybe PPR) so all apps have the best performance, best LCP and fastest initial loads" | Next.js 16.5 + rendering (no ID; PLAN.md §23) | **Live** 2026-12-11 (PLAN.md §23): Next 16.5.1 everywhere (`09c77697`); Cache Components + Partial Prefetching in all five apps (`eb27b4c1` shipping, `ae6a63db` dashboard/admin, `0aa94a2f` marketing, `c9a4bf79` ecommerce); open: prerendered store pages (store-sections reads the clock while rendering); no changelog (internal speed work) |
 | 2026-12-12 | "For new sellers, make the first step to download the Tallaby mobile app. If iOS, show the add product step normally. If installed, show the next step." | F-141 | **Built** 2026-12-12 (§7), not deployed; no changelog |
 | 2026-12-13 | "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points; make the plan" | F-142 | **Approved** 2026-12-13, owner chose the recommendations and no image generation (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`) |
+| 2026-12-13 | "Redesign all ~85 niche templates to be built with Liquid" (after "convert all of them into liquid, best folder structure and clean code, improve the design, trendy, like Shopify templates, use sub agents"); then "Yes I need to make all of our templates to be in Liquid code" and "make a good reusable system and best folder structure for the themes" | F-143 | **Pilot built** 2026-12-13 (§7), not deployed; no changelog yet |
 
 ---
 
@@ -2773,8 +2795,30 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-123f Public API reference (2026-12-03)
 - [x] F-123g Full coverage and docs links list (2026-12-03; WhatsApp waits for Meta's template approval)
 - [ ] F-123h Links from the dashboard to the docs (later)
+- [x] F-143a Kit core and rule updates — 2026-12-13, not deployed
+- [x] F-143b Liquid header and footer — 2026-12-13, not deployed
+- [x] F-143c Home sections of the kit — 2026-12-13, not deployed
+- [x] F-143d Content pages (about, contact, FAQ) — 2026-12-13, not deployed
+- [x] F-143e defineTheme, bind and editions — 2026-12-13, not deployed
+- [x] F-143f AI builder and gallery accept Liquid themes — 2026-12-13, not deployed
+- [x] F-143g Pilot themes fashion-luxe, pure, loaf — 2026-12-13, not deployed
+- [ ] F-143h Liquid product page (options, quantity, buy and reviews elements)
+- [ ] F-143i F-134 header and footer settings reach Liquid chrome
+- [ ] F-143j Platform category carousel fill rule (owner decision)
+- [ ] F-143k Batches by industry: the other ~80 templates
+- [ ] F-143l Six native Liquid themes, Classic copy, retire the trees
+- [ ] F-143m Builder fallback for stores without a niche pack (owner decision)
+- [ ] F-143n Release: docs, changelog, docs bundle
 
 ## 7. Log
+
+### 2026-12-13 — F-143 Every template as a Liquid theme: kit, theme builder and three pilot themes (owner request; no migration; not deployed; no changelog until release)
+
+- **Built:** the shared kit (`templates/kit/`), `defineTheme` + `bind` + edition support, Liquid header/footer, home and content sections, AI builder and gallery support, and three themes on it: `fashion-luxe` (Hareer: centered header, brand footer, editorial hero, plum/serif), `pure` (bar header, columns footer, split hero, shelf cards, sage, numbered routine) and `loaf` (minimal header, line footer, full-bleed hero, framed cards, warm). Each has fresh gallery card shots; the old tree versions are gone (only a test fixture of the Hareer tree stays for ~40 tree-edition tests).
+- **How it was made:** subagent-driven, one implementer and one reviewer per task, fix rounds until approved; every diff was read against the brief. Review caught, among others: untested seller-setting branches (header), contrast of the full-bleed hero, a Liquid theme dropping a pack's journey (a "Best sellers" heading over newest products), library-design copy leaking across packs, the demo-shop-name swap corrupting ordinary words (now limited to settings bound to shop-name slots), an unbalanced desktop hero, repeated home sections, tablet orphan tiles, and a header bug that put the wishlist icon on its own row.
+- **Rules touched:** CLAUDE.md rule 17 (niche templates are Liquid on the kit; Classic stays a tree until its conversion), the store-templates skill and `docs/template-rules.md`.
+- **Known gaps (owner decisions):** F-143h product page stays a library tree (Liquid product has no options/quantity/buy/reviews yet); F-143i the F-134 header and footer settings do not reach Liquid chrome; F-143j the platform category carousel leaves an empty slot for a category with 3 products; F-143m builder suggestions for a store with no niche pack once all templates are Liquid. Pack copy edits for `bakery` also changed `khodar`, `lahma` and `atara` (generic improvements, no look-guard covers packs); about 18 packs use their demo shop name as an ordinary word (safe, listed in `editions/shop-name.test.ts`).
+- **Left:** F-143h–n. The gallery preview still cannot draw the newsletter form or the header search/account/language buttons (preview only; a real store draws them).
 
 ### 2026-12-13 — Products filed as "Other Pet Supplies" (owner bug report; migration 0208; no changelog: our own regression)
 
