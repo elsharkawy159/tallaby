@@ -1464,6 +1464,8 @@ export const sellerProductCategories = pgTable("seller_product_categories", {
 	parentId: uuid("parent_id"),
 	imageUrl: text("image_url"),
 	position: integer().default(0).notNull(),
+	/** Names in languages other than ar/en (0210, F-144a), e.g. `{ "fr": "Robes" }`; `name` / `name_ar` stay the ar/en source. */
+	translations: jsonb().$type<Record<string, string>>().default({}).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -1496,6 +1498,7 @@ export const sellerProductCategories = pgTable("seller_product_categories", {
 			name: "seller_product_categories_parent_id_fkey"
 		}).onDelete("set null"),
 	check("seller_product_categories_name_check", sql`length(btrim(name)) BETWEEN 1 AND 80`),
+	check("seller_product_categories_translations_check", sql`jsonb_typeof(translations) = 'object'`),
 ]);
 
 /** The seller's own brands (0068); `brands` is only the pack they pick from. */
@@ -1509,6 +1512,8 @@ export const sellerProductBrands = pgTable("seller_product_brands", {
 	sourceBrandId: uuid("source_brand_id"),
 	logoUrl: text("logo_url"),
 	position: integer().default(0).notNull(),
+	/** Names in languages other than ar/en (0210, F-144a); `name` / `name_ar` stay the ar/en source. */
+	translations: jsonb().$type<Record<string, string>>().default({}).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
@@ -1534,6 +1539,7 @@ export const sellerProductBrands = pgTable("seller_product_brands", {
 			name: "seller_product_brands_source_brand_id_fkey"
 		}).onDelete("set null"),
 	check("seller_product_brands_name_check", sql`length(btrim(name)) BETWEEN 1 AND 80`),
+	check("seller_product_brands_translations_check", sql`jsonb_typeof(translations) = 'object'`),
 ]);
 
 export const products = pgTable("products", {
@@ -1861,7 +1867,8 @@ export const productTranslations = pgTable("product_translations", {
 			name: "product_translations_product_id_fkey"
 		}).onDelete("cascade"),
 	unique("product_translations_product_id_locale_key").on(table.productId, table.locale),
-	check("product_translations_locale_check", sql`locale = ANY (ARRAY['en'::text, 'ar'::text])`),
+	// A format check since 0210 (F-144a; was ar/en only): the store language allow-list lives in code.
+	check("product_translations_locale_check", sql`locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$'`),
 ]);
 export const userPoints = pgView("user_points", {	userId: uuid("user_id"),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -2772,7 +2779,8 @@ export const stores = pgTable("stores", {
 	check("stores_status_check", sql`status IN ('active', 'archived', 'suspended')`),
 	check("stores_catalog_mode_check", sql`catalog_mode IN ('all', 'selected')`),
 	check("stores_site_status_check", sql`site_status IN ('draft', 'published', 'unpublished')`),
-	check("stores_default_locale_check", sql`default_locale IN ('ar', 'en')`),
+	// A format check since 0210 (F-144a; was ar/en only): the store language allow-list lives in code.
+	check("stores_default_locale_check", sql`default_locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$'`),
 	check("stores_subdomain_format", sql`subdomain ~ '^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$' AND position('--' IN subdomain) = 0 AND NOT is_reserved_subdomain(subdomain)`),
 ]);
 
@@ -5497,4 +5505,53 @@ export const sellerAccountDeletionCodes = pgTable("seller_account_deletion_codes
 	foreignKey({ columns: [table.sellerId], foreignColumns: [sellers.id], name: "seller_account_deletion_codes_seller_id_fkey" }).onDelete("cascade"),
 	check("seller_account_deletion_codes_attempts_check", sql`attempts BETWEEN 0 AND 100`),
 	check("seller_account_deletion_codes_hash_length", sql`char_length(code_hash) BETWEEN 1 AND 200`),
+]);
+
+/**
+ * Shared storefront UI words of each extra store language (0210, F-144a):
+ * one row per language and message key, filled by AI or Admin. Platform data
+ * (no seller or store); ar/en are code messages and never stored here.
+ * Server-only: RLS on, no policies.
+ */
+export const storefrontUiTranslations = pgTable("storefront_ui_translations", {
+	locale: text().notNull(),
+	key: text().notNull(),
+	value: text().notNull(),
+	/** Hash of the source text the value was made from, so a changed source is filled again. */
+	sourceHash: text("source_hash").notNull(),
+	/** 'ai' | 'admin' */
+	origin: text().default('ai').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.locale, table.key], name: "storefront_ui_translations_pkey" }),
+	check("storefront_ui_translations_locale_check", sql`locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$' AND locale NOT IN ('ar', 'en')`),
+	check("storefront_ui_translations_key_length", sql`char_length(key) BETWEEN 1 AND 200`),
+	check("storefront_ui_translations_value_length", sql`char_length(value) <= 4000`),
+	check("storefront_ui_translations_origin_check", sql`origin IN ('ai', 'admin')`),
+]);
+
+/**
+ * Readiness of each extra store language's storefront UI words (0210,
+ * F-144a) and the unique claim of the job that fills them; a language is
+ * shown only once `ready`. Server-only: RLS on, no policies.
+ */
+export const storefrontUiLanguages = pgTable("storefront_ui_languages", {
+	locale: text().primaryKey().notNull(),
+	/** 'pending' | 'running' | 'ready' | 'failed' */
+	status: text().default('pending').notNull(),
+	sourceSetHash: text("source_set_hash"),
+	keyCount: integer("key_count").default(0).notNull(),
+	attempts: integer().default(0).notNull(),
+	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	readyAt: timestamp("ready_at", { withTimezone: true, mode: 'string' }),
+	requestedBySellerId: uuid("requested_by_seller_id"),
+	lastError: text("last_error"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({ columns: [table.requestedBySellerId], foreignColumns: [sellers.id], name: "storefront_ui_languages_requested_by_seller_id_fkey" }).onDelete("set null"),
+	check("storefront_ui_languages_locale_check", sql`locale ~ '^[a-z]{2,3}$' AND locale NOT IN ('ar', 'en')`),
+	check("storefront_ui_languages_status_check", sql`status IN ('pending', 'running', 'ready', 'failed')`),
+	check("storefront_ui_languages_last_error_length", sql`char_length(last_error) <= 500`),
 ]);

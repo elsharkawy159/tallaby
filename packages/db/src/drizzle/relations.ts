@@ -8,6 +8,7 @@ import { storeSizeCharts, storeSizeChartTargets } from "./schema";
 import { productAiPrompts } from "./schema";
 import { sellerImageImports, storeWebhooks, storeWebhookEvents } from "./schema";
 import { mateQuestions } from "./schema";
+import { storefrontUiLanguages } from "./schema";
 import { tallabyPayWallets, tallabyPaySales, tallabyPayPayouts, tallabyPayEntries, tallabyPayKyc } from "./schema";
 import { sellerSetupReminders, sellerEmailOptOuts } from "./schema";
 import { storeMessageMutes, storeOrderEmailSettings, storeWhatsappSettings, whatsappSettings, whatsappContacts, whatsappMessages, whatsappInbound } from "./schema";
@@ -245,6 +246,7 @@ export const sellersRelations = relations(sellers, ({one, many}) => ({
 	sellerCategories: many(sellerCategories),
 	walletTransactions: many(walletTransactions),
 	adminAuditLog: many(adminAuditLog),
+	storefrontUiLanguagesRequested: many(storefrontUiLanguages),
 }));
 
 export const notificationsRelations = relations(notifications, ({one}) => ({
@@ -1669,4 +1671,8 @@ export const mateQuestionsRelations = relations(mateQuestions, ({one}) => ({
 	seller: one(sellers, { fields: [mateQuestions.sellerId], references: [sellers.id] }),
 	store: one(stores, { fields: [mateQuestions.storeId], references: [stores.id] }),
 	user: one(users, { fields: [mateQuestions.userId], references: [users.id] }),
+}));
+
+export const storefrontUiLanguagesRelations = relations(storefrontUiLanguages, ({one}) => ({
+	requestedBySeller: one(sellers, { fields: [storefrontUiLanguages.requestedBySellerId], references: [sellers.id] }),
 }));
