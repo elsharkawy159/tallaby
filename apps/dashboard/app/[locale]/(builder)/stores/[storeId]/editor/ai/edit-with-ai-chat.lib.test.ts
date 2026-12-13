@@ -545,6 +545,20 @@ describe("sessionStorage", () => {
     ).toMatchObject({ siteChanges: { lines: ["a"] }, proposals: [{ status: "pending" }], cards: [], rejected: 0, links: [] });
   });
 
+  it("restores an import card only with a dashboard path, never another site", () => {
+    const card = { fileName: "p.csv", fileRef: "r" };
+    const good = `/stores/${PAGE}/products/add/from-file?aiFile=${encodeURIComponent("s/t/p (1).csv")}`;
+    const out = normalizeView({
+      cards: [
+        { ...card, href: good },
+        { ...card, href: "https://evil.example/x" },
+        { ...card, href: "//evil.example/x" },
+        { ...card, href: "javascript:alert(1)" },
+      ],
+    });
+    expect(out.cards.map((c) => c.href)).toEqual([good]);
+  });
+
   it("reads a message's attachments defensively", () => {
     expect(sentAttachmentsOf(undefined)).toEqual([]);
     expect(

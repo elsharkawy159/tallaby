@@ -184,14 +184,15 @@ const FINAL_CONFIRM_ERRORS = new Set<EditWithAiError>(["actionExpired", "actionF
 const isRecord = (value: unknown): value is Record<string, unknown> => value != null && typeof value === "object" && !Array.isArray(value);
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 
+/** A path inside the dashboard (never another site); `query` also allows an encoded query string (import cards). */
+const isDashboardPath = (href: unknown, query = false): href is string =>
+  typeof href === "string" && (query ? /^\/(?!\/)[A-Za-z0-9/_-]{1,200}(\?[A-Za-z0-9%=&._~!*'()-]{1,800})?$/ : /^\/(?!\/)[A-Za-z0-9/_-]{1,200}$/).test(href);
+
 /** Links to dashboard pages: a known key and a path inside the dashboard (never another site). */
 export function cleanLinks(value: unknown): EditWithAiLink[] {
   if (!Array.isArray(value)) return [];
   return value
-    .filter(
-      (item): item is EditWithAiLink =>
-        isRecord(item) && (OUT_OF_REACH_KEYS as readonly unknown[]).includes(item.key) && typeof item.href === "string" && /^\/(?!\/)[A-Za-z0-9/_-]{1,200}$/.test(item.href),
-    )
+    .filter((item): item is EditWithAiLink => isRecord(item) && (OUT_OF_REACH_KEYS as readonly unknown[]).includes(item.key) && isDashboardPath(item.href))
     .slice(0, 2);
 }
 
@@ -207,7 +208,7 @@ export function normalizeView(value: unknown): EditWithAiView {
     .filter((p): p is ProposalView => isRecord(p) && typeof p.actionId === "string" && isRecord(p.card) && Array.isArray((p.card as Record<string, unknown>).lines))
     .map((p) => (!PROPOSAL_STATUSES.has(p.status) || p.status === "confirming" || p.status === "cancelling" ? { ...p, status: "pending" as const } : p));
   const cards = (Array.isArray(view.cards) ? view.cards : []).filter(
-    (c): c is EditWithAiCard => isRecord(c) && typeof c.href === "string" && typeof c.fileName === "string" && typeof c.fileRef === "string",
+    (c): c is EditWithAiCard => isRecord(c) && isDashboardPath(c.href, true) && typeof c.fileName === "string" && typeof c.fileRef === "string",
   );
   const site = view.siteChanges;
   return {
