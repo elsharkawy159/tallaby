@@ -4,22 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  BadgeCheck,
-  Check,
-  Hourglass,
-  LayoutTemplate,
-  LoaderCircle,
-  Monitor,
-  Palette,
-  RectangleHorizontal,
-  RotateCcw,
-  Save,
-  Smartphone,
-  Type,
-  UploadCloud,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, LoaderCircle, Monitor, RotateCcw, Save, Smartphone, UploadCloud, type LucideIcon } from "lucide-react";
 import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import type { StoreLoadingScreen } from "@workspace/lib/stores/loading-screen";
 import {
@@ -31,7 +16,7 @@ import {
   storeFontFamily,
 } from "@workspace/store-sections/fonts";
 import type { StoreProfile } from "@workspace/store-sections/render";
-import { ChoiceCheck, IconButton, Note, PageHeader, PageTabs, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
+import { ChoiceCheck, IconButton, Note, PageHeader, PageTabs, SectionSelect, Segmented, SellerButton, SellerCard } from "@/components/seller-ui";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { FaviconField, LogoField } from "@/components/stores/brand-image-fields.client";
 import { cn } from "@/lib/utils";
@@ -53,6 +38,7 @@ import {
   setToken,
   type ColorKey,
 } from "./design.lib";
+import { DESIGN_SECTIONS as SECTIONS, designSectionFromHash, type DesignSectionId as SectionId } from "./design-sections.lib";
 import { HeroBannerList } from "./hero-banners.client";
 import { applyHeroBanners, isHeroBannerVideo, type HeroBanners } from "@workspace/store-sections/hero-banners";
 import { saveHeroBanners } from "./hero-banners.server";
@@ -66,18 +52,6 @@ type Brand = { logoUrl: string; faviconUrl: string; bannerUrl: string };
  * (`stores.settings.heroBanners`) when set, else the hero's own photos.
  */
 export type HeroBannersDraft = { hero: HeroBanners; banners: string[]; pageId: string; version: number; content: { sections: SectionInstance[] } };
-
-type SectionId = "brand" | "colors" | "typography" | "buttons" | "layout" | "loading";
-
-/** The page's tabs, in order. `#colors` etc. opens one directly. */
-const SECTIONS: readonly { id: SectionId; icon: LucideIcon }[] = [
-  { id: "brand", icon: BadgeCheck },
-  { id: "colors", icon: Palette },
-  { id: "typography", icon: Type },
-  { id: "buttons", icon: RectangleHorizontal },
-  { id: "layout", icon: LayoutTemplate },
-  { id: "loading", icon: Hourglass },
-];
 
 /** Custom colors in two groups: the brand's own, then backgrounds and text. */
 const COLOR_GROUPS: readonly { id: "brand" | "surfaces"; keys: readonly ColorKey[] }[] = [
@@ -139,8 +113,8 @@ export function DesignSystemEditor({
 
   // An old link to a section of this page opens its tab.
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (SECTIONS.some((section) => section.id === hash)) setTab(hash as SectionId);
+    const section = designSectionFromHash(window.location.hash);
+    if (section) setTab(section);
   }, []);
 
   const dirty = JSON.stringify(ds) !== savedDs;
@@ -294,11 +268,18 @@ export function DesignSystemEditor({
       )}
 
       <div className={cn("grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-5 max-[1180px]:grid-cols-1", fontClassName)}>
-        {/* The sections menu: a pill row that scrolls sideways up to 1180px, a vertical list beside the card from 1181px (like Store settings). */}
+        {/* The sections menu: a dropdown on phones (owner, 2026-12-13), a pill row that scrolls sideways up to 1180px, a vertical list beside the card from 1181px (like Store settings). */}
         <div className="sui-rise flex min-w-0 flex-col gap-3.5 [animation-delay:.05s] min-[1181px]:grid min-[1181px]:grid-cols-[176px_minmax(0,1fr)] min-[1181px]:items-start min-[1181px]:gap-4">
+          <SectionSelect
+            className="min-[721px]:hidden"
+            label={t("jumpTo")}
+            value={tab}
+            onValueChange={(key) => setTab(key as SectionId)}
+            groups={[{ options: SECTIONS.map(({ id, icon }) => ({ value: id, icon, label: t(`sections.${id}.title` as never) })) }]}
+          />
           <PageTabs
             sticky={false}
-            className="min-[1181px]:sticky min-[1181px]:top-6 min-[1181px]:flex-col min-[1181px]:gap-px min-[1181px]:overflow-visible min-[1181px]:rounded-[18px] min-[1181px]:p-2 min-[1181px]:[&>*]:h-auto min-[1181px]:[&>*]:min-h-[38px] min-[1181px]:[&>*]:flex-none min-[1181px]:[&>*]:justify-start min-[1181px]:[&>*]:whitespace-normal min-[1181px]:[&>*]:rounded-xl min-[1181px]:[&>*]:px-3 min-[1181px]:[&>*]:py-2 min-[1181px]:[&>*]:text-start"
+            className="max-[720px]:hidden min-[1181px]:sticky min-[1181px]:top-6 min-[1181px]:flex-col min-[1181px]:gap-px min-[1181px]:overflow-visible min-[1181px]:rounded-[18px] min-[1181px]:p-2 min-[1181px]:[&>*]:h-auto min-[1181px]:[&>*]:min-h-[38px] min-[1181px]:[&>*]:flex-none min-[1181px]:[&>*]:justify-start min-[1181px]:[&>*]:whitespace-normal min-[1181px]:[&>*]:rounded-xl min-[1181px]:[&>*]:px-3 min-[1181px]:[&>*]:py-2 min-[1181px]:[&>*]:text-start"
             label={t("jumpTo")}
             value={tab}
             onChange={(key) => setTab(key as SectionId)}

@@ -2,13 +2,15 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-13
+updated: 2026-12-14
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
   - apps/dashboard/components/layout/dashboard-header.client.tsx
   - apps/dashboard/components/dashboard/profile-menu.client.tsx
   - apps/dashboard/components/layout/bottom-nav.client.tsx
+  - apps/dashboard/components/dashboard/settings-drawer-panel.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-settings-tabs.client.tsx
 ---
 
 The Tallaby dashboard is where you run your store: products, orders, design and wallet. Open it at [dashboard.tallaby.com](https://dashboard.tallaby.com/en) on a computer or phone.
@@ -53,6 +55,8 @@ If you have more than one store, switch between them at the top of the menu. Pag
 Press your name at the bottom of the side menu. There you change the language and dark mode, install the app or log out.
 
 On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
+
+In the phone menu, **Store settings** shows its pages in the same menu. Tap the arrow at the top to go back. On the settings page itself, pick a page from the list at the top.
 
 ## Use it as an app
 

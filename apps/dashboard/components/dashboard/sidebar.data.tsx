@@ -12,6 +12,7 @@ import { getSidebarCounts } from "./sidebar.server";
 import { storeHasTallabyPayOn } from "./sidebar-tallaby-pay.server";
 import { storeShipsItself } from "./self-delivery.server";
 import { loadAccountNav } from "./account-nav.server";
+import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 
 export async function SidebarData() {
   // requireSeller and getSellerStores are memoized per request (the layout already gated access).
@@ -67,6 +68,8 @@ export async function SidebarData() {
       maxStores={maxStores}
       // Only the boolean reaches the client, never the account list.
       supportTools={isSupportAccount(user?.email)}
+      // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
+      phoneAlerts={getVapidPublicKey() !== null}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
     />
   );

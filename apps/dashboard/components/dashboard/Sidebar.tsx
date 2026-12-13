@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   ChevronDown,
+  ChevronRight,
   Eye,
   PanelRightClose,
   PanelRightOpen,
@@ -53,6 +54,8 @@ import {
 import { WhatsAppIcon, useSupportWhatsAppUrl } from "./support-chat-link.client";
 import { useDrawerSwipe } from "./use-drawer-swipe.client";
 import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
+import { isStoreSettingsPath } from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
+import { SettingsDrawerPanel } from "./settings-drawer-panel.client";
 
 interface SidebarProps {
   /** No first top-up yet: Orders shows a warning (F-68). */
@@ -72,7 +75,22 @@ interface SidebarProps {
   features: Partial<Record<NavFeature, boolean>>;
   /** A Tallaby support account (decided on the server): links get a "copy page link" button. */
   supportTools?: boolean;
+  /** Phone alerts are set up (VAPID keys set): the drawer's Store settings panel lists them. */
+  phoneAlerts?: boolean;
 }
+
+/**
+ * The phone drawer's two panels (owner, 2026-12-13): the main list, or the Store
+ * settings pages. `animate` is set only when the seller switches panels, so a
+ * drawer that opens on the settings panel doesn't slide it in a second time.
+ */
+type DrawerPanel = { panel: "main" | "settings"; animate: boolean };
+
+type DrawerNav = DrawerPanel & {
+  phoneAlerts: boolean;
+  setPanel: (panel: "main" | "settings") => void;
+  close: () => void;
+};
 
 const MinTopUpContext = createContext<string | null>(null);
 
@@ -95,6 +113,7 @@ export const Sidebar = ({
   maxStores,
   features,
   supportTools = false,
+  phoneAlerts = false,
 }: SidebarProps) => {
   const t = useTranslations();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen } =
@@ -133,6 +152,23 @@ export const Sidebar = ({
       resolveSidebar(SIDEBAR_CONFIG, { storeId: currentStoreId, features }),
     [currentStoreId, features],
   );
+
+  // Each time the drawer opens, it opens on the Store settings panel when the page is one of
+  // them, else on the main list (adjusted while rendering, not in an effect).
+  const [drawerPanel, setDrawerPanel] = useState<DrawerPanel>({ panel: "main", animate: false });
+  const [seenMobileOpen, setSeenMobileOpen] = useState(isMobileOpen);
+  if (isMobileOpen !== seenMobileOpen) {
+    setSeenMobileOpen(isMobileOpen);
+    if (isMobileOpen) {
+      setDrawerPanel({ panel: isStoreSettingsPath(pathname, currentStoreId) ? "settings" : "main", animate: false });
+    }
+  }
+  const drawerNav: DrawerNav = {
+    ...drawerPanel,
+    phoneAlerts,
+    setPanel: (panel) => setDrawerPanel({ panel, animate: true }),
+    close: closeMobile,
+  };
 
   const content = {
     ordersLocked,
@@ -220,7 +256,7 @@ export const Sidebar = ({
             </IconButton>
           </div>
         </div>
-        <SidebarContent {...content} isCollapsed={false} />
+        <SidebarContent {...content} isCollapsed={false} drawer={drawerNav} />
       </aside>
     </MinTopUpContext.Provider>
   );
@@ -275,6 +311,8 @@ interface SidebarContentProps {
   selectedStoreId: string | null;
   maxStores: number;
   isCollapsed: boolean;
+  /** Only the phone drawer: Store settings opens its pages as a second panel. */
+  drawer?: DrawerNav;
 }
 
 const SidebarContent = ({
@@ -286,8 +324,25 @@ const SidebarContent = ({
   selectedStoreId,
   maxStores,
   isCollapsed,
+  drawer,
 }: SidebarContentProps) => {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const settingsRef = useRef<HTMLButtonElement>(null);
+  const drawerPanel = drawer?.panel;
+  const drawerSwitched = drawer?.animate ?? false;
+  // After the seller switches panels, focus moves to the new panel (the back row, or Store
+  // settings again in the main list), which also announces the change to screen readers.
+  useEffect(() => {
+    if (!drawerSwitched) return;
+    if (drawerPanel === "settings") {
+      navRef.current?.scrollTo({ top: 0 });
+      backRef.current?.focus({ preventScroll: true });
+    } else {
+      settingsRef.current?.focus();
+    }
+  }, [drawerPanel, drawerSwitched]);
   const t = useTranslations();
   const format = useFormatter();
   const supportTools = useSupportTools();
@@ -319,6 +374,27 @@ const SidebarContent = ({
     const tipLabel = wallet
       ? [label, account.walletBalance, daysLabel].filter(Boolean).join(" · ")
       : label;
+    // The phone drawer: Store settings opens its pages as a second panel instead of the hub.
+    if (drawer && link.key === "settingsGroup") {
+      return (
+        <li key={link.href}>
+          <button
+            ref={settingsRef}
+            type="button"
+            onClick={() => drawer.setPanel("settings")}
+            className={cn(NAV_ITEM, isActive && NAV_ITEM_ACTIVE)}
+          >
+            {Icon && <Icon className={cn(NAV_ICON, isActive && "text-current")} />}
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            {/* Points forward: right in LTR, left in RTL. */}
+            <ChevronRight
+              aria-hidden
+              className={cn("size-[15px] shrink-0 text-(--s-subtle) rtl:-scale-x-100", isActive && "text-current")}
+            />
+          </button>
+        </li>
+      );
+    }
     // Not on the icon-only sidebar: there is no room beside the icon.
     const copyLink = supportTools && !isCollapsed && !link.disabled;
     const item = (
@@ -457,31 +533,60 @@ const SidebarContent = ({
       )}
 
       {/* Navigation */}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <ul className="flex flex-col gap-px">
-          {entries.map((entry, i) =>
-            entry.kind === "divider" ? (
-              isCollapsed || !entry.label ? (
-                <li
-                  key={`divider-${i}`}
-                  role="separator"
-                  className="mx-1.5 my-2 h-px bg-(--s-line-soft)"
-                />
+      <nav
+        ref={navRef}
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {drawer && drawer.panel === "settings" && selectedStoreId ? (
+          // Slides in from the end; no motion with reduced motion (motion-safe).
+          <div
+            key="settings"
+            className={cn(
+              drawer.animate &&
+                "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ltr:slide-in-from-right-6 motion-safe:rtl:slide-in-from-left-6",
+            )}
+          >
+            <SettingsDrawerPanel
+              storeId={selectedStoreId}
+              phoneAlerts={drawer.phoneAlerts}
+              onBack={() => drawer.setPanel("main")}
+              onNavigate={drawer.close}
+              backRef={backRef}
+            />
+          </div>
+        ) : (
+          <ul
+            key="main"
+            className={cn(
+              "flex flex-col gap-px",
+              drawer?.animate &&
+                "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ltr:slide-in-from-left-6 motion-safe:rtl:slide-in-from-right-6",
+            )}
+          >
+            {entries.map((entry, i) =>
+              entry.kind === "divider" ? (
+                isCollapsed || !entry.label ? (
+                  <li
+                    key={`divider-${i}`}
+                    role="separator"
+                    className="mx-1.5 my-2 h-px bg-(--s-line-soft)"
+                  />
+                ) : (
+                  <li
+                    key={`section-${entry.label}`}
+                    className="px-3 pb-1.5 pt-3.5 text-[11.5px] font-bold text-(--s-faint)"
+                  >
+                    {t(`nav.${entry.label}`)}
+                  </li>
+                )
+              ) : entry.kind === "group" ? (
+                renderGroup(entry)
               ) : (
-                <li
-                  key={`section-${entry.label}`}
-                  className="px-3 pb-1.5 pt-3.5 text-[11.5px] font-bold text-(--s-faint)"
-                >
-                  {t(`nav.${entry.label}`)}
-                </li>
-              )
-            ) : entry.kind === "group" ? (
-              renderGroup(entry)
-            ) : (
-              renderTopLink(entry)
-            ),
-          )}
-        </ul>
+                renderTopLink(entry)
+              ),
+            )}
+          </ul>
+        )}
       </nav>
 
       {/* WhatsApp support, then the profile menu: language, theme, install app, account and log out

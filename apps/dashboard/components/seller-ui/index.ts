@@ -10,3 +10,4 @@ export * from "./modal.client";
 export * from "./page-tabs.client";
 export * from "./responsive-table";
 export * from "./save-bar.client";
+export * from "./section-select.client";

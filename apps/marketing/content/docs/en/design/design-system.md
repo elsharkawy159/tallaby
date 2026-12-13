@@ -2,7 +2,7 @@
 title: Brand & style
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
-updated: 2026-12-13
+updated: 2026-12-14
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts
@@ -26,7 +26,7 @@ Brand & style in Tallaby is the set of values your whole store takes its look fr
 ## Change it
 
 1. Open **Online store › Brand & style**.
-2. Change what you want and watch the preview.
+2. Pick a part (on a phone, from the list at the top), change what you want and watch the preview.
 3. Press **Save draft**, then **Publish**.
 
 **Publish** here puts everything in your website draft live. The brand and the loading screen each have their own save button, and show on your store right away.

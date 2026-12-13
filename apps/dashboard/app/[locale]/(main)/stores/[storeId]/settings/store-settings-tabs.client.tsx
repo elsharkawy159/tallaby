@@ -3,8 +3,9 @@
 import { Fragment, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { SectionSelect } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
-import { storeSettingsMenu } from "./store-settings-menu.lib";
+import { activeStoreSettingsKey, storeSettingsMenu } from "./store-settings-menu.lib";
 
 /**
  * Sections of the old /settings page and the store settings page each one moved to.
@@ -19,8 +20,9 @@ const OLD_SETTINGS_ANCHORS: Record<string, string> = {
 
 /*
  * Same type and states as the sidebar's links (Sidebar.tsx NAV_ITEM, owner 2026-11-27): this is
- * a navigation list too. Below 1100px: a pill row that scrolls sideways, each group opened by its
- * small label. From 1100px: a vertical list beside the page, in groups under small headings.
+ * a navigation list too. Up to 720px: one dropdown (SectionSelect, owner 2026-12-13). Up to 1100px:
+ * a pill row that scrolls sideways, each group opened by its small label. From 1100px: a vertical
+ * list beside the page, in groups under small headings.
  */
 const ITEM =
   "inline-flex min-h-[38px] shrink-0 items-center gap-[11px] whitespace-nowrap rounded-full px-3.5 py-[7px] text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-(--s-shadow-nav) min-[1100px]:flex min-[1100px]:w-full min-[1100px]:rounded-xl min-[1100px]:px-3 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-(--s-subtle) aria-[current=page]:[&_svg]:text-current";
@@ -54,7 +56,7 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
     items: group.items.map((item) => ({ key: item.key, href: item.href, label: t(item.key), icon: item.icon, danger: item.danger })),
   }));
   const items = groups.flatMap((group) => group.items);
-  const activeKey = items.find((item) => item.href === pathname)?.key;
+  const activeKey = activeStoreSettingsKey(items, pathname);
 
   // Old /settings#… links land on General (the /settings redirect keeps the hash): send them on.
   useEffect(() => {
@@ -72,27 +74,44 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
   }, [activeKey]);
 
   return (
-    <nav
-      ref={listRef}
-      aria-label={t("label")}
-      className={cn(
-        "sticky top-3 z-20 flex gap-1 overflow-x-auto rounded-full border border-(--s-field) bg-(--s-surface) p-1 shadow-[0_6px_18px_rgb(13_55_67/0.04)] [scrollbar-width:none] max-[1020px]:top-2 max-[720px]:-mx-1 max-[720px]:rounded-[18px] [&::-webkit-scrollbar]:hidden",
-        "min-[1100px]:top-7 min-[1100px]:flex-col min-[1100px]:gap-px min-[1100px]:overflow-visible min-[1100px]:rounded-[18px] min-[1100px]:p-2",
-      )}
-    >
-      {groups.map((group) => (
-        <Fragment key={group.label}>
-          <span aria-hidden className={HEADING}>
-            {group.label}
-          </span>
-          {group.items.map(({ key, href, label, icon: Icon, danger }) => (
-            <Link key={key} href={href} aria-current={key === activeKey ? "page" : undefined} className={cn(ITEM, danger && DANGER)}>
-              <Icon aria-hidden />
-              <span className="min-w-0 truncate">{label}</span>
-            </Link>
-          ))}
-        </Fragment>
-      ))}
-    </nav>
+    <>
+      {/* Phones: the same groups and items in one dropdown; picking one opens it. */}
+      <div className="sticky top-2 z-20 min-[721px]:hidden">
+        <SectionSelect
+          label={t("label")}
+          value={activeKey}
+          onValueChange={(key) => {
+            const item = items.find((entry) => entry.key === key);
+            if (item) router.push(item.href);
+          }}
+          groups={groups.map((group) => ({
+            label: group.label,
+            options: group.items.map(({ key, label, icon, danger }) => ({ value: key, label, icon, danger })),
+          }))}
+        />
+      </div>
+      <nav
+        ref={listRef}
+        aria-label={t("label")}
+        className={cn(
+          "sticky top-3 z-20 flex gap-1 overflow-x-auto rounded-full border border-(--s-field) bg-(--s-surface) p-1 shadow-[0_6px_18px_rgb(13_55_67/0.04)] [scrollbar-width:none] max-[1020px]:top-2 max-[720px]:hidden [&::-webkit-scrollbar]:hidden",
+          "min-[1100px]:top-7 min-[1100px]:flex-col min-[1100px]:gap-px min-[1100px]:overflow-visible min-[1100px]:rounded-[18px] min-[1100px]:p-2",
+        )}
+      >
+        {groups.map((group) => (
+          <Fragment key={group.label}>
+            <span aria-hidden className={HEADING}>
+              {group.label}
+            </span>
+            {group.items.map(({ key, href, label, icon: Icon, danger }) => (
+              <Link key={key} href={href} aria-current={key === activeKey ? "page" : undefined} className={cn(ITEM, danger && DANGER)}>
+                <Icon aria-hidden />
+                <span className="min-w-0 truncate">{label}</span>
+              </Link>
+            ))}
+          </Fragment>
+        ))}
+      </nav>
+    </>
   );
 }

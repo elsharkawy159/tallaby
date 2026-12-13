@@ -42,7 +42,7 @@ export default async function StoreSettingsLayout({
       <Suspense fallback={null}>
         <StoreStatusNote params={params} />
       </Suspense>
-      {/* The settings menu: a pill row on phones and tablets, a vertical list beside the page from 1100px. */}
+      {/* The settings menu: a dropdown on phones, a pill row on tablets, a vertical list beside the page from 1100px. */}
       <div className="flex flex-col gap-5 max-[600px]:gap-3.5 min-[1100px]:grid min-[1100px]:grid-cols-[272px_minmax(0,1fr)] min-[1100px]:items-start min-[1100px]:gap-6">
         {/* The menu reads the pathname, which suspends for an unknown [storeId]. */}
         <Suspense

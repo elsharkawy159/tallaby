@@ -2,13 +2,15 @@
 title: جولة في لوحة التحكم
 description: أين تجد كل شيء في لوحة تحكم طلبي: الرئيسية والقائمة الجانبية والبحث والإشعارات، وكيف تثبّتها على هاتفك.
 order: 20
-updated: 2026-12-13
+updated: 2026-12-14
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
   - apps/dashboard/components/layout/dashboard-header.client.tsx
   - apps/dashboard/components/dashboard/profile-menu.client.tsx
   - apps/dashboard/components/layout/bottom-nav.client.tsx
+  - apps/dashboard/components/dashboard/settings-drawer-panel.client.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-settings-tabs.client.tsx
 ---
 
 لوحة تحكم طلبي هي المكان الذي تدير منه متجرك: المنتجات والطلبات والتصميم والمحفظة. افتحها من [dashboard.tallaby.com](https://dashboard.tallaby.com) على الكمبيوتر أو الهاتف.
@@ -53,6 +55,8 @@ sources:
 اضغط اسمك أسفل القائمة الجانبية. منها تغيّر اللغة والوضع الداكن، وتثبّت التطبيق، أو تسجّل الخروج.
 
 على الهاتف، في الشريط السفلي: الرئيسية والطلبات والمنتجات والبحث و**المزيد**. يفتح **المزيد** باقي الأقسام وحسابك.
+
+في قائمة الهاتف، تعرض **إعدادات المتجر** صفحاتها في القائمة نفسها. اضغط السهم في الأعلى للرجوع. وفي صفحة الإعدادات نفسها، اختر الصفحة من القائمة في الأعلى.
 
 ## استخدمها كتطبيق
 

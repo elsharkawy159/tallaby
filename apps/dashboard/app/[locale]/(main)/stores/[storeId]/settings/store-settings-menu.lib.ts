@@ -117,3 +117,25 @@ export function storeSettingsMenu(
       .map((item) => ({ ...item, href: item.href ?? `${base}${item.path}` })),
   })).filter((group) => group.items.length > 0);
 }
+
+/** The current page's item key: the item whose href is the pathname. A `#section` item (Languages) never matches. */
+export function activeStoreSettingsKey(
+  items: { key: StoreSettingsMenuKey; href: string }[],
+  pathname: string,
+): StoreSettingsMenuKey | undefined {
+  return items.find((item) => item.href === pathname)?.key;
+}
+
+/**
+ * Whether a pathname is a Store settings page of this store: the settings frame
+ * (`/stores/<id>/settings/**`) or an item that opens elsewhere (Delete account).
+ * The phone drawer then opens on its Store settings panel (owner, 2026-12-13).
+ */
+export function isStoreSettingsPath(pathname: string, storeId: string | null): boolean {
+  if (!storeId) return false;
+  const base = `/stores/${storeId}/settings`;
+  if (pathname === base || pathname.startsWith(`${base}/`)) return true;
+  return STORE_SETTINGS_MENU.some((group) =>
+    group.items.some((item) => item.href !== undefined && item.href.split("#")[0] === pathname),
+  );
+}
