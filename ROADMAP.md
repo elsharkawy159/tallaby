@@ -1721,7 +1721,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** a seller adds any language to a store, translates the whole storefront into it with AI (cost shown first, paid in AI points by size), and sees and edits every storefront text in every language on Store settings › Translations. Free: 2 languages per store; Pro: unlimited. Storefront buttons and messages in a new language are platform text, translated once by AI and shared.
 **Design:** [`docs/superpowers/specs/2026-12-13-store-translations-design.md`](docs/superpowers/specs/2026-12-13-store-translations-design.md).
-**Status:** [Approved] 2026-12-13 (owner chose: any language, Free 2 / Pro unlimited, AI points by size, core first). Nothing built.
+**Status:** [In progress] 2026-12-13: F-144a built, not deployed (migration 0210 not applied anywhere; switch `store_languages_any` off, so sellers see nothing yet; no changelog until F-144b/c). Owner chose: any language, Free 2 / Pro unlimited, AI points by size, core first. Plan: `docs/superpowers/plans/2026-12-13-f144a-languages-foundation.md`.
 
 - **F-144a · P1 · deps: —** Language registry (any ISO 639-1), widened DB checks and zod, plan limit, storefront routing, direction, hreflang, sitemap and fallback for N languages; shared storefront UI words per language.
 - **F-144b · P1 · deps: F-144a** Translation providers and Store settings › Translations (manual editing), Languages card, docs.
@@ -2840,7 +2840,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-124f More apps: 8 built features as built-in apps (2026-12-13, `8ebabd91`)
 - [x] F-124g SEO: JSON-LD, share images, descriptions, llms.txt (2026-12-13, `19861354`)
 - [x] F-124h Experience pass (2026-12-13, `78ceec5c`, copy fix `1c5ba61c`)
-- [ ] F-144a Languages foundation
+- [x] F-144a Languages foundation (2026-12-13: `361dcf96`, `7218cc92`, `3d5af19b`, `730d0338`, `c2ebaa56`, `8882d0ea`, `5f6b8558`; 0210 not applied; staging E2E pending)
 - [ ] F-144b Translations page
 - [ ] F-144c AI translation jobs
 - [ ] F-144d Release 2 texts
@@ -2877,6 +2877,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
+
+### 2026-12-13 — F-144a store languages foundation (owner request; migration 0210 not applied anywhere; not deployed; switch off; no changelog yet)
+
+- **Built (T0–T8):** ar/en regression snapshots (routing, hreflang, sitemap, product pick, section copy, Liquid, prices); registry of every ISO 639-1 code (`@workspace/lib/i18n/store-languages`); 0210 (widened `stores_default_locale_check` and `product_translations_locale_check`, taxonomy `translations` jsonb, `storefront_ui_translations` + `storefront_ui_languages`); store settings take any language behind `store_languages_any` (off), default stays ar/en, plan limit Free 2 / Pro unlimited in one locked transaction; builder shapes keep any language with a fallback chain; shared storefront UI words filled once by AI (cron `/api/cron/storefront-ui-languages` every 10 min + `after()`; paid by Tallaby, outside the seller dollar cap, logged as `storefront_ui_translate`; source `pnpm --filter @workspace/lib storefront-ui:source`); routing `/<code>/` for ready languages (proxy keeps the ready set in memory 1 min, only for stores with extra languages); content reads, render context, Arabic-script fonts; every order/payment/email/WhatsApp/stock-alert boundary gets ar/en; hreflang/sitemap/OG for routed languages.
+- **Lead fix:** a settings save naming any non-ar/en language always takes the locked plan check (a concurrent save could have slipped past it).
+- **Checked:** ecommerce tests 942 passed, lib/store-sections/ai/cache tests, typechecks (ecommerce: only the 16 old `profile.chunks.tsx` errors), dashboard typecheck, ecommerce build prerenders only `/ar` and `/en`. Not checked: a real AI fill and the staging E2E (needs 0210 on staging; staging unreachable).
+- **Cost estimate (not measured):** 1,543 strings / 38.5k characters per language, ≈ $0.04–0.10 per language once; measure on the first real fill and log in PLAN.md §23.
+- **Owner to do:** apply 0210 (staging, then production with approval, before deploying); add the Coolify task for `/api/cron/storefront-ui-languages` (timeout 330 s; safe early).
+- **Next:** F-144b (Translations page, Languages card picks any language, default language beyond ar/en, switch on).
 
 ### 2026-12-13 — F-124f–h more apps, SEO and experience on apps.tallaby.com; F-144 approved (owner requests; no migration; not deployed)
 
