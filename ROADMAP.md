@@ -381,6 +381,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, not deployed |
 | 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners from chat uploads) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Approved |
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
+| 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
 
 ---
 
@@ -1711,6 +1712,20 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-124c · P1 · deps: —** The install pop-up in the dashboard; login and sign-up keep the app.
 - **F-124d · P1 · deps: F-124a–c** Go live (owner approval).
 - **F-124e · P2 · deps: F-124b** Screenshots per app (the manifests and the page are ready for them).
+- **F-124f · P1 · deps: F-93** More apps: 8 built features listed as built-in apps (Customers, Inventory with back-in-stock alerts, Deposit, Reviews, Tallaby Souq, Custom domain, Customer requirements, Newsletter subscribers). Owner request 2026-12-13.
+- **F-124g · P1 · deps: F-124b** SEO: JSON-LD on every page type, a share image per app and language, 110–160 character descriptions, `/llms.txt`.
+- **F-124h · P1 · deps: F-124b** Experience pass: home rows with the new apps, better related apps, empty-search suggestions, search on the 404, "In every store" badge.
+
+### F-144 Store languages and translations — P1 · Owner request 2026-12-13
+
+**What:** a seller adds any language to a store, translates the whole storefront into it with AI (cost shown first, paid in AI points by size), and sees and edits every storefront text in every language on Store settings › Translations. Free: 2 languages per store; Pro: unlimited. Storefront buttons and messages in a new language are platform text, translated once by AI and shared.
+**Design:** [`docs/superpowers/specs/2026-12-13-store-translations-design.md`](docs/superpowers/specs/2026-12-13-store-translations-design.md).
+**Status:** [Approved] 2026-12-13 (owner chose: any language, Free 2 / Pro unlimited, AI points by size, core first). Nothing built.
+
+- **F-144a · P1 · deps: —** Language registry (any ISO 639-1), widened DB checks and zod, plan limit, storefront routing, direction, hreflang, sitemap and fallback for N languages; shared storefront UI words per language.
+- **F-144b · P1 · deps: F-144a** Translation providers and Store settings › Translations (manual editing), Languages card, docs.
+- **F-144c · P1 · deps: F-144b** AI translation jobs: estimate, points by size, translation memory, progress and bell.
+- **F-144d · P2 · deps: F-144c** Release 2: store texts, policies, forms, CMS, button-wording overrides, emails and WhatsApp in new languages, agent tools.
 
 ### F-123 docs.tallaby.com — P1 · Owner request 2026-12-03
 
@@ -2231,6 +2246,8 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-13 | "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points; make the plan" | F-142 | **Approved** 2026-12-13, owner chose the recommendations and no image generation (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`) |
 | 2026-12-13 | "Redesign all ~85 niche templates to be built with Liquid" (after "convert all of them into liquid, best folder structure and clean code, improve the design, trendy, like Shopify templates, use sub agents"); then "Yes I need to make all of our templates to be in Liquid code" and "make a good reusable system and best folder structure for the themes" | F-143 | **Pilot built** 2026-12-13 (§7), not deployed; no changelog yet |
 | 2026-12-13 | "let's analyze our seller's dashboard pages links places and seller's experience and the pages mapping and work on Improve the UX and seller flow of the dashboard"; then "can you do the fixes? also, on products pages the categories dropdown has only 3 categories, should show all seller's products categories" | Dashboard UX (no ID; `docs/dashboard-ux-map.md`) | **Analysis done** 2026-12-13 (pages map, recommendations, decisions D1–D8 waiting for the owner); bug fixes B1–B8 and the products category filter **built** 2026-12-13 (§7), not deployed; no changelog (fixes) |
+| 2026-12-13 | "can you continue implementing the plan please, add more apps, improve the experience, best SEO" (apps.tallaby.com and the dashboard App Center) | F-124 (f–h) | **Built** 2026-12-13 (`8ebabd91`, `19861354`, `78ceec5c`, `1c5ba61c`), not deployed; go-live F-124d waits for the owner |
+| 2026-12-13 | "improve the multi language app for storefront so seller can add any language and translate the content to that language with AI, and make a page on settings called Translations text for example for the languages translations to be like showing the whole storefront content in languages and can edit any text from any language" | F-144 | **Approved** 2026-12-13: any language, Free 2 / Pro unlimited, AI points by size, core first (spec `docs/superpowers/specs/2026-12-13-store-translations-design.md`) |
 
 ---
 
@@ -2803,6 +2820,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-124c Install pop-up (2026-12-03)
 - [ ] F-124d Go live (owner approval): 0197 then 0200, deploy marketing and dashboard together, Coolify domain, Cloudflare record, Search Console, one real install
 - [ ] F-124e Screenshots per app
+- [x] F-124f More apps: 8 built features as built-in apps (2026-12-13, `8ebabd91`)
+- [x] F-124g SEO: JSON-LD, share images, descriptions, llms.txt (2026-12-13, `19861354`)
+- [x] F-124h Experience pass (2026-12-13, `78ceec5c`, copy fix `1c5ba61c`)
+- [ ] F-144a Languages foundation
+- [ ] F-144b Translations page
+- [ ] F-144c AI translation jobs
+- [ ] F-144d Release 2 texts
 - [x] F-123a Docs host, layout, search, machine-readable files, tests (2026-12-03)
 - [x] F-123b Seller guides (2026-12-03)
 - [x] F-123c Code section (2026-12-03; shown since the deploy that turns `code_blocks` on, 2026-12-03)
@@ -2827,6 +2851,16 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-143n Release: docs, changelog, docs bundle
 
 ## 7. Log
+
+### 2026-12-13 — F-124f–h more apps, SEO and experience on apps.tallaby.com; F-144 approved (owner requests; no migration; not deployed)
+
+- **Owner:** "continue implementing the plan please, add more apps, improve the experience, best SEO"; then "improve the multi language app for storefront … any language … translate … with AI … a page on settings called Translations".
+- **F-124f (`8ebabd91`):** 8 built, live features listed as `builtin` + `feature_page` apps: Customers, Inventory (back-in-stock alerts), Deposit (orders category, so Payment methods draws no gateway card for it), Reviews, Tallaby Souq, Custom domain, Customer requirements, Newsletter subscribers; docs links; Inventory docs gained the back-in-stock section. Skipped: pre-order (no page), blocked phones, win-back and webhooks (covered by Order protection, Email campaigns, Developer API), digital products (not presented as live).
+- **F-124g (`19861354`):** JSON-LD (SoftwareApplication per app, WebSite + SearchAction, CollectionPage + ItemList, never ratings or prices), share image per app and language (`pnpm --filter marketing apps:share-images`, Playwright, needs `PLAYWRIGHT_DIR`), descriptions 110–160 chars, `/llms.txt` on the apps host; pages stay static, build checked.
+- **F-124h (`78ceec5c`, `1c5ba61c`):** home rows (8, new "Reach more shoppers" and "Make the store yours"), related apps by category then coming companies then same place, empty-search suggestions, search on the 404, "In every store" badge; manifest copy no longer says "free", Arabic names without Latin brackets.
+- **Checked:** apps, lib, marketing tests and typecheck, dashboard typecheck, marketing lint and build; browser pass at 360/1440 px, ar/en. One dashboard test (`templates.lib.test.ts`) fails from the F-143 template work, not this change.
+- **F-144:** spec written and approved (any language; Free 2 / Pro unlimited; AI points by size; core first). Next: F-144a.
+- **Left:** F-124d go-live and F-124e screenshots (owner); a changelog entry for the 8 apps on deploy day.
 
 ### 2026-12-13 — Dashboard UX analysis and navigation bug fixes (owner request; no migration; not deployed; no changelog: fixes)
 
