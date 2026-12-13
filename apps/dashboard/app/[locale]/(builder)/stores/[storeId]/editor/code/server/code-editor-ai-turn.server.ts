@@ -8,6 +8,7 @@ import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { agentLookCheck } from "../../server/agent-look.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import { codeEditorAiSwitchedOn } from "./code-editor-ai-gate.server";
 import { codeEditorAiInputSchema, type CodeEditorAiError, type CodeEditorAiResult } from "./code-editor-ai.dto";
@@ -115,6 +116,8 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       content: { sections },
       ...(explain && { keepPointWithoutChange: true }),
       ...(draft !== undefined && { currentFile: draft }),
+      // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
+      checkRendered: agentLookCheck(sellerId, ownStoreId, row, defaultLocale, defaultLocale),
     }, undefined, emit);
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.

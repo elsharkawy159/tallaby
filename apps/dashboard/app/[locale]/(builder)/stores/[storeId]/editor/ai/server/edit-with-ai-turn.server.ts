@@ -20,6 +20,7 @@ import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
+import { agentLookCheck } from "../../server/agent-look.server";
 import { renderAgentCodePreviews } from "../../server/agent-previews.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import {
@@ -345,6 +346,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       ...(pageSections && { pageSections }),
       images,
       allowImage: mediaImageCheck(media),
+      // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
+      checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale),
       suggestions: true,
     }, undefined, emit);
     if (!outcome.ok) {

@@ -11,6 +11,7 @@ import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { loadCodePreviewStore } from "./code-preview.data";
+import { agentLookCheck } from "./agent-look.server";
 import { renderAgentCodePreviews } from "./agent-previews.server";
 import { editorAgentInputSchema } from "./editor-agent.dto";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages } from "./agent-images.server";
@@ -117,6 +118,8 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       content,
       images: media.map(({ src, label }) => ({ src, label })),
       allowImage: mediaImageCheck(media),
+      // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
+      checkRendered: agentLookCheck(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale),
     }, undefined, emit);
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.

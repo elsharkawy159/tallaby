@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   getAiCreditStatus: vi.fn(),
   getBillingState: vi.fn(),
   getStoreForEditor: vi.fn(),
+  agentLookCheck: vi.fn(),
+  checkRendered: vi.fn(),
   /** `CODE_EDITOR_AI_AVAILABLE`: on for these tests, so the action paths run; the "off in code" test turns it off. */
   available: true,
 }));
@@ -50,6 +52,8 @@ vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSw
 vi.mock("../../server/code-preview.data", () => ({
   loadCodePreviewStore: async () => ({ name: "متجري", subdomain: "shop", settings: {}, colors: { primary: "#145163" }, typography: {}, spacing: {}, pageKind: "page" }),
 }));
+// The look check (F-142h) is tested with its renderer in agent-look.server.test.ts; here only that the core passes it.
+vi.mock("../../server/agent-look.server", () => ({ agentLookCheck: mocks.agentLookCheck }));
 vi.mock("../../editor-entry.lib", () => ({
   get CODE_EDITOR_AI_AVAILABLE() {
     return mocks.available;
@@ -119,6 +123,8 @@ describe("codeEditorAiTurn", () => {
     mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });
     mocks.logAiUsage.mockResolvedValue(undefined);
     mocks.getStoreForEditor.mockResolvedValue(editorData());
+    mocks.checkRendered.mockResolvedValue([]);
+    mocks.agentLookCheck.mockReturnValue(mocks.checkRendered);
     mocks.generateStructured.mockResolvedValue({ object: { reply: "صغّرت العنوان", ops: [UPDATE_OP] }, cached: false });
   });
 
@@ -142,6 +148,16 @@ describe("codeEditorAiTurn", () => {
     expect(call.system).toContain("update_code_section");
     expect(call.system).not.toContain("add_code_section");
     expect(call.system).not.toContain("remove_section");
+  });
+
+  it("passes the look check for the session's store, and its problems start the one retry (F-142h)", async () => {
+    mocks.checkRendered.mockResolvedValueOnce([{ code: "look_hardcoded_color", message: 'Section "Size guide" (op 1): The CSS uses fixed colours (#e91e63)' }]);
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toMatchObject({ success: true, data: { file: NEW_FILE, creditsUsed: 1 } });
+    expect(mocks.agentLookCheck).toHaveBeenCalledWith(expect.any(String), STORE_ID, expect.objectContaining({ name: "متجري" }), "ar", "ar");
+    expect(mocks.checkRendered).toHaveBeenCalledWith([expect.objectContaining({ nodeId: "n-code", file: NEW_FILE })]);
+    expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
+    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toContain("look_hardcoded_color: Section \"Size guide\" (op 1)");
   });
 
   it("refuses ops other than the section rewrite and gives the point back", async () => {

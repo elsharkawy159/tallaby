@@ -184,6 +184,21 @@ describe("editorAgentTurn", () => {
     expect(result.data.previews[op.newNodeId]?.css).toContain(`[data-node-id="${op.newNodeId}"]`);
   });
 
+  it("checks how the code it wrote looks, and fixes a fixed colour in its one retry (F-142h)", async () => {
+    const red = { ...CODE_OP, file: FILE.replace("padding-inline: 16px;", "padding-inline: 16px; color: #e91e63;") };
+    mocks.generateStructured
+      .mockResolvedValueOnce({ object: { reply: "x", ops: [red] }, cached: false })
+      .mockResolvedValueOnce({ object: { reply: "fixed", ops: [CODE_OP] }, cached: false });
+    const result = await editorAgentTurn(STORE_ID, input({ message: "add a size guide table" }));
+    if (!result.success) throw new Error(result.error);
+    expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
+    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toMatch(/look_hardcoded_color: Section .*\(op 1\): The CSS uses fixed colours \(#e91e63\)/);
+    expect(result.data.reply).toBe("fixed");
+    expect(result.data.creditsUsed).toBe(1);
+    const op = result.data.ops[0] as { newNodeId: string };
+    expect(result.data.previews[op.newNodeId]?.css).not.toContain("#e91e63");
+  });
+
   it("refuses a sent section that doesn't validate, before any AI", async () => {
     const result = await editorAgentTurn(STORE_ID, input({ section: { ...hero, componentTree: [{ id: "bad id!", type: "nope", props: {}, children: [] }] } }));
     expect(result).toEqual({ success: false, error: "invalidContent" });

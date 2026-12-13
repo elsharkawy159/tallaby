@@ -2,7 +2,8 @@
  * One turn of the website editor's AI agent (ROADMAP F-83c, F-101g/j), without
  * the host's auth, billing and data loading: one model call, the ops applied to
  * a copy of the sent content with the full server checks after each op, and
- * one retry with the problems when a code op failed its checks or a patch missed. Server only.
+ * one retry with the problems when a code op failed its checks, a patch missed,
+ * or the host's look check found problems in the drawn code. Server only.
  *
  * The host (the dashboard action) checks the store, the switch, the caps and
  * the credits, validates the sent section, and renders the code previews.
@@ -45,6 +46,12 @@ export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues">
   makeId?: ApplySectionOpsOptions["makeId"];
   /** set_image: the host's check of a photo not already in the section (default: refuse every such photo). */
   allowImage?: ApplySectionOpsOptions["allowImage"];
+  /**
+   * The host's look check (F-142h): renders the code elements an answer wrote and returns their look issues
+   * (`lookChecks`). Called after attempt 1 when it wrote code and a retry is allowed; its issues start the
+   * same retry as a failed code op. A throw, or no answer within `LOOK_CHECK_TIMEOUT_MS`, counts as no issues.
+   */
+  checkRendered?: (nodes: EditorAgentCodeNode[]) => Promise<AgentIssue[]>;
 };
 
 export type EditorAgentCodeNode = { nodeId: string; opIndex: number; file: string; props: CodeNodeProps };
@@ -75,6 +82,7 @@ export { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, EDITOR_AGENT_FE
 export { cleanAgentReply, cleanAgentSuggestions, editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema, MAX_AGENT_SUGGESTION_LENGTH, MAX_AGENT_SUGGESTIONS, type EditorAgentModelOutput } from "./model-output";
 export { pageLine, type EditorAgentPage } from "./prompt.lib";
 export { MAX_PAGE_PROMPT_BYTES, serializePageSections } from "./serialize";
+export { lookChecks, type LookCheckInput, type LookIssue } from "./look-checks";
 export { MAX_SITE_OUTLINE_SECTIONS, sectionDisplayName, serializeSiteOutline, siteOutline, siteOutlineEntry, type SiteOutlineEntry } from "./site-outline";
 
 /**
@@ -121,26 +129,70 @@ export function validateAgentContent(content: { sections: SectionInstance[] }): 
 
 const RETRY_CODES: ReadonlySet<SectionOpRejectCode> = new Set(["invalid_code", "patch_no_match", "patch_ambiguous"]);
 
-function retryText(rejected: readonly RejectedOp[]): string {
+/** The look issues in the retry: at most 10, and 2 KB of text, inside `MAX_RETRY_ISSUES_BYTES`. */
+export const MAX_LOOK_ISSUES = 10;
+const MAX_LOOK_ISSUES_BYTES = 2 * 1024;
+/** How long the host's look check may take per call; slower counts as no issues. */
+export const LOOK_CHECK_TIMEOUT_MS = 3_000;
+
+function retryText(rejected: readonly RejectedOp[], look: readonly AgentIssue[] = []): string {
   const lines: string[] = [];
   let bytes = 0;
-  for (const item of rejected) {
+  const push = (line: string, limit = MAX_RETRY_ISSUES_BYTES): boolean => {
+    if (bytes + line.length + 1 > limit) return false;
+    bytes += line.length + 1;
+    lines.push(line);
+    return true;
+  };
+  codes: for (const item of rejected) {
     const op = (item.op as { op?: string; sectionId?: string }) ?? {};
     const head = `- op ${item.index + 1} (${op.op ?? "?"}${op.sectionId ? ` on ${op.sectionId}` : ""}): ${item.code}`;
     const details = (item.issues ?? []).slice(0, 8).map((i) => `  * ${i.message}${i.line ? ` (line ${i.line}${i.column ? `, column ${i.column}` : ""})` : ""}`);
-    for (const line of [head, ...details]) {
-      bytes += line.length + 1;
-      if (bytes > MAX_RETRY_ISSUES_BYTES) return lines.join("\n");
-      lines.push(line);
+    for (const line of [head, ...details]) if (!push(line)) break codes;
+  }
+  if (look.length) {
+    const start = bytes;
+    const limit = Math.min(MAX_RETRY_ISSUES_BYTES, start + MAX_LOOK_ISSUES_BYTES);
+    if (push("- these code sections were applied, but they look wrong when drawn; send them again fixed:", limit)) {
+      for (const issue of look.slice(0, MAX_LOOK_ISSUES)) if (!push(`  * ${issue.code}: ${issue.message}`, limit)) break;
     }
   }
   return lines.join("\n");
+}
+
+/** The host's look issues of `nodes`, bounded: a throw or a slow answer counts as none. */
+async function lookIssuesOf(check: EditorAgentTurnRequest["checkRendered"], nodes: EditorAgentCodeNode[]): Promise<AgentIssue[]> {
+  if (!check || nodes.length === 0) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), LOOK_CHECK_TIMEOUT_MS);
+    });
+    const issues = await Promise.race([Promise.resolve().then(() => check(nodes)).catch(() => null), timeout]);
+    return Array.isArray(issues) ? issues.filter((i) => i && typeof i.message === "string") : [];
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 type Attempt = {
   output: EditorAgentModelOutput;
   result: ReturnType<typeof applySectionOps<{ sections: SectionInstance[] }>>;
 };
+
+/** One preview per code element: the last op that wrote it (its props are the final ones). */
+function codeNodesOf(result: Attempt["result"]): EditorAgentCodeNode[] {
+  const codeNodes = new Map<string, EditorAgentCodeNode>();
+  for (const item of result.applied) {
+    if (!item.codeNodeId) continue;
+    const section = result.content.sections.find((s) => s.id === item.sectionId);
+    const node = codeSectionNode(section?.componentTree);
+    if (!node || node.id !== item.codeNodeId) continue;
+    const props = node.props as unknown as CodeNodeProps;
+    codeNodes.set(node.id, { nodeId: node.id, opIndex: item.index, props, file: joinSectionFile({ source: props.source, css: props.css ?? "", schema: props.schema }) });
+  }
+  return [...codeNodes.values()];
+}
 
 /** Runs one turn. Throws only when the first model call fails (the host reports it); a failed retry keeps the first answer. */
 export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { callModel: EditorAgentModelCall }): Promise<EditorAgentTurnResult> {
@@ -178,29 +230,31 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
   let retried = false;
 
   // Code that fails its checks, and patches whose "find" missed or matched twice (a miscopied line is common): one retry with the issues.
+  // Code that passes but looks wrong when drawn (the host's look check, F-142h) joins the same retry.
   const codeProblems = kept.result.rejected.filter((r) => RETRY_CODES.has(r.code));
-  if (codeProblems.length && req.maxModelCalls >= 2) {
+  const canRetry = req.maxModelCalls >= 2;
+  const lookIssues = canRetry ? await lookIssuesOf(req.checkRendered, codeNodesOf(kept.result)) : [];
+  if ((codeProblems.length || lookIssues.length) && canRetry) {
     retried = true;
     modelCalls = 2;
     try {
-      const second = attempt(await deps.callModel({ system, text: buildEditorAgentTurnText({ ...req, previousIssues: retryText(codeProblems) }), attempt: 2 }));
-      if (second.result.applied.length >= kept.result.applied.length) kept = second;
+      const second = attempt(await deps.callModel({ system, text: buildEditorAgentTurnText({ ...req, previousIssues: retryText(codeProblems, lookIssues) }), attempt: 2 }));
+      if (second.result.applied.length >= kept.result.applied.length) {
+        if (!lookIssues.length) kept = second;
+        else {
+          // A retry for looks must look better; one that also fixed refused code (more ops) must at least not look worse.
+          const secondLook = await lookIssuesOf(req.checkRendered, codeNodesOf(second.result));
+          const better = codeProblems.length && second.result.applied.length > kept.result.applied.length ? secondLook.length <= lookIssues.length : secondLook.length < lookIssues.length;
+          if (better) kept = second;
+        }
+      }
     } catch {
       // The first answer stands; the usage row of the failed call is already written.
     }
   }
 
   const { result } = kept;
-  // One preview per code element: the last op that wrote it (its props are the final ones).
-  const codeNodes = new Map<string, EditorAgentCodeNode>();
-  for (const item of result.applied) {
-    if (!item.codeNodeId) continue;
-    const section = result.content.sections.find((s) => s.id === item.sectionId);
-    const node = codeSectionNode(section?.componentTree);
-    if (!node || node.id !== item.codeNodeId) continue;
-    const props = node.props as unknown as CodeNodeProps;
-    codeNodes.set(node.id, { nodeId: node.id, opIndex: item.index, props, file: joinSectionFile({ source: props.source, css: props.css ?? "", schema: props.schema }) });
-  }
+  const codeNodes = codeNodesOf(result);
 
   return {
     reply: cleanAgentReply(kept.output.reply),
@@ -211,7 +265,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     summary: result.applied.map((a) => describeAppliedOp(a, req.uiLocale)),
     rejected: result.rejected.map(({ index, code, issues }) => ({ index, code, ...(issues && { issues }) })),
     content: result.content,
-    codeNodes: [...codeNodes.values()],
+    codeNodes,
     modelCalls,
     retried,
   };

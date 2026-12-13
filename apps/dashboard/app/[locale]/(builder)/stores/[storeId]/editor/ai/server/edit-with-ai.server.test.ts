@@ -281,6 +281,24 @@ describe("editWithAiTurn", () => {
     expect(row).toMatchObject({ pageKind: "page" });
   });
 
+  it("checks how the code it wrote looks, for the session's store, and sends the problems to its one retry (F-142h)", async () => {
+    const FILE = '<div class="x">Hi</div>\n{% stylesheet %}\n.x { color: #e91e63; }\n{% endstylesheet %}\n{% schema %}\n{"name":"Hello","settings":[]}\n{% endschema %}';
+    mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+    mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: FILE, name: "Hello" }]));
+    mocks.renderPreviews.mockImplementation(async (_seller: string, _store: string, _row: unknown, _locale: string, _default: string, nodes: { nodeId: string }[]) =>
+      Object.fromEntries(nodes.map((node) => [node.nodeId, { html: '<div class="x">Hi</div>', css: ".x { color: #e91e63; }", props: {} }])),
+    );
+    const result = await editWithAiTurn(STORE_ID, input({ message: "add a new section that says hi", attachments: [], contentLocale: "en" }));
+    if (!result.success || !result.data.siteChanges) throw new Error("expected ops");
+    expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
+    expect(mocks.generateStructured.mock.calls[1]![0].content[0].text).toMatch(/look_hardcoded_color: Section "Hello" \(op 1\)/);
+    const [, storeId, row, locale, defaultLocale] = mocks.renderPreviews.mock.calls[0]!;
+    expect([storeId, locale, defaultLocale]).toEqual([STORE_ID, "en", "ar"]);
+    expect(row).toMatchObject({ pageKind: "page" });
+    // The retry looked no better: the first answer stands, at the same price.
+    expect(result.data.creditsUsed).toBe(1);
+  });
+
   it("asks the router when code can't pick the section, and uses only an id of the outline", async () => {
     mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
     mocks.generateStructured

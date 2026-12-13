@@ -6,7 +6,8 @@ import { cleanAgentReply, cleanAgentSuggestions, editorAgentModelOutputSchema, e
 import { applySectionOps, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, maxOpsFor } from "./section-ops";
 import { MAX_PAGE_PROMPT_BYTES } from "./serialize";
 import { kitFile } from "./kit-catalog";
-import { buildAgentContent, runEditorAgentTurn, type EditorAgentTurnRequest } from "./turn.server";
+import { lookChecks } from "./look-checks";
+import { buildAgentContent, LOOK_CHECK_TIMEOUT_MS, runEditorAgentTurn, type EditorAgentCodeNode, type EditorAgentTurnRequest } from "./turn.server";
 
 const hero: SectionInstance = {
   id: "s-hero",
@@ -177,6 +178,99 @@ describe("runEditorAgentTurn", () => {
       const result = await runEditorAgentTurn({ ...setup(), maxModelCalls: 1 }, { callModel });
       expect(callModel).toHaveBeenCalledTimes(1);
       expect(result.rejected).toMatchObject([{ code: "patch_no_match" }]);
+    });
+  });
+
+  describe("look check (checkRendered)", () => {
+    const RED_FILE = joinSectionFile({ source: '<div class="sg"><h2>{{ section.settings.title }}</h2></div>', css: ".sg { color: #e91e63; }", schema });
+    const lookOf = (nodes: EditorAgentCodeNode[]) =>
+      nodes.flatMap((n) => lookChecks({ html: "<p>x</p>", css: n.props.css ?? "", hasTree: false, file: n.file }).map((i) => ({ code: i.code, message: `Section ${n.nodeId} (op ${n.opIndex + 1}): ${i.message}` })));
+
+    it("retries with the look issues of the code attempt 1 wrote, and keeps a retry that looks better", async () => {
+      const checkRendered = vi.fn(async (nodes: EditorAgentCodeNode[]) => lookOf(nodes));
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })])).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE })], "Fixed"));
+      const result = await runEditorAgentTurn(request({ checkRendered }), { callModel });
+      expect(callModel).toHaveBeenCalledTimes(2);
+      expect(checkRendered).toHaveBeenCalledTimes(2);
+      expect(checkRendered.mock.calls[0]![0]).toEqual([expect.objectContaining({ opIndex: 0, file: expect.stringContaining("#e91e63") })]);
+      const text = (callModel.mock.calls[1] as unknown as [{ text: string; attempt: number }])[0].text;
+      expect(text).toContain("previous answer had problems");
+      expect(text).toContain("they look wrong when drawn");
+      expect(text).toMatch(/look_hardcoded_color: Section .+ \(op 1\): The CSS uses fixed colours \(#e91e63\)/);
+      expect(result.retried).toBe(true);
+      expect(result.modelCalls).toBe(2);
+      expect(result.reply).toBe("Fixed");
+      expect(result.codeNodes[0]!.file).not.toContain("#e91e63");
+    });
+
+    it("keeps attempt 1 when the retry doesn't look better", async () => {
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })], "First")).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })], "Second"));
+      const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
+      expect(callModel).toHaveBeenCalledTimes(2);
+      expect(result.reply).toBe("First");
+      expect(result.applied).toHaveLength(1);
+    });
+
+    it("no look issues, no code, or one model call left: no retry", async () => {
+      const checkRendered = vi.fn(async () => []);
+      const good = vi.fn(async () => answer([row({ op: "add_code_section", file: GOOD_FILE })]));
+      expect((await runEditorAgentTurn(request({ checkRendered }), { callModel: good })).modelCalls).toBe(1);
+      expect(checkRendered).toHaveBeenCalledTimes(1);
+
+      const tree = vi.fn(async () => answer([row({ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "x" })]));
+      const look = vi.fn(async (nodes: EditorAgentCodeNode[]) => lookOf(nodes));
+      expect((await runEditorAgentTurn(request({ checkRendered: look }), { callModel: tree })).modelCalls).toBe(1);
+      expect(look).not.toHaveBeenCalled();
+
+      const red = vi.fn(async () => answer([row({ op: "add_code_section", file: RED_FILE })]));
+      const result = await runEditorAgentTurn(request({ checkRendered: look, maxModelCalls: 1 }), { callModel: red });
+      expect(result.modelCalls).toBe(1);
+      expect(result.applied).toHaveLength(1);
+      expect(look).not.toHaveBeenCalled();
+    });
+
+    it("a hook that throws, or answers after 3 s, doesn't fail or retry the turn", async () => {
+      const red = () => vi.fn(async () => answer([row({ op: "add_code_section", file: RED_FILE })]));
+      const throwing = red();
+      const thrown = await runEditorAgentTurn(request({ checkRendered: () => { throw new Error("store data missing"); } }), { callModel: throwing });
+      expect(thrown.applied).toHaveLength(1);
+      expect(throwing).toHaveBeenCalledTimes(1);
+      const rejecting = red();
+      expect((await runEditorAgentTurn(request({ checkRendered: async () => Promise.reject(new Error("x")) }), { callModel: rejecting })).applied).toHaveLength(1);
+      expect(rejecting).toHaveBeenCalledTimes(1);
+
+      vi.useFakeTimers();
+      try {
+        const slow = red();
+        const pending = runEditorAgentTurn(request({ checkRendered: (nodes) => new Promise((resolve) => setTimeout(() => resolve(lookOf(nodes)), LOOK_CHECK_TIMEOUT_MS + 1000)) }), { callModel: slow });
+        await vi.advanceTimersByTimeAsync(LOOK_CHECK_TIMEOUT_MS + 1);
+        const result = await pending;
+        expect(result.applied).toHaveLength(1);
+        expect(slow).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("caps the look issues at 10 in the retry text", async () => {
+      const many = async () => Array.from({ length: 25 }, (_, i) => ({ code: "look_missing_alt", message: `issue number ${i + 1}` }));
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })])).mockResolvedValueOnce(answer([]));
+      await runEditorAgentTurn(request({ checkRendered: many }), { callModel });
+      const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
+      expect(text).toContain("issue number 10");
+      expect(text).not.toContain("issue number 11");
+    });
+
+    it("joins a refused code op's issues in the same retry", async () => {
+      const callModel = vi
+        .fn()
+        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE }), row({ op: "add_code_section", file: SCRIPT_FILE })]))
+        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE }), row({ op: "add_code_section", file: GOOD_FILE })], "Both"));
+      const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
+      const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
+      expect(text).toMatch(/op 2 \(add_code_section\): invalid_code[\s\S]*look_hardcoded_color/);
+      expect(result.reply).toBe("Both");
+      expect(result.applied).toHaveLength(2);
     });
   });
 
