@@ -10,7 +10,7 @@ import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { EditWithAiChat } from "./edit-with-ai-chat.lib";
-import { CREDITS_HREF, ReplyExtra, chatErrorKey } from "./edit-with-ai-messages.client";
+import { CREDITS_HREF, ReplyExtra, SentAttachments, chatErrorKey } from "./edit-with-ai-messages.client";
 import { ComposerExtras } from "./edit-with-ai-composer.client";
 import { creditsTone } from "./edit-with-ai-page.lib";
 
@@ -138,6 +138,7 @@ export function EditWithAiPanel({
           placeholder={api.mention ? tAgent("placeholderMention", { name: api.mention.label }) : t("composer.placeholder")}
           emptyState={<EmptyIntro onPick={pick} disabled={readOnly} />}
           errorText={(error) => t(`errors.${chatErrorKey(error)}`)}
+          renderUserExtra={(extra) => <SentAttachments extra={extra} />}
           renderExtra={(view) => <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} />}
           composerSlot={
             <ComposerExtras

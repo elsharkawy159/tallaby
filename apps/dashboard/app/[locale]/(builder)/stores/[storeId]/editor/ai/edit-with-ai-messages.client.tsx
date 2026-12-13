@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { SellerButton } from "@/components/seller-ui";
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
 import type { EditWithAiCard, EditWithAiError } from "./server/edit-with-ai.dto";
-import { cleanLinks, type EditWithAiView, type ProposalView, type SentAttachment } from "./edit-with-ai-chat.lib";
+import { cleanLinks, sentAttachmentsOf, type EditWithAiView, type ProposalView } from "./edit-with-ai-chat.lib";
 
 /**
  * The page's own parts of the "Edit with AI" conversation, shown by
@@ -58,9 +58,8 @@ export function ErrorText({ error }: { error: EditWithAiError }) {
 }
 
 /**
- * Under a finished reply (`<AiChat>`'s `renderExtra`): the photos and files
- * sent with it, what it changed on the canvas (a checklist), confirm cards for
- * store changes, the products-file card, links to the dashboard page that
+ * Under a finished reply (`<AiChat>`'s `renderExtra`): what it changed on the
+ * canvas (a checklist), confirm cards for store changes, the products-file card, links to the dashboard page that
  * does what the chat couldn't, and skipped changes. `<AiChat>` shows the text,
  * "Done", the credits used and Undo.
  */
@@ -81,7 +80,6 @@ export function ReplyExtra({
   const links = cleanLinks(view.links);
   return (
     <div className="flex flex-col gap-3">
-      {view.attachments.length > 0 && <SentAttachments attachments={view.attachments} />}
       {changes && changes.lines.length > 0 && (
         <div className="flex flex-col gap-2 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
           <span className="text-[12.5px] font-bold text-(--s-ink)">{t("changesTitle")}</span>
@@ -125,9 +123,14 @@ export function ReplyExtra({
   );
 }
 
-/** The photos and files the seller sent with this turn. */
-function SentAttachments({ attachments }: { attachments: readonly SentAttachment[] }) {
+/**
+ * In the seller's own message (`<AiChat>`'s `renderUserExtra`): the photos
+ * and files sent with it, also when the turn failed.
+ */
+export function SentAttachments({ extra }: { extra: unknown }) {
   const t = useTranslations("editWithAi.composer");
+  const attachments = sentAttachmentsOf(extra);
+  if (attachments.length === 0) return null;
   return (
     <ul aria-label={t("attachments")} className="flex flex-wrap gap-1.5">
       {attachments.map((a, i) => (

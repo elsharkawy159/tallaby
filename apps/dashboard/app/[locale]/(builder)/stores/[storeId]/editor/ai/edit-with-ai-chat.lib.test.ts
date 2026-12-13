@@ -7,6 +7,7 @@ import {
   createEditWithAiChat,
   migrateStoredChat,
   normalizeView,
+  sentAttachmentsOf,
   type AppliedSiteTurn,
   type ChatActions,
   type ChatDeps,
@@ -173,10 +174,41 @@ describe("sending with attachments", () => {
       expect.any(Object),
       expect.any(AbortSignal),
     );
-    expect(messages()[0]).toMatchObject({ role: "user", text: "Use this photo" });
-    // The reply keeps what was sent with it (the user bubble shows text only).
-    expect(reply(messages()[1]).view?.attachments).toEqual([{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }, { kind: "file", name: "products.csv" }]);
+    // The seller's message keeps what was sent with it: names and photo URLs, never the paths.
+    expect(messages()[0]).toMatchObject({
+      role: "user",
+      text: "Use this photo",
+      extra: { attachments: [{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }, { kind: "file", name: "products.csv" }] },
+    });
+    expect(JSON.stringify(messages()[0])).not.toContain("seller/store/");
     expect(ai.composer.getState().attachments).toEqual([]);
+  });
+
+  it("the seller's message keeps its attachments when the turn fails, and after a reload", async () => {
+    const { ai, messages, storage, deps } = setup({ stream: answering("aiFailed") });
+    ai.addFiles([image()]);
+    await flush();
+    await ai.chat.send("Use this photo");
+    expect(messages().map((m) => m.role)).toEqual(["user", "error"]);
+    expect(messages()[0]).toMatchObject({ extra: { attachments: [{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }] } });
+    expect(storage.data.get("k")).not.toContain("seller/store/");
+    const again = createEditWithAiChat({ ...deps, storage });
+    expect(again.chat.store.getState().messages[0]).toMatchObject({ extra: { attachments: [{ name: "hero.jpg" }] } });
+  });
+
+  it("a failed save sends nothing and keeps the chips in the composer", async () => {
+    const { ai, messages } = setup({ flush: vi.fn(async () => false) });
+    ai.addFiles([image()]);
+    await flush();
+    await ai.chat.send("Use this photo");
+    expect(messages()[0]).not.toHaveProperty("extra");
+    expect(ai.composer.getState().attachments).toHaveLength(1);
+  });
+
+  it("a message without attachments keeps no extra", async () => {
+    const { ai, messages } = setup();
+    await ai.chat.send("Hi");
+    expect(messages()[0]).not.toHaveProperty("extra");
   });
 
   it("waits for uploads still running, then sends by itself, about the page it was sent from", async () => {
@@ -487,6 +519,7 @@ describe("sessionStorage", () => {
     const restored = createEditWithAiChat({ ...deps, storage: memoryStorage({ k: JSON.stringify(old) }) });
     const messages = restored.chat.store.getState().messages;
     expect(messages.map((m) => m.role)).toEqual(["user", "assistant", "error"]);
+    expect(messages[0]).toEqual({ id: "u", role: "user", text: "Add a mug", extra: { attachments: [{ kind: "file", name: "a.csv" }] } });
     expect(messages[1]).toMatchObject({
       status: "done",
       text: "Done",
@@ -500,7 +533,7 @@ describe("sessionStorage", () => {
   });
 
   it("reads a stored view defensively", () => {
-    expect(normalizeView(null)).toEqual({ siteChanges: null, proposals: [], cards: [], rejected: 0, links: [], attachments: [] });
+    expect(normalizeView(null)).toEqual({ siteChanges: null, proposals: [], cards: [], rejected: 0, links: [] });
     expect(
       normalizeView({
         siteChanges: { lines: ["a", 5] },
@@ -508,9 +541,15 @@ describe("sessionStorage", () => {
         cards: [{ href: 1 }],
         rejected: -3,
         links: [{ key: "orders", href: "https://evil.example" }],
-        attachments: [{ kind: "image", name: "x.jpg", url: "https://cdn/x.jpg" }, { kind: "exe", name: "x" }],
       }),
-    ).toMatchObject({ siteChanges: { lines: ["a"] }, proposals: [{ status: "pending" }], cards: [], rejected: 0, links: [], attachments: [{ kind: "image", name: "x.jpg" }] });
+    ).toMatchObject({ siteChanges: { lines: ["a"] }, proposals: [{ status: "pending" }], cards: [], rejected: 0, links: [] });
+  });
+
+  it("reads a message's attachments defensively", () => {
+    expect(sentAttachmentsOf(undefined)).toEqual([]);
+    expect(
+      sentAttachmentsOf({ attachments: [{ kind: "image", name: "x.jpg", url: "https://cdn/x.jpg" }, { kind: "image", name: "y.jpg", url: "javascript:alert(1)" }, { kind: "exe", name: "x" }, "bad"] }),
+    ).toEqual([{ kind: "image", name: "x.jpg", url: "https://cdn/x.jpg" }, { kind: "image", name: "y.jpg" }]);
   });
 
   it("works without storage", async () => {

@@ -150,8 +150,15 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     controller = abort;
     const history = aiChatHistory(state.messages, historyTurns);
     const bubbleId = makeId();
+    const userId = makeId();
+    /** What the seller's message keeps of an extra (nothing without `userExtra`). */
+    const kept = (value: unknown) => (config.userExtra && value !== undefined ? config.userExtra(value) : undefined);
+    const firstKept = kept(extra);
     store.setState({ draft: "", pending: true });
-    push({ id: makeId(), role: "user", text: message }, { id: bubbleId, role: "assistant", text: "", status: "streaming", step: null });
+    push(
+      { id: userId, role: "user", text: message, ...(firstKept !== undefined && { extra: firstKept }) },
+      { id: bubbleId, role: "assistant", text: "", status: "streaming", step: null },
+    );
     const current = () => seq === turnSeq;
 
     let turnExtra = extra;
@@ -164,6 +171,17 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
         return;
       }
       if (!current()) return;
+      if (turnExtra !== extra) {
+        // The message shows what is actually sent.
+        const nextKept = kept(turnExtra);
+        store.setState((s) => ({
+          messages: s.messages.map((m) => {
+            if (m.id !== userId || m.role !== "user") return m;
+            const { extra: _old, ...rest } = m;
+            return nextKept === undefined ? rest : { ...rest, extra: nextKept };
+          }),
+        }));
+      }
     }
 
     let settled = false;

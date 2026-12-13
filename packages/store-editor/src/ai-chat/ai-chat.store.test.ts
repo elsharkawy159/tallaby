@@ -318,3 +318,40 @@ describe("restoreAiChat", () => {
     expect(restoreAiChat("{nope", 100)).toEqual({ messages: [], draft: "" });
   });
 });
+
+describe("the seller's message keeps the turn's extra (userExtra)", () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  };
+
+  it("keeps only what userExtra picks, from the extra beforeTurn sends, also when the turn fails", async () => {
+    const storage = memory();
+    const { chat, calls, state } = setup({
+      persistKey: "k",
+      storage,
+      userExtra: (extra) => (extra as { names: string[] }).names,
+      beforeTurn: async () => ({ extra: { names: ["hero.jpg"], path: "secret/path" } }),
+    });
+    void chat.send("use this", { names: [] });
+    await tick();
+    expect(calls[0]!.input.extra).toEqual({ names: ["hero.jpg"], path: "secret/path" });
+    expect(state().messages[0]).toEqual({ id: expect.any(String), role: "user", text: "use this", extra: ["hero.jpg"] });
+    calls[0]!.handlers.onError("aiFailed");
+    calls[0]!.end();
+    await tick();
+    expect(state().messages.map((m) => m.role)).toEqual(["user", "error"]);
+    expect(state().messages[0]).toMatchObject({ extra: ["hero.jpg"] });
+    // Survives a reload; never the parts it didn't pick.
+    expect(storage.getItem("k")).not.toContain("secret/path");
+    const again = createAiChatStore<View>({ transport: vi.fn(), onResult: vi.fn(), persistKey: "k", storage });
+    expect(again.store.getState().messages[0]).toMatchObject({ role: "user", text: "use this", extra: ["hero.jpg"] });
+  });
+
+  it("keeps nothing without userExtra", async () => {
+    const { chat, state } = setup();
+    void chat.send("hi", { big: "x".repeat(100) });
+    await tick();
+    expect(state().messages[0]).not.toHaveProperty("extra");
+  });
+});

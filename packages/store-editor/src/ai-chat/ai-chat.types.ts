@@ -43,6 +43,13 @@ export type AiChatConfig<TView> = {
    * return `{ extra }` to send the turn with that extra instead.
    */
   beforeTurn?: (turn: { message: string; extra?: unknown }) => Promise<void | { extra: unknown }>;
+  /**
+   * What the seller's message keeps of the turn's extra (the one sent to the
+   * transport, after `beforeTurn`), to show under its text with
+   * `<AiChat renderUserExtra>`. It is stored with the chat, so keep it small
+   * and JSON (names, thumbnail URLs). Undefined keeps nothing (the default).
+   */
+  userExtra?: (extra: unknown) => unknown;
   /** History entries sent with a turn (default 6). */
   historyTurns?: number;
   /** Keeps the chat (messages and draft) in sessionStorage under this key. */
@@ -54,7 +61,13 @@ export type AiChatConfig<TView> = {
   makeId?: () => string;
 };
 
-export type AiChatUserMessage = { id: string; role: "user"; text: string };
+export type AiChatUserMessage = {
+  id: string;
+  role: "user";
+  text: string;
+  /** What `userExtra` kept of the turn's extra (e.g. attachment names), shown with `renderUserExtra`; persisted. */
+  extra?: unknown;
+};
 
 export type AiChatAssistantMessage<TView> = {
   id: string;

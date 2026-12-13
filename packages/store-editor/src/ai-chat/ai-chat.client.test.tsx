@@ -103,3 +103,14 @@ describe("<AiChat>", () => {
     expect(keys(ar.storeEditor.aiChat).sort()).toEqual(keys(en.storeEditor.aiChat).sort());
   });
 });
+
+describe("<AiChat renderUserExtra>", () => {
+  it("shows what the seller's message kept under its text, and nothing without it", () => {
+    const store = chatWith([{ id: "u", role: "user", text: "use this photo", extra: ["hero.jpg"] }]);
+    const html = render(<AiChat store={store} creditsHref="/plan" renderUserExtra={(extra) => <span>{`file:${(extra as string[]).join(",")}`}</span>} />);
+    expect(html).toContain("use this photo");
+    expect(html).toContain("file:hero.jpg");
+    expect(html.indexOf("use this photo")).toBeLessThan(html.indexOf("file:hero.jpg"));
+    expect(render(<AiChat store={store} creditsHref="/plan" />)).not.toContain("file:");
+  });
+});

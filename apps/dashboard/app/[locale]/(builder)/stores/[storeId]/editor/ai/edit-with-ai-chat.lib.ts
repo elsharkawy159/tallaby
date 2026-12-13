@@ -89,8 +89,7 @@ export type AppliedSiteTurn = { applied: string[]; undoMarker: object | null; st
 
 /**
  * One finished reply as the chat keeps (and stores) it: what it changed, its
- * cards and links, and the photos and files sent with it. Never the ops or
- * previews themselves.
+ * cards and links. Never the ops or previews themselves.
  */
 export type EditWithAiView = {
   siteChanges: SiteChangesView | null;
@@ -100,8 +99,13 @@ export type EditWithAiView = {
   rejected: number;
   /** Dashboard pages that do what the chat couldn't. */
   links: EditWithAiLink[];
-  attachments: SentAttachment[];
 };
+
+/** What the seller's message keeps of its turn (`<AiChat>`'s user extra): the photos and files sent with it. */
+export type SentExtra = { attachments: SentAttachment[] };
+
+/** The turn's extra, built by `beforeTurn` and sent to the transport. */
+type TurnExtra = { context: TurnContext; attachments: EditWithAiAttachment[]; sent: SentAttachment[] };
 
 export type EditWithAiMessage = AiChatMessage<EditWithAiView>;
 
@@ -206,19 +210,25 @@ export function normalizeView(value: unknown): EditWithAiView {
     (c): c is EditWithAiCard => isRecord(c) && typeof c.href === "string" && typeof c.fileName === "string" && typeof c.fileRef === "string",
   );
   const site = view.siteChanges;
-  const attachments = (Array.isArray(view.attachments) ? view.attachments : []).flatMap((a): SentAttachment[] =>
-    isRecord(a) && (a.kind === "image" || a.kind === "file") && typeof a.name === "string"
-      ? [{ kind: a.kind, name: a.name, ...(typeof a.url === "string" && { url: a.url }) }]
-      : [],
-  );
   return {
     siteChanges: isRecord(site) && Array.isArray(site.lines) ? { lines: strings(site.lines), ...(site.stale === true && { stale: true }) } : null,
     proposals,
     cards,
     rejected: typeof view.rejected === "number" && view.rejected > 0 ? Math.floor(view.rejected) : 0,
     links: cleanLinks(view.links),
-    attachments,
   };
+}
+
+/** The photos and files a seller's message kept, read back defensively (at most the composer's limit). */
+export function sentAttachmentsOf(extra: unknown): SentAttachment[] {
+  const list = isRecord(extra) && Array.isArray(extra.attachments) ? extra.attachments : [];
+  return list
+    .flatMap((a): SentAttachment[] =>
+      isRecord(a) && (a.kind === "image" || a.kind === "file") && typeof a.name === "string"
+        ? [{ kind: a.kind, name: a.name.slice(0, 200), ...(typeof a.url === "string" && /^https?:\/\//.test(a.url) && { url: a.url }) }]
+        : [],
+    )
+    .slice(0, EDIT_WITH_AI_LIMITS.attachments);
 }
 
 /**
@@ -233,7 +243,10 @@ export function migrateStoredChat(raw: string | null): string | null {
     if (!isRecord(parsed) || !Array.isArray(parsed.messages)) return raw;
     const messages = parsed.messages.map((m: unknown) => {
       if (!isRecord(m) || typeof m.id !== "string") return m;
-      if (m.role === "user" && Array.isArray(m.attachments)) return { id: m.id, role: "user", text: m.text };
+      if (m.role === "user" && Array.isArray(m.attachments)) {
+        const attachments = sentAttachmentsOf(m);
+        return { id: m.id, role: "user", text: m.text, ...(attachments.length > 0 && { extra: { attachments } }) };
+      }
       if (m.role !== "assistant" || "status" in m) return m;
       return {
         id: m.id,
@@ -241,7 +254,7 @@ export function migrateStoredChat(raw: string | null): string | null {
         text: typeof m.text === "string" ? m.text : "",
         status: "done",
         step: null,
-        view: normalizeView({ ...m, attachments: [] }),
+        view: normalizeView(m),
         ...(typeof m.creditsUsed === "number" && { creditsUsed: m.creditsUsed }),
         suggestions: strings(m.suggestions),
       };
@@ -307,25 +320,38 @@ export function createEditWithAiChat(deps: ChatDeps) {
     maxMessage: EDIT_WITH_AI_LIMITS.message,
     makeId,
     ...(deps.storageKey && { persistKey: deps.storageKey, storage }),
-    // The context is read when Send is pressed; then uploads finish and the editor saves (the server edits the SAVED drafts).
+    /**
+     * The context is read when Send is pressed; then uploads finish and the
+     * editor saves (the server edits the SAVED drafts). Only then the ready
+     * chips leave the composer: they go with the turn and show in the
+     * seller's message (a stopped wait or a failed save keeps them).
+     */
     beforeTurn: async () => {
       const context = deps.context();
       await uploadsDone();
       if (!chat.store.getState().pending) return;
       const saved = await deps.flush().catch(() => false);
       if (!saved) throw "draftChanged";
-      return { extra: context };
-    },
-    transport: async (input, handlers, signal) => {
-      const context = (input.extra ?? {}) as TurnContext;
-      const chips = composer.getState().attachments;
-      const ready = chips.filter((a): a is PendingAttachment & { path: string } => a.status === "ready" && !!a.path);
-      const attachments: EditWithAiAttachment[] = ready.map((a) =>
-        a.kind === "image" ? { kind: "image", path: a.path } : { kind: "file", path: a.path, name: a.name.slice(0, EDIT_WITH_AI_LIMITS.fileName) },
-      );
-      const sent: SentAttachment[] = ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) }));
+      if (!chat.store.getState().pending) return;
+      const ready = composer.getState().attachments.filter((a): a is PendingAttachment & { path: string } => a.status === "ready" && !!a.path);
+      const extra: TurnExtra = {
+        context,
+        attachments: ready.map((a) =>
+          a.kind === "image" ? { kind: "image", path: a.path } : { kind: "file", path: a.path, name: a.name.slice(0, EDIT_WITH_AI_LIMITS.fileName) },
+        ),
+        sent: ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) })),
+      };
       revokeAll();
       composer.setState({ attachments: [] });
+      return { extra };
+    },
+    // The seller's message keeps the names and photo URLs only (stored with the chat), never the paths.
+    userExtra: (extra) => {
+      const sent = (extra as Partial<TurnExtra> | null)?.sent ?? [];
+      return sent.length > 0 ? ({ attachments: sent } satisfies SentExtra) : undefined;
+    },
+    transport: async (input, handlers, signal) => {
+      const { context = {}, attachments = [] } = (input.extra ?? {}) as Partial<TurnExtra>;
       const body: EditWithAiInput = {
         message: input.message,
         uiLocale: deps.uiLocale,
@@ -351,7 +377,6 @@ export function createEditWithAiChat(deps: ChatDeps) {
               cards: turn.cards,
               rejected: turn.rejected.length,
               links: cleanLinks(turn.links),
-              attachments: sent,
             };
             turns.set(view, turn);
             handlers.onResult(view);

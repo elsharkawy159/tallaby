@@ -143,7 +143,6 @@ describe("a reply's extras", () => {
     cards: [],
     rejected: 2,
     links: [],
-    attachments: [],
     ...patch,
   });
   const extra = (patch: Partial<EditWithAiView> = {}, locale: "ar" | "en" = "en") => render(createElement(ReplyExtra, { view: extras(patch), storeId: "s1", onConfirm: noop, onCancel: noop }), locale);
@@ -154,12 +153,6 @@ describe("a reply's extras", () => {
     expect(html).toContain("Changed the hero photo");
     expect(html).toContain("2 changes couldn&#x27;t be made.");
     expect(html).not.toContain(">Undo<");
-  });
-
-  it("shows the photos and files sent with the turn", () => {
-    const html = extra({ attachments: [{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }, { kind: "file", name: "products.csv" }] });
-    expect(html).toContain('src="https://cdn/hero.jpg"');
-    expect(html).toContain("products.csv");
   });
 
   it("links to the dashboard page that does what the chat couldn't, in a new tab", () => {
@@ -256,7 +249,7 @@ describe("the chat panel", () => {
     const stored = JSON.stringify({
       messages: [
         { id: "u", role: "user", text: "Change the hero" },
-        { id: "a", role: "assistant", text: "Done!", status: "done", step: null, creditsUsed: 1, view: { siteChanges: { lines: ["Changed the hero photo"] }, proposals: [card()], cards: [], rejected: 0, links: [], attachments: [] } },
+        { id: "a", role: "assistant", text: "Done!", status: "done", step: null, creditsUsed: 1, view: { siteChanges: { lines: ["Changed the hero photo"] }, proposals: [card()], cards: [], rejected: 0, links: [] } },
       ],
       draft: "",
     });
@@ -267,6 +260,23 @@ describe("the chat panel", () => {
     expect(html).toContain("Changed the hero photo");
     expect(html).toContain("Change the delivery zone &quot;Cairo&quot;");
     expect(html).toContain("Clear chat");
+  });
+
+  it("shows the photos and files in the seller's own message, also when the turn failed", () => {
+    const stored = JSON.stringify({
+      messages: [
+        { id: "u", role: "user", text: "Use this photo", extra: { attachments: [{ kind: "image", name: "hero.jpg", url: "https://cdn/hero.jpg" }, { kind: "file", name: "products.csv" }] } },
+        { id: "e", role: "error", error: "aiFailed" },
+      ],
+      draft: "",
+    });
+    const html = panel(editor(), 12, stored);
+    // Between the message's text and the error: inside the seller's bubble.
+    const bubble = html.slice(html.indexOf("Use this photo"), html.indexOf('role="alert"'));
+    expect(bubble).toContain('src="https://cdn/hero.jpg"');
+    expect(bubble).toContain('alt="hero.jpg"');
+    expect(bubble).toContain("products.csv");
+    expect(html).toContain("The AI couldn&#x27;t finish that.");
   });
 
   it("hides the credits before the USD switch", () => {

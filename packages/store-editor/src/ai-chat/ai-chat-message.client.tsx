@@ -30,19 +30,23 @@ export type AiChatMessageProps<TView> = {
   message: AiChatMessage<TView>;
   chat: Pick<AiChatStore<TView>, "canUndo" | "undo">;
   renderExtra?: (view: TView) => ReactNode;
+  /** Under the seller's message text, when the message kept an extra. */
+  renderUserExtra?: (extra: unknown) => ReactNode;
   creditsHref: string;
   /** A page's own text for its own error keys; null falls back to the shared texts. */
   errorText?: (error: string) => ReactNode | null;
 };
 
-export function AiChatMessageView<TView>({ message, chat, renderExtra, creditsHref, errorText }: AiChatMessageProps<TView>) {
+export function AiChatMessageView<TView>({ message, chat, renderExtra, renderUserExtra, creditsHref, errorText }: AiChatMessageProps<TView>) {
   const t = useTranslations("storeEditor.aiChat");
 
   if (message.role === "user") {
+    const extra = message.extra !== undefined && renderUserExtra ? renderUserExtra(message.extra) : null;
     return (
       <li className={cn("max-w-[86%] self-end rounded-2xl rounded-ee-md bg-primary px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words text-primary-foreground", ENTER)}>
         <span className="sr-only">{t("you")}: </span>
         {message.text}
+        {extra && <div className="mt-1.5 whitespace-normal">{extra}</div>}
       </li>
     );
   }

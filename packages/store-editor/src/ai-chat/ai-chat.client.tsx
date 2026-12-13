@@ -17,6 +17,8 @@ export type AiChatProps<TView> = {
   store: AiChatStore<TView>;
   /** What a finished reply applied (the change lines, cards…), under its text. */
   renderExtra?: (view: TView) => ReactNode;
+  /** Under the seller's message text: what the config's `userExtra` kept of the turn (e.g. its attachments). */
+  renderUserExtra?: (extra: unknown) => ReactNode;
   /** Beside the send button (a credits chip, an attach button…). */
   composerSlot?: ReactNode;
   /** Shown while the chat is empty; by default a title and the `suggestions`. */
@@ -44,6 +46,7 @@ export type AiChatProps<TView> = {
 export function AiChat<TView>({
   store: chat,
   renderExtra,
+  renderUserExtra,
   composerSlot,
   emptyState,
   suggestions,
@@ -127,6 +130,7 @@ export function AiChat<TView>({
                   message={message}
                   chat={chat}
                   renderExtra={renderExtra}
+                  renderUserExtra={renderUserExtra}
                   creditsHref={creditsHref}
                   errorText={errorText}
                 />
