@@ -10370,6 +10370,52 @@
         "fonts": {
           "title": "تغيير الخطوط: {heading} للعناوين، و{body} للنصوص"
         },
+        "palette": {
+            "title": "تغيير الألوان"
+          },
+          "typography": {
+            "title": "تغيير حجم النص والخطوط"
+          },
+          "layout": {
+            "title": "تغيير الشكل العام"
+          },
+          "motion": {
+            "title": "تغيير الحركة"
+          },
+          "change": {
+            "colors": {
+              "primary": "اللون الأساسي: {before} ← {after}",
+              "secondary": "اللون الثاني: {before} ← {after}",
+              "background": "الخلفية: {before} ← {after}",
+              "foreground": "لون النص: {before} ← {after}",
+              "muted": "اللون الهادئ: {before} ← {after}",
+              "border": "لون الإطار: {before} ← {after}",
+              "accent": "لون التمييز: {before} ← {after}"
+            },
+            "typography": {
+              "baseFontSize": "حجم النص: {before} ← {after}",
+              "scaleRatio": "حجم العناوين: {before} ← {after}",
+              "headingFontEn": "خط العناوين بالإنجليزية: {before} ← {after}",
+              "bodyFontEn": "خط النص بالإنجليزية: {before} ← {after}"
+            },
+            "layout": {
+              "borderRadius": "استدارة الزوايا: {before} ← {after}",
+              "containerMaxWidth": "عرض الصفحة: {before} ← {after}",
+              "sectionPaddingY": "المسافة بين الأقسام: {before} ← {after}"
+            },
+            "productStage": {
+              "ratio": "شكل الصورة: {before} ← {after}",
+              "fit": "ضبط الصورة: {before} ← {after}",
+              "background": "خلفية الصورة: {before} ← {after}",
+              "padding": "هامش الصورة: {before} ← {after}"
+            },
+            "motion": {
+              "reveal": "الظهور عند التمرير: {before} ← {after}",
+              "hoverZoom": "تكبير عند المرور: {before} ← {after}",
+              "speed": "السرعة: {before} ← {after}",
+              "intensity": "القوة: {before} ← {after}"
+            }
+          },
         "draftOnly": "يُحفظ في المسودة. يراه العملاء بعد النشر."
       },
       "products": {

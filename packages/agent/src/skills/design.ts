@@ -1,22 +1,45 @@
 import { z } from "zod";
 import { db, eq, storeDesignSystems } from "@workspace/db";
 import { saveStoreDesignSystem } from "@workspace/lib/store-sites/server";
-import { ARABIC_STORE_FONTS } from "@workspace/store-sections/fonts";
+import { designSystemSchema, MOTION_INTENSITIES, PRODUCT_STAGE_RATIOS } from "@workspace/store-sections/config";
+import { ARABIC_STORE_FONTS, STORE_FONTS } from "@workspace/store-sections/fonts";
 import { derivePaletteFromPrimary, isValidHex, type DesignSystemColors } from "@workspace/store-sections/palette";
 import { requireOwnedStore } from "../guards.server";
-import { AgentError, type AgentContext, type AgentTool, type Skill } from "../types";
+import { AgentError, type AgentContext, type AgentTool, type ConfirmLine, type Skill } from "../types";
 
 /**
- * Design skill, first tools (spec §14.4): read the theme, set colours from one
+ * Design skill (spec §14.4, F-142j): read the theme, set colours from one
  * primary colour (the palette is derived in code, AA-checked), set fonts from
- * the fonts the storefront loads. Changes go to the DRAFT design system;
+ * the fonts the storefront loads, and change the rest of the design system
+ * (palette, type scale, layout, motion). Changes go to the DRAFT design system;
  * Publish stays the seller's (rule 12). Sections, templates and photos come
  * with the editor's Design agent (F-83 step 2). No styles or HTML from the
- * model (rules 9, 17): only a hex colour and font names from a fixed list.
+ * model (rules 9, 17): only hex colours, numbers in the schema's ranges and
+ * names from fixed lists.
  */
 
 // Arabic-capable fonts only: these are the shared (Arabic) fonts, a Latin-only font has no Arabic letters.
 const FONT_NAMES = ARABIC_STORE_FONTS.map((font) => font.name) as [string, ...string[]];
+// The English storefront may use any loaded font, Latin-only ones included.
+const ALL_FONT_NAMES = STORE_FONTS.map((font) => font.name) as [string, ...string[]];
+
+/** The plain schema under optional / default / catch wrappers: ranges are read from `designSystemSchema`, never copied. */
+function core(schema: unknown): z.ZodType {
+  let current = schema as { def?: { innerType?: unknown } };
+  while (current?.def?.innerType) current = current.def.innerType as typeof current;
+  return current as unknown as z.ZodType;
+}
+const typographyShape = designSystemSchema.shape.typography.unwrap().shape;
+const spacingShape = designSystemSchema.shape.spacing.unwrap().shape;
+const stageShape = (core(spacingShape.productStage) as unknown as z.ZodObject<{ fit: z.ZodType; padding: z.ZodType }>).shape;
+const motionShape = designSystemSchema.shape.motion.unwrap().shape;
+
+const hex = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, "hex colour like #1f6feb")
+  .transform((value) => value.toLowerCase());
+const COLOR_KEYS = ["primary", "secondary", "background", "foreground", "muted", "border", "accent"] as const;
 
 const getInput = z.object({}).strict();
 const colorsInput = z
@@ -25,9 +48,56 @@ const colorsInput = z
 const fontsInput = z
   .object({ headingFont: z.enum(FONT_NAMES), bodyFont: z.enum(FONT_NAMES) })
   .strict();
+const paletteInput = z
+  .object({
+    primary: hex.optional(),
+    secondary: hex.optional(),
+    background: hex.optional(),
+    foreground: hex.optional(),
+    muted: hex.optional(),
+    border: hex.optional(),
+    accent: hex.optional(),
+  })
+  .strict();
+const typographyInput = z
+  .object({
+    baseFontSize: core(typographyShape.baseFontSize).optional(),
+    scaleRatio: core(typographyShape.scaleRatio).optional(),
+    headingFontEn: z.enum(ALL_FONT_NAMES).optional(),
+    bodyFontEn: z.enum(ALL_FONT_NAMES).optional(),
+  })
+  .strict();
+const layoutInput = z
+  .object({
+    borderRadius: core(spacingShape.borderRadius).optional(),
+    containerMaxWidth: core(spacingShape.containerMaxWidth).optional(),
+    sectionPaddingY: core(spacingShape.sectionPaddingY).optional(),
+    productStage: z
+      .object({
+        ratio: z.enum(PRODUCT_STAGE_RATIOS).optional(),
+        fit: core(stageShape.fit).optional(),
+        background: hex.optional(),
+        padding: core(stageShape.padding).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+const motionInput = z
+  .object({
+    reveal: z.boolean().optional(),
+    hoverZoom: z.boolean().optional(),
+    speed: core(motionShape.speed).optional(),
+    intensity: z.enum(MOTION_INTENSITIES).optional(),
+  })
+  .strict();
 
 type ColorsInput = z.infer<typeof colorsInput>;
 type FontsInput = z.infer<typeof fontsInput>;
+type PaletteInput = z.infer<typeof paletteInput>;
+type TypographyInput = z.infer<typeof typographyInput>;
+type LayoutInput = z.infer<typeof layoutInput>;
+type MotionInput = z.infer<typeof motionInput>;
 
 type DesignRow = {
   colors: DesignSystemColors;
@@ -61,19 +131,29 @@ async function loadDesign(ctx: AgentContext, forWrite: boolean): Promise<DesignR
 }
 
 function palette(primary: string, base: DesignSystemColors) {
-  const hex = primary.startsWith("#") ? primary : `#${primary}`;
-  if (!isValidHex(hex)) throw new AgentError("invalid_input", "Not a colour.");
-  return derivePaletteFromPrimary(hex, base);
+  const hexValue = primary.startsWith("#") ? primary : `#${primary}`;
+  if (!isValidHex(hexValue)) throw new AgentError("invalid_input", "Not a colour.");
+  return derivePaletteFromPrimary(hexValue, base);
 }
 
-/** Saves the whole design system with one part changed (saveStoreDesignSystem replaces every field). */
-async function save(ctx: AgentContext, current: DesignRow, patch: Partial<Pick<DesignRow, "colors" | "typography">>) {
-  const next = {
+type DesignPatch = Partial<Pick<DesignRow, "colors" | "typography" | "spacing" | "motion">>;
+
+/** The whole design system with one part changed (saveStoreDesignSystem replaces every field). */
+function merged(current: DesignRow, patch: DesignPatch) {
+  const motion = patch.motion ?? current.motion;
+  return {
     colors: patch.colors ?? current.colors,
     typography: patch.typography ?? current.typography,
-    spacing: current.spacing,
-    ...(current.motion && { motion: current.motion }),
+    spacing: patch.spacing ?? current.spacing,
+    ...(motion && Object.keys(motion).length > 0 && { motion }),
   };
+}
+
+/** Saves the merged design system; a stale version surfaces as `tool_failed` with reason `version_conflict`. */
+async function save(ctx: AgentContext, current: DesignRow, patch: DesignPatch) {
+  const next = merged(current, patch);
+  // The stored schema drops unknown values silently; refuse them here instead.
+  if (!designSystemSchema.safeParse(next).success) throw new AgentError("invalid_input", "The design values are not valid.");
   const result = await saveStoreDesignSystem(ctx.sellerId, ctx.storeId, next, current.version);
   if (!result.success) {
     if (result.error === "not_found") throw new AgentError("not_found");
@@ -83,19 +163,145 @@ async function save(ctx: AgentContext, current: DesignRow, patch: Partial<Pick<D
   return result.data.version;
 }
 
+const show = (value: unknown): string => (value === undefined || value === null ? "-" : String(value));
+
+type Change = { group: string; field: string; before: unknown; after: unknown };
+
+/** Only the keys that really change, so the card never lists a no-op. */
+function diffLines(changes: Change[]): ConfirmLine[] {
+  return changes
+    .filter((c) => c.before !== c.after)
+    .map((c) => ({ key: `agent.card.design.change.${c.group}.${c.field}`, params: { before: show(c.before), after: show(c.after) } }));
+}
+
+/** Applies the keys given in `input` to `base`; returns the new object and what changed. */
+function applyKeys(group: string, base: Record<string, unknown>, input: Record<string, unknown>, changes: Change[]): Record<string, unknown> {
+  const next = { ...base };
+  for (const [field, value] of Object.entries(input)) {
+    if (value === undefined) continue;
+    changes.push({ group, field, before: base[field], after: value });
+    next[field] = value;
+  }
+  return next;
+}
+
+function nonEmpty(input: Record<string, unknown>) {
+  if (Object.values(input).every((value) => value === undefined)) throw new AgentError("invalid_input", "Nothing to change.");
+}
+
+type Plan = { patch: DesignPatch; changes: Change[] };
+
 export function designSkill(): Skill {
   const getDesign: AgentTool<z.infer<typeof getInput>> = {
     name: "get_design_system",
     skill: "design",
-    description: "The store's draft theme: colours, fonts, radius.",
+    description: "The store's draft design system: colours, fonts and type scale, radius and layout, product stage, motion.",
     input: getInput,
     kind: "read",
     credits: 0,
     run: async (ctx) => {
       const d = await loadDesign(ctx, false);
-      return { data: { colors: d.colors, typography: d.typography, borderRadius: d.spacing.borderRadius ?? null } };
+      return {
+        data: {
+          colors: d.colors,
+          typography: d.typography,
+          spacing: d.spacing,
+          productStage: d.spacing.productStage ?? null,
+          motion: d.motion,
+          borderRadius: d.spacing.borderRadius ?? null,
+        },
+      };
     },
   };
+
+  /** One write tool per design part: previews before → after per changed key, saves the merge. */
+  function patchTool<I extends Record<string, unknown>>(options: {
+    name: string;
+    description: string;
+    input: z.ZodType<I>;
+    title: string;
+    plan: (current: DesignRow, input: I) => Plan;
+  }): AgentTool<I> {
+    return {
+      name: options.name,
+      skill: "design",
+      description: options.description,
+      input: options.input,
+      kind: "write",
+      credits: 1,
+      preview: async (ctx, input) => {
+        nonEmpty(input);
+        const { changes } = options.plan(await loadDesign(ctx, false), input);
+        const lines = diffLines(changes);
+        return {
+          title: options.title,
+          lines: [...lines, { key: "agent.card.design.draftOnly" }],
+          risk: "low",
+        };
+      },
+      run: async (ctx, input) => {
+        nonEmpty(input);
+        const current = await loadDesign(ctx, true);
+        const { patch, changes } = options.plan(current, input);
+        const version = await save(ctx, current, patch);
+        return { data: { version }, resultRef: { changed: changes.filter((c) => c.before !== c.after).map((c) => `${c.group}.${c.field}`) } };
+      },
+    };
+  }
+
+  const setPalette = patchTool<PaletteInput>({
+    name: "set_palette",
+    description: "Set single colours (hex): primary, secondary, background, foreground, muted, border, accent. Only the given ones change. Prefer set_brand_colors to make a matching palette from one colour.",
+    input: paletteInput as z.ZodType<PaletteInput>,
+    title: "agent.card.design.palette.title",
+    plan: (current, input) => {
+      const changes: Change[] = [];
+      const colors = applyKeys("colors", current.colors as Record<string, unknown>, input, changes) as DesignSystemColors;
+      return { patch: { colors }, changes };
+    },
+  });
+
+  const setTypography = patchTool<TypographyInput>({
+    name: "set_typography",
+    description: `Set the base font size (px), the heading scale ratio and the English storefront's fonts. Allowed fonts: ${ALL_FONT_NAMES.join(", ")}. Arabic fonts: set_store_fonts.`,
+    input: typographyInput as z.ZodType<TypographyInput>,
+    title: "agent.card.design.typography.title",
+    plan: (current, input) => {
+      const changes: Change[] = [];
+      return { patch: { typography: applyKeys("typography", current.typography, input, changes) }, changes };
+    },
+  });
+
+  const setLayout = patchTool<LayoutInput>({
+    name: "set_layout",
+    description: "Set the corner radius, page width, section spacing and the product photo frame (ratio, fit, background, padding).",
+    input: layoutInput as z.ZodType<LayoutInput>,
+    title: "agent.card.design.layout.title",
+    plan: (current, input) => {
+      const changes: Change[] = [];
+      const { productStage, ...rest } = input;
+      let spacing = applyKeys("layout", current.spacing, rest, changes);
+      if (productStage) {
+        const stage = applyKeys("productStage", (current.spacing.productStage ?? {}) as Record<string, unknown>, productStage, changes);
+        spacing = { ...spacing, productStage: stage };
+      }
+      return { patch: { spacing }, changes };
+    },
+  });
+
+  const setMotion = patchTool<MotionInput>({
+    name: "set_motion",
+    description: "Set the site's animations: reveal on scroll (on/off), hover zoom (on/off), speed and intensity (subtle, normal, expressive).",
+    input: motionInput as z.ZodType<MotionInput>,
+    title: "agent.card.design.motion.title",
+    plan: (current, input) => {
+      const changes: Change[] = [];
+      const motion = applyKeys("motion", current.motion ?? {}, input, changes);
+      // The editor stores nothing for "normal".
+      if (motion.intensity === "normal") delete motion.intensity;
+      return { patch: { motion }, changes };
+    },
+  });
 
   const setColors: AgentTool<ColorsInput> = {
     name: "set_brand_colors",
@@ -152,12 +358,17 @@ export function designSkill(): Skill {
     id: "design",
     pages: ["/stores/[storeId]/editor", "/stores/[storeId]/website/design", "/stores/[storeId]/templates"],
     rules: DESIGN_RULES,
-    tools: [getDesign, setColors, setFonts],
+    tools: [getDesign, setColors, setFonts, setPalette, setTypography, setLayout, setMotion],
   };
 }
 
 const DESIGN_RULES = `Skill: design. You change the look of one store's website.
 - Colours: pass one main colour as a hex code; the code builds the rest of the palette.
-- Fonts: only the allowed font names.
+- set_palette: single colours as hex, only when the seller names them; it does not check contrast.
+- Fonts: only the allowed font names. set_store_fonts is for Arabic and shared fonts.
+- set_typography: base font size, scale ratio and the English fonts.
+- set_layout: radius, page width, section spacing and the product photo frame.
+- set_motion: reveal on scroll, hover zoom, speed and intensity.
+- Read get_design_system first when the seller asks for "a bit more" or "less" of something.
 - Changes go to the draft; the seller publishes when ready.
 - Writes are proposals: the seller sees a card and confirms.`;

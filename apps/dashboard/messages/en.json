@@ -10370,6 +10370,52 @@
         "fonts": {
           "title": "Change the fonts: {heading} for headings, {body} for text"
         },
+        "palette": {
+            "title": "Change the colours"
+          },
+          "typography": {
+            "title": "Change the text sizes and fonts"
+          },
+          "layout": {
+            "title": "Change the layout"
+          },
+          "motion": {
+            "title": "Change the animations"
+          },
+          "change": {
+            "colors": {
+              "primary": "Main colour: {before} → {after}",
+              "secondary": "Second colour: {before} → {after}",
+              "background": "Background: {before} → {after}",
+              "foreground": "Text colour: {before} → {after}",
+              "muted": "Soft colour: {before} → {after}",
+              "border": "Border colour: {before} → {after}",
+              "accent": "Accent colour: {before} → {after}"
+            },
+            "typography": {
+              "baseFontSize": "Text size: {before} → {after}",
+              "scaleRatio": "Heading scale: {before} → {after}",
+              "headingFontEn": "English heading font: {before} → {after}",
+              "bodyFontEn": "English text font: {before} → {after}"
+            },
+            "layout": {
+              "borderRadius": "Corner radius: {before} → {after}",
+              "containerMaxWidth": "Page width: {before} → {after}",
+              "sectionPaddingY": "Section spacing: {before} → {after}"
+            },
+            "productStage": {
+              "ratio": "Photo shape: {before} → {after}",
+              "fit": "Photo fit: {before} → {after}",
+              "background": "Photo background: {before} → {after}",
+              "padding": "Photo padding: {before} → {after}"
+            },
+            "motion": {
+              "reveal": "Show on scroll: {before} → {after}",
+              "hoverZoom": "Zoom on hover: {before} → {after}",
+              "speed": "Speed: {before} → {after}",
+              "intensity": "Intensity: {before} → {after}"
+            }
+          },
         "draftOnly": "Saved to your draft. Shoppers see it after you publish."
       },
       "products": {

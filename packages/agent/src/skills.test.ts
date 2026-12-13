@@ -82,6 +82,61 @@ describe("design", () => {
     await confirm("set_store_fonts", { headingFont: "Tajawal", bodyFont: "Cairo" });
     expect(vi.mocked(saveStoreDesignSystem).mock.calls[0]![2]).toMatchObject({ typography: { headingFont: "Tajawal", bodyFont: "Cairo" } });
   });
+
+  const saved = () => vi.mocked(saveStoreDesignSystem).mock.calls[0]!;
+
+  it("set_palette merges single colours, lists only what changes, and keeps the rest", async () => {
+    const { proposal } = await confirm("set_palette", { primary: "#1F6FEB", background: "#ffffff" });
+    expect(proposal.card.lines.map((l) => l.key)).toEqual(["agent.card.design.change.colors.primary", "agent.card.design.draftOnly"]);
+    expect(proposal.card.lines[0]!.params).toEqual({ before: "#000000", after: "#1f6feb" });
+    expect(saved()[2]).toMatchObject({ colors: { primary: "#1f6feb", background: "#ffffff" }, typography: { headingFont: "Cairo" }, spacing: { borderRadius: 8 }, motion: { reveal: false } });
+    expect(saved()[3]).toBe(4);
+  });
+
+  it("set_typography merges the scale and the English fonts, and refuses unknown fonts and out-of-range sizes", async () => {
+    await confirm("set_typography", { baseFontSize: 18, scaleRatio: 1.25, headingFontEn: "Playfair Display" });
+    expect(saved()[2]).toMatchObject({ typography: { headingFont: "Cairo", baseFontSize: 18, scaleRatio: 1.25, headingFontEn: "Playfair Display" } });
+    for (const input of [{ headingFontEn: "Comic Sans" }, { baseFontSize: 9 }, { baseFontSize: 33 }, { scaleRatio: 2.5 }, {}]) {
+      await expect(runtime().proposeAction(ctx, "set_typography", input)).rejects.toMatchObject({ code: "invalid_input" });
+    }
+  });
+
+  it("set_layout merges radius, width and the product stage; ranges come from the schema", async () => {
+    const { proposal } = await confirm("set_layout", { borderRadius: 16, containerMaxWidth: 1200, productStage: { ratio: "4:5", padding: 12 } });
+    expect(proposal.card.lines.map((l) => l.key)).toEqual([
+      "agent.card.design.change.layout.borderRadius",
+      "agent.card.design.change.layout.containerMaxWidth",
+      "agent.card.design.change.productStage.ratio",
+      "agent.card.design.change.productStage.padding",
+      "agent.card.design.draftOnly",
+    ]);
+    expect(saved()[2]).toMatchObject({ spacing: { borderRadius: 16, containerMaxWidth: 1200, productStage: { ratio: "4:5", padding: 12 } } });
+    for (const input of [{ borderRadius: 65 }, { containerMaxWidth: 100 }, { productStage: { ratio: "16:9" } }, { productStage: { padding: 49 } }]) {
+      await expect(runtime().proposeAction(ctx, "set_layout", input)).rejects.toMatchObject({ code: "invalid_input" });
+    }
+  });
+
+  it("set_motion merges into the stored motion and stores nothing for normal intensity", async () => {
+    await confirm("set_motion", { hoverZoom: false, intensity: "expressive", speed: "fast" });
+    expect(saved()[2]).toMatchObject({ motion: { reveal: false, hoverZoom: false, intensity: "expressive", speed: "fast" } });
+    vi.clearAllMocks();
+    await confirm("set_motion", { intensity: "normal" });
+    expect((saved()[2] as { motion: Record<string, unknown> }).motion).not.toHaveProperty("intensity");
+    await expect(runtime().proposeAction(ctx, "set_motion", { intensity: "wild" })).rejects.toMatchObject({ code: "invalid_input" });
+  });
+
+  it("a version conflict is an error and never overwrites", async () => {
+    vi.mocked(saveStoreDesignSystem).mockResolvedValueOnce({ success: false, error: "version_conflict" } as never);
+    const rt = runtime();
+    const proposal = await rt.proposeAction(ctx, "set_layout", { borderRadius: 4 });
+    await expect(rt.confirmAction(ctx, proposal.actionId)).rejects.toMatchObject({ code: "tool_failed", details: { reason: "version_conflict" } });
+  });
+
+  it("get_design_system returns the motion and the product stage too", async () => {
+    tables.storeDesignSystems![0]!.spacing = { borderRadius: 8, productStage: { ratio: "1:1" } };
+    const out = await runtime().runRead(ctx, "get_design_system", {});
+    expect(out).toMatchObject({ motion: { reveal: false }, productStage: { ratio: "1:1" }, spacing: { borderRadius: 8 }, typography: { headingFont: "Cairo" } });
+  });
 });
 
 describe("settings", () => {

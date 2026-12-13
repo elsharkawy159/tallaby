@@ -62,6 +62,24 @@ describe("agent.card.* messages", () => {
   });
 });
 
+describe("design change lines", () => {
+  // design.ts builds agent.card.design.change.${group}.${field}; list every pair it can make.
+  const CHANGE_KEYS = [
+    ...["primary", "secondary", "background", "foreground", "muted", "border", "accent"].map((k) => `colors.${k}`),
+    ...["baseFontSize", "scaleRatio", "headingFontEn", "bodyFontEn"].map((k) => `typography.${k}`),
+    ...["borderRadius", "containerMaxWidth", "sectionPaddingY"].map((k) => `layout.${k}`),
+    ...["ratio", "fit", "background", "padding"].map((k) => `productStage.${k}`),
+    ...["reveal", "hoverZoom", "speed", "intensity"].map((k) => `motion.${k}`),
+  ];
+  it.each([
+    ["ar", ar],
+    ["en", en],
+  ] as const)("every key has text in %s", (_locale, messages) => {
+    const agent = (messages as Record<string, unknown>).agent;
+    expect(CHANGE_KEYS.filter((key) => typeof lookup(agent, `card.design.change.${key}`) !== "string")).toEqual([]);
+  });
+});
+
 describe("editWithAi messages", () => {
   it("has the same keys in both languages", () => {
     const flat = (node: unknown, prefix = ""): string[] =>
