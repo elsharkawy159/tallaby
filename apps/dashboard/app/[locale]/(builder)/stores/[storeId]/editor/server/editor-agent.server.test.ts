@@ -191,19 +191,30 @@ describe("editorAgentTurn", () => {
     expect(result.data.previews[op.newNodeId]?.css).toContain(`[data-node-id="${op.newNodeId}"]`);
   });
 
-  it("checks how the code it wrote looks, and fixes a fixed colour in its one retry (F-142h)", async () => {
-    const red = { ...CODE_OP, file: FILE.replace("padding-inline: 16px;", "padding-inline: 16px; color: #e91e63;") };
+  it("checks how the code it wrote looks, and fixes a photo written into the code in its one retry (F-142h)", async () => {
+    const raw = { ...CODE_OP, file: FILE.replace("<h2>", '<img src="https://cdn.example.com/a.jpg" alt=""><h2>') };
     mocks.generateStructured
-      .mockResolvedValueOnce({ object: { reply: "x", ops: [red] }, cached: false })
+      .mockResolvedValueOnce({ object: { reply: "x", ops: [raw] }, cached: false })
       .mockResolvedValueOnce({ object: { reply: "fixed", ops: [CODE_OP] }, cached: false });
     const result = await editorAgentTurn(STORE_ID, input({ message: "add a size guide table" }));
     if (!result.success) throw new Error(result.error);
     expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
-    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toMatch(/look_hardcoded_color: Section .*\(op 1\): The CSS uses fixed colours \(#e91e63\)/);
+    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toMatch(/look_raw_image: Section .*\(op 1\): A photo is written into the code/);
     expect(result.data.reply).toBe("fixed");
     expect(result.data.creditsUsed).toBe(1);
     const op = result.data.ops[0] as { newNodeId: string };
-    expect(result.data.previews[op.newNodeId]?.css).not.toContain("#e91e63");
+    expect(result.data.previews[op.newNodeId]?.html).not.toContain("cdn.example.com");
+  });
+
+  it("keeps a fixed colour the seller asked for: no look retry, one call (F-142 W3)", async () => {
+    const red = { ...CODE_OP, file: FILE.replace("padding-inline: 16px;", "padding-inline: 16px; color: #e11d48;") };
+    mocks.generateStructured.mockResolvedValueOnce({ object: { reply: "red", ops: [red] }, cached: false });
+    const result = await editorAgentTurn(STORE_ID, input({ message: "add a size guide table in #e11d48" }));
+    if (!result.success) throw new Error(result.error);
+    expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
+    expect(result.data.reply).toBe("red");
+    const op = result.data.ops[0] as { newNodeId: string };
+    expect(result.data.previews[op.newNodeId]?.css).toContain("#e11d48");
   });
 
   it("refuses a sent section that doesn't validate, before any AI", async () => {

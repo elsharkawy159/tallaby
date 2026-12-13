@@ -49,7 +49,8 @@ export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues" 
   /**
    * The host's look check (F-142h): renders the code elements an answer wrote and returns their look issues
    * (`lookChecks`). Called after attempt 1 when it wrote code and a retry is allowed; its issues start the
-   * same retry as a failed code op. A throw, or no answer within `LOOK_CHECK_TIMEOUT_MS`, counts as no issues.
+   * same retry as a failed code op, except `look_hardcoded_color`, which the engine drops (the seller may have asked
+   * for that colour). A throw, or no answer within `LOOK_CHECK_TIMEOUT_MS`, counts as no issues.
    */
   checkRendered?: (nodes: EditorAgentCodeNode[]) => Promise<AgentIssue[]>;
 };
@@ -160,6 +161,13 @@ function retryText(rejected: readonly RejectedOp[], look: readonly AgentIssue[] 
   return { ...(refused.length && { previousIssues: refused.join("\n") }), ...(looks.length && { previousLookIssues: looks.join("\n") }) };
 }
 
+/**
+ * Look issues the engine drops: they never start the retry, never appear in its text and never decide which answer
+ * is kept. A fixed colour may be exactly the one the seller asked for ("make this button #e11d48"), and a retry
+ * would swap it for a store token and charge for a second call.
+ */
+const LOOK_CODES_IGNORED: ReadonlySet<string> = new Set(["look_hardcoded_color"]);
+
 /** The host's look issues of `nodes`, bounded: a throw or a slow answer counts as none. */
 async function lookIssuesOf(check: EditorAgentTurnRequest["checkRendered"], nodes: EditorAgentCodeNode[]): Promise<AgentIssue[]> {
   if (!check || nodes.length === 0) return [];
@@ -169,7 +177,7 @@ async function lookIssuesOf(check: EditorAgentTurnRequest["checkRendered"], node
       timer = setTimeout(() => resolve(null), LOOK_CHECK_TIMEOUT_MS);
     });
     const issues = await Promise.race([Promise.resolve().then(() => check(nodes)).catch(() => null), timeout]);
-    return Array.isArray(issues) ? issues.filter((i) => i && typeof i.message === "string") : [];
+    return Array.isArray(issues) ? issues.filter((i) => i && typeof i.message === "string" && !LOOK_CODES_IGNORED.has(i.code)) : [];
   } finally {
     if (timer) clearTimeout(timer);
   }

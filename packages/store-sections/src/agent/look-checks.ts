@@ -12,6 +12,8 @@
  *   inside `var(--x, …)`, keywords (`transparent`, `currentColor`, `white`…),
  *   and neutrals (white, black, greys and near-greys such as `#14110d`), which
  *   the kit uses on purpose for text over photos, scrims and shadows.
+ *   Reported, but the agent engine drops it (`runEditorAgentTurn`): it never
+ *   starts a retry, since the seller may have asked for that colour.
  * - `look_raw_image`: an `<img>` whose photo didn't come from the store: a
  *   `data:` URL, or an absolute URL written in the section file itself
  *   (`image_url` passes the store's picked photo through unchanged, so a URL

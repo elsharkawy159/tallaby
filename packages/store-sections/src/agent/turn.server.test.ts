@@ -185,31 +185,58 @@ describe("runEditorAgentTurn", () => {
   });
 
   describe("look check (checkRendered)", () => {
-    const RED_FILE = joinSectionFile({ source: '<div class="sg"><h2>{{ section.settings.title }}</h2></div>', css: ".sg { color: #e91e63; }", schema });
+    const RAW_FILE = joinSectionFile({ source: '<div class="sg"><img src="https://cdn.example.com/a.jpg" alt=""><h2>{{ section.settings.title }}</h2></div>', css: ".sg { padding-inline: 16px; }", schema });
+    const RED_FILE = joinSectionFile({ source: '<div class="sg"><h2>{{ section.settings.title }}</h2></div>', css: ".sg { color: #e11d48; }", schema });
     const lookOf = (nodes: EditorAgentCodeNode[]) =>
-      nodes.flatMap((n) => lookChecks({ html: "<p>x</p>", css: n.props.css ?? "", hasTree: false, file: n.file }).map((i) => ({ code: i.code, message: `Section ${n.nodeId} (op ${n.opIndex + 1}): ${i.message}` })));
+      nodes.flatMap((n) => lookChecks({ html: n.props.source, css: n.props.css ?? "", hasTree: false, file: n.file }).map((i) => ({ code: i.code, message: `Section ${n.nodeId} (op ${n.opIndex + 1}): ${i.message}` })));
 
     it("retries with the look issues of the code attempt 1 wrote, and keeps a retry that looks better", async () => {
       const checkRendered = vi.fn(async (nodes: EditorAgentCodeNode[]) => lookOf(nodes));
-      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })])).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE })], "Fixed"));
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })])).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE })], "Fixed"));
       const result = await runEditorAgentTurn(request({ checkRendered }), { callModel });
       expect(callModel).toHaveBeenCalledTimes(2);
       expect(checkRendered).toHaveBeenCalledTimes(2);
-      expect(checkRendered.mock.calls[0]![0]).toEqual([expect.objectContaining({ opIndex: 0, file: expect.stringContaining("#e91e63") })]);
+      expect(checkRendered.mock.calls[0]![0]).toEqual([expect.objectContaining({ opIndex: 0, file: expect.stringContaining("cdn.example.com") })]);
       const text = (callModel.mock.calls[1] as unknown as [{ text: string; attempt: number }])[0].text;
       // Look only: the answer was applied, so the text never says its ops were refused.
-      expect(text).toContain(`${LOOK_HEADER}\n- look_hardcoded_color: `);
+      expect(text).toContain(`${LOOK_HEADER}\n- look_raw_image: `);
       expect(text).not.toContain("were refused");
       expect(text).not.toContain("previous answer had problems");
-      expect(text).toMatch(/look_hardcoded_color: Section .+ \(op 1\): The CSS uses fixed colours \(#e91e63\)/);
+      expect(text).toContain("(op 1): A photo is written into the code (https://cdn.example.com/a.jpg)");
       expect(result.retried).toBe(true);
       expect(result.modelCalls).toBe(2);
       expect(result.reply).toBe("Fixed");
-      expect(result.codeNodes[0]!.file).not.toContain("#e91e63");
+      expect(result.codeNodes[0]!.file).not.toContain("cdn.example.com");
+    });
+
+    it("a fixed colour alone never starts a retry: the seller may have asked for it (one call)", async () => {
+      const checkRendered = vi.fn(async (nodes: EditorAgentCodeNode[]) => lookOf(nodes));
+      const callModel = vi.fn(async () => answer([row({ op: "add_code_section", file: RED_FILE })], "Red button"));
+      const result = await runEditorAgentTurn(request({ message: "make this button #e11d48", checkRendered }), { callModel });
+      expect(checkRendered).toHaveBeenCalledTimes(1);
+      expect(await checkRendered.mock.results[0]!.value).toMatchObject([{ code: "look_hardcoded_color" }]);
+      expect(callModel).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({ modelCalls: 1, retried: false, reply: "Red button" });
+      expect(result.codeNodes[0]!.file).toContain("#e11d48");
+    });
+
+    it("a retry for another cause never lists the fixed colour, nor judges the retry by it", async () => {
+      const callModel = vi
+        .fn()
+        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE }), row({ op: "add_code_section", file: SCRIPT_FILE })]))
+        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE }), row({ op: "add_code_section", file: GOOD_FILE })], "Both"));
+      const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
+      expect(callModel).toHaveBeenCalledTimes(2);
+      const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
+      expect(text).toContain("invalid_code");
+      expect(text).not.toContain("look_hardcoded_color");
+      expect(text).not.toContain(LOOK_HEADER);
+      expect(result.reply).toBe("Both");
+      expect(result.codeNodes.some((n) => n.file.includes("#e11d48"))).toBe(true);
     });
 
     it("keeps attempt 1 when the retry doesn't look better", async () => {
-      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })], "First")).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })], "Second"));
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })], "First")).mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })], "Second"));
       const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
       expect(callModel).toHaveBeenCalledTimes(2);
       expect(result.reply).toBe("First");
@@ -227,7 +254,7 @@ describe("runEditorAgentTurn", () => {
       expect((await runEditorAgentTurn(request({ checkRendered: look }), { callModel: tree })).modelCalls).toBe(1);
       expect(look).not.toHaveBeenCalled();
 
-      const red = vi.fn(async () => answer([row({ op: "add_code_section", file: RED_FILE })]));
+      const red = vi.fn(async () => answer([row({ op: "add_code_section", file: RAW_FILE })]));
       const result = await runEditorAgentTurn(request({ checkRendered: look, maxModelCalls: 1 }), { callModel: red });
       expect(result.modelCalls).toBe(1);
       expect(result.applied).toHaveLength(1);
@@ -235,7 +262,7 @@ describe("runEditorAgentTurn", () => {
     });
 
     it("a hook that throws, or answers after 3 s, doesn't fail or retry the turn", async () => {
-      const red = () => vi.fn(async () => answer([row({ op: "add_code_section", file: RED_FILE })]));
+      const red = () => vi.fn(async () => answer([row({ op: "add_code_section", file: RAW_FILE })]));
       const throwing = red();
       const thrown = await runEditorAgentTurn(request({ checkRendered: () => { throw new Error("store data missing"); } }), { callModel: throwing });
       expect(thrown.applied).toHaveLength(1);
@@ -259,7 +286,7 @@ describe("runEditorAgentTurn", () => {
 
     it("caps the look issues at 10 in the retry text", async () => {
       const many = async () => Array.from({ length: 25 }, (_, i) => ({ code: "look_missing_alt", message: `issue number ${i + 1}` }));
-      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE })])).mockResolvedValueOnce(answer([]));
+      const callModel = vi.fn().mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE })])).mockResolvedValueOnce(answer([]));
       await runEditorAgentTurn(request({ checkRendered: many }), { callModel });
       const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
       expect(text).toContain("issue number 10");
@@ -269,13 +296,13 @@ describe("runEditorAgentTurn", () => {
     it("joins a refused code op's issues in the same retry", async () => {
       const callModel = vi
         .fn()
-        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RED_FILE }), row({ op: "add_code_section", file: SCRIPT_FILE })]))
+        .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: RAW_FILE }), row({ op: "add_code_section", file: SCRIPT_FILE })]))
         .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE }), row({ op: "add_code_section", file: GOOD_FILE })], "Both"));
       const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
       const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
       // Mixed: both blocks, each under its own header, refused ops first.
-      expect(text).toMatch(new RegExp(`${REFUSED_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- op 2 \\(add_code_section\\): invalid_code[\\s\\S]*\\n\\n${LOOK_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- look_hardcoded_color: `));
-      expect(text).not.toMatch(/were refused[^\n]*\n[^\n]*look_hardcoded_color/);
+      expect(text).toMatch(new RegExp(`${REFUSED_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- op 2 \\(add_code_section\\): invalid_code[\\s\\S]*\\n\\n${LOOK_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- look_raw_image: `));
+      expect(text).not.toMatch(/were refused[^\n]*\n[^\n]*look_raw_image/);
       expect(result.reply).toBe("Both");
       expect(result.applied).toHaveLength(2);
     });

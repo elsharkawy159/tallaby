@@ -114,7 +114,7 @@ A new AI site feature uses the meter and the runner. It never calls `generateStr
 
 - **Small edits are patches.** The prompt tells the model to prefer `patch_code_section` (find/replace) for small code edits, `update_code_section` with no file for value changes, and a whole file only for big rewrites. That keeps output tokens low.
 - **New sections start from the kit when one fits.** Code matches the message to at most 3 kit sections (`pickKitCandidates`). There is no catalog in the prompt.
-- **The rendered result is checked** (`lookChecks`). Problems use the one retry the action already allows, so the price doesn't change.
+- **The rendered result is checked** (`lookChecks`). Problems use the one retry the action already allows, so the price doesn't change. A fixed colour (`look_hardcoded_color`) is dropped by the engine: it never starts a retry, is never listed in one and never decides which answer is kept, since the seller may have asked for that colour.
 
 ### Theme, brand and pages skills (F-142 batch D)
 

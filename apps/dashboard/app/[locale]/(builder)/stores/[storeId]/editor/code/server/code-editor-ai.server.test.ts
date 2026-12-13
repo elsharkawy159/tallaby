@@ -158,13 +158,21 @@ describe("codeEditorAiTurn", () => {
   });
 
   it("passes the look check for the session's store, and its problems start the one retry (F-142h)", async () => {
-    mocks.checkRendered.mockResolvedValueOnce([{ code: "look_hardcoded_color", message: 'Section "Size guide" (op 1): The CSS uses fixed colours (#e91e63)' }]);
+    mocks.checkRendered.mockResolvedValueOnce([{ code: "look_missing_alt", message: 'Section "Size guide" (op 1): An <img> has no alt text' }]);
     const result = await codeEditorAiTurn(STORE_ID, input());
     expect(result).toMatchObject({ success: true, data: { file: NEW_FILE, creditsUsed: 1 } });
     expect(mocks.agentLookCheck).toHaveBeenCalledWith(expect.any(String), STORE_ID, expect.objectContaining({ name: "متجري" }), "ar", "ar");
     expect(mocks.checkRendered).toHaveBeenCalledWith([expect.objectContaining({ nodeId: "n-code", file: NEW_FILE })]);
     expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
-    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toContain("look_hardcoded_color: Section \"Size guide\" (op 1)");
+    expect(mocks.generateStructured.mock.calls[1]?.[0].content[0].text).toContain("look_missing_alt: Section \"Size guide\" (op 1)");
+  });
+
+  it("a fixed colour alone never starts the retry: one call (F-142 W3)", async () => {
+    mocks.checkRendered.mockResolvedValueOnce([{ code: "look_hardcoded_color", message: 'Section "Size guide" (op 1): The CSS uses fixed colours (#e11d48)' }]);
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toMatchObject({ success: true, data: { file: NEW_FILE, creditsUsed: 1 } });
+    expect(mocks.checkRendered).toHaveBeenCalledTimes(1);
+    expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
   });
 
   it("refuses ops other than the section rewrite and gives the point back", async () => {
