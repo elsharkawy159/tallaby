@@ -68,7 +68,7 @@ describe("POST /api/stores/[storeId]/ai/[surface]", () => {
       body,
       headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
       duplex: "half",
-    } as RequestInit & { duplex: "half" });
+    } as ConstructorParameters<typeof NextRequest>[1]);
     expect(request.headers.get("content-length")).toBeNull();
     const response = await POST(request, { params: Promise.resolve({ storeId: STORE, surface: "chat" }) });
     expect(response.status).toBe(413);
