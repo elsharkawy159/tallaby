@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { CircleAlert, CircleCheck, CloudCheck, GitCompareArrows, LoaderCircle, X } from "lucide-react";
+import { CircleAlert, CircleCheck, CloudCheck, GitCompareArrows, LoaderCircle, Sparkles, X } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
 import type { CursorPosition } from "./ide-editor.client";
@@ -98,7 +98,8 @@ export function ConflictBanner({ gone, onCompare }: { gone: boolean; onCompare: 
 export type Problem = { file: Pick<IdeBuffer, "id" | "path">; issue: CodeIssueView };
 
 /** Every problem of the open files; a click goes to its place. */
-export function ProblemsPanel({ problems, onPick, onClose }: { problems: readonly Problem[]; onPick: (problem: Problem) => void; onClose?: () => void }) {
+/** `onAskAi`: for each problem the AI can fix, what "Ask AI to fix" does (null: no button for it). */
+export function ProblemsPanel({ problems, onPick, onClose, onAskAi }: { problems: readonly Problem[]; onPick: (problem: Problem) => void; onClose?: () => void; onAskAi?: (problem: Problem) => (() => void) | null }) {
   const t = useTranslations("storeEditor.ide");
   const issueText = useIssueText();
   return (
@@ -122,9 +123,10 @@ export function ProblemsPanel({ problems, onPick, onClose }: { problems: readonl
           const { file, issue } = problem;
           const { text, detail, fallback } = issueText(issue);
           const extra = detail ?? fallback;
+          const askAi = onAskAi?.(problem) ?? null;
           return (
-            <li key={`${file.id}:${index}`}>
-              <button type="button" onClick={() => onPick(problem)} className="flex w-full items-start gap-2 rounded-[10px] px-2 py-1.5 text-start text-[13px] leading-6 hover:bg-(--s-fill)">
+            <li key={`${file.id}:${index}`} className="flex items-start gap-1">
+              <button type="button" onClick={() => onPick(problem)} className="flex min-w-0 flex-1 items-start gap-2 rounded-[10px] px-2 py-1.5 text-start text-[13px] leading-6 hover:bg-(--s-fill)">
                 <CircleAlert className="mt-1 size-4 shrink-0 text-destructive" aria-hidden />
                 <span className="min-w-0 flex-1 text-(--s-text)">
                   {text} {extra && <bdi className="ide-name text-[12px] break-words text-(--s-subtle)">{extra}</bdi>}
@@ -134,6 +136,16 @@ export function ProblemsPanel({ problems, onPick, onClose }: { problems: readonl
                   {issue.line !== undefined && <> {t("problemAt", { line: issue.line, column: issue.column ?? 1 })}</>}
                 </span>
               </button>
+              {askAi && (
+                <button
+                  type="button"
+                  onClick={askAi}
+                  className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-(--s-field) px-2.5 py-0.5 text-xs font-semibold text-(--s-ink) hover:bg-(--s-fill)"
+                >
+                  <Sparkles className="size-3.5 text-(--s-primary)" aria-hidden />
+                  {t("ai.askFix")}
+                </button>
+              )}
             </li>
           );
         })}

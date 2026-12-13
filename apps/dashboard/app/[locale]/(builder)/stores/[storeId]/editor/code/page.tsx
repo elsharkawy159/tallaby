@@ -10,6 +10,7 @@ import { codeBlocksEnabled } from "../server/editor-entry.data";
 import { CodeEditor } from "./code-editor.client";
 import { CodeEditorSkeleton } from "./code-editor-skeleton";
 import { loadCodeEditorInitial } from "./server/code-editor.data";
+import { codeEditorAiEnabled } from "./server/code-editor-ai-gate.server";
 
 // TODO: Cache Components adoption. Refactor this route so this opt-out can be removed.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
@@ -48,7 +49,8 @@ async function CodeEditorLoader({ storeId, link }: { storeId: string; link: Retu
   if (gate === "notFound") notFound();
   if (gate === "editor") redirect({ href: `/stores/${encodeURIComponent(store.id)}/editor`, locale: await getLocale() });
 
-  const initial = await loadCodeEditorInitial(store);
+  // The AI panel (F-142p) shows only when its turn would run: the same gate as the turn itself.
+  const [initial, aiEnabled] = await Promise.all([loadCodeEditorInitial(store), codeEditorAiEnabled(store.sellerId)]);
   if (!initial) notFound();
-  return <CodeEditor initial={{ ...initial, ...link }} />;
+  return <CodeEditor initial={{ ...initial, ...link }} aiEnabled={aiEnabled && !initial.readOnly} />;
 }

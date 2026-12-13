@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useLocale } from "next-intl";
-import type { IdeAdapter } from "@workspace/store-editor/ide/ide-adapter.types";
+import { streamAiTurn } from "@workspace/store-editor/ai-chat";
+import type { IdeAdapter, IdeAiExtra, IdeAiView } from "@workspace/store-editor/ide/ide-adapter.types";
 import { resolveEditorLinks } from "@workspace/store-editor/lib/editor-links.lib";
 import { getPathname } from "@/i18n/navigation";
 import { useSellerEditorAdapter } from "../seller-adapter.client";
@@ -13,9 +14,10 @@ import { addSection, hideSection, loadFiles, moveSection, previewCard, removeSec
  * this folder's actions, the links in the seller's language, and Drag & Drop's
  * own host (`editor`). Publish, preview on the store, the versions check, the
  * code preview and My Blocks are Drag & Drop's, so their checks, messages and
- * redirects are the same.
+ * redirects are the same. With `ai` (checked on the server, as the turn checks
+ * it again) the Code Editor gets its AI panel over the same-origin stream route.
  */
-export function useIdeAdapter(storeId: string) {
+export function useIdeAdapter(storeId: string, { ai = false }: { ai?: boolean } = {}) {
   const locale = useLocale();
   const seller = useSellerEditorAdapter(storeId, undefined, true, false, false, true);
   const links = useMemo(
@@ -44,8 +46,14 @@ export function useIdeAdapter(storeId: string) {
       previewCard: (input) => previewCard(storeId, input),
       previewLink: () => seller.previewLink!(),
       publish: () => seller.publish(),
+      ...(ai && {
+        ai: {
+          transport: ({ message, history, extra }, handlers, signal) =>
+            streamAiTurn<IdeAiView>(`/api/stores/${encodeURIComponent(storeId)}/ai/code_editor`, { message, history, ...(extra as IdeAiExtra) }, handlers, signal),
+        },
+      }),
     }),
-    [storeId, seller],
+    [storeId, seller, ai],
   );
   return { adapter, links, editor: seller };
 }

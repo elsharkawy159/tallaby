@@ -10,7 +10,8 @@ import { languageOf } from "./ide-codemirror.client";
 
 const COLLAPSE = { margin: 3, minSize: 6 };
 
-export default function IdeCompare({ kind, newer, mine, phrases }: { kind: SiteFile["kind"]; newer: string; mine: string; phrases: Record<string, string> }) {
+/** `unified`: always one text with the changes marked (a narrow panel). */
+export default function IdeCompare({ kind, newer, mine, phrases, unified = false }: { kind: SiteFile["kind"]; newer: string; mine: string; phrases: Record<string, string>; unified?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!host.current) return;
@@ -22,10 +23,10 @@ export default function IdeCompare({ kind, newer, mine, phrases }: { kind: SiteF
       EditorState.phrases.of(phrases),
       EditorView.contentAttributes.of({ dir: "ltr", tabindex: "0" }),
     ];
-    const view = window.matchMedia("(min-width: 768px)").matches
+    const view = !unified && window.matchMedia("(min-width: 768px)").matches
       ? new MergeView({ parent: host.current, a: { doc: newer, extensions }, b: { doc: mine, extensions }, collapseUnchanged: COLLAPSE })
       : new EditorView({ parent: host.current, doc: mine, extensions: [extensions, unifiedMergeView({ original: newer, mergeControls: false, collapseUnchanged: COLLAPSE })] });
     return () => view.destroy();
-  }, [kind, newer, mine, phrases]);
+  }, [kind, newer, mine, phrases, unified]);
   return <div ref={host} dir="ltr" className="ide-code h-full min-h-0 overflow-auto text-start" />;
 }

@@ -4,7 +4,7 @@ import "../editor-chrome.css";
 import "./ide.css";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CircleAlert, CircleHelp, Eye, EyeOff, Files, LoaderCircle, Save, SaveAll, Search } from "lucide-react";
+import { CircleAlert, CircleHelp, Eye, EyeOff, Files, LoaderCircle, Save, SaveAll, Search, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { Button } from "@workspace/ui/components/button";
@@ -22,6 +22,8 @@ import { useIsBelowLg } from "../state/use-media-query.client";
 import { useModePage } from "../state/use-mode-page.client";
 import { replaceInText } from "./find.lib";
 import type { IdeAdapter, IdeSite } from "./ide-adapter.types";
+import { aiFileSupported, fixableIssues } from "./ide-ai.lib";
+import { IdeAiPanel, useIdeAi } from "./ide-ai-panel.client";
 import { CompareDialog, ConfirmDialog, HelpDialog, RenameDialog, UnsavedDialog, type ConfirmRequest } from "./ide-dialogs.client";
 import type { CursorPosition } from "./ide-editor.client";
 import { IdeFiles } from "./ide-files.client";
@@ -109,7 +111,8 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const dirty = useMemo(() => new Set(dirtyIds(buffers)), [buffers]);
 
   const [side, setSide] = useState<"files" | "search">("files");
-  const [sheet, setSheet] = useState<"files" | "search" | "preview" | "problems" | null>(null);
+  const [sheet, setSheet] = useState<"files" | "search" | "preview" | "problems" | "ai" | null>(null);
+  const [aiOpen, setAiOpen] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(true);
   const [problemsOpen, setProblemsOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -117,6 +120,8 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
   const [dialog, setDialog] = useState<DialogState>(null);
   const [cursor, setCursor] = useState<CursorPosition>({ line: 1, column: 1 });
   const leaving = useRef(false);
+  // The AI panel (F-142p): only when the host gives it (the AI is on for this seller) and the store can be edited.
+  const ai = useIdeAi(readOnly ? undefined : adapter.ai, ide, uiLocale);
 
   useEffect(() => SAFE_STORAGE.setItem(tabsStorageKey(initial.storeId), serializeTabs(tabs)), [tabs, initial.storeId]);
 
@@ -358,9 +363,23 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       }}
     />
   );
+  const askAiFix =
+    ai &&
+    (({ file, issue }: Problem) => {
+      openFile(file.id, { line: issue.line ?? 1, column: issue.column ?? 1 });
+      setAiOpen(true);
+      if (compact) setSheet("ai");
+      ai.fix(issue);
+    });
   const problemsPanel = (onClose?: () => void) => (
-    <ProblemsPanel problems={problems} onClose={onClose} onPick={({ file, issue }) => openFile(file.id, { line: issue.line ?? 1, column: issue.column ?? 1 })} />
+    <ProblemsPanel
+      problems={problems}
+      onClose={onClose}
+      onPick={({ file, issue }) => openFile(file.id, { line: issue.line ?? 1, column: issue.column ?? 1 })}
+      onAskAi={askAiFix ? (problem) => (aiFileSupported(buffers[problem.file.id]) && fixableIssues([problem.issue]).length > 0 ? () => askAiFix(problem) : null) : undefined}
+    />
   );
+  const aiPanel = (header?: ReactNode) => <IdeAiPanel controller={ai} ide={ide} buffer={active} phrases={phrases} creditsHref={initial.links.aiCredits ?? "/settings/plan"} header={header} />;
   const preview = <IdePreview site={site} buffer={active} view={initial.view} adapter={adapter} onChecked={onChecked} />;
 
   const saveButtons = !readOnly && (
@@ -459,6 +478,11 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
         tools={
           !compact && (
             <>
+              {ai && (
+                <TopbarAction label={t(aiOpen ? "ai.hide" : "ai.show")} onClick={() => setAiOpen((on) => !on)}>
+                  <Sparkles className="size-4" aria-hidden />
+                </TopbarAction>
+              )}
               <TopbarAction label={t("help")} onClick={() => setHelp(true)}>
                 <CircleHelp className="size-4" aria-hidden />
               </TopbarAction>
@@ -503,12 +527,27 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
           </div>
           {!compact && problemsOpen && <div className="h-[168px] shrink-0 border-t border-(--s-field)">{problemsPanel(() => setProblemsOpen(false))}</div>}
         </main>
+
+        {!compact && ai && aiOpen && (
+          <aside aria-label={t("ai.title")} className="flex w-[360px] shrink-0 flex-col border-s border-(--s-field) bg-(--s-surface) max-xl:w-[320px]">
+            {aiPanel(
+              <div className="flex h-10 shrink-0 items-center gap-1.5 ps-3.5 pe-2">
+                <Sparkles className="size-4 text-(--s-primary)" aria-hidden />
+                <h2 className="min-w-0 flex-1 truncate text-[13px] font-bold text-(--s-ink)">{t("ai.title")}</h2>
+                <button type="button" aria-label={t("ai.hide")} title={t("ai.hide")} onClick={() => setAiOpen(false)} className="grid size-8 place-items-center rounded-[10px] text-(--s-muted) hover:bg-(--s-fill) hover:text-(--s-ink)">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>,
+            )}
+          </aside>
+        )}
       </div>
 
       {compact ? (
         <nav aria-label={t("title")} className="flex shrink-0 items-stretch border-t border-(--s-field) bg-(--s-surface) pb-[env(safe-area-inset-bottom)]">
           <PhoneTab icon={<Files aria-hidden />} label={t("files")} onClick={() => setSheet("files")} />
           <PhoneTab icon={<Eye aria-hidden />} label={t("preview.label")} onClick={() => setSheet("preview")} />
+          {ai && <PhoneTab icon={<Sparkles aria-hidden />} label={t("ai.title")} onClick={() => setSheet("ai")} />}
           <PhoneTab icon={<CircleAlert aria-hidden className={cn(problemCount > 0 && "text-destructive")} />} label={t("problemsTitle")} count={problemCount} onClick={() => setSheet("problems")} />
           <PhoneTab icon={<CircleHelp aria-hidden />} label={t("help")} onClick={() => setHelp(true)} />
           {!readOnly && (
@@ -526,9 +565,9 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
       )}
 
       {compact && (
-        <EditorSheet open={sheet !== null} onOpenChange={(isOpen) => !isOpen && setSheet(null)} height={sheet === "preview" ? "h-[88dvh]" : "h-[72dvh]"} className={initial.view.fontClassName}>
+        <EditorSheet open={sheet !== null} onOpenChange={(isOpen) => !isOpen && setSheet(null)} height={sheet === "preview" || sheet === "ai" ? "h-[88dvh]" : "h-[72dvh]"} className={initial.view.fontClassName}>
           <div className="flex h-10 shrink-0 items-center gap-2 px-4 pe-14">
-            <SheetTitle className="text-[15px] font-bold text-(--s-ink)">{sheet && t(sheet === "files" ? "files" : sheet === "search" ? "find" : sheet === "preview" ? "preview.label" : "problemsTitle")}</SheetTitle>
+            <SheetTitle className="text-[15px] font-bold text-(--s-ink)">{sheet && t(sheet === "files" ? "files" : sheet === "search" ? "find" : sheet === "preview" ? "preview.label" : sheet === "ai" ? "ai.title" : "problemsTitle")}</SheetTitle>
             {(sheet === "files" || sheet === "search") && (
               <button type="button" aria-label={t(sheet === "files" ? "find" : "files")} onClick={() => setSheet(sheet === "files" ? "search" : "files")} className="ms-auto grid size-9 place-items-center rounded-[11px] text-(--s-muted) hover:bg-(--s-fill)">
                 {sheet === "files" ? <Search className="size-4" aria-hidden /> : <Files className="size-4" aria-hidden />}
@@ -540,6 +579,7 @@ function Ide({ initial, adapter }: { initial: IdeInitial; adapter: IdeAdapter })
             {sheet === "search" && searchPanel}
             {sheet === "preview" && preview}
             {sheet === "problems" && problemsPanel()}
+            {sheet === "ai" && aiPanel()}
           </div>
         </EditorSheet>
       )}

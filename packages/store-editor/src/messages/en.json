@@ -1404,6 +1404,33 @@
     },
     "ide": {
       "title": "Code Editor",
+      "ai": {
+        "title": "AI",
+        "show": "Show the AI",
+        "hide": "Hide the AI",
+        "modes": { "label": "What should the AI do?", "change": "Change", "explain": "Explain" },
+        "fixThis": "Fix this problem",
+        "askFix": "Ask AI to fix",
+        "fixRequest": "Fix this problem: {problem}",
+        "placeholder": { "change": "Describe the change to this code…", "explain": "Ask about this code…" },
+        "suggestions": { "spacing": "Make the spacing smaller on phones", "button": "Add a button under the title" },
+        "emptyTitle": "Ask the AI about this code",
+        "emptyBody": "It can change it, explain it or fix a problem. You see every change before it goes in the file.",
+        "notCodeFile": "The AI works on a section's code file. Open one from the list.",
+        "notFound": "This section isn't in the saved draft. Save it, then try again.",
+        "diff": {
+          "title": "Proposed change",
+          "loading": "Loading the change…",
+          "accept": "Accept",
+          "reject": "Reject",
+          "stale": "You changed this file after asking. Accepting replaces your newer edits.",
+          "replace": "Replace my edits",
+          "cancel": "Cancel",
+          "accepted": "Added to the file. Save to keep it.",
+          "rejected": "Not added.",
+          "gone": "This file isn't in the store any more."
+        }
+      },
       "loading": "Loading the editor…",
       "readOnly": "This store is archived, so its files can only be read.",
       "files": "Files",

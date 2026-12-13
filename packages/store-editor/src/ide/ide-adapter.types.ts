@@ -9,7 +9,41 @@ import type { PageContent } from "@workspace/store-sections";
 import type { CodeProps, SavedBlock, StorePart } from "@workspace/lib/store-sites/blocks";
 import type { CodeValues, SiteDraft, SiteFile, SiteVersions, SiteVersionsPatch } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView, CodePreviewInput, CodePreviewView, DraftVersions } from "../adapter.types";
+import type { AiChatTransport } from "../ai-chat/ai-chat.types";
 import type { EditorErrorKey, EditorResult } from "../editor.dto";
+
+/**
+ * One AI turn's answer about the open code section (ROADMAP F-142p), as the
+ * host's `code_editor` route sends it. `file`: the proposed new text (shown as
+ * a diff against `previousFile`, the saved text it was made from); null when
+ * nothing changed (an explanation, or a change that applied nothing).
+ */
+export type IdeAiView = {
+  reply: string;
+  file: string | null;
+  previousFile: string;
+  creditsUsed: number;
+  creditsRemaining: number | null;
+  rejected: { code: string }[];
+};
+
+export type IdeAiMode = "change" | "explain" | "fix";
+
+/**
+ * What the editor adds to each turn (`AiChatTurnInput.extra`): the host sends
+ * it with the turn's `message` and `history`. `message` is set only for a fix,
+ * where the seller added nothing to the problem (the server writes the request).
+ */
+export type IdeAiExtra = {
+  fileId: string;
+  mode: IdeAiMode;
+  issue?: { code: string; message: string; line?: number };
+  message?: string;
+  uiLocale: "ar" | "en";
+};
+
+/** The Code Editor's AI panel. Absent: no panel (the host gives it only when the AI is on for this seller). */
+export type IdeAi = { transport: AiChatTransport<IdeAiView> };
 
 /** The editor's own errors (`storeEditor.ide.errors`) besides the shared ones (`storeEditor.errors`). */
 export const IDE_ERROR_KEYS = [
@@ -91,4 +125,6 @@ export type IdeAdapter = {
   previewCard(input: CardPreviewInput): Promise<EditorResult<CardPreviewView>>;
   previewLink(): Promise<EditorResult<{ url: string; expiresAt: number }>>;
   publish(): Promise<EditorResult<{ revisionId: string; revisionNumber: number }>>;
+  /** The AI panel (F-142p); the host checks the store, the switches and the input again on every turn. */
+  ai?: IdeAi;
 };

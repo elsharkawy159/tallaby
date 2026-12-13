@@ -6,12 +6,10 @@ import { validatePageContent, type SiteLocale } from "@workspace/store-sections"
 import { codeSectionNode, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { CODE_EDITOR_AI_AVAILABLE } from "../../editor-entry.lib";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
+import { codeEditorAiSwitchedOn } from "./code-editor-ai-gate.server";
 import { codeEditorAiInputSchema, type CodeEditorAiError, type CodeEditorAiResult } from "./code-editor-ai.dto";
 import { fixMessage } from "./code-editor-ai.lib";
 
@@ -60,7 +58,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
   const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: SURFACE.feature, dailyLimitEnv: SURFACE.dailyLimitEnv, ...(abortSignal && { abortSignal }) });
 
   try {
-    if (!CODE_EDITOR_AI_AVAILABLE || !storeBuilderEnabled(sellerId) || !(await switchesOn())) return fail("notFound");
+    if (!(await codeEditorAiSwitchedOn(sellerId))) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
     if (!burstLimiter.check(`code-editor-ai:${sellerId}`)) return fail("rateLimited");
     const parsed = codeEditorAiInputSchema.safeParse(input);
@@ -151,13 +149,6 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
     console.error("[code-editor-ai] failed", { storeId: ownStoreId });
     return fail("generic");
   }
-}
-
-/** The platform kill switch (a missing row means off) and the Code Editor page's own switches (`codeBlocksEnabled`). */
-async function switchesOn(): Promise<boolean> {
-  const read = (key: Parameters<typeof isSwitchOn>[0]) => isSwitchOn(key).catch(() => false);
-  const [agent, codeSections, codeBlocks] = await Promise.all([read("editor_agent"), read("code_sections"), read("code_blocks")]);
-  return agent && codeSections && codeBlocks;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

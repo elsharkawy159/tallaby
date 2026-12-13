@@ -1,0 +1,192 @@
+import { renderToString } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { pageFileId } from "@workspace/lib/store-sites/site-files";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import { createAiChatStore } from "../ai-chat/ai-chat.store";
+import type { AiChatTransport } from "../ai-chat/ai-chat.types";
+import { HOME, fakeHost } from "./fake-host.test-utils";
+import type { IdeAi, IdeAiExtra, IdeAiView } from "./ide-adapter.types";
+import { IdeAiDiff, IdeAiPanel, useIdeAi } from "./ide-ai-panel.client";
+import { acceptAiFile, aiEditStale, aiFileSupported, aiTurnExtra, fixableIssues, ideAiTransport, type IdeAiTurnView } from "./ide-ai.lib";
+import { isDirty } from "./ide-sync.lib";
+import { createIdeStore, type IdeStore } from "./ide.store";
+
+const PROMO = pageFileId(HOME, "s-promo");
+
+function setup() {
+  const { adapter, host } = fakeHost();
+  const ide = createIdeStore({ site: host.site(), adapter });
+  ide.open(PROMO);
+  return { ide };
+}
+const textOf = (ide: IdeStore, id = PROMO) => ide.getState().buffers[id]!.text;
+
+/** A host whose route answers with `file` as the proposal for the text it was asked about. */
+function fakeAi(answer: (extra: IdeAiExtra) => Partial<IdeAiView>) {
+  const calls: { message: string; extra: IdeAiExtra }[] = [];
+  const transport: AiChatTransport<IdeAiView> = async (input, handlers) => {
+    const extra = input.extra as IdeAiExtra;
+    calls.push({ message: input.message, extra });
+    handlers.onStep("writing");
+    handlers.onResult({ reply: "Done.", file: null, previousFile: "", creditsUsed: 1, creditsRemaining: 9, rejected: [], ...answer(extra) });
+  };
+  return { ai: { transport } satisfies IdeAi, calls };
+}
+
+/** Runs one turn through the panel's transport and returns its answer. */
+async function turn(ide: IdeStore, ai: IdeAi, mode: "change" | "explain" = "change", extra?: unknown) {
+  let view: IdeAiTurnView | null = null;
+  let error: string | null = null;
+  const chat = createAiChatStore<IdeAiTurnView>({
+    transport: ideAiTransport(ai, ide, () => ({ mode, uiLocale: "en" })),
+    onResult: (v) => {
+      view = v;
+      return { text: v.reply };
+    },
+  });
+  await chat.send("make the title smaller", extra);
+  const last = chat.store.getState().messages.at(-1);
+  if (last?.role === "error") error = last.error;
+  return { view: view as IdeAiTurnView | null, error };
+}
+
+describe("the Code Editor's AI", () => {
+  it("works on a page section's code file only", () => {
+    const { ide } = setup();
+    expect(aiFileSupported(ide.getState().buffers[PROMO])).toBe(true);
+    ide.open("header");
+    expect(aiFileSupported(ide.getState().buffers.header)).toBe(false);
+    ide.open("theme");
+    expect(aiFileSupported(ide.getState().buffers.theme)).toBe(false);
+    expect(aiFileSupported({ id: PROMO, kind: "json" })).toBe(false);
+    expect(aiFileSupported(null)).toBe(false);
+  });
+
+  it("asks about the open file, in the chosen mode, and keeps its text for Accept", async () => {
+    const { ide } = setup();
+    const { ai, calls } = fakeAi(() => ({ file: "new text" }));
+    const { view } = await turn(ide, ai, "explain");
+    expect(calls).toEqual([{ message: "make the title smaller", extra: { fileId: PROMO, mode: "explain", uiLocale: "en" } }]);
+    expect(view).toMatchObject({ fileId: PROMO, baseText: textOf(ide), file: "new text", turnId: "t1" });
+  });
+
+  it("a fix sends the problem and no message of its own", async () => {
+    const { ide } = setup();
+    const { ai, calls } = fakeAi(() => ({}));
+    const issue = { code: "unknown_filter", message: "x".repeat(900), line: 3 };
+    await turn(ide, ai, "change", aiTurnExtra({ fileId: "ignored", mode: "fix", uiLocale: "en", issue }));
+    expect(calls[0]!.extra).toEqual({ fileId: PROMO, mode: "fix", issue: { code: "unknown_filter", message: "x".repeat(500), line: 3 }, message: "", uiLocale: "en" });
+  });
+
+  it("refuses a file it can't work on, without calling the host", async () => {
+    const { ide } = setup();
+    ide.open("header");
+    const { ai, calls } = fakeAi(() => ({}));
+    const { view, error } = await turn(ide, ai);
+    expect(calls).toEqual([]);
+    expect(view).toBeNull();
+    expect(error).toBe("aiCodeFileOnly");
+  });
+
+  it("Accept puts the proposal in the buffer, unsaved", async () => {
+    const { ide } = setup();
+    const before = textOf(ide);
+    const proposal = before.replace("padding: 40px", "padding: 8px");
+    const { ai } = fakeAi(() => ({ file: proposal, previousFile: before }));
+    const { view } = await turn(ide, ai);
+    // Nothing changes until Accept.
+    expect(textOf(ide)).toBe(before);
+    expect(aiEditStale(ide, view!)).toBe(false);
+    expect(acceptAiFile(ide, view!)).toBe("applied");
+    expect(textOf(ide)).toBe(proposal);
+    expect(isDirty(ide.getState().buffers[PROMO])).toBe(true);
+  });
+
+  it("Reject leaves the buffer as it was", async () => {
+    const { ide } = setup();
+    const before = textOf(ide);
+    const { ai } = fakeAi(() => ({ file: `${before}\n<p>x</p>`, previousFile: before }));
+    const { view } = await turn(ide, ai);
+    const html = render(<IdeAiDiff view={view!} ide={ide} phrases={{}} decision="rejected" onDecide={() => {}} />);
+    expect(html).toContain("Not added.");
+    expect(textOf(ide)).toBe(before);
+    expect(isDirty(ide.getState().buffers[PROMO])).toBe(false);
+  });
+
+  it("warns when the file changed after asking, and opens a closed file on Accept", async () => {
+    const { ide } = setup();
+    const { ai } = fakeAi(() => ({ file: "proposal" }));
+    const { view } = await turn(ide, ai);
+    ide.setText(PROMO, `${textOf(ide)}\n/* mine */`);
+    expect(aiEditStale(ide, view!)).toBe(true);
+    ide.close(PROMO);
+    expect(aiEditStale(ide, view!)).toBe(false);
+    expect(acceptAiFile(ide, view!)).toBe("applied");
+    expect(ide.getState().tabs.active).toBe(PROMO);
+    expect(textOf(ide)).toBe("proposal");
+    expect(acceptAiFile(ide, { ...view!, fileId: pageFileId(HOME, "missing") })).toBe("gone");
+    expect(acceptAiFile(ide, { ...view!, file: null })).toBe("nothing");
+  });
+
+  it("fixes real problems only", () => {
+    expect(fixableIssues([{ code: "more_issues", message: "3 more" }, { code: "unknown_filter", message: "Unknown filter" }, { code: "x", message: " " }])).toEqual([{ code: "unknown_filter", message: "Unknown filter" }]);
+  });
+});
+
+function render(node: ReactNode, locale: "en" | "ar" = "en") {
+  return renderToString(
+    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : ar} timeZone="Africa/Cairo">
+      {node}
+    </NextIntlClientProvider>,
+  );
+}
+
+function Panel({ ai, ide }: { ai: IdeAi | undefined; ide: IdeStore }) {
+  const controller = useIdeAi(ai, ide, "en");
+  return <IdeAiPanel controller={controller} ide={ide} buffer={ide.getState().buffers[ide.getState().tabs.active!] ?? null} phrases={{}} creditsHref="/plan" />;
+}
+
+describe("<IdeAiPanel>", () => {
+  it("no `ai`: no panel", () => {
+    const { ide } = setup();
+    expect(render(<Panel ai={undefined} ide={ide} />)).toBe("");
+  });
+
+  it("with `ai`: the modes, the empty state and the message box", () => {
+    const { ide } = setup();
+    const html = render(<Panel ai={fakeAi(() => ({})).ai} ide={ide} />);
+    for (const text of ["Change", "Explain", "Ask the AI about this code", "Describe the change to this code…", "<textarea"]) expect(html).toContain(text);
+    expect(html).not.toContain("Fix this problem");
+  });
+
+  it("on a file it can't work on: says so, with no message box", () => {
+    const { ide } = setup();
+    ide.open("header");
+    const html = render(<Panel ai={fakeAi(() => ({})).ai} ide={ide} />, "ar");
+    expect(html).toContain("الذكاء الاصطناعي يعمل على ملف كود قسم");
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("offers a fix when the open file has a problem", () => {
+    const { ide } = setup();
+    ide.setIssues(PROMO, textOf(ide), [{ code: "unknown_filter", message: "Unknown filter", line: 1 }]);
+    const html = render(<Panel ai={fakeAi(() => ({})).ai} ide={ide} />);
+    expect(html).toContain("Fix this problem");
+  });
+
+  it("a proposal shows Accept and Reject", async () => {
+    const { ide } = setup();
+    const { view } = await turn(ide, fakeAi(() => ({ file: "proposal" })).ai);
+    const html = render(<IdeAiDiff view={view!} ide={ide} phrases={{}} decision={undefined} onDecide={vi.fn()} />);
+    for (const text of ["Proposed change", "Accept", "Reject"]) expect(html).toContain(text);
+    expect(render(<IdeAiDiff view={{ ...view!, file: null }} ide={ide} phrases={{}} decision={undefined} onDecide={vi.fn()} />)).toBe("");
+  });
+
+  it("every ide.ai key exists in both languages", () => {
+    const keys = (o: object, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+    expect(keys(ar.storeEditor.ide.ai).sort()).toEqual(keys(en.storeEditor.ide.ai).sort());
+  });
+});
