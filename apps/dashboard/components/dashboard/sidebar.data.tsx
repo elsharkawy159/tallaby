@@ -1,4 +1,5 @@
-import { loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
+import { loadOrderLock, loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
+import { isProActive } from "@workspace/lib/billing";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { isSupportAccount } from "@/lib/auth/support-accounts.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -20,7 +21,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account] = await Promise.all([
+  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account, sellerRow] = await Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -37,6 +38,8 @@ export async function SidebarData() {
     Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) => storeShipsItself(s.sellerId, store?.id ?? null)),
     // The account block's Wallet: balance and the trial's days left (per-request memo; the More sheet reads it too).
     sellerRead.then((s) => loadAccountNav(s.sellerId)),
+    // "Upgrade to Pro" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
+    sellerRead.then((s) => loadSeller(s.userId)),
   ]);
   const ordersLocked = lock.ordersLocked;
   // In dollars ("$5"), like the orders-lock banner (owner, 2026-11-18).
@@ -70,6 +73,7 @@ export async function SidebarData() {
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
+      showUpgrade={sellerRow ? !isProActive(sellerRow) : false}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
     />
   );

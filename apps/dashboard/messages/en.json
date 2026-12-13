@@ -573,6 +573,10 @@
     "offers": "Offers",
     "accountMenu": "Account menu",
     "opensNewTab": "Opens in a new tab",
+    "switchTo": "Switch to",
+    "upgradeTitle": "Upgrade to Pro",
+    "upgradeLine": "No order fee, 20× the AI credits and up to 10 stores.",
+    "upgradeCta": "Compare plans",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
   },
   "errorPages": {

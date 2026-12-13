@@ -13,16 +13,15 @@ import {
   ChevronDown,
   ChevronRight,
   Eye,
+  Gem,
   PanelRightClose,
   PanelRightOpen,
-  UserIcon,
   X,
 } from "lucide-react";
-import { cn, getPublicUrl } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import Image from "next/image";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import {
   Tooltip,
   TooltipContent,
@@ -30,7 +29,6 @@ import {
 } from "@workspace/ui/components/tooltip";
 import { IconButton } from "@/components/seller-ui";
 import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
-import { useSiteData } from "@/providers/site-data";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { AccountNavData } from "./account-nav.lib";
 import { ProfileMenu } from "./profile-menu.client";
@@ -76,6 +74,8 @@ interface SidebarProps {
   supportTools?: boolean;
   /** Phone alerts are set up (VAPID keys set): the drawer's Store settings panel lists them. */
   phoneAlerts?: boolean;
+  /** The seller is on Free: the bottom of the sidebar shows "Upgrade to Pro". */
+  showUpgrade?: boolean;
 }
 
 /**
@@ -113,6 +113,7 @@ export const Sidebar = ({
   features,
   supportTools = false,
   phoneAlerts = false,
+  showUpgrade = false,
 }: SidebarProps) => {
   const t = useTranslations();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen } =
@@ -177,6 +178,7 @@ export const Sidebar = ({
     stores,
     selectedStoreId: currentStoreId,
     maxStores,
+    showUpgrade,
   };
 
   return (
@@ -309,6 +311,7 @@ interface SidebarContentProps {
   stores: SwitcherStore[];
   selectedStoreId: string | null;
   maxStores: number;
+  showUpgrade: boolean;
   isCollapsed: boolean;
   /** Only the phone drawer: Store settings opens its pages as a second panel. */
   drawer?: DrawerNav;
@@ -322,6 +325,7 @@ const SidebarContent = ({
   stores,
   selectedStoreId,
   maxStores,
+  showUpgrade,
   isCollapsed,
   drawer,
 }: SidebarContentProps) => {
@@ -528,7 +532,9 @@ const SidebarContent = ({
           />
         </div>
       ) : (
-        <SellerIdentity isCollapsed={isCollapsed} />
+        <div className={cn("mb-1.5 shrink-0", isCollapsed ? "mx-3" : "mx-3.5")}>
+          <ProfileMenu isCollapsed={isCollapsed} />
+        </div>
       )}
 
       {/* Navigation */}
@@ -588,57 +594,77 @@ const SidebarContent = ({
         )}
       </nav>
 
-      {/* The profile menu: language, theme, install app, account and log out (owner, 2026-12-13, F-145).
-          The phone drawer has the same menu, so it lives in one place. No WhatsApp support button here
-          (owner, 2026-12-14); Help and search still link to it. */}
-      <div
-        className={cn(
-          "flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft)",
-          isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3",
-        )}
-      >
-        <ProfileMenu isCollapsed={isCollapsed} />
-      </div>
+      {/* "Upgrade to Pro" for a seller on Free (owner, 2026-12-14). Language, theme, install app and
+          log out moved to the store menu at the top; no WhatsApp support button here (Help and search
+          still link to it). */}
+      {showUpgrade && (
+        <div className={cn("shrink-0", isCollapsed ? "p-3" : "px-3.5 pb-3.5 pt-2")}>
+          <UpgradeCard isCollapsed={isCollapsed} />
+        </div>
+      )}
     </div>
   );
 };
 
-/** Sellers with no store yet see their business here instead of the store switcher. */
-function SellerIdentity({ isCollapsed }: { isCollapsed: boolean }) {
-  const t = useTranslations();
-  const seller = useSiteData().seller.data ?? null;
+/** The brand teal, deepening toward the bottom; the sidebar is dark in both themes. */
+const PRO_GRADIENT =
+  "[background:linear-gradient(145deg,#2a8ea3_0%,#145163_45%,#0b2f39_100%)]";
+const PRO_FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-frame)";
+
+/** "Upgrade to Pro" at the bottom of the sidebar for a seller on Free (owner, 2026-12-14). */
+function UpgradeCard({ isCollapsed }: { isCollapsed: boolean }) {
+  const t = useTranslations("nav");
+
+  if (isCollapsed) {
+    return (
+      <CollapsedTip label={t("upgradeTitle")}>
+        <Link
+          href="/settings/plan"
+          aria-label={t("upgradeTitle")}
+          className={cn(
+            "mx-auto grid size-11 place-items-center rounded-[13px] text-white ring-1 ring-white/15 transition-shadow duration-200 hover:shadow-[0_8px_24px_-6px_rgb(42_142_163/0.7)]",
+            PRO_GRADIENT,
+            PRO_FOCUS,
+          )}
+        >
+          <Gem aria-hidden className="size-[18px]" />
+        </Link>
+      </CollapsedTip>
+    );
+  }
+
   return (
-    <div
+    <Link
+      href="/settings/plan"
       className={cn(
-        "mb-1.5 flex shrink-0 items-center gap-2.5",
-        isCollapsed
-          ? "justify-center"
-          : "mx-3.5 rounded-2xl border border-(--s-field) bg-(--s-surface) p-2.5",
+        "group relative block overflow-hidden rounded-[18px] p-3.5 text-white no-underline ring-1 ring-white/12 transition-shadow duration-200 hover:shadow-[0_12px_32px_-10px_rgb(42_142_163/0.75)]",
+        PRO_GRADIENT,
+        PRO_FOCUS,
       )}
     >
-      <Avatar className="size-9 shrink-0 rounded-[11px]">
-        <AvatarImage
-          src={
-            seller?.logoUrl
-              ? getPublicUrl(seller.logoUrl, "sellers")
-              : undefined
-          }
-          alt={
-            seller?.businessName
-              ? t("nav.logoAlt", { name: seller.businessName })
-              : t("nav.vendor")
-          }
-        />
-        <AvatarFallback className="rounded-[11px] bg-primary-soft text-sm font-semibold text-primary-ink">
-          {seller?.businessName?.[0] ?? <UserIcon className="size-4" />}
-        </AvatarFallback>
-      </Avatar>
-      {!isCollapsed && (
-        <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-(--s-ink)">
-          {seller?.businessName ?? t("nav.vendor")}
-        </p>
-      )}
-    </div>
+      {/* A soft light in the top corner and a faint sheen along the top edge. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -end-12 -top-14 size-40 rounded-full bg-[radial-gradient(circle,rgb(134_230_214/0.42),transparent_66%)]"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-white/45 to-transparent"
+      />
+      <span className="relative flex items-center gap-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-white/14 ring-1 ring-white/25">
+          <Gem aria-hidden className="size-4" />
+        </span>
+        <span className="text-[14px] font-bold leading-tight">{t("upgradeTitle")}</span>
+      </span>
+      <span className="relative mt-2.5 block text-[12px] leading-relaxed text-white/78">
+        {t("upgradeLine")}
+      </span>
+      <span className="relative mt-3 flex h-9 items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-(--tallaby-teal-900) shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px">
+        {t("upgradeCta")}
+      </span>
+    </Link>
   );
 }
 

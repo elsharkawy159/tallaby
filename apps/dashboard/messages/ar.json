@@ -573,6 +573,10 @@
     "offers": "العروض",
     "accountMenu": "قائمة الحساب",
     "opensNewTab": "يفتح في علامة تبويب جديدة",
+    "switchTo": "التبديل إلى",
+    "upgradeTitle": "الترقية إلى Pro",
+    "upgradeLine": "بلا رسوم طلبات، ورصيد ذكاء اصطناعي أكبر 20 مرة، وحتى 10 متاجر.",
+    "upgradeCta": "قارن الباقات",
     "trialDaysLeft": "{days, plural, one {متبقٍ يوم واحد} two {متبقٍ يومان} few {متبقٍ # أيام} many {متبقٍ # يومًا} other {متبقٍ # يوم}}"
   },
   "errorPages": {

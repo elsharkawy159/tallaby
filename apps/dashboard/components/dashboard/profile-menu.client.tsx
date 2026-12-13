@@ -17,62 +17,23 @@ const ROW =
   "flex min-h-10 w-full cursor-pointer items-center gap-[11px] rounded-xl px-3 text-start text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-wait disabled:opacity-60 [&_svg]:size-[18px] [&_svg]:shrink-0";
 
 /**
- * The profile menu at the very bottom of the sidebar and the phone drawer
- * (owner, 2026-12-13, F-145): the seller's name and logo, then language,
- * dark mode, install app and Log out. These left the top bar and the store
- * switcher, so each one lives in one place. Delete account is the last item of
- * the Store settings menu (owner, 2026-12-13).
+ * Language, dark mode, install app and Log out (owner, 2026-12-13, F-145). They
+ * live in the store menu at the top of the sidebar (owner, 2026-12-14), or in
+ * the account menu there for a seller with no store yet, so each one is in one
+ * place. Delete account is the last item of the Store settings menu.
  */
-export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
+export function AccountMenuItems() {
   const t = useTranslations("nav");
-  const rtl = useLocale().startsWith("ar");
-  const seller = useSiteData().seller.data ?? null;
-  const [open, setOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
-  const name = seller?.businessName ?? t("vendor");
-  const logo = seller?.logoUrl ? getPublicUrl(seller.logoUrl, "sellers") : undefined;
-
   return (
-    <AnchoredSheet
-      open={open}
-      onOpenChange={setOpen}
-      label={t("accountMenu")}
-      side={isCollapsed ? (rtl ? "left" : "right") : "top"}
-      align={isCollapsed ? "end" : "start"}
-      className="w-[280px] gap-0"
-      trigger={
-        <button
-          type="button"
-          aria-label={`${t("accountMenu")}: ${name}`}
-          title={isCollapsed ? name : undefined}
-          className={cn(
-            "flex w-full cursor-pointer items-center gap-2.5 rounded-xl p-1.5 text-start transition-colors duration-150 hover:bg-(--s-hover) aria-expanded:bg-(--s-hover)",
-            isCollapsed && "justify-center",
-          )}
-        >
-          <Avatar className="size-8 shrink-0 rounded-[10px]">
-            <AvatarImage src={logo} alt={t("logoAlt", { name })} />
-            <AvatarFallback className="rounded-[10px] bg-primary-soft text-[13px] font-semibold text-primary-ink">
-              {seller?.businessName?.[0] ?? <UserIcon className="size-4" />}
-            </AvatarFallback>
-          </Avatar>
-          {!isCollapsed && (
-            <>
-              <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-(--s-ink)">{name}</span>
-              <ChevronsUpDown aria-hidden className="size-[15px] shrink-0 text-(--s-faint)" />
-            </>
-          )}
-        </button>
-      }
-    >
-      <p className="truncate px-5 pb-1 pt-3.5 text-[13.5px] font-bold text-(--s-ink)">{name}</p>
-      <div className="flex flex-col p-2 pt-1">
+    <>
+      <div className="flex flex-col p-2">
         <LanguageToggle row />
         <ThemeToggle row />
         <InstallAppButton row />
       </div>
       <hr className="mx-3 border-(--s-line-soft)" />
-      <div className="flex flex-col p-2 pt-1">
+      <div className="flex flex-col p-2">
         {/* Stays open while signing out, so the disabled row shows it's working; the redirect then leaves the page. */}
         <button
           type="button"
@@ -84,12 +45,64 @@ export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
               await logoutWithDevice();
             });
           }}
-          className={ROW}
+          className={cn(ROW, "hover:bg-[#dc2626]/10 hover:text-[#dc2626]")}
         >
           <LogOut aria-hidden className="rtl:-scale-x-100" />
           {t("logout")}
         </button>
       </div>
+    </>
+  );
+}
+
+/**
+ * The account menu at the top of the sidebar for a seller with no store yet,
+ * where the store menu would be: the seller's name and logo, then the account
+ * items.
+ */
+export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
+  const t = useTranslations("nav");
+  const rtl = useLocale().startsWith("ar");
+  const seller = useSiteData().seller.data ?? null;
+  const [open, setOpen] = useState(false);
+  const name = seller?.businessName ?? t("vendor");
+  const logo = seller?.logoUrl ? getPublicUrl(seller.logoUrl, "sellers") : undefined;
+
+  return (
+    <AnchoredSheet
+      open={open}
+      onOpenChange={setOpen}
+      label={t("accountMenu")}
+      side={isCollapsed ? (rtl ? "left" : "right") : "bottom"}
+      align="start"
+      className="w-[300px] gap-0"
+      trigger={
+        <button
+          type="button"
+          aria-label={`${t("accountMenu")}: ${name}`}
+          title={isCollapsed ? name : undefined}
+          className={cn(
+            "flex w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-(--s-field) bg-(--s-surface) p-2.5 text-start transition-[border-color,box-shadow] duration-150 hover:border-(--s-outline) aria-expanded:border-(--s-primary) aria-expanded:shadow-[0_0_0_3px_var(--s-focus-soft)]",
+            isCollapsed && "justify-center p-1.5",
+          )}
+        >
+          <Avatar className="size-9 shrink-0 rounded-[11px]">
+            <AvatarImage src={logo} alt={t("logoAlt", { name })} />
+            <AvatarFallback className="rounded-[11px] bg-primary-soft text-sm font-semibold text-primary-ink">
+              {seller?.businessName?.[0] ?? <UserIcon className="size-4" />}
+            </AvatarFallback>
+          </Avatar>
+          {!isCollapsed && (
+            <>
+              <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-(--s-ink)">{name}</span>
+              <ChevronsUpDown aria-hidden className="size-[15px] shrink-0 text-(--s-faint)" />
+            </>
+          )}
+        </button>
+      }
+    >
+      <p className="truncate px-5 pb-0 pt-3.5 text-[13.5px] font-bold text-(--s-ink)">{name}</p>
+      <AccountMenuItems />
     </AnchoredSheet>
   );
 }

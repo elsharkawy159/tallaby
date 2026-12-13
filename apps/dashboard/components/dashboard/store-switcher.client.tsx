@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronsUpDown, ExternalLink, Plus, Store } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, Plus, Store } from "lucide-react";
 import { storeHostname } from "@workspace/lib/storefront";
-import { AnchoredSheet, Tag } from "@/components/seller-ui";
+import { AnchoredSheet } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import { StoreLogo } from "@/components/stores/store-logo.client";
 import { useSidebarStore } from "@/stores/sidebar.store";
+import { AccountMenuItems } from "./profile-menu.client";
 import { selectStore } from "./store-switcher.server";
 
 export type SwitcherStore = {
@@ -21,23 +22,50 @@ export type SwitcherStore = {
   siteStatus: string;
 };
 
-/** Published, unpublished or never published, as a small pill. */
-function SiteStatusTag({ siteStatus }: { siteStatus: string }) {
+const STATUS_DOT: Record<"live" | "offline" | "draft" | "archived", string> = {
+  live: "bg-[#16a34a]",
+  offline: "bg-[#dc2626]",
+  draft: "bg-[#d97706]",
+  archived: "bg-(--s-faint)",
+};
+
+function storeState(store: SwitcherStore): keyof typeof STATUS_DOT {
+  if (store.status === "archived") return "archived";
+  if (store.siteStatus === "published") return "live";
+  if (store.siteStatus === "unpublished") return "offline";
+  return "draft";
+}
+
+/** Live, offline, never published or archived: a coloured dot and its word. */
+function StoreStatus({ store, withLabel = false }: { store: SwitcherStore; withLabel?: boolean }) {
   const t = useTranslations("storeSiteStatus");
   const tNav = useTranslations("nav");
-  if (siteStatus === "published") return <Tag tone="success">{tNav("storeLive")}</Tag>;
-  if (siteStatus === "unpublished") return <Tag tone="danger">{t("offlineShort")}</Tag>;
-  return <Tag tone="warning">{t("draftShort")}</Tag>;
+  const state = storeState(store);
+  const label =
+    state === "live"
+      ? tNav("storeLive")
+      : state === "offline"
+        ? t("offlineShort")
+        : state === "draft"
+          ? t("draftShort")
+          : tNav("archived");
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-(--s-muted)" title={withLabel ? undefined : label}>
+      <span aria-hidden className={cn("size-[7px] shrink-0 rounded-full", STATUS_DOT[state])} />
+      {withLabel ? label : <span className="sr-only">{label}</span>}
+    </span>
+  );
 }
 
 const ACTION =
-  "flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-(--s-body) no-underline transition-colors duration-150 hover:bg-(--s-tint) hover:text-(--s-ink) [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-(--s-subtle)";
+  "flex min-h-10 items-center gap-[11px] rounded-xl px-3 text-[13px] font-medium text-(--s-muted) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) [&_svg]:size-[18px] [&_svg]:shrink-0";
 
 /**
- * Store switcher at the top of the sidebar (PLAN.md §7.2). Picking a store only
- * changes which store the store-scoped links open; on a store page it moves to
- * the same page of the new store. Log out is in the profile menu at the bottom
- * of the sidebar (owner, 2026-12-13, F-145).
+ * The store menu at the top of the sidebar (PLAN.md §7.2): the selected store,
+ * the seller's other stores, store actions, then language, dark mode, install
+ * app and Log out (owner, 2026-12-14; they were in a menu at the bottom of the
+ * sidebar). Picking a store only changes which store the store-scoped links
+ * open; on a store page it moves to the same page of the new store.
  */
 export function StoreSwitcher({
   stores,
@@ -87,6 +115,7 @@ export function StoreSwitcher({
   };
 
   const canCreate = stores.length < maxStores;
+  const others = stores.filter((s) => s.id !== selected.id);
 
   return (
     <AnchoredSheet
@@ -122,45 +151,61 @@ export function StoreSwitcher({
         </button>
       }
     >
-      <div className="max-h-[60dvh] overflow-y-auto p-2 pb-1">
-        <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-bold text-(--s-faint)">{t("yourStores")}</p>
-        {stores.map((store) => {
-          const current = store.id === selected.id;
-          const archived = store.status === "archived";
-          return (
-            <button
-              key={store.id}
-              type="button"
-              disabled={archived}
-              onClick={() => switchTo(store)}
-              aria-current={current || undefined}
-              className={cn(
-                "flex w-full cursor-pointer items-center gap-2.5 rounded-[14px] px-2.5 py-[9px] text-start transition-colors duration-150 hover:bg-(--s-tint) disabled:cursor-not-allowed disabled:opacity-60",
-                current && "bg-(--s-hover) hover:bg-(--s-hover)",
+      {/* The selected store. */}
+      <div className="p-2 pb-0">
+        <div className="flex items-center gap-3 rounded-[14px] bg-(--s-tint) p-3">
+          <StoreLogo name={selected.name} logoUrl={selected.logoUrl} className="size-11 rounded-[13px]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] font-bold leading-snug text-(--s-ink)">{selected.name}</p>
+            <p dir="ltr" className="truncate text-start font-montserrat text-[11px] font-medium text-(--s-subtle) rtl:text-end">
+              {storeHostname(selected.subdomain)}
+            </p>
+            <p className="mt-1 flex items-center gap-2">
+              <StoreStatus store={selected} withLabel />
+              {selected.isPrimary && (
+                <span className="text-[11.5px] font-semibold text-(--s-subtle)">{t("primaryStore")}</span>
               )}
-            >
-              <StoreLogo name={store.name} logoUrl={store.logoUrl} className="size-[34px] rounded-[11px]" />
-              <span className="min-w-0 flex-1">
-                <b className="block truncate text-[13.5px] font-bold text-(--s-ink)">{store.name}</b>
-                <span dir="ltr" className="block truncate text-start font-montserrat text-[11px] font-medium text-(--s-subtle) rtl:text-end">
-                  {storeHostname(store.subdomain)}
-                </span>
-                <span className="mt-1 flex flex-wrap gap-1">
-                  {archived ? <Tag>{t("archived")}</Tag> : <SiteStatusTag siteStatus={store.siteStatus} />}
-                  {store.isPrimary && <Tag tone="info">{t("primaryStore")}</Tag>}
-                </span>
-              </span>
-              {current && <Check aria-hidden className="size-4 shrink-0 text-(--s-primary)" />}
-            </button>
-          );
-        })}
+            </p>
+          </div>
+          <a
+            href={`/api/stores/${selected.id}/view`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={close}
+            aria-label={`${t("viewStore")} (${t("opensNewTab")})`}
+            title={t("viewStore")}
+            className="grid size-9 shrink-0 place-items-center rounded-[11px] border border-(--s-field) bg-(--s-surface) text-(--s-muted) transition-colors duration-150 hover:border-(--s-outline) hover:text-(--s-ink)"
+          >
+            <ExternalLink aria-hidden className="size-4" />
+          </a>
+        </div>
       </div>
-      <hr className="mx-3 border-(--s-line-soft)" />
-      <div className="flex flex-col p-2 pt-1">
-        <a href={`/api/stores/${selected.id}/view`} target="_blank" rel="noopener noreferrer" className={ACTION} onClick={close}>
-          <ExternalLink aria-hidden />
-          {t("viewStore")}
-        </a>
+
+      {/* The other stores. */}
+      {others.length > 0 && (
+        <div className="max-h-[40dvh] overflow-y-auto px-2 pt-2">
+          <p className="px-3 pb-1 pt-1 text-[11.5px] font-bold text-(--s-faint)">{t("switchTo")}</p>
+          {others.map((store) => {
+            const archived = store.status === "archived";
+            return (
+              <button
+                key={store.id}
+                type="button"
+                disabled={archived}
+                onClick={() => switchTo(store)}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-[11px] rounded-xl px-2 text-start transition-colors duration-150 hover:bg-(--s-hover) disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <StoreLogo name={store.name} logoUrl={store.logoUrl} className="size-7 rounded-[9px]" />
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-(--s-ink)">{store.name}</span>
+                <StoreStatus store={store} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Store actions. */}
+      <div className="flex flex-col p-2">
         <Link
           href={canCreate ? "/stores?create=1" : "/stores"}
           aria-disabled={!canCreate || undefined}
@@ -169,7 +214,7 @@ export function StoreSwitcher({
         >
           <Plus aria-hidden />
           <span className="flex-1">{t("createStore")}</span>
-          <span className="font-montserrat text-xs font-medium text-(--s-subtle)">
+          <span className="font-montserrat text-xs font-medium text-(--s-subtle) tabular-nums">
             {t("storeUsage", { count: stores.length, max: maxStores })}
           </span>
         </Link>
@@ -178,6 +223,9 @@ export function StoreSwitcher({
           {t("manageStores")}
         </Link>
       </div>
+
+      <hr className="mx-3 border-(--s-line-soft)" />
+      <AccountMenuItems />
     </AnchoredSheet>
   );
 }

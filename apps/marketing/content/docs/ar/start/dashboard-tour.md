@@ -8,6 +8,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
   - apps/dashboard/components/layout/dashboard-header.client.tsx
   - apps/dashboard/components/dashboard/profile-menu.client.tsx
+  - apps/dashboard/components/dashboard/store-switcher.client.tsx
   - apps/dashboard/components/layout/bottom-nav.client.tsx
   - apps/dashboard/components/dashboard/settings-drawer-panel.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-settings-tabs.client.tsx
@@ -52,7 +53,9 @@ sources:
 
 ## قائمتك
 
-اضغط اسمك أسفل القائمة الجانبية. منها تغيّر اللغة والوضع الداكن، وتثبّت التطبيق، أو تسجّل الخروج.
+اضغط اسم متجرك أعلى القائمة الجانبية. منها تبدّل بين متاجرك، وتفتح متجرك، وتضيف متجرًا، وتغيّر اللغة والوضع الداكن، وتثبّت التطبيق، أو تسجّل الخروج. وإذا لم يكن لديك متجر بعد، فاضغط اسمك في المكان نفسه.
+
+على الباقة المجانية، يفتح زر **الترقية إلى Pro** أسفل القائمة الجانبية صفحة **الباقة والاستخدام**.
 
 على الهاتف، في الشريط السفلي: الرئيسية والطلبات والمنتجات والبحث و**المزيد**. يفتح **المزيد** باقي الأقسام وحسابك.
 
