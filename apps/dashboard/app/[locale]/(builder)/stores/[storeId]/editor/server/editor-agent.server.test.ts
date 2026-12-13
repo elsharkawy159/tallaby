@@ -112,6 +112,7 @@ describe("editorAgentTurn", () => {
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
+    mocks.logAiUsage.mockResolvedValue(undefined);
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.loadCodePreviewCatalog.mockResolvedValue({ products: {}, categories: [] });
     mocks.generateStructured.mockResolvedValue({ object: { reply: "تم", ops: [TEXT_OP] }, cached: false });

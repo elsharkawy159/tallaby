@@ -1,15 +1,12 @@
 "use server";
 
-import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
-import { and, db, eq, isNull, sellers, stores } from "@workspace/db";
-import { isProActive } from "@workspace/lib/billing";
-import { claimAiCredits, refundAiCredit } from "@workspace/lib/billing/credits";
-import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
-import { getBillingState } from "@workspace/lib/billing/server";
+import { createAiMeter, runSiteEdit } from "@workspace/agent/site";
+import { aiConfigured } from "@workspace/ai";
+import { and, db, eq, isNull, stores } from "@workspace/db";
 import type { EditorAdapter, EditorAgentTurnView } from "@workspace/store-editor";
 import type { EditorErrorKey, EditorResult } from "@workspace/store-editor/editor.dto";
 import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
-import { buildAgentContent, EDITOR_AGENT_FEATURE, editorAgentModelOutputSchema, runEditorAgentTurn } from "@workspace/store-sections/agent-server";
+import { buildAgentContent, EDITOR_AGENT_FEATURE } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
@@ -41,18 +38,6 @@ type EditorAgentTurnInput = Parameters<NonNullable<EditorAdapter["agent"]>["turn
  * one retry only when a code op fails its checks. Logs ids and counts only.
  */
 
-/** A repeat of the same turn within this window is free (`generateStructured` cache). */
-const RESULT_CACHE_MS = 10 * 60_000;
-/** Code files can be long; three code ops of ~6 KB each fit. */
-const MAX_OUTPUT_TOKENS = 12_000;
-const PRO_DAILY_MULTIPLIER = 10;
-
-/** Model calls a day (a turn makes 1, or 2 with the retry); ×10 on Pro. */
-const dailyLimit = () => {
-  const value = Number(process.env.AI_EDITOR_AGENT_DAILY_LIMIT);
-  return Number.isInteger(value) && value >= 0 ? value : 60;
-};
-
 // Bursts per instance; the daily cap is the real, cross-instance limit.
 const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
@@ -83,11 +68,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
     return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
   }
 
-  let creditReference: string | null = null;
-  const giveBack = async () => {
-    if (creditReference) await refundAiCredit(sellerId, creditReference).catch(() => {});
-    creditReference = null;
-  };
+  const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: EDITOR_AGENT_FEATURE, dailyLimitEnv: "AI_EDITOR_AGENT_DAILY_LIMIT" });
 
   try {
     // The platform kill switch (F-83c): a missing row means off.
@@ -118,88 +99,32 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
     const mediaPaths = mediaPathsIn(turn.message);
     const media = mediaPaths.length ? await ownMediaImages(sellerId, ownStoreId, mediaPaths) : [];
 
-    const billing = await getBillingState().catch(() => null);
-    if (!billing) return fail("generic");
-    const planRow = billing.usdLive
-      ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
-      : null;
-    const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
-    // Fails closed: without the usage table there is no cap, so no AI.
-    const cap = await checkDailyCap(sellerId, EDITOR_AGENT_FEATURE, limit).catch((error: unknown) => {
-      console.error("[ai] daily cap check failed", error instanceof Error ? error.message : error);
-      return null;
+    const opened = await meter.open();
+    if (!opened.ok) return fail(opened.error);
+    const charged = await meter.charge();
+    if (!charged.ok) return fail(charged.error);
+
+    // A turn that changed nothing, or came back from the cache, is free (settled by the runner).
+    const outcome = await runSiteEdit(meter, opened.remaining, {
+      message: turn.message,
+      uiLocale: turn.uiLocale,
+      contentLocale: turn.contentLocale,
+      target: turn.target,
+      section,
+      outline: turn.outline,
+      history: turn.history,
+      store: { name: row.name, defaultLocale: locales.defaultLocale, locales: locales.locales, colors: asRecord(row.colors), typography: asRecord(row.typography) },
+      allowCode,
+      content,
+      images: media.map(({ src, label }) => ({ src, label })),
+      allowImage: mediaImageCheck(media),
     });
-    if (!cap) return fail("generic");
-    if (!cap.allowed) {
-      await logAiUsage({ sellerId, feature: EDITOR_AGENT_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "daily_limit", refId: ownStoreId });
-      return fail("aiDailyLimit");
-    }
-
-    // The price comes from the credit table (F-136); a free feature takes nothing.
-    const creditCost = aiCreditCost(EDITOR_AGENT_FEATURE);
-    if (billing.usdLive && creditCost > 0) {
-      const claim = await claimAiCredits(sellerId, EDITOR_AGENT_FEATURE, creditCost).catch((error: unknown) => {
-        console.error("[ai] credit claim failed", error instanceof Error ? error.message : error);
-        return null;
-      });
-      if (!claim) return fail("generic");
-      if (!claim.ok) {
-        await logAiUsage({ sellerId, feature: EDITOR_AGENT_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits", refId: ownStoreId });
-        return fail("aiNoCredits");
-      }
-      creditReference = claim.reference;
-    }
-
-    let calls = 0;
-    let cachedCalls = 0;
-    let result: Awaited<ReturnType<typeof runEditorAgentTurn>>;
-    try {
-      result = await runEditorAgentTurn(
-        {
-          message: turn.message,
-          uiLocale: turn.uiLocale,
-          contentLocale: turn.contentLocale,
-          target: turn.target,
-          section,
-          outline: turn.outline,
-          history: turn.history,
-          store: { name: row.name, defaultLocale: locales.defaultLocale, locales: locales.locales, colors: asRecord(row.colors), typography: asRecord(row.typography) },
-          allowCode,
-          content,
-          maxModelCalls: cap.remaining,
-          images: media.map(({ src, label }) => ({ src, label })),
-          allowImage: mediaImageCheck(media),
-        },
-        {
-          callModel: async ({ system, text }) => {
-            calls += 1;
-            const { object, cached } = await generateStructured({
-              feature: EDITOR_AGENT_FEATURE,
-              refId: ownStoreId,
-              sellerId,
-              tier: "fast",
-              schema: editorAgentModelOutputSchema,
-              system,
-              content: [{ type: "text", text }],
-              thinkingLevel: "minimal",
-              maxOutputTokens: MAX_OUTPUT_TOKENS,
-              cacheMs: RESULT_CACHE_MS,
-            });
-            if (cached) cachedCalls += 1;
-            return object;
-          },
-        },
-      );
-    } catch (error) {
-      await giveBack();
+    if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.
-      console.error("[editor-agent] model call failed", { storeId: ownStoreId, kind: aiErrorKind(error) });
+      console.error("[editor-agent] model call failed", { storeId: ownStoreId });
       return fail("aiFailed");
     }
-
-    // A turn that changed nothing, or came back from the cache, is free.
-    if (result.applied.length === 0 || cachedCalls === calls) await giveBack();
-    const creditsUsed = creditReference ? creditCost : 0;
+    const { result, pointsUsed: creditsUsed } = outcome;
 
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes).catch(() => ({}))
@@ -209,7 +134,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
       storeId: ownStoreId,
       applied: result.applied.length,
       rejected: result.rejected.length,
-      calls,
+      calls: meter.calls,
       retried: result.retried,
       code: allowCode,
     });
@@ -225,7 +150,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
       },
     };
   } catch (error) {
-    await giveBack();
+    await meter.refund();
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
     // Ids only: never the request, the section or the code.
     console.error("[editor-agent] failed", { storeId: ownStoreId });
