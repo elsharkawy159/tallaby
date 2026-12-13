@@ -126,3 +126,11 @@ A new AI site feature uses the meter and the runner. It never calls `generateStr
 
 Every change is a confirm card; confirming is free (the message paid).
 
+### Prices, caps and the stronger AI (F-142 batch E)
+
+- **Price rule** (`@workspace/lib/billing/credit-costs`): `pointsForCost(p90MicroUsd)` = max(1, ceil(p90 ÷ 3000)). A new AI function takes the points its measured p90 per action needs; a bought point is $0.01, so the markup is at least 3.3×.
+- **Daily dollar cap per seller:** `checkDailySpend`, enforced by the site meter. The caps are `AI_DAILY_SPEND_CAP_MICRO_USD` / `AI_DAILY_SPEND_CAP_PRO_MICRO_USD`, defaulting to $1 and $5.
+- **Stronger AI** (`site_edit_smart`, 12 points): only when `AI_MODEL_SMART` is set to a priced model, and only when the seller presses the button that shows the price.
+- **Admin › AI usage › Points and margin:** shows cost against points per feature. Re-price a feature when its "needed" column is above its price.
+- **Eval before turning AI on:** `EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`. Log the numbers in PLAN.md §23.
+

@@ -4991,3 +4991,13 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Checks:** agent 143, dashboard editor + routes 320 passed (2 skipped), typecheck of agent, lib, dashboard.
 - **Details:** ROADMAP.md §7, 2026-12-13.
 
+### 2026-12-13: F-142 batch E, prices, spend cap, stronger AI, admin margins, eval
+
+- **Done:** the price rule in code, a daily dollar cap per seller, the "try with the stronger AI" escalation at 12 points, the cost of stopped replies logged, one render per turn, Admin points and margin, and the live eval harness (not run).
+- **State:** no migration, not deployed.
+- **To do before F-142u (turn on):**
+  - Run the eval (`EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`) and log its costs here.
+  - Owner review of the results.
+  - A browser pass of the three chats in ar/en.
+- **Details:** ROADMAP.md §7, 2026-12-13.
+

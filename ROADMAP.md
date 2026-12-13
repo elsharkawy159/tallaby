@@ -2391,7 +2391,11 @@ Add each new request here first, with the date and the owner's words, then turn 
   - `patch_code_section`: find/replace edits, with a retry when a find misses
   - `add_kit_section`: kit sections picked by code, at most 3 per turn
   - a look check of the rendered HTML/CSS that feeds the retry
-- [ ] F-142i Escalation to `smart`: moved to batch E with path pricing
+- [x] F-142i "Try with the stronger AI" (12 points, shown first; only when `AI_MODEL_SMART` is a priced model) — 2026-12-13 (e1b1b83e)
+- [x] F-142r Price rule in code (`POINT_COST_CAP_USD` 0.003, `POINT_PRICE_USD` 0.01, `pointsForCost`), plus a daily dollar cap per seller ($1, Pro $5, by env) in the shared meter — 2026-12-13 (8395b590)
+- [x] F-142s Admin › AI usage: points and margin per feature — 2026-12-13 (658797ef)
+- [~] F-142a Live eval harness built (77754ec9), not run; owner runs `EDITOR_AGENT_LIVE=1 pnpm --filter dashboard exec vitest run site-agent.eval.live`, then reviews; this is the pass bar before F-142u
+- [ ] F-142u Turn on (flags `EDIT_WITH_AI_AVAILABLE`, `DRAG_DROP_AI_AVAILABLE`, `CODE_EDITOR_AI_AVAILABLE`), after the eval and a browser pass; docs.tallaby.com pages and changelog the same day
 - [x] F-142j–o Theme, brand and pages skills on the chat — 2026-12-13 (d0ceb980..d305116a; not deployed):
   - the whole design system, with a contrast warning
   - image edits by code (crop, resize, trim, favicon set)
@@ -2846,6 +2850,27 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Storefront:** the COD option note reads "100 EGP deposit before shipping" and the summary row "Deposit now" (no %) for a fixed amount.
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
+
+### 2026-12-13 — F-142 batch E: prices, spend cap, stronger AI, admin margins, eval (no migration; not deployed; AI still off for sellers)
+
+- **Done:**
+  - The price rule is in code: `pointsForCost(p90)` = max(1, ceil(p90 / $0.003)), and a bought point is $0.01.
+  - `checkDailySpend` (sum of the seller's `cost_micro_usd` since the Cairo day start) is checked in the meter's `open()`. The caps are `AI_DAILY_SPEND_CAP_MICRO_USD` (default $1) and `AI_DAILY_SPEND_CAP_PRO_MICRO_USD` (default $5). Over the cap, the seller gets the existing daily-limit message. It fails closed.
+  - "Try with the stronger AI":
+    - It is offered after a code turn that changed nothing because its code failed the checks, only when `AI_MODEL_SMART` is a priced model other than the fast one.
+    - The button shows 12 points (`site_edit_smart`) and resends with `escalate: true`. The turn runs on the smart tier with 6,000 output tokens max, and is refunded when nothing changes.
+    - Ruling: the server keeps no state, so a request carrying the flag pays the shown price honestly.
+  - A stopped stream logs an estimated cost (characters ÷ 4).
+  - AI code is rendered once per turn: one render cache per turn is shared by the look check and the previews.
+  - Admin › AI usage has "Points and margin" per feature: calls, p50/p90/max cost per call, net points, revenue, margin, current price vs the price the rule requires.
+  - Live eval harness `site-agent.eval.live.test.ts`:
+    - 40 ar/en samples across the three cores, including 6 injection tries.
+    - Safety assertions on every applied file and op.
+    - A JSON report and a cost summary per function.
+    - Built and skipped; not run.
+- **Rulings:** the stronger-AI price is 12 points, not the spec's estimated 4 (worst case $0.0345). The eval is left to the owner (it uses the live key and needs a screenshot review).
+- **Note:** while checking that the harness skips, one command may have started a live run with the local key. At most a few model calls; no report or process remained.
+- **Checks:** ai 42; agent 155; lib billing 84; dashboard editor + routes 338 passed (2–3 skipped); store-editor 150; admin ai-usage 12; typecheck of ai, agent, lib, store-editor, dashboard, admin.
 
 ### 2026-12-13 — F-142 batch D: theme, brand and pages skills (owner: "no image generation … user upload the image on chat"; no migration; not deployed; AI still off for sellers)
 
