@@ -590,14 +590,15 @@ const SidebarContent = ({
       </nav>
 
       {/* WhatsApp support, then the profile menu: language, theme, install app, account and log out
-          (owner, 2026-12-13, F-145). The phone drawer has the same menu, so these live in one place. */}
+          (owner, 2026-12-13, F-145). The phone drawer has the same menu, so these live in one place.
+          The phone drawer shows no WhatsApp button (owner, 2026-12-14); Help and search still link to it. */}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft)",
           isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3",
         )}
       >
-        <SupportCard isCollapsed={isCollapsed} />
+        {!drawer && <SupportCard isCollapsed={isCollapsed} />}
         <ProfileMenu isCollapsed={isCollapsed} />
       </div>
     </div>
