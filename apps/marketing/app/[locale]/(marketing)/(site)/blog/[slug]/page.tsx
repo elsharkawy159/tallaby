@@ -137,6 +137,14 @@ export default async function BlogPostPage({ params }: Props) {
               {section.paragraphs.map((paragraph) => <p key={paragraph} className="mb-4">{paragraph}</p>)}
             </section>
           )) : <PricingArticle locale={locale} />}
+          {post.related ? (
+            <p className="mb-4">
+              {t(`posts.${post.id}.related.text`)}{" "}
+              <Link href={post.related} className="font-semibold text-ink-brand underline">
+                {t(`posts.${post.id}.related.label`)}
+              </Link>
+            </p>
+          ) : null}
           <div className="mt-12 flex flex-wrap items-center gap-5 rounded-card border border-line bg-surface p-6 leading-normal shadow-soft">
             <Image src="/logo-mark.png" alt="" width={56} height={56} className="size-14 rounded-[14px]" />
             <div className="min-w-[200px] flex-1">

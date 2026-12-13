@@ -13,6 +13,19 @@ import type { ThemeListItem } from "./themes.types";
 /** The top of the theme's desktop screenshot, 1200×630 (scripts/theme-share-images.mjs). */
 export const themeShareImage = (key: string): string => `${themesOrigin()}/theme-share/${key}.jpg`;
 
+/** The department's title limit, " | {siteName}" included. */
+export const THEMES_TITLE_MAX = 62;
+
+type ThemeTitleT = (key: "theme.metaTitle" | "theme.metaTitleTrade", values: Record<string, string>) => string;
+
+/** A theme page's title before the layout adds " | {siteName}": the theme and its trade when the whole title fits, "{name} theme" when it would not. */
+export function themePageTitle({ name, trade, siteName, t }: { name: string; trade?: string | undefined; siteName: string; t: ThemeTitleT }): string {
+  const plain = t("theme.metaTitle", { name });
+  if (!trade) return plain;
+  const full = t("theme.metaTitleTrade", { name, trade });
+  return `${full} | ${siteName}`.length <= THEMES_TITLE_MAX ? full : plain;
+}
+
 /** Title, description, canonical, hreflang and share data. `theme`: the theme the page shows; its picture is the share image. */
 export function themesMetadata({
   locale,

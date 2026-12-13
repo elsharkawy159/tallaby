@@ -8,7 +8,7 @@ import { ThemeActions, ThemeContents, ThemeFactsList } from "@/components/themes
 import { ThemesBreadcrumb } from "@/components/themes/themes-breadcrumb";
 import { collectionPath, similarThemes } from "@/lib/themes/theme-collections";
 import { INDUSTRY_COLLECTIONS } from "@/lib/themes/theme-industries";
-import { themesMetadata } from "@/lib/themes/themes-seo.lib";
+import { themePageTitle, themesMetadata } from "@/lib/themes/themes-seo.lib";
 import { getThemes } from "@/lib/themes/themes.server";
 
 type Props = { params: Promise<{ locale: string; key: string }> };
@@ -31,11 +31,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "themes" });
   const trade = theme.niches[0]?.name;
   const styles = new Intl.ListFormat(locale).format(theme.facts.styles.map((style) => t(`styles.${style}`)));
+  const siteName = t("meta.siteName");
   return themesMetadata({
     locale,
     path: `/themes/${key}`,
-    siteName: t("meta.siteName"),
-    title: trade ? t("theme.metaTitleTrade", { name: theme.name, trade }) : t("theme.metaTitle", { name: theme.name }),
+    siteName,
+    title: themePageTitle({ name: theme.name, trade, siteName, t }),
     description: t("theme.metaDescription", { name: theme.name, styles }),
     theme,
   });
