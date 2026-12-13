@@ -7,19 +7,24 @@ import { formatNumber } from "@/lib/i18n/format";
 import { getHomeChannelStores, getHomeTrafficFor, getStoreFunnel } from "./home.queries";
 import type { HomeChannel, HomeRange } from "./home.shared";
 import { HeaderLink } from "./home-ui";
+import { homeAccountHref } from "./home-links.server";
+import { isRouteHandlerHref } from "@/lib/stores/open-store.lib";
 
 /** Show the drop-off tip only when enough shoppers left their cart. */
 const DROPOFF_TIP_MIN = 0.3;
 
 /** Store-website visits → carts → orders for the period (customer journey). */
 export async function CustomerJourneyData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [traffic, funnel, { storeIds, analyticsStoreId }, t, locale] = await Promise.all([
+  const [traffic, funnel, { storeIds, analyticsStoreId }, t, locale, couponsHref] = await Promise.all([
     getHomeTrafficFor(range, channel),
     getStoreFunnel(range, channel),
     getHomeChannelStores(channel),
     getTranslations("home.journey"),
     getLocale(),
+    // Coupons of the store this funnel is about (the open-store route when it isn't the selected one).
+    homeAccountHref("/coupons", channel),
   ]);
+  const couponsClass = "text-(--s-link) hover:underline";
 
   const visits = traffic?.visits ?? 0;
   // A cart count can trail orders (an order's cart may predate the range); keep the steps monotonic.
@@ -46,9 +51,15 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
               text: (
                 <>
                   {t("dropoff", { percent: percent(dropoff, 0) })}{" "}
-                  <Link href="/coupons" className="text-(--s-link) hover:underline">
-                    {t("dropoffCta")}
-                  </Link>
+                  {isRouteHandlerHref(couponsHref) ? (
+                    <a href={couponsHref} className={couponsClass}>
+                      {t("dropoffCta")}
+                    </a>
+                  ) : (
+                    <Link href={couponsHref} className={couponsClass}>
+                      {t("dropoffCta")}
+                    </Link>
+                  )}
                 </>
               ),
             }

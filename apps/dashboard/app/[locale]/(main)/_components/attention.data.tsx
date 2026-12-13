@@ -7,7 +7,9 @@ import { cn } from "@workspace/ui/lib/utils";
 import { currentOrderLock } from "@/lib/auth/require-seller.server";
 import { formatNumber } from "@/lib/i18n/format";
 import { selectedStoreProductsHref } from "@/lib/products/product-routes.server";
+import { isRouteHandlerHref } from "@/lib/stores/open-store.lib";
 import { getHomeSnapshot, getPendingOrdersCount, LOW_STOCK_THRESHOLD } from "./home.queries";
+import { homeAccountHref } from "./home-links.server";
 import type { HomeChannel } from "./home.shared";
 
 type Item = {
@@ -29,17 +31,19 @@ const ITEMS: Item[] = [
 export async function AttentionData({ channel }: { channel: HomeChannel }) {
   // A seller who isn't activated doesn't see the orders line (ROADMAP.md F-68).
   const { ordersLocked: locked } = await currentOrderLock();
-  const [snapshot, pendingOrders, t, locale, productsHref] = await Promise.all([
+  const [snapshot, pendingOrders, t, locale, productsHref, ordersHref] = await Promise.all([
     getHomeSnapshot(),
     locked ? 0 : getPendingOrdersCount(channel),
     getTranslations("home.attention"),
     getLocale(),
     selectedStoreProductsHref(),
+    // The orders behind the count: the same store as the home page's filter.
+    homeAccountHref("/orders", channel),
   ]);
   const counts = snapshot ? { ...snapshot.attention, pendingOrders } : null;
   const allClear = !counts || Object.values(counts).every((n) => n === 0);
-  // The orders behind the count: the same store as the home page's filter.
-  const ordersHref = channel === "all" ? "/orders" : `/orders?channel=${channel}`;
+  const rowClass =
+    "flex items-center gap-3 rounded-2xl p-2.5 text-inherit no-underline transition-colors duration-150 hover:bg-(--s-tint)";
 
   return (
     <SellerCard aria-labelledby="attention-title">
@@ -49,29 +53,38 @@ export async function AttentionData({ channel }: { channel: HomeChannel }) {
           const count = counts?.[item.key] ?? 0;
           // Nothing to answer means no questions card to jump to.
           const href = item.key === "pendingOrders" ? ordersHref : item.key === "unansweredQuestions" && !count ? "/reviews" : item.key === "lowStock" ? productsHref : item.href;
+          const body = (
+            <>
+              <IconTile icon={item.icon} tone={item.tone} />
+              <span className="min-w-0 flex-1">
+                <b className="block text-[13.5px] font-bold text-(--s-text)">{t(`${item.key}.title`)}</b>
+                <small className="text-xs text-(--s-subtle)">
+                  {t(`${item.key}.description`, { threshold: LOW_STOCK_THRESHOLD })}
+                </small>
+              </span>
+              <span
+                className={cn(
+                  "min-w-[26px] text-center font-montserrat text-[15px] font-bold tabular-nums",
+                  count ? "text-(--s-ink)" : "text-(--s-faint)",
+                )}
+              >
+                {formatNumber(count, locale)}
+              </span>
+              <ChevronLeft className="size-4 shrink-0 text-(--s-field-strong) ltr:rotate-180" aria-hidden />
+            </>
+          );
           return (
             <li key={item.key}>
-              <Link
-                href={href}
-                className="flex items-center gap-3 rounded-2xl p-2.5 text-inherit no-underline transition-colors duration-150 hover:bg-(--s-tint)"
-              >
-                <IconTile icon={item.icon} tone={item.tone} />
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[13.5px] font-bold text-(--s-text)">{t(`${item.key}.title`)}</b>
-                  <small className="text-xs text-(--s-subtle)">
-                    {t(`${item.key}.description`, { threshold: LOW_STOCK_THRESHOLD })}
-                  </small>
-                </span>
-                <span
-                  className={cn(
-                    "min-w-[26px] text-center font-montserrat text-[15px] font-bold tabular-nums",
-                    count ? "text-(--s-ink)" : "text-(--s-faint)",
-                  )}
-                >
-                  {formatNumber(count, locale)}
-                </span>
-                <ChevronLeft className="size-4 shrink-0 text-(--s-field-strong) ltr:rotate-180" aria-hidden />
-              </Link>
+              {/* The open-store route (another store's orders) is a plain link: no locale prefix, no prefetch. */}
+              {isRouteHandlerHref(href) ? (
+                <a href={href} className={rowClass}>
+                  {body}
+                </a>
+              ) : (
+                <Link href={href} className={rowClass}>
+                  {body}
+                </Link>
+              )}
             </li>
           );
         })}

@@ -354,11 +354,27 @@ export function KpiCard({
     className,
   );
   return href ? (
-    <Link href={href} className={frame}>
+    <CardLink href={href} className={frame}>
       {body}
-    </Link>
+    </CardLink>
   ) : (
     <div className={frame}>{body}</div>
+  );
+}
+
+/**
+ * A card's link. A route handler href (/api/…, e.g. the open-store route) is a
+ * plain `<a>`: the locale-aware Link would add `/en` and could prefetch it.
+ */
+function CardLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
+  return href.startsWith("/api/") ? (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ) : (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
   );
 }
 
@@ -415,9 +431,9 @@ export function StatItem({
     </>
   );
   return href ? (
-    <Link href={href} className={cn(frame, "transition-colors duration-150 hover:bg-(--s-tint)")}>
+    <CardLink href={href} className={cn(frame, "transition-colors duration-150 hover:bg-(--s-tint)")}>
       {body}
-    </Link>
+    </CardLink>
   ) : (
     <div className={frame}>{body}</div>
   );

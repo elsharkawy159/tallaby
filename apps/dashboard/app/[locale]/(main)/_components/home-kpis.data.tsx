@@ -15,16 +15,19 @@ import {
 import type { HomeChannel, HomeRange } from "./home.shared";
 import { StarRating, percentChange } from "./home-ui";
 import { walletKpiState } from "./wallet-kpi.lib";
+import { homeAccountHref } from "./home-links.server";
 
 /** Sales, orders, store-website visits and conversion for the period, each linking to its page. */
 export async function HomeKpisData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, traffic, funnel, { storeIds, analyticsStoreId }, t, locale] = await Promise.all([
+  const [sales, traffic, funnel, { storeIds, analyticsStoreId }, t, locale, ordersHref] = await Promise.all([
     getSalesOverview(range, channel),
     getHomeTrafficFor(range, channel),
     getStoreFunnel(range, channel),
     getHomeChannelStores(channel),
     getTranslations("home.kpis"),
     getLocale(),
+    // The orders behind the number: the home's store (the open-store route when it isn't the selected one).
+    homeAccountHref("/orders", channel),
   ]);
 
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
@@ -52,7 +55,7 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
         delta={hasSales ? percentChange(sales.revenue, sales.previousRevenue) : null}
       />
       <KpiCard
-        href="/orders"
+        href={ordersHref}
         label={t("orders")}
         icon={ShoppingBag}
         value={num(sales.orders)}
@@ -121,24 +124,25 @@ async function WalletAndRatingItems() {
 
 /** Secondary numbers under the KPIs: average order, new customers, store wallet and rating. */
 export async function HomeMetricsData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, newCustomers, tm, locale] = await Promise.all([
+  const [sales, newCustomers, tm, locale, ordersHref] = await Promise.all([
     getSalesOverview(range, channel),
     getNewCustomers(range, channel),
     getTranslations("home.metrics"),
     getLocale(),
+    homeAccountHref("/orders", channel),
   ]);
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
 
   return (
     <StatStrip aria-label={tm("label")}>
       <StatItem
-        href="/orders"
+        href={ordersHref}
         icon={Receipt}
         label={tm("aov")}
         value={sales.currencyOrders > 0 ? num(sales.revenue / sales.currencyOrders) : "0"}
         unit={<MoneyText locale={locale}>{moneyUnitMarked(locale, { currency: sales.currency })}</MoneyText>}
       />
-      <StatItem href="/orders" icon={UserPlus} label={tm("newCustomers")} value={num(newCustomers)} unit={tm("customersUnit")} />
+      <StatItem href={ordersHref} icon={UserPlus} label={tm("newCustomers")} value={num(newCustomers)} unit={tm("customersUnit")} />
       <WalletAndRatingItems />
     </StatStrip>
   );

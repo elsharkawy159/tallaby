@@ -55,19 +55,8 @@ export function MissedOrdersView({ storeMoney, leads, stores, storeId, range, st
 
   return (
     <>
+      {/* No store chips: the page shows the store selected in the sidebar (owner, 2026-11-29). */}
       <div className="flex flex-col gap-2">
-        {stores.length > 1 && (
-          <nav aria-label={t("filters.store")} className="flex flex-wrap gap-1.5">
-            <ChipLink href={href({ store: null })} active={!storeId}>
-              {t("filters.allStores")}
-            </ChipLink>
-            {stores.map((s) => (
-              <ChipLink key={s.storeId} href={href({ store: s.storeId })} active={storeId === s.storeId}>
-                {s.name}
-              </ChipLink>
-            ))}
-          </nav>
-        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <nav aria-label={t("filters.range")} className="flex flex-wrap gap-1.5">
             {LEAD_RANGES.map((r) => (
