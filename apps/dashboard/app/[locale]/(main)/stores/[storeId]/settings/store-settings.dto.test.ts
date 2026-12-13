@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
+import { formLanguages, toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
 
 const values: StoreGeneralFormValues = {
   name: " Faster ",
@@ -36,5 +36,17 @@ describe("toGeneralPatch", () => {
 
   it("clears a removed logo", () => {
     expect(toGeneralPatch({ ...values, logoUrl: "" }, { brand: true }).logoUrl).toBeNull();
+  });
+});
+
+describe("store languages (F-144a)", () => {
+  it("keeps every registry language of the store, in order, without duplicates or unknown values", () => {
+    expect(formLanguages(["ar", "fr", "ar", "xx", "en"])).toEqual(["ar", "fr", "en"]);
+    expect(formLanguages([])).toEqual(["ar", "en"]);
+    expect(formLanguages(null)).toEqual(["ar", "en"]);
+  });
+
+  it("sends extra languages back untouched", () => {
+    expect(toGeneralPatch({ ...values, supportedLocales: ["ar", "en", "fr"] }, { brand: false }).supportedLocales).toEqual(["ar", "en", "fr"]);
   });
 });

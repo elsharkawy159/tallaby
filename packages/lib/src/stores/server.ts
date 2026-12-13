@@ -49,6 +49,7 @@ import { DEFAULT_CURRENCY, parseStoreCurrency } from "../utils/formatPrice";
 import { emptyHomeContent } from "@workspace/store-sections/templates";
 import { seedStarterSite } from "./starter-site.server";
 import { rebaseStoreDraftsLocale } from "../store-sites/site-locale.server";
+import { requestStorefrontUiLanguages } from "../i18n/storefront-ui.server";
 import { toShippingZone, type StoreShippingZone } from "./shipping-context.server";
 import { canCreateStore } from "../plans";
 import { isProActive } from "../billing/billing.lib";
@@ -72,6 +73,7 @@ import { parseShippingMode, resolveShippingMode, shippingModeSchema, type Shippi
 import { normalizeSubdomain, validateSubdomain } from "../storefront";
 import {
   createStoreInputSchema,
+  languageChangeDecision,
   storeGeneralSettingsSchema,
   storeSocialLinksSchema,
   facebookDomainVerificationSchema,
@@ -385,13 +387,16 @@ export async function createStore(
 
 export type StoreWriteError = "not_found" | "store_read_only" | "invalid_input";
 
+/** `language_limit`: the plan allows no more languages in this store (F-144a). */
+export type StoreSettingsError = StoreWriteError | "language_limit";
+
 /** Store settings › General. Archived and suspended stores are read-only. */
 export async function updateStoreSettings(
   sellerId: string,
   storeId: string,
   patch: StoreGeneralSettings,
   q: Queryable = db,
-): Promise<StoreResult<{ id: string }, StoreWriteError>> {
+): Promise<StoreResult<{ id: string }, StoreSettingsError>> {
   const parsed = storeGeneralSettingsSchema.safeParse(patch);
   if (!parsed.success) return { success: false, error: "invalid_input" };
   const store = await getStore(sellerId, storeId, q);
@@ -443,20 +448,55 @@ export async function updateStoreSettings(
       .where(and(ownStore(sellerId, storeId), eq(stores.status, "active")))
       .returning({ id: stores.id });
 
-  if (defaultLocale === store.defaultLocale) {
+  // A save that adds or removes a language is checked against the switch and
+  // the plan in one transaction, with the store row locked (F-144a).
+  const nextLocales = fields.supportedLocales;
+  // Any save naming a language beyond Arabic and English takes the locked
+  // check, so a concurrent save can't slip one past the plan; an Arabic/English
+  // set is always within every plan and needs no switch.
+  const languagesChange =
+    nextLocales !== undefined &&
+    (nextLocales.length !== new Set(store.supportedLocales).size ||
+      nextLocales.some((code) => !store.supportedLocales.includes(code)) ||
+      nextLocales.some((code) => code !== "ar" && code !== "en"));
+
+  if (defaultLocale === store.defaultLocale && !languagesChange) {
     const updated = await write(q);
     return updated.length ? { success: true, data: updated[0]! } : { success: false, error: "store_read_only" };
   }
   // A new default language: the website drafts move to it as their base
   // language in the same transaction (site-locale.server.ts), so the builder
   // and the next publish show each language's own text.
-  return q.transaction(async (tx) => {
-    const [locked] = await tx.select({ defaultLocale: stores.defaultLocale }).from(stores).where(ownStore(sellerId, storeId)).for("update");
-    if (!locked) return { success: false as const, error: "not_found" as const };
+  return q.transaction(async (tx): Promise<StoreResult<{ id: string }, StoreSettingsError>> => {
+    const [locked] = await tx
+      .select({ defaultLocale: stores.defaultLocale, supportedLocales: stores.supportedLocales })
+      .from(stores)
+      .where(ownStore(sellerId, storeId))
+      .for("update");
+    if (!locked) return { success: false, error: "not_found" };
+    let addedExtra: string[] = [];
+    if (languagesChange && nextLocales) {
+      const [seller] = await tx
+        .select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil })
+        .from(sellers)
+        .where(eq(sellers.id, sellerId))
+        .limit(1);
+      if (!seller) return { success: false, error: "not_found" };
+      const decision = languageChangeDecision({
+        before: locked.supportedLocales,
+        after: nextLocales,
+        // The plan that applies now: a lapsed Pro gets Free's limit before the renewal job runs.
+        plan: isProActive(seller) ? "pro" : "free",
+        switchOn: await isSwitchOn("store_languages_any", tx),
+      });
+      if (!decision.ok) return { success: false, error: decision.error };
+      addedExtra = decision.addedExtra;
+    }
     const updated = await write(tx);
-    if (!updated.length) return { success: false as const, error: "store_read_only" as const };
-    await rebaseStoreDraftsLocale(tx, storeId, locked.defaultLocale, defaultLocale);
-    return { success: true as const, data: updated[0]! };
+    if (!updated.length) return { success: false, error: "store_read_only" };
+    if (locked.defaultLocale !== defaultLocale) await rebaseStoreDraftsLocale(tx, storeId, locked.defaultLocale, defaultLocale);
+    await requestStorefrontUiLanguages(tx, addedExtra, sellerId);
+    return { success: true, data: updated[0]! };
   });
 }
 

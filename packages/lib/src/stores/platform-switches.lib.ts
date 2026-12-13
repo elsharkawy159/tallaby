@@ -30,6 +30,9 @@ export const PLATFORM_SWITCHES = [
   // Tallaby Mate, the dashboard help chat (F-135, docs/plans/tallaby-mate.md §8): the kill switch. Every Mate route
   // answers "disabled" while it is off. Off until the owner turns it on. A missing row reads as off, so it needs no migration.
   "mate_enabled",
+  // Store languages other than Arabic and English (F-144a): a store can't add one until the owner turns it on with
+  // F-144b's Translations page. Off until then. A missing row reads as off, so it needs no migration.
+  "store_languages_any",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

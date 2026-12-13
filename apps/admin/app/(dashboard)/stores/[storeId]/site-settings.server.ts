@@ -34,6 +34,7 @@ const ERRORS: Record<string, string> = {
   not_found: "Only admins can do this, or the store no longer exists.",
   store_read_only: "This store is archived or suspended, so it cannot be changed.",
   invalid_input: "Some values are not valid. Check the highlighted fields and try again.",
+  language_limit: "The seller's plan allows no more languages in this store.",
   invalid_content: "The design values are not valid. Reload the page and try again.",
   version_conflict: "Someone changed the design while you were editing. Reload the page to get their changes, then edit again.",
   rate_limited: "Too many changes in a short time. Try again in a few minutes.",

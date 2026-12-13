@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Globe, ImagePlus, LoaderCircle, Palette, Search, Share2, Store, Trash2, type LucideIcon } from "lucide-react";
 import { MEDIA_BUCKET } from "@workspace/lib/media";
+import { languageName } from "@workspace/lib/i18n/store-languages";
 import { REGIONAL_CURRENCY_CODES, STORE_CURRENCIES, STORE_CURRENCY_CODES, currencyLabelHtml, currencyLabelText, type CurrencyLabel, type StoreCurrency } from "@workspace/lib";
 import { COLOR_FIELDS, PALETTE_PRESETS, RADIUS_OPTIONS, SPACING_OPTIONS, WIDTH_OPTIONS, applyPairing, applyPreset, isHexColor, matchPreset } from "@workspace/store-editor/lib/design.lib";
 import { FONT_PAIRINGS, findFontPairing, storeFontFamily } from "@workspace/store-sections/fonts";
@@ -371,8 +372,10 @@ function DetailsForm({ storeId, value, onChange }: { storeId: string; value: Det
   const set = <K extends keyof DetailsValues>(key: K, next: DetailsValues[K]) => onChange({ ...value, [key]: next });
   const toggleLocale = (locale: "ar" | "en", on: boolean) => {
     const locales = on ? [...new Set([...value.supportedLocales, locale])] : value.supportedLocales.filter((l) => l !== locale);
-    if (locales.length === 0) return;
-    onChange({ ...value, supportedLocales: locales, defaultLocale: locales.includes(value.defaultLocale) ? value.defaultLocale : locales[0]! });
+    // The store opens in Arabic or English (F-144a), so one of them stays on; extra languages are kept as they are.
+    const opensIn = locales.includes(value.defaultLocale) ? value.defaultLocale : (["ar", "en"] as const).find((l) => locales.includes(l));
+    if (!opensIn) return;
+    onChange({ ...value, supportedLocales: locales, defaultLocale: opensIn });
   };
   const currencies = [...REGIONAL_CURRENCY_CODES, ...STORE_CURRENCY_CODES.filter((c) => !REGIONAL_CURRENCY_CODES.includes(c))];
 
@@ -431,6 +434,11 @@ function DetailsForm({ storeId, value, onChange }: { storeId: string; value: Det
                 </label>
               ))}
             </div>
+            {value.supportedLocales.some((l) => l !== "ar" && l !== "en") && (
+              <p className="text-xs text-muted-foreground">
+                Also: {value.supportedLocales.filter((l) => l !== "ar" && l !== "en").map((l) => languageName(l, "en")).join(", ")}
+              </p>
+            )}
           </div>
           <Field id="sd-default-locale" label="Opens in">
             <Select value={value.defaultLocale} onValueChange={(v) => set("defaultLocale", v as "ar" | "en")}>
@@ -438,7 +446,7 @@ function DetailsForm({ storeId, value, onChange }: { storeId: string; value: Det
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {value.supportedLocales.map((locale) => (
+                {value.supportedLocales.filter((l): l is "ar" | "en" => l === "ar" || l === "en").map((locale) => (
                   <SelectItem key={locale} value={locale}>
                     {locale === "ar" ? "Arabic" : "English"}
                   </SelectItem>

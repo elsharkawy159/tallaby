@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Link, useRouter } from "@/i18n/navigation";
-import { Banknote, Headphones, Languages, Palette, Store, TriangleAlert } from "lucide-react";
+import { Banknote, Headphones, Languages, Palette, Store, TriangleAlert, X } from "lucide-react";
+import { DEFAULT_CAPABLE_LANGUAGES, STORE_LANGUAGE_CODES, languageName, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 import {
   CURRENCY_LABELS,
   REGIONAL_CURRENCY_CODES,
@@ -40,6 +41,7 @@ import {
   OptionCards,
   SaveBar,
   SectionCard,
+  StatusBadge,
   TextArea,
   TextInput,
   TwoColumns,
@@ -58,6 +60,7 @@ import type { SocialRow } from "../website/social/social.dto";
 import { toGeneralPatch, type StoreGeneralFormValues } from "./store-settings.dto";
 
 const DESCRIPTION_MAX = 2000;
+const APP_LANGUAGES: readonly StoreLanguage[] = DEFAULT_CAPABLE_LANGUAGES;
 const INTERNATIONAL_CURRENCY_CODES = STORE_CURRENCY_CODES.filter((c) => !REGIONAL_CURRENCY_CODES.includes(c));
 
 export function StoreGeneralForm({
@@ -69,9 +72,12 @@ export function StoreGeneralForm({
   catalog: catalogProps,
   social: socialInitial,
   usdLive,
+  languageStatus,
 }: {
   /** Every social platform's row (Website › Social media's list), saved with the same button. */
   social: SocialRow[];
+  /** Whether each extra language's shared storefront words are ready (F-144a); missing = getting ready. */
+  languageStatus: Partial<Record<StoreLanguage, "preparing" | "ready">>;
   /** The USD switch (0136): the wallet is no longer in EGP. */
   usdLive: boolean;
   storeId: string;
@@ -104,7 +110,7 @@ export function StoreGeneralForm({
       whatsapp: z.string().refine((v) => !v.trim() || formatPhone(v) !== null, t("errors.phoneInvalid")),
       email: z.string().refine((v) => !v.trim() || z.email().safeParse(v.trim()).success, t("errors.emailInvalid")),
       defaultLocale: z.enum(["ar", "en"]),
-      supportedLocales: z.array(z.enum(["ar", "en"])).min(1, t("errors.localeRequired")),
+      supportedLocales: z.array(z.enum(STORE_LANGUAGE_CODES)).min(1, t("errors.localeRequired")),
       currency: z.enum(STORE_CURRENCY_CODES),
       currencyLabel: z.enum(CURRENCY_LABELS),
     })
@@ -301,6 +307,38 @@ export function StoreGeneralForm({
                       />
                     ))}
                   </div>
+                  {/* Extra languages already on the store (F-144a): shown and removable; adding one comes with F-144b. */}
+                  {field.value.some((code) => !APP_LANGUAGES.includes(code)) && (
+                    <div className="mt-3 flex flex-col gap-2">
+                      <span className="text-xs font-semibold text-(--s-subtle)">{t("languages.other")}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {field.value
+                          .filter((code) => !APP_LANGUAGES.includes(code))
+                          .map((code) => {
+                            const name = languageName(code);
+                            const ready = languageStatus[code] === "ready";
+                            return (
+                              <span
+                                key={code}
+                                className="inline-flex h-9 items-center gap-2 rounded-full border border-(--s-field) bg-(--s-surface) ps-3.5 pe-1.5 text-[13px] font-semibold text-(--s-text) max-[600px]:h-10"
+                              >
+                                <span lang={code}>{name}</span>
+                                <StatusBadge tone={ready ? "success" : "warning"}>{t(ready ? "languages.ready" : "languages.preparing")}</StatusBadge>
+                                <button
+                                  type="button"
+                                  disabled={disabled}
+                                  aria-label={t("languages.remove", { language: name })}
+                                  onClick={() => field.onChange(field.value.filter((l) => l !== code))}
+                                  className="grid size-7 cursor-pointer place-items-center rounded-full text-(--s-muted) hover:bg-(--s-fill) disabled:cursor-not-allowed disabled:opacity-50 max-[600px]:size-8"
+                                >
+                                  <X className="size-3.5" aria-hidden />
+                                </button>
+                              </span>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
                 </Field>
               )}
             />

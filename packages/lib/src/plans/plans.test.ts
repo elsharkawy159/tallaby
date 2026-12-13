@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, canCreateStore, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
+import { AI_CREDITS_MONTHLY_NOT_ACTIVATED, canCreateStore, canUseStoreLanguages, getMaxStoreLanguages, getMaxStores, getPlanLimits, hasFeature, resolvePlanId } from "./index";
+import { isProActive } from "../billing/billing.lib";
 
 describe("getPlanLimits", () => {
   it("gives the Free plan a limit of 3 stores", () => {
@@ -86,5 +87,24 @@ describe("hasFeature", () => {
   it("uses Free features for an unknown plan", () => {
     expect(hasFeature("unknown", "customDomain")).toBe(true);
     expect(hasFeature("unknown", "advancedSettings")).toBe(false);
+  });
+});
+
+describe("store languages (F-144, owner 2026-12-13)", () => {
+  it("lets a Free store have 2 languages and Pro any number", () => {
+    expect(getMaxStoreLanguages("free")).toBe(2);
+    expect(getMaxStoreLanguages("pro")).toBeNull();
+    expect(canUseStoreLanguages("free", 2)).toBe(true);
+    expect(canUseStoreLanguages("free", 3)).toBe(false);
+    expect(canUseStoreLanguages("pro", 50)).toBe(true);
+    expect(canUseStoreLanguages("unknown", 3)).toBe(false);
+  });
+
+  it("gives a lapsed Pro seller Free's limit", () => {
+    const now = new Date("2026-12-13T12:00:00Z");
+    const lapsed = { plan: "pro", planExpiresAt: new Date("2026-12-01T00:00:00Z"), planGraceUntil: new Date("2026-12-05T00:00:00Z") };
+    const plan = isProActive(lapsed, now) ? "pro" : "free";
+    expect(getMaxStoreLanguages(plan)).toBe(2);
+    expect(canUseStoreLanguages(plan, 3)).toBe(false);
   });
 });

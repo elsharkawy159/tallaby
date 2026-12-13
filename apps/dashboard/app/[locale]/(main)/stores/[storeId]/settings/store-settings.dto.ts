@@ -1,7 +1,8 @@
 import type { CurrencyLabel, StoreCurrency } from "@workspace/lib";
+import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 
 /** Error keys live under `storeSettings.errors`. */
-export type StoreSettingsErrorKey = "invalidInput" | "readOnly" | "notFound" | "generic";
+export type StoreSettingsErrorKey = "invalidInput" | "readOnly" | "notFound" | "languageLimit" | "generic";
 
 export type StoreSettingsResult = { success: true } | { success: false; error: StoreSettingsErrorKey };
 
@@ -19,7 +20,8 @@ export type StoreGeneralFormValues = {
   whatsapp: string;
   email: string;
   defaultLocale: "ar" | "en";
-  supportedLocales: ("ar" | "en")[];
+  /** Every registry code of the store (F-144a), ar/en and any extra language, untouched. */
+  supportedLocales: StoreLanguage[];
   currency: StoreCurrency;
   currencyLabel: CurrencyLabel;
 };
@@ -46,4 +48,13 @@ export function toGeneralPatch(v: StoreGeneralFormValues, opts: { brand: boolean
     currency: v.currency,
     currencyLabel: v.currencyLabel,
   };
+}
+
+/**
+ * The store's saved languages for the form: every registry code kept in its
+ * order, duplicates and unknown values dropped; none left = Arabic and English.
+ */
+export function formLanguages(saved: readonly string[] | null | undefined): StoreLanguage[] {
+  const codes = [...new Set((saved ?? []).filter(isStoreLanguage))];
+  return codes.length ? codes : ["ar", "en"];
 }

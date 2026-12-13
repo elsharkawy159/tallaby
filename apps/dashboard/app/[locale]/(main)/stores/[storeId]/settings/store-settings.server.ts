@@ -34,7 +34,11 @@ export async function saveStoreGeneral(storeId: string, input: unknown): Promise
     const { seller, store } = await requireStore(String(storeId), { forWrite: true });
     const result = await updateStoreSettings(seller.sellerId, store.id, input as never);
     if (!result.success) {
-      return { success: false, error: result.error === "invalid_input" ? "invalidInput" : result.error === "store_read_only" ? "readOnly" : "notFound" };
+      const error = result.error;
+      return {
+        success: false,
+        error: error === "invalid_input" ? "invalidInput" : error === "language_limit" ? "languageLimit" : error === "store_read_only" ? "readOnly" : "notFound",
+      };
     }
     await afterSave(store.id, store.subdomain);
     return { success: true };

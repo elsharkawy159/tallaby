@@ -1,6 +1,7 @@
 import type { CurrencyLabel, StoreCurrency } from "@workspace/lib";
 import type { DesignSystem } from "@workspace/store-sections";
 import type { SocialPlatformKey } from "@workspace/store-sections/social";
+import type { StoreLanguage } from "@workspace/lib/i18n/store-languages";
 
 /**
  * The store page's Website settings (store details, brand, social, SEO): the
@@ -21,7 +22,8 @@ export type DetailsValues = {
   whatsapp: string;
   email: string;
   defaultLocale: "ar" | "en";
-  supportedLocales: ("ar" | "en")[];
+  /** Every registry code of the store (F-144a), extra languages included, passed through untouched. */
+  supportedLocales: StoreLanguage[];
   currency: StoreCurrency;
   currencyLabel: CurrencyLabel;
 };

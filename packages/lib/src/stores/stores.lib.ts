@@ -8,6 +8,8 @@ import { SOCIAL_PLATFORM_KEYS, SOCIAL_VALUE_MAX, formatPhone, normalizeSocialLin
 import { SUBDOMAIN_MAX_LENGTH, normalizeSubdomain, validateSubdomain, type SubdomainProblem } from "../storefront";
 import { readSeoKeywords, seoKeywordsSchema } from "@workspace/store-sections/seo-keywords";
 import { TITLE_TEMPLATE_TOKEN } from "./seo-defaults.lib";
+import { DEFAULT_CAPABLE_LANGUAGES, STORE_LANGUAGE_CODES, type StoreLanguage } from "../i18n/store-languages";
+import { canUseStoreLanguages } from "../plans";
 
 // The niche id pattern only: a regex, no niche data in this file.
 const STORE_NICHE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -24,8 +26,13 @@ export {
 export const STORE_STATUSES = ["active", "archived", "suspended"] as const;
 export type StoreStatus = (typeof STORE_STATUSES)[number];
 
-export const STORE_LOCALES = ["ar", "en"] as const;
-export type StoreLocale = (typeof STORE_LOCALES)[number];
+/**
+ * A store's content languages: every registry code (ROADMAP.md F-144a). Not
+ * Tallaby's own app languages (`AppLocale`, ar/en). Adding one other than
+ * ar/en is gated on the server (`languageChangeDecision`).
+ */
+export const STORE_LOCALES = STORE_LANGUAGE_CODES;
+export type StoreLocale = StoreLanguage;
 
 export type StoreSubdomainStatus = "available" | "taken" | SubdomainProblem;
 
@@ -114,8 +121,15 @@ export const storeGeneralSettingsSchema = z
     faviconUrl: httpUrl.nullable().optional(),
     bannerUrl: httpUrl.nullable().optional(),
     contact: storeContactSchema.optional(),
-    defaultLocale: z.enum(STORE_LOCALES).optional(),
-    supportedLocales: z.array(z.enum(STORE_LOCALES)).min(1).max(STORE_LOCALES.length).optional(),
+    /** Arabic or English only until F-144b (DEFAULT_CAPABLE_LANGUAGES); extra languages can be any registry code. */
+    defaultLocale: z.enum(DEFAULT_CAPABLE_LANGUAGES).optional(),
+    /** Registry codes, duplicates dropped (first one kept). */
+    supportedLocales: z
+      .array(z.enum(STORE_LOCALES))
+      .min(1)
+      .max(STORE_LOCALES.length)
+      .transform((codes) => [...new Set(codes)])
+      .optional(),
     /** The website currency (stores.settings.currency); display only, amounts are not converted. */
     currency: z.enum(STORE_CURRENCY_CODES).optional(),
     /** How prices are labelled on this store's site (stores.settings.currencyLabel); one of the currency's symbols. */
@@ -139,6 +153,40 @@ export const storeGeneralSettingsSchema = z
     path: ["currencyLabel"],
   });
 export type StoreGeneralSettings = z.output<typeof storeGeneralSettingsSchema>;
+
+export type LanguageChangeDecision =
+  | {
+      ok: true;
+      /** Languages other than ar/en this save adds; their shared storefront UI words are requested. */
+      addedExtra: StoreLanguage[];
+    }
+  | { ok: false; error: "invalid_input" | "language_limit" };
+
+/**
+ * Whether a store may go from `before` to `after` content languages
+ * (ROADMAP.md F-144a; the server reads `plan` and `switchOn` in the save's
+ * transaction):
+ * - adding a language other than ar/en needs the `store_languages_any` switch;
+ * - the plan limit (Free 2, Pro unlimited) applies only when the count grows,
+ *   so a lapsed Pro store keeps what it has and removing is always allowed.
+ * `plan` is the plan that applies now (`isProActive(seller) ? "pro" : "free"`).
+ */
+export function languageChangeDecision(input: {
+  before: readonly string[];
+  after: readonly StoreLanguage[];
+  plan: string | null | undefined;
+  switchOn: boolean;
+}): LanguageChangeDecision {
+  const before = new Set(input.before);
+  const after = [...new Set(input.after)];
+  const appLanguages: readonly string[] = DEFAULT_CAPABLE_LANGUAGES;
+  const addedExtra = after.filter((code) => !before.has(code) && !appLanguages.includes(code));
+  if (addedExtra.length > 0 && !input.switchOn) return { ok: false, error: "invalid_input" };
+  if (after.length > before.size && !canUseStoreLanguages(input.plan, after.length)) {
+    return { ok: false, error: "language_limit" };
+  }
+  return { ok: true, addedExtra };
+}
 
 export const STORE_CATALOG_MODES = ["all", "selected"] as const;
 export type StoreCatalogMode = (typeof STORE_CATALOG_MODES)[number];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createStoreInputSchema,
+  languageChangeDecision,
   facebookDomainVerificationSchema,
   googleSiteVerificationSchema,
   SEO_DESCRIPTION_RANGE,
@@ -285,5 +286,65 @@ describe("SEO defaults shared by the dashboard and the storefront", () => {
     expect(checks.filter((c) => c.ok).map((c) => c.key)).toEqual(["title", "keywords", "indexing"]);
     expect(seoScore(checks)).toBe(60);
     expect(seoScore([])).toBe(0);
+  });
+});
+
+describe("store languages (F-144a)", () => {
+  it("keeps the default language Arabic or English, extra languages any registry code", () => {
+    expect(storeGeneralSettingsSchema.safeParse({ defaultLocale: "fr", supportedLocales: ["fr"] }).success).toBe(false);
+    const parsed = storeGeneralSettingsSchema.safeParse({ defaultLocale: "ar", supportedLocales: ["ar", "fr"] });
+    expect(parsed.success && parsed.data.supportedLocales).toEqual(["ar", "fr"]);
+    expect(storeGeneralSettingsSchema.safeParse({ supportedLocales: ["ar", "xx"] }).success).toBe(false);
+  });
+
+  it("drops duplicate languages", () => {
+    const parsed = storeGeneralSettingsSchema.safeParse({ supportedLocales: ["ar", "en", "ar"] });
+    expect(parsed.success && parsed.data.supportedLocales).toEqual(["ar", "en"]);
+  });
+
+  it("parses Arabic/English saves exactly as before", () => {
+    const parsed = storeGeneralSettingsSchema.safeParse({ defaultLocale: "en", supportedLocales: ["en", "ar"] });
+    expect(parsed.success && parsed.data).toEqual({ defaultLocale: "en", supportedLocales: ["en", "ar"] });
+  });
+});
+
+describe("languageChangeDecision (F-144a)", () => {
+  const base = { plan: "free", switchOn: true } as const;
+
+  it("refuses a new language other than ar/en while the switch is off", () => {
+    expect(languageChangeDecision({ ...base, switchOn: false, before: ["ar"], after: ["ar", "fr"] })).toEqual({ ok: false, error: "invalid_input" });
+  });
+
+  it("keeps an extra language the store already has while the switch is off", () => {
+    expect(languageChangeDecision({ ...base, switchOn: false, before: ["ar", "fr"], after: ["ar", "fr"] })).toEqual({ ok: true, addedExtra: [] });
+  });
+
+  it("refuses a Free store going from 2 to 3 languages", () => {
+    expect(languageChangeDecision({ ...base, before: ["ar", "en"], after: ["ar", "en", "fr"] })).toEqual({ ok: false, error: "language_limit" });
+  });
+
+  it("lets a store over the limit (lapsed Pro) keep or remove languages", () => {
+    expect(languageChangeDecision({ ...base, before: ["ar", "en", "fr"], after: ["ar", "en", "fr"] })).toEqual({ ok: true, addedExtra: [] });
+    expect(languageChangeDecision({ ...base, before: ["ar", "en", "fr"], after: ["ar", "fr"] })).toEqual({ ok: true, addedExtra: [] });
+    // A swap at the same count isn't growth.
+    expect(languageChangeDecision({ ...base, before: ["ar", "en", "fr"], after: ["ar", "fr", "de"] })).toEqual({ ok: true, addedExtra: ["de"] });
+  });
+
+  it("lets Pro go from 2 to 10 languages", () => {
+    const after = ["ar", "en", "fr", "de", "es", "it", "tr", "ru", "zh", "ja"] as const;
+    expect(languageChangeDecision({ plan: "pro", switchOn: true, before: ["ar", "en"], after: [...after] })).toEqual({
+      ok: true,
+      addedExtra: ["fr", "de", "es", "it", "tr", "ru", "zh", "ja"],
+    });
+  });
+
+  it("decides Arabic/English-only saves as before, switch off", () => {
+    for (const [before, after] of [
+      [["ar"], ["ar", "en"]],
+      [["ar", "en"], ["en"]],
+      [["en"], ["ar"]],
+    ] as const) {
+      expect(languageChangeDecision({ plan: "free", switchOn: false, before, after: [...after] })).toEqual({ ok: true, addedExtra: [] });
+    }
   });
 });

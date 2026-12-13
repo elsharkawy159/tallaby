@@ -17,6 +17,8 @@ export type PlanLimits = PlanFeatures & {
   aiCreditsMonthly: number;
   /** Campaign emails a month, shared across the seller's stores (owner, 2026-11-04). */
   emailsMonthly: number;
+  /** Content languages per store (ROADMAP.md F-144, owner 2026-12-13); null = unlimited. */
+  maxStoreLanguages: number | null;
 };
 
 export const PLANS = {
@@ -24,18 +26,21 @@ export const PLANS = {
     maxStores: 3,
     aiCreditsMonthly: 100,
     emailsMonthly: 500,
+    maxStoreLanguages: 2,
     ai: true,
     advancedSettings: false,
     // Custom domains are already available to every seller today.
     customDomain: true,
     removeTallabyBadge: false,
   },
-  // Owner: credits, campaign emails, the order fee and the store limit
-  // (10 stores, owner 2026-11-18) are the only differences.
+  // Owner: credits, campaign emails, the order fee, the store limit
+  // (10 stores, owner 2026-11-18) and languages per store (unlimited,
+  // owner 2026-12-13) are the only differences.
   pro: {
     maxStores: 10,
     aiCreditsMonthly: 2000,
     emailsMonthly: 10000,
+    maxStoreLanguages: null,
     ai: true,
     advancedSettings: false,
     customDomain: true,
@@ -96,4 +101,20 @@ export function canCreateStore(
   options: StoreLimitOptions = {},
 ): boolean {
   return currentCount < getMaxStores(plan, options);
+}
+
+/**
+ * Content languages one store may have (ROADMAP.md F-144: Free 2, Pro
+ * unlimited = null). Pass the plan that applies right now
+ * (`isProActive(seller) ? "pro" : "free"`), so a lapsed Pro seller gets
+ * Free's limit before the renewal job runs.
+ */
+export function getMaxStoreLanguages(plan: string | null | undefined): number | null {
+  return getPlanLimits(plan).maxStoreLanguages;
+}
+
+/** True when a store may have `count` content languages on this plan. */
+export function canUseStoreLanguages(plan: string | null | undefined, count: number): boolean {
+  const max = getMaxStoreLanguages(plan);
+  return max === null || count <= max;
 }

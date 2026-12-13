@@ -4934,7 +4934,11 @@
     },
     "languages": {
       "title": "Languages",
-      "description": "The languages your store is shown in."
+      "description": "The languages your store is shown in.",
+      "other": "Other languages",
+      "remove": "Remove {language}",
+      "preparing": "Getting ready",
+      "ready": "Ready"
     },
     "locales": {
       "ar": "Arabic",
@@ -4971,7 +4975,8 @@
       "phoneInvalid": "Enter a valid number, e.g. 01012345678.",
       "emailInvalid": "Enter a valid email address.",
       "localeRequired": "Choose at least one language.",
-      "defaultLocaleNotSupported": "The default language must be one of the store languages."
+      "defaultLocaleNotSupported": "The default language must be one of the store languages.",
+      "languageLimit": "Your plan has no room for more languages in this store. Upgrade to Pro for more."
     },
     "catalog": {
       "title": "Products in this store",

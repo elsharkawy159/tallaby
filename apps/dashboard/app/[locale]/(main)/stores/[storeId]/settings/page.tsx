@@ -13,7 +13,8 @@ import { loadStorePage } from "@/lib/stores/store-page.server";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { StoreGeneralForm } from "./store-general.client";
 import { loadCatalogProducts } from "./catalog.data";
-import type { StoreGeneralFormValues } from "./store-settings.dto";
+import { formLanguages, type StoreGeneralFormValues } from "./store-settings.dto";
+import { getStorefrontUiStatus } from "@workspace/lib/i18n/storefront-ui/server";
 import { toSocialRows } from "../website/social/social.dto";
 
 export const instant = true;
@@ -37,7 +38,9 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
   ]);
   if (!catalog) notFound();
   const contact = (store.contact ?? {}) as Record<string, string | undefined>;
-  const locales = store.supportedLocales.filter((l): l is "ar" | "en" => l === "ar" || l === "en");
+  const languages = formLanguages(store.supportedLocales);
+  // Extra languages only (no query for an Arabic/English store): are their shared storefront words ready (F-144a)?
+  const languageStatus = await getStorefrontUiStatus(languages);
   const readOnly = store.status !== "active";
   const currency = parseStoreCurrency(store.settings);
 
@@ -54,7 +57,7 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
     whatsapp: contact.whatsapp ?? "",
     email: contact.email ?? "",
     defaultLocale: store.defaultLocale === "en" ? "en" : "ar",
-    supportedLocales: locales.length ? locales : ["ar", "en"],
+    supportedLocales: languages,
     currency: currency.currency,
     currencyLabel: currency.label,
   };
@@ -62,6 +65,7 @@ async function StoreGeneralSettingsPageContent({ params }: { params: Promise<{ s
   return (
     <StoreGeneralForm
       usdLive={billing.usdLive}
+      languageStatus={languageStatus}
       social={toSocialRows(readStoreSocialLinks(store.contact))}
       storeId={store.id}
       initial={initial}

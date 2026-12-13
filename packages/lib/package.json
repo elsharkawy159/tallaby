@@ -34,6 +34,7 @@
     "./analytics/store-sales/server": "./src/analytics/store-sales.server.ts",
     "./analytics/store-views": "./src/analytics/store-views.lib.ts",
     "./i18n/store-languages": "./src/i18n/store-languages.ts",
+    "./i18n/storefront-ui/server": "./src/i18n/storefront-ui.server.ts",
     ".": {
       "types": "./index.ts",
       "default": "./index.ts"

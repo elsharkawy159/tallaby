@@ -2,6 +2,7 @@ import { db, eq, storeDesignSystems } from "@workspace/db";
 import { parseStoreCurrency } from "@workspace/lib";
 import { parseStoreSeo, readStoreSocialLinks } from "@workspace/lib/stores";
 import { getStore } from "@workspace/lib/stores/server";
+import { isStoreLanguage } from "@workspace/lib/i18n/store-languages";
 import { designSystemSchema } from "@workspace/store-sections";
 import { SOCIAL_PLATFORM_KEYS } from "@workspace/store-sections/social";
 import type { SiteSettingsInitial, SocialRow } from "./site-settings.dto";
@@ -30,7 +31,8 @@ export async function loadSiteSettings(sellerId: string, storeId: string): Promi
 
   const contact = (store.contact ?? {}) as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const locales = store.supportedLocales.filter((l): l is "ar" | "en" => l === "ar" || l === "en");
+  // Every registry language of the store (F-144a), so a save never drops an extra one.
+  const locales = [...new Set(store.supportedLocales.filter(isStoreLanguage))];
   const currency = parseStoreCurrency(store.settings);
 
   // Every platform gets a row: linked ones first in their saved order, then the rest.
