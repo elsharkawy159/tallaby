@@ -39,6 +39,12 @@ export type AgentTurnOptions = {
   dailyCalls?: number;
   /** Skips the daily cap check (tests). */
   skipDailyCap?: boolean;
+  /**
+   * Stops the turn (Stop, a closed tab): the model call is aborted, no next
+   * model is tried, the attempt is logged with errorCode "AbortError", and an
+   * AbortError is thrown, also when the model had already answered.
+   */
+  abortSignal?: AbortSignal;
 };
 
 export type AgentTurnResult = {
@@ -97,6 +103,11 @@ function sdkTools(runtime: AgentRuntime, ctx: AgentContext, tools: AnyAgentTool[
   return set;
 }
 
+const abortError = (signal: AbortSignal) =>
+  signal.reason instanceof Error && signal.reason.name === "AbortError"
+    ? signal.reason
+    : new DOMException("The operation was aborted.", "AbortError");
+
 export async function runAgentTurn(
   runtime: AgentRuntime,
   ctx: AgentContext,
@@ -121,13 +132,16 @@ export async function runAgentTurn(
   let spent = 0;
   let lastError: unknown;
 
+  const signal = options.abortSignal;
   for (const modelId of modelChainForTier("fast")) {
+    if (signal?.aborted) throw abortError(signal);
     if (spent >= stopMicroUsd || Date.now() > deadline - 8_000) break;
     const reads: string[] = [];
     const model = options.model ? options.model(modelId) : gemini(modelId);
     const started = Date.now();
     let stepStarted = started;
     let spentHere = 0;
+    let answered = false;
     const logStep = async (step: StepResult<ToolSet>) => {
       const usage = readUsage(step.usage);
       const cost = costMicroUsd(modelId, usage);
@@ -157,8 +171,12 @@ export async function runAgentTurn(
         maxRetries: 0,
         timeout: Math.max(5_000, deadline - Date.now()),
         providerOptions: { google: { thinkingConfig: thinkingConfig(modelId) } },
+        ...(signal && { abortSignal: signal }),
       });
       spent += spentHere;
+      answered = true;
+      // Stopped while the model answered: nothing is proposed (the seller would never see it).
+      if (signal?.aborted) throw abortError(signal);
 
       const proposals: ProposedAction[] = [];
       const rejected: AgentTurnResult["rejected"] = [];
@@ -181,7 +199,14 @@ export async function runAgentTurn(
         calls.length > 0 ? "write_proposed" : spent >= stopMicroUsd ? "spend_cap" : steps >= maxSteps && result.finishReason === "tool-calls" ? "max_steps" : "done";
       return { text: result.text.trim().slice(0, 2000), proposals, rejected, reads, steps, costMicroUsd: spent, modelId, stoppedBy };
     } catch (error) {
-      spent += spentHere;
+      if (!answered) spent += spentHere;
+      if (signal?.aborted) {
+        // The answered call already has its ok rows; an aborted one gets its error row.
+        if (!answered) {
+          await logAiUsage({ sellerId: ctx.sellerId, feature, refId: ctx.refId ?? null, model: modelId, status: "error", latencyMs: Date.now() - started, errorCode: "AbortError" });
+        }
+        throw abortError(signal);
+      }
       lastError = error;
       await logAiUsage({
         sellerId: ctx.sellerId,

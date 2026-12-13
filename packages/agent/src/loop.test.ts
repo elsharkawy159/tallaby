@@ -103,6 +103,57 @@ describe("runAgentTurn", () => {
     expect(out.stoppedBy).toBe("spend_cap");
   });
 
+  it("passes the abort signal to the model and stops without the next model when aborted", async () => {
+    const controller = new AbortController();
+    const models: string[] = [];
+    let seen: AbortSignal | undefined;
+    const model = (id: string) => {
+      models.push(id);
+      return new MockLanguageModelV4({
+        doGenerate: async (options: { abortSignal?: AbortSignal }) => {
+          seen = options.abortSignal;
+          controller.abort();
+          throw new DOMException("The operation was aborted.", "AbortError");
+        },
+      });
+    };
+    const call = runAgentTurn(runtime(), ctx, { skillId: "products", message: "x" }, { model, skipDailyCap: true, abortSignal: controller.signal });
+    await expect(call).rejects.toMatchObject({ name: "AbortError" });
+    expect(seen).toBeDefined();
+    expect(models).toEqual(["gemini-3.1-flash-lite"]);
+    expect(vi.mocked(logAiUsage).mock.calls.map(([row]) => row)).toEqual([expect.objectContaining({ status: "error", errorCode: "AbortError" })]);
+  });
+
+  it("proposes nothing when stopped after the model answered", async () => {
+    const controller = new AbortController();
+    const proposed = vi.fn();
+    const rt = runtime();
+    const proposeAction = rt.proposeAction.bind(rt);
+    rt.proposeAction = (...args: Parameters<typeof proposeAction>) => {
+      proposed();
+      return proposeAction(...args);
+    };
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => {
+        controller.abort();
+        return toolCall("set_product_status", { productId: PRODUCT, status: "draft" }) as never;
+      },
+    });
+    const call = runAgentTurn(rt, ctx, { skillId: "products", message: "x" }, { model: () => model, skipDailyCap: true, abortSignal: controller.signal });
+    await expect(call).rejects.toMatchObject({ name: "AbortError" });
+    expect(proposed).not.toHaveBeenCalled();
+    // The answered call keeps its ok row; no extra error row.
+    expect(vi.mocked(logAiUsage).mock.calls.map(([row]) => (row as { status: string }).status)).toEqual(["ok"]);
+  });
+
+  it("throws at once on an already aborted signal, before any model call", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const m = scripted([text("hi")]);
+    await expect(runAgentTurn(runtime(), ctx, { skillId: "products", message: "x" }, { model: m.model, skipDailyCap: true, abortSignal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    expect(m.prompts).toHaveLength(0);
+  });
+
   it("refuses a turn over the daily cap", async () => {
     const { checkDailyCap } = await import("@workspace/ai");
     vi.mocked(checkDailyCap).mockResolvedValueOnce({ used: 150, limit: 150, remaining: 0, allowed: false });
