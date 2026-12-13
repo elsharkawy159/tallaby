@@ -13,13 +13,15 @@ if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 
 describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60_000 }, () => {
   const run = randomUUID().slice(0, 8);
-  const ids = { a: randomUUID(), b: randomUUID(), c: randomUUID(), trashed: randomUUID(), other: randomUUID() };
+  const ids = { a: randomUUID(), b: randomUUID(), c: randomUUID(), trashed: randomUUID(), other: randomUUID(), sub: randomUUID(), loose: randomUUID() };
   const mine = [ids.a, ids.b, ids.c];
   let sellerId = "";
   let otherSellerId = "";
   let categoryId = "";
   // The store category the list shows and filters by; the Tallaby one is hidden.
   const storeCategoryId = randomUUID();
+  // A sub-category: picking the main one covers it (0171, 0201).
+  const childCategoryId = randomUUID();
 
   const load = async () => ({
     ...(await import("@workspace/db")),
@@ -31,14 +33,16 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
   const filters = (over = {}) => ({ tab: "all", q: run, category: "", sort: "newest", page: 1, size: 20, ...over }) as const;
 
   beforeAll(async () => {
-    const { db, products, productTranslations, sellers, categories, sellerProductCategories } = await load();
+    const { db, isNotNull, products, productTranslations, sellers, categories, sellerProductCategories } = await load();
     const found = await db.select({ id: sellers.id }).from(sellers).limit(2);
     sellerId = found[0]!.id;
     otherSellerId = found[1]!.id;
-    const [category] = await db.select({ id: categories.id }).from(categories).limit(1);
+    // A named one: the filter lists it by name.
+    const [category] = await db.select({ id: categories.id }).from(categories).where(isNotNull(categories.name)).limit(1);
     categoryId = category!.id;
 
     await db.insert(sellerProductCategories).values({ id: storeCategoryId, sellerId, name: `Store cat ${run}` });
+    await db.insert(sellerProductCategories).values({ id: childCategoryId, sellerId, parentId: storeCategoryId, name: `Child ${run}` });
     const base = { categoryId, sellerCategoryId: storeCategoryId, images: [] as string[] };
     await db.insert(products).values([
       // The three price shapes parsePriceJson reads: object, number and string.
@@ -46,6 +50,9 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
       { ...base, id: ids.b, sellerId, status: "draft", quantity: "5", price: 100, createdAt: "2026-01-02T00:00:00Z", sku: `SKU-${run}-B` },
       { ...base, id: ids.c, sellerId, status: "active", quantity: "0", price: "200", createdAt: "2026-01-03T00:00:00Z", sku: `SKU-${run}-C` },
       { ...base, id: ids.trashed, sellerId, status: "draft", quantity: "1", price: 1, deletedAt: "2026-01-04T00:00:00Z", sku: `SKU-${run}-T` },
+      // No `run` in their titles or SKUs: the searches above don't see them; the category tests search nothing.
+      { ...base, sellerCategoryId: childCategoryId, id: ids.sub, sellerId, status: "active", quantity: "1", price: 1, createdAt: "2099-01-01T00:00:00Z" },
+      { ...base, sellerCategoryId: null, id: ids.loose, sellerId, status: "active", quantity: "1", price: 1, createdAt: "2099-01-02T00:00:00Z" },
       { ...base, sellerCategoryId: null, id: ids.other, sellerId: otherSellerId, status: "active", quantity: "1", price: 1, sku: `SKU-${run}-O` },
     ]);
     const translation = (productId: string, locale: "ar" | "en", title: string) => ({
@@ -70,6 +77,7 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const all = Object.values(ids);
     await db.delete(productTranslations).where(inArray(productTranslations.productId, all));
     await db.delete(products).where(inArray(products.id, all));
+    await db.delete(sellerProductCategories).where(eq(sellerProductCategories.id, childCategoryId));
     await db.delete(sellerProductCategories).where(eq(sellerProductCategories.id, storeCategoryId));
   }, 60_000);
 
@@ -98,9 +106,18 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     expect((await page({ tab: "lowStock" })).ids).toEqual([ids.b]);
     expect((await page({ tab: "outOfStock" })).ids).toEqual([ids.c]);
     expect((await page({ category: storeCategoryId })).ids).toEqual([ids.c, ids.b, ids.a]);
-    // The hidden Tallaby category is not a filter any more.
+    // A bare id is a store category: the Tallaby id matches nothing that way.
     expect((await page({ category: categoryId })).total).toBe(0);
     expect((await page({ category: randomUUID() })).total).toBe(0);
+  });
+
+  it("covers sub-categories, and filters by the Tallaby category the column shows", async () => {
+    const all = { q: "", size: 200 };
+    expect((await page({ ...all, category: storeCategoryId })).ids).toEqual([ids.sub, ids.c, ids.b, ids.a]);
+    expect((await page({ ...all, category: childCategoryId })).ids).toEqual([ids.sub]);
+    // Only products with no store category show (and match) their Tallaby one.
+    expect((await page({ ...all, category: `t:${categoryId}` })).ids).toEqual([ids.loose]);
+    expect((await page({ ...all, category: `t:${randomUUID()}` })).total).toBe(0);
   });
 
   it("sorts by the price a buyer pays, across all three price shapes", async () => {
@@ -153,7 +170,17 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     const counts = await countSellerProductsByTab(sellerId, undefined);
     expect(counts.all).toBeGreaterThanOrEqual(3);
     expect(counts.published + counts.draft).toBe(counts.all);
-    expect((await listSellerProductCategories(sellerId, undefined, "en")).map((c) => c.id)).toContain(storeCategoryId);
+    const options = await listSellerProductCategories({ sellerId, storeId: null, catalogSplit: false }, undefined, "en");
+    expect(options).toEqual(
+      expect.arrayContaining([
+        { id: storeCategoryId, name: `Store cat ${run}` },
+        { id: childCategoryId, name: `Store cat ${run} › Child ${run}` },
+        expect.objectContaining({ id: `t:${categoryId}` }),
+      ]),
+    );
+    // Another seller's categories never show.
+    const theirs = await listSellerProductCategories({ sellerId: otherSellerId, storeId: null, catalogSplit: false }, undefined, "en");
+    expect(theirs.map((c) => c.id)).not.toContain(storeCategoryId);
   });
 
   it("keeps the ad picker light", async () => {

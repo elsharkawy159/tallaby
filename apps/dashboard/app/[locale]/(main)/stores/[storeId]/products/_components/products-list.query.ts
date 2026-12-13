@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  categories,
   db,
   desc,
   eq,
@@ -16,7 +17,10 @@ import {
 } from "@workspace/db";
 import type { SQL } from "drizzle-orm";
 import { parsePriceJson } from "@workspace/lib";
+import { categoryBranchIds } from "@workspace/lib/store-sites/category-tree/server";
+import { taxonomyInStore, type TaxonomyScope } from "@workspace/lib/stores/scope/server";
 import { richTextToPlainText } from "@workspace/tiptap/plain-text";
+import { buildCategoryOptions, parseCategoryFilter, type ProductsCategoryOption } from "./product-category-filter.lib";
 import {
   LOW_STOCK_THRESHOLD,
   PRODUCTS_TABS,
@@ -36,7 +40,7 @@ import type { VendorProduct } from "./vendor-products.section";
  */
 
 export type ListFilters = Pick<ProductsListFilters, "tab" | "q" | "category" | "sort">;
-export type ProductsCategoryOption = { id: string; name: string };
+export type { ProductsCategoryOption };
 
 /** The seller's live products; with `inStore` (`productInStore(…, managed)`, F-87c), that store's only. */
 const baseConditions = (sellerId: string, inStore?: SQL) => [eq(products.sellerId, sellerId), isNull(products.deletedAt), inStore];
@@ -62,8 +66,15 @@ function tabCondition(tab: ProductsTab): SQL | undefined {
 
 function filterConditions(sellerId: string, inStore: SQL | undefined, filters: ListFilters): SQL {
   const conditions: (SQL | undefined)[] = [...baseConditions(sellerId, inStore), tabCondition(filters.tab)];
-  // The store's own category (F-125); the Tallaby one is hidden from sellers.
-  if (filters.category) conditions.push(eq(products.sellerCategoryId, filters.category));
+  // Mirrors the Category column (product-category-filter.lib.ts). The rows are
+  // already this seller's and this store's, so a foreign id just matches nothing.
+  const category = parseCategoryFilter(filters.category);
+  if (category?.kind === "store") {
+    // The category and everything inside it (0171, 0201).
+    conditions.push(inArray(products.sellerCategoryId, categoryBranchIds(category.id)));
+  } else if (category?.kind === "tallaby") {
+    conditions.push(eq(products.categoryId, category.id), isNull(products.sellerCategoryId));
+  }
   if (filters.q) {
     const pattern = likePattern(filters.q);
     // A title in either language, or the SKU.
@@ -272,21 +283,35 @@ export async function countSellerProductsByTab(sellerId: string, inStore: SQL | 
   return Object.fromEntries(PRODUCTS_TABS.map((tab) => [tab, row?.[tab] ?? 0])) as Record<ProductsTab, number>;
 }
 
-/** The store categories the seller's products are in, sorted for the language. */
-export async function listSellerProductCategories(sellerId: string, inStore: SQL | undefined, locale: string): Promise<ProductsCategoryOption[]> {
-  const isArabic = locale.startsWith("ar");
-  const rows = await db
-    .selectDistinct({ id: sellerProductCategories.id, name: sellerProductCategories.name, nameAr: sellerProductCategories.nameAr })
-    .from(products)
-    .innerJoin(
-      sellerProductCategories,
-      and(eq(sellerProductCategories.id, products.sellerCategoryId), eq(sellerProductCategories.sellerId, sellerId)),
-    )
-    .where(and(...baseConditions(sellerId, inStore)));
-  return rows
-    .map((c) => ({ id: c.id, name: (isArabic ? c.nameAr || c.name : c.name || c.nameAr) ?? "" }))
-    .filter((c) => c.name)
-    .sort((a, b) => a.name.localeCompare(b.name, locale));
+/**
+ * The category filter's options (product-category-filter.lib.ts): every store
+ * category of the store (`taxonomyInStore`: the seller's list before the
+ * catalog split, the store's after it), as on Products › Categories, plus the
+ * Tallaby categories the Category column shows for the store's products that
+ * have no store category. Two queries, run together.
+ */
+export async function listSellerProductCategories(
+  scope: TaxonomyScope,
+  inStore: SQL | undefined,
+  locale: string,
+): Promise<ProductsCategoryOption[]> {
+  const [storeRows, tallabyRows] = await Promise.all([
+    db
+      .select({
+        id: sellerProductCategories.id,
+        parentId: sellerProductCategories.parentId,
+        name: sellerProductCategories.name,
+        nameAr: sellerProductCategories.nameAr,
+      })
+      .from(sellerProductCategories)
+      .where(taxonomyInStore(sellerProductCategories, scope)),
+    db
+      .selectDistinct({ id: categories.id, name: categories.name, nameAr: categories.nameAr })
+      .from(products)
+      .innerJoin(categories, eq(categories.id, products.categoryId))
+      .where(and(...baseConditions(scope.sellerId, inStore), isNull(products.sellerCategoryId))),
+  ]);
+  return buildCategoryOptions(storeRows, tallabyRows, locale);
 }
 
 /** Id and status of the seller's own products among these ids. Others are dropped. */

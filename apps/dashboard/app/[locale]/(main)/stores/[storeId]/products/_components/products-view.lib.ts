@@ -3,6 +3,7 @@
 // and write the URL that holds it (ROADMAP.md F-43a).
 
 import { storeProductsHref } from "@/lib/products/product-routes.lib";
+import { categoryFilterValue, parseCategoryFilter } from "./product-category-filter.lib";
 
 export type ProductsTab = "all" | "published" | "draft" | "lowStock" | "outOfStock" | "bundles";
 export type ProductsSort = "newest" | "priceAsc" | "priceDesc" | "stockAsc" | "name";
@@ -18,7 +19,6 @@ export const DEFAULT_PRODUCTS_PAGE_SIZE = 20;
 /** Cookie that remembers the seller's chosen page size. */
 export const PRODUCTS_PAGE_SIZE_COOKIE = "tl-prod-size";
 const SEARCH_MAX_LENGTH = 100;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Below this many units a product counts as low on stock. */
 export const LOW_STOCK_THRESHOLD = 10;
@@ -27,7 +27,7 @@ export const LOW_STOCK_THRESHOLD = 10;
 export type ProductsListFilters = {
   tab: ProductsTab;
   q: string;
-  /** A store category id (`products.seller_category_id`), or "" for all. */
+  /** A store category id, `t:<id>` for a Tallaby category, or "" for all (product-category-filter.lib.ts). */
   category: string;
   sort: ProductsSort;
   page: number;
@@ -51,7 +51,7 @@ export function parseProductsFilters(raw: RawParams, sizeFallback?: string | nul
   return {
     tab: PRODUCTS_TABS.includes(tab) ? tab : "all",
     q: single(raw.q).trim().slice(0, SEARCH_MAX_LENGTH),
-    category: UUID.test(category) ? category : "",
+    category: categoryFilterValue(parseCategoryFilter(category)),
     sort: PRODUCTS_SORTS.includes(sort) ? sort : "newest",
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     size: parsePageSize(single(raw.size)) ?? parsePageSize(sizeFallback) ?? DEFAULT_PRODUCTS_PAGE_SIZE,

@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { requireSeller } from "@/lib/auth/require-seller.server";
-import { loadProductStorePage } from "@/lib/products/product-store.server";
+import type { TaxonomyScope } from "@workspace/lib/stores/scope/server";
+import { loadProductStorePage, taxonomyScopeOf } from "@/lib/products/product-store.server";
 import { loadProductStoreLinks } from "./product-store-links.data";
 import { ProductViewsProvider } from "./product-views.client";
 import { loadProductViewStats } from "./product-views.data";
@@ -29,8 +30,19 @@ export async function VendorProductsData({
 }) {
   const [scope, locale, cookieStore] = await Promise.all([
     storeId === null
-      ? requireSeller().then((seller) => ({ sellerId: seller.sellerId, inStore: undefined, storeId: null }))
-      : loadProductStorePage(storeId).then((ctx) => ({ sellerId: ctx.seller.sellerId, inStore: ctx.inStore, storeId: ctx.store.id })),
+      ? requireSeller().then((seller) => ({
+          sellerId: seller.sellerId,
+          inStore: undefined,
+          storeId: null,
+          // No store yet: the account catalog and the seller's own category list.
+          taxonomy: { sellerId: seller.sellerId, storeId: null, catalogSplit: false } satisfies TaxonomyScope,
+        }))
+      : loadProductStorePage(storeId).then((ctx) => ({
+          sellerId: ctx.seller.sellerId,
+          inStore: ctx.inStore,
+          storeId: ctx.store.id,
+          taxonomy: taxonomyScopeOf(ctx),
+        })),
     getLocale(),
     cookies(),
   ]);
@@ -39,7 +51,7 @@ export async function VendorProductsData({
   const [list, counts, categories] = await Promise.all([
     listSellerProductsPage(scope.sellerId, scope.inStore, filters, locale),
     countSellerProductsByTab(scope.sellerId, scope.inStore),
-    listSellerProductCategories(scope.sellerId, scope.inStore, locale),
+    listSellerProductCategories(scope.taxonomy, scope.inStore, locale),
   ]);
 
   // Not awaited: GA4 views stream into the table cells (F-15b); never rejects.
