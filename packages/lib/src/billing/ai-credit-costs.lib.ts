@@ -28,6 +28,7 @@ export const AI_CREDIT_COSTS = {
   agent_shipping: 1,
   agent_settings: 1,
   agent_design: 1,
+  agent_brand: 1,
 } as const;
 
 export type AiCreditFeature = keyof typeof AI_CREDIT_COSTS;

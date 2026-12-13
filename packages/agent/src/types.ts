@@ -40,6 +40,8 @@ export type ConfirmLine = {
   /** i18n key under `agent.card.*` in the dashboard messages. */
   key: string;
   params?: Record<string, string | number | undefined>;
+  /** An https image the code shows under the line (a logo or banner before and after). Never from the model. */
+  image?: string;
 };
 
 export type ConfirmCard = {
@@ -77,7 +79,7 @@ export type AgentTool<I = unknown, O = unknown> = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyAgentTool = AgentTool<any, any>;
 
-export type SkillId = "products" | "shipping" | "design" | "settings";
+export type SkillId = "products" | "shipping" | "design" | "settings" | "brand";
 
 export type Skill = {
   id: SkillId;

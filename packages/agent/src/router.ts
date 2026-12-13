@@ -34,6 +34,10 @@ const KEYWORDS: Record<SkillId, string[]> = {
     "design", "colour", "color", "colours", "colors", "font", "fonts", "theme", "look", "palette", "brand colour", "brand color",
     "تصميم", "لون", "الوان", "ألوان", "اللون", "خط", "خطوط", "الخط", "شكل", "ثيم",
   ],
+  brand: [
+    "logo", "favicon", "banner", "banners", "tab icon",
+    "لوجو", "اللوجو", "شعار", "الشعار", "بانر", "بانرات", "البانر", "ايقونه", "فافيكون",
+  ],
   settings: [
     "contact", "phone", "whatsapp", "email", "instagram", "facebook", "tiktok", "social", "seo", "google", "return policy", "returns", "policy",
     "تواصل", "رقم", "تليفون", "هاتف", "واتساب", "واتس", "ايميل", "إيميل", "انستجرام", "فيسبوك", "تيك توك", "سوشيال", "سياسة", "استرجاع", "الاسترجاع", "استبدال",

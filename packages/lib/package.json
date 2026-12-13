@@ -698,6 +698,10 @@
       "types": "./src/stores/hero-banners.dto.ts",
       "default": "./src/stores/hero-banners.dto.ts"
     },
+    "./stores/hero-banners/server": {
+      "types": "./src/stores/hero-banners.server.ts",
+      "default": "./src/stores/hero-banners.server.ts"
+    },
     "./stores/sales-popup": {
       "types": "./src/stores/sales-popup.lib.ts",
       "default": "./src/stores/sales-popup.lib.ts"

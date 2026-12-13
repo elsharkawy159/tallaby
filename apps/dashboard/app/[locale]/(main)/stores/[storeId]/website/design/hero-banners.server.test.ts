@@ -23,7 +23,8 @@ vi.mock("@workspace/db", async () => {
   return {
     ...drizzle,
     stores: schema.stores,
-    db: { update: () => ({ set: (values: unknown) => (mocks.set(values), { where: () => Promise.resolve([]) }) }) },
+    // The write returns the store's subdomain (setStoreHeroBanners in @workspace/lib).
+    db: { update: () => ({ set: (values: unknown) => (mocks.set(values), { where: () => ({ returning: () => Promise.resolve([{ subdomain: "shop" }]) }) }) }) },
   };
 });
 

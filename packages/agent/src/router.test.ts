@@ -20,6 +20,8 @@ describe("pickSkill", () => {
     expect(pickSkill(null, "حط رقم الواتساب")).toBe("settings");
     expect(pickSkill(null, "Change my brand color to navy")).toBe("design");
     expect(pickSkill(null, "add my instagram link")).toBe("settings");
+    expect(pickSkill(null, "خلي الصورة دي اللوجو")).toBe("brand");
+    expect(pickSkill(null, "add this photo as a banner")).toBe("brand");
   });
 
   it("returns null when unsure", () => {

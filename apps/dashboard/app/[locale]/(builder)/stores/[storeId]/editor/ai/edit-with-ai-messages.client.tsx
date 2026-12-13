@@ -196,9 +196,15 @@ export function ConfirmCard({ proposal, storeId, onConfirm, onCancel }: { propos
         <ul className="flex flex-col gap-1">
           {proposal.card.lines.map((line, i) => {
             const body = text(line.key, line.params);
+            // A before/after photo the code put on the card (brand skill); https only.
+            const image = line.image && /^https:\/\//i.test(line.image) ? line.image : null;
             return body ? (
               <li key={i} className="text-[13px] leading-[1.75] break-words text-(--s-muted)">
                 {body}
+                {image && (
+                  // eslint-disable-next-line @next/next/no-img-element -- the store's own media or logo URL, any host
+                  <img src={image} alt="" className="mt-1 block max-h-24 max-w-full rounded-lg bg-(--s-hover) object-contain ring-1 ring-(--s-line)" />
+                )}
               </li>
             ) : null;
           })}

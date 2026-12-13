@@ -33,6 +33,21 @@ vi.mock("@workspace/lib/store-sites/server", () => ({
   saveStoreDesignSystem: vi.fn(async (_s: string, _st: string, _input: unknown, version: number) => ({ success: true, data: { version: version + 1 } })),
 }));
 
+// The brand skill's media, image edits and banner list (no Storage, no sharp).
+vi.mock("@workspace/lib/media/own-media", () => ({ ownMediaAsset: vi.fn(async () => null), ownMediaAssets: vi.fn(async () => []) }));
+
+// The real module loads the media writers (top-level table refs the fake db doesn't have): the constants are copied.
+vi.mock("@workspace/lib/media/image-edit", () => ({
+  CROP_RATIOS: { "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "16:9": 16 / 9, "21:9": 21 / 9, "3:1": 3 },
+  FAVICON_SIZES: [32, 180, 512],
+  editStoreImage: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
+vi.mock("@workspace/lib/stores/hero-banners/server", () => ({
+  getStoreHeroBannerSlots: vi.fn(async () => null),
+  setStoreHeroBanners: vi.fn(async (_s: string, _st: string, srcs: string[]) => ({ success: true, data: { banners: srcs, invalidation: { tags: [], paths: [] } } })),
+}));
+
 vi.mock("@workspace/lib/agents/server", () => ({ recordAgentToolCall: vi.fn(async () => true) }));
 
 vi.mock("@workspace/lib/billing/credits", () => ({

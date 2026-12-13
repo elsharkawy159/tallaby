@@ -10358,6 +10358,21 @@
   },
   "agent": {
     "card": {
+      "brand": {
+        "logo": { "title": "Set the store logo", "trim": "The plain border around it is cut off." },
+        "favicon": { "title": "Set the browser tab icon", "fromLogo": "Made from your current logo." },
+        "banner": {
+          "add": "Add a banner at place {position}",
+          "replace": "Replace banner {position}",
+          "remove": "Remove banner {position}",
+          "crop": "The photo is cropped to {ratio} first.",
+          "count": "Banners after this: {count}"
+        },
+        "before": "Now:",
+        "after": "New:",
+        "none": "None yet.",
+        "liveNow": "This shows on your store right away, without Publish."
+      },
       "design": {
         "colors": {
           "title": "Change the main colour to {primary}",
