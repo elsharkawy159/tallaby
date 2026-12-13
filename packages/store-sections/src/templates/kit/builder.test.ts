@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import type { SectionInstance, SiteConfig } from "../../config/schema";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE, isLiquidTemplate } from "../catalog";
-import { applyEdition } from "../editions/apply";
+import { applyEdition, isEditionReady } from "../editions/apply";
 import { builderOffers, builderTemplates, EDITIONS, editionOnLook, themeShopName } from "../editions/index";
 import { DRESSES } from "../editions/packs/fashion/dresses";
 import type { Edition } from "../editions/types";
@@ -23,13 +23,16 @@ const onFixture = (pack: Edition): Edition => ({ ...pack, looks: [FIXTURE_KEY, .
 const PACKS: readonly Edition[] = [onFixture(DRESSES)];
 /** The catalog, with the fixture theme in it (it is never registered). */
 const lookup = (key: string) => (key === FIXTURE_KEY ? FIXTURE_THEME : CODE_TEMPLATES.find((template) => template.key === key));
-const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key));
+/** The hand-written Liquid templates: Liquid, and no edition-ready look (a kit theme such as `fashion-luxe` takes packs). */
+const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key) && !isEditionReady(template.key));
 
 describe("which templates the AI store builder may offer", () => {
   it("offers every tree template, with or without a niche", () => {
     for (const niche of [null, "dresses", "no-such-niche"]) expect(builderOffers(DEFAULT_TEMPLATE, niche)).toBe(true);
-    const fashionLuxe = CODE_TEMPLATES.find((template) => template.key === "fashion-luxe")!;
-    expect(builderOffers(fashionLuxe, null)).toBe(true);
+    // An edition-ready tree look (`fashion-luxe` was one until it became a Liquid theme, plan task 8).
+    const vella = CODE_TEMPLATES.find((template) => template.key === "vella")!;
+    expect(isLiquidTemplate(vella.key)).toBe(false);
+    expect(builderOffers(vella, null)).toBe(true);
   });
 
   it("never offers a hand-written Liquid template: it takes no packs, so the builder could not fill it", () => {
@@ -162,7 +165,7 @@ describe("the shop name an install swaps (`themeShopName`, `shopNameTargets`)", 
 
   it("is only a Liquid theme's: tree templates and hand-written Liquid templates keep their copy as it is", () => {
     expect(themeShopName(DEFAULT_TEMPLATE.key)).toBeUndefined();
-    expect(themeShopName("fashion-luxe", "dresses")).toBeUndefined();
+    expect(themeShopName("vella", "lingerie-sleepwear")).toBeUndefined();
     for (const template of NATIVE_LIQUID) expect(themeShopName(template.key), template.key).toBeUndefined();
     expect(themeShopName("no-such-template")).toBeUndefined();
   });

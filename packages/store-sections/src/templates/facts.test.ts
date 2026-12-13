@@ -10,7 +10,7 @@ describe("themeFacts", () => {
     const counts = Object.fromEntries(
       THEME_FEATURES.map((feature) => [feature, CODE_TEMPLATES.filter((t) => themeFacts(t).features.includes(feature)).length]),
     );
-    expect(counts).toEqual({ slider: 11, video: 11, movingBar: 6, headerCategories: 7, newsletter: 22, countdown: 2, shopTheLook: 1 });
+    expect(counts).toEqual({ slider: 11, video: 10, movingBar: 5, headerCategories: 7, newsletter: 22, countdown: 2, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {
@@ -30,7 +30,6 @@ describe("themeFacts", () => {
   it("a black theme is black, whatever its accent", () => {
     expect(colorOf("garage")).toBe("black"); // #121417 with #f2b705
     expect(colorOf("core")).toBe("black"); // #101010 with #ff4d4d
-    expect(colorOf("fashion-luxe")).toBe("black"); // #161616 with beige #a08c72
     expect(colorOf("fadda")).toBe("black"); // #1d1f22 with silver #c9ccd2
   });
 

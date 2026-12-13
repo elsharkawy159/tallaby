@@ -14,7 +14,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ComponentNode } from "../config/schema";
-import { CODE_TEMPLATES } from "./catalog";
+import { CODE_TEMPLATES, isLiquidTemplate } from "./catalog";
 import type { TemplateDefinition } from "./types";
 
 /** Niche → its three template keys. */
@@ -46,7 +46,12 @@ const libraryIdOf = (template: TemplateDefinition, sectionId: string) => {
 };
 const SLOTS = ["hero", "categories", "products", "image-text", "products", "products", "products", "products", "newsletter"];
 /** Rebuilt in the look-first pilot: their home follows the look-first rhythm, not the 12 slots. */
-const LOOK_FIRST = new Set(["fashion-luxe", "perfumes-bold", "jewelry-warm", "fashion-bold"]);
+const LOOK_FIRST = new Set(["perfumes-bold", "jewelry-warm", "fashion-bold"]);
+/**
+ * Rebuilt as Liquid themes on the kit (plan task 8): no tree sections to read here. Their own test checks the
+ * look-first home (`fashion-luxe/fashion-luxe.test.ts`), and `testLiquidTemplate` the rest.
+ */
+const LIQUID = new Set(CODE_TEMPLATES.filter((t) => isLiquidTemplate(t.key)).map((t) => t.key));
 
 describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
   const templates = keys.map((key) => byKey.get(key)!);
@@ -61,7 +66,7 @@ describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
     const home = config.pages.find((p) => p.isHome)!.content.sections;
     const categoryOf = (id: string) => template.designs.find((d) => d.id === id)?.category;
 
-    it.runIf(LOOK_FIRST.has(key))("follows the look-first home: hero, categories, a break between product sections, newsletter last", () => {
+    it.runIf(LOOK_FIRST.has(key) && !LIQUID.has(key))("follows the look-first home: hero, categories, a break between product sections, newsletter last", () => {
       const slots = home.map((s) => categoryOf(s.id));
       expect(slots.slice(0, 2)).toEqual(["hero", "categories"]);
       expect(slots.at(-1)).toBe("newsletter");
@@ -74,12 +79,12 @@ describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
       }
     });
 
-    it.skipIf(LOOK_FIRST.has(key))("follows the 12-slot home: top bar header, the nine home sections in order, footer", () => {
+    it.skipIf(LOOK_FIRST.has(key) || LIQUID.has(key))("follows the 12-slot home: top bar header, the nine home sections in order, footer", () => {
       expect(home.map((s) => categoryOf(s.id))).toEqual(SLOTS);
       expect(walk(config.header?.componentTree).some((n) => n.props.role === "announcement")).toBe(true);
     });
 
-    it.skipIf(LOOK_FIRST.has(key))("binds rows 7–10 to category places 1–4, heading and products alike", () => {
+    it.skipIf(LOOK_FIRST.has(key) || LIQUID.has(key))("binds rows 7–10 to category places 1–4, heading and products alike", () => {
       const rows = home.slice(4, 8);
       rows.forEach((row, i) => {
         const nodes = walk(row.componentTree);
@@ -104,7 +109,9 @@ describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
   });
 
   it("shares no header, hero, categories or footer design between its templates", () => {
-    const configs = templates.map((t) => ({ t, c: t.config() }));
+    // The tree templates of the niche: a Liquid theme's chrome and sections are kit code sections, not library designs.
+    const trees = templates.filter((t) => !LIQUID.has(t.key));
+    const configs = trees.map((t) => ({ t, c: t.config() }));
     const pick = (fn: (x: (typeof configs)[number]) => string | undefined) => configs.map(fn);
     const homeOf = (x: (typeof configs)[number]) => x.c.pages.find((p) => p.isHome)!.content.sections;
     for (const ids of [
@@ -113,12 +120,12 @@ describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
       pick((x) => libraryIdOf(x.t, homeOf(x)[0]!.id)),
       pick((x) => libraryIdOf(x.t, homeOf(x)[1]!.id)),
     ]) {
-      expect(new Set(ids).size, ids.join(", ")).toBe(keys.length);
+      expect(new Set(ids).size, ids.join(", ")).toBe(trees.length);
     }
     // A niche of three offers a video hero and a carousel hero. The groups that lost templates with one template per
     // niche (2026-11-12) keep what is left: no carousel rule for them.
     const heroes = pick((x) => libraryIdOf(x.t, homeOf(x)[0]!.id));
-    if (keys.length === 3) {
+    if (keys.length === 3 && trees.length === 3) {
       expect(heroes).toContain("hero-video");
       expect(heroes.some((id) => id?.startsWith("hero-carousel"))).toBe(true);
     }

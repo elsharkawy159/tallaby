@@ -11,6 +11,7 @@ import { getCodeTemplate } from "../catalog";
 import { applyEdition, packGaps } from "./apply";
 import { crossLookGaps, EDITIONS, editionOnLook, editionReadyLooks, editionsForLook, editionsForNiche, isIndustryLook, looksOfPack, nicheFirst } from "./index";
 import { categoryLink, lookIndustry, NEUTRAL_LABELS, PRIMARY_EYEBROW, sameIndustry, withDerivedSlots } from "./industry";
+import { TREE_LOOK } from "./__fixtures__/hareer-tree.fixture";
 import { TSHIRTS } from "./tshirts.fixture";
 import type { Edition } from "./types";
 import { validateEdition } from "./validate";
@@ -95,7 +96,8 @@ describe("the derivations", () => {
 
   it("is never used on an approved look: a pack lacking a slot there still fails", () => {
     const noLabels: Edition = { ...TSHIRTS, copy: { ...TSHIRTS.copy, labels: undefined } };
-    expect(() => applyEdition(getCodeTemplate("fashion-luxe")!, noLabels)).toThrow('lacks slot "labels.about"');
+    // The tree look the fixture is written for requires `labels.about`.
+    expect(() => applyEdition(TREE_LOOK, noLabels)).toThrow('lacks slot "labels.about"');
   });
 });
 

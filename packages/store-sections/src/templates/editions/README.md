@@ -15,7 +15,7 @@ An **edition** is a data pack (catalog, photos, copy) for one niche. A **look** 
 | `pilot-fixes.test.ts` | The row rule, looks built without reviews, the replaceable labels, contact strings |
 | `packs/<industry>/<niche>.ts` | One pack per niche |
 
-`fashion-luxe` is the reference conversion: `templates/fashion-luxe/index.ts`.
+The reference conversion is Hareer's tree look, kept for the tests as `__fixtures__/hareer-tree.fixture.ts` (key `test-hareer-tree`). `fashion-luxe` itself is a Liquid theme on the kit since 2026-12-13 (`templates/kit/README.md`); the `fashion-luxe` rows below describe that tree look.
 
 > **Screenshots:** any change that alters how a look or pack renders (copy, photos, layout, a new pack) must re-shoot the template's gallery card shots in the same change: `node packages/store-sections/scripts/template-shots.mjs --keys <key>` (both languages, desktop and phone; see `../README.md`). The full guide is the `store-templates` skill; pack copy follows the `template-copywriter` skill.
 

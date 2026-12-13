@@ -2,7 +2,8 @@
  * Niche editions (ROADMAP F-90, plan §4): every registered pack passes
  * `validateEdition` on each of its looks, and `editionTemplate`,
  * `applyEdition` and `validateEdition` do what they say, shown with one
- * fixture pack (`tshirts.fixture.ts`: a t-shirt shop on `fashion-luxe`,
+ * fixture pack (`tshirts.fixture.ts`: a t-shirt shop on the tree look
+ * `__fixtures__/hareer-tree.fixture.ts`, Hareer before it became a Liquid theme,
  * with that template's own Pexels photos).
  */
 import { describe, expect, it } from "vitest";
@@ -17,6 +18,7 @@ import { resolveDemoCatalog } from "../demo-catalog";
 import { pexels } from "../library-template";
 import { applyEdition, editionTemplate, isEditionReady, lookSlots, missingSlots } from "./apply";
 import { FIXTURE_KEY, FIXTURE_THEME } from "../kit/__fixtures__/theme.fixture";
+import { TREE_LOOK } from "./__fixtures__/hareer-tree.fixture";
 import { TSHIRTS } from "./tshirts.fixture";
 import { EDITIONS, editionReadyLooks, editionsForLook, editionsForNiche, getEdition } from "./index";
 import type { Edition, LookSlot } from "./types";
@@ -77,7 +79,7 @@ describe("registered editions", () => {
 
 /** The fixture with one thing changed. */
 const withChange = (change: (edition: Edition) => Edition): Edition => change(structuredClone(TSHIRTS));
-const LOOK = getCodeTemplate("fashion-luxe")!;
+const LOOK = TREE_LOOK;
 const problemsOf = (edition: Edition) => validateEdition(edition, LOOK);
 
 // ── editionTemplate ─────────────────────────────────────────────────────────
@@ -160,7 +162,7 @@ describe("applyEdition", () => {
 
   it("keeps the look: its key, version, design system and section list", () => {
     const own = LOOK.config();
-    expect(applied.key).toBe("fashion-luxe");
+    expect(applied.key).toBe("test-hareer-tree");
     expect(applied.version).toBe(LOOK.version);
     expect(applied.edition).toBe("tshirts");
     expect(LOOK.edition).toBeUndefined();
@@ -180,24 +182,24 @@ describe("applyEdition", () => {
   });
 
   it("changes the hero copy, the photos and the product stage", () => {
-    const hero = JSON.stringify(section("fashion-luxe-hero-video"));
+    const hero = JSON.stringify(section("test-hareer-tree-hero-video"));
     expect(hero).toContain("Tees that last for years");
     expect(hero).toContain("تيشيرت يعيش معاك سنين");
     expect(hero).toContain("Shop the tees");
     expect(hero).not.toContain("Quiet pieces, made to last");
-    expect(JSON.stringify(section("fashion-luxe-about-two-tone"))).toContain(TSHIRTS.photos.banner);
-    const dots = walk(section("fashion-luxe-gallery-shop-look").componentTree).filter((n) => n.type === "hotspot");
+    expect(JSON.stringify(section("test-hareer-tree-about-two-tone"))).toContain(TSHIRTS.photos.banner);
+    const dots = walk(section("test-hareer-tree-gallery-shop-look").componentTree).filter((n) => n.type === "hotspot");
     expect(dots.map((n) => ({ x: n.props.x, y: n.props.y }))).toEqual(TSHIRTS.photos.look!.dots);
     expect(config.designSystem.spacing.productStage).toEqual({ ratio: "4:5", fit: "contain" });
     expect(LOOK.config().designSystem.spacing.productStage).toEqual({ ratio: "1:1", fit: "cover" });
   });
 
   it("changes the product row titles: the main grid's copy, and the category rows read the pack's categories", () => {
-    const grid = JSON.stringify(section("fashion-luxe-products-grid"));
+    const grid = JSON.stringify(section("test-hareer-tree-products-grid"));
     expect(grid).toContain("Best-selling tees");
     expect(grid).not.toContain("Most-loved pieces");
     // Rows 3 and 4 are bound to category places, so their titles and products are the pack's 3rd and 4th categories.
-    const rows = [section("fashion-luxe-category-row-3"), section("fashion-luxe-category-row-4")];
+    const rows = [section("test-hareer-tree-category-row-3"), section("test-hareer-tree-category-row-4")];
     const catalog = resolveDemoCatalog(collectCatalogQueries(rows, storeSectionRegistry), applied.demo, "en");
     const lists = rows.map((row) => walk(row.componentTree).find((n) => n.type === "productList")!);
     expect(lists.map((list) => list.props.categoryIndex)).toEqual([3, 4]);
@@ -232,11 +234,11 @@ describe("applyEdition", () => {
     );
     const sections = other.config().pages[0]!.content.sections;
     const ids = sections.map((s) => s.id);
-    expect(ids.indexOf("fashion-luxe-edition-text-statement")).toBe(ids.indexOf("fashion-luxe-products-grid") + 1);
-    expect(ids.indexOf("fashion-luxe-edition-testimonials-classic")).toBe(ids.indexOf("fashion-luxe-newsletter-ruled") - 1);
-    expect(ids).toContain("fashion-luxe-category-row-1");
-    expect(ids).toContain("fashion-luxe-category-row-2");
-    const grid = sections.find((s) => s.id === "fashion-luxe-products-grid")!;
+    expect(ids.indexOf("test-hareer-tree-edition-text-statement")).toBe(ids.indexOf("test-hareer-tree-products-grid") + 1);
+    expect(ids.indexOf("test-hareer-tree-edition-testimonials-classic")).toBe(ids.indexOf("test-hareer-tree-newsletter-ruled") - 1);
+    expect(ids).toContain("test-hareer-tree-category-row-1");
+    expect(ids).toContain("test-hareer-tree-category-row-2");
+    const grid = sections.find((s) => s.id === "test-hareer-tree-products-grid")!;
     const nodes = walk(grid.componentTree);
     expect(nodes.find((n) => n.type === "productList")!.props.source).toBe("newest");
     expect(nodes.some((n) => n.props.href === "/products?sort=newest")).toBe(true);
@@ -263,17 +265,17 @@ describe("applyEdition", () => {
       return { ...e, photos, copy };
     });
     expect(() => applyEdition(LOOK, noLook)).toThrow(
-      'edition "tshirts" lacks slot "labels.about" for look "fashion-luxe"',
+      'edition "tshirts" lacks slot "labels.about" for look "test-hareer-tree"',
     );
-    expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, journey: { rows: [1] } })))).toThrow('journey.rows has 1 places, look "fashion-luxe" has 2 category rows');
+    expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, journey: { rows: [1] } })))).toThrow('journey.rows has 1 places, look "test-hareer-tree" has 2 category rows');
     expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, journey: { rows: [1, 5] } })))).toThrow("journey.rows 5 is outside its 4 categories");
     expect(() => applyEdition(LOOK, withChange((e) => ({ ...e, extras: [{ slot: "after-products", design: "no-such-design" }] })))).toThrow('extra "no-such-design" is not a section library design');
   });
 
-  it("declares every slot fashion-luxe needs", () => {
-    expect(lookSlots("fashion-luxe")).toContain("photos.story");
+  it("declares every slot test-hareer-tree needs", () => {
+    expect(lookSlots("test-hareer-tree")).toContain("photos.story");
     // Shop the look is optional since the niche content kit (F-139e2).
-    expect(lookSlots("fashion-luxe")).not.toContain("photos.look.src");
+    expect(lookSlots("test-hareer-tree")).not.toContain("photos.look.src");
     expect(lookSlots("kabl-not-converted")).toEqual([]);
   });
 });
@@ -340,7 +342,7 @@ describe("custom slots", () => {
 
   it("validates custom copy and photos like the rest", () => {
     const check = (e: Edition) => validateEdition(e, LOOK);
-    const onLook = (e: Edition): Edition => ({ ...e, looks: ["fashion-luxe"] });
+    const onLook = (e: Edition): Edition => ({ ...e, looks: ["test-hareer-tree"] });
     expect(check(onLook(pack()))).toEqual([]);
     expect(check(onLook(pack((e) => ((e.copy.custom!["finder-title"]!.en = ""), e))))).toContain("copy.custom.finder-title: the English is empty");
     expect(check(onLook(pack((e) => ({ ...e, copy: { ...e.copy, custom: { deal: L("كوبون للكل", "A coupon for all") } } }))))).toContain('copy.custom.deal: reads as an offer or discount ("كوبون للكل")');
@@ -353,7 +355,7 @@ describe("custom slots", () => {
 // ── validateEdition ─────────────────────────────────────────────────────────
 
 describe("validateEdition", () => {
-  it("passes the fixture pack on fashion-luxe", () => {
+  it("passes the fixture pack on test-hareer-tree", () => {
     expect(problemsOf(TSHIRTS)).toEqual([]);
     expect(EDITION_PHOTO_HOSTS).toContain("images.pexels.com");
   });
@@ -391,18 +393,18 @@ describe("validateEdition", () => {
     ["variants of an unknown product", withChange((e) => ({ ...e, variants: { "demo-hat": [{ name: L("المقاس", "Size"), values: [L("وسط", "M")] }] } })), 'variants: "demo-hat" is not one of its product ids'],
     ["three extras", withChange((e) => ({ ...e, extras: [1, 2, 3].map(() => ({ slot: "after-products" as const, design: "text-statement" })) })), "has 3 extras (at most 2)"],
     ["a discount section as an extra", withChange((e) => ({ ...e, extras: [{ slot: "after-products", design: "promo-coupon" }] })), 'extra "promo-coupon" is a promotion or discount section'],
-    ["a missing slot", withChange((e) => ({ ...e, copy: { ...e.copy, labels: undefined } })), 'does not build on look "fashion-luxe": edition "tshirts" lacks slot "labels.about" for look "fashion-luxe"'],
+    ["a missing slot", withChange((e) => ({ ...e, copy: { ...e.copy, labels: undefined } })), 'does not build on look "test-hareer-tree": edition "tshirts" lacks slot "labels.about" for look "test-hareer-tree"'],
     [
       "a link to a page the look does not have",
       withChange((e) => ({ ...e, extras: [{ slot: "after-products", design: "about-two-tone", patch: { photo: [undefined, undefined, pexels(27609337, 1600)], links: { "/products": "/size-guide" } } }] })),
-      'on look "fashion-luxe", a link goes to no page or catalog route: fashion-luxe-edition-about-two-tone: "/size-guide"',
+      'on look "test-hareer-tree", a link goes to no page or catalog route: test-hareer-tree-edition-about-two-tone: "/size-guide"',
     ],
     [
       "a copy the section does not hold",
       withChange((e) => ({ ...e, extras: [{ slot: "after-products", design: "text-statement", patch: { text: { "نص غير موجود": L("نص", "Text") } } }] })),
-      /^does not build on look "fashion-luxe": /,
+      /^does not build on look "test-hareer-tree": /,
     ],
-    ["a main grid its catalog cannot fill", withChange((e) => ({ ...e, journey: { primary: "featured" } })), 'on look "fashion-luxe", its catalog does not fill a list: fashion-luxe-products-grid > productList: 1/8 (4 columns)'],
+    ["a main grid its catalog cannot fill", withChange((e) => ({ ...e, journey: { primary: "featured" } })), 'on look "test-hareer-tree", its catalog does not fill a list: test-hareer-tree-products-grid > productList: 1/8 (4 columns)'],
   ];
 
   it.each(broken)("reports %s", (_name, edition, problem) => {

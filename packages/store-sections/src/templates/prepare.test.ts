@@ -34,8 +34,9 @@ describe("a code section's setting named form that is not of type form", () => {
 });
 
 describe("a tree template", () => {
-  // fashion-luxe's frozen build (look-guard fixture), so this guard moves only when that fixture does.
-  const config = JSON.parse(readFileSync(join(__dirname, "editions", "__fixtures__", "fashion-luxe.v6.json"), "utf8")).config as SiteConfig;
+  // The frozen build of fashion-luxe v6, the tree look (its look-guard fixture until fashion-luxe became a Liquid theme,
+  // plan task 8; moved here unchanged). Test data only: this guard moves only if this file does.
+  const config = JSON.parse(readFileSync(join(__dirname, "__fixtures__", "tree-site.fashion-luxe.v6.json"), "utf8")).config as SiteConfig;
 
   it("gets byte for byte what it got before code form settings were read", () => {
     const output = JSON.stringify({

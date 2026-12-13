@@ -25,7 +25,7 @@ Classic's defaults (`CLASSIC_TOKENS` in `core/theme.ts`) apply when a value is u
 
 Tone (light or dark) and how many cards and tiles the home needs are computed, not hand-written (`templateTraits` in `traits.ts`).
 
-Example (`templates/fashion-luxe/index.ts`, Hareer): white paper, `#161616` ink as primary, taupe accent `#a08c72`, El Messiri over Noto Sans Arabic, radius 0, container 1400, stage `1:1 cover`.
+Example (`templates/fashion-luxe/theme.ts`, Hareer, a Liquid theme since 2026-12-13): porcelain paper `#fdfbfa`, plum `#3b1f2e` as primary, aubergine ink `#26161f`, powder-rose shelf `#f2e8ea`, old-rose accent `#b98c78`, Noto Naskh Arabic over Alexandria, radius 0, container 1360, stage `4:5 cover`.
 
 ## Fonts and pairing
 

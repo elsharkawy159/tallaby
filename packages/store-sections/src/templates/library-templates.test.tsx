@@ -158,8 +158,9 @@ describe.each(LIBRARY_TEMPLATES.map((t) => [t.key, t] as const))("library templa
     const forms = sections(fitted).flatMap((s) => walk(s.componentTree)).filter((n) => n.type === "storeForm");
     expect(forms.length).toBeGreaterThan(0);
     expect(forms.every((n) => typeof n.props.formId === "string" && !("formTemplate" in n.props))).toBe(true);
-    expect(walk(fitted.header!.componentTree).some((n) => n.props.role === "storeName" && n.props.text === "بيت الكتان")).toBe(true);
-    expect(walk(fitted.footer!.componentTree).find((n) => n.props.role === "copyright")?.props.text).toBe("© ٢٠٢٧ بيت الكتان. كل الحقوق محفوظة.");
+    // A kit theme's header and footer are Liquid (`placeChrome`): they read the store's name from `shop`, checked by `testLiquidTemplate`.
+    if (!isLiquidSection(fitted.header!)) expect(walk(fitted.header!.componentTree).some((n) => n.props.role === "storeName" && n.props.text === "بيت الكتان")).toBe(true);
+    if (!isLiquidSection(fitted.footer!)) expect(walk(fitted.footer!.componentTree).find((n) => n.props.role === "copyright")?.props.text).toBe("© ٢٠٢٧ بيت الكتان. كل الحقوق محفوظة.");
     expect(validateSiteConfig(fitted).success).toBe(true);
     expect(validateSiteConfig(prepareTemplateForStore(config, { defaultLocale: "en" })).success).toBe(true);
   });

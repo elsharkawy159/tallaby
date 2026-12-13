@@ -23,6 +23,13 @@ import { sanitizeSiteConfig } from "./sanitize";
 import type { SectionInstance, SiteConfig } from "./schema";
 import { CODE_TEMPLATES } from "../templates/catalog";
 
+/**
+ * The templates whose header and footer are trees. A kit theme's chrome is one Liquid code part
+ * (`placeChrome`, plan task 8: `fashion-luxe`): the storefront draws it alone, so the tree checks
+ * below do not apply to it; "a header or footer that is all code" and `kit/sections/chrome.test.ts` cover it.
+ */
+const TREE_CHROME = CODE_TEMPLATES.filter((t) => !isCodePart(t.config().header) && !isCodePart(t.config().footer));
+
 const header = (mobile?: Record<string, unknown>): SectionInstance => ({
   id: "hdr",
   sectionId: "custom-section",
@@ -66,7 +73,7 @@ describe("flushHeaderOnMobile", () => {
     expect(sanitizeSiteConfig(config).header!.componentTree![0]!.breakpointStyles?.mobile).toEqual({ paddingTop: 0, paddingBottom: 0 });
   });
 
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the header is already flush on mobile", (_key, template) => {
+  it.each(TREE_CHROME.map((t) => [t.key, t] as const))("%s: the header is already flush on mobile", (_key, template) => {
     const h = template.config().header!;
     expect(flushHeaderOnMobile(h).componentTree![0]!.breakpointStyles).toBe(h.componentTree![0]!.breakpointStyles);
   });
@@ -138,7 +145,7 @@ describe("withLanguageSwitcher", () => {
     expect(findNode(input.componentTree!, "hdr-language")).toBeNull();
   });
 
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the header gets one, beside the cart", (_key, template) => {
+  it.each(TREE_CHROME.map((t) => [t.key, t] as const))("%s: the header gets one, beside the cart", (_key, template) => {
     const h = template.config().header!;
     const out = withLanguageSwitcher(h, true);
     const place = findParent(out.componentTree!, `${h.id}-language`)!;
@@ -339,7 +346,7 @@ describe("header and footer options (drawChrome)", () => {
       expect(typesIn(drawChrome(bar(), "footer", off))).not.toContain("mobileMenu");
     });
 
-    it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the header has exactly one burger", (_key, template) => {
+    it.each(TREE_CHROME.map((t) => [t.key, t] as const))("%s: the header has exactly one burger", (_key, template) => {
       const out = drawChrome(template.config().header!, "header", off);
       expect(typesIn(out).filter((type) => type === "mobileMenu")).toHaveLength(1);
     });
@@ -492,7 +499,7 @@ describe("header and footer options (drawChrome)", () => {
     });
   });
 
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the footer gets one Download application button when the store allows it", (_key, template) => {
+  it.each(TREE_CHROME.map((t) => [t.key, t] as const))("%s: the footer gets one Download application button when the store allows it", (_key, template) => {
     const { header, footer } = template.config();
     const types = (instance: SectionInstance | null | undefined) => {
       const out: string[] = [];
@@ -515,7 +522,7 @@ describe("header and footer options (drawChrome)", () => {
     expect(chromeHasThemeToggle(h, null)).toBe(false);
   });
 
-  it.each(CODE_TEMPLATES.map((t) => [t.key, t] as const))("%s: the logo and every tool find a place", (_key, template) => {
+  it.each(TREE_CHROME.map((t) => [t.key, t] as const))("%s: the logo and every tool find a place", (_key, template) => {
     const config = template.config();
     const all = { translated: true, hasLogo: true };
     const header = drawChrome({ ...config.header!, props: { themeToggle: true, account: true } }, "header", all);

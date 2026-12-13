@@ -34,6 +34,6 @@ export function heroEditorial(): KitSection {
   return {
     markup: heroMarkup("editorial", { media: heroPicture("(min-width: 768px) 38vw, 62vw", "62vw"), inner: true }),
     css: CSS,
-    schema: { name: bi("هيرو تحريري", "Hero, editorial"), settings: heroSettings(true) },
+    schema: { name: bi("هيرو بعنوان كبير", "Hero, editorial"), settings: heroSettings(true) },
   };
 }

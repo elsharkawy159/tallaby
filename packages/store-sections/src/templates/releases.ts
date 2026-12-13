@@ -81,7 +81,7 @@ export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
   "kholkhal": { version: 5, added: "2026-10-23", updated: "2026-11-26" },
   "farha": { version: 6, added: "2026-10-23", updated: "2026-11-26" },
   "furniture-luxe": { version: 3, added: "2026-10-28", updated: "2026-11-26" },
-  "fashion-luxe": { version: 6, added: "2026-10-28", updated: "2026-11-26" },
+  "fashion-luxe": { version: 7, added: "2026-10-28", updated: "2026-12-13" },
   "fashion-bold": { version: 4, added: "2026-10-28", updated: "2026-11-26" },
   "fashion-warm": { version: 3, added: "2026-10-28", updated: "2026-11-26" },
   "electronics-luxe": { version: 3, added: "2026-10-28", updated: "2026-11-26" },

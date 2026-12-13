@@ -14,6 +14,7 @@ import { pexels } from "../library-template";
 import type { TemplateDemo } from "../types";
 import { applyEdition, categoryListFit, lookSlots } from "./apply";
 import { editionReadyLooks } from "./index";
+import { TREE_LOOK, TREE_LOOK_KEY } from "./__fixtures__/hareer-tree.fixture";
 import { TSHIRTS } from "./tshirts.fixture";
 import type { Edition, EditionCopy } from "./types";
 import { isContactString, validateEdition } from "./validate";
@@ -64,7 +65,9 @@ function fillerPack(look: string, demo: TemplateDemo = TSHIRTS.demo): Edition {
   return { ...TSHIRTS, looks: [look], demo, copy: { ...FULL_COPY, custom }, photos: { ...TSHIRTS.photos, about: pexels(899999, 1200), custom: photos } };
 }
 
-const build = (look: string, pack: Edition = fillerPack(look)) => applyEdition(getCodeTemplate(look)!, pack).config();
+/** A look by key: a catalogue template, or the tree look Hareer was before it became a Liquid theme (`TREE_LOOK`, never registered). */
+const templateOf = (key: string) => (key === TREE_LOOK_KEY ? TREE_LOOK : getCodeTemplate(key)!);
+const build = (look: string, pack: Edition = fillerPack(look)) => applyEdition(templateOf(look), pack).config();
 const sections = (config: SiteConfig) => [config.header, config.footer, ...config.pages.flatMap((p) => p.content.sections)].filter((s) => s != null);
 const sectionIds = (config: SiteConfig) => sections(config).map((s) => s.id);
 
@@ -130,17 +133,17 @@ describe("category rows fit the pack's catalog", () => {
   });
 
   it("keeps each look's own limits in its own build", () => {
-    const own = (key: string) => rowLimits(getCodeTemplate(key)!.config()).map(([, limit]) => limit);
-    expect(own("fashion-luxe")).toEqual([4, 4]);
+    const own = (key: string) => rowLimits(templateOf(key).config()).map(([, limit]) => limit);
+    expect(own(TREE_LOOK_KEY)).toEqual([4, 4]);
     expect(own("vella")).toEqual([4, 8, 4, 4]);
     // `categoryRows` keeps the design's own limit.
     expect(own("jewelry-luxe")).toEqual([8, 8, 8, 8]);
   });
 
   it("a pack of 16 (4 × 4) gets rows of four on every look with category rows", () => {
-    for (const key of ["fashion-luxe", "vella", "jewelry-luxe"]) {
+    for (const key of [TREE_LOOK_KEY, "vella", "jewelry-luxe"]) {
       const limits = rowLimits(build(key, fillerPack(key, catalog(4))));
-      expect(limits.length, key).toBe(key === "fashion-luxe" ? 2 : 4);
+      expect(limits.length, key).toBe(key === TREE_LOOK_KEY ? 2 : 4);
       expect(limits.map(([, limit]) => limit), key).toEqual(limits.map(() => 4));
     }
   });
@@ -156,21 +159,21 @@ describe("category rows fit the pack's catalog", () => {
     expect(jewel.designs.find((d) => d.id === "jewelry-luxe-category-row-3")!.libraryRef!.patch!.lists).toEqual([{ offset: 2 }, { categoryIndex: 3, limit: 4 }]);
   });
 
-  it("a pack of 16 passes the list check on fashion-luxe; a pack of 12 (4 × 3) fails with the category and the row named", () => {
-    const look = getCodeTemplate("fashion-luxe")!;
+  it("a pack of 16 passes the list check on the Hareer tree look; a pack of 12 (4 × 3) fails with the category and the row named", () => {
+    const look = TREE_LOOK;
     expect(validateEdition({ ...TSHIRTS, demo: catalog(4) }, look)).toEqual([]);
     const twelve = validateEdition({ ...TSHIRTS, demo: catalog(3) }, look);
     expect(twelve).toEqual([
-      'on look "fashion-luxe", category demo-sweats has 3 products, and its row (fashion-luxe-category-row-3) shows 4 across: it needs at least 4 for one full row',
-      'on look "fashion-luxe", category demo-totes has 3 products, and its row (fashion-luxe-category-row-4) shows 4 across: it needs at least 4 for one full row',
+      `on look "${TREE_LOOK_KEY}", category demo-sweats has 3 products, and its row (${TREE_LOOK_KEY}-category-row-3) shows 4 across: it needs at least 4 for one full row`,
+      `on look "${TREE_LOOK_KEY}", category demo-totes has 3 products, and its row (${TREE_LOOK_KEY}-category-row-4) shows 4 across: it needs at least 4 for one full row`,
     ]);
     // It still builds (the gallery shows it): the short rows show the three products they have.
-    expect(rowLimits(build("fashion-luxe", { ...TSHIRTS, demo: catalog(3) })).map(([, limit]) => limit)).toEqual([3, 3]);
+    expect(rowLimits(build(TREE_LOOK_KEY, { ...TSHIRTS, demo: catalog(3) })).map(([, limit]) => limit)).toEqual([3, 3]);
   });
 
   it("names every short row of a pack of 12 on vella and jewelry-luxe, and nothing else about its lists", () => {
     for (const key of ["vella", "jewelry-luxe"]) {
-      const problems = validateEdition(fillerPack(key, catalog(3)), getCodeTemplate(key)!).filter((p) => p.includes("row") || p.includes("does not fill"));
+      const problems = validateEdition(fillerPack(key, catalog(3)), templateOf(key)).filter((p) => p.includes("row") || p.includes("does not fill"));
       const rows = problems.filter((p) => /shows 4 across: it needs at least 4 for one full row$/.test(p));
       expect(rows.length, problems.join("\n")).toBe(4);
       // jewelry-luxe's spotlight shows featured products: that list is the pack's to fill, not a category row.
@@ -214,7 +217,7 @@ describe("a look builds without reviews", () => {
     }
   });
 
-  it.each(["fashion-luxe", "vella", "streetwear", "zay", "jewelry-luxe", "karat", "saat", "kabl", "volt", "zaki", "arena"])("%s: no testimonials section, and nothing of one left behind", (key) => {
+  it.each([TREE_LOOK_KEY, "fashion-luxe", "vella", "streetwear", "zay", "jewelry-luxe", "karat", "saat", "kabl", "volt", "zaki", "arena"])("%s: no testimonials section, and nothing of one left behind", (key) => {
     const config = build(key);
     expect(sectionIds(config).filter((id) => id.includes("testimonials"))).toEqual([]);
     const json = JSON.stringify(config);
@@ -275,19 +278,19 @@ describe("trade-fixed labels are optional slots", () => {
     const pack = fillerPack(key);
     return JSON.stringify(build(key, { ...pack, copy: { ...pack.copy, custom: { ...pack.copy.custom, ...custom } } }));
   };
-  const own = (key: string) => JSON.stringify(getCodeTemplate(key)!.config());
+  const own = (key: string) => JSON.stringify(templateOf(key).config());
 
-  it("fashion-luxe: labels.shopAll and custom.products-noun", () => {
+  it("the Hareer tree look: labels.shopAll and custom.products-noun", () => {
     // `"pieces"` is also the role of the shop-the-look list, once.
     const nouns = (site: string) => site.split('"pieces"').length - 2;
-    for (const site of [own("fashion-luxe"), json("fashion-luxe")]) {
+    for (const site of [own(TREE_LOOK_KEY), json(TREE_LOOK_KEY)]) {
       expect(site).toContain("كل القطع");
       expect(site).toContain("All pieces");
       expect(nouns(site)).toBeGreaterThan(0);
     }
-    const pack = fillerPack("fashion-luxe");
+    const pack = fillerPack(TREE_LOOK_KEY);
     const site = JSON.stringify(
-      build("fashion-luxe", { ...pack, copy: { ...pack.copy, labels: { ...pack.copy.labels, shopAll: L("كل التيشيرتات", "All tees") }, custom: { ...pack.copy.custom, "products-noun": L("تيشيرت", "tees") } } }),
+      build(TREE_LOOK_KEY, { ...pack, copy: { ...pack.copy, labels: { ...pack.copy.labels, shopAll: L("كل التيشيرتات", "All tees") }, custom: { ...pack.copy.custom, "products-noun": L("تيشيرت", "tees") } } }),
     );
     for (const gone of ["كل القطع", "All pieces", "Shop all", '"قطع"']) expect(site.includes(gone), gone).toBe(false);
     expect(nouns(site)).toBe(0);
@@ -334,7 +337,7 @@ describe("trade-fixed labels are optional slots", () => {
 // ── 4. Contact strings ──────────────────────────────────────────────────────
 
 describe("an email, a phone number or a handle is valid in both languages", () => {
-  const LOOK = getCodeTemplate("fashion-luxe")!;
+  const LOOK = TREE_LOOK;
   const withCustom = (custom: Record<string, { ar: string; en: string }>) => validateEdition({ ...TSHIRTS, copy: { ...TSHIRTS.copy, custom } }, LOOK);
 
   it("knows a contact string", () => {

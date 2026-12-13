@@ -143,7 +143,12 @@ export const SAND = defineTheme({
 ```
 
 `kit/__fixtures__/theme.fixture.ts` is the same theme with a banner and nav links, and passes
-`testLiquidTemplate(theme, { released: false })`; copy it to start.
+`testLiquidTemplate(theme, { released: false })`; copy it to start. The first released theme is `templates/fashion-luxe/`
+(Hareer, the dresses niche): the folder above in full, with optional binds for the slots a pack may lack.
+
+A theme's Arabic name is checked as a plain substring of every kit section's code (`testLiquidTemplate`), so no kit
+schema label may contain a word that is a theme's name: the editorial hero's «هيرو تحريري» held «حرير» (Hareer) and is
+now «هيرو بعنوان كبير».
 
 ### What else a theme must know
 

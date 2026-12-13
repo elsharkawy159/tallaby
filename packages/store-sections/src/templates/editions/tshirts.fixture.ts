@@ -1,10 +1,13 @@
 /**
  * A fixture pack for tests (niche editions, ROADMAP F-90): a t-shirt shop on
- * `fashion-luxe`, with that template's own Pexels photos. It is never
+ * `fashion-luxe` (a Liquid theme since plan task 8) and on the tree look
+ * Hareer was before it (`__fixtures__/hareer-tree.fixture.ts`), with that
+ * look's own Pexels photos. It is never
  * registered in `EDITIONS`; tests pass it to the functions that take packs,
  * or mock the registry with it. No React here.
  */
 import { L } from "../../designs/_kit";
+import { TREE_LOOK_KEY } from "./__fixtures__/hareer-tree.fixture";
 import { demoStore, pexels, pexelsVideo, pexelsVideoPoster } from "../library-template";
 import type { Edition } from "./types";
 
@@ -15,7 +18,7 @@ const TILES = [pexels(5706275, 1200), pexels(10838789, 1200), pexels(6044143, 12
 /** A t-shirt shop, with `fashion-luxe`'s own photos. Test only: never registered. */
 export const TSHIRTS: Edition = {
   niche: "tshirts",
-  looks: ["fashion-luxe"],
+  looks: ["fashion-luxe", TREE_LOOK_KEY],
   priceBand: { min: 200, max: 6000 },
   productStage: { ratio: "4:5", fit: "contain" },
   demo: demoStore({

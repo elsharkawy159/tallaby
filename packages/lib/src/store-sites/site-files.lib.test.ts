@@ -86,7 +86,11 @@ describe("files of a draft", () => {
       if (!applied.success) throw new Error(`${file.path}: ${JSON.stringify(applied)}`);
       const change = applied.change;
       if (change.type === "theme") expect(change.designSystem).toEqual(draft.designSystem);
-      else if (change.type === "chrome") expect(change.instance).toEqual(draft[change.part]);
+      // A Liquid header or footer (a kit theme's, `placeChrome`) gets its API version back when it is saved, as page code does.
+      else if (change.type === "chrome") {
+        if (file.path.endsWith(".liquid")) expect(stored(change.instance!)).toEqual(stored(draft[change.part]!));
+        else expect(change.instance).toEqual(draft[change.part]);
+      }
       else if (change.type === "page") {
         const before = draft.pages.find((p) => p.id === change.pageId)!.content;
         // Code gets its API version back when it is saved.
