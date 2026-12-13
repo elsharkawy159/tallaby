@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, Check, FileSpreadsheet, Loader2, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Check, FileSpreadsheet, Languages, Loader2, ShieldAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { SOCIAL_PLATFORMS } from "@workspace/store-sections/social";
 import { Link } from "@/i18n/navigation";
@@ -68,11 +69,14 @@ export function ReplyExtra({
   storeId,
   onConfirm,
   onCancel,
+  onTranslate,
 }: {
   view: EditWithAiView;
   storeId: string;
   onConfirm: (actionId: string) => void;
   onCancel: (actionId: string) => void;
+  /** Runs the site translation a `translate_site` card offers; without it the card isn't shown. */
+  onTranslate?: () => Promise<TranslateOutcome>;
 }) {
   const t = useTranslations("editWithAi.chat");
   const tLinks = useTranslations("editWithAi.links");
@@ -97,9 +101,15 @@ export function ReplyExtra({
       {view.proposals.map((proposal) => (
         <ConfirmCard key={proposal.actionId} proposal={proposal} storeId={storeId} onConfirm={() => onConfirm(proposal.actionId)} onCancel={() => onCancel(proposal.actionId)} />
       ))}
-      {view.cards.map((card) => (
-        <ImportCard key={card.fileRef} card={card} />
-      ))}
+      {view.cards.map((card, i) =>
+        card.kind === "translate_site" ? (
+          onTranslate ? <TranslateCard key={`translate-${i}`} card={card} onTranslate={onTranslate} /> : null
+        ) : card.kind === "open_builder" ? (
+          <BuilderCard key={`builder-${i}`} card={card} />
+        ) : (
+          <ImportCard key={card.fileRef} card={card} />
+        ),
+      )}
       {links.length > 0 && (
         <ul aria-label={tLinks("label")} className="flex flex-wrap gap-2">
           {links.map((link) => (
@@ -252,7 +262,7 @@ export function ConfirmCard({ proposal, storeId, onConfirm, onCancel }: { propos
 }
 
 /** A products file: the from-file import opens in this tab with it; the chat is kept for the way back. */
-export function ImportCard({ card }: { card: EditWithAiCard }) {
+export function ImportCard({ card }: { card: Extract<EditWithAiCard, { kind: "import_products" }> }) {
   const t = useTranslations("editWithAi.importCard");
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
@@ -266,6 +276,80 @@ export function ImportCard({ card }: { card: EditWithAiCard }) {
         <span>
           <SellerButton asChild size="sm" variant="solid">
             <Link href={card.href}>{t("open")}</Link>
+          </SellerButton>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** What the translate card's button got back (the editor's `translateSiteWithAi`). */
+export type TranslateOutcome = { ok: true; translated: number; left: number; reloading: boolean } | { ok: false; error: EditWithAiError };
+
+/**
+ * Translate the whole site (code card, F-142n): the price is the batches the
+ * run plans (it can only be fewer); the button runs the editor's AI
+ * translation, which writes the drafts' missing language only.
+ */
+export function TranslateCard({ card, onTranslate }: { card: Extract<EditWithAiCard, { kind: "translate_site" }>; onTranslate: () => Promise<TranslateOutcome> }) {
+  const t = useTranslations("editWithAi.translateCard");
+  const [state, setState] = useState<{ status: "idle" | "running" } | { status: "done"; outcome: Extract<TranslateOutcome, { ok: true }> } | { status: "failed"; error: EditWithAiError }>({ status: "idle" });
+  const run = async () => {
+    setState({ status: "running" });
+    const outcome = await onTranslate().catch((): TranslateOutcome => ({ ok: false, error: "generic" }));
+    setState(outcome.ok ? { status: "done", outcome } : { status: "failed", error: outcome.error });
+  };
+  return (
+    <div role="group" aria-label={t("title")} className="flex items-start gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
+      <Languages className="mt-0.5 size-5 shrink-0 text-(--s-primary)" aria-hidden />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-[13.5px] font-bold text-(--s-ink)">{t("title")}</span>
+        <span className="text-[12.5px] leading-[1.75] text-(--s-muted)">{t("body")}</span>
+        {state.status === "done" ? (
+          <span className="flex flex-col gap-1 text-[13px] font-semibold text-success">
+            <span className="flex items-center gap-2">
+              <Check className="size-4" aria-hidden />
+              {t("done", { count: state.outcome.translated })}
+            </span>
+            {state.outcome.left > 0 && <span className="text-[12.5px] font-normal text-(--s-subtle)">{t("left", { count: state.outcome.left })}</span>}
+            {state.outcome.reloading && <span className="text-[12.5px] font-normal text-(--s-subtle)">{t("reloading")}</span>}
+          </span>
+        ) : (
+          <>
+            {state.status === "failed" && (
+              <span role="alert" className="text-[12.5px] text-destructive">
+                <ErrorText error={state.error} />
+              </span>
+            )}
+            <span className="flex flex-wrap items-center gap-2">
+              <SellerButton type="button" size="sm" variant="amber" disabled={state.status === "running"} onClick={() => void run()}>
+                {state.status === "running" && <Loader2 className="animate-spin" aria-hidden />}
+                {state.status === "running" ? t("translating") : t("translate")}
+              </SellerButton>
+              {card.credits > 0 && <span className="text-[11.5px] text-(--s-subtle)">{t("costs", { count: card.credits })}</span>}
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A new store: the AI Store Builder opens in a new tab, so the editor and this chat stay open. */
+export function BuilderCard({ card }: { card: Extract<EditWithAiCard, { kind: "open_builder" }> }) {
+  const t = useTranslations("editWithAi.builderCard");
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-(--s-line) bg-(--s-surface) px-3.5 py-3">
+      <Image src="/illustrations/features/add-ai.png" alt="" aria-hidden width={44} height={44} className="size-11 shrink-0 select-none" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-[13.5px] font-bold text-(--s-ink)">{t("title")}</span>
+        <span className="text-[12.5px] leading-[1.75] text-(--s-muted)">{t("body")}</span>
+        <span>
+          <SellerButton asChild size="sm" variant="solid">
+            <Link href={card.href} target="_blank" rel="noopener noreferrer">
+              {t("open")}
+              <ArrowUpRight className="rtl:-scale-x-100" aria-hidden />
+            </Link>
           </SellerButton>
         </span>
       </div>

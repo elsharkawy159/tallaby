@@ -10281,6 +10281,21 @@
       "open": "Review and import",
       "kept": "You'll review the products before they're added. This chat stays here when you come back."
     },
+    "translateCard": {
+      "title": "Translate your site",
+      "body": "Adds the missing language to every text that has none. Your site's draft changes; shoppers see it after you publish.",
+      "costs": "Up to {count, plural, one {# AI credit} other {# AI credits}}",
+      "translate": "Translate",
+      "translating": "Translating…",
+      "done": "{count, plural, =0 {Nothing new to translate} one {Translated # text} other {Translated # texts}}",
+      "left": "{count, plural, one {# text is left. Ask again to finish it.} other {# texts are left. Ask again to finish them.}}",
+      "reloading": "Opening the translated site…"
+    },
+    "builderCard": {
+      "title": "AI Store Builder",
+      "body": "Tell it about your new store, and it builds the site and the products for you.",
+      "open": "Open the builder"
+    },
     "empty": {
       "title": "What do you want to change?",
       "body": "Write what you want in your own words. You can attach photos and product files, and you see every change on your website right away, before you publish."

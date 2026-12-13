@@ -19,7 +19,9 @@ import {
   routeByCode,
   scopeByCode,
   wantsAdvice,
+  wantsNewStore,
   wantsPublish,
+  wantsSiteTranslate,
 } from "./edit-with-ai.lib";
 
 /** Sellers never read another platform's name from us, and the prompts never teach one. */
@@ -50,6 +52,83 @@ describe("routeByCode", () => {
     expect(routeByCode({ message: "change the store theme to green", hasFile: false, imageCount: 0 })).toEqual({ route: "design" });
     expect(routeByCode({ message: "make it look more premium", hasFile: false, imageCount: 0 })).toBeNull();
     expect(routeByCode({ message: "شكرا", hasFile: false, imageCount: 1 })).toEqual({ route: "site" });
+  });
+});
+
+describe("routeByCode: brand and pages (F-142n)", () => {
+  const route = (message: string, imageCount = 0) => routeByCode({ message, hasFile: false, imageCount })?.route ?? null;
+
+  it("sends the logo, tab icon and banners from a photo to the brand skill", () => {
+    expect(route("make this our logo", 1)).toBe("brand");
+    expect(route("خلي دي اللوجو بتاعنا", 1)).toBe("brand");
+    expect(route("حط الصورة دي شعار المتجر", 1)).toBe("brand");
+    expect(route("add this as a new banner", 1)).toBe("brand");
+    expect(route("ضيف البانر ده", 1)).toBe("brand");
+    // The tab icon needs no photo (it can come from the logo).
+    expect(route("use my logo as the favicon")).toBe("brand");
+    expect(route("غير ايقونة الموقع")).toBe("brand");
+  });
+
+  it("keeps a section's photo or the logo's look a site edit", () => {
+    expect(route("make the logo bigger")).toBe("site");
+    expect(route("change the hero image to this photo", 1)).toBe("site");
+    expect(route("put this photo in the hero banner", 1)).toBe("site");
+    expect(route("put this logo in the footer", 1)).toBe("site");
+    expect(route("غيّر صورة البانر")).toBe("site");
+  });
+
+  it("sends new pages, page names, page search texts and menu links to the pages skill", () => {
+    for (const message of [
+      "add an About page",
+      "create a new page for our story",
+      "I need a contact us page",
+      "rename the shipping page to Delivery",
+      "change the slug of the about page",
+      "set the SEO of the about page",
+      "add a link to Contact in the menu",
+      "remove Blog from the navigation",
+      "ضيف صفحة من نحن",
+      "اعمل صفحة جديدة للشحن",
+      "غير اسم الصفحة لـ التوصيل",
+      "ضيف رابط صفحة التواصل في المنيو",
+    ]) {
+      expect(route(message), message).toBe("pages");
+    }
+  });
+
+  it("keeps the page on screen and the menu's look a site edit", () => {
+    for (const message of ["add an FAQ to this page", "add a section to the page", "improve this page", "make the menu text bigger", "translate the whole page to English", "make the page darker"]) {
+      expect(route(message), message).not.toBe("pages");
+    }
+  });
+});
+
+describe("code cards", () => {
+  it("tells a request to translate the whole site, never one page or section", () => {
+    for (const message of ["translate my site to English", "translate the website", "translate everything to Arabic", "ترجم الموقع كله", "ترجم المتجر للانجليزي"]) {
+      expect(wantsSiteTranslate(message), message).toBe(true);
+    }
+    for (const message of ["translate the whole page to English", "translate the hero", "ترجم القسم ده", "change the site colours"]) {
+      expect(wantsSiteTranslate(message), message).toBe(false);
+    }
+  });
+
+  it("tells a request for a new store", () => {
+    for (const message of ["build me a new store for perfumes", "create another shop", "make me a website for my bakery", "I want a second store", "ابنيلي متجر عطور", "عايز متجر جديد"]) {
+      expect(wantsNewStore(message), message).toBe(true);
+    }
+    for (const message of ["make my store look new", "add a new section", "add this new product", "improve the website", "store hours in the footer"]) {
+      expect(wantsNewStore(message), message).toBe(false);
+    }
+  });
+
+  it("the router knows the two new routes", () => {
+    const base = { target: null, sectionId: null, scope: null, reply: null };
+    expect(editWithAiRouterSchema.safeParse({ ...base, route: "brand" }).success).toBe(true);
+    expect(editWithAiRouterSchema.safeParse({ ...base, route: "pages" }).success).toBe(true);
+    expect(editWithAiRouterSchema.safeParse({ ...base, route: "translate" }).success).toBe(false);
+    expect(EDIT_WITH_AI_ROUTER_SYSTEM).toContain('route "brand"');
+    expect(EDIT_WITH_AI_ROUTER_SYSTEM).toContain('route "pages"');
   });
 });
 
@@ -175,7 +254,9 @@ describe("the router call", () => {
 describe("outOfReach", () => {
   it("finds the dashboard page for what the chat can't do", () => {
     const keys = (message: string, strongOnly = false) => outOfReach(message, STORE, { strongOnly }).map((link) => link.key);
-    expect(keys("create a new page for our story", true)).toEqual(["pages"]);
+    // Adding a page is the pages skill now; deleting one still sends the seller to Pages.
+    expect(keys("create a new page for our story", true)).toEqual([]);
+    expect(keys("delete the page about shipping", true)).toEqual(["pages"]);
     expect(keys("اعمل كوبون خصم ١٠٪", true)).toEqual(["coupons"]);
     expect(keys("connect my domain", true)).toEqual(["domain"]);
     expect(keys("change the payment methods", true)).toEqual(["payments"]);
@@ -199,7 +280,7 @@ describe("outOfReach", () => {
       const file = path.join(app, ...href.replace(`/stores/${STORE}`, "/stores/[storeId]").split("/").filter(Boolean), "page.tsx");
       expect(existsSync(file), `${key}: ${href}`).toBe(true);
     }
-    expect(outOfReach("new page", OTHER, { strongOnly: true })[0]!.href).toBe(`/stores/${OTHER}/website/pages`);
+    expect(outOfReach("delete the page", OTHER, { strongOnly: true })[0]!.href).toBe(`/stores/${OTHER}/website/pages`);
   });
 });
 

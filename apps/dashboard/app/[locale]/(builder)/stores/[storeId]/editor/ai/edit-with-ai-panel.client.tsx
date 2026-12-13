@@ -10,7 +10,7 @@ import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { EditWithAiChat } from "./edit-with-ai-chat.lib";
-import { CREDITS_HREF, ReplyExtra, SentAttachments, chatErrorKey } from "./edit-with-ai-messages.client";
+import { CREDITS_HREF, ReplyExtra, SentAttachments, chatErrorKey, type TranslateOutcome } from "./edit-with-ai-messages.client";
 import { ComposerExtras } from "./edit-with-ai-composer.client";
 import { creditsTone } from "./edit-with-ai-page.lib";
 
@@ -34,6 +34,7 @@ export function EditWithAiPanel({
   chat,
   storeId,
   credits,
+  onTranslateSite,
 }: {
   api: EditorAssistantApi;
   /** The chat reads the editor through this (the chat outlives a re-mount of the panel). */
@@ -42,6 +43,8 @@ export function EditWithAiPanel({
   storeId: string;
   /** AI credits left; null hides the chip (credits don't apply before the USD switch). */
   credits: number | null;
+  /** The translate card's button (the editor's AI translation). */
+  onTranslateSite?: () => Promise<TranslateOutcome>;
 }) {
   const t = useTranslations("editWithAi");
   const tAgent = useTranslations("storeEditor.agent");
@@ -139,7 +142,7 @@ export function EditWithAiPanel({
           emptyState={<EmptyIntro onPick={pick} disabled={readOnly} />}
           errorText={(error) => t(`errors.${chatErrorKey(error)}`)}
           renderUserExtra={(extra) => <SentAttachments extra={extra} />}
-          renderExtra={(view) => <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} />}
+          renderExtra={(view) => <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} {...(onTranslateSite && { onTranslate: onTranslateSite })} />}
           composerSlot={
             <ComposerExtras
               draftLength={draftLength}

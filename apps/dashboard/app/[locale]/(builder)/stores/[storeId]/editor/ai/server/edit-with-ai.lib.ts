@@ -58,7 +58,110 @@ const has = (text: string, list: readonly string[]) => {
 
 export type CodeTarget = { kind: "header" } | { kind: "footer" } | { kind: "page"; sectionId?: string; add?: boolean };
 
-export type CodeRoute = { route: Exclude<EditWithAiRoute, "none" | "help">; target?: CodeTarget };
+export type CodeRoute = { route: Exclude<EditWithAiRoute, "none" | "help" | "translate" | "builder">; target?: CodeTarget };
+
+// ---- Brand (logo, tab icon, home banners: the `brand` skill) ----
+
+const LOGO_WORDS = words(["logo", "لوجو", "شعار"]);
+/** The browser tab icon only (a plain "icon" is usually one in a section). */
+const FAVICON_WORDS = words(["favicon", "tab icon", "browser icon", "site icon", "فافيكون", "ايقونه الموقع", "ايقونه التاب", "ايقونه المتصفح"]);
+const BANNER_WORDS = words(["banner", "banners", "بانر", "بانرات"]);
+/** A part of the page named with the photo: then it is a section edit, not the store's brand. */
+const PART_WORDS = words([
+  "section", "hero", "slider", "carousel", "header", "footer", "announcement",
+  "قسم", "سكشن", "الواجهه", "سلايدر", "هيدر", "فوتر", "اعلان",
+]);
+
+/**
+ * The store's logo, tab icon or home banners (the brand skill): the tab icon
+ * always; the logo or a banner when the seller sends a photo with it and names
+ * no section ("make this our logo", "add this banner"). Without a photo,
+ * "make the logo bigger" stays a header edit.
+ */
+export function wantsBrand(message: string, imageCount: number): boolean {
+  const text = normalizeText(message);
+  if (has(text, FAVICON_WORDS)) return true;
+  if (imageCount === 0 || has(text, PART_WORDS)) return false;
+  return has(text, LOGO_WORDS) || has(text, BANNER_WORDS);
+}
+
+// ---- Pages (add, rename, page SEO, the header menu: the `pages` skill) ----
+
+const PAGE_NOUNS = new Set(["page", "pages"]);
+const PAGE_MAKE = new Set(["add", "create", "make", "build", "new", "need", "want"]);
+/** "this page", "the page", "my home page": the page on screen, so a site edit. */
+const PAGE_ON_SCREEN = new Set(["this", "that", "the", "my", "home", "homepage", "product", "whole", "entire", "current", "same", "each", "every", "landing"]);
+const PAGE_PHRASES = words([
+  "new page", "page name", "page slug", "page url", "page link", "page address", "slug",
+  "صفحه جديده", "ضيف صفحه", "ضيفلي صفحه", "اضف صفحه", "اعمل صفحه", "اعملي صفحه", "انشئ صفحه", "عايز صفحه",
+  "سمي الصفحه", "اسم الصفحه", "رابط الصفحه", "لينك الصفحه",
+]);
+const SEO_WORDS = words(["seo", "meta description", "meta title", "search engines", "سيو", "محركات البحث"]);
+const MENU_WORDS = words(["menu", "nav", "navigation", "navbar", "منيو", "قائمه"]);
+const MENU_EDIT_WORDS = words([
+  "add", "remove", "delete", "link", "links", "rename", "reorder", "put", "include",
+  "ضيف", "اضف", "شيل", "امسح", "احذف", "رابط", "روابط", "لينك", "رتب", "حط", "زود",
+]);
+/** A menu's looks: that stays a header edit. */
+const STYLE_WORDS = words([
+  "color", "colour", "bigger", "smaller", "font", "bold", "shadow", "background", "style", "center", "left", "right", "size",
+  "لون", "اكبر", "اصغر", "خط", "خلفيه", "شكل", "حجم", "يمين", "شمال",
+]);
+
+/** English "add an About page": a make-word up to 4 words before "page", and no "this/the" right before it. */
+function makesPage(text: string): boolean {
+  const tokens = text.split(" ");
+  return tokens.some((token, i) => {
+    if (!PAGE_NOUNS.has(token) || i === 0 || PAGE_ON_SCREEN.has(tokens[i - 1]!)) return false;
+    return tokens.slice(Math.max(0, i - 4), i).some((t) => PAGE_MAKE.has(t));
+  });
+}
+
+/**
+ * The store's pages or header menu (the pages skill): a new or renamed page,
+ * a page's address or search texts, or links added to or taken from the menu.
+ * A request about the page on screen ("add an FAQ to this page") or a section
+ * stays a site edit.
+ */
+export function wantsPages(message: string): boolean {
+  const text = normalizeText(message);
+  if (has(text, SECTION_WORDS)) return false;
+  const pageNoun = has(text, words(["page", "pages", "صفحه", "صفحات"]));
+  if (has(text, PAGE_PHRASES) || makesPage(text)) return true;
+  if (pageNoun && (has(text, SEO_WORDS) || /\brename\b/.test(text))) return true;
+  return has(text, MENU_WORDS) && has(text, MENU_EDIT_WORDS) && !has(text, STYLE_WORDS);
+}
+
+// ---- Code-only cards ----
+
+const TRANSLATE_WORDS = words(["translate", "translation", "ترجم", "ترجمه", "ترجملي", "ترجمي"]);
+/** The whole site (a page or a section stays the section engine's translation). */
+const WHOLE_SITE_WORDS = words([
+  "site", "website", "web site", "store", "shop", "everything", "whole site", "entire site",
+  "موقع", "الموقع", "المتجر", "متجر", "كله", "كل حاجه",
+]);
+const PART_OR_PAGE_WORDS = words(["page", "section", "hero", "header", "footer", "صفحه", "الصفحه", "قسم", "سكشن", "هيدر", "فوتر"]);
+
+/** "Translate my site to English": the whole site, never one page or section. */
+export function wantsSiteTranslate(message: string): boolean {
+  const text = normalizeText(message);
+  return has(text, TRANSLATE_WORDS) && has(text, WHOLE_SITE_WORDS) && !has(text, PART_OR_PAGE_WORDS);
+}
+
+const NEW_STORE_RE = [
+  /\b(new|another|second)\s+(online\s+)?(store|shop|site|website)\b/,
+  /\b(build|create|make)\s+(me\s+)?(a|an)\s+(whole\s+|full\s+|complete\s+)?(online\s+)?(store|shop|website)\b/,
+];
+const NEW_STORE_PHRASES = words([
+  "متجر جديد", "موقع جديد", "ستور جديد", "متجر تاني", "موقع تاني", "متجر ثاني",
+  "ابني متجر", "ابنيلي متجر", "اعملي متجر", "اعمل متجر", "انشئ متجر", "ابني موقع", "ابنيلي موقع", "اعملي موقع جديد",
+]);
+
+/** "Build me a new store": the AI Store Builder's job, not an edit of this one. */
+export function wantsNewStore(message: string): boolean {
+  const text = normalizeText(message);
+  return NEW_STORE_RE.some((re) => re.test(text)) || has(text, NEW_STORE_PHRASES);
+}
 
 /** A question that asks for an opinion or a plan, whatever else it names. */
 const ADVICE_PHRASES = words([
@@ -101,6 +204,9 @@ export function scopeByCode(message: string): "page" | null {
 export function routeByCode(input: { message: string; hasFile: boolean; imageCount: number }): CodeRoute | null {
   if (input.hasFile) return { route: "import" };
   if (wantsAdvice(input.message)) return { route: "advice" };
+  // Before the site words: "logo", "banner", "page" and "menu" are also parts of the website.
+  if (wantsBrand(input.message, input.imageCount)) return { route: "brand" };
+  if (wantsPages(input.message)) return { route: "pages" };
   const text = normalizeText(input.message);
   const site = has(text, SITE_WORDS);
   const product = has(text, PRODUCT_WORDS) && (has(text, PRODUCT_ACTION_WORDS) || /\d/.test(text));
@@ -151,8 +257,8 @@ export const EDIT_WITH_AI_FEATURE = "edit_with_ai";
 
 export const editWithAiRouterSchema = z.object({
   route: z
-    .enum(["site", "products", "settings", "shipping", "design", "advice", "none"])
-    .describe("site: change the website's sections, texts, photos, header or footer. products: add or change products. settings: contact, social links, SEO, return policy. shipping: delivery zones and prices. design: the whole store's theme colours or fonts. advice: a question about the website or how to sell more with it (a review, what to improve). none: anything else."),
+    .enum(["site", "products", "settings", "shipping", "design", "brand", "pages", "advice", "none"])
+    .describe("site: change the website's sections, texts, photos, header or footer. products: add or change products. settings: contact, social links, SEO, return policy. shipping: delivery zones and prices. design: the whole store's theme colours or fonts. brand: the store's logo, browser tab icon or home banner photos. pages: add or rename a page, a page's address or search texts, or the header menu's links. advice: a question about the website or how to sell more with it (a review, what to improve). none: anything else."),
   target: z.enum(["page", "header", "footer"]).nullable().describe("route site: which part of the site. Else null."),
   sectionId: z.string().nullable().describe("route site and target page: the id of the page section the request is about, from the outline; null to add a new section or when it is about the page as a whole."),
   scope: z.enum(["section", "page"]).nullable().describe("route site and target page: section when the request is about one section or adds one; page when it is about the whole page or several sections. Else null."),
@@ -166,6 +272,8 @@ export const EDIT_WITH_AI_ROUTER_SYSTEM = `You route one request of a shop owner
 - A text, photo, button, colour or layout of one part of the website is route "site": pick the section the seller means from its name, its text and whether it has a photo ("the hero", "the banner" and "the top" are usually section 0; "the announcement" and "the menu" are the header).
 - A new section ("add an FAQ", "add a size guide") is route "site" with target "page", sectionId null and scope "section".
 - A change to the whole page or to several sections ("improve this page", "translate everything", "make all the buttons black") is route "site" with target "page", sectionId null and scope "page".
+- The store's logo, tab icon or home banners from a photo ("make this our logo") is route "brand".
+- A new page, a page's name, address or search texts, or the header menu's links is route "pages"; a section on a page stays "site".
 - A question about the website or about selling more with it ("what should I improve?", "is my page good?") is route "advice". A request to make the change is "site", not "advice".
 - Use only ids from the outline. Never invent one.
 - Never name another website platform.
@@ -312,7 +420,8 @@ export function editWithAiAdviceText(input: {
 export const OUT_OF_REACH: Record<OutOfReachKey, { path: (storeId: string) => string; strong: string[]; words: string[] }> = {
   pages: {
     path: (id) => `/stores/${id}/website/pages`,
-    strong: words(["new page", "add a page", "add page", "create a page", "create page", "another page", "delete the page", "delete this page", "rename the page", "صفحه جديده", "ضيف صفحه", "اضف صفحه", "اعمل صفحه", "انشئ صفحه", "امسح الصفحه", "احذف الصفحه"]),
+    // Adding and renaming pages is the pages skill's now (F-142n); deleting one is still done on that page.
+    strong: words(["delete the page", "delete this page", "delete a page", "remove the page", "remove this page", "امسح الصفحه", "احذف الصفحه", "شيل الصفحه"]),
     words: [],
   },
   coupons: {

@@ -49,18 +49,37 @@ export function editWithAiContext(input: { sellerId: string; storeId: string; us
   };
 }
 
-/** The state the store agent reads instead of a chat history: photos to use, the currency, and the last turns. */
+/** Media paths are short ids of the store's own files: nothing else is listed for the brand skill. */
+const MEDIA_PATH_RE = /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,300}$/;
+
+/**
+ * The state the store agent reads instead of a chat history: photos to use,
+ * the currency, and the last turns. The brand skill gets the photos as media
+ * paths (`mediaPath`, checked again as this store's by the skill), never links.
+ */
 export function storeTurnSummary(input: {
-  images: readonly { src: string }[];
+  route?: string;
+  images: readonly { src: string; path?: string }[];
   currency: string;
   publishProducts: boolean;
   history: readonly { role: "user" | "assistant"; text: string }[];
 }): string {
-  const lines = [
-    `Prices are in the store's currency, ${input.currency}.`,
-    input.publishProducts ? "The seller asked for new products to go live." : "New products stay drafts (the seller didn't ask to publish).",
-  ];
-  if (input.images.length) lines.push(`Photos the seller attached (use these exact links in "images"): ${input.images.map((i) => i.src).join(" ")}`);
+  const lines: string[] = [];
+  if (input.route === "brand") {
+    const paths = input.images.map((i) => i.path).filter((p): p is string => !!p && MEDIA_PATH_RE.test(p) && !p.includes(".."));
+    lines.push(
+      paths.length
+        ? `Photos the seller sent, in order (pass one as "mediaPath"): ${paths.map((p, i) => `photo ${i + 1}: ${p}`).join("; ")}`
+        : "The seller sent no photo: ask for one before changing the logo or a banner (the tab icon can use the current logo).",
+      "get_brand lists the current logo, tab icon and banners, with banner positions from 0.",
+    );
+  } else {
+    lines.push(
+      `Prices are in the store's currency, ${input.currency}.`,
+      input.publishProducts ? "The seller asked for new products to go live." : "New products stay drafts (the seller didn't ask to publish).",
+    );
+    if (input.images.length) lines.push(`Photos the seller attached (use these exact links in "images"): ${input.images.map((i) => i.src).join(" ")}`);
+  }
   const recent = input.history.slice(-4).map((turn) => `${turn.role === "user" ? "Seller" : "You"}: ${turn.text.replace(/\s+/g, " ").slice(0, 200)}`);
   if (recent.length) lines.push(`Recent chat:\n${recent.join("\n")}`);
   return lines.join("\n");

@@ -130,7 +130,22 @@ export type EditWithAiResult<T> = { success: true; data: T } | { success: false;
  * credit); "help" is code's answer to something this chat can't do, with
  * links to the page that does it (no model).
  */
-export type EditWithAiRoute = "site" | "products" | "settings" | "shipping" | "design" | "import" | "advice" | "help" | "none";
+export type EditWithAiRoute =
+  | "site"
+  | "products"
+  | "settings"
+  | "shipping"
+  | "design"
+  | "brand"
+  | "pages"
+  | "import"
+  | "advice"
+  | "help"
+  /** Code only: a card that translates the whole site (`translate_site`). */
+  | "translate"
+  /** Code only: a card that opens the AI Store Builder (`open_builder`). */
+  | "builder"
+  | "none";
 
 /** Things the chat can't do; each has a dashboard page (`OUT_OF_REACH` in the lib) and a label (`editWithAi.links.*`). */
 export const OUT_OF_REACH_KEYS = ["pages", "coupons", "discounts", "domain", "payments", "orders", "apps", "blog"] as const;
@@ -150,14 +165,32 @@ export type EditWithAiProposal = {
   expiresAt: string;
 };
 
-export type EditWithAiCard = {
-  kind: "import_products";
-  /** The attached file (its stored path, owned by the seller); the from-file page opens with it. */
-  fileRef: string;
-  fileName: string;
-  /** Dashboard path (no locale) of the from-file import with this file preloaded. */
-  href: string;
-};
+/** The AI Store Builder (it reads no brief from the address, so a plain link). */
+export const AI_BUILDER_HREF = "/ai-builder";
+
+export type EditWithAiCard =
+  | {
+      kind: "import_products";
+      /** The attached file (its stored path, owned by the seller); the from-file page opens with it. */
+      fileRef: string;
+      fileName: string;
+      /** Dashboard path (no locale) of the from-file import with this file preloaded. */
+      href: string;
+    }
+  | {
+      /** Translate the site's text that has no other language yet (the editor's `translateSiteWithAi`, after the seller's tap). */
+      kind: "translate_site";
+      /** Model batches the run plans: the most it can take. */
+      batches: number;
+      /** AI credits for those batches (`siteTranslateCredits`), the most the run costs. */
+      credits: number;
+    }
+  | {
+      /** Building a new store is the AI Store Builder's job. */
+      kind: "open_builder";
+      /** Dashboard path (no locale) of the builder. */
+      href: string;
+    };
 
 export type EditWithAiTurnView = {
   reply: string;

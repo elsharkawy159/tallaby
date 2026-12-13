@@ -7,8 +7,10 @@ import type { EditorAssistantApi, EditorInitial } from "@workspace/store-editor/
 import { AI_POINTS_ADDED_EVENT, askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { createClient } from "@/supabase/client";
 import { SellerEditor } from "../seller-editor.client";
+import { translateSiteWithAi } from "../server/ai-translate.server";
 import { cancelEditWithAiAction, confirmEditWithAiAction, createEditWithAiUploads } from "./server/edit-with-ai.server";
-import type { EditWithAiUpload } from "./server/edit-with-ai.dto";
+import type { EditWithAiError, EditWithAiUpload } from "./server/edit-with-ai.dto";
+import { chatErrorKey, type TranslateOutcome } from "./edit-with-ai-messages.client";
 import { chatStorageKey, createEditWithAiChat, type EditWithAiChat } from "./edit-with-ai-chat.lib";
 import { EditWithAiPanel } from "./edit-with-ai-panel.client";
 import { turnContextOf } from "./edit-with-ai-page.lib";
@@ -41,6 +43,26 @@ async function afterStoreChange(editor: EditorAssistantApi | null, skill: string
   if (!editor) return;
   if (skill !== "design") return editor.refreshData();
   if (await editor.flush().catch(() => false)) window.location.reload();
+}
+
+/**
+ * The translate card's button: the editor saves its pending edits, the
+ * editor's own AI translation (`translateSiteWithAi`, which checks the store,
+ * its gate and the credits again) writes the drafts' missing language, and the
+ * editor reloads to show it, as after "Fill missing translations" (the chat is
+ * kept in sessionStorage). A failed save translates nothing.
+ */
+async function translateSite(storeId: string, editor: EditorAssistantApi | null, onCredits: (remaining: number) => void): Promise<TranslateOutcome> {
+  if (!editor || !(await editor.flush().catch(() => false))) return { ok: false, error: "draftChanged" };
+  const result = await translateSiteWithAi(storeId);
+  if (!result.success) {
+    if (result.error === "aiNoCredits") void askForAiPoints();
+    return { ok: false, error: result.error === "versionConflict" ? "draftChanged" : (chatErrorKey(result.error) as EditWithAiError) };
+  }
+  if (result.data.creditsRemaining !== null) onCredits(result.data.creditsRemaining);
+  const reloading = result.data.applied > 0;
+  if (reloading) window.setTimeout(() => window.location.reload(), 1200);
+  return { ok: true, translated: result.data.translated, left: result.data.left, reloading };
 }
 
 function safeSessionStorage(): Storage | null {
@@ -112,8 +134,10 @@ export function EditWithAiEditor({
   }, [onCredits]);
   const chat = useEditWithAiChat(storeId, uiLocale, apiRef, onCredits);
   const assistant = useCallback(
-    (api: EditorAssistantApi) => <EditWithAiPanel api={api} apiRef={apiRef} chat={chat} storeId={storeId} credits={credits} />,
-    [chat, storeId, credits],
+    (api: EditorAssistantApi) => (
+      <EditWithAiPanel api={api} apiRef={apiRef} chat={chat} storeId={storeId} credits={credits} onTranslateSite={() => translateSite(storeId, apiRef.current, onCredits)} />
+    ),
+    [chat, storeId, credits, onCredits],
   );
   return <SellerEditor initial={initial} codeSections={codeSections} editorAgent={editorAgent} aiEditor assistant={assistant} />;
 }

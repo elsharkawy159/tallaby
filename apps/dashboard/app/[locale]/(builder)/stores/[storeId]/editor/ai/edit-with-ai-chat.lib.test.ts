@@ -556,7 +556,26 @@ describe("sessionStorage", () => {
         { ...card, href: "javascript:alert(1)" },
       ],
     });
-    expect(out.cards.map((c) => c.href)).toEqual([good]);
+    expect(out.cards.map((c) => ("href" in c ? c.href : null))).toEqual([good]);
+  });
+
+  it("restores the translate and builder cards with their own fields only", () => {
+    const out = normalizeView({
+      cards: [
+        { kind: "translate_site", batches: 2, credits: 2, extra: "x" },
+        { kind: "translate_site", batches: 0, credits: 0 },
+        { kind: "translate_site", batches: "2", credits: 2 },
+        { kind: "translate_site", batches: 1.5, credits: 2 },
+        { kind: "open_builder", href: "/ai-builder" },
+        { kind: "open_builder", href: "https://evil.example/ai-builder" },
+        { kind: "open_builder", href: "/settings" },
+        { kind: "made_up", href: "/ai-builder" },
+      ],
+    });
+    expect(out.cards).toEqual([
+      { kind: "translate_site", batches: 2, credits: 2 },
+      { kind: "open_builder", href: "/ai-builder" },
+    ]);
   });
 
   it("reads a message's attachments defensively", () => {

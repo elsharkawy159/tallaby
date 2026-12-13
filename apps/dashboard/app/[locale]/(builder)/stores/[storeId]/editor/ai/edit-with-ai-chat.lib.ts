@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { createAiChatStore, type AiChatConfig, type AiChatMessage, type AiChatStore, type AiStreamHandlers } from "@workspace/store-editor/ai-chat";
 import {
+  AI_BUILDER_HREF,
   OUT_OF_REACH_KEYS,
   EDIT_AI_FILE_TYPES,
   EDIT_AI_IMAGE_TYPES,
@@ -196,6 +197,27 @@ export function cleanLinks(value: unknown): EditWithAiLink[] {
     .slice(0, 2);
 }
 
+/** Small whole numbers only (batch counts, credits). */
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 1000;
+
+/**
+ * A code card read back defensively (a stored chat is untrusted data): each
+ * kind with exactly its fields, and every link a dashboard path; the builder
+ * card only ever opens the AI Store Builder.
+ */
+export function cleanCard(value: unknown): EditWithAiCard | null {
+  if (!isRecord(value)) return null;
+  if (value.kind === "translate_site") {
+    return isCount(value.batches) && value.batches > 0 && isCount(value.credits) ? { kind: "translate_site", batches: value.batches, credits: value.credits } : null;
+  }
+  if (value.kind === "open_builder") return value.href === AI_BUILDER_HREF ? { kind: "open_builder", href: AI_BUILDER_HREF } : null;
+  // Import cards stored before cards had kinds have none.
+  if (value.kind !== undefined && value.kind !== "import_products") return null;
+  return isDashboardPath(value.href, true) && typeof value.fileName === "string" && typeof value.fileRef === "string"
+    ? { kind: "import_products", fileRef: value.fileRef, fileName: value.fileName, href: value.href }
+    : null;
+}
+
 const PROPOSAL_STATUSES = new Set<ProposalView["status"]>(["pending", "confirming", "cancelling", "done", "cancelled", "failed"]);
 
 /**
@@ -207,9 +229,10 @@ export function normalizeView(value: unknown): EditWithAiView {
   const proposals = (Array.isArray(view.proposals) ? view.proposals : [])
     .filter((p): p is ProposalView => isRecord(p) && typeof p.actionId === "string" && isRecord(p.card) && Array.isArray((p.card as Record<string, unknown>).lines))
     .map((p) => (!PROPOSAL_STATUSES.has(p.status) || p.status === "confirming" || p.status === "cancelling" ? { ...p, status: "pending" as const } : p));
-  const cards = (Array.isArray(view.cards) ? view.cards : []).filter(
-    (c): c is EditWithAiCard => isRecord(c) && isDashboardPath(c.href, true) && typeof c.fileName === "string" && typeof c.fileRef === "string",
-  );
+  const cards = (Array.isArray(view.cards) ? view.cards : []).flatMap((c) => {
+    const card = cleanCard(c);
+    return card ? [card] : [];
+  });
   const site = view.siteChanges;
   return {
     siteChanges: isRecord(site) && Array.isArray(site.lines) ? { lines: strings(site.lines), ...(site.stale === true && { stale: true }) } : null,

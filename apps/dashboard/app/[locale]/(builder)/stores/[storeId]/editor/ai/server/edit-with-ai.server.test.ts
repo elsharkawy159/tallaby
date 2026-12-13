@@ -21,6 +21,9 @@ const mocks = vi.hoisted(() => ({
   cancelAction: vi.fn(),
   pendingPublishes: vi.fn(),
   revalidate: vi.fn(),
+  collectUntranslated: vi.fn(),
+  /** `DRAG_DROP_AI_AVAILABLE`: the editor's AI translation; the translate card shows only while it is on. */
+  dragDropAi: true,
   /** `EDIT_WITH_AI_AVAILABLE`: on for these tests, so the action paths run; the "off in code" test turns it off. */
   available: true,
 }));
@@ -53,7 +56,7 @@ vi.mock("@workspace/lib", () => ({ parseStoreCurrency: () => ({ currency: "EGP",
 vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
 vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit, getAiCreditStatus: mocks.getAiCreditStatus }));
 vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
-vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor }));
+vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor, collectStoreSiteUntranslated: mocks.collectUntranslated }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: mocks.revalidate }));
 vi.mock("../../server/agent-previews.server", () => ({ renderAgentCodePreviews: mocks.renderPreviews }));
@@ -78,12 +81,16 @@ vi.mock("./edit-with-ai-agent.server", () => ({
   editWithAiRuntime: () => ({ confirmAction: mocks.confirmAction, cancelAction: mocks.cancelAction }),
   pendingPublishes: mocks.pendingPublishes,
   runStoreAgentTurn: mocks.runStoreAgentTurn,
-  storeTurnSummary: (input: { images: { src: string }[] }) => `photos: ${input.images.map((i) => i.src).join(" ")}`,
+  storeTurnSummary: (input: { route?: string; images: { src: string; path?: string }[] }) =>
+    input.route === "brand" ? `media: ${input.images.map((i) => i.path).join(" ")}` : `photos: ${input.images.map((i) => i.src).join(" ")}`,
   toProposalView: (p: unknown) => p,
 }));
 vi.mock("../../editor-entry.lib", () => ({
   get EDIT_WITH_AI_AVAILABLE() {
     return mocks.available;
+  },
+  get DRAG_DROP_AI_AVAILABLE() {
+    return mocks.dragDropAi;
   },
 }));
 
@@ -439,7 +446,8 @@ describe("editWithAiTurn", () => {
     beforeEach(() => mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false }));
 
     it("answers by code with the page that does it: no model, no cap, no credit", async () => {
-      const result = await editWithAiTurn(STORE_ID, input({ message: "create a new page for our story", attachments: [] }));
+      // Adding a page is the pages skill's now (F-142n); deleting one is still done on Pages.
+      const result = await editWithAiTurn(STORE_ID, input({ message: "delete the page about our story", attachments: [] }));
       expect(result).toMatchObject({ success: true, data: { route: "help", links: [{ key: "pages", href: `/stores/${STORE_ID}/website/pages` }], siteChanges: null, creditsUsed: 0, suggestions: [] } });
       const coupon = await editWithAiTurn(STORE_ID, input({ message: "اعمل كوبون خصم ١٠٪", uiLocale: "ar", attachments: [] }));
       expect(coupon).toMatchObject({ success: true, data: { route: "help", links: [{ key: "coupons", href: "/coupons" }] } });
@@ -535,6 +543,76 @@ describe("editWithAiTurn", () => {
       const result = await editWithAiTurn(STORE_ID, input({ message: "add this product, price 450" }));
       expect(result).toMatchObject({ success: true, data: { creditsUsed: 0, creditsRemaining: null } });
       expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("brand and pages (F-142n)", () => {
+    it("a photo with \"make this our logo\" goes to the brand skill, with the photo as a media path, for 1 credit", async () => {
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "Here is your logo", proposals: [], rejected: [], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "make this our logo" }));
+      expect(result).toMatchObject({ success: true, data: { route: "brand", creditsUsed: 1 } });
+      const [, , turn] = mocks.runStoreAgentTurn.mock.calls[0]!;
+      expect(turn).toMatchObject({ skillId: "brand", stateSummary: "media: s/t/new.jpg" });
+      expect(mocks.claimAiCredits.mock.calls[0]!.slice(1)).toEqual(["agent_brand", 1]);
+      expect(mocks.generateStructured).not.toHaveBeenCalled();
+    });
+
+    it("\"add an About page\" goes to the pages skill (no longer a link away), for 1 credit", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "Here is the page", proposals: [], rejected: [], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "add an About page", attachments: [] }));
+      expect(result).toMatchObject({ success: true, data: { route: "pages", creditsUsed: 1, links: [] } });
+      expect(mocks.runStoreAgentTurn.mock.calls[0]![2]).toMatchObject({ skillId: "pages" });
+      expect(mocks.claimAiCredits.mock.calls[0]!.slice(1)).toEqual(["agent_pages", 1]);
+    });
+
+    it("the router can send a request to brand or pages", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.generateStructured.mockResolvedValueOnce({ object: { route: "pages", target: null, sectionId: null, scope: null, reply: null }, cached: false });
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "ok", proposals: [], rejected: [], reads: [], steps: 1 });
+      const result = await editWithAiTurn(STORE_ID, input({ message: "make it say 14 days instead", attachments: [] }));
+      expect(result).toMatchObject({ success: true, data: { route: "pages" } });
+      expect(mocks.runStoreAgentTurn.mock.calls[0]![2]).toMatchObject({ skillId: "pages" });
+    });
+  });
+
+  describe("code cards", () => {
+    const text = (value: string) => ({ text: value, maxLength: 200, refs: [] });
+    beforeEach(() => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.dragDropAi = true;
+      mocks.collectUntranslated.mockResolvedValue({ success: true, data: { defaultLocale: "ar", storeName: "متجري", texts: [text("أهلا"), text("اطلب دلوقتي")] } });
+    });
+
+    it("\"translate my site to English\" gives the translate card with the batch price: no model, no cap, no credit", async () => {
+      const result = await editWithAiTurn(STORE_ID, input({ message: "translate my site to English", attachments: [] }));
+      expect(result).toMatchObject({ success: true, data: { route: "translate", cards: [{ kind: "translate_site", batches: 1, credits: 1 }], creditsUsed: 0, siteChanges: null } });
+      expect(mocks.collectUntranslated).toHaveBeenCalledWith(expect.any(String), STORE_ID);
+      expect(mocks.generateStructured).not.toHaveBeenCalled();
+      expect(mocks.checkDailyCap).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    });
+
+    it("nothing to translate is a plain reply; with the editor's AI translation off the request goes on as an edit", async () => {
+      mocks.collectUntranslated.mockResolvedValue({ success: true, data: { defaultLocale: "ar", storeName: "متجري", texts: [] } });
+      const none = await editWithAiTurn(STORE_ID, input({ message: "translate my site to English", attachments: [] }));
+      expect(none).toMatchObject({ success: true, data: { route: "translate", cards: [], reply: "All the text on your site is already translated." } });
+
+      mocks.dragDropAi = false;
+      mocks.collectUntranslated.mockClear();
+      mocks.generateStructured.mockResolvedValueOnce({ object: { route: "none", target: null, sectionId: null, scope: null, reply: "Tell me more." }, cached: false });
+      const off = await editWithAiTurn(STORE_ID, input({ message: "translate my site to English", attachments: [] }));
+      expect(off).toMatchObject({ success: true, data: { route: "none", cards: [] } });
+      expect(mocks.generateStructured).toHaveBeenCalledTimes(1);
+      expect(mocks.collectUntranslated).not.toHaveBeenCalled();
+    });
+
+    it("\"build me a new store for perfumes\" gives the builder card: no model, no credit", async () => {
+      const result = await editWithAiTurn(STORE_ID, input({ message: "build me a new store for perfumes", attachments: [] }));
+      expect(result).toMatchObject({ success: true, data: { route: "builder", cards: [{ kind: "open_builder", href: "/ai-builder" }], creditsUsed: 0 } });
+      expect(mocks.generateStructured).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+      expect(mocks.runStoreAgentTurn).not.toHaveBeenCalled();
     });
   });
 

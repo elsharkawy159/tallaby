@@ -2,7 +2,8 @@ import { createAiMeter, runSiteEdit, createReplyDeltas, SITE_SURFACES, type AiMe
 import { aiConfigured, aiErrorKind } from "@workspace/ai";
 import { parseStoreCurrency } from "@workspace/lib";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
-import { getStoreForEditor } from "@workspace/lib/store-sites/server";
+import { siteTranslateBatchCount, siteTranslateCredits } from "@workspace/lib/store-sites/ai-translate";
+import { collectStoreSiteUntranslated, getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
 import {
   cleanAgentReply,
@@ -18,12 +19,14 @@ import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
+import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.server";
+import { DRAG_DROP_AI_AVAILABLE, EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
 import { agentLookCheck } from "../../server/agent-look.server";
 import { renderAgentCodePreviews } from "../../server/agent-previews.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import {
+  AI_BUILDER_HREF,
   editWithAiInputSchema,
   type EditWithAiCard,
   type EditWithAiError,
@@ -45,7 +48,9 @@ import {
   pickTargetByCode,
   routeByCode,
   scopeByCode,
+  wantsNewStore,
   wantsPublish,
+  wantsSiteTranslate,
   type CodeTarget,
   type EditWithAiPageContext,
 } from "./edit-with-ai.lib";
@@ -125,7 +130,23 @@ const REPLIES = {
   noTarget: { ar: "مش لاقي الجزء ده في الموقع. قولّي اسم القسم أو مكانه.", en: "I couldn't find that part of the site. Tell me the section's name or where it is." },
   none: { ar: "قولّي تحب تغيّر إيه في موقعك أو منتجاتك.", en: "Tell me what you'd like to change on your site or products." },
   help: { ar: "ده مش بيتعمل من المحادثة دي. هتلاقيه في الصفحة دي من لوحة التحكم:", en: "I can't do that from this chat. You'll find it on this page of your dashboard:" },
+  builder: { ar: "المتجر الجديد بيتعمل من منشئ المتاجر بالذكاء الاصطناعي. افتحه من هنا:", en: "A new store is made with the AI Store Builder. Open it here:" },
+  translate: { ar: "أقدر أترجم كل الكلام اللي ملوش ترجمة في موقعك. شوف التكلفة واضغط ترجم.", en: "I can translate all the text on your site that has no translation yet. Check the cost and tap Translate." },
+  translated: { ar: "كل الكلام في موقعك مترجم خلاص.", en: "All the text on your site is already translated." },
 } as const;
+
+/**
+ * The site translation card's price, or null when the editor's AI translation
+ * is off (`DRAG_DROP_AI_AVAILABLE`, the same gate `translateSiteWithAi` checks)
+ * or the store can't be read: then the request goes on as an edit. Code only.
+ */
+async function siteTranslateOffer(sellerId: string, storeId: string): Promise<{ batches: number; credits: number } | null> {
+  if (!DRAG_DROP_AI_AVAILABLE) return null;
+  const collected = await collectStoreSiteUntranslated(sellerId, storeId).catch(() => null);
+  if (!collected?.success) return null;
+  const batches = siteTranslateBatchCount(collected.data.texts);
+  return { batches, credits: siteTranslateCredits(batches) };
+}
 
 
 export async function runEditWithAiSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<EditWithAiResult<EditWithAiTurnView>> {
@@ -150,7 +171,11 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     if (verified.recorded) revalidateDashboardPath(`/stores/${ownStoreId}/website/media`);
 
     emit({ type: "step", key: "reading" });
-    const code = routeByCode({ message: turn.message, hasFile: verified.files.length > 0, imageCount: verified.images.length });
+    // Store media the seller linked in the message: paths only, checked as this store's before any use.
+    const mentioned = mediaPathsIn(turn.message).filter((p) => !verified.images.some((i) => i.path === p));
+    const code = routeByCode({ message: turn.message, hasFile: verified.files.length > 0, imageCount: verified.images.length + mentioned.length });
+    /** This turn's uploads, and the store's own media the seller linked. */
+    const turnMedia = async (): Promise<AgentMediaImage[]> => [...verified.images, ...(mentioned.length ? await ownMediaImages(sellerId, ownStoreId, mentioned) : [])];
 
     // A products file never runs a model: the card opens the existing import with it.
     if (code?.route === "import") {
@@ -164,10 +189,27 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       return { success: true, data: { ...emptyView("import", REPLIES.import[turn.uiLocale]), cards } };
     }
 
+    // Two cards code answers on its own (no model, no cap, nothing charged by the message).
+    // A new store is the AI Store Builder's job: a link there, never a second build here.
+    if (code?.route !== "advice" && wantsNewStore(turn.message) && builderEnabled()) {
+      console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "builder" });
+      return { success: true, data: { ...emptyView("builder", REPLIES.builder[turn.uiLocale]), cards: [{ kind: "open_builder", href: AI_BUILDER_HREF }] } };
+    }
+    // The whole site's missing language: the editor's own AI translation, priced per batch, run when the seller taps the card.
+    if (code?.route !== "advice" && wantsSiteTranslate(turn.message)) {
+      const offer = await siteTranslateOffer(sellerId, ownStoreId);
+      if (offer) {
+        console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "translate", batches: offer.batches });
+        return offer.batches > 0
+          ? { success: true, data: { ...emptyView("translate", REPLIES.translate[turn.uiLocale]), cards: [{ kind: "translate_site", ...offer }] } }
+          : { success: true, data: emptyView("translate", REPLIES.translated[turn.uiLocale]) };
+      }
+    }
+
     // Something this chat can't do, said plainly: code answers with the page that does it (no model, no cap).
     // A website edit that only mentions such a thing ("write cash on delivery in the banner") goes on as an edit,
-    // and so do a question (advice) and a product request.
-    if (code?.route !== "advice" && code?.route !== "products") {
+    // and so do a question (advice), a product request and the store's brand and pages.
+    if (code?.route !== "advice" && code?.route !== "products" && code?.route !== "brand" && code?.route !== "pages") {
       const help = outOfReach(turn.message, ownStoreId, { strongOnly: true }).filter((link) => code?.route !== "site" || link.key === "pages");
       if (help.length) {
         console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "help", links: help.length });
@@ -291,7 +333,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         message: turn.message,
         uiLocale: turn.uiLocale,
         history: turn.history,
-        images: verified.images,
+        // The brand skill takes photos by media path: this store's verified media only (never a signed link).
+        images: route === "brand" ? await turnMedia() : verified.images,
         currency: parseStoreCurrency(row.settings).currency,
         meter,
         abortSignal,
@@ -315,11 +358,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     if (target.kind === "page" && sectionId && !section) return await noTarget();
 
     // Photos: this turn's uploads, and the store's media the seller linked in the message.
-    const mentioned = mediaPathsIn(turn.message);
-    const media: AgentMediaImage[] = [
-      ...verified.images,
-      ...(mentioned.length ? await ownMediaImages(sellerId, ownStoreId, mentioned.filter((p) => !verified.images.some((i) => i.path === p))) : []),
-    ];
+    const media = await turnMedia();
     const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
 
     // The price comes from the credit table (F-136); a free feature takes nothing.
@@ -405,7 +444,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
   }
 }
 
-type StoreRoute = "products" | "settings" | "shipping" | "design";
+type StoreRoute = "products" | "settings" | "shipping" | "design" | "brand" | "pages";
 
 /**
  * A store-data turn on the agent core: confirm cards only, nothing written.
@@ -420,7 +459,7 @@ async function storeTurn(input: {
   message: string;
   uiLocale: "ar" | "en";
   history: readonly { role: "user" | "assistant"; text: string }[];
-  images: readonly { src: string }[];
+  images: readonly { src: string; path?: string }[];
   currency: string;
   meter: AiMeter;
   abortSignal?: AbortSignal;
@@ -443,7 +482,7 @@ async function storeTurn(input: {
     const result = await runStoreAgentTurn(runtime, ctx, {
       skillId: input.route,
       message: input.message,
-      stateSummary: storeTurnSummary({ images: input.images, currency: input.currency, publishProducts, history: input.history }),
+      stateSummary: storeTurnSummary({ route: input.route, images: input.images, currency: input.currency, publishProducts, history: input.history }),
     }, input.abortSignal ? { abortSignal: input.abortSignal } : {});
     // Stopped: the seller never sees the answer or its cards, so the skill price goes back.
     if (input.abortSignal?.aborted) {

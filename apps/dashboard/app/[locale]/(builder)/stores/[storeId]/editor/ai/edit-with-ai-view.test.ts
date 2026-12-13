@@ -176,6 +176,30 @@ describe("a reply's extras", () => {
   it("shows confirm cards", () => {
     expect(extra({ proposals: [card()] })).toContain(">Confirm<");
   });
+
+  it("shows the translate card with its price, only where it can run, in both languages", () => {
+    const cards: EditWithAiView["cards"] = [{ kind: "translate_site", batches: 2, credits: 2 }];
+    const view = (locale: "ar" | "en") =>
+      render(createElement(ReplyExtra, { view: extras({ siteChanges: null, cards }), storeId: "s1", onConfirm: noop, onCancel: noop, onTranslate: async () => ({ ok: true as const, translated: 0, left: 0, reloading: false }) }), locale);
+    const en = view("en");
+    expect(en).toContain("Translate your site");
+    expect(en).toContain(">Translate<");
+    expect(en).toContain("Up to 2 AI credits");
+    const ar = view("ar");
+    expect(ar).toContain("ترجمة موقعك");
+    expect(ar).not.toMatch(/editWithAi\./);
+    // Without the editor's translation the card isn't shown.
+    expect(extra({ siteChanges: null, cards })).not.toContain("Translate your site");
+  });
+
+  it("shows the builder card, opening the AI Store Builder in a new tab", () => {
+    const cards: EditWithAiView["cards"] = [{ kind: "open_builder", href: "/ai-builder" }];
+    const html = extra({ siteChanges: null, cards });
+    expect(html).toContain('href="/ai-builder"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain("Open the builder");
+    expect(extra({ siteChanges: null, cards }, "ar")).toContain("افتح المنشئ");
+  });
 });
 
 describe("the credits chip", () => {
