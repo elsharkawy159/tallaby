@@ -162,6 +162,7 @@ describe("editWithAiTurn", () => {
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);
+    mocks.logAiUsage.mockResolvedValue(undefined);
     mocks.getStoreForEditor.mockImplementation(async () => editorData());
     mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });
     mocks.renderPreviews.mockResolvedValue({});

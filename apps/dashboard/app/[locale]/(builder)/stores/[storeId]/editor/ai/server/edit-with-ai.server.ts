@@ -1,19 +1,16 @@
 "use server";
 
-import { aiConfigured, aiErrorKind, checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
-import { db, eq, sellers } from "@workspace/db";
+import { createAiMeter, runSiteEdit, type AiMeter } from "@workspace/agent/site";
+import { aiConfigured, aiErrorKind } from "@workspace/ai";
 import { parseStoreCurrency } from "@workspace/lib";
-import { isProActive } from "@workspace/lib/billing";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
-import { claimAiCredits, getAiCreditStatus, refundAiCredit } from "@workspace/lib/billing/credits";
+import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
 import {
   cleanAgentReply,
   cleanAgentSuggestions,
-  editorAgentModelOutputWithSuggestionsSchema,
-  runEditorAgentTurn,
   serializeSiteOutline,
   siteOutline,
   siteOutlineEntry,
@@ -100,18 +97,9 @@ import { signEditWithAiFileLink, signEditWithAiUploads, verifyEditWithAiAttachme
  * can't do: code answers with a link to the page that does it, no model).
  */
 
-const RESULT_CACHE_MS = 10 * 60_000;
-const MAX_OUTPUT_TOKENS = 12_000;
 const ROUTER_OUTPUT_TOKENS = 300;
 /** An advice answer is at most 900 characters and 3 short suggestions. */
 const ADVICE_OUTPUT_TOKENS = 1000;
-const PRO_DAILY_MULTIPLIER = 10;
-
-/** Model calls a day for this feature (router + edit); ×10 on Pro. */
-const dailyLimit = () => {
-  const value = Number(process.env.AI_EDIT_WITH_AI_DAILY_LIMIT);
-  return Number.isInteger(value) && value >= 0 ? value : 60;
-};
 
 // Bursts per instance; the daily cap is the real, cross-instance limit.
 const turnLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
@@ -208,11 +196,8 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
   const { sellerId } = who;
   const ownStoreId = who.storeId;
 
-  let creditReference: string | null = null;
-  const giveBack = async () => {
-    if (creditReference) await refundAiCredit(sellerId, creditReference).catch(() => {});
-    creditReference = null;
-  };
+  // Model calls a day for this feature (router + edit); x10 on Pro.
+  const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: EDIT_WITH_AI_FEATURE, dailyLimitEnv: "AI_EDIT_WITH_AI_DAILY_LIMIT" });
 
   try {
     if (!(await switchOn())) return fail("notFound");
@@ -251,19 +236,8 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
       }
     }
 
-    const billing = await getBillingState().catch(() => null);
-    if (!billing) return fail("generic");
-    const planRow = billing.usdLive
-      ? (await db.select({ plan: sellers.plan, planExpiresAt: sellers.planExpiresAt, planGraceUntil: sellers.planGraceUntil }).from(sellers).where(eq(sellers.id, sellerId)))[0]
-      : null;
-    const limit = planRow && isProActive(planRow) ? dailyLimit() * PRO_DAILY_MULTIPLIER : dailyLimit();
-    // Fails closed: without the usage table there is no cap, so no AI.
-    const cap = await checkDailyCap(sellerId, EDIT_WITH_AI_FEATURE, limit).catch(() => null);
-    if (!cap) return fail("generic");
-    if (!cap.allowed) {
-      await logAiUsage({ sellerId, feature: EDIT_WITH_AI_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "daily_limit", refId: ownStoreId });
-      return fail("aiDailyLimit");
-    }
+    const opened = await meter.open();
+    if (!opened.ok) return fail(opened.error);
 
     const [editor, row, allowCode] = await Promise.all([
       getStoreForEditor(sellerId, ownStoreId),
@@ -286,37 +260,20 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     const outlineText = () => serializeSiteOutline({ page: outline, header: header ? siteOutlineEntry(header, defaultLocale) : null, footer: footer ? siteOutlineEntry(footer, defaultLocale) : null });
     // The canvas selection: ids only, used only when they are in the loaded drafts.
     const selected = selectedTarget(turn.target, pageContent.data.sections, !!header, !!footer);
-    const withCredits = async (view: EditWithAiTurnView): Promise<EditWithAiTurnView> => ({ ...view, creditsRemaining: await creditsLeft(sellerId, billing.usdLive) });
+    const withCredits = async (view: EditWithAiTurnView): Promise<EditWithAiTurnView> => ({ ...view, creditsRemaining: await meter.creditsLeft() });
 
     // Route and section: code first, else one cheap router call on the outline.
     let route: Exclude<EditWithAiRoute, "import" | "help"> | null = code ? code.route : null;
     let target: CodeTarget | null = null;
     /** A site turn about the whole page: the model reads the page's sections, not one. */
     let pageScope = false;
-    let calls = 0;
-    let cachedCalls = 0;
-    const routerCall = async () => {
-      calls += 1;
-      const { object, cached } = await generateStructured({
-        feature: EDIT_WITH_AI_FEATURE,
-        refId: ownStoreId,
-        sellerId,
-        tier: "fast",
+    const routerCall = () =>
+      meter.model({
         schema: editWithAiRouterSchema,
         system: EDIT_WITH_AI_ROUTER_SYSTEM,
-        content: [
-          {
-            type: "text",
-            text: editWithAiRouterText({ outlineText: outlineText(), message: turn.message, imageCount: verified.images.length, page: pageContext, selected: !!selected }),
-          },
-        ],
-        thinkingLevel: "minimal",
+        text: editWithAiRouterText({ outlineText: outlineText(), message: turn.message, imageCount: verified.images.length, page: pageContext, selected: !!selected }),
         maxOutputTokens: ROUTER_OUTPUT_TOKENS,
-        cacheMs: RESULT_CACHE_MS,
       });
-      if (cached) cachedCalls += 1;
-      return object;
-    };
 
     if (route === null || route === "site") {
       // A selected section is the target; else code picks it when it can.
@@ -336,7 +293,7 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
         }
         if (route === null) route = routed.route;
         if (route === "none") {
-          console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "none", calls });
+          console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "none", calls: meter.calls });
           return { success: true, data: await withCredits({ ...emptyView("none", (routed.reply ?? "").trim().slice(0, 300) || REPLIES.none[turn.uiLocale]), links: outOfReach(turn.message, ownStoreId) }) };
         }
         if (route === "site") {
@@ -354,40 +311,27 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     if (route === "advice") {
       let advice: { reply: string; suggestions: string[] | null };
       try {
-        calls += 1;
-        const { object } = await generateStructured({
-          feature: EDIT_WITH_AI_FEATURE,
-          refId: ownStoreId,
-          sellerId,
-          tier: "fast",
+        // The facts are counted by code and the answer is short copy, so no reasoning budget (docs/ai.md rule 5).
+        advice = await meter.model({
           schema: editWithAiAdviceSchema,
           system: EDIT_WITH_AI_ADVICE_SYSTEM,
-          content: [
-            {
-              type: "text",
-              text: editWithAiAdviceText({
-                outlineText: outlineText(),
-                message: turn.message,
-                facts: pageFacts(pageContent.data.sections, outline),
-                page: pageContext,
-                selected: !!selected,
-                locales: locales.length ? locales : [defaultLocale],
-                history: turn.history,
-              }),
-            },
-          ],
-          // The facts are counted by code and the answer is short copy, so no reasoning budget (docs/ai.md rule 5).
-          thinkingLevel: "minimal",
+          text: editWithAiAdviceText({
+            outlineText: outlineText(),
+            message: turn.message,
+            facts: pageFacts(pageContent.data.sections, outline),
+            page: pageContext,
+            selected: !!selected,
+            locales: locales.length ? locales : [defaultLocale],
+            history: turn.history,
+          }),
           maxOutputTokens: ADVICE_OUTPUT_TOKENS,
-          cacheMs: RESULT_CACHE_MS,
         });
-        advice = object;
       } catch (error) {
         console.error("[edit-with-ai] advice failed", { storeId: ownStoreId, kind: aiErrorKind(error) });
         return fail("aiFailed");
       }
       const suggestions = cleanAgentSuggestions(advice.suggestions);
-      console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "advice", calls, suggestions: suggestions.length });
+      console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "advice", calls: meter.calls, suggestions: suggestions.length });
       return {
         success: true,
         data: await withCredits({ ...emptyView("advice", cleanAgentReply(advice.reply, MAX_ADVICE_REPLY_LENGTH) || REPLIES.none[turn.uiLocale]), suggestions }),
@@ -403,7 +347,7 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
         history: turn.history,
         images: verified.images,
         currency: parseStoreCurrency(row.settings).currency,
-        usdLive: billing.usdLive,
+        meter,
       });
       return answered.success ? { success: true, data: await withCredits(answered.data) } : answered;
     }
@@ -426,83 +370,51 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
     const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
 
     // The price comes from the credit table (F-136); a free feature takes nothing.
-    const siteCreditCost = aiCreditCost(EDIT_WITH_AI_FEATURE);
-    if (billing.usdLive && siteCreditCost > 0) {
-      const claim = await claimAiCredits(sellerId, EDIT_WITH_AI_FEATURE, siteCreditCost).catch(() => null);
-      if (!claim) return fail("generic");
-      if (!claim.ok) {
-        await logAiUsage({ sellerId, feature: EDIT_WITH_AI_FEATURE, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits", refId: ownStoreId });
-        return fail("aiNoCredits");
-      }
-      creditReference = claim.reference;
-    }
+    const charged = await meter.charge();
+    if (!charged.ok) return fail(charged.error);
 
     const agentTarget = target.kind === "page" ? { kind: "page" as const, ...(sectionId && { sectionId }) } : { kind: target.kind };
     // Page scope only with nothing targeted: the core checks it again and marks the target it returns.
     const pageSections = pageScope && target.kind === "page" && !sectionId ? pageContent.data.sections : undefined;
-    let result: Awaited<ReturnType<typeof runEditorAgentTurn>>;
-    try {
-      result = await runEditorAgentTurn(
-        {
-          message: turn.message,
-          uiLocale: turn.uiLocale,
-          contentLocale,
-          target: agentTarget,
-          section,
-          outline: outline.map(({ id, name, kind }) => ({ id, name, kind })),
-          history: turn.history,
-          store: { name: row.name, defaultLocale, locales: locales.length ? locales : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
-          allowCode,
-          // The saved drafts (the editor saved its pending edits before the turn): the page, or the header or footer alone.
-          content: target.kind === "page" ? { sections: pageContent.data.sections } : { sections: [chrome!] },
-          maxModelCalls: Math.max(1, cap.remaining - calls),
-          page: pageContext,
-          ...(pageSections && { pageSections }),
-          images,
-          allowImage: mediaImageCheck(media),
-        },
-        {
-          callModel: async ({ system, text }) => {
-            calls += 1;
-            const { object, cached } = await generateStructured({
-              feature: EDIT_WITH_AI_FEATURE,
-              refId: ownStoreId,
-              sellerId,
-              tier: "fast",
-              schema: editorAgentModelOutputWithSuggestionsSchema,
-              system,
-              content: [{ type: "text", text }],
-              thinkingLevel: "minimal",
-              maxOutputTokens: MAX_OUTPUT_TOKENS,
-              cacheMs: RESULT_CACHE_MS,
-            });
-            if (cached) cachedCalls += 1;
-            return object;
-          },
-        },
-      );
-    } catch (error) {
-      await giveBack();
-      console.error("[edit-with-ai] model call failed", { storeId: ownStoreId, kind: aiErrorKind(error) });
+    // Settled by the runner: a turn that changed nothing, or came back from the cache, is free.
+    const outcome = await runSiteEdit(meter, opened.remaining, {
+      message: turn.message,
+      uiLocale: turn.uiLocale,
+      contentLocale,
+      target: agentTarget,
+      section,
+      outline: outline.map(({ id, name, kind }) => ({ id, name, kind })),
+      history: turn.history,
+      store: { name: row.name, defaultLocale, locales: locales.length ? locales : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
+      allowCode,
+      // The saved drafts (the editor saved its pending edits before the turn): the page, or the header or footer alone.
+      content: target.kind === "page" ? { sections: pageContent.data.sections } : { sections: [chrome!] },
+      page: pageContext,
+      ...(pageSections && { pageSections }),
+      images,
+      allowImage: mediaImageCheck(media),
+      suggestions: true,
+    });
+    if (!outcome.ok) {
+      console.error("[edit-with-ai] model call failed", { storeId: ownStoreId, kind: outcome.kind });
       return fail("aiFailed");
     }
+    const { result, pointsUsed } = outcome;
 
     const rejected = result.rejected.map(({ index, code: reason }) => ({ index, code: reason }));
     if (result.applied.length === 0) {
-      await giveBack();
       return { success: true, data: await withCredits({ ...emptyView("site", result.reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected }) };
     }
 
     // Nothing is written here: the editor applies the ops to its drafts (one undo step) and autosave saves them.
-    // A turn that came back from the result cache is free.
-    if (calls > 0 && cachedCalls === calls) await giveBack();
-    const creditsUsed = creditReference ? siteCreditCost : 0;
+    // A turn that came back from the result cache is free (settled by the runner).
+    const creditsUsed = pointsUsed;
     // The code elements the ops wrote, rendered for the canvas exactly as the editor's own agent does.
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes).catch(() => ({}))
       : {};
 
-    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls, retried: result.retried, code: allowCode, images: images.length });
+    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, images: images.length });
     return {
       success: true,
       data: {
@@ -516,11 +428,11 @@ export async function editWithAiTurn(storeId: string, input: EditWithAiInput): P
         links: [],
         rejected,
         creditsUsed,
-        creditsRemaining: await creditsLeft(sellerId, billing.usdLive),
+        creditsRemaining: await meter.creditsLeft(),
       },
     };
   } catch (error) {
-    await giveBack();
+    await meter.refund();
     if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
     // Ids only: never the message, the files or the code.
     console.error("[edit-with-ai] failed", { storeId: ownStoreId });
@@ -545,26 +457,19 @@ async function storeTurn(input: {
   history: readonly { role: "user" | "assistant"; text: string }[];
   images: readonly { src: string }[];
   currency: string;
-  usdLive: boolean;
+  meter: AiMeter;
 }): Promise<EditWithAiResult<EditWithAiTurnView>> {
   const { sellerId, storeId } = input.who;
   const feature = `agent_${input.route}` as const;
   const price = aiCreditCost(feature);
-  let reference: string | null = null;
+  // The agent core makes its own model calls (not through the meter), so the point is claimed and refunded here.
+  const charged = await input.meter.charge(price, feature);
+  if (!charged.ok) return fail(charged.error);
+  let held = input.meter.usdLive && price > 0;
   const refund = async () => {
-    if (reference) await refundAiCredit(sellerId, reference).catch(() => {});
-    reference = null;
+    if (held) await input.meter.refund();
+    held = false;
   };
-  if (input.usdLive && price > 0) {
-    const claim = await claimAiCredits(sellerId, feature, price).catch(() => null);
-    if (!claim) return fail("generic");
-    if (!claim.ok) {
-      await logAiUsage({ sellerId, feature, model: modelIdForTier("fast"), status: "blocked", errorCode: "no_credits", refId: storeId });
-      return fail("aiNoCredits");
-    }
-    reference = claim.reference;
-  }
-
   const publishProducts = input.route === "products" && wantsPublish(input.message);
   const ctx = editWithAiContext({ sellerId, storeId, userId: input.who.userId, locale: input.uiLocale, publishProducts });
   const runtime = editWithAiRuntime(sellerId, storeId);
@@ -576,7 +481,7 @@ async function storeTurn(input: {
     });
     // No answer and no card: the seller got nothing, so the message is free.
     if (!result.text.trim() && result.proposals.length === 0) await refund();
-    const creditsUsed = reference ? price : 0;
+    const creditsUsed = held ? price : 0;
     console.info("[edit-with-ai] turn", { storeId, route: input.route, proposals: result.proposals.length, rejected: result.rejected.length, steps: result.steps, credits: creditsUsed });
     return {
       success: true,
