@@ -1,8 +1,7 @@
 import * as rootParams from "next/root-params";
 import { getRequestConfig } from "next-intl/server";
-import { hasLocale } from "next-intl";
 import { loadBaseMessages } from "./messages";
-import { routing } from "./routing";
+import { resolveRequestLocale } from "./request-locale.lib";
 
 // NOTE: `params` is deliberately not destructured. `requestLocale` is a lazy
 // getter on that object, and reading it calls `headers()` — which opts the
@@ -31,9 +30,7 @@ export default getRequestConfig(async (params) => {
     }
   }
 
-  const activeLocale = hasLocale(routing.locales, resolved)
-    ? resolved
-    : routing.defaultLocale;
+  const activeLocale = resolveRequestLocale(resolved);
 
   return {
     locale: activeLocale,

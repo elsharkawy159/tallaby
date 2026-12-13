@@ -7,6 +7,8 @@
  * subdomain constraints — keep them in sync.
  */
 
+import { isStoreLanguage } from "../i18n/store-languages";
+
 export const SUBDOMAIN_MIN_LENGTH = 3;
 export const SUBDOMAIN_MAX_LENGTH = 32;
 
@@ -208,8 +210,14 @@ export function storeBaseLocale(defaultLocale: string | null | undefined): Store
  * The path prefix of `locale` on a store whose default language is
  * `defaultLocale`: "" for the default language, else "/ar" or "/en".
  * An Arabic-default store keeps the old rule (Arabic "", English "/en").
+ * Another store language (ROADMAP.md F-144a) is under its own code ("/fr");
+ * a value outside the registry is Arabic, as before.
  */
 export function storeLocalePrefix(locale: string, defaultLocale: string | null | undefined): string {
+  if (locale !== "ar" && locale !== "en" && isStoreLanguage(locale)) {
+    // Never unprefixed: a store's default language is Arabic or English (storeBaseLocale).
+    return `/${locale}`;
+  }
   const target: StorefrontLocale = locale === "en" ? "en" : "ar";
   return target === storeBaseLocale(defaultLocale) ? "" : `/${target}`;
 }

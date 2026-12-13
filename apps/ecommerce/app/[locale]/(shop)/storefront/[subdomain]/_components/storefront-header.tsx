@@ -5,10 +5,11 @@ import type { Storefront } from "@/lib/storefront.server";
 import { StoreLogo } from "./store-logo";
 import { CartSheet } from "./cart-sheet.client";
 import { StorefrontLanguageSwitcher } from "./storefront-language.client";
+import { storeSwitcherLanguages } from "@/lib/storefront-languages.server";
 import s from "../storefront.module.css";
 
 export async function StorefrontHeader({ store }: { store: Storefront }) {
-  const t = await getTranslations("storefront");
+  const [t, languages] = await Promise.all([getTranslations("storefront"), storeSwitcherLanguages(store)]);
 
   return (
     <header className={s.header} data-sf-header="">
@@ -21,7 +22,7 @@ export async function StorefrontHeader({ store }: { store: Storefront }) {
           <StoreLogo name={store.displayName} logoUrl={store.logoUrl} />
           <span className="truncate">{store.displayName}</span>
         </Link>
-        {new Set(store.supportedLocales).size > 1 && <StorefrontLanguageSwitcher />}
+        {languages.length > 1 && <StorefrontLanguageSwitcher languages={languages} />}
         <CartSheet />
       </div>
     </header>

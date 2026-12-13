@@ -49,3 +49,29 @@ export const storeHostForSubdomain = memo(findStoreHostBySubdomain);
 
 /** `faster-eg.com` → its store ("faster" and its languages), for an active custom domain of an approved store. */
 export const storeHostForCustomDomain = memo(findStoreHostByCustomDomain);
+
+const READY_TTL_MS = 60_000;
+let readyLanguages: { value: ReadonlySet<string>; expires: number } | null = null;
+
+/**
+ * The extra store languages whose shared storefront UI words are ready
+ * (ROADMAP.md F-144a): only those are routed under their prefix. Kept in
+ * memory for a minute like the lookups above (the proxy can't use the Data
+ * Cache). A failed query keeps what was known, else nothing is ready: a
+ * store then shows its default language, never a 500.
+ */
+export async function readyStoreLanguages(): Promise<ReadonlySet<string>> {
+  const now = Date.now();
+  if (readyLanguages && readyLanguages.expires > now) return readyLanguages.value;
+  try {
+    const { queryReadyStorefrontUiLanguages } = await import("@workspace/lib/i18n/storefront-ui/server");
+    readyLanguages = { value: new Set(await queryReadyStorefrontUiLanguages()), expires: now + READY_TTL_MS };
+    return readyLanguages.value;
+  } catch (error) {
+    console.error("Ready store languages lookup failed:", error);
+    // Not retried on every request: try again after the miss TTL.
+    readyLanguages = { value: readyLanguages?.value ?? new Set(), expires: now + MISS_TTL_MS };
+    return readyLanguages.value;
+  }
+}
+

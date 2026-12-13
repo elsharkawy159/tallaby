@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Montserrat, Noto_Kufi_Arabic } from "next/font/google";
-import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { NextIntlClientProvider } from "next-intl";
 import { loadBaseMessages } from "@/i18n/messages";
 import { pickMessages, ROOT_CLIENT_NAMESPACES } from "@/i18n/client-messages.lib";
 import { DirectionProvider } from "@workspace/ui/components/direction";
@@ -9,6 +9,8 @@ import { notFound } from "next/navigation";
 import { GoogleAnalytics } from "@/components/layout/google-analytics";
 import { TrackingConsentBanner } from "@/components/layout/tracking-consent-banner.client";
 import { routing } from "@/i18n/routing";
+import { languageDir } from "@workspace/lib/i18n/store-languages";
+import { isRenderableLocale } from "@/i18n/request-locale.lib";
 import { BASE_URL } from "@/lib/constants";
 
 const montserrat = Montserrat({
@@ -54,14 +56,17 @@ export default async function RootLayout({
   params,
 }: RootLayoutProps) {
   const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) {
+  // Arabic and English, or another store language (ROADMAP.md F-144a): the
+  // proxy only routes a store's ready languages here. Not prerendered per
+  // language (generateStaticParams lists ar/en only); rendered on demand.
+  if (!isRenderableLocale(locale)) {
     notFound();
   }
 
   // Only the cookie banner's strings: each route group sends its own
   // (BaseMessagesProvider, or Souq's pick), so no page carries all of them twice.
   const messages = pickMessages(await loadBaseMessages(locale), ROOT_CLIENT_NAMESPACES);
-  const direction = locale === "ar" ? "rtl" : "ltr";
+  const direction = languageDir(locale);
 
   return (
     // Smooth in-page scrolling everywhere; Next turns it off during route changes.

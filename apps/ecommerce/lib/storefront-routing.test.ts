@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import {
   DEFAULT_STORE_LOCALES,
+  hasExtraStoreLanguage,
+  isInternalStorefrontPath,
   routeStoreCrawlFile,
   routeStorefrontRequest,
   storeLocaleDecision,
@@ -205,8 +207,97 @@ describe("store default language routing (owner, 2026-11-14)", () => {
 
   it("makes stored languages safe", () => {
     expect(storeLocalesOf(null)).toEqual(DEFAULT_STORE_LOCALES);
-    expect(storeLocalesOf({ defaultLocale: "fr", supportedLocales: ["fr"] })).toEqual({ defaultLocale: "ar", supportedLocales: ["en", "ar"] });
+    // "fr" can't be a default; as a listed language it waits for its UI words (F-144a).
+    expect(storeLocalesOf({ defaultLocale: "fr", supportedLocales: ["fr"] })).toEqual({ defaultLocale: "ar", supportedLocales: ["en", "ar"], pendingLocales: ["fr"] });
+    // Codes outside the registry are dropped.
+    expect(storeLocalesOf({ defaultLocale: "ar", supportedLocales: ["ar", "xx", "EN"] })).toEqual({ defaultLocale: "ar", supportedLocales: ["ar"] });
     expect(storeLocalesOf({ defaultLocale: "en", supportedLocales: ["ar"] })).toEqual({ defaultLocale: "en", supportedLocales: ["en", "ar"] });
     expect(storeLocalesOf({ defaultLocale: "en", supportedLocales: ["en"] })).toEqual({ defaultLocale: "en", supportedLocales: ["en"] });
+  });
+});
+
+describe("store languages besides Arabic and English (F-144a)", () => {
+  const READY = new Set(["fr"]);
+  const AR_FR = storeLocalesOf({ defaultLocale: "ar", supportedLocales: ["ar", "en", "fr"] }, READY);
+  const AR_FR_UNREADY = storeLocalesOf({ defaultLocale: "ar", supportedLocales: ["ar", "en", "fr"] });
+  const EN_FR = storeLocalesOf({ defaultLocale: "en", supportedLocales: ["en", "fr"] }, READY);
+  const route = (path: string, store: StoreLocales) => routeStorefrontRequest(req(path), "sara", store);
+  const rewrite = (path: string, store: StoreLocales) => route(path, store)?.headers.get("x-middleware-rewrite");
+  const localeHeader = (path: string, store: StoreLocales) => route(path, store)?.headers.get("x-middleware-request-x-next-intl-locale");
+  const redirect = (path: string, store: StoreLocales) => {
+    const res = route(path, store);
+    return res ? { status: res.status, location: res.headers.get("location") } : null;
+  };
+
+  it("keeps a ready language after Arabic/English, and an unready one as pending", () => {
+    expect(AR_FR).toEqual({ defaultLocale: "ar", supportedLocales: ["en", "ar", "fr"] });
+    expect(AR_FR_UNREADY).toEqual({ defaultLocale: "ar", supportedLocales: ["en", "ar"], pendingLocales: ["fr"] });
+    expect(EN_FR).toEqual({ defaultLocale: "en", supportedLocales: ["en", "fr"] });
+    // A ready language the store doesn't list is not the store's.
+    expect(storeLocalesOf({ defaultLocale: "ar", supportedLocales: ["ar", "en"] }, READY)).toEqual({ defaultLocale: "ar", supportedLocales: ["en", "ar"] });
+  });
+
+  it("serves a ready language under its own prefix", () => {
+    expect(storeLocaleDecision("/fr/x", AR_FR)).toEqual({ action: "serve", locale: "fr", path: "/x" });
+    expect(storeLocaleDecision("/fr", AR_FR)).toEqual({ action: "serve", locale: "fr", path: "/" });
+    expect(rewrite("/fr", AR_FR)).toMatch(/\/fr\/storefront\/sara(?:\?|$)/);
+    expect(rewrite("/fr/products/bag", AR_FR)).toContain("/fr/storefront/sara/products/bag");
+    expect(rewrite("/fr/about", AR_FR)).toContain("/fr/storefront/sara/pages/about");
+    expect(localeHeader("/fr/products/bag", AR_FR)).toBe("fr");
+    // "/french" is a page slug, not a prefix.
+    expect(rewrite("/french", AR_FR)).toContain("/ar/storefront/sara/pages/french");
+    // Arabic and English are unchanged on that store.
+    expect(rewrite("/products/bag", AR_FR)).toContain("/ar/storefront/sara/products/bag");
+    expect(rewrite("/en/products/bag", AR_FR)).toContain("/en/storefront/sara/products/bag");
+  });
+
+  it("308s an unready language's prefix to the unprefixed address, query kept", () => {
+    expect(redirect("/fr/products/bag?x=1", AR_FR_UNREADY)).toEqual({ status: 308, location: "https://sara.tallaby.com/products/bag?x=1" });
+    expect(redirect("/fr", AR_FR_UNREADY)).toEqual({ status: 308, location: "https://sara.tallaby.com/" });
+    expect(redirect("/fr/cart/checkout", AR_FR_UNREADY)).toEqual({ status: 308, location: "https://sara.tallaby.com/cart/checkout" });
+  });
+
+  it("treats a language code the store doesn't offer as a path (many are page slugs)", () => {
+    expect(storeLocaleDecision("/my", AR_FR)).toEqual({ action: "serve", locale: "ar", path: "/my" });
+    expect(rewrite("/my", AR_FR)).toContain("/ar/storefront/sara/pages/my");
+    expect(rewrite("/no", AR_FR)).toContain("/ar/storefront/sara/pages/no");
+    // As today: "/de/x" is a CMS item path in the default language, not a redirect.
+    expect(storeLocaleDecision("/de/x", AR_FR)).toEqual({ action: "serve", locale: "ar", path: "/de/x" });
+    expect(rewrite("/de/x", AR_FR)).toBe(rewriteOf("/de/x"));
+    expect(rewrite("/de/x", AR_FR)).toContain("/ar/storefront/sara/cms/de/x");
+    expect(rewrite("/my", EN_FR)).toContain("/en/storefront/sara/pages/my");
+  });
+
+  it("rewrites shared pages in another language with the locale header (no 404)", () => {
+    const res = route("/fr/cart/checkout?step=2", AR_FR);
+    expect(res?.headers.get("x-middleware-rewrite")).toBe("https://sara.tallaby.com/fr/cart/checkout?step=2");
+    expect(res?.headers.get("x-middleware-request-x-next-intl-locale")).toBe("fr");
+    expect(rewrite("/fr/orders/1", EN_FR)).toBe("https://sara.tallaby.com/fr/orders/1");
+    // Arabic-default shared pages in Arabic/English still go through next-intl.
+    expect(route("/cart/checkout", AR_FR)).toBeNull();
+    expect(route("/en/cart/checkout", AR_FR)).toBeNull();
+  });
+
+  it("serves an English-default store's other language under its prefix", () => {
+    expect(rewrite("/", EN_FR)).toMatch(/\/en\/storefront\/sara(?:\?|$)/);
+    expect(rewrite("/fr/products/bag", EN_FR)).toContain("/fr/storefront/sara/products/bag");
+    expect(redirect("/en/x", EN_FR)).toEqual({ status: 308, location: "https://sara.tallaby.com/x" });
+    // Arabic isn't offered there: its prefix still redirects.
+    expect(redirect("/ar/x", EN_FR)).toEqual({ status: 308, location: "https://sara.tallaby.com/x" });
+  });
+
+  it("recognises internal storefront paths under any language prefix", () => {
+    expect(isInternalStorefrontPath("/storefront/sara")).toBe(true);
+    expect(isInternalStorefrontPath("/ar/storefront/sara")).toBe(true);
+    expect(isInternalStorefrontPath("/fr/storefront/sara/products/x")).toBe(true);
+    expect(isInternalStorefrontPath("/storefrontx")).toBe(false);
+    expect(isInternalStorefrontPath("/about/storefront")).toBe(false);
+  });
+
+  it("asks for the ready set only when a store lists another language", () => {
+    expect(hasExtraStoreLanguage({ supportedLocales: ["ar", "en"] })).toBe(false);
+    expect(hasExtraStoreLanguage({ supportedLocales: ["ar", "xx"] })).toBe(false);
+    expect(hasExtraStoreLanguage({ supportedLocales: ["ar", "fr"] })).toBe(true);
+    expect(hasExtraStoreLanguage(null)).toBe(false);
   });
 });

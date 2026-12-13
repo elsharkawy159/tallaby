@@ -24,16 +24,16 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { storeBaseLocale } from "@workspace/lib/storefront";
+import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 import { routing, type AppLocale } from "@/i18n/routing";
 
 const STOREFRONT_SEGMENT = "storefront";
 
-/** `/storefront/...` with or without a locale prefix: internal-only paths. */
+/** `/storefront/...` with or without a locale prefix (any language, F-144a): internal-only paths. */
+const INTERNAL_STOREFRONT_PATH = new RegExp(`^/(?:[a-z]{2}/)?${STOREFRONT_SEGMENT}(?:/|$)`);
+
 export function isInternalStorefrontPath(pathname: string): boolean {
-  const pattern = new RegExp(
-    `^/(?:(?:${routing.locales.join("|")})/)?${STOREFRONT_SEGMENT}(?:/|$)`,
-  );
-  return pattern.test(pathname);
+  return INTERNAL_STOREFRONT_PATH.test(pathname);
 }
 
 /** robots.txt, sitemap.xml, its stylesheet and its chunk files: answered per host (P5-04). */
@@ -89,29 +89,63 @@ const PASS_THROUGH = [
 export type StoreLocales = {
   /** What an unprefixed address shows. */
   defaultLocale: AppLocale;
-  /** Always includes `defaultLocale`. */
-  supportedLocales: readonly AppLocale[];
+  /**
+   * Always includes `defaultLocale`. Arabic/English first (as before), then
+   * the store's other languages whose shared UI words are ready (F-144a).
+   */
+  supportedLocales: readonly StoreLanguage[];
+  /**
+   * The store's other languages that aren't ready yet: their prefix
+   * redirects to the unprefixed address. Absent when there are none.
+   */
+  pendingLocales?: readonly StoreLanguage[];
 };
+
+const isAppLocale = (code: string): code is AppLocale => (routing.locales as readonly string[]).includes(code);
+
+/** Whether a store lists any language besides Arabic and English (only then does the proxy need the ready set). */
+export function hasExtraStoreLanguage(store: { supportedLocales?: readonly string[] | null } | null | undefined): boolean {
+  return (store?.supportedLocales ?? []).some((code) => isStoreLanguage(code) && !isAppLocale(code));
+}
 
 /** A store with no known languages (unknown subdomain, failed lookup): Arabic unprefixed, both offered, as before. */
 export const DEFAULT_STORE_LOCALES: StoreLocales = { defaultLocale: "ar", supportedLocales: ["ar", "en"] };
 
-/** The stored `default_locale` / `supported_locales`, made safe: unknown values dropped, the default always offered. */
+/**
+ * The stored `default_locale` / `supported_locales`, made safe: unknown
+ * values dropped, the default always offered. A language besides Arabic and
+ * English is routed only once its shared UI words are ready
+ * (`readyLanguages`, F-144a); until then it is pending.
+ */
 export function storeLocalesOf(
   store: { defaultLocale?: string | null; supportedLocales?: readonly string[] | null } | null | undefined,
+  readyLanguages: ReadonlySet<string> = new Set(),
 ): StoreLocales {
   if (!store) return DEFAULT_STORE_LOCALES;
   const defaultLocale = storeBaseLocale(store.defaultLocale);
   const listed = routing.locales.filter((l) => store.supportedLocales?.includes(l));
   const supported = listed.length ? listed : [...routing.locales];
+  const appLocales: StoreLanguage[] = supported.includes(defaultLocale) ? supported : [defaultLocale, ...supported];
+  const extras = [...new Set(store.supportedLocales ?? [])].filter(
+    (code): code is StoreLanguage => isStoreLanguage(code) && !isAppLocale(code),
+  );
+  const ready = extras.filter((code) => readyLanguages.has(code));
+  const pending = extras.filter((code) => !readyLanguages.has(code));
   return {
     defaultLocale,
-    supportedLocales: supported.includes(defaultLocale) ? supported : [defaultLocale, ...supported],
+    supportedLocales: [...appLocales, ...ready],
+    ...(pending.length > 0 && { pendingLocales: pending }),
   };
 }
 
-function splitLocale(pathname: string): { prefix: AppLocale | null; path: string } {
-  for (const locale of routing.locales) {
+/**
+ * The language prefix of a store-host path: only Arabic, English and the
+ * store's own other languages count. Many language codes are real page
+ * slugs (/my, /no, /id, /to…), so another code is just a path.
+ */
+function splitLocale(pathname: string, store: StoreLocales): { prefix: StoreLanguage | null; path: string } {
+  const candidates: readonly StoreLanguage[] = [...routing.locales, ...store.supportedLocales, ...(store.pendingLocales ?? [])];
+  for (const locale of candidates) {
     if (pathname === `/${locale}`) return { prefix: locale, path: "/" };
     if (pathname.startsWith(`/${locale}/`)) {
       return { prefix: locale, path: pathname.slice(locale.length + 1) };
@@ -122,7 +156,7 @@ function splitLocale(pathname: string): { prefix: AppLocale | null; path: string
 
 export type StoreLocaleDecision =
   /** Render `path` in `locale`. */
-  | { action: "serve"; locale: AppLocale; path: string }
+  | { action: "serve"; locale: StoreLanguage; path: string }
   /** 308 to `path` (unprefixed), keeping the query string. */
   | { action: "redirect"; path: string };
 
@@ -138,9 +172,14 @@ export type StoreLocaleDecision =
  *
  * (*) as before this change: storefront pages answer "/ar/x" too, and on
  * shared pages (checkout, sign-in…) next-intl redirects it to "/x".
+ *
+ * Another language the store offers (F-144a) is served under its own prefix
+ * once its UI words are ready ("/fr/x"), and redirects to "/x" until then.
+ * A code the store doesn't offer is no prefix at all: "/de/x" is the path
+ * "/de/x" in the default language.
  */
 export function storeLocaleDecision(pathname: string, store: StoreLocales): StoreLocaleDecision {
-  const { prefix, path } = splitLocale(pathname);
+  const { prefix, path } = splitLocale(pathname, store);
   if (!prefix) return { action: "serve", locale: store.defaultLocale, path };
   // An English store's own language has no prefix (old /en links land here).
   if (prefix === store.defaultLocale && prefix !== routing.defaultLocale) return { action: "redirect", path };
@@ -168,9 +207,10 @@ export function routeStorefrontRequest(
   const { locale, path } = decision;
 
   if (PASS_THROUGH.some((p) => path === p || path.startsWith(`${p}/`))) {
-    // next-intl's routing takes an unprefixed address as Arabic, so an
-    // English store's shared pages are rewritten here instead.
-    if (store.defaultLocale === routing.defaultLocale) return null;
+    // next-intl's routing takes an unprefixed address as Arabic and knows
+    // only Arabic and English, so an English store's shared pages, and any
+    // page in another store language (F-144a), are rewritten here instead.
+    if (store.defaultLocale === routing.defaultLocale && isAppLocale(locale)) return null;
     const url = new URL(`/${locale}${path}${search}`, request.url);
     const headers = new Headers(request.headers);
     headers.set("X-NEXT-INTL-LOCALE", locale);

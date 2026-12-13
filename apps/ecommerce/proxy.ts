@@ -14,6 +14,7 @@ import { routing } from "@/i18n/routing";
 import { SITE_URL } from "@/lib/marketing/site.lib";
 import { accountOwnRoute, markPlatformSite, platformSiteOf, platformSiteRedirect, strayPlatformResponse } from "@/lib/platform-site-routing";
 import {
+  hasExtraStoreLanguage,
   isCrawlFilePath,
   isInternalStorefrontPath,
   routeStoreCrawlFile,
@@ -22,13 +23,24 @@ import {
 } from "@/lib/storefront-routing";
 import { isInternalSouqPath, routeSouqRequest } from "@/lib/souq-routing";
 import {
+  readyStoreLanguages,
   storeHostForCustomDomain,
   storeHostForSubdomain,
+  type StoreHostInfo,
 } from "@/lib/custom-domain-lookup";
 import { updateSession } from "./supabase/middleware";
 import { applyCsp, cspOriginOf, storefrontCsp } from "@workspace/lib/security/csp";
 
 const handleI18nRouting = createMiddleware(routing);
+
+/**
+ * A store host's languages as routed: its other languages (F-144a) count only
+ * once their shared UI words are ready. The ready set is looked up only for a
+ * store that lists such a language, so every other store costs nothing more.
+ */
+async function storeLocalesForHost(storeHost: StoreHostInfo | null) {
+  return storeLocalesOf(storeHost, hasExtraStoreLanguage(storeHost) ? await readyStoreLanguages() : undefined);
+}
 
 /**
  * A browser in "Preview on my store" (P4-08) may be shown drafts: never let a
@@ -126,7 +138,7 @@ async function routeRequest(request: NextRequest) {
     // The store's own robots.txt / sitemap.xml (P5-04); no session needed.
     const crawlFile = routeStoreCrawlFile(request, storeSubdomain);
     if (crawlFile) return crawlFile;
-    const storefront = routeStorefrontRequest(request, storeSubdomain, storeLocalesOf(storeHost));
+    const storefront = routeStorefrontRequest(request, storeSubdomain, await storeLocalesForHost(storeHost));
     if (storefront) return markStorePreview(request, await updateSession(request, storefront));
   } else if (!isPlatformHost(host)) {
     // A seller's own domain (faster-eg.com). Vercel only routes domains we
@@ -142,7 +154,7 @@ async function routeRequest(request: NextRequest) {
     const subdomain = storeHost.subdomain;
     const crawlFile = routeStoreCrawlFile(request, subdomain);
     if (crawlFile) return crawlFile;
-    const storefront = routeStorefrontRequest(request, subdomain, storeLocalesOf(storeHost));
+    const storefront = routeStorefrontRequest(request, subdomain, await storeLocalesForHost(storeHost));
     if (storefront) return markStorePreview(request, await updateSession(request, storefront));
   } else if (isInternalStorefrontPath(request.nextUrl.pathname) || isInternalSouqPath(request.nextUrl.pathname)) {
     // Storefront pages only exist on their own subdomain, where the cart is

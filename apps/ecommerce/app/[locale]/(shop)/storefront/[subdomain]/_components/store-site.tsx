@@ -45,6 +45,7 @@ import { StoreCartBadge } from "./store-cart-badge.client";
 import { StoreSearchBox, StoreSearchButton } from "./store-search.client";
 import { StoreForm } from "./store-form.client";
 import { StorefrontLanguageSwitcher } from "./storefront-language.client";
+import { storeSwitcherLanguages } from "@/lib/storefront-languages.server";
 import { StorefrontThemeToggle } from "./storefront-theme-toggle.client";
 import { StoreAccountButton } from "./store-account-button.client";
 import { StoreAppInstallButton } from "./store-app-install.client";
@@ -133,7 +134,11 @@ async function buildContext(
   code: { pageType: string; passThrough: boolean } = { pageType: product ? "product" : "page", passThrough: false },
 ): Promise<RenderContext> {
   // Code sections (F-101): the platform switch (once per request) and whether this is a verified draft preview (never cached).
-  const [codeOn, { preview }] = await Promise.all([isSwitchOn("code_sections"), getStorefrontSite(store.id, store.storeId, store.subdomain)]);
+  const [codeOn, { preview }, languages] = await Promise.all([
+    isSwitchOn("code_sections"),
+    getStorefrontSite(store.id, store.storeId, store.subdomain),
+    storeSwitcherLanguages(store),
+  ]);
   const codeSections: CodeSectionsContext = {
     enabled: codeOn,
     storeId: store.storeId,
@@ -222,7 +227,7 @@ async function buildContext(
         <StoreSearchButton icon={icon} fontClassName={storefrontFont.variable} />
       ),
     // Only a store with two languages has a switch: a switcher saved in a header draws nothing on a one-language store (owner, 2026-12-02).
-    ...(new Set(store.supportedLocales).size > 1 && { renderLanguageSwitcher: () => <StorefrontLanguageSwitcher variant="site" /> }),
+    ...(languages.length > 1 && { renderLanguageSwitcher: () => <StorefrontLanguageSwitcher variant="site" languages={languages} /> }),
     renderThemeToggle: () => <StorefrontThemeToggle />,
     renderAccountButton: () => <StoreAccountButton />,
     // Also asked for by a converted footer's code: nothing once the seller turns the button off (Store settings › App).

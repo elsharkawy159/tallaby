@@ -25,3 +25,18 @@ describe("store languages in URLs (owner, 2026-11-14)", () => {
     expect(storeLocalePrefix("en", undefined)).toBe("/en");
   });
 });
+
+describe("other store languages in URLs (F-144a)", () => {
+  it("puts another store language under its own code on any store", () => {
+    expect(storeLocalePrefix("fr", "ar")).toBe("/fr");
+    expect(storeLocalePrefix("fr", "en")).toBe("/fr");
+    expect(storeLocalePath("fr", "/products/x", "ar")).toBe("/fr/products/x");
+    expect(storeLocalePath("fa", "/", "en")).toBe("/fa");
+  });
+
+  it("keeps a value outside the registry as Arabic, as before", () => {
+    expect(storeLocalePrefix("xx", "ar")).toBe("");
+    expect(storeLocalePrefix("xx", "en")).toBe("/ar");
+    expect(storeLocalePrefix("FR", "en")).toBe("/ar");
+  });
+});

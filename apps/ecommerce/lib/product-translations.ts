@@ -71,6 +71,23 @@ export async function getProductIdBySlug(
 }
 
 /**
+ * The first language of `chain` (a store language fallback chain, F-144a)
+ * in which `slug` names a storefront-visible product. Same visibility, scope
+ * and tie rules as getProductIdBySlug.
+ */
+export async function getProductIdBySlugInChain(
+  slug: string,
+  chain: readonly string[],
+  scope?: ProductSlugScope
+): Promise<string | null> {
+  for (const locale of chain) {
+    const id = await findActiveProductIdBySlug(slug, locale, scope)
+    if (id) return id
+  }
+  return null
+}
+
+/**
  * The store a slug is looked up in (F-87c). Before the catalog split slugs are
  * per seller, as before (the product page then checks that the store shows the
  * product); after it each store has its own products, and copies keep their
@@ -87,7 +104,7 @@ export type ProductSlugScope = { sellerId: string; storeId: string; catalogSplit
  */
 async function findActiveProductIdBySlug(
   slug: string,
-  locale: ProductLocale,
+  locale: string,
   scope?: ProductSlugScope
 ): Promise<string | null> {
   const [row] = await db
@@ -138,7 +155,8 @@ export async function getProductLocaleFromSlug(
  */
 export async function getProductSlugForLocaleStrict(
   productId: string,
-  locale: ProductLocale
+  // Any store language (F-144a); the column holds a language code.
+  locale: string
 ): Promise<string | null> {
   const [row] = await db
     .select({ slug: productTranslations.slug })

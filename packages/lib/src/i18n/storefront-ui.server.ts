@@ -85,23 +85,31 @@ export async function getStorefrontUiStatus(
   return out;
 }
 
+/**
+ * The ready extra languages, sorted, straight from the database (no Data
+ * Cache): for proxy.ts, which can't use `unstable_cache` and keeps its own
+ * short in-memory copy. `[]` before 0210. Everything else calls
+ * `readyStorefrontUiLanguages`.
+ */
+export async function queryReadyStorefrontUiLanguages(): Promise<StoreLanguage[]> {
+  try {
+    const rows = await db
+      .select({ locale: storefrontUiLanguages.locale })
+      .from(storefrontUiLanguages)
+      .where(isReady)
+      .orderBy(asc(storefrontUiLanguages.locale));
+    return extraLanguages(rows.map((row) => row.locale));
+  } catch (error) {
+    if (pgErrorCode(error) === UNDEFINED_TABLE) return [];
+    throw error;
+  }
+}
+
 const cachedReadyLanguages = createCachedQuery<[], StoreLanguage[]>({
   name: "storefront-ui:ready",
   ttl: 300,
   tags: () => [storefrontUiTags.ready()],
-  query: async () => {
-    try {
-      const rows = await db
-        .select({ locale: storefrontUiLanguages.locale })
-        .from(storefrontUiLanguages)
-        .where(isReady)
-        .orderBy(asc(storefrontUiLanguages.locale));
-      return extraLanguages(rows.map((row) => row.locale));
-    } catch (error) {
-      if (pgErrorCode(error) === UNDEFINED_TABLE) return [];
-      throw error;
-    }
-  },
+  query: () => queryReadyStorefrontUiLanguages(),
 });
 
 /**
