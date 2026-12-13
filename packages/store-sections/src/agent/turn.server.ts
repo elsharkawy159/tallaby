@@ -35,7 +35,7 @@ import {
 
 export type EditorAgentModelCall = (args: { system: string; text: string; attempt: 1 | 2 }) => Promise<EditorAgentModelOutput>;
 
-export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues"> & {
+export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues" | "previousLookIssues"> & {
   allowCode: boolean;
   /** Limits the ops the model is offered and the engine applies (default: all; `[]`: answer only). */
   allowedOps?: readonly SectionOpName[];
@@ -135,29 +135,29 @@ const MAX_LOOK_ISSUES_BYTES = 2 * 1024;
 /** How long the host's look check may take per call; slower counts as no issues. */
 export const LOOK_CHECK_TIMEOUT_MS = 3_000;
 
-function retryText(rejected: readonly RejectedOp[], look: readonly AgentIssue[] = []): string {
-  const lines: string[] = [];
+/**
+ * The retry's two blocks, each under its own header in the turn text: the refused ops (`previousIssues`) and
+ * the look issues of the applied code (`previousLookIssues`); together within `MAX_RETRY_ISSUES_BYTES`.
+ */
+function retryText(rejected: readonly RejectedOp[], look: readonly AgentIssue[] = []): { previousIssues?: string; previousLookIssues?: string } {
   let bytes = 0;
-  const push = (line: string, limit = MAX_RETRY_ISSUES_BYTES): boolean => {
+  const push = (lines: string[], line: string, limit = MAX_RETRY_ISSUES_BYTES): boolean => {
     if (bytes + line.length + 1 > limit) return false;
     bytes += line.length + 1;
     lines.push(line);
     return true;
   };
+  const refused: string[] = [];
   codes: for (const item of rejected) {
     const op = (item.op as { op?: string; sectionId?: string }) ?? {};
     const head = `- op ${item.index + 1} (${op.op ?? "?"}${op.sectionId ? ` on ${op.sectionId}` : ""}): ${item.code}`;
     const details = (item.issues ?? []).slice(0, 8).map((i) => `  * ${i.message}${i.line ? ` (line ${i.line}${i.column ? `, column ${i.column}` : ""})` : ""}`);
-    for (const line of [head, ...details]) if (!push(line)) break codes;
+    for (const line of [head, ...details]) if (!push(refused, line)) break codes;
   }
-  if (look.length) {
-    const start = bytes;
-    const limit = Math.min(MAX_RETRY_ISSUES_BYTES, start + MAX_LOOK_ISSUES_BYTES);
-    if (push("- these code sections were applied, but they look wrong when drawn; send them again fixed:", limit)) {
-      for (const issue of look.slice(0, MAX_LOOK_ISSUES)) if (!push(`  * ${issue.code}: ${issue.message}`, limit)) break;
-    }
-  }
-  return lines.join("\n");
+  const looks: string[] = [];
+  const limit = Math.min(MAX_RETRY_ISSUES_BYTES, bytes + MAX_LOOK_ISSUES_BYTES);
+  for (const issue of look.slice(0, MAX_LOOK_ISSUES)) if (!push(looks, `- ${issue.code}: ${issue.message}`, limit)) break;
+  return { ...(refused.length && { previousIssues: refused.join("\n") }), ...(looks.length && { previousLookIssues: looks.join("\n") }) };
 }
 
 /** The host's look issues of `nodes`, bounded: a throw or a slow answer counts as none. */
@@ -238,7 +238,7 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     retried = true;
     modelCalls = 2;
     try {
-      const second = attempt(await deps.callModel({ system, text: buildEditorAgentTurnText({ ...req, previousIssues: retryText(codeProblems, lookIssues) }), attempt: 2 }));
+      const second = attempt(await deps.callModel({ system, text: buildEditorAgentTurnText({ ...req, ...retryText(codeProblems, lookIssues) }), attempt: 2 }));
       if (second.result.applied.length >= kept.result.applied.length) {
         if (!lookIssues.length) kept = second;
         else {

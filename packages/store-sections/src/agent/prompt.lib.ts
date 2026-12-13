@@ -324,6 +324,8 @@ export type EditorAgentTurnText = {
   store: EditorAgentStoreContext;
   /** Problems with the previous answer, for the one retry. */
   previousIssues?: string;
+  /** Look problems of the code the previous answer wrote (it was applied), for the same retry (F-142h). */
+  previousLookIssues?: string;
   /** Photos set_image may use besides those already in the section (at most `MAX_AGENT_IMAGES`). */
   images?: readonly EditorAgentImage[];
   /** The page being edited, so "this page" and "here" mean something (optional; hosts that don't know leave it out). */
@@ -433,6 +435,9 @@ export function buildEditorAgentTurnText(input: EditorAgentTurnText): string {
   parts.push(`Seller's request:\n${input.message.slice(0, MAX_AGENT_MESSAGE_LENGTH)}`);
   if (input.previousIssues) {
     parts.push(`Your previous answer had problems; the ops listed were refused. Answer again with corrected ops for the whole request:\n${input.previousIssues}`);
+  }
+  if (input.previousLookIssues) {
+    parts.push(`Your previous answer was applied, but its rendered result has these problems; answer again with all your ops, fixing them:\n${input.previousLookIssues}`);
   }
   return parts.join("\n\n");
 }

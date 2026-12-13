@@ -54,6 +54,9 @@ const schema = {
 const GOOD_FILE = joinSectionFile({ source: '<div class="sg"><h2>{{ section.settings.title }}</h2></div>', css: ".sg { padding-inline: 16px; }", schema });
 const SCRIPT_FILE = joinSectionFile({ source: '<div><script>alert(1)</script>{{ section.settings.title }}</div>', css: "", schema });
 
+const REFUSED_HEADER = "Your previous answer had problems; the ops listed were refused. Answer again with corrected ops for the whole request:";
+const LOOK_HEADER = "Your previous answer was applied, but its rendered result has these problems; answer again with all your ops, fixing them:";
+
 let seq = 0;
 const request = (extra: Partial<EditorAgentTurnRequest> = {}): EditorAgentTurnRequest => ({
   message: "add a size guide",
@@ -194,8 +197,10 @@ describe("runEditorAgentTurn", () => {
       expect(checkRendered).toHaveBeenCalledTimes(2);
       expect(checkRendered.mock.calls[0]![0]).toEqual([expect.objectContaining({ opIndex: 0, file: expect.stringContaining("#e91e63") })]);
       const text = (callModel.mock.calls[1] as unknown as [{ text: string; attempt: number }])[0].text;
-      expect(text).toContain("previous answer had problems");
-      expect(text).toContain("they look wrong when drawn");
+      // Look only: the answer was applied, so the text never says its ops were refused.
+      expect(text).toContain(`${LOOK_HEADER}\n- look_hardcoded_color: `);
+      expect(text).not.toContain("were refused");
+      expect(text).not.toContain("previous answer had problems");
       expect(text).toMatch(/look_hardcoded_color: Section .+ \(op 1\): The CSS uses fixed colours \(#e91e63\)/);
       expect(result.retried).toBe(true);
       expect(result.modelCalls).toBe(2);
@@ -268,7 +273,9 @@ describe("runEditorAgentTurn", () => {
         .mockResolvedValueOnce(answer([row({ op: "add_code_section", file: GOOD_FILE }), row({ op: "add_code_section", file: GOOD_FILE })], "Both"));
       const result = await runEditorAgentTurn(request({ checkRendered: async (nodes) => lookOf(nodes) }), { callModel });
       const text = (callModel.mock.calls[1] as unknown as [{ text: string }])[0].text;
-      expect(text).toMatch(/op 2 \(add_code_section\): invalid_code[\s\S]*look_hardcoded_color/);
+      // Mixed: both blocks, each under its own header, refused ops first.
+      expect(text).toMatch(new RegExp(`${REFUSED_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- op 2 \\(add_code_section\\): invalid_code[\\s\\S]*\\n\\n${LOOK_HEADER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n- look_hardcoded_color: `));
+      expect(text).not.toMatch(/were refused[^\n]*\n[^\n]*look_hardcoded_color/);
       expect(result.reply).toBe("Both");
       expect(result.applied).toHaveLength(2);
     });
@@ -281,6 +288,9 @@ describe("runEditorAgentTurn", () => {
     const second = callModel.mock.calls[1] as unknown as [{ text: string; attempt: number }];
     expect(second[0].attempt).toBe(2);
     expect(second[0].text).toContain("previous answer had problems");
+    // Refused only: no look block.
+    expect(second[0].text).toContain(`${REFUSED_HEADER}\n- op 1 (add_code_section): invalid_code`);
+    expect(second[0].text).not.toContain(LOOK_HEADER);
     expect(second[0].text).toMatch(/Script tags are not allowed/);
     expect(result.retried).toBe(true);
     expect(result.modelCalls).toBe(2);
