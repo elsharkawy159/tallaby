@@ -1914,7 +1914,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-142 AI Site Agent: one AI engine with skills for the whole website — P1 · Owner request 2026-12-13
 
 **What:** one reusable AI engine (`packages/agent`) for the Edit with AI chat, the editor sidebar, the Code Editor, the AI Store Builder and later the MCP. It has skills to do everything on the website through Liquid: write sections from scratch or from the kit, small patch edits, check how a section looks, the whole design system, logo/favicon/banners/section images from images the seller uploads in the chat (crop, resize and favicon by code; no image generation), pages and menus, site copy, and building a whole website. Every AI function gets a price in points from its measured p90 cost and a fixed margin (1 point = $0.003 of cost, bought at $0.01, ≥ 3.3×), shown before it runs, plus an Admin › AI costs page. Plan and price table: `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`.
-**Status:** [Approved] 2026-12-13 (owner: "no image generation … user upload the image on chat; you can do the recommendations"); decisions D1–D7 in spec §9. Not started.
+**Status:** [Started] 2026-12-13 (approved the same day: "no image generation … user upload the image on chat; you can do the recommendations"; decisions D1–D7 in spec §9). Batch A built (shared engine on the three editor pages, §7), not deployed; AI off for sellers.
 
 - **F-142a–b · P1** Phase 0: eval set of 40 requests and a live cost run of today's editor AI; owner screenshot review.
 - **F-142c–e · P1 · deps: F-142b** Phase 1: `draft` tool kind; section ops ported into `sections`/`liquid` skills; sidebar and Edit with AI moved onto the engine, behaviour-equal.
@@ -2356,6 +2356,9 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09 (2cc790e8; 0207 applied on production)
 - [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
 - [x] F-141a "Get the app" first setup step (Android and computers, gone once the app is opened) — 2026-12-12 (not deployed)
+- [x] F-142c–e One shared AI site engine (`@workspace/agent/site`: `createAiMeter`, `runSiteEdit`, engine `allowedOps`); Drag & Drop sidebar and Edit with AI moved onto it, behaviour-equal — 2026-12-13 (8de76cb0..29cca6c8; not deployed; AI still off for sellers)
+- [~] F-142p Code Editor AI: server action `codeEditorAiTurn` done 2026-12-13 (cf857ea2, e6920faf; `CODE_EDITOR_AI_AVAILABLE = false`); its panel moves into F-142x (shared chat)
+- [ ] F-142v–x Built to grow and smooth to use: defineTool/Skill/Surface + events, streaming, shared `<AiChat>` on the three pages
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2782,6 +2785,22 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Storefront:** the COD option note reads "100 EGP deposit before shipping" and the summary row "Deposit now" (no %) for a fixed amount.
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
+
+### 2026-12-13 — F-142 batch A: one shared AI engine on the editor pages (owner: "go ahead … keep going, do the recommendations"; no migration; not deployed; AI still off for sellers)
+
+- **Done:**
+  - `@workspace/agent/site` with `createAiMeter`: billing, plan, daily cap (×10 on Pro), point claim, idempotent refund, a model wrapper that counts calls and cache hits, and `settle`.
+  - `runSiteEdit`: the section engine on the meter. It refunds on a throw, keeps the AI error kind, and has `keepPointWithoutChange` for answer-only turns.
+  - The section engine takes `allowedOps`, with a new reject code `op_not_allowed`; the prompt offers only allowed ops.
+  - The Drag & Drop sidebar and Edit with AI now run on the engine, with the same results, prices and error keys.
+  - New Code Editor action `codeEditorAiTurn`: change, fix an issue, or explain one code section. It returns the proposed file for a diff and writes nothing. Feature `code_editor_ai` = 1 point. Gated by `CODE_EDITOR_AI_AVAILABLE = false`, the builder, and the `editor_agent`, `code_sections` and `code_blocks` switches.
+- **Owner, same day:** "make the AI system reusable, scalable, expandable, extendable … like Shopify/Framer … similar to Claude AI experience … smooth". Added spec §5.7 and Phase 1b (F-142v–x). The Code Editor's AI panel moves into the shared chat (F-142x).
+- **Checks:**
+  - agent package: 95 tests
+  - store-sections agent: 93 tests
+  - dashboard editor folder: 235 passed, 2 skipped
+  - typecheck of agent, store-sections, store-editor, lib and dashboard
+  - No browser check, since AI is off in code. Other sessions' uncommitted fashion-luxe tests fail in store-sections; not related.
 
 ### 2026-12-12 — F-141 "Get the app" as the first setup step (owner request; no migration; not deployed; no changelog)
 

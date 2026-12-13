@@ -4961,3 +4961,10 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Owner:** "push to live". Pushed `23e6ab6b..b90fd835` (also carried `e166f5dd` and `c7a33b7e` from another session); Coolify redeployed dashboard, admin, marketing and storefront (all `finished`, all six apps `running:healthy`). Shipping has no Coolify app, so it is not deployed by this. No migrations.
 - **Live smoke:** www.tallaby.com, /en/pricing, docs.tallaby.com, dashboard and admin /login are prerender cache HITs (0.35–0.6 s from here); an unknown marketing slug and an unknown store answer 404; dashboard / redirects to /login; /roadmap 200; tallabya.tallaby.com home and a product page render full content with og tags and JSON-LD; souq.tallaby.com 200 (cached, stale-while-revalidate).
 - **Still open:** manual E2E (sign-in, checkout incl. card return, admin, rider), prerendered store pages (store-sections clock reads), a CRUD round-trip check on a non-production database.
+
+### 2026-12-13: F-142 batch A, one shared AI site engine
+
+- **Done:** `@workspace/agent/site` (`createAiMeter`, `runSiteEdit`) now runs the Drag & Drop AI sidebar and Edit with AI. New Code Editor action `codeEditorAiTurn`, off in code.
+- **State:** no migration, not deployed, AI off for sellers.
+- **Checks:** agent 95 tests, store-sections agent 93, dashboard editor folder 235 passed (2 skipped), typecheck of five packages. No manual E2E, since AI is off in code.
+- **Details:** ROADMAP.md §7, 2026-12-13.

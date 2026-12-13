@@ -80,3 +80,25 @@ What keeps it cheap: the code reads the file and every price, stock count and SK
 **Checks on what the model can't be trusted with:** the code rates the category match, and only a strong one can go live (`matchCategory`; on a 24-row test 3 went live, all right, and 11 of 14 correct products became drafts). A name that doesn't look like a product never reaches the model (`looksLikeProductName`), a name the seller gave is never replaced, and a translation that looks taken from another row is held back (`findBorrowedTitles`). None of this adds a model call.
 
 **Credits (F-136):** 1 credit per 5 products AI writes copy for (`BULK_PRODUCTS_PER_CREDIT`), given back only when a whole group fails; PDF reading 1 credit per 2 pages (4 pages a call); rows needing no AI and the mapping cost none. **Daily caps** per Cairo day, in model calls, ×10 on Pro: 100 copy calls (`AI_PRODUCT_BULK_DAILY_LIMIT`, about 1,000 products), 20 mappings (`AI_PRODUCT_BULK_MAP_DAILY_LIMIT`), 40 PDF batches (`AI_PRODUCT_BULK_PDF_DAILY_LIMIT`).
+
+## Site agent (ROADMAP.md F-142, 2026-12-13)
+
+Every AI edit of the website runs on one engine, `@workspace/agent/site` (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`):
+
+- `createAiMeter({ sellerId, storeId, feature, dailyLimitEnv })` handles:
+  - billing and plan
+  - the daily cap: 60 model calls by default, ×10 on Pro, fails closed
+  - the point claim from `AI_CREDIT_COSTS`, with an idempotent refund
+  - `model()`: the `generateStructured` wrapper (tier `fast`, thinking `minimal`, 10-minute cache) that counts calls and cache hits
+
+  `settle({ changed })` refunds a turn that changed nothing or came wholly from the cache.
+- `runSiteEdit(meter, remaining, input)` runs the section engine (`runEditorAgentTurn`) on the meter. `allowedOps` limits what the turn may change.
+
+| Surface | Feature | Points | Daily limit env |
+|---|---|---:|---|
+| Drag & Drop sidebar | `editor_agent` | 1 per changing turn | `AI_EDITOR_AGENT_DAILY_LIMIT` |
+| Edit with AI (site turn) | `edit_with_ai` | 1 per changing turn; advice and help free | `AI_EDIT_WITH_AI_DAILY_LIMIT` |
+| Edit with AI (store turn) | `agent_<skill>` | its price per message (products 3, others 1) | (same) |
+| Code Editor | `code_editor_ai` | 1 (explain keeps it; a no-op is refunded) | `AI_CODE_EDITOR_DAILY_LIMIT` |
+
+A new AI site feature uses the meter and the runner. It never calls `generateStructured`, claims points or checks the cap by hand.
