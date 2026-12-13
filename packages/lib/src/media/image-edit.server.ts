@@ -1,7 +1,7 @@
 import { getServiceClient } from "@workspace/db/supabase/service";
 import { z } from "zod";
 import { PHOTO_QUALITY } from "../images/shrink.lib";
-import { MAX_INPUT_PIXELS, SHARP_TIMEOUT_SECONDS, withSharpSlot } from "../images/sharp-limits.server";
+import { SHARP_TIMEOUT_SECONDS, withSharpSlot } from "../images/sharp-limits.server";
 import { MEDIA_BUCKET, MEDIA_MAX_BYTES, buildMediaPath, mediaPublicUrl } from "./media.lib";
 import { ownMediaAsset } from "./own-media.server";
 import { deleteMediaAsset, recordMediaAsset } from "./server";
@@ -10,10 +10,12 @@ import { deleteMediaAsset, recordMediaAsset } from "./server";
  * Brand image edits done by code, never by AI (F-142k): crop to a ratio,
  * resize, trim a plain border and make a favicon set, from a photo of the
  * store's own media library. Each edit writes NEW media files (recorded with
- * `recordMediaAsset`); the original stays. Same input limits as
- * `shrinkStoredPhoto` (64 MP, 20 s, two at a time per server). Outputs are
- * WebP, except PNG for favicons. SVG logos never reach here (the media
- * library holds raster images only); they go through `sanitizeLogoSvg`.
+ * `recordMediaAsset`); the original stays. Inputs up to 24 MP (lower than
+ * `shrinkStoredPhoto`'s 64 MP), 20 s, two at a time per server; each output
+ * is one sharp pipeline from the original bytes, never a full-size raw buffer.
+ * Animated images are refused (`unsupported`), not cut to their first frame.
+ * Outputs are WebP, except PNG for favicons. SVG never reaches here (the media
+ * library holds raster images only; SVG input is refused).
  */
 
 export const CROP_RATIOS = { "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "16:9": 16 / 9, "21:9": 21 / 9, "3:1": 3 } as const;
@@ -24,6 +26,10 @@ export const RESIZE_MIN_SIDE = 64;
 export const RESIZE_MAX_SIDE = 4096;
 /** No edited photo is stored larger than this on its longest side. */
 const MAX_OUTPUT_SIDE = RESIZE_MAX_SIDE;
+/** About 24 megapixels: a larger image is `too_large` for an edit, refused from its header before any decode. */
+export const MAX_EDIT_INPUT_PIXELS = 24_000_000;
+/** The trim box is found on a copy at most this long on its longest side. */
+const TRIM_PROBE_SIDE = 2048;
 
 export type ImageEditOp =
   | { kind: "crop"; ratio: CropRatio; focus?: { x: number; y: number } }
@@ -61,8 +67,6 @@ export type EditedImage = {
   /** "edited", or "favicon-32" … for a favicon set. */
   label: string;
 };
-
-type Raw = { data: Buffer; info: { width: number; height: number; channels: 1 | 2 | 3 | 4 } };
 
 /** The crop box for a ratio, as large as fits, centred on `focus` (0..1, default the centre) and kept inside. */
 export function cropBox(
@@ -114,10 +118,19 @@ export async function applyImageEdits(
   }
 }
 
+/** The size `inside` a square of `side`, never enlarged (sharp's `fit: "inside"` rounding). */
+function inside(width: number, height: number, side: number): { width: number; height: number } {
+  if (Math.max(width, height) <= side) return { width, height };
+  return width >= height
+    ? { width: side, height: Math.max(1, Math.round((height * side) / width)) }
+    : { width: Math.max(1, Math.round((width * side) / height)), height: side };
+}
+
 async function runEdits(input: Uint8Array, ops: readonly ImageEditOp[]): Promise<EditedImage[]> {
   // Loaded here, so a host without the native library still loads this module.
   const { default: sharp } = await import("sharp");
-  const open = () => sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" });
+  // `pages: 1`: only the first frame is ever decoded (animated input is refused below anyway).
+  const open = () => sharp(input, { limitInputPixels: MAX_EDIT_INPUT_PIXELS, failOn: "error", pages: 1 }).timeout({ seconds: SHARP_TIMEOUT_SECONDS });
 
   let meta;
   try {
@@ -127,31 +140,78 @@ async function runEdits(input: Uint8Array, ops: readonly ImageEditOp[]): Promise
     throw new EditFailure("unsupported");
   }
   if (!meta.width || !meta.height) throw new EditFailure("unsupported");
-  if (meta.width * meta.height > MAX_INPUT_PIXELS) throw new EditFailure("too_large");
+  if (meta.width * meta.height > MAX_EDIT_INPUT_PIXELS) throw new EditFailure("too_large");
   if ((meta.pages ?? 1) > 1) throw new EditFailure("unsupported");
   if (meta.format === "svg") throw new EditFailure("unsupported");
 
-  const toRaw = async (pipeline: import("sharp").Sharp): Promise<Raw> => {
-    const { data, info } = await pipeline.timeout({ seconds: SHARP_TIMEOUT_SECONDS }).raw().toBuffer({ resolveWithObject: true });
-    return { data, info: { width: info.width, height: info.height, channels: info.channels } };
-  };
-  const fromRaw = (raw: Raw) =>
-    sharp(raw.data, { raw: { width: raw.info.width, height: raw.info.height, channels: raw.info.channels } }).timeout({
-      seconds: SHARP_TIMEOUT_SECONDS,
-    });
+  // The geometry is planned from the header alone: the region of the upright source (`box`) and the size it is
+  // drawn at (`out`). Each output is then one sharp pipeline (rotate → extract → resize → encode), so no
+  // full-size raw buffer is ever held in memory. Only `trim` reads pixels, through a pipeline of its own.
+  const swap = (meta.orientation ?? 1) >= 5;
+  const sourceWidth = swap ? meta.height : meta.width;
+  const sourceHeight = swap ? meta.width : meta.height;
+  let box = { left: 0, top: 0, width: sourceWidth, height: sourceHeight };
+  let out = { width: sourceWidth, height: sourceHeight };
 
-  // Upright by its EXIF orientation, in sRGB, as raw pixels: no metadata reaches the new file.
-  let current = await toRaw(open().rotate().toColourspace("srgb"));
+  /** `box` in whole pixels, kept inside the source. */
+  const region = () => {
+    const left = Math.min(Math.max(0, Math.round(box.left)), sourceWidth - 1);
+    const top = Math.min(Math.max(0, Math.round(box.top)), sourceHeight - 1);
+    return {
+      left,
+      top,
+      width: Math.min(Math.max(1, Math.round(box.width)), sourceWidth - left),
+      height: Math.min(Math.max(1, Math.round(box.height)), sourceHeight - top),
+    };
+  };
+  /**
+   * Upright by its EXIF orientation, in sRGB, cut to `box` and drawn at `size` (`fill`, or `contain` on a clear
+   * background for a favicon). Never more than one extract and one resize (sharp keeps only the last of each).
+   * No metadata reaches the new file.
+   */
+  const draw = (size: { width: number; height: number }, fit: "fill" | "contain" = "fill") => {
+    const r = region();
+    let pipeline = open().rotate().toColourspace("srgb");
+    if (r.left !== 0 || r.top !== 0 || r.width !== sourceWidth || r.height !== sourceHeight) pipeline = pipeline.extract(r);
+    if (size.width !== r.width || size.height !== r.height || fit === "contain") {
+      pipeline = pipeline.resize({ width: size.width, height: size.height, fit, ...(fit === "contain" && { background: { r: 0, g: 0, b: 0, alpha: 0 } }) });
+    }
+    return pipeline;
+  };
+  /** Moves `box` to a sub-rectangle given in `out` pixels. */
+  const narrow = (sub: { left: number; top: number; width: number; height: number }) => {
+    const sx = box.width / out.width;
+    const sy = box.height / out.height;
+    box = { left: box.left + sub.left * sx, top: box.top + sub.top * sy, width: sub.width * sx, height: sub.height * sy };
+    out = { width: sub.width, height: sub.height };
+  };
 
   for (const op of ops) {
     if (op.kind === "crop") {
-      const box = cropBox(current.info.width, current.info.height, op.ratio, op.focus);
-      current = await toRaw(fromRaw(current).extract(box));
+      narrow(cropBox(out.width, out.height, op.ratio, op.focus));
     } else if (op.kind === "resize") {
-      current = await toRaw(fromRaw(current).resize({ width: op.maxSide, height: op.maxSide, fit: "inside", withoutEnlargement: true }));
+      out = inside(out.width, out.height, op.maxSide);
     } else if (op.kind === "trim") {
+      // The trim box is found on a copy at most TRIM_PROBE_SIDE on its longest side (bounded memory), then
+      // scaled back to `out` pixels. Sharp trims before it extracts, so the copy is made first.
+      const probeSize = inside(out.width, out.height, TRIM_PROBE_SIDE);
+      const probe = await draw(probeSize).raw().toBuffer({ resolveWithObject: true });
       try {
-        current = await toRaw(fromRaw(current).trim({ threshold: 10 }));
+        const { info } = await sharp(probe.data, { raw: { width: probe.info.width, height: probe.info.height, channels: probe.info.channels } })
+          .timeout({ seconds: SHARP_TIMEOUT_SECONDS })
+          .trim({ threshold: 10 })
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        const sx = out.width / probe.info.width;
+        const sy = out.height / probe.info.height;
+        const left = Math.round(Math.abs(info.trimOffsetLeft ?? 0) * sx);
+        const top = Math.round(Math.abs(info.trimOffsetTop ?? 0) * sy);
+        narrow({
+          left,
+          top,
+          width: Math.max(1, Math.min(out.width - left, Math.round(info.width * sx))),
+          height: Math.max(1, Math.min(out.height - top, Math.round(info.height * sy))),
+        });
       } catch (error) {
         // A plain image has nothing to trim: keep it as it is.
         if (!(error instanceof Error) || !/trim/i.test(error.message)) throw error;
@@ -159,21 +219,14 @@ async function runEdits(input: Uint8Array, ops: readonly ImageEditOp[]): Promise
     } else {
       const images: EditedImage[] = [];
       for (const size of FAVICON_SIZES) {
-        const bytes = await fromRaw(current)
-          .resize({ width: size, height: size, fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
-          .png({ compressionLevel: 9 })
-          .toBuffer();
+        const bytes = await draw({ width: size, height: size }, "contain").png({ compressionLevel: 9 }).toBuffer();
         images.push({ bytes: new Uint8Array(bytes), mime: "image/png", width: size, height: size, label: `favicon-${size}` });
       }
       return images;
     }
   }
 
-  let pipeline = fromRaw(current);
-  if (Math.max(current.info.width, current.info.height) > MAX_OUTPUT_SIDE) {
-    pipeline = pipeline.resize({ width: MAX_OUTPUT_SIDE, height: MAX_OUTPUT_SIDE, fit: "inside" });
-  }
-  const { data, info } = await pipeline.webp({ quality: PHOTO_QUALITY }).toBuffer({ resolveWithObject: true });
+  const { data, info } = await draw(inside(out.width, out.height, MAX_OUTPUT_SIDE)).webp({ quality: PHOTO_QUALITY }).toBuffer({ resolveWithObject: true });
   return [{ bytes: new Uint8Array(data), mime: "image/webp", width: info.width, height: info.height, label: "edited" }];
 }
 

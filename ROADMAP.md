@@ -2877,7 +2877,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Done:**
   - `design` skill: `set_palette` (a low-contrast warning makes the card high risk, never refused), `set_typography`, `set_layout` (radius, width, padding, product stage) and `set_motion`. All save the design system draft with version checks.
   - `packages/lib/src/media`:
-    - `editStoreImage`: crop to a ratio or focus, resize, trim, favicon set 32/180/512. It uses sharp (shared 2-at-a-time pool, 64 MP, 20 s) and writes new media; the original stays.
+    - `editStoreImage`: crop to a ratio or focus, resize, trim, favicon set 32/180/512. It uses sharp (shared 2-at-a-time pool, 24 MP, 20 s, one pipeline per output with no full-size raw buffer) and writes new media; the original stays.
     - `ownMediaAsset`: the ownership check, moved from the dashboard.
     - `sanitizeLogoSvg`: unused, since uploads can't be SVG.
   - `brand` skill:

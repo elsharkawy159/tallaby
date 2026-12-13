@@ -97,7 +97,7 @@ export function brandSkill(deps: BrandSkillDeps = {}): Skill {
     const result = await editImage(ctx.sellerId, ctx.storeId, media.path, ops);
     if (result.ok) return result.outputs;
     if (result.error === "not_found") throw new AgentError("not_found", "That photo isn't in this store's media.");
-    if (result.error === "too_large") return refuse("too_large", "The photo is too big (over 64 megapixels or 5 MB).");
+    if (result.error === "too_large") return refuse("too_large", "The photo is too big (over 24 megapixels or 5 MB).");
     if (result.error === "unsupported") return refuse("unsupported", "This photo can't be used (moving pictures and broken files can't).");
     throw new AgentError("tool_failed", "The photo could not be saved. Try again.");
   }

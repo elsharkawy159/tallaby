@@ -58,10 +58,10 @@ async function pixel(bytes: Uint8Array, x: number, y: number): Promise<number[]>
 }
 
 /** A small PNG whose header claims a huge size (the pixel limit reads the header only). */
-async function claimsHuge(): Promise<Uint8Array> {
+async function claimsHuge(width = 10_000, height = 10_000): Promise<Uint8Array> {
   const png = Buffer.from(await sharp({ create: { width: 2, height: 2, channels: 3, background: "#fff" } }).png().toBuffer());
-  png.writeUInt32BE(10_000, 16);
-  png.writeUInt32BE(10_000, 20);
+  png.writeUInt32BE(width, 16);
+  png.writeUInt32BE(height, 20);
   png.writeUInt32BE(crc32(png.subarray(12, 29)) >>> 0, 29);
   return new Uint8Array(png);
 }
@@ -143,6 +143,50 @@ describe("applyImageEdits", () => {
 
   it("refuses an image over the pixel limit", async () => {
     expect(await applyImageEdits(await claimsHuge(), [{ kind: "resize", maxSide: 512 }])).toEqual({ ok: false, error: "too_large" });
+  });
+
+  it("refuses an image over 24 MP from its header alone, without decoding it", async () => {
+    // 5000×5000 = 25 MP claimed by a 2×2 file: decoding it would fail as broken, not as too large.
+    expect(await applyImageEdits(await claimsHuge(5000, 5000), [{ kind: "crop", ratio: "1:1" }])).toEqual({ ok: false, error: "too_large" });
+    expect(await applyImageEdits(await claimsHuge(5000, 5000), [{ kind: "trim" }])).toEqual({ ok: false, error: "too_large" });
+  });
+
+  it("edits a flat 24 MP image (crop, resize, favicon) inside the output cap", async () => {
+    const flat = new Uint8Array(await sharp({ create: { width: 6000, height: 4000, channels: 3, background: "#ff0000" } }).png({ compressionLevel: 1 }).toBuffer());
+    const cropped = await applyImageEdits(flat, [{ kind: "crop", ratio: "16:9" }]);
+    if (!cropped.ok) throw new Error(cropped.error);
+    expect(cropped.images[0]).toMatchObject({ width: 4096, height: 2304 });
+    const resized = await applyImageEdits(flat, [{ kind: "trim" }, { kind: "resize", maxSide: 600 }]);
+    if (!resized.ok) throw new Error(resized.error);
+    expect(resized.images[0]).toMatchObject({ width: 600, height: 400 });
+    const icons = await applyImageEdits(flat, [{ kind: "crop", ratio: "1:1" }, { kind: "favicon" }]);
+    if (!icons.ok) throw new Error(icons.error);
+    expect(icons.images.map((image) => image.width)).toEqual([32, 180, 512]);
+  }, 30_000);
+
+  it("plans the geometry on the upright image (EXIF orientation)", async () => {
+    // Stored 300×200 with orientation 6 (rotate 90°): upright it is 200×300.
+    const rotated = await sharp(Buffer.from(await halves())).jpeg().withMetadata({ orientation: 6 }).toBuffer();
+    const result = await applyImageEdits(new Uint8Array(rotated), [{ kind: "crop", ratio: "4:5" }]);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.images[0]).toMatchObject({ width: 200, height: 250 });
+  });
+
+  it("chains crop after resize and trim after crop on the original's pixels", async () => {
+    const inner = await sharp({ create: { width: 40, height: 20, channels: 3, background: "#000" } }).png().toBuffer();
+    const framed = await sharp({ create: { width: 200, height: 100, channels: 3, background: "#ffffff" } })
+      .composite([{ input: inner, left: 130, top: 40 }])
+      .png()
+      .toBuffer();
+    // Crop the right square (100..200), then trim: only the black box is left.
+    const result = await applyImageEdits(new Uint8Array(framed), [{ kind: "crop", ratio: "1:1", focus: { x: 1, y: 0.5 } }, { kind: "trim" }]);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.images[0]).toMatchObject({ width: 40, height: 20 });
+    const [r, g, b] = await pixel(result.images[0]!.bytes, 20, 10);
+    expect(Math.max(r!, g!, b!)).toBeLessThan(40);
+    const both = await applyImageEdits(await halves(), [{ kind: "resize", maxSide: 150 }, { kind: "crop", ratio: "1:1" }]);
+    if (!both.ok) throw new Error(both.error);
+    expect(both.images[0]).toMatchObject({ width: 100, height: 100 });
   });
 
   it("refuses an animated image", async () => {
