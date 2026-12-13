@@ -32,7 +32,7 @@ export const SITE_SURFACES: Readonly<Record<SiteSurfaceId, SiteSurface>> = Objec
     id: "code_editor",
     feature: "code_editor_ai",
     dailyLimitEnv: "AI_CODE_EDITOR_DAILY_LIMIT",
-    allowedOps: ["update_code_section"],
+    allowedOps: ["update_code_section", "patch_code_section"],
     streams: true,
   }),
 });

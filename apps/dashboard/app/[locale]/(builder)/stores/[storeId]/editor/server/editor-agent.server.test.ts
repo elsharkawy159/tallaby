@@ -84,7 +84,7 @@ const hero = {
 
 const EMPTY_ROW = {
   sectionId: null, nodeId: null, after: null, to: null, file: null, name: null, prop: null, src: null, ar: null, en: null,
-  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null,
+  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null, editsJson: null,
 };
 const TEXT_OP = { ...EMPTY_ROW, op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "اطلب الآن", en: "Order now" };
 const FILE = joinSectionFile({

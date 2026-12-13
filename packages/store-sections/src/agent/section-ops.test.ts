@@ -82,7 +82,7 @@ describe("applySectionOps", () => {
   });
 
   it("lists every op name", () => {
-    expect(SECTION_OP_NAMES).toHaveLength(14);
+    expect(SECTION_OP_NAMES).toHaveLength(15);
   });
 
   describe("set_text", () => {
@@ -394,6 +394,104 @@ describe("applySectionOps", () => {
       );
       const updated = applySectionOps({ sections }, [{ op: "update_code_section", sectionId: id, settings: { featured: "p-other" } }], opts({ target: { kind: "page", sectionId: id } }));
       expect((findCodeNode(updated.content.sections.find((s) => s.id === id)!.componentTree)!.props.settings as Record<string, unknown>).featured).toBe("p-mine");
+    });
+
+    describe("patch_code_section", () => {
+      const withFaq = () => {
+        const added = applySectionOps(page(), [{ op: "add_code_section", file: FAQ_FILE }], opts());
+        const id = added.applied[0]!.sectionId;
+        const seeded = applySectionOps(added.content, [{ op: "update_code_section", sectionId: id, settings: { title: { ar: "أسئلتكم", en: "Your questions" } } }], opts({ target: { kind: "page", sectionId: id } }));
+        return { content: seeded.content, id, o: opts({ target: { kind: "page", sectionId: id } }) };
+      };
+      const codeOf = (content: { sections: SectionInstance[] }, id: string) => findCodeNode(content.sections.find((s) => s.id === id)!.componentTree)!;
+
+      it("changes one line, keeps the seller's values, and returns an update with the whole file", () => {
+        const { content, id, o } = withFaq();
+        const before = codeOf(content, id);
+        const { content: after, applied, rejected } = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: 'class="faq"', replace: 'class="faq faq--wide"' }] }], o);
+        expect(rejected).toEqual([]);
+        const code = codeOf(after, id);
+        expect(code.props.source).toContain("faq--wide");
+        expect(code.props.css).toBe(before.props.css);
+        expect((code.props.settings as Record<string, unknown>).title).toEqual({ ar: "أسئلتكم", en: "Your questions" });
+        expect(code.props.blocks).toEqual(before.props.blocks);
+        // The editor applies it as a plain update: no patch support needed in the browser.
+        const op = applied[0]!.op as { op: string; file: string; edits?: unknown };
+        expect(op.op).toBe("update_code_section");
+        expect(op.edits).toBeUndefined();
+        // The whole file, as the stored element joins it.
+        expect(op.file).toBe(joinSectionFile({ source: code.props.source as string, css: code.props.css as string, schema: code.props.schema as never }));
+        expect(op.file).toContain('class="faq faq--wide"');
+        expect(op.file).toContain("{% schema %}");
+        const again = applySectionOps(content, applied.map((a) => a.op), o);
+        expect(again.content).toEqual(after);
+      });
+
+      it("matches the same result as update_code_section with the patched file", () => {
+        const { content, id, o } = withFaq();
+        const newFile = FAQ_FILE.replace("padding-block: 24px", "padding-block: 40px");
+        const patched = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: "padding-block: 24px", replace: "padding-block: 40px" }] }], o);
+        const updated = applySectionOps(content, [{ op: "update_code_section", sectionId: id, file: newFile }], o);
+        expect(patched.content).toEqual(updated.content);
+        expect(patched.applied[0]!.op).toEqual(updated.applied[0]!.op);
+      });
+
+      it("refuses a find that is missing (patch_no_match) and changes nothing", () => {
+        const { content, id, o } = withFaq();
+        const result = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: 'class="faq"', replace: 'class="x"' }, { find: "not in the file", replace: "y" }] }], o);
+        expect(result.rejected[0]!.code).toBe("patch_no_match");
+        expect(result.rejected[0]!.issues?.[0]?.message).toContain("Edit 2");
+        expect(result.content).toEqual(content);
+      });
+
+      it("refuses a find that appears twice (patch_ambiguous) and changes nothing", () => {
+        const { content, id, o } = withFaq();
+        const result = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: "summary>", replace: "summary >" }] }], o);
+        expect(result.rejected[0]!.code).toBe("patch_ambiguous");
+        expect(result.content).toEqual(content);
+      });
+
+      it("applies edits in order, each on the text the one before left", () => {
+        const { content, id, o } = withFaq();
+        const result = applySectionOps(
+          content,
+          [{ op: "patch_code_section", sectionId: id, edits: [{ find: 'class="faq"', replace: 'class="faq-one"' }, { find: 'class="faq-one"', replace: 'class="faq-two"' }] }],
+          o,
+        );
+        expect(result.rejected).toEqual([]);
+        expect(codeOf(result.content, id).props.source).toContain('class="faq-two"');
+        // The second edit's find exists only after the first: in reverse order it misses.
+        const reversed = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: 'class="faq-one"', replace: "x" }, { find: 'class="faq"', replace: 'class="faq-one"' }] }], o);
+        expect(reversed.rejected[0]!.code).toBe("patch_no_match");
+      });
+
+      it("a patched file that fails the checks is invalid_code with the issues", () => {
+        const { content, id, o } = withFaq();
+        const result = applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: "{% endfor %}", replace: "" }] }], {
+          ...o,
+          codeProps: (file, rest) => ({ props: { source: file, settings: rest.settings, blocks: rest.blocks } as never, issues: [{ code: "invalid_code", message: "Unclosed for", line: 1 }] }),
+        });
+        expect(result.rejected[0]!.code).toBe("invalid_code");
+        expect(result.rejected[0]!.issues?.[0]?.message).toBe("Unclosed for");
+      });
+
+      it("keeps the caps: edits 1–10, find 1–2000, replace ≤ 8000; a tree section and the code op cap", () => {
+        const { content, id, o } = withFaq();
+        const bad = [
+          [],
+          Array.from({ length: 11 }, () => ({ find: "a", replace: "b" })),
+          [{ find: "", replace: "b" }],
+          [{ find: "x".repeat(2001), replace: "b" }],
+          [{ find: 'class="faq"', replace: "x".repeat(8001) }],
+        ];
+        for (const edits of bad) expect(applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits }], o).rejected[0]!.code).toBe("invalid_op");
+        expect(applySectionOps(page(), [{ op: "patch_code_section", sectionId: "s-hero", edits: [{ find: "a", replace: "b" }] }], opts()).rejected[0]!.code).toBe("not_code_section");
+        const many = Array.from({ length: MAX_CODE_OPS_PER_TURN + 1 }, (_, i) => ({ op: "patch_code_section", sectionId: id, edits: [{ find: i === 0 ? 'class="faq"' : `class="faq${"-x".repeat(i)}"`, replace: `class="faq${"-x".repeat(i + 1)}"` }] }));
+        const capped = applySectionOps(content, many, o);
+        expect(capped.applied).toHaveLength(MAX_CODE_OPS_PER_TURN);
+        expect(capped.rejected.map((r) => r.code)).toEqual(["too_many_code_ops"]);
+        expect(applySectionOps(content, [{ op: "patch_code_section", sectionId: id, edits: [{ find: 'class="faq"', replace: "x" }] }], { ...o, allowCode: false }).rejected[0]!.code).toBe("code_disabled");
+      });
     });
 
     it("refuses update on a tree section", () => {

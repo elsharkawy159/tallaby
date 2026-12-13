@@ -28,7 +28,8 @@ import { fixMessage } from "./code-editor-ai.lib";
  * op applies to the saved section with every check). Then
  * the daily cap and 1 point (`code_editor_ai`), claimed before the call and
  * given back when the file did not change or the answer came from the cache. The model
- * may only rewrite that section (`update_code_section`); an explanation takes
+ * may only change that section (`update_code_section`, or `patch_code_section`
+ * except on a draft fix); an explanation takes
  * no op and keeps its point (the answer is the product).
  *
  * Cost (docs/ai.md): the engine's one `fast` call, thinking `minimal`, capped
@@ -109,7 +110,8 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       history: turn.history,
       store: { name: row.name, defaultLocale, locales: supported.length ? supported : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
       allowCode: true,
-      allowedOps: explain ? [] : CHANGE_OPS,
+      // A draft fix has no patch: the model's "find" texts come from the draft but would apply to the saved file.
+      allowedOps: explain ? [] : draft !== undefined ? CHANGE_OPS.filter((op) => op !== "patch_code_section") : CHANGE_OPS,
       content: { sections },
       ...(explain && { keepPointWithoutChange: true }),
       ...(draft !== undefined && { currentFile: draft }),

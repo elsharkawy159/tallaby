@@ -1000,6 +1000,8 @@
         "invalid_style": "the style wasn't valid",
         "css_too_large": "the CSS was too long",
         "invalid_code": "the code had problems",
+        "patch_no_match": "the part to change wasn't found in the code",
+        "patch_ambiguous": "the part to change appears more than once in the code",
         "too_many_sections": "the page already has the most sections it can hold",
         "not_allowed": "that change isn't allowed",
         "invalid_result": "the result wasn't valid",

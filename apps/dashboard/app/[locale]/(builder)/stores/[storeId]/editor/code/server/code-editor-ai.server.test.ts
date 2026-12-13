@@ -93,7 +93,7 @@ const editorData = () => ({
 
 const EMPTY_ROW = {
   sectionId: null, nodeId: null, after: null, to: null, file: null, name: null, prop: null, src: null, ar: null, en: null,
-  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null,
+  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null, editsJson: null,
 };
 const UPDATE_OP = { ...EMPTY_ROW, op: "update_code_section", sectionId: "s-code", file: NEW_FILE };
 
@@ -359,7 +359,48 @@ describe("codeEditorAiTurn", () => {
     expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
   });
 
-  it("core: only the registry's op is allowed", () => {
-    expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section"]);
+  it("core: only the registry's ops are allowed", () => {
+    expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section", "patch_code_section"]);
+  });
+
+  describe("patch_code_section", () => {
+    const PATCH_OP = { ...EMPTY_ROW, op: "patch_code_section", sectionId: "s-code", editsJson: JSON.stringify([{ find: "<h2>", replace: "<h3>" }, { find: "</h2>", replace: "</h3>" }]) };
+
+    it("is offered, and a patch returns the whole patched file and charges the point", async () => {
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "صغّرت العنوان", ops: [PATCH_OP] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input());
+      expect(result).toEqual({
+        success: true,
+        data: { reply: "صغّرت العنوان", file: NEW_FILE, previousFile: OLD_FILE, creditsUsed: 1, creditsRemaining: 41, rejected: [] },
+      });
+      expect(mocks.generateStructured.mock.calls[0]?.[0].system).toContain("patch_code_section");
+      expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+    });
+
+    it("a patch that leaves the file as it was proposes no file and gives the point back", async () => {
+      const noop = { ...PATCH_OP, editsJson: JSON.stringify([{ find: "<h2>", replace: "<h2>" }]) };
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [noop] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input());
+      expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, rejected: [] } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a find that isn't in the file is refused and the point goes back", async () => {
+      const miss = { ...PATCH_OP, editsJson: JSON.stringify([{ find: "<h5>", replace: "<h3>" }]) };
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [miss] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input());
+      expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, rejected: [{ code: "patch_no_match" }] } });
+    });
+
+    it("is not offered on a draft fix (its finds would come from the draft but apply to the saved file)", async () => {
+      const issue = { code: "liquid_syntax", message: "Unclosed tag", line: 1 };
+      const DRAFT = OLD_FILE.replace("{{ section.settings.title }}</h2>", "{{ section.settings.title </h2>");
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [PATCH_OP] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "", issue, draft: DRAFT }));
+      expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, rejected: [{ code: "op_not_allowed" }] } });
+      const system = mocks.generateStructured.mock.calls[0]?.[0].system as string;
+      expect(system).toContain("update_code_section");
+      expect(system).not.toContain("patch_code_section");
+    });
   });
 });

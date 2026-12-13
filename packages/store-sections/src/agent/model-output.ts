@@ -35,6 +35,7 @@ export const editorAgentModelOpSchema = z.object({
   href: text("set_link: the link. Else null."),
   settingsJson: text("Code ops: a JSON object of setting values by setting id. Else null."),
   blocksJson: text('Code ops: a JSON array of blocks, [{"type":"…","settings":{…}}]. Else null.'),
+  editsJson: text('patch_code_section: a JSON array of edits, [{"find":"exact text of the current file","replace":"new text"}]. Else null.'),
 });
 export type EditorAgentModelOp = z.infer<typeof editorAgentModelOpSchema>;
 
@@ -77,11 +78,14 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
   const style = parseJson(row.styleJson);
   const settings = parseJson(row.settingsJson);
   const blocks = parseJson(row.blocksJson);
-  if (!style.ok || !settings.ok || !blocks.ok) return INVALID;
+  // Older rows (and hosts' tests) may leave the field out entirely.
+  const edits = parseJson(row.editsJson);
+  if (!style.ok || !settings.ok || !blocks.ok || !edits.ok) return INVALID;
+  const json: Record<string, unknown> = { style: style.value, settings: settings.value, blocks: blocks.value, edits: edits.value };
   const pick = <K extends string>(...keys: K[]) => {
     const out: Record<string, unknown> = { op: row.op };
     for (const key of keys) {
-      const value = key === "style" ? style.value : key === "settings" ? settings.value : key === "blocks" ? blocks.value : (row as Record<string, unknown>)[key];
+      const value = key in json ? json[key] : (row as Record<string, unknown>)[key];
       if (value !== null && value !== undefined) out[key] = value;
     }
     return out;
@@ -91,6 +95,8 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
       return pick("after", "file", "settings", "blocks", "name");
     case "update_code_section":
       return pick("sectionId", "file", "settings", "blocks", "name");
+    case "patch_code_section":
+      return pick("sectionId", "edits", "settings", "blocks", "name");
     case "convert_to_code_section":
       return pick("sectionId", "file", "settings", "blocks", "name");
     case "set_text":

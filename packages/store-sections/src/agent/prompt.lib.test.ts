@@ -59,7 +59,8 @@ describe("editor agent system prompt", () => {
     }
     // Every line is billed on every call (docs/ai.md rule 8): the plain variant was 4,937 characters before the craft rules.
     expect(plain.length).toBeLessThan(7000);
-    expect(withCode.length).toBeLessThan(17_500);
+    // +300 for patch_code_section (F-142f): its line pays for itself on the first small edit that skips a whole file.
+    expect(withCode.length).toBeLessThan(17_800);
   });
 
   it("is a constant per variant (cache-friendly prefix)", () => {
@@ -87,6 +88,17 @@ describe("editor agent system prompt", () => {
     expect(some).not.toContain("duplicate_node");
     expect(some).not.toContain("set_style");
     expect(some).not.toContain("{% schema %}");
+  });
+
+  it("offers patch_code_section only when allowed, with the prefer-patch and value-only guidance", () => {
+    expect(withCode).toContain("patch_code_section");
+    expect(withCode).toMatch(/patch_code_section \{sectionId, editsJson[^\n]*prefer it for a small change[^\n]*Copy each "find" exactly/);
+    expect(withCode).toMatch(/value-only change is file null with settingsJson; a whole file only for a big rewrite/);
+    expect(plain).not.toContain("patch_code_section");
+    const both = buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: ["update_code_section", "patch_code_section"] });
+    expect(both).toContain("patch_code_section");
+    expect(both).not.toContain("add_code_section");
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: ["update_code_section"] })).not.toContain("patch_code_section");
   });
 
   it("allowedOps [] offers no ops and says so; undefined and the full list match the default", () => {

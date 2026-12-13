@@ -40,6 +40,7 @@ const row = (fields: Partial<EditorAgentModelOp> & { op: EditorAgentModelOp["op"
   href: null,
   settingsJson: null,
   blocksJson: null,
+  editsJson: null,
   ...fields,
 });
 
@@ -111,6 +112,34 @@ describe("runEditorAgentTurn", () => {
     expect(result.codeNodes).toHaveLength(1);
     expect(result.codeNodes[0]!.file).toContain("{% schema %}");
     expect(result.content.sections.map((s) => s.id)).toEqual(["s-hero", result.applied[0]!.sectionId, "s-2"]);
+  });
+
+  it("patch_code_section: applies with the full checks, and a patched file that fails them retries once with the issues", async () => {
+    const added = applySectionOps(request().content, [{ op: "add_code_section", file: GOOD_FILE, newSectionId: "s-code" }], { target: { kind: "page", sectionId: "s-hero" }, defaultLocale: "ar", allowCode: true });
+    const code = added.content.sections.find((s) => s.id === "s-code")!;
+    const req = request({ target: { kind: "page", sectionId: "s-code" }, section: code, content: added.content, message: "make the title an h3" });
+
+    const good = row({ op: "patch_code_section", sectionId: "s-code", editsJson: JSON.stringify([{ find: "<h2>", replace: "<h3>" }, { find: "</h2>", replace: "</h3>" }]) });
+    const ok = await runEditorAgentTurn(req, { callModel: async () => answer([good]) });
+    expect(ok.rejected).toEqual([]);
+    expect(ok.ops).toEqual([expect.objectContaining({ op: "update_code_section", sectionId: "s-code" })]);
+    const file = (ok.ops[0] as { file: string }).file;
+    expect(file).toContain("<h3>{{ section.settings.title }}</h3>");
+    expect(file).not.toContain("h2>");
+    expect(file).toContain("{% schema %}");
+    expect(ok.codeNodes).toHaveLength(1);
+
+    const bad = row({ op: "patch_code_section", sectionId: "s-code", editsJson: JSON.stringify([{ find: "<h2>", replace: "<script>alert(1)</script><h2>" }]) });
+    const callModel = vi.fn(async () => answer([bad]));
+    const result = await runEditorAgentTurn(req, { callModel });
+    expect(callModel).toHaveBeenCalledTimes(2);
+    expect((callModel.mock.calls[1] as unknown as [{ text: string }])[0].text).toMatch(/op 1 \(patch_code_section on s-code\): invalid_code[\s\S]*Script tags are not allowed/);
+    expect(result.rejected).toMatchObject([{ code: "invalid_code" }]);
+
+    // A miss is refused without a retry (nothing to fix in the code).
+    const miss = vi.fn(async () => answer([row({ op: "patch_code_section", sectionId: "s-code", editsJson: '[{"find":"<h5>","replace":"x"}]' })]));
+    expect((await runEditorAgentTurn(req, { callModel: miss })).rejected).toMatchObject([{ code: "patch_no_match" }]);
+    expect(miss).toHaveBeenCalledTimes(1);
   });
 
   it("retries once with the problems when a code file has <script>, then rejects it", async () => {
@@ -344,6 +373,19 @@ describe("model output", () => {
       blocks: [{ type: "item" }],
     });
     expect(toSectionOpCandidate(row({ op: "set_text", sectionId: "s", nodeId: "n", prop: "text", ar: "أ" }))).toEqual({ op: "set_text", sectionId: "s", nodeId: "n", prop: "text", ar: "أ" });
+  });
+
+  it("patch_code_section: parses editsJson, and a broken one is an invalid op", () => {
+    expect(toSectionOpCandidate(row({ op: "patch_code_section", sectionId: "s", file: "ignored", editsJson: '[{"find":"a","replace":"b"}]', settingsJson: '{"title":"A"}' }))).toEqual({
+      op: "patch_code_section",
+      sectionId: "s",
+      edits: [{ find: "a", replace: "b" }],
+      settings: { title: "A" },
+    });
+    const broken = toSectionOpCandidate(row({ op: "patch_code_section", sectionId: "s", editsJson: "[{find" }));
+    expect(applySectionOps({ sections: [] }, [broken], { target: { kind: "page" }, defaultLocale: "ar", allowCode: true }).rejected[0]!.code).toBe("invalid_op");
+    // editsJson is only read for a patch.
+    expect(toSectionOpCandidate(row({ op: "update_code_section", sectionId: "s", editsJson: '[{"find":"a","replace":"b"}]' }))).toEqual({ op: "update_code_section", sectionId: "s" });
   });
 
   it("caps and cleans the reply", () => {

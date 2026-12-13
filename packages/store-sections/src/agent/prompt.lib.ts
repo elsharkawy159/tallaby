@@ -37,7 +37,7 @@ import { designSystemToTokens } from "../core/theme";
 import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
-import { CODE_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
+import { CODE_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PATCH_EDITS, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
 import { isCodeSection, promptText, serializeCodeSection, serializeOutline, serializePageSections, serializeTreeSection, type OutlineEntry } from "./serialize";
 
 export const EDITOR_AGENT_FEATURE = "editor_agent";
@@ -193,7 +193,8 @@ function filterTreeOps(allowed: ReadonlySet<SectionOpName>): string {
 
 const CODE_OP_LINES: Partial<Record<SectionOpName, string>> = {
   add_code_section: `- add_code_section {after, file, name, settingsJson, blocksJson}: add a new section after a section id of the outline, or "start" or "end" (null: right after the targeted section).`,
-  update_code_section: `- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are.`,
+  update_code_section: `- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are. A value-only change is file null with settingsJson; a whole file only for a big rewrite.`,
+  patch_code_section: `- patch_code_section {sectionId, editsJson, name, settingsJson, blocksJson}: prefer it for a small change to the file. editsJson: [{"find","replace"}], 1–${MAX_PATCH_EDITS} edits applied in order. Copy each "find" exactly from the current file, short but unique; a missing or repeated "find" refuses the op.`,
   convert_to_code_section: `- convert_to_code_section {sectionId, file, name, settingsJson, blocksJson}: rebuild a tree section as a code section in the same place, when the seller wants a layout the elements can't make (a comparison table, a timeline, an unusual grid). Copy its texts into the new settings' defaults.`,
 };
 

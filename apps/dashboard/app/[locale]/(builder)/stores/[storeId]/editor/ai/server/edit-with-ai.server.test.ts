@@ -147,7 +147,7 @@ const editorData = () => ({
 
 const ROW = {
   sectionId: null, nodeId: null, after: null, to: null, file: null, name: null, prop: null, src: null, ar: null, en: null,
-  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null,
+  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null, editsJson: null,
 };
 const editAnswer = (ops: Record<string, unknown>[], reply = "تم") => ({ object: { reply, ops: ops.map((op) => ({ ...ROW, ...op })) }, cached: false });
 const IMAGE_OP = { op: "set_image", sectionId: "s-hero", nodeId: "n-img", src: PHOTO };

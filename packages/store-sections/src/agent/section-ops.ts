@@ -56,6 +56,10 @@ export const MAX_CODE_OPS_PER_TURN = 3;
 export const MAX_AGENT_FILE_BYTES = 128 * 1024;
 /** A code section's file as the prompt shows it, and a fix turn's unsaved file at most: one point covers the turn (docs/ai.md). */
 export const MAX_CODE_PROMPT_BYTES = 24 * 1024;
+/** `patch_code_section`: edits per op, and each edit's find and replace text (characters). */
+export const MAX_PATCH_EDITS = 10;
+export const MAX_PATCH_FIND_LENGTH = 2000;
+export const MAX_PATCH_REPLACE_LENGTH = 8000;
 const MAX_TEXT_LENGTH = 2000;
 const MAX_URL_LENGTH = 2048;
 const MAX_NAME_LENGTH = 80;
@@ -91,6 +95,11 @@ const blocksSchema = z
   .max(MAX_BLOCKS);
 const nameSchema = z.string().max(200);
 const codeFields = { settings: valuesSchema.optional(), blocks: blocksSchema.optional(), name: nameSchema.optional() };
+const editsSchema = z
+  .array(z.object({ find: z.string().min(1).max(MAX_PATCH_FIND_LENGTH), replace: z.string().max(MAX_PATCH_REPLACE_LENGTH) }))
+  .min(1)
+  .max(MAX_PATCH_EDITS)
+  .refine((edits) => edits.reduce((sum, e) => sum + utf8Length(e.find) + utf8Length(e.replace), 0) <= MAX_AGENT_FILE_BYTES, "patch_too_large");
 
 export const sectionOpSchema = z.discriminatedUnion("op", [
   z.object({
@@ -105,6 +114,13 @@ export const sectionOpSchema = z.discriminatedUnion("op", [
     newNodeId: idSchema.optional(),
   }),
   z.object({ op: z.literal("update_code_section"), sectionId: idSchema, file: fileSchema.optional(), ...codeFields }),
+  /**
+   * Find-and-replace edits on the section's current file, applied in order on
+   * the running text; each `find` must occur exactly once at its turn. The
+   * result goes the `update_code_section` way, and the normalised op IS an
+   * `update_code_section` with the whole file, so the editor needs nothing new.
+   */
+  z.object({ op: z.literal("patch_code_section"), sectionId: idSchema, edits: editsSchema, ...codeFields }),
   z.object({ op: z.literal("convert_to_code_section"), sectionId: idSchema, file: fileSchema, ...codeFields, newRootId: idSchema.optional(), newNodeId: idSchema.optional() }),
   z.object({
     op: z.literal("set_text"),
@@ -138,7 +154,7 @@ export type SectionOp = z.infer<typeof sectionOpSchema>;
 export type SectionOpName = SectionOp["op"];
 export const SECTION_OP_NAMES = sectionOpSchema.options.map((o) => o.shape.op.value) as readonly SectionOpName[];
 
-export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "update_code_section", "convert_to_code_section"];
+export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "update_code_section", "patch_code_section", "convert_to_code_section"];
 const SECTION_LEVEL_OPS: readonly SectionOpName[] = ["add_code_section", "convert_to_code_section", "move_section", "remove_section", "duplicate_section"];
 
 /** Ops that need only the page outline, not the section's elements. */
@@ -167,6 +183,8 @@ export const SECTION_OP_REJECT_CODES = [
   "invalid_style",
   "css_too_large",
   "invalid_code",
+  "patch_no_match",
+  "patch_ambiguous",
   "too_many_sections",
   "not_allowed",
   "invalid_result",
@@ -504,6 +522,8 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     switch (op.op) {
       case "update_code_section":
         return updateCodeSection(op, section, replace);
+      case "patch_code_section":
+        return patchCodeSection(op, section, replace);
       case "convert_to_code_section":
         return convertToCodeSection(op, section, replace);
       case "move_section": {
@@ -605,6 +625,24 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: built.props as unknown as Bag }));
     const normalized: SectionOp = { op: "update_code_section", sectionId: section.id, ...codeOpValues(built.props) };
     return { ok: true, sections: replace({ ...section, componentTree: tree }), op: normalized, sectionId: section.id, codeNodeId: node.id };
+  }
+
+  function patchCodeSection(
+    op: Extract<SectionOp, { op: "patch_code_section" }>,
+    section: SectionInstance,
+    replace: (s: SectionInstance) => SectionInstance[],
+  ): Step {
+    const node = codeSectionNode(section.componentTree);
+    if (!node) return reject("not_code_section");
+    const current = normalizeCodeNodeProps(node.props).props;
+    const patched = applyPatch(joinSectionFile({ source: current.source, css: current.css ?? "", schema: current.schema }), op.edits);
+    if (!patched.ok) return reject(patched.code, [{ code: patched.code, message: patched.message }]);
+    if (utf8Length(patched.file) > MAX_AGENT_FILE_BYTES) {
+      return reject("invalid_code", [{ code: "file_too_large", message: `The patched file is over ${MAX_AGENT_FILE_BYTES / 1024} KB` }]);
+    }
+    // From here exactly the update path: same builder, merges and checks, and the normalised op is the update with the whole file.
+    const { edits: _edits, ...rest } = op;
+    return updateCodeSection({ ...rest, op: "update_code_section", file: patched.file }, section, replace);
   }
 
   function convertToCodeSection(
@@ -761,6 +799,25 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
   }
 }
 
+/**
+ * Applies find-and-replace edits in order, each on the text the edits before
+ * it left. A `find` must occur exactly once (overlapping matches count), else
+ * nothing is applied. Plain text: no patterns, no `$` replacements.
+ */
+export function applyPatch(
+  file: string,
+  edits: readonly { find: string; replace: string }[],
+): { ok: true; file: string } | { ok: false; code: "patch_no_match" | "patch_ambiguous"; message: string } {
+  let text = file;
+  for (const [i, { find, replace }] of edits.entries()) {
+    const at = find ? text.indexOf(find) : -1;
+    if (at < 0) return { ok: false, code: "patch_no_match", message: `Edit ${i + 1}: its "find" text is not in the current file (copy it exactly, spaces included)` };
+    if (text.indexOf(find, at + 1) >= 0) return { ok: false, code: "patch_ambiguous", message: `Edit ${i + 1}: its "find" text appears more than once; make it longer so it is unique` };
+    text = text.slice(0, at) + replace + text.slice(at + find.length);
+  }
+  return { ok: true, file: text };
+}
+
 /** The values a normalised code op carries: the joined file and the final settings and blocks. */
 function codeOpValues(props: CodeNodeProps) {
   return {
@@ -778,6 +835,7 @@ function codeOpValues(props: CodeNodeProps) {
 const SUMMARY: Record<SectionOpName, { ar: string; en: string }> = {
   add_code_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
   update_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
+  patch_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
   convert_to_code_section: { ar: "حوّلت القسم إلى قسم بالكود", en: "Rebuilt the section as a code section" },
   set_text: { ar: "غيّرت نصًا", en: "Changed a text" },
   set_style: { ar: "غيّرت التنسيق", en: "Changed the style" },

@@ -28,7 +28,7 @@ describe("SITE_SURFACES", () => {
   });
   it("freezes and restricts the code editor", () => {
     expect(Object.isFrozen(SITE_SURFACES.code_editor)).toBe(true);
-    expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section"]);
+    expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section", "patch_code_section"]);
   });
   it("defineSurface throws on a bad env name", () => {
     expect(() => defineSurface({ id: "chat", feature: "edit_with_ai", dailyLimitEnv: "NOPE", streams: true })).toThrow();
