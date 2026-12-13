@@ -23,7 +23,7 @@ import { builderEnabled } from "@/app/[locale]/(main)/ai-builder/builder-access.
 import { DRAG_DROP_AI_AVAILABLE, EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
 import { agentLookCheck } from "../../server/agent-look.server";
-import { renderAgentCodePreviews } from "../../server/agent-previews.server";
+import { createAgentRenderCache, renderAgentCodePreviews } from "../../server/agent-previews.server";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import {
   AI_BUILDER_HREF,
@@ -371,6 +371,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     // Page scope only with nothing targeted: the core checks it again and marks the target it returns.
     const pageSections = pageScope && target.kind === "page" && !sectionId ? pageContent.data.sections : undefined;
     // Settled by the runner: a turn that changed nothing, or came back from the cache, is free.
+    // One cache per turn: the look check's render is reused for the final previews.
+    const renderCache = createAgentRenderCache();
     const outcome = await runSiteEdit(meter, opened.remaining, {
       message: turn.message,
       uiLocale: turn.uiLocale,
@@ -388,7 +390,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       images,
       allowImage: mediaImageCheck(media),
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
-      checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale),
+      checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, renderCache),
       suggestions: true,
       ...escalatedRunOptions(escalated),
     }, undefined, emit);
@@ -414,7 +416,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const creditsUsed = pointsUsed;
     // The code elements the ops wrote, rendered for the canvas exactly as the editor's own agent does.
     const previews = result.codeNodes.length
-      ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes).catch(() => ({}))
+      ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes, renderCache).catch(() => ({}))
       : {};
 
     console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, escalated, images: images.length });

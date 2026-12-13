@@ -64,7 +64,7 @@ vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBill
 vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor, collectStoreSiteUntranslated: mocks.collectUntranslated }));
 vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
 vi.mock("@/lib/i18n/revalidate-dashboard-path.server", () => ({ revalidateDashboardPath: mocks.revalidate }));
-vi.mock("../../server/agent-previews.server", () => ({ renderAgentCodePreviews: mocks.renderPreviews }));
+vi.mock("../../server/agent-previews.server", () => ({ renderAgentCodePreviews: mocks.renderPreviews, createAgentRenderCache: () => new Map() }));
 vi.mock("../../server/code-preview.data", () => ({
   codePreviewShop: () => ({}),
   loadCodePreviewPages: async () => [],

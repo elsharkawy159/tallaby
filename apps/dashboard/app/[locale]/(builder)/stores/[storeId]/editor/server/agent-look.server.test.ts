@@ -23,7 +23,7 @@ describe("agentLookCheck", () => {
     const check = agentLookCheck("seller-1", "store-1", ROW, "ar", "en");
     const nodes = [node("a", 0), node("b", 2)];
     const issues = await check(nodes);
-    expect(mocks.render).toHaveBeenCalledWith("seller-1", "store-1", ROW, "ar", "en", nodes);
+    expect(mocks.render).toHaveBeenCalledWith("seller-1", "store-1", ROW, "ar", "en", nodes, undefined);
     expect(issues).toEqual([{ code: "look_hardcoded_color", message: expect.stringMatching(/^Section "Size guide" \(op 1\): The CSS uses fixed colours \(#e91e63\)/) }]);
   });
 

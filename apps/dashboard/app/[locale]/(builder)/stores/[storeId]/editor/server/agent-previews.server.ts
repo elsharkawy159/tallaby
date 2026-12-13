@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { currencyLabelText, parseStoreCurrency } from "@workspace/lib";
 import { getStorePreviewProduct } from "@workspace/lib/store-sites/preview-product";
 import { storeUrl } from "@workspace/lib/storefront";
@@ -25,6 +26,20 @@ export function imageUrl(path: string): string | null {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/sellers/${path}`;
 }
 
+type Preview = EditorAgentTurnView["previews"][string];
+
+/**
+ * One turn's renders, keyed by node id and a hash of what is drawn (the file,
+ * name, settings and blocks), so the look check and the final previews draw a
+ * code node once. Made per turn inside each core; never module-level (rule 8).
+ */
+export type AgentRenderCache = Map<string, Preview>;
+
+export const createAgentRenderCache = (): AgentRenderCache => new Map();
+
+const renderKey = (node: CodeNodes[number]) =>
+  `${node.nodeId}:${createHash("sha1").update(JSON.stringify([node.file, node.props.name, node.props.settings, node.props.blocks])).digest("hex")}`;
+
 export async function renderAgentCodePreviews(
   sellerId: string,
   storeId: string,
@@ -32,7 +47,17 @@ export async function renderAgentCodePreviews(
   locale: SiteLocale,
   defaultLocale: SiteLocale,
   nodes: CodeNodes,
+  cache?: AgentRenderCache,
 ): Promise<EditorAgentTurnView["previews"]> {
+  const out: EditorAgentTurnView["previews"] = {};
+  const missing: CodeNodes = [];
+  for (const node of nodes) {
+    const hit = cache?.get(renderKey(node));
+    if (hit) out[node.nodeId] = hit;
+    else missing.push(node);
+  }
+  if (missing.length === 0) return out;
+  nodes = missing;
   const pageType = row.pageKind === "product" ? "product" : "page";
   const [product, customDomain, pages] = await Promise.all([
     pageType === "product" ? getStorePreviewProduct(sellerId, storeId, undefined, { locale }).catch(() => null) : null,
@@ -40,7 +65,6 @@ export async function renderAgentCodePreviews(
     nodes.length ? loadCodePreviewPages(sellerId, storeId, locale) : [],
   ]);
   const { currency, label } = parseStoreCurrency(row.settings);
-  const out: EditorAgentTurnView["previews"] = {};
   await Promise.all(
     nodes.map(async (node) => {
       const prepared = prepareCodePreview({ nodeId: node.nodeId, file: node.file, name: node.props.name, settings: node.props.settings, blocks: node.props.blocks });
@@ -60,7 +84,9 @@ export async function renderAgentCodePreviews(
         product,
         imageUrl,
       });
-      out[node.nodeId] = { html: rendered.html, ...(rendered.tree && { tree: rendered.tree }), css: rendered.css, props: rendered.props as unknown as Record<string, unknown> };
+      const preview: Preview = { html: rendered.html, ...(rendered.tree && { tree: rendered.tree }), css: rendered.css, props: rendered.props as unknown as Record<string, unknown> };
+      out[node.nodeId] = preview;
+      cache?.set(renderKey(node), preview);
     }),
   );
   return out;

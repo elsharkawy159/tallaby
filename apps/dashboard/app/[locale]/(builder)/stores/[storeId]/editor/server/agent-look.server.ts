@@ -1,7 +1,7 @@
 import type { SiteLocale } from "@workspace/store-sections";
 import type { AgentIssue } from "@workspace/store-sections/agent";
 import { lookChecks, type EditorAgentTurnRequest } from "@workspace/store-sections/agent-server";
-import { renderAgentCodePreviews } from "./agent-previews.server";
+import { renderAgentCodePreviews, type AgentRenderCache } from "./agent-previews.server";
 
 /**
  * The look check of an AI turn (ROADMAP F-142h), shared by the three site
@@ -28,11 +28,11 @@ function storeImageHosts(): string[] {
   }
 }
 
-export function agentLookCheck(sellerId: string, storeId: string, row: StoreRow, contentLocale: SiteLocale, defaultLocale: SiteLocale): CheckRendered {
+export function agentLookCheck(sellerId: string, storeId: string, row: StoreRow, contentLocale: SiteLocale, defaultLocale: SiteLocale, cache?: AgentRenderCache): CheckRendered {
   return async (nodes) => {
     if (nodes.length === 0) return [];
     try {
-      const previews = await renderAgentCodePreviews(sellerId, storeId, row, contentLocale, defaultLocale, nodes);
+      const previews = await renderAgentCodePreviews(sellerId, storeId, row, contentLocale, defaultLocale, nodes, cache);
       const imageHosts = storeImageHosts();
       const issues: AgentIssue[] = [];
       for (const node of nodes) {

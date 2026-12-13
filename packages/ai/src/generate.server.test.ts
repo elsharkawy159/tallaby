@@ -378,6 +378,24 @@ describe("streamStructured", () => {
     ).rejects.toMatchObject({ name: "AbortError" })
     expect(models).toHaveLength(1)
     expect(logs).toMatchObject([{ status: "error", errorCode: "AbortError" }])
+    // The request went out, so the stopped reply is logged with an estimated cost.
+    expect(logs).toHaveLength(1)
+    expect(logs[0]!.costMicroUsd as number).toBeGreaterThan(0)
+    expect(logs[0]!.inputTokens as number).toBeGreaterThan(0)
+    expect(logs[0]!.outputTokens as number).toBeGreaterThan(0)
+  })
+
+  it("a call stopped before any request was sent logs no cost", async () => {
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      streamStructured({
+        ...base, schema: replySchema, tier: "fast", abortSignal: controller.signal,
+        model: () => new MockLanguageModelV4({ doStream: async () => streamed(json) }),
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" })
+    expect(logs).toHaveLength(1)
+    expect(logs[0]!.costMicroUsd ?? 0).toBe(0)
   })
 })
 

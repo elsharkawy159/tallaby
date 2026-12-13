@@ -12,7 +12,7 @@ import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { DRAG_DROP_AI_AVAILABLE } from "../editor-entry.lib";
 import { loadCodePreviewStore } from "./code-preview.data";
 import { agentLookCheck } from "./agent-look.server";
-import { renderAgentCodePreviews } from "./agent-previews.server";
+import { createAgentRenderCache, renderAgentCodePreviews } from "./agent-previews.server";
 import { editorAgentInputSchema } from "./editor-agent.dto";
 import { mediaImageCheck, mediaPathsIn, ownMediaImages } from "./agent-images.server";
 
@@ -107,6 +107,8 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
     if (!charged.ok) return fail(charged.error);
 
     // A turn that changed nothing, or came back from the cache, is free (settled by the runner).
+    // One cache per turn: the look check's render is reused for the final previews.
+    const renderCache = createAgentRenderCache();
     const outcome = await runSiteEdit(meter, opened.remaining, {
       message: turn.message,
       uiLocale: turn.uiLocale,
@@ -121,7 +123,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       images: media.map(({ src, label }) => ({ src, label })),
       allowImage: mediaImageCheck(media),
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
-      checkRendered: agentLookCheck(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale),
+      checkRendered: agentLookCheck(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, renderCache),
       ...escalatedRunOptions(escalated),
     }, undefined, emit);
     if (!outcome.ok) {
@@ -137,7 +139,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
     }
 
     const previews = result.codeNodes.length
-      ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes).catch(() => ({}))
+      ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes, renderCache).catch(() => ({}))
       : {};
     if (abortSignal?.aborted) {
       await meter.refund();
