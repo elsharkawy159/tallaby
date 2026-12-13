@@ -116,3 +116,13 @@ A new AI site feature uses the meter and the runner. It never calls `generateStr
 - **New sections start from the kit when one fits.** Code matches the message to at most 3 kit sections (`pickKitCandidates`). There is no catalog in the prompt.
 - **The rendered result is checked** (`lookChecks`). Problems use the one retry the action already allows, so the price doesn't change.
 
+### Theme, brand and pages skills (F-142 batch D)
+
+| Skill | What it changes | Live when | Price per message |
+|---|---|---|---|
+| `design` | the whole design system (palette, type, layout, motion) | after Publish | `agent_design` = 1 |
+| `brand` | logo, favicon, banners from photos uploaded in the chat (edits by code with `sharp`, never generated) | at once | `agent_brand` = 1 |
+| `pages` | pages, page SEO, header menu | after Publish | `agent_pages` = 1 |
+
+Every change is a confirm card; confirming is free (the message paid).
+

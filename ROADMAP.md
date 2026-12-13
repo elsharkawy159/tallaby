@@ -2392,6 +2392,12 @@ Add each new request here first, with the date and the owner's words, then turn 
   - `add_kit_section`: kit sections picked by code, at most 3 per turn
   - a look check of the rendered HTML/CSS that feeds the retry
 - [ ] F-142i Escalation to `smart`: moved to batch E with path pricing
+- [x] F-142j–o Theme, brand and pages skills on the chat — 2026-12-13 (d0ceb980..d305116a; not deployed):
+  - the whole design system, with a contrast warning
+  - image edits by code (crop, resize, trim, favicon set)
+  - the `brand` skill (logo, favicon, banners from chat images)
+  - the `pages` skill (add/rename, page SEO, header menu)
+  - Edit with AI routes `brand`/`pages`, plus the translate and AI Store Builder cards
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2840,6 +2846,32 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Storefront:** the COD option note reads "100 EGP deposit before shipping" and the summary row "Deposit now" (no %) for a fixed amount.
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
+
+### 2026-12-13 — F-142 batch D: theme, brand and pages skills (owner: "no image generation … user upload the image on chat"; no migration; not deployed; AI still off for sellers)
+
+- **Done:**
+  - `design` skill: `set_palette` (a low-contrast warning makes the card high risk, never refused), `set_typography`, `set_layout` (radius, width, padding, product stage) and `set_motion`. All save the design system draft with version checks.
+  - `packages/lib/src/media`:
+    - `editStoreImage`: crop to a ratio or focus, resize, trim, favicon set 32/180/512. It uses sharp (shared 2-at-a-time pool, 64 MP, 20 s) and writes new media; the original stays.
+    - `ownMediaAsset`: the ownership check, moved from the dashboard.
+    - `sanitizeLogoSvg`: unused, since uploads can't be SVG.
+  - `brand` skill:
+    - `get_brand`.
+    - `set_logo` and `set_favicon` (the 512 px PNG, which also serves the store app icons) go live through `updateStoreSettings`.
+    - `set_banner` (add, replace, remove; refused at 8, never trimmed) goes live through the new lib `setStoreHeroBanners`, which the Website › Design action now calls.
+    - Cards show the before and after images.
+  - `pages` skill: `list_pages`, `add_page`, `rename_page`, `set_page_seo`, `set_menu`. The menu allows this store's pages or https links, kept items and `/products`, within the header caps, and is saved to the shared header draft. Pages and menus show after Publish.
+  - Prices: `agent_brand` = 1, `agent_pages` = 1.
+  - Edit with AI: code and router routes `brand` and `pages`; the brand turn gets the turn's verified photos as media paths. Two code-only cards:
+    - translate the site, with the batch price (shown only while the translate action is on)
+    - open the AI Store Builder
+- **Rulings:**
+  - No `draft` tool kind yet: store data gets confirm cards, and the canvas goes through the section engine.
+  - "Build a site" hands off to the AI Store Builder.
+  - A whole-site copy rewrite is deferred.
+  - The brand tools don't write the home page draft, because the hero is drawn from the saved banner list.
+- **Parked:** when MCP gets the pages tools, `add_page` must run the site scaffold first.
+- **Checks:** agent 143; lib media and stores suites; dashboard editor + route suites 320 passed, 2 skipped; typecheck of agent, lib, dashboard; eslint on touched dashboard files.
 
 ### 2026-12-13 — F-142 batch C: better Liquid (no migration; not deployed; AI still off for sellers)
 

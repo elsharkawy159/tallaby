@@ -4984,3 +4984,10 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Checks:** store-sections agent 174, agent 104, dashboard editor + routes 299 passed (2 skipped), typecheck of four packages.
 - **Details:** ROADMAP.md §7, 2026-12-13.
 
+### 2026-12-13: F-142 batch D, theme, brand and pages skills
+
+- **Done:** the whole design system, image edits by code, the brand and pages skills, and their routes and cards in Edit with AI.
+- **State:** no migration, not deployed, AI off.
+- **Checks:** agent 143, dashboard editor + routes 320 passed (2 skipped), typecheck of agent, lib, dashboard.
+- **Details:** ROADMAP.md §7, 2026-12-13.
+
