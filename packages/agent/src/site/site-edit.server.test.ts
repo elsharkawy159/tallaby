@@ -1,4 +1,5 @@
-import { editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema } from "@workspace/store-sections/agent-server";
+import { joinSectionFile } from "@workspace/store-sections/code-file";
+import { buildAgentContent, editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema } from "@workspace/store-sections/agent-server";
 import { describe, expect, it, vi } from "vitest";
 import type { AiMeter } from "./meter.server";
 import { runSiteEdit, SITE_EDIT_MAX_OUTPUT_TOKENS, type SiteEditInput } from "./site-edit.server";
@@ -87,6 +88,35 @@ describe("runSiteEdit", () => {
     expect(meter.model).toHaveBeenCalledWith(expect.objectContaining({ tier: "smart", feature: "site_edit_smart", maxOutputTokens: 6000 }));
     expect(engine.mock.calls[0]?.[0]).not.toHaveProperty("tier");
     expect(engine.mock.calls[0]?.[0]).not.toHaveProperty("maxOutputTokens");
+  });
+
+  it("a smart turn whose answer has invalid code makes exactly one model call and is refunded (no engine retry)", async () => {
+    const hero = { id: "s-hero", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "n-root", type: "section", props: {}, children: [] }] } as never;
+    const schema = { name: { ar: "قسم", en: "Section" }, settings: [] };
+    const scriptFile = joinSectionFile({ source: "<div><script>alert(1)</script></div>", css: "", schema });
+    const smartInput = {
+      message: "add a section",
+      uiLocale: "en",
+      contentLocale: "ar",
+      target: { kind: "page", sectionId: "s-hero" },
+      section: hero,
+      outline: [{ id: "s-hero", name: "Hero", kind: "tree" }],
+      history: [],
+      store: { name: "Store", defaultLocale: "ar", locales: ["ar", "en"] },
+      allowCode: true,
+      content: buildAgentContent({ target: { kind: "page", sectionId: "s-hero" }, section: hero, outlineIds: ["s-hero"] })!,
+      tier: "smart",
+      maxOutputTokens: 6000,
+    } as unknown as SiteEditInput;
+    const bad = { reply: "Added", ops: [{ op: "add_code_section", sectionId: null, nodeId: null, after: null, to: null, file: scriptFile, name: null, prop: null, src: null, ar: null, en: null, breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null, editsJson: null, kit: null }] };
+    for (const [tier, calls] of [["smart", 1], ["fast", 2]] as const) {
+      const meter = meterFake();
+      (meter.model as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => bad);
+      const out = await runSiteEdit(meter, 5, { ...smartInput, tier });
+      expect(meter.model).toHaveBeenCalledTimes(calls);
+      expect(out).toMatchObject({ ok: true, result: { applied: [], rejected: [{ code: "invalid_code" }], modelCalls: calls } });
+      expect(meter.settle).toHaveBeenCalledWith({ changed: false });
+    }
   });
 
   it("emits steps in order and reply deltas that join to the final reply", async () => {

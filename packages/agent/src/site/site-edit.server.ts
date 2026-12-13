@@ -24,7 +24,10 @@ export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & {
   suggestions?: boolean;
   /** An answer-only turn (e.g. explain, `allowedOps: []`) keeps its point when the reply is not empty. */
   keepPointWithoutChange?: boolean;
-  /** Default `fast`. `smart` is the priced "Try with the stronger AI" turn (F-142i); its calls are logged as `site_edit_smart`. */
+  /**
+   * Default `fast`. `smart` is the priced "Try with the stronger AI" turn (F-142i); its call is logged as `site_edit_smart`.
+   * A smart turn makes exactly one model call (no engine retry), so its fixed price covers its worst case.
+   */
   tier?: "fast" | "smart";
   /** Default `SITE_EDIT_MAX_OUTPUT_TOKENS`. */
   maxOutputTokens?: number;
@@ -44,7 +47,7 @@ export async function runSiteEdit(
   try {
     emit({ type: "step", key: "writing" });
     const result = await deps.runEditorAgentTurn(
-      { ...request, maxModelCalls: Math.max(1, remaining - meter.calls) },
+      { ...request, maxModelCalls: tier === "smart" ? 1 : Math.max(1, remaining - meter.calls) },
       {
         callModel: async ({ system, text, attempt }) => {
           if (attempt === 2) emit({ type: "step", key: "fixing" });

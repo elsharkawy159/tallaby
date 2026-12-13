@@ -5,7 +5,7 @@ import type { AiMeter } from "./meter.server";
 /**
  * "Try with the stronger AI" (ROADMAP F-142i): after a code turn whose ops were
  * all refused for bad code (after the engine's one retry), the view offers one
- * smart-tier retry for a price shown on the button. The seller's click resends
+ * smart-tier call (no engine retry on that tier) for a price shown on the button. The seller's click resends
  * the same request with `escalate: true`.
  *
  * The server keeps no state between turns, so it cannot prove the previous turn
@@ -18,7 +18,7 @@ import type { AiMeter } from "./meter.server";
  */
 
 export const SITE_EDIT_SMART_FEATURE = "site_edit_smart";
-/** The smart turn's output cap: it bounds the worst-case cost behind the 12-point price. */
+/** The smart turn's output cap: with its single model call (no retry) it bounds the worst-case cost behind the 12-point price. */
 export const SITE_EDIT_SMART_MAX_OUTPUT_TOKENS = 6_000;
 
 export type EscalationOffer = { points: number };
@@ -33,7 +33,7 @@ export function chargeSiteTurn(meter: Pick<AiMeter, "charge">, escalated: boolea
   return escalated ? meter.charge(aiCreditCost(SITE_EDIT_SMART_FEATURE), SITE_EDIT_SMART_FEATURE) : meter.charge();
 }
 
-/** The `runSiteEdit` options of an escalated turn: the smart tier and its output cap (the engine keeps its one retry). */
+/** The `runSiteEdit` options of an escalated turn: the smart tier and its output cap. On the smart tier `runSiteEdit` makes one call (no engine retry). */
 export function escalatedRunOptions(escalated: boolean): { tier?: "smart"; maxOutputTokens?: number } {
   return escalated ? { tier: "smart", maxOutputTokens: SITE_EDIT_SMART_MAX_OUTPUT_TOKENS } : {};
 }
