@@ -4977,3 +4977,10 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **Not done:** no manual E2E, since the AI is off. To do before turning it on (F-142u): a browser pass of the three chats in ar/en (streaming, Stop, Undo, diff Accept).
 - **Details:** ROADMAP.md §7, 2026-12-13.
 
+### 2026-12-13: F-142 batch C, better Liquid
+
+- **Done:** `patch_code_section`, kit sections picked by code (`add_kit_section`), and a look check of the rendered code feeding the retry.
+- **State:** no migration, not deployed.
+- **Checks:** store-sections agent 174, agent 104, dashboard editor + routes 299 passed (2 skipped), typecheck of four packages.
+- **Details:** ROADMAP.md §7, 2026-12-13.
+

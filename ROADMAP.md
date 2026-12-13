@@ -2387,6 +2387,11 @@ Add each new request here first, with the date and the owner's words, then turn 
   - same-origin SSE route `/api/stores/[storeId]/ai/[surface]`
   - the shared `<AiChat>` (streaming text, steps, Stop, Undo, suggestions, attachments in the seller's message) on the Code Editor, Drag & Drop and Edit with AI
   - The skills' `defineSkill`/`draft` tools come in Batch D
+- [x] F-142f–h Better Liquid — 2026-12-13 (222209a2..206a2c11; not deployed):
+  - `patch_code_section`: find/replace edits, with a retry when a find misses
+  - `add_kit_section`: kit sections picked by code, at most 3 per turn
+  - a look check of the rendered HTML/CSS that feeds the retry
+- [ ] F-142i Escalation to `smart`: moved to batch E with path pricing
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2835,6 +2840,19 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Storefront:** the COD option note reads "100 EGP deposit before shipping" and the summary row "Deposit now" (no %) for a fixed amount.
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
+
+### 2026-12-13 — F-142 batch C: better Liquid (no migration; not deployed; AI still off for sellers)
+
+- **Done (section engine, so all three editor pages get it):**
+  - `patch_code_section` `{sectionId, edits:[{find, replace}] (1–10)}` is applied in order to the current file, then takes the `update_code_section` path. The browser receives a normal update. `patch_no_match`/`patch_ambiguous` start the one retry, naming the failed edit. It isn't offered on a fix of unsaved code.
+  - `KIT_CATALOG` (14 kit sections, ar/en purposes and keywords) with `pickKitCandidates`: code picks at most 3 for the message, and only those are offered, one line each with their setting ids. `add_kit_section` reaches the browser as an `add_code_section` with the composed file; `kit_not_found` covers an invented id.
+  - `lookChecks` on the rendered HTML/CSS: empty output, colourful hard-coded colours (greys allowed; prefer `var(--sf-*)`), raw/data images, missing alt. The dashboard hook `agentLookCheck` renders the AI's code nodes and feeds the issues into the retry, with 3 s per check and errors ignored. A look-only retry says the answer was applied. Every kit section passes the checks.
+- **Rulings:**
+  - `set_section_settings` was dropped: an update with no file already changes values only.
+  - No vision check: no headless browser can run on the server.
+  - `smart` escalation moved to batch E with path pricing (about $0.045 a call).
+- **Parked:** the look check renders code 1–2 extra times per turn; the render could be reused for the previews.
+- **Checks:** store-sections agent 174; agent 104; dashboard editor + route suites 299 passed, 2 skipped; typecheck of store-sections, agent, store-editor, dashboard.
 
 ### 2026-12-13 — F-142 batch B: streaming and one shared AI chat on the three editor pages (owner: "reusable, scalable … like Shopify/Framer … similar to Claude AI experience … smooth"; no migration; not deployed; AI still off for sellers)
 

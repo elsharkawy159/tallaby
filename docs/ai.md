@@ -110,3 +110,9 @@ A new AI site feature uses the meter and the runner. It never calls `generateStr
 - **Transport.** `POST /api/stores/[storeId]/ai/[surface]` streams `step`, `reply_delta`, then one `result` or `error`. It is same-origin only, with a 64 KB cap and a plain 404 when the surface is off. The server actions still work without streaming.
 - **Client.** `<AiChat>` (`@workspace/store-editor/ai-chat`) is the one chat UI. A host gives it a transport (`streamAiTurn`), `onResult` (apply and return the text, undo marker and points), and render slots.
 
+### Liquid quality (F-142 batch C)
+
+- **Small edits are patches.** The prompt tells the model to prefer `patch_code_section` (find/replace) for small code edits, `update_code_section` with no file for value changes, and a whole file only for big rewrites. That keeps output tokens low.
+- **New sections start from the kit when one fits.** Code matches the message to at most 3 kit sections (`pickKitCandidates`). There is no catalog in the prompt.
+- **The rendered result is checked** (`lookChecks`). Problems use the one retry the action already allows, so the price doesn't change.
+
