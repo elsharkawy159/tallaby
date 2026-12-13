@@ -1,0 +1,66 @@
+import { editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema } from "@workspace/store-sections/agent-server";
+import { describe, expect, it, vi } from "vitest";
+import type { AiMeter } from "./meter.server";
+import { runSiteEdit, SITE_EDIT_MAX_OUTPUT_TOKENS, type SiteEditInput } from "./site-edit.server";
+
+const meterFake = (calls = 0) =>
+  ({
+    calls,
+    cachedCalls: 0,
+    usdLive: true,
+    open: vi.fn(),
+    charge: vi.fn(),
+    model: vi.fn(async () => ({ reply: "ok", ops: [] })),
+    refund: vi.fn(async () => undefined),
+    settle: vi.fn(async () => 2),
+    creditsLeft: vi.fn(async () => 5),
+  }) as unknown as AiMeter & Record<string, ReturnType<typeof vi.fn>>;
+
+const input = { allowCode: false, content: { sections: [] } } as unknown as SiteEditInput;
+const resultWith = (applied: unknown[]) => ({ applied, reply: "r" }) as never;
+
+describe("runSiteEdit", () => {
+  it("settles with changed=true when something applied", async () => {
+    const meter = meterFake();
+    const engine = vi.fn(async () => resultWith([{}]));
+    const out = await runSiteEdit(meter, 5, input, { runEditorAgentTurn: engine });
+    expect(meter.settle).toHaveBeenCalledWith({ changed: true });
+    expect(out).toMatchObject({ ok: true, pointsUsed: 2 });
+    expect(meter.refund).not.toHaveBeenCalled();
+  });
+
+  it("settles with changed=false when nothing applied", async () => {
+    const meter = meterFake();
+    await runSiteEdit(meter, 5, input, { runEditorAgentTurn: vi.fn(async () => resultWith([])) });
+    expect(meter.settle).toHaveBeenCalledWith({ changed: false });
+  });
+
+  it("refunds once and returns aiFailed when the engine throws", async () => {
+    const meter = meterFake();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = await runSiteEdit(meter, 5, input, { runEditorAgentTurn: vi.fn(async () => { throw new Error("boom"); }) });
+    expect(out).toEqual({ ok: false, error: "aiFailed" });
+    expect(meter.refund).toHaveBeenCalledTimes(1);
+    expect(meter.settle).not.toHaveBeenCalled();
+  });
+
+  it("limits model calls to max(1, remaining - meter.calls)", async () => {
+    const seen: number[] = [];
+    const engine = vi.fn(async (req: { maxModelCalls: number }) => { seen.push(req.maxModelCalls); return resultWith([]); });
+    await runSiteEdit(meterFake(1), 5, input, { runEditorAgentTurn: engine as never });
+    await runSiteEdit(meterFake(9), 5, input, { runEditorAgentTurn: engine as never });
+    expect(seen).toEqual([4, 1]);
+  });
+
+  it("picks the schema by suggestions and passes the output cap", async () => {
+    for (const [suggestions, schema] of [[true, editorAgentModelOutputWithSuggestionsSchema], [false, editorAgentModelOutputSchema]] as const) {
+      const meter = meterFake();
+      const engine = vi.fn(async (_req: unknown, deps: { callModel: (a: { system: string; text: string; attempt: 1 }) => Promise<unknown> }) => {
+        await deps.callModel({ system: "s", text: "t", attempt: 1 });
+        return resultWith([]);
+      });
+      await runSiteEdit(meter, 5, { ...input, suggestions }, { runEditorAgentTurn: engine as never });
+      expect(meter.model).toHaveBeenCalledWith({ schema, system: "s", text: "t", maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS });
+    }
+  });
+});
