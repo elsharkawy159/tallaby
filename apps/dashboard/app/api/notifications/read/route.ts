@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { requestOrigin } from "@workspace/lib/http/request-origin";
 import { parseNotificationIds } from "@workspace/lib/notifications";
 import { markSellerNotificationsRead } from "@workspace/lib/notifications/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
+import { isSameOriginRequest } from "@/lib/http/same-origin.server";
 import { sellerBellUnreadCount } from "@/lib/notifications/seller-bell.server";
 
 /**
@@ -24,23 +24,6 @@ type ReadResponse = { ok: true; unreadCount: number } | { ok: false; error: "una
 
 const fail = (error: "unauthorized" | "forbidden" | "invalid", status: number) =>
   NextResponse.json<ReadResponse>({ ok: false, error }, { status, headers: { "Cache-Control": "no-store" } });
-
-/**
- * A browser request from this app: `Sec-Fetch-Site` (set by the browser, a
- * page can't forge it) must say same-origin; without it, `Origin` must be this
- * app's public origin. A request with neither is refused.
- */
-function isSameOriginRequest(request: NextRequest): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  if (site) return site === "same-origin";
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    return new URL(origin).origin === requestOrigin(request);
-  } catch {
-    return false;
-  }
-}
 
 function parseBody(raw: string): { ids?: string[] } | null {
   let body: unknown;
