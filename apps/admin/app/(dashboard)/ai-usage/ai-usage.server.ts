@@ -1,8 +1,9 @@
 import { type SQL } from "drizzle-orm";
-import { aiUsageLogs, and, db, desc, eq, gte, products, sellers, sql } from "@workspace/db";
+import { aiCreditLedger, aiUsageLogs, and, db, desc, eq, gte, inArray, products, sellers, sql } from "@workspace/db";
 import { getCurrentAdminUser } from "@/lib/auth/admin-auth";
-import { aiUsageRangeStart, toNumber, type AiUsageRange } from "./ai-usage.lib";
+import { aiUsageRangeStart, buildMarginRows, toNumber, type AiUsageRange } from "./ai-usage.lib";
 import type {
+  AiMarginRow,
   AiProductCounts,
   AiUsageCallRow,
   AiUsageFeatureRow,
@@ -198,6 +199,61 @@ export async function getSellerAiUsage(sellerId: string, range: AiUsageRange): P
     return { totals, okToday: toNumber(today?.ok), features, recent, products: counts };
   } catch (error) {
     console.error("Error loading seller AI usage:", error);
+    return null;
+  }
+}
+
+/**
+ * Per feature: cost per successful call (p50, p90, max), total model cost and
+ * net points from the credit ledger (use minus refunds). Usage and ledger are
+ * joined by feature name; a feature on one side only still shows.
+ */
+export async function getAiMargins(range: AiUsageRange): Promise<AiMarginRow[] | null> {
+  try {
+    await getCurrentAdminUser();
+    const since = aiUsageRangeStart(range)?.toISOString();
+    const usageRows = await db
+      .select({
+        feature: aiUsageLogs.feature,
+        calls: sql<number>`count(*) filter (where ${aiUsageLogs.status} = 'ok')::int`,
+        p50: sql<string | null>`percentile_cont(0.5) within group (order by ${aiUsageLogs.costMicroUsd}) filter (where ${aiUsageLogs.status} = 'ok')`,
+        p90: sql<string | null>`percentile_cont(0.9) within group (order by ${aiUsageLogs.costMicroUsd}) filter (where ${aiUsageLogs.status} = 'ok')`,
+        max: sql<string | null>`max(${aiUsageLogs.costMicroUsd}) filter (where ${aiUsageLogs.status} = 'ok')`,
+        costMicroUsd: sql<string>`coalesce(sum(${aiUsageLogs.costMicroUsd}), 0)`,
+      })
+      .from(aiUsageLogs)
+      .where(since ? gte(aiUsageLogs.createdAt, since) : undefined)
+      .groupBy(aiUsageLogs.feature);
+
+    const ledgerRows = await db
+      .select({
+        feature: aiCreditLedger.feature,
+        netPoints: sql<string>`coalesce(sum(-(${aiCreditLedger.monthlyDelta} + ${aiCreditLedger.purchasedDelta})), 0)`,
+      })
+      .from(aiCreditLedger)
+      .where(
+        and(
+          inArray(aiCreditLedger.kind, ["use", "refund"]),
+          sql`${aiCreditLedger.feature} is not null`,
+          since ? gte(aiCreditLedger.createdAt, since) : undefined
+        )
+      )
+      .groupBy(aiCreditLedger.feature);
+
+    const nullable = (value: string | null) => (value === null ? null : Math.round(toNumber(value)));
+    return buildMarginRows(
+      usageRows.map((row) => ({
+        feature: row.feature,
+        calls: toNumber(row.calls),
+        p50: nullable(row.p50),
+        p90: nullable(row.p90),
+        max: nullable(row.max),
+        costMicroUsd: toNumber(row.costMicroUsd),
+      })),
+      ledgerRows.map((row) => ({ feature: row.feature ?? "", netPoints: toNumber(row.netPoints) }))
+    );
+  } catch (error) {
+    console.error("Error loading AI margins:", error);
     return null;
   }
 }

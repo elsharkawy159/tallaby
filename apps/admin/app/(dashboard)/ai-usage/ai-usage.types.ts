@@ -73,3 +73,24 @@ export interface SellerAiUsage {
   recent: AiUsageCallRow[];
   products: AiProductCounts;
 }
+
+/** One feature on the "Points and margin" table. Costs are micro-USD per successful call. */
+export interface AiMarginRow {
+  feature: string;
+  calls: number;
+  p50: number | null;
+  p90: number | null;
+  max: number | null;
+  /** Model cost of every row of the feature, errors included. */
+  costMicroUsd: number;
+  /** Ledger use minus refunds, in points. */
+  netPoints: number;
+  revenueMicroUsd: number;
+  /** Revenue ÷ cost; null with no cost. */
+  margin: number | null;
+  /** Points charged now (`aiCreditCost`). */
+  price: number;
+  /** Points the price rule needs for the p90; null with no calls. */
+  needed: number | null;
+  underpriced: boolean;
+}

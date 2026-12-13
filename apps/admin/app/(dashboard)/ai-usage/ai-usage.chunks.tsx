@@ -4,8 +4,9 @@ import { Badge } from "@workspace/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/ui/components/card";
 import { AdminTable, type AdminTableColumn, type AdminTableRow } from "../_components/admin-table/admin-table";
 import { KpiCard } from "../_components/cards/kpi-card";
-import { aiFeatureLabel, averageCostMicro, errorRate, formatAiCost, formatTokens } from "./ai-usage.lib";
+import { aiFeatureLabel, averageCostMicro, errorRate, formatAiCost, formatMargin, formatMicroUsd, formatTokens } from "./ai-usage.lib";
 import type {
+  AiMarginRow,
   AiProductCounts,
   AiUsageCallRow,
   AiUsageFeatureRow,
@@ -232,6 +233,69 @@ export function AiRecentCallsCard({ calls, marketRate }: { calls: AiUsageCallRow
       </CardHeader>
       <CardContent>
         <AdminTable columns={CALL_COLUMNS} rows={rows} emptyMessage="No AI calls in this range." />
+      </CardContent>
+    </Card>
+  );
+}
+
+const MARGIN_COLUMNS: AdminTableColumn[] = [
+  { id: "feature", header: "Feature", sortable: true },
+  { id: "calls", header: "Calls", sortable: true, descFirst: true, align: "end" },
+  { id: "p50", header: "p50 per call", sortable: true, descFirst: true, align: "end" },
+  { id: "p90", header: "p90 per call", sortable: true, descFirst: true, align: "end" },
+  { id: "max", header: "Max per call", sortable: true, descFirst: true, align: "end" },
+  { id: "points", header: "Net points", sortable: true, descFirst: true, align: "end" },
+  { id: "revenue", header: "Revenue", sortable: true, descFirst: true, align: "end" },
+  { id: "cost", header: "Model cost", sortable: true, descFirst: true, align: "end" },
+  { id: "margin", header: "Margin", sortable: true, descFirst: true, align: "end" },
+  { id: "price", header: "Price (points)", sortable: true, descFirst: true, align: "end" },
+  { id: "needed", header: "Needed by rule", sortable: true, descFirst: true, align: "end" },
+];
+
+const microOrDash = (micro: number | null) => (micro === null ? "—" : formatMicroUsd(micro));
+
+/** Cost per call, net points, revenue and margin per feature, with the price against what the rule needs. */
+export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
+  const rows: AdminTableRow[] = margins.map((row) => ({
+    id: row.feature,
+    cells: {
+      feature: aiFeatureLabel(row.feature),
+      calls: row.calls,
+      p50: microOrDash(row.p50),
+      p90: microOrDash(row.p90),
+      max: microOrDash(row.max),
+      points: row.netPoints.toLocaleString("en-US"),
+      revenue: formatMicroUsd(row.revenueMicroUsd),
+      cost: formatMicroUsd(row.costMicroUsd),
+      margin: formatMargin(row.margin),
+      price: row.price,
+      needed: row.needed === null ? "—" : row.underpriced ? <Badge variant="destructive">{row.needed}</Badge> : row.needed,
+    },
+    sortValues: {
+      calls: row.calls,
+      p50: row.p50 ?? -1,
+      p90: row.p90 ?? -1,
+      max: row.max ?? -1,
+      points: row.netPoints,
+      revenue: row.revenueMicroUsd,
+      cost: row.costMicroUsd,
+      margin: row.margin ?? -1,
+      price: row.price,
+      needed: row.needed ?? -1,
+    },
+  }));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Points and margin</CardTitle>
+        <p className="text-xs text-muted-foreground">
+          Cost columns are per model call. The price rule is per action, and one action can make several calls (router, edit, retry),
+          so read a red &quot;Needed by rule&quot; as a prompt to check, not a verdict. Revenue is net points (use minus refunds) at $0.01 each;
+          margin is revenue divided by model cost, errors included.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <AdminTable columns={MARGIN_COLUMNS} rows={rows} emptyMessage="No AI usage or points in this range." />
       </CardContent>
     </Card>
   );

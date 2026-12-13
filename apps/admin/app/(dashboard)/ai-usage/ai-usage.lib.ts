@@ -1,3 +1,6 @@
+import { aiCreditCost, pointsForCost, POINT_PRICE_USD } from "@workspace/lib/billing/credit-costs";
+import type { AiMarginRow } from "./ai-usage.types";
+
 /**
  * Admin › AI usage (PLAN.md AI-1): the date ranges, labels and number
  * formats shared by the platform page and the seller page's AI tab. The data
@@ -83,4 +86,71 @@ export function errorRate(ok: number, errors: number): string {
 export function toNumber(value: unknown): number {
   const number = Number(value ?? 0);
   return Number.isFinite(number) ? number : 0;
+}
+
+/** Cost columns of one feature from ai_usage_logs (percentiles are over successful calls). */
+export interface AiMarginUsageInput {
+  feature: string;
+  calls: number;
+  p50: number | null;
+  p90: number | null;
+  max: number | null;
+  costMicroUsd: number;
+}
+
+/** Revenue in micro-USD: net points at the price of one point. */
+export function pointsRevenueMicro(netPoints: number): number {
+  return Math.round(netPoints * POINT_PRICE_USD * 1_000_000);
+}
+
+/** Revenue ÷ model cost; null with no cost (nothing to divide by). */
+export function marginRatio(revenueMicroUsd: number, costMicroUsd: number): number | null {
+  return costMicroUsd > 0 ? revenueMicroUsd / costMicroUsd : null;
+}
+
+export function formatMargin(ratio: number | null): string {
+  return ratio === null ? "—" : `${ratio.toFixed(1)}x`;
+}
+
+/** Points the price rule needs for a per-call p90; null with no successful calls. */
+export function neededPoints(p90MicroUsd: number | null): number | null {
+  return p90MicroUsd === null ? null : pointsForCost(p90MicroUsd);
+}
+
+/** True when the rule needs more points than the feature charges now. */
+export function isUnderpriced(needed: number | null, price: number): boolean {
+  return needed !== null && needed > price;
+}
+
+/** Joins usage and ledger rows by feature name; a feature present on one side only still shows. Most costly first. */
+export function buildMarginRows(usage: AiMarginUsageInput[], ledger: { feature: string; netPoints: number }[]): AiMarginRow[] {
+  const points = new Map<string, number>();
+  for (const row of ledger) points.set(row.feature, (points.get(row.feature) ?? 0) + row.netPoints);
+  const byFeature = new Map<string, AiMarginUsageInput>();
+  for (const row of usage) byFeature.set(row.feature, row);
+  const features = new Set([...byFeature.keys(), ...points.keys()]);
+  const rows: AiMarginRow[] = [];
+  for (const feature of features) {
+    const u = byFeature.get(feature);
+    const netPoints = points.get(feature) ?? 0;
+    const costMicroUsd = u?.costMicroUsd ?? 0;
+    const revenueMicroUsd = pointsRevenueMicro(netPoints);
+    const price = aiCreditCost(feature);
+    const needed = neededPoints(u?.p90 ?? null);
+    rows.push({
+      feature,
+      calls: u?.calls ?? 0,
+      p50: u?.p50 ?? null,
+      p90: u?.p90 ?? null,
+      max: u?.max ?? null,
+      costMicroUsd,
+      netPoints,
+      revenueMicroUsd,
+      margin: marginRatio(revenueMicroUsd, costMicroUsd),
+      price,
+      needed,
+      underpriced: isUnderpriced(needed, price),
+    });
+  }
+  return rows.sort((a, b) => b.costMicroUsd - a.costMicroUsd || a.feature.localeCompare(b.feature));
 }

@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { RefreshCw } from "lucide-react";
 import { UrlTabs, pickTab } from "../_components/url-tabs";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { AiCostEstimateNote, AiFeaturesCard, AiSellersCard, AiUsageKpis } from "./ai-usage.chunks";
+import { AiCostEstimateNote, AiFeaturesCard, AiMarginsCard, AiSellersCard, AiUsageKpis } from "./ai-usage.chunks";
 import { AI_USAGE_RANGES, AI_USAGE_RANGE_LABELS, type AiUsageRange } from "./ai-usage.lib";
-import { getAiUsageOverview } from "./ai-usage.server";
+import { getAiMargins, getAiUsageOverview } from "./ai-usage.server";
 
 export const instant = true;
 
@@ -64,6 +64,15 @@ async function AiUsageData({ range }: { range: AiUsageRange }) {
       <AiUsageKpis totals={overview.totals} products={overview.products} marketRate={marketRate} />
       <AiSellersCard sellers={overview.sellers} marketRate={marketRate} />
       <AiFeaturesCard features={overview.features} marketRate={marketRate} />
+      <Suspense fallback={spinner}>
+        <AiMarginsSection range={range} />
+      </Suspense>
     </div>
   );
+}
+
+async function AiMarginsSection({ range }: { range: AiUsageRange }) {
+  const margins = await getAiMargins(range);
+  if (!margins) return <p className="text-sm text-muted-foreground">Points and margin could not be loaded. Try again.</p>;
+  return <AiMarginsCard rows={margins} />;
 }
