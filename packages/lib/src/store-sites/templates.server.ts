@@ -64,7 +64,7 @@ import {
   type SectionInstance,
   type SiteConfig,
 } from "@workspace/store-sections";
-import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, type NicheOption, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeDemoStoreName, type NicheOption, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
 import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
@@ -473,7 +473,9 @@ export async function applyStoreTemplate(
       // Only the hero and the sections with the store's own data (owner, 2026-10-23); forms only for sections kept.
       const essentials = templateEssentials(config.data);
       const formIds = await ensureTemplateForms(tx, sellerId, storeId, templateFormNeeds(essentials), (kind) => options.formInput?.(kind, locale));
-      const fitted = prepareTemplateForStore(essentials, { defaultLocale: locale, storeName: store.name, formIds });
+      // A Liquid theme's copy may name its (or its pack's) demo shop: the store's name replaces it (trees keep theirs).
+      const demoStoreName = themeDemoStoreName(template.key, editionId);
+      const fitted = prepareTemplateForStore(essentials, { defaultLocale: locale, storeName: store.name, formIds, ...(demoStoreName && { demoStoreName }) });
       const pageNames = templateMeta(template).pageNames;
       const [ds] = await tx
         .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion })

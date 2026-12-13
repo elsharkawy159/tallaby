@@ -6,7 +6,9 @@
  * of its looks. Code only, shipped with a deploy; a store keeps its own copy
  * of what it installed. No React here.
  */
-import { CODE_TEMPLATES, getCodeTemplate } from "../catalog";
+import type { Localized } from "../../core/types";
+import { isLiquidConfig } from "../_liquid";
+import { CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "../catalog";
 import type { TemplateDefinition } from "../types";
 import { applyEdition, isEditionReady, packGaps } from "./apply";
 import { deadLinks, shortLists } from "./fill";
@@ -208,6 +210,42 @@ export function templateWithEdition(templateKey: string, nicheId: unknown, editi
   } catch {
     return undefined;
   }
+}
+
+// ── The AI store builder (plan task 7, kit/README.md "AI builder and Liquid themes") ──
+
+/** A Liquid template (a catalog one by its key, any other by its config: tests pass themes they never register). */
+const isLiquid = (template: TemplateDefinition): boolean =>
+  getCodeTemplate(template.key) === template ? isLiquidTemplate(template.key) : isLiquidConfig(template.config());
+
+/**
+ * May the AI store builder offer this template to a store of this niche? A
+ * tree template: always (its site copy step rewrites the tree's texts). A
+ * Liquid template: only a theme that takes packs and has this niche's pack on
+ * it (`editionOnLook`), since the builder fills a Liquid theme only through the
+ * pack (`applyEdition` writes its copy and photos into the bound settings);
+ * the hand-written Liquid templates take no packs and are never offered.
+ */
+export function builderOffers(template: TemplateDefinition, nicheId: unknown, editions: readonly Edition[] = EDITIONS): boolean {
+  return !isLiquid(template) || editionOnLook(template.key, nicheId, editions) !== undefined;
+}
+
+/** The templates the builder chooses from before it knows the niche: every tree template and every Liquid theme that takes packs. */
+export function builderTemplates(templates: readonly TemplateDefinition[] = CODE_TEMPLATES): TemplateDefinition[] {
+  return templates.filter((template) => !isLiquid(template) || isEditionReady(template.key));
+}
+
+/**
+ * The demo shop name a Liquid theme's copy may carry (a pack's footer line and
+ * About text often name the pack's demo shop): an install swaps it for the
+ * store's own name (`prepareTemplateForStore`, Liquid text settings only).
+ * Undefined for a tree template and a hand-written Liquid template, which keep
+ * their copy as it is.
+ */
+export function themeDemoStoreName(templateKey: string, nicheId?: string | null): Localized | undefined {
+  if (!isLiquidTemplate(templateKey) || !isEditionReady(templateKey)) return undefined;
+  const template = (nicheId ? templateWithEdition(templateKey, nicheId) : undefined) ?? getCodeTemplate(templateKey);
+  return template?.demo.store.name;
 }
 
 /** A niche as a gallery chip or filter option. */

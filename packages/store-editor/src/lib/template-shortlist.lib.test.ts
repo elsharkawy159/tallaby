@@ -204,7 +204,20 @@ describe("with the real catalog", { timeout: 30_000 }, () => {
     for (const p of picks) expect(["pets", "home", "food", "kids", "general"]).toContain(getCodeTemplate(p.key)!.category);
   });
 
-  it("never suggests a template written in Liquid, even for its own niche (the builder writes into elements)", () => {
+  it("suggests a Liquid theme only with the store niche's pack on it (the builder fills it through the pack), and with that edition", () => {
+    // fashion-luxe takes the dresses pack; here it stands in for a Liquid theme that does.
+    const pool = [t("fashion-luxe", "fashion", ["luxe"], { liquid: true }), t("tree", "fashion", ["bold"])];
+    const input = { industryId: "fashion", styleWords: [], productCount: 10, categoryCount: 4, seed: "x", templates: pool };
+    const withPack = rankTemplates({ ...input, nicheId: "dresses" });
+    expect(withPack.map((entry) => entry.key).sort()).toEqual(["fashion-luxe", "tree"]);
+    expect(withPack.find((entry) => entry.key === "fashion-luxe")!.editionId).toBe("dresses");
+    for (const nicheId of [null, undefined, "skincare", "no-such-niche"]) {
+      expect(rankTemplates({ ...input, nicheId }).map((entry) => entry.key), String(nicheId)).toEqual(["tree"]);
+      expect(nextTemplates({ ...input, nicheId }, []).map((entry) => entry.key), String(nicheId)).toEqual(["tree"]);
+    }
+  });
+
+  it("never suggests a hand-written Liquid template, even for its own niche (it takes no packs)", () => {
     const liquid = CODE_TEMPLATES.map((t) => t.key).filter(isLiquidTemplate);
     expect(liquid).toEqual(expect.arrayContaining(["yasmin", "noura", "dafa", "mihna"]));
     const ranked = rankTemplates({ industryId: "handmade", nicheId: "flowers-bouquets", styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);

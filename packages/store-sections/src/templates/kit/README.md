@@ -168,6 +168,51 @@ export const SAND = defineTheme({
 - **Bespoke sections** in `<key>/sections/` follow the kit's rule (everything through settings) and are bound
   like kit sections. Copy written into their markup is not bindable: keep it to words true for every niche.
 
+## AI builder and Liquid themes
+
+### What the builder writes today (findings, 2026-12-13)
+
+The two builder flows pick a template, install it, then write into its drafts:
+
+| Step | Where | Tree template | Liquid section |
+|---|---|---|---|
+| Template list | v1 `withShortlist` (`ai-builder/builder-chat.server.ts`); v2 `scoreTemplates` (`store-editor/.../template-shortlist.lib.ts`) | offered | was never offered (`!isLiquidTemplate`) |
+| Store name, description, logo, contact | `applySettings` (store row) | header/footer read the store | `shop.name`, `shop.logo`, `shop.*` read the store |
+| Install | `applyTemplate` → `applyStoreTemplate` with `editionId` (`installTarget`: the niche's pack when it is on the template) → `codeTemplateConfig` (`applyEdition`) → `templateEssentials` → `prepareTemplateForStore` | pack copy and photos in the tree; role `storeName` texts get the store's name | pack copy and photos in the bound settings (`bind`); kept: header, hero, collections, products and the library grids |
+| Site copy (model) | `collectCopySlots` / `applyCopyValues` (`builder-copy.lib.ts`) | rewrites text nodes | **nothing**: a `code` node has no text slot |
+| v2 stock photos | `assignStockPhotos` (`builder-checks.lib.ts`) | swaps hero/about `image` nodes | nothing (the pack's photos stay) |
+| v2 empty sections, leftover text | `hideEmptyDataSections`, `leftoverTemplateText` | tree nodes | nothing needed: kit sections draw nothing with no products or categories |
+| v2 brand colours | `brandColors` (design system) | yes | yes (`--sf-*` tokens) |
+
+So the only path that fills a Liquid theme's copy is the niche pack through `applyEdition` and the theme's `bind`
+map; no prompt or new content generation is needed. One gap: a pack's copy often names its demo shop
+(`dresses`: "دانتيلا: فساتين لكل مناسبة…" in the footer line and About text). On a tree look the site copy step
+rewrites it; on a Liquid theme nothing would.
+
+### What changed (plan task 7)
+
+- `builderOffers(template, nicheId)` (`editions/index.ts`): a tree template always; a Liquid template only when it
+  takes packs and the niche's pack is on it (`editionOnLook`). The six hand-written Liquid templates take no packs
+  and stay out. `builderTemplates()` is the pool before the niche is known (tree templates + edition-ready
+  Liquid themes).
+- v2 shortlist: the default pool is `builderTemplates()`, a Liquid theme is marked `liquid`, and `rank` drops a
+  `liquid` entry with no edition for the store's niche (so "show 3 more" too). A suggested Liquid theme always
+  carries its `editionId`, which `installTarget` installs.
+- v1 shortlist: `builderOffers(template, state.nicheId)`. A v1 build never sets `nicheId` and installs no edition,
+  so it still offers no Liquid template (unchanged).
+- `prepareTemplateForStore(config, { demoStoreName })` swaps that demo shop name, as a whole word, for the store's
+  name in the **text settings of code nodes only** (tree texts are untouched). `applyStoreTemplate` passes
+  `themeDemoStoreName(key, editionId)`: the built theme's (or its pack's) `demo.store.name` for an edition-ready
+  Liquid theme, undefined for every tree template and hand-written Liquid template (unchanged for them). This also
+  applies to a gallery install of a pack on a Liquid theme.
+- Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
+  `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
+- `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree
+  look and needs no fixture (lead's ruling). Never capture one for it.
+
+Tests: `kit/builder.test.ts`, `editions/look-guard.test.ts`, `store-editor/.../template-shortlist.lib.test.ts`,
+`ai-builder/builder-chat-shortlist.server.test.ts`.
+
 ## Spike: raw `.liquid` / `.css` imports (2026-12-13)
 
 - vitest: `import x from "./a.liquid?raw"` works (checked).

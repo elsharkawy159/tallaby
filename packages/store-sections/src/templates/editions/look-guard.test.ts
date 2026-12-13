@@ -11,14 +11,29 @@
  *   LOOK_FIXTURE=<key> npx vitest run src/templates/editions/look-guard.test.ts
  * Capture never overwrites. A deliberate redesign bumps the look's version,
  * which asks for a new capture (delete the old file in the same change).
+ *
+ * Liquid themes (`defineTheme`, kit/README.md) are edition-ready too, but
+ * they are not guarded: the guard holds a converted TREE look to the output it
+ * had before its conversion, and a Liquid theme was never a tree look, so it
+ * has no "before" (lead's ruling, plan task 7). `testLiquidTemplate` and the
+ * theme's own test check it instead. Never capture a fixture for one.
  */
 import { describe, expect, it } from "vitest";
 import { getCodeTemplate } from "../catalog";
+import { FIXTURE_THEME } from "../kit/__fixtures__/theme.fixture";
 import { editionReadyLooks } from "./index";
-import { builtOutput, captureFixture, firstDifference, fixturePath, readFixture } from "./look-output.test-utils";
+import { builtOutput, captureFixture, firstDifference, fixturePath, guardedLooks, readFixture } from "./look-output.test-utils";
 
-/** Every look built with `editionTemplate`, and the one being captured. */
-const GUARDED: readonly string[] = [...new Set([...editionReadyLooks(), ...(process.env.LOOK_FIXTURE ? [process.env.LOOK_FIXTURE] : [])])];
+/** Every look built with `editionTemplate` (no Liquid theme), and the one being captured. */
+const GUARDED: readonly string[] = [...new Set([...guardedLooks(editionReadyLooks().map((key) => getCodeTemplate(key)!)), ...(process.env.LOOK_FIXTURE ? [process.env.LOOK_FIXTURE] : [])])];
+
+describe("which looks are guarded", () => {
+  it("guards the converted tree looks and never asks a Liquid theme for a fixture", () => {
+    const fashionLuxe = getCodeTemplate("fashion-luxe")!;
+    expect(guardedLooks([fashionLuxe, FIXTURE_THEME])).toEqual(["fashion-luxe"]);
+    expect(readFixture(FIXTURE_THEME)).toBeNull();
+  });
+});
 
 describe("edition-ready looks build exactly what they built before their conversion", () => {
   it.each(GUARDED)("%s", (key) => {

@@ -10,7 +10,17 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isLiquidConfig } from "../_liquid";
 import type { TemplateDefinition } from "../types";
+
+/**
+ * The edition-ready looks the guard holds to a fixture: converted TREE looks only.
+ * A Liquid theme (`defineTheme`) was never a tree look, so it has no output from
+ * "before its conversion" to hold it to (lead's ruling, plan task 7).
+ */
+export function guardedLooks(templates: readonly TemplateDefinition[]): string[] {
+  return templates.filter((template) => !isLiquidConfig(template.config())).map((template) => template.key);
+}
 
 export function builtOutput(template: TemplateDefinition): string {
   const { preview: _preview, ...definition } = template;

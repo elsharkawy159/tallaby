@@ -21,11 +21,16 @@
  * §1): the niche's own template (`NICHE_TEMPLATES`), when its row is ready
  * and it is allowed, is ranked first whatever its score, so it is always the
  * first suggestion. The rest keep their order.
+ *
+ * Liquid themes (plan task 7): the builder fills one only through the store
+ * niche's pack, so a Liquid theme (`liquid`) is offered only with that
+ * niche's edition on it, and the hand-written Liquid templates, which take no
+ * packs, never (`builderTemplates`, `builderOffers`).
  */
 import {
-  CODE_TEMPLATES,
   colorContrastRatio,
   editionOnLook,
+  builderTemplates,
   isLiquidTemplate,
   readyNicheTemplate,
   templateTraits,
@@ -37,7 +42,11 @@ import {
 } from "@workspace/store-sections/templates";
 import { RELATED_INDUSTRIES } from "./industries.lib";
 
-export type ShortlistTemplate = Pick<TemplateTraits, "key" | "category" | "style" | "needs"> & Partial<Pick<TemplateTraits, "tone" | "background">>;
+export type ShortlistTemplate = Pick<TemplateTraits, "key" | "category" | "style" | "needs"> &
+  Partial<Pick<TemplateTraits, "tone" | "background">> & {
+    /** A Liquid theme: offered only with the store niche's edition on it (the builder fills it through the pack). */
+    liquid?: boolean;
+  };
 
 export type TemplateShortlistInput = {
   /** A `STORE_INDUSTRIES` id, or null when unknown. */
@@ -196,9 +205,9 @@ export function colorPenalty(template: Pick<ShortlistTemplate, "tone" | "backgro
 }
 
 let codeTraits: readonly ShortlistTemplate[] | null = null;
-/** Every code template's traits, built once; no Liquid template (the builder writes into elements). */
+/** The traits of every template the builder can fill, built once: the tree templates and the Liquid themes that take packs (marked `liquid`). */
 function defaultTemplates(): readonly ShortlistTemplate[] {
-  codeTraits ??= CODE_TEMPLATES.filter(({ key }) => !isLiquidTemplate(key)).map(templateTraits);
+  codeTraits ??= builderTemplates().map((template) => (isLiquidTemplate(template.key) ? { ...templateTraits(template), liquid: true } : templateTraits(template)));
   return codeTraits;
 }
 
@@ -214,9 +223,11 @@ function rank(input: TemplateShortlistInput): Ranked[] {
   const excluded = new Set(input.exclude ?? []);
   const ranked = (input.templates ?? defaultTemplates())
     .filter((template) => !excluded.has(template.key) && template.style.length > 0)
-    .map((template): Ranked => {
+    .flatMap((template): Ranked[] => {
       // Only a pack approved on this template counts (an unknown niche id finds none).
       const edition = input.nicheId ? editionOnLook(template.key, input.nicheId, input.editions) : undefined;
+      // A Liquid theme is filled only through the pack: with none, the builder could not fill it.
+      if (template.liquid && !edition) return [];
       const parts = {
         industry: industryScore(template.category, input.industryId),
         style: styleScore(template.style, wanted),
@@ -224,14 +235,16 @@ function rank(input: TemplateShortlistInput): Ranked[] {
         color: colorPenalty(template, input.primaryColor),
         niche: edition ? SHORTLIST_WEIGHTS.nicheEdition : 0,
       };
-      return {
-        key: template.key,
-        mainStyle: template.style[0]!,
-        score: parts.industry + parts.style + parts.fit + parts.color + parts.niche,
-        parts,
-        ...(edition && { editionId: edition.niche }),
-        order: stableHash(`${input.seed}:${template.key}`),
-      };
+      return [
+        {
+          key: template.key,
+          mainStyle: template.style[0]!,
+          score: parts.industry + parts.style + parts.fit + parts.color + parts.niche,
+          parts,
+          ...(edition && { editionId: edition.niche }),
+          order: stableHash(`${input.seed}:${template.key}`),
+        },
+      ];
     })
     .sort((a, b) => b.score - a.score || a.order - b.order || (a.key < b.key ? -1 : 1));
   return nicheTemplateLeads(ranked, input);

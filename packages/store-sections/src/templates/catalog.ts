@@ -131,7 +131,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   WASLA,
   // After the Void Fashion store on EasyOrders (2026-10-30).
   VELLA,
-  // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). The AI store builder leaves them out (`isLiquidTemplate`).
+  // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). They take no packs, so the AI store builder leaves them out (`builderOffers`).
   YASMIN, NOURA, DAFA, MIHNA,
   // After the khan-wrd store's EasyOrders look (owner, 2026-12-08), with Pexels photos.
   JOURI,
@@ -155,8 +155,10 @@ export const CODE_TEMPLATES: readonly TemplateDefinition[] = [CLASSIC, ...LIBRAR
 const LIQUID_KEYS = new Set(CODE_TEMPLATES.filter((template) => isLiquidConfig(template.config())).map((template) => template.key));
 
 /**
- * A template written in Liquid. The AI store builder never picks one: it
- * writes its texts and photos into the sections' elements, which code has none of.
+ * A template written in Liquid. The AI store builder offers one only when it is
+ * a theme that takes packs and the store niche's pack is on it (`builderOffers`
+ * in `editions/index.ts`): its site copy step writes into tree elements, which
+ * code has none of, so it fills a Liquid theme through the pack.
  */
 export const isLiquidTemplate = (key: string): boolean => LIQUID_KEYS.has(key);
 

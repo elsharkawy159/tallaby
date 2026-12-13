@@ -7,12 +7,16 @@
  * - Text with role `storeName` becomes the store's name, `storeInitial` its
  *   first letter (a logo mark), `storeWelcome` "Welcome to <name>", and `copyright` its copyright line, in both
  *   languages.
+ * - With `demoStoreName` (a Liquid theme's, `themeDemoStoreName`), that demo
+ *   shop's name, as a whole word, becomes the store's in the text settings of
+ *   Liquid sections (a pack's copy may name its demo shop). Trees keep theirs.
  * - For an English-default store, English moves into `props` and Arabic into
  *   `translations.ar` (templates are written Arabic-first).
  *
  * No React here.
  */
 import type { ComponentNode, SectionInstance, SiteConfig, SiteLocale } from "../config/schema";
+import type { Localized } from "../core/types";
 
 type NodeProps = Record<string, unknown> & { translations?: Partial<Record<SiteLocale, Record<string, unknown>>> };
 
@@ -64,6 +68,8 @@ export type TemplateStoreDetails = {
   defaultLocale: SiteLocale;
   /** The store's display name; left as the template's demo name when empty. */
   storeName?: string | null;
+  /** A Liquid theme's demo shop name (`themeDemoStoreName`): swapped for `storeName` in its text settings. */
+  demoStoreName?: Localized | null;
   /** Ready-made form kind → this store's form id. */
   formIds?: Readonly<Record<string, string>>;
   /** Copyright year (defaults to the current year). */
@@ -72,6 +78,49 @@ export type TemplateStoreDetails = {
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const arDigits = (value: string) => value.replace(/\d/g, (d) => AR_DIGITS[Number(d)]!);
+
+const TEXT_SETTINGS = new Set(["text", "textarea", "inline_richtext", "richtext"]);
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Replaces a whole-word `demo` name (no letter or mark on either side) with `name`. */
+function swapWord(text: string, demo: string, name: string): string {
+  const word = demo.trim();
+  return word ? text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escapeRe(word)}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), () => name) : text;
+}
+
+function swapValue(value: unknown, demo: Localized, name: string): unknown {
+  if (typeof value === "string") return swapWord(swapWord(value, demo.ar, name), demo.en, name);
+  if (value && typeof value === "object" && typeof (value as Localized).ar === "string" && typeof (value as Localized).en === "string") {
+    const text = value as Localized;
+    return { ...text, ar: swapWord(text.ar, demo.ar, name), en: swapWord(text.en, demo.en, name) };
+  }
+  return value;
+}
+
+type SchemaDef = { id?: unknown; type?: unknown };
+const textIds = (defs: unknown): string[] =>
+  (Array.isArray(defs) ? (defs as SchemaDef[]) : []).filter((def) => typeof def.id === "string" && TEXT_SETTINGS.has(def.type as string)).map((def) => def.id as string);
+
+function swapSettings(settings: unknown, ids: readonly string[], demo: Localized, name: string): Record<string, unknown> | undefined {
+  if (!settings || typeof settings !== "object") return undefined;
+  const next = { ...(settings as Record<string, unknown>) };
+  for (const id of ids) if (id in next) next[id] = swapValue(next[id], demo, name);
+  return next;
+}
+
+/** A code node's text settings (and its blocks') with the demo shop's name swapped for the store's. */
+function swapDemoName(props: NodeProps, demo: Localized, name: string): NodeProps {
+  const schema = props.schema as { settings?: unknown; blocks?: { type?: unknown; settings?: unknown }[] } | undefined;
+  const settings = swapSettings(props.settings, textIds(schema?.settings), demo, name);
+  const blockIds = new Map((Array.isArray(schema?.blocks) ? schema.blocks : []).map((block) => [block.type, textIds(block.settings)]));
+  const blocks = Array.isArray(props.blocks)
+    ? (props.blocks as { type?: unknown; settings?: unknown }[]).map((block) => {
+        const swapped = swapSettings(block.settings, blockIds.get(block.type) ?? [], demo, name);
+        return swapped ? { ...block, settings: swapped } : block;
+      })
+    : undefined;
+  return { ...props, ...(settings && { settings }), ...(blocks && { blocks }) };
+}
 
 function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNode {
   let props = { ...(node.props as NodeProps) };
@@ -89,6 +138,7 @@ function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNod
     for (const [id, kind] of kinds) if (store.formIds?.[kind]) settings[id] = store.formIds[kind];
     props = { ...props, settings };
   }
+  if (name && store.demoStoreName && node.type === "code") props = swapDemoName(props, store.demoStoreName, name);
   if (name && props.role === "storeName") {
     props = { ...props, text: name, translations: { ...props.translations, en: { ...props.translations?.en, text: name } } };
   }
