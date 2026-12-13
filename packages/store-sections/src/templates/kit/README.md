@@ -147,7 +147,10 @@ export const SAND = defineTheme({
 (Hareer, the dresses niche): the folder above in full, with optional binds for the slots a pack may lack. The second is
 `templates/pure/` (Pure, skincare): another header, footer, hero, category list and card (`bar`, `columns`, `split`, the rail,
 `shelf`), the promises before the products and the numbered `steps` routine; its test reuses `kit/home.test-lib.ts`
-(the products a section shows, a section's title), the shared "the home does not repeat itself" helpers.
+(the products a section shows, a section's title), the shared "the home does not repeat itself" helpers. The third is
+`templates/loaf/` (Loaf, bakery): the remaining header, footer and hero (`minimal`, `line`, `full`), category tiles with the
+name on the photo (`collectionGrid({ label: "on" })`), `framed` cards on the product stage, and a how-to-order `steps` band
+whose four generic steps it writes itself (`neutral`), since a pack's `features` list what it offers, not a sequence.
 
 A theme's Arabic name is checked as a plain substring of every kit section's code (`testLiquidTemplate`), so no kit
 schema label may contain a word that is a theme's name: the editorial hero's «هيرو تحريري» held «حرير» (Hareer) and is
@@ -306,7 +309,8 @@ picture, base CSS) and differ in composition: text and photo side by side, a ful
 photo under a dark scrim, or oversized type with a small framed photo (`media: "below"`, the
 default: under the heading; `"beside"`: beside the whole text column from 768px, so the first screen
 holds heading, line, button and photo). `collectionGrid({ columns: 4 })` is 2 across until 1000px,
-then 4 (never 3 + 1). `themeKitParts(key)` names a theme's header, footer and hero variants for the
+then 4 (never 3 + 1); `label: "on"` (plan task 10) sets each name on a paper tag over the bottom of its photo
+instead of under it (rounded with the theme's corners, wrapping inside the tile), the default `below` is unchanged. `themeKitParts(key)` names a theme's header, footer and hero variants for the
 niche distinctness check (`niche-templates.test.ts`).
 
 Settings (all optional): `heading`, `line`, `button`, `link`, `image`, `image_tall` (phone crop, served
@@ -335,6 +339,9 @@ White text sits over a scrim that never drops below alpha 0.64 (`SCRIM_MIN_ALPHA
 bottom). Worst case, a pure white photo: the blended background is about #67 65 63, about 5.6:1
 against white text (needs 4.5). The test pins the alpha and computes the ratio with `contrastRatio`.
 
+Under 700px the full hero is shorter (`clamp(420px, 72svh, 620px)`, plan task 10), so on a phone its button sits above the
+platform's fixed bottom bar on the first screen.
+
 The hero photo is `loading="eager"` with `decoding="async"`: the cleaner does not keep
 `fetchpriority`, so that is as far as markup can go for the LCP image. Collection images are lazy.
 
@@ -359,6 +366,8 @@ the rail, so the card is written once and no `render` tag is used.
 - **Shelf card** (plan task 9). A soft panel in `--sf-shelf` with the photo on the site's product stage inside it
   (`--sf-stage-ratio`, `-fit`, `-bg`, `-pad`, so white packshots show whole; cover on a 1:1 frame without a stage),
   centred words and a filled pill button.
+- **Framed card** (plan task 10). A paper card with a hairline border; its photo reads the site's product stage like the
+  shelf card (`--sf-stage-*`), falling back to the 4:5 cover frame every card has without a stage.
 - **Grid.** 2 across on a phone, 4 from 900px. The `items` `product_list` defaults to the newest 4 and
   can be raised to 12. No products draws nothing (no empty heading).
 - **Rail.** Snap-scrolls sideways (the one `overflow-x`), 4 cards fit on a computer, default 8 products.

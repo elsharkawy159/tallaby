@@ -63,9 +63,15 @@ const PLAIN = `
 .pc--plain .pc__action { justify-content: flex-start; align-self: flex-start; padding-inline: 0; border: 0; border-radius: 0; text-decoration: underline; text-underline-offset: 0.22em; min-inline-size: 0; }
 .pc--plain .pc__action:hover { background: transparent; color: var(--sf-ink); text-decoration-thickness: 2px; }`;
 
-/** Framed: a bordered card with room around everything. */
+/**
+ * Framed: a bordered card with room around everything. The photo sits on the
+ * site's product stage (`--sf-stage-*`: ratio, fit, colour and padding, so
+ * white packshots show whole) and falls back to the card's own 4:5 cover frame.
+ */
 const FRAMED = `
 .pc--framed { padding: 10px; border: 1px solid color-mix(in srgb, var(--sf-ink) 18%, transparent); border-radius: var(--sf-radius); background: var(--sf-paper, #fff); }
+.pc--framed .pc__frame { aspect-ratio: var(--sf-stage-ratio, 4 / 5); border-radius: calc(var(--sf-radius) * 0.75); background: var(--sf-stage-bg, color-mix(in srgb, var(--sf-ink) 7%, transparent)); }
+.pc--framed .pc__frame img { object-fit: var(--sf-stage-fit, cover); padding: var(--sf-stage-pad, 0px); }
 .pc--framed .pc__body { padding: 12px 6px 4px; }
 .pc--framed .pc__action { margin: 10px 6px 4px; justify-content: center; }`;
 

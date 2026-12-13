@@ -2,7 +2,8 @@
  * Hero, full: one photo edge to edge with the words laid over it, at the
  * bottom on the reading side. A dark gradient (the scrim) sits between photo
  * and words, so white text stays readable on any photo; with no photo the
- * section is the same dark colour.
+ * section is the same dark colour. Shorter under 700px, so the button clears
+ * the platform's fixed bottom bar on a phone's first screen.
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
@@ -25,7 +26,8 @@ ${HERO_CSS}
 .hr--full .hr__title { color: #fff; font-size: clamp(36px, 5.6vw, 92px); }
 .hr--full .hr__line { color: rgb(255 255 255 / 0.9); }
 .hr--full .hr__btn { background: #fff; color: #14110d; }
-.hr--full .hr__btn:focus-visible { outline-color: #fff; }`;
+.hr--full .hr__btn:focus-visible { outline-color: #fff; }
+@media (max-width: 699px) { .hr--full { min-block-size: clamp(420px, 72svh, 620px); } }`;
 
 export function heroFull(): KitSection {
   return {

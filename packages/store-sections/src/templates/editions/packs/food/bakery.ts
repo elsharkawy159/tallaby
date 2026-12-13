@@ -9,13 +9,16 @@
  * white-background packshots named by slug and eight scenes as
  * `scene-<slot>`.
  *
- * Look: `loaf`, the niche's template (one template per niche). Its hero is
- * one big word with the first featured product, then the category circles,
- * a tabbed shelf, a photo-and-checklist block (`story` and
- * `custom.story-point-*`), a centred note and two questions; no category
- * rows, so three products per category are enough. No `reviews`: a pack
- * holds no invented buyer quotes, and without them `loaf` leaves its wall
- * out. Its about page falls back to the checklist's photo (no `about`).
+ * Look: `loaf`, the niche's template (one template per niche), a Liquid
+ * theme on the kit since 2026-12-13 (plan task 10): the full hero takes
+ * `hero` and both hero photos, the category tiles `photos.tiles`, the main
+ * grid `products.primary` (the four most ordered), the story `story`, the
+ * how-to-order steps `photos.banner` and `banner.alt`, the 4th category's
+ * row (three products), and the newsletter, footer, about, contact and FAQ
+ * pages their slots. No `reviews`: a pack holds no invented buyer quotes.
+ * Its about page falls back to the story photo (no `about`). The rest of the
+ * copy (features, trust, slides, labels, custom) is kit content other looks
+ * may draw.
  */
 import { L } from "../../../../designs/_kit";
 import { demoStore, handle, phone } from "../../../library-template";
@@ -50,7 +53,7 @@ export const BAKERY: Edition = {
       ["pies", "الفطائر والمحشوات", "Savoury pies", TILES[2]!],
       ["biscuits", "البسكويت والبقسماط", "Biscuits & rusks", TILES[3]!],
     ],
-    // The first featured product is the big-word hero's packshot.
+    // Newest first; `sold90` orders the best sellers (`loaf`'s main grid and its library grid).
     products: [
       ["sourdough-loaf", "breads", "رغيف بالخميرة الطبيعية", "Sourdough Loaf", P("sourdough-loaf"), 95, { isFeatured: true, rating: 4.9, sold90: 284 }],
       ["butter-croissants", "pastries", "٣ كرواسون بالزبدة", "Butter Croissants, 3 Pieces", P("butter-croissants"), 90, { isFeatured: true, rating: 4.8, sold90: 312 }],
@@ -69,9 +72,9 @@ export const BAKERY: Edition = {
   photos: {
     hero: { wide: scene("hero-wide"), tall: scene("hero-tall") },
     tiles: TILES,
-    // Drawn by no look today.
+    // `loaf`: the photo over the how-to-order steps.
     banner: scene("banner"),
-    // `loaf`'s checklist block on the home page, and its about page.
+    // `loaf`'s story on the home page, and its about page.
     story: scene("story"),
   },
   copy: {
@@ -83,9 +86,9 @@ export const BAKERY: Edition = {
     hero: {
       alt: L("أرغفة خبز بلدي منتفخة في سلة أمام الفرن", "Puffed baladi loaves in a basket by the oven"),
       eyebrow: L("من الفرن", "From the oven"),
-      title: L("خبز", "BREAD"),
+      title: L("خبز", "Bread"),
       line: L("خبز وكرواسون وفطائر من فرننا.", "Bread, croissants and feteer from our oven."),
-      cta: L("تسوّق الخبز", "Shop bread"),
+      cta: L("تسوّق المخبوزات", "Shop our bakes"),
       // Kit (F-139e): three short tags, a second button (on `atara`, to `nav.1`: the pastries) and a small note.
       badges: [L("خبز", "Bread"), L("معجنات", "Pastries"), L("فطائر", "Pies")],
       cta2: L("تسوّق المعجنات", "Shop pastries"),
@@ -95,7 +98,7 @@ export const BAKERY: Edition = {
       eyebrow: L("الأقسام", "Categories"),
       line: L("خبز ومعجنات وفطائر وبسكويت.", "Bread, pastries, pies and biscuits."),
     },
-    products: { primary: { title: L("مخبوزات مختارة", "Selected bakes"), line: L("الجديد والخبز والأعلى تقييمًا.", "New, bread and top rated.") } },
+    products: { primary: { title: L("مخبوزات مختارة", "Selected bakes"), line: L("أكثر ما يطلبه العملاء من الفرن.", "What customers order most from the oven.") } },
     story: {
       alt: L("فرن طوب مشتعل وعجين يرتاح على طاولة خشبية", "A lit brick oven and dough resting on a wooden table"),
       eyebrow: L("من الفرن", "From the oven"),
@@ -103,7 +106,7 @@ export const BAKERY: Edition = {
       text: L("نعجن ونخبز الخبز والمعجنات والفطائر، ونذكر مكونات كل منتج في صفحته.", "We knead and bake our bread, pastries and pies, and list each product's ingredients on its page."),
       cta: L("اطلب الآن", "Order now"),
     },
-    // `loaf`'s checklist lists the four points' titles beside the story photo. The photos are the tiles (derived).
+    // Kit: what the shop offers, four points (photos derived: the tiles). Not a sequence, so `loaf` does not number them.
     features: {
       eyebrow: L("ما نقدّمه", "What we offer"),
       title: L("خبز ومعجنات وفطائر وبسكويت", "Bread, pastries, pies and biscuits"),
@@ -158,7 +161,7 @@ export const BAKERY: Edition = {
       line: L("الطلبات والمخبوزات والمكونات.", "Orders, bakes and ingredients."),
       question: L("متى يصل الطلب؟", "When does my order arrive?"),
       answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout."),
-      // `loaf`: the home page's two questions.
+      // The FAQ page's questions.
       items: [
         { question: L("متى يصل الطلب؟", "When does my order arrive?"), answer: L("تظهر تكلفة الشحن ومدته عند إتمام الطلب.", "Shipping cost and time are shown at checkout.") },
         { question: L("هل يمكنني طلب كمية كبيرة؟", "Can I order a large quantity?"), answer: L("نعم، تواصل معنا لمعرفة الكميات المتاحة.", "Yes, contact us to check the quantities available.") },
@@ -196,14 +199,14 @@ export const BAKERY: Edition = {
     lookbook: { handle: L(HANDLE, HANDLE), line: L("صور من مخبوزاتنا", "Photos of our bakes") },
     // Kit: the heading over the promises.
     promises: { title: L("قبل أن تطلب", "Before you order"), line: L("مكونات كل منتج واضحة في صفحته.", "Every product's ingredients, clearly on its page.") },
-    // The header's link to the best sellers, and the about page's name (`loaf`).
+    // Kit: a link to the best sellers, and the about page's name.
     labels: { best: L("الأكثر طلباً", "Most ordered"), about: L("الفرن", "The bakery") },
-    // `loaf`: the header's line under the store name.
+    // The footer's line about the shop.
     footer: { line: L("خبز ومعجنات وفطائر", "Bread, pastries and pies") },
     custom: {
-      // `loaf`: the shelf's best-sellers tab.
+      // Kit extras some looks draw: a best-sellers tab label.
       "shelf-best-label": L("الخبز", "Bread"),
-      // `loaf`: the centred note.
+      // And a centred note.
       "note-eyebrow": L("المكونات", "Ingredients"),
       "note-title": L("دقيق وماء وملح", "Flour, water and salt"),
       "note-text": L("مكونات كل منتج مذكورة في صفحته.", "Each product's ingredients are on its page."),

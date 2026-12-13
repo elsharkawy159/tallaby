@@ -26,7 +26,7 @@ export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
   "pure": { version: 8, added: "2026-10-20", updated: "2026-12-13" },
   "botanica": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
   "sizzle": { version: 5, added: "2026-10-20", updated: "2026-11-26" },
-  "loaf": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
+  "loaf": { version: 8, added: "2026-10-20", updated: "2026-12-13" },
   "roast": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
   "karat": { version: 6, added: "2026-10-20", updated: "2026-11-26" },
   "fadda": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
