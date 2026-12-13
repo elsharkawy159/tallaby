@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
+  checkDailySpend: vi.fn(),
   logAiUsage: vi.fn(),
   claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("@workspace/ai", () => ({
   aiConfigured: () => true,
   aiErrorKind: () => "failed",
   checkDailyCap: mocks.checkDailyCap,
+  checkDailySpend: mocks.checkDailySpend,
   generateStructured: mocks.generateStructured,
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
@@ -112,6 +114,7 @@ describe("editorAgentTurn", () => {
     // A new seller each test, so the in-memory burst limiter never interferes.
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
+    mocks.checkDailySpend.mockResolvedValue({ allowed: true });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);

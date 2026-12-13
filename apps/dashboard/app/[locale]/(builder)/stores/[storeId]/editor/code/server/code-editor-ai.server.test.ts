@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   isSwitchOn: vi.fn(),
   generateStructured: vi.fn(),
   checkDailyCap: vi.fn(),
+  checkDailySpend: vi.fn(),
   logAiUsage: vi.fn(),
   claimAiCredits: vi.fn(),
   refundAiCredit: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("@workspace/ai", () => ({
   aiConfigured: () => true,
   aiErrorKind: () => "failed",
   checkDailyCap: mocks.checkDailyCap,
+  checkDailySpend: mocks.checkDailySpend,
   generateStructured: mocks.generateStructured,
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
@@ -117,6 +119,7 @@ describe("codeEditorAiTurn", () => {
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
+    mocks.checkDailySpend.mockResolvedValue({ allowed: true });
     mocks.getBillingState.mockResolvedValue({ usdLive: true });
     mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
     mocks.refundAiCredit.mockResolvedValue(undefined);

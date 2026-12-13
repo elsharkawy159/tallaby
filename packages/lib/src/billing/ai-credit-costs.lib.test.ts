@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AI_CREDIT_COSTS, aiCreditCost, BULK_PRODUCTS_PER_CREDIT, creditsForItems, PDF_PAGES_PER_CREDIT } from "./ai-credit-costs.lib";
+import { AI_CREDIT_COSTS, aiCreditCost, BULK_PRODUCTS_PER_CREDIT, creditsForItems, PDF_PAGES_PER_CREDIT, POINT_COST_CAP_USD, POINT_PRICE_USD, pointsForCost } from "./ai-credit-costs.lib";
 
 describe("AI_CREDIT_COSTS", () => {
   it("has the approved prices", () => {
@@ -56,5 +56,29 @@ describe("creditsForItems", () => {
   it("throws on invalid input", () => {
     for (const bad of [Number.NaN, 1.5, -1, Number.POSITIVE_INFINITY]) expect(() => creditsForItems(bad, 5)).toThrow(RangeError);
     for (const bad of [0, -2, 2.5, Number.NaN]) expect(() => creditsForItems(3, bad)).toThrow(RangeError);
+  });
+});
+
+describe("price rule", () => {
+  it("has the margin constants", () => {
+    expect(POINT_COST_CAP_USD).toBe(0.003);
+    expect(POINT_PRICE_USD).toBe(0.01);
+  });
+
+  it("pointsForCost rounds up at 3000 micro-USD a point, minimum 1", () => {
+    expect(pointsForCost(0)).toBe(1);
+    expect(pointsForCost(2900)).toBe(1);
+    expect(pointsForCost(3000)).toBe(1);
+    expect(pointsForCost(3001)).toBe(2);
+    expect(pointsForCost(34500)).toBe(12);
+    expect(pointsForCost(-5)).toBe(1);
+    expect(pointsForCost(Number.NaN)).toBe(1);
+  });
+
+  it("every price is a non-negative integer", () => {
+    for (const value of Object.values(AI_CREDIT_COSTS)) {
+      expect(Number.isInteger(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(0);
+    }
   });
 });

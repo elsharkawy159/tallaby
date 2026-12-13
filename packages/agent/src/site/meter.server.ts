@@ -1,4 +1,4 @@
-import { checkDailyCap, logAiUsage, modelIdForTier, streamStructured } from "@workspace/ai";
+import { checkDailyCap, checkDailySpend, logAiUsage, modelIdForTier, streamStructured } from "@workspace/ai";
 import { db, eq, sellers } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
@@ -20,6 +20,8 @@ export type AiMeterDeps = {
   getBillingState: () => Promise<{ usdLive: boolean }>;
   isProSeller: (sellerId: string) => Promise<boolean>;
   checkDailyCap: (sellerId: string, feature: string, limit: number) => Promise<{ allowed: boolean; remaining: number }>;
+  /** Dollar cap per seller per Cairo day over all AI features (F-142r). */
+  checkDailySpend: (sellerId: string, capMicroUsd: number) => Promise<{ allowed: boolean }>;
   claimAiCredits: (sellerId: string, feature: string, points: number) => Promise<{ ok: true; reference: string } | { ok: false }>;
   refundAiCredit: (sellerId: string, reference: string) => Promise<unknown>;
   getAiCreditStatus: (sellerId: string) => Promise<{ total: number }>;
@@ -78,12 +80,22 @@ const defaultDeps: AiMeterDeps = {
     return row ? isProActive(row) : false;
   },
   checkDailyCap: (sellerId, feature, limit) => checkDailyCap(sellerId, feature, limit),
+  checkDailySpend: (sellerId, capMicroUsd) => checkDailySpend(sellerId, capMicroUsd),
   claimAiCredits: (sellerId, feature, points) => claimAiCredits(sellerId, feature, points),
   refundAiCredit: (sellerId, reference) => refundAiCredit(sellerId, reference),
   getAiCreditStatus: (sellerId) => getAiCreditStatus(sellerId),
   logAiUsage: (...args) => logAiUsage(...args),
   streamStructured: ((...args: Parameters<typeof streamStructured>) => streamStructured(...args)) as typeof streamStructured,
 };
+
+const DEFAULT_SPEND_CAP_MICRO_USD = 1_000_000;
+const DEFAULT_SPEND_CAP_PRO_MICRO_USD = 5_000_000;
+
+/** Positive integer from the env var, else the default. */
+function spendCap(envName: string, fallback: number): number {
+  const value = Number(process.env[envName]);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : error);
 
@@ -129,6 +141,19 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       if (!cap) return { ok: false, error: "generic" };
       if (!cap.allowed) {
         await logBlocked(init.feature, "daily_limit");
+        return { ok: false, error: "aiDailyLimit" };
+      }
+      // The dollar cap covers every feature and status; fails closed too.
+      const spendCapMicroUsd = isPro
+        ? spendCap("AI_DAILY_SPEND_CAP_PRO_MICRO_USD", DEFAULT_SPEND_CAP_PRO_MICRO_USD)
+        : spendCap("AI_DAILY_SPEND_CAP_MICRO_USD", DEFAULT_SPEND_CAP_MICRO_USD);
+      const spend = await deps.checkDailySpend(sellerId, spendCapMicroUsd).catch((error: unknown) => {
+        console.error("[ai] daily spend check failed", errorMessage(error));
+        return null;
+      });
+      if (!spend) return { ok: false, error: "generic" };
+      if (!spend.allowed) {
+        await logBlocked(init.feature, "spend_cap");
         return { ok: false, error: "aiDailyLimit" };
       }
       return { ok: true, remaining: cap.remaining };

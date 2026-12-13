@@ -10,6 +10,7 @@ function fakes(over: Partial<AiMeterDeps> = {}) {
     getBillingState: vi.fn(async () => ({ usdLive: true })),
     isProSeller: vi.fn(async () => false),
     checkDailyCap: vi.fn(async () => ({ allowed: true, remaining: 7 })),
+    checkDailySpend: vi.fn(async () => ({ allowed: true })),
     claimAiCredits: vi.fn(async () => ({ ok: true as const, reference: "ref-1" })),
     refundAiCredit: vi.fn(async () => undefined),
     getAiCreditStatus: vi.fn(async () => ({ total: 42 })),
@@ -23,7 +24,54 @@ const make = (deps: AiMeterDeps) => createAiMeter({ sellerId: "s1", storeId: "st
 
 afterEach(() => {
   delete process.env[ENV];
+  delete process.env.AI_DAILY_SPEND_CAP_MICRO_USD;
+  delete process.env.AI_DAILY_SPEND_CAP_PRO_MICRO_USD;
   vi.restoreAllMocks();
+});
+
+describe("open: daily spend cap", () => {
+  it("blocks over the cap, logs spend_cap and never claims", async () => {
+    const deps = fakes({ checkDailySpend: vi.fn(async () => ({ allowed: false })) });
+    expect(await make(deps).open()).toEqual({ ok: false, error: "aiDailyLimit" });
+    expect(deps.logAiUsage).toHaveBeenCalledWith(expect.objectContaining({ sellerId: "s1", feature: FEATURE, status: "blocked", errorCode: "spend_cap", refId: "st1" }));
+    expect(deps.claimAiCredits).not.toHaveBeenCalled();
+  });
+
+  it("skips the dollar check when the count cap already blocks", async () => {
+    const deps = fakes({ checkDailyCap: vi.fn(async () => ({ allowed: false, remaining: 0 })) });
+    await make(deps).open();
+    expect(deps.checkDailySpend).not.toHaveBeenCalled();
+  });
+
+  it("uses $1 by default, $5 for Pro, valid env values, else the defaults", async () => {
+    const free = fakes();
+    await make(free).open();
+    expect(free.checkDailySpend).toHaveBeenLastCalledWith("s1", 1_000_000);
+    const pro = fakes({ isProSeller: vi.fn(async () => true) });
+    await make(pro).open();
+    expect(pro.checkDailySpend).toHaveBeenLastCalledWith("s1", 5_000_000);
+
+    process.env.AI_DAILY_SPEND_CAP_MICRO_USD = "250000";
+    process.env.AI_DAILY_SPEND_CAP_PRO_MICRO_USD = "900000";
+    await make(free).open();
+    expect(free.checkDailySpend).toHaveBeenLastCalledWith("s1", 250_000);
+    await make(pro).open();
+    expect(pro.checkDailySpend).toHaveBeenLastCalledWith("s1", 900_000);
+
+    process.env.AI_DAILY_SPEND_CAP_MICRO_USD = "abc";
+    process.env.AI_DAILY_SPEND_CAP_PRO_MICRO_USD = "-1";
+    await make(free).open();
+    expect(free.checkDailySpend).toHaveBeenLastCalledWith("s1", 1_000_000);
+    await make(pro).open();
+    expect(pro.checkDailySpend).toHaveBeenLastCalledWith("s1", 5_000_000);
+  });
+
+  it("fails closed when the spend read throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const deps = fakes({ checkDailySpend: vi.fn(async () => { throw new Error("db down"); }) });
+    expect(await make(deps).open()).toEqual({ ok: false, error: "generic" });
+    expect(deps.claimAiCredits).not.toHaveBeenCalled();
+  });
 });
 
 describe("open", () => {

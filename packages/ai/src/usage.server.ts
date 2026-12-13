@@ -1,4 +1,4 @@
-import { and, count, eq, gte } from "drizzle-orm"
+import { and, count, eq, gte, sql } from "drizzle-orm"
 import { aiUsageLogs, db } from "@workspace/db"
 import { cairoDayStart } from "./day"
 
@@ -62,4 +62,17 @@ export async function checkDailyCap(sellerId: string, feature: string, limit: nu
   const used = await countAiUsageSince(sellerId, feature, cairoDayStart(now))
   const remaining = Math.max(0, limit - used)
   return { used, limit, remaining, allowed: remaining > 0 }
+}
+
+export type DailySpend = { spentMicroUsd: number; capMicroUsd: number; allowed: boolean }
+
+/** Model cost of one seller since the Cairo day start: every feature and status. Throws on a read failure (callers fail closed). */
+export async function checkDailySpend(sellerId: string, capMicroUsd: number, now = new Date()): Promise<DailySpend> {
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${aiUsageLogs.costMicroUsd}), 0)::text` })
+    .from(aiUsageLogs)
+    .where(and(eq(aiUsageLogs.sellerId, sellerId), gte(aiUsageLogs.createdAt, cairoDayStart(now).toISOString())))
+  const spentMicroUsd = Number(row?.total ?? 0)
+  if (!Number.isFinite(spentMicroUsd)) throw new Error("ai spend sum is not a number")
+  return { spentMicroUsd, capMicroUsd, allowed: spentMicroUsd < capMicroUsd }
 }

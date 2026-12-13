@@ -32,6 +32,19 @@ export const AI_CREDIT_COSTS = {
   agent_pages: 1,
 } as const;
 
+/** The most model cost, in USD, one point may cover at p90 (the price rule, F-142r). */
+export const POINT_COST_CAP_USD = 0.003;
+/** What a bought point sells for, in USD. */
+export const POINT_PRICE_USD = 0.01;
+
+const POINT_COST_CAP_MICRO_USD = Math.round(POINT_COST_CAP_USD * 1_000_000);
+
+/** Points an action must cost so its p90 model cost (micro-USD) fits the rule: at least 1, rounded up. Integer math. */
+export function pointsForCost(p90MicroUsd: number): number {
+  if (!Number.isFinite(p90MicroUsd) || p90MicroUsd <= 0) return 1;
+  return Math.max(1, Math.ceil(Math.round(p90MicroUsd) / POINT_COST_CAP_MICRO_USD));
+}
+
 export type AiCreditFeature = keyof typeof AI_CREDIT_COSTS;
 
 /** Products from a file: 1 point per this many products, rounded up per run. */
