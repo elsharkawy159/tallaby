@@ -56,13 +56,18 @@ const STOCK = new Set([
   ...Array.from({ length: 10 }, (_, i) => peoplePhoto(i)),
 ]);
 
-/** Every product list of the section gets `product`. */
-const productsFor = (section: SectionInstance, product: object) =>
-  Object.fromEntries(
+/**
+ * Every product list of the section gets `product`; a list that skips its first products (`offset`, Pure's library grid
+ * shows the 5th to 8th best sellers) gets as many copies as it skips, plus one, as a store with that many products would.
+ */
+const productsFor = (section: SectionInstance, product: object) => {
+  const nodes = walk(section.componentTree);
+  return Object.fromEntries(
     Object.entries(collectCatalogQueries([section], storeSectionRegistry))
       .filter(([, query]) => query.kind === "products")
-      .map(([key]) => [key, [product]]),
+      .map(([key]) => [key, Array.from({ length: Number(nodes.find((n) => n.id === key)?.props.offset ?? 0) + 1 }, () => product)]),
   ) as RenderContext["catalog"]["products"];
+};
 
 const ctx = (catalog: RenderContext["catalog"]): RenderContext => ({
   mode: "public",

@@ -14,7 +14,7 @@
 import { SCRIM_BOTTOM_ALPHA, SCRIM_MIN_ALPHA } from "../sections/hero-full";
 import { bi } from "./i18n";
 
-export type CardStyle = "plain" | "framed" | "overlay";
+export type CardStyle = "plain" | "framed" | "overlay" | "shelf";
 
 /** Settings the card reads, shared by the grid and the rail. */
 export const productCardSettings = () => [
@@ -86,5 +86,21 @@ const OVERLAY = `
 .pc--overlay .pc__action:hover { background: #ece7de; color: #14110d; }
 .pc--overlay .pc__link:focus-visible, .pc--overlay .pc__action:focus-visible { outline-color: #fff; }`;
 
-export const productCardCss = (style: CardStyle): string => `${BASE}${style === "framed" ? FRAMED : style === "overlay" ? OVERLAY : PLAIN}`;
+/**
+ * Shelf: a soft panel in the site's shelf colour (`--sf-shelf`), the photo on
+ * its own stage inside it (the site's product stage: ratio, fit, colour and
+ * padding, so white packshots show whole), centred words and a filled pill button.
+ */
+const SHELF = `
+.pc--shelf { padding: clamp(8px, 0.9vw, 12px); border-radius: var(--sf-radius); background: var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-paper, #fff))); }
+.pc--shelf .pc__frame { aspect-ratio: var(--sf-stage-ratio, 1 / 1); border-radius: calc(var(--sf-radius) * 0.7); background: var(--sf-stage-bg, var(--sf-paper, #fff)); }
+.pc--shelf .pc__frame img { object-fit: var(--sf-stage-fit, cover); padding: var(--sf-stage-pad, 0px); }
+.pc--shelf .pc__body { align-items: center; padding: 14px 6px 4px; text-align: center; }
+.pc--shelf .pc__price { justify-content: center; }
+.pc--shelf .pc__action { margin: 12px 4px 4px; border: 0; border-radius: 999px; background: var(--sf-brand); color: var(--sf-brand-ink); justify-content: center; }
+.pc--shelf .pc__action:hover { background: var(--sf-brand); color: var(--sf-brand-ink); filter: brightness(1.1); }`;
+
+const STYLES: Record<CardStyle, string> = { plain: PLAIN, framed: FRAMED, overlay: OVERLAY, shelf: SHELF };
+
+export const productCardCss = (style: CardStyle): string => `${BASE}${STYLES[style]}`;
 

@@ -11,6 +11,7 @@ export { productsGrid } from "./sections/products-grid";
 export { productsRail } from "./sections/products-rail";
 export { story } from "./sections/story";
 export { promises } from "./sections/promises";
+export { steps } from "./sections/steps";
 export { newsletter } from "./sections/newsletter";
 export { aboutPage } from "./sections/about-page";
 export { contactPage } from "./sections/contact-page";
@@ -19,5 +20,5 @@ export { kitBlockId, type KitBlock, type KitSettings } from "./compose";
 export { defineTheme, themeKitParts, themeLib, type ThemeChrome, type ThemeKitParts, type ThemeSection, type ThemeSpec } from "./theme";
 export {
   aboutBinds, bannerBinds, collectionBinds, contactBinds, faqBinds, firstOf, footerBinds, headerBinds, heroBinds, navBinds,
-  newsletterBinds, optional, parseBind, productsBinds, promisesBinds, storyBinds, type Bind, type BindEntry,
+  newsletterBinds, optional, parseBind, productsBinds, promisesBinds, stepsBinds, storyBinds, type Bind, type BindEntry,
 } from "./bind";

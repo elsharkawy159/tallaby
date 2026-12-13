@@ -1,7 +1,8 @@
 /**
  * Hero, split: the words on one side, a tall photo on the other. The photo
  * side is the `mediaSide` option (`start` or `end` of the reading direction);
- * on a phone the photo comes first, then the words.
+ * on a phone the photo comes first, then the words. From 768px the hero is
+ * its own height and the photo fills its half (a tall photo never stretches it).
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
@@ -17,7 +18,8 @@ ${HERO_CSS}
 @media (min-width: 768px) {
   .hr--split:not(.hr--noimg) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-block-size: min(82svh, 760px); }
   .hr--split .hr__text { align-self: center; padding-inline: clamp(32px, 5vw, 96px); }
-  .hr--split .hr__media { order: 1; aspect-ratio: auto; max-block-size: none; block-size: 100%; }
+  .hr--split .hr__media { position: relative; order: 1; aspect-ratio: auto; max-block-size: none; block-size: 100%; }
+  .hr--split .hr__media picture { position: absolute; inset: 0; }
   .hr--media-start .hr__media { order: -1; }
 }`;
 

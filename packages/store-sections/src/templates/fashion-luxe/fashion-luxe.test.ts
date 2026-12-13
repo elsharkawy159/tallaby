@@ -4,10 +4,7 @@
  * grid rule and the dresses pack through its binds.
  */
 import { describe, expect, it } from "vitest";
-import type { ComponentNode, SectionInstance } from "../../config/schema";
-import { collectCatalogQueries } from "../../core/registry";
-import { storeSectionRegistry } from "../../render";
-import { resolveDemoCatalog } from "../demo-catalog";
+import type { SectionInstance } from "../../config/schema";
 import { isLiquidSection } from "../_liquid";
 import { testLiquidTemplate } from "../_liquid.test-lib";
 import { getCodeTemplate } from "../catalog";
@@ -16,6 +13,7 @@ import { EDITIONS, getEdition, themeShopName } from "../editions/index";
 import { TSHIRTS } from "../editions/tshirts.fixture";
 import { validateEdition } from "../editions/validate";
 import { nicheTemplateFor } from "../editions/niche-templates";
+import { homeOf, localOf, shownProducts, titleOf } from "../kit/home.test-lib";
 import { OFFER_COPY } from "../no-discounts";
 import type { TemplateDefinition } from "../types";
 import { FASHION_LUXE } from "./index";
@@ -23,8 +21,8 @@ import { FASHION_LUXE } from "./index";
 testLiquidTemplate(FASHION_LUXE);
 
 const DRESSES = getEdition("dresses")!;
-const home = (template: TemplateDefinition): SectionInstance[] => template.config().pages.find((page) => page.isHome)!.content.sections;
-const local = (section: SectionInstance) => section.id.replace(/^fashion-luxe-/, "");
+const home = homeOf;
+const local = localOf("fashion-luxe");
 /** Every string a visitor may read in a built site: the Liquid settings and blocks and the library trees, both languages. */
 const siteText = (template: TemplateDefinition) => JSON.stringify({ config: template.config(), demo: template.demo, pageNames: template.pageNames });
 
@@ -95,27 +93,6 @@ describe("the home follows the quality bar", () => {
     expect(node.breakpointStyles?.mobile?.columns).toBe(2);
   });
 });
-
-const walk = (nodes: readonly ComponentNode[] | undefined): ComponentNode[] => (nodes ?? []).flatMap((n) => [n, ...walk(n.children)]);
-const codeSettings = (section: SectionInstance) => (section.componentTree![0]!.children[0]!.props as { settings: Record<string, unknown> }).settings;
-
-/** The products a home section shows, in order (by title): its lists resolved on the demo catalogue, offset and limit applied. */
-function shownProducts(template: TemplateDefinition, section: SectionInstance): string[] {
-  const catalog = resolveDemoCatalog(collectCatalogQueries([section], storeSectionRegistry, { codeSections: true }), template.demo, "en");
-  const nodes = walk(section.componentTree);
-  return Object.entries(catalog.products).flatMap(([id, list]) => {
-    const node = nodes.find((n) => n.id === id && n.type === "productList");
-    const offset = Number(node?.props.offset ?? 0);
-    return list.slice(offset, offset + Number(node?.props.limit ?? list.length)).map((product) => product.title);
-  });
-}
-
-/** What a section is titled: a kit section's heading, a category row's category. */
-function titleOf(template: TemplateDefinition, section: SectionInstance): string | undefined {
-  if (isLiquidSection(section)) return (codeSettings(section).heading as { en?: string } | undefined)?.en || undefined;
-  const row = walk(section.componentTree).find((n) => n.type === "productList" && n.props.categoryIndex);
-  return row ? template.demo.categories[Number(row.props.categoryIndex) - 1]?.name.en : undefined;
-}
 
 describe.each([
   ["its own content", FASHION_LUXE],

@@ -12,7 +12,7 @@ templates/kit/
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
                   hero-editorial, collection-grid, collection-rail, products-grid,
-                  products-rail, story, promises, newsletter, about-page, contact-page, faq-page)
+                  products-rail, story, promises, steps, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
                   (chrome, icons, i18n, hero-parts, collection-parts, product-card, product-parts)
   __fixtures__/   theme.fixture.ts: a small complete theme for tests (never registered)
@@ -87,7 +87,7 @@ list sources, the `form` kind.
 - **Blocks.** Binding any setting of a block type makes the binds the only source of that type's blocks; their
   ids are `<type>-<n>` (`kitBlockId`), so builds are stable.
 - **Defaults to compose, not rewrite.** `heroBinds(id, { tall })`, `collectionBinds`, `productsBinds`,
-  `storyBinds`, `bannerBinds` (a `story` used as a banner), `promisesBinds`, `newsletterBinds`, `headerBinds`
+  `storyBinds`, `bannerBinds` (a `story` used as a banner), `promisesBinds`, `stepsBinds` (the routine, `features`), `newsletterBinds`, `headerBinds`
   (announcement), `navBinds` (header link blocks from `nav`, optional), `footerBinds`, `aboutBinds`,
   `contactBinds` (heading and line only: the address and hours are the seller's facts, never a pack's),
   `faqBinds`. Spread the ones you place and override single keys after the spread.
@@ -144,7 +144,10 @@ export const SAND = defineTheme({
 
 `kit/__fixtures__/theme.fixture.ts` is the same theme with a banner and nav links, and passes
 `testLiquidTemplate(theme, { released: false })`; copy it to start. The first released theme is `templates/fashion-luxe/`
-(Hareer, the dresses niche): the folder above in full, with optional binds for the slots a pack may lack.
+(Hareer, the dresses niche): the folder above in full, with optional binds for the slots a pack may lack. The second is
+`templates/pure/` (Pure, skincare): another header, footer, hero, category list and card (`bar`, `columns`, `split`, the rail,
+`shelf`), the promises before the products and the numbered `steps` routine; its test reuses `kit/home.test-lib.ts`
+(the products a section shows, a section's title), the shared "the home does not repeat itself" helpers.
 
 A theme's Arabic name is checked as a plain substring of every kit section's code (`testLiquidTemplate`), so no kit
 schema label may contain a word that is a theme's name: the editorial hero's «هيرو تحريري» held «حرير» (Hareer) and is
@@ -158,7 +161,9 @@ now «هيرو بعنوان كبير».
   unless the target is in `neutral`: `"<design>.text.<Arabic key>"`, `"<design>.photo.<n>"`,
   `"<design>.nodes.<label>.<prop>"` (the design by its id after the key). List only generic shop labels
   ("All products"). Links, lists, styles and toggles are layout and free. A pack's catalogue fits their category
-  rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three products.
+  rows (`fitCategoryLists`); three across is safe, since a pack category holds at least three products. Known gap (plan task 9):
+  the `products-category-carousel` row sizes its cards for 4 on a computer and 3 on a tablet whatever `style.columns`
+  says (`RAIL_CLASS`, `elements/render.tsx`), so a category of three leaves the 4th place empty on a computer.
 - **`themeLib(key, radius)`** is the default `lib`: library designs with the theme's corners, and a product page
   whose buy box makes no generic delivery or call-back promise.
 - **The journey** sets what the section placed as `products` shows: its `items` source (limit kept) and its
@@ -295,7 +300,8 @@ panel repeats only links; tools sit in `.hd__util` (a strip under the bar under
 ## Hero and collections
 
 `heroSplit({ mediaSide })`, `heroFull()`, `heroEditorial({ media })`, `collectionGrid({ columns })`
-and `collectionRail()`. The three heroes share `snippets/hero-parts.ts` (settings, text,
+and `collectionRail()` (round tiles: a snap-scrolling row on a phone, one centred row from 700px, each tile up to 200px,
+wrapping only when too many to stay readable). The three heroes share `snippets/hero-parts.ts` (settings, text,
 picture, base CSS) and differ in composition: text and photo side by side, a full-bleed
 photo under a dark scrim, or oversized type with a small framed photo (`media: "below"`, the
 default: under the heading; `"beside"`: beside the whole text column from 768px, so the first screen
@@ -340,8 +346,8 @@ Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.
 
 ## Products, story, promises, newsletter
 
-`productsGrid({ cardStyle })` (`plain`, `framed`, `overlay`), `productsRail()`, `story({ mediaSide })`,
-`promises()` and `newsletter()`. The product card is `snippets/product-card.ts`, a build-time partial
+`productsGrid({ cardStyle })` (`plain`, `framed`, `overlay`, `shelf`), `productsRail({ cardStyle })`, `story({ mediaSide })`,
+`promises()`, `steps()` and `newsletter()`. The product card is `snippets/product-card.ts`, a build-time partial
 (`productCard` markup, `productCardCss`) that `snippets/product-parts.ts` splices into both the grid and
 the rail, so the card is written once and no `render` tag is used.
 
@@ -350,6 +356,9 @@ the rail, so the card is written once and no `render` tag is used.
   one action under the card: "Choose options" when `product.has_options`, else "Add to cart"
   (`data-tl-action="add-to-cart"`). The `actions` setting (`show` | `hide`) removes the button.
   Overlay text sits on a scrim that never drops below `SCRIM_MIN_ALPHA` (the hero-full floor).
+- **Shelf card** (plan task 9). A soft panel in `--sf-shelf` with the photo on the site's product stage inside it
+  (`--sf-stage-ratio`, `-fit`, `-bg`, `-pad`, so white packshots show whole; cover on a 1:1 frame without a stage),
+  centred words and a filled pill button.
 - **Grid.** 2 across on a phone, 4 from 900px. The `items` `product_list` defaults to the newest 4 and
   can be raised to 12. No products draws nothing (no empty heading).
 - **Rail.** Snap-scrolls sideways (the one `overflow-x`), 4 cards fit on a computer, default 8 products.
@@ -357,6 +366,11 @@ the rail, so the card is written once and no `render` tag is used.
   no photo the words are centred, with no words the photo stands alone, with neither nothing is drawn.
 - **Promises.** Four slots (`icon_n`, `title_n`, `line_n`); the fourth is empty by default. A slot with no title
   and no line is skipped, none at all draws nothing. Icons: truck, box, shield, chat, refresh, heart.
+- **Steps** (plan task 9). A heading (eyebrow, heading, line, each optional), an optional wide photo, then up to four
+  numbered steps (`title_n`, `line_n`) in an `<ol>`: the numbers are a CSS counter, Arabic-Indic on an Arabic page. Use it
+  only for content that is a sequence (a routine, how to order). A step with no title and no line is skipped, none at all
+  draws nothing. 1 across on a phone, 2 from 600px, 4 from 1000px; it sits on a `--sf-shelf` band. `stepsBinds()` binds
+  the kit's `features` slots; the photo is the theme's to bind (Pure: `optional("photos.banner")`).
 - **Newsletter.** `{% store_element 'form', form: s.form, layout: 'inline' %}`. The `form` setting has no
   default (a `form` setting cannot have one). A theme sets it to the **kind** `newsletter`
   (`section("newsletter", file, { form: "newsletter" })`); `templateFormNeeds` then reports `newsletter`

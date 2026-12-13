@@ -113,6 +113,19 @@ export const bannerBinds = (id = "banner"): Bind =>
 export const promisesBinds = (id = "promises"): Bind =>
   of(id, { heading: "promises.title", ...Object.fromEntries(range(KIT_COUNTS.trust).flatMap((i) => [[`title_${i + 1}`, `trust.${i}.title`], [`line_${i + 1}`, `trust.${i}.line`]])) });
 
+/**
+ * Steps (`steps`): the kit's routine slots, `features` (a title, then four
+ * steps of a title and a line); the eyebrow and line show only when the
+ * content has them. The photo is the theme's to bind.
+ */
+export const stepsBinds = (id = "steps"): Bind =>
+  of(id, {
+    eyebrow: optional("features.eyebrow"),
+    heading: "features.title",
+    line: optional("features.line"),
+    ...Object.fromEntries(range(KIT_COUNTS.features).flatMap((i) => [[`title_${i + 1}`, `features.items.${i}.title`], [`line_${i + 1}`, `features.items.${i}.line`]])),
+  });
+
 /** Newsletter (`newsletter`): its heading and line. Its `form` is the theme's (`"newsletter"`). */
 export const newsletterBinds = (id = "newsletter"): Bind => of(id, { heading: "newsletter.title", line: "newsletter.line" });
 

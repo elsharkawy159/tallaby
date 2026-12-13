@@ -1,7 +1,8 @@
 /**
  * Categories as round tiles on a rail: on a phone it scrolls sideways and each
  * tile snaps to the start edge (the next one peeks, so it reads as scrollable);
- * on a computer the tiles wrap and centre. No JavaScript.
+ * from 700px (a tablet) the tiles share one centred row, each up to 200px,
+ * and wrap only when there are too many to stay readable. No JavaScript.
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
@@ -18,13 +19,14 @@ ${collectionCss("cr")}
 .cr__tile { text-align: center; }
 .cr__frame { aspect-ratio: 1; border-radius: 50%; }
 .cr__name { overflow-wrap: anywhere; }
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .cr__list { flex-wrap: wrap; justify-content: center; overflow-x: visible; scroll-snap-type: none; }
+  .cr__item { flex: 1 1 0; min-inline-size: 104px; max-inline-size: 200px; inline-size: auto; }
 }`;
 
 export function collectionRail(): KitSection {
   return {
-    markup: collectionMarkup("cr", "rail", "(min-width: 900px) 176px, 30vw"),
+    markup: collectionMarkup("cr", "rail", "(min-width: 700px) 200px, 30vw"),
     css: CSS,
     schema: { name: bi("شريط الأقسام", "Category rail"), settings: collectionSettings(8) },
   };

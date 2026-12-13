@@ -23,7 +23,7 @@ export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
   "techhub": { version: 5, added: "2026-10-20", updated: "2026-11-26" },
   "volt": { version: 8, added: "2026-10-20", updated: "2026-11-26" },
   "arena": { version: 8, added: "2026-10-20", updated: "2026-11-26" },
-  "pure": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
+  "pure": { version: 8, added: "2026-10-20", updated: "2026-12-13" },
   "botanica": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
   "sizzle": { version: 5, added: "2026-10-20", updated: "2026-11-26" },
   "loaf": { version: 7, added: "2026-10-20", updated: "2026-11-26" },
