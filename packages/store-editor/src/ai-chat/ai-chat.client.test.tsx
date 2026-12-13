@@ -1,0 +1,105 @@
+import { renderToString } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
+import { describe, expect, it } from "vitest";
+import ar from "../messages/ar.json";
+import en from "../messages/en.json";
+import { AiChat } from "./ai-chat.client";
+import { createAiChatStore } from "./ai-chat.store";
+import type { AiChatMessage } from "./ai-chat.types";
+
+type View = { lines: string[] };
+
+function render(node: ReactNode, locale: "en" | "ar" = "en") {
+  return renderToString(
+    <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : ar} timeZone="Africa/Cairo">
+      {node}
+    </NextIntlClientProvider>,
+  );
+}
+
+function chatWith(messages: AiChatMessage<View>[], pending = false, marker?: unknown) {
+  const chat = createAiChatStore<View>({
+    transport: async () => {},
+    onResult: () => ({ text: "" }),
+    canUndo: (m) => m === marker,
+  });
+  chat.store.setState({ messages, pending });
+  // Server rendering reads the initial state (useSyncExternalStore's server snapshot).
+  chat.store.getInitialState = chat.store.getState;
+  return chat;
+}
+
+describe("<AiChat>", () => {
+  it("shows the empty title and the starting suggestions", () => {
+    const html = render(<AiChat store={chatWith([])} suggestions={["Add an FAQ"]} creditsHref="/plan" />);
+    expect(html).toContain("What do you want to change?");
+    expect(html).toContain("Add an FAQ");
+    expect(html).toContain('dir="ltr"');
+  });
+
+  it("streams: the text, the step line and Stop", () => {
+    const html = render(
+      <AiChat
+        store={chatWith(
+          [
+            { id: "u", role: "user", text: "bigger title" },
+            { id: "a", role: "assistant", text: "Making it", status: "streaming", step: "writing" },
+          ],
+          true,
+        )}
+        creditsHref="/plan"
+      />,
+    );
+    expect(html).toContain("Making it");
+    expect(html).toContain("Writing…");
+    expect(html).toContain('aria-label="Stop"');
+    expect(html).toContain('aria-live="polite"');
+  });
+
+  it("a finished reply shows Done, the extra lines, credits, Undo and follow-ups", () => {
+    const marker = {};
+    const html = render(
+      <AiChat
+        store={chatWith(
+          [
+            { id: "u", role: "user", text: "x" },
+            { id: "a", role: "assistant", text: "All set.", status: "done", step: null, view: { lines: ["Title made bigger"] }, creditsUsed: 2, undoMarker: marker, suggestions: ["Make it red"] },
+          ],
+          false,
+          marker,
+        )}
+        renderExtra={(view) => <ul>{view.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
+        creditsHref="/plan"
+      />,
+    );
+    for (const text of ["All set.", "Done", "Title made bigger", "Used 2 AI credits", "Undo", "Make it red"]) expect(html).toContain(text);
+  });
+
+  it("errors: the shared text, the credits link, and the page's own text", () => {
+    const store = chatWith([
+      { id: "e1", role: "error", error: "aiNoCredits" },
+      { id: "e2", role: "error", error: "unknownCode" },
+      { id: "e3", role: "error", error: "actionExpired" },
+      { id: "n", role: "notice", notice: "stopped" },
+    ]);
+    const html = render(<AiChat store={store} creditsHref="/plan" errorText={(e) => (e === "actionExpired" ? "Expired." : null)} />);
+    expect(html).toContain("You&#x27;ve used all your AI credits.");
+    expect(html).toContain('href="/plan"');
+    expect(html).toContain("Something went wrong.");
+    expect(html).toContain("Expired.");
+    expect(html).toContain("Stopped. Nothing was changed.");
+  });
+
+  it("is right-to-left in Arabic, and read-only hides the box", () => {
+    const html = render(<AiChat store={chatWith([{ id: "u", role: "user", text: "مرحبا" }])} creditsHref="/plan" readOnly />, "ar");
+    expect(html).toContain('dir="rtl"');
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("every aiChat key exists in both languages", () => {
+    const keys = (o: object, p = ""): string[] =>
+      Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]));
+    expect(keys(ar.storeEditor.aiChat).sort()).toEqual(keys(en.storeEditor.aiChat).sort());
+  });
+});

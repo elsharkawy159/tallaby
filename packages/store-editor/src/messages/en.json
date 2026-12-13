@@ -888,6 +888,48 @@
         "expired": "You changed something since then. Use undo first."
       }
     },
+    "aiChat": {
+      "messagesLabel": "Chat with the AI",
+      "you": "You",
+      "assistant": "AI",
+      "inputLabel": "Message to the AI",
+      "placeholder": "Describe the change you want…",
+      "hintKeys": "Enter to send, Shift+Enter for a new line.",
+      "send": "Send",
+      "stop": "Stop",
+      "stopHint": "Stop (Esc)",
+      "working": "Working on it…",
+      "steps": {
+        "reading": "Reading your page…",
+        "routing": "Understanding your request…",
+        "writing": "Writing…",
+        "checking": "Checking…",
+        "fixing": "Fixing…",
+        "proposing": "Getting the change ready…"
+      },
+      "done": "Done",
+      "stopped": "Stopped. Nothing was changed.",
+      "credits": "{count, plural, one {Used 1 AI credit} other {Used # AI credits}}",
+      "undo": "Undo",
+      "undoLabel": "Undo this change",
+      "getCredits": "Get more credits",
+      "emptyTitle": "What do you want to change?",
+      "suggestionsLabel": "Suggestions",
+      "jumpToLatest": "Go to the newest message",
+      "errors": {
+        "aiNoCredits": "You've used all your AI credits.",
+        "aiDailyLimit": "You've reached today's AI limit. Try again tomorrow.",
+        "rateLimited": "Too many messages in a short time. Wait a minute and try again.",
+        "aiUnavailable": "The AI isn't available right now. Try again later.",
+        "aiFailed": "The AI couldn't answer. Nothing was changed. Try again.",
+        "readOnly": "This store can't be edited right now.",
+        "invalidInput": "This message is too long to send. Try a shorter one.",
+        "invalidContent": "This section has a problem, so it can't be sent. Fix it or undo your last change.",
+        "notFound": "This page wasn't found. Reload the editor and try again.",
+        "draftChanged": "We couldn't save your latest changes, so your message wasn't sent. Reload the page, then try again.",
+        "generic": "Something went wrong. Nothing was changed. Try again."
+      }
+    },
     "agent": {
       "title": "AI assistant",
       "mentionTitle": "{name} on {context}: the assistant will edit this section",

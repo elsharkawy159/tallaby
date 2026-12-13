@@ -1,0 +1,98 @@
+/**
+ * Types of `<AiChat>`, the shared streaming AI chat of the website editor
+ * (ROADMAP F-142x). Each editor page plugs in a transport (how a turn reaches
+ * the server: usually `streamAiTurn` over the SSE route), `onResult` (applies
+ * the turn's view and says what the reply shows) and its own render slots.
+ */
+import type { StoreApi } from "zustand/vanilla";
+import type { AiStreamHandlers } from "../lib/ai-stream.lib";
+
+/** The step lines a turn shows while it works (the SSE `step` event keys). */
+export const AI_STEP_KEYS = ["reading", "routing", "writing", "checking", "fixing", "proposing"] as const;
+export type AiStepKey = (typeof AI_STEP_KEYS)[number];
+
+export type AiChatHistoryEntry = { role: "user" | "assistant"; text: string };
+
+export type AiChatTurnInput = { message: string; history: AiChatHistoryEntry[]; extra?: unknown };
+
+/** Runs one turn: calls exactly one of `onResult` / `onError` (or neither, when the stream is cut), and resolves when done. */
+export type AiChatTransport<TView> = (input: AiChatTurnInput, handlers: AiStreamHandlers<TView>, signal: AbortSignal) => Promise<void>;
+
+/** What a finished reply shows, returned by the page's `onResult`. */
+export type AiChatResult<TView> = {
+  /** The full reply (always replaces the streamed text). */
+  text: string;
+  /** The page's undo step for this turn (kept in memory only). */
+  undoMarker?: unknown;
+  creditsUsed?: number;
+  /** Follow-up requests to tap, shown under the newest reply. */
+  suggestions?: string[];
+};
+
+export type AiChatConfig<TView> = {
+  transport: AiChatTransport<TView>;
+  /** Applies a view (ops, cards…) and returns what the message shows; may be async. */
+  onResult: (view: TView) => Promise<AiChatResult<TView>> | AiChatResult<TView>;
+  /** Whether a reply's change can still be undone (e.g. it is still the editor's newest undo step). */
+  canUndo?: (marker: unknown) => boolean;
+  undo?: (marker: unknown) => void;
+  /**
+   * Runs before each turn (e.g. saves the editor's pending edits). A rejection
+   * ends the turn with an error: a thrown string is used as the error key,
+   * anything else is "generic".
+   */
+  beforeTurn?: () => Promise<void>;
+  /** History entries sent with a turn (default 6). */
+  historyTurns?: number;
+  /** Keeps the chat (messages and draft) in sessionStorage under this key. */
+  persistKey?: string;
+  /** The storage for `persistKey` (default `window.sessionStorage`); for tests. */
+  storage?: Pick<Storage, "getItem" | "setItem"> | null;
+  /** The longest message (default `AGENT_MAX_MESSAGE`). */
+  maxMessage?: number;
+  makeId?: () => string;
+};
+
+export type AiChatUserMessage = { id: string; role: "user"; text: string };
+
+export type AiChatAssistantMessage<TView> = {
+  id: string;
+  role: "assistant";
+  /** The streamed text while `streaming`, the final reply when `done`, the partial text when `stopped`. */
+  text: string;
+  status: "streaming" | "done" | "stopped";
+  /** The step line while streaming. */
+  step: AiStepKey | null;
+  view?: TView;
+  creditsUsed?: number;
+  /** Not persisted. */
+  undoMarker?: unknown;
+  suggestions?: string[];
+};
+
+export type AiChatMessage<TView> =
+  | AiChatUserMessage
+  | AiChatAssistantMessage<TView>
+  | { id: string; role: "error"; error: string }
+  | { id: string; role: "notice"; notice: "stopped" };
+
+export type AiChatState<TView> = {
+  messages: AiChatMessage<TView>[];
+  draft: string;
+  /** A turn is running. */
+  pending: boolean;
+};
+
+export type AiChatStore<TView> = {
+  store: StoreApi<AiChatState<TView>>;
+  /** Sends `text` (or the draft); `extra` goes to the transport as is. Ignored while a turn runs. */
+  send(text?: string, extra?: unknown): Promise<void>;
+  /** Stops the running turn: aborts the transport and ignores anything late. */
+  stop(): void;
+  /** Empties the chat (and its stored copy). */
+  clear(): void;
+  setDraft(draft: string): void;
+  canUndo(message: AiChatMessage<TView>): boolean;
+  undo(message: AiChatMessage<TView>): void;
+  readonly maxMessage: number;
+};

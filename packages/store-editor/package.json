@@ -20,6 +20,7 @@
     "./shell/mode-topbar.client": "./src/shell/mode-topbar.client.tsx",
     "./shell/mode-switch.client": "./src/shell/mode-switch.client.tsx",
     "./inspector/phone-chrome.client": "./src/inspector/phone-chrome.client.tsx",
+    "./ai-chat": "./src/ai-chat/index.ts",
     "./lib/*": "./src/lib/*.ts",
     "./state/*": "./src/state/*.ts",
     "./dnd/*": "./src/dnd/*.ts",
