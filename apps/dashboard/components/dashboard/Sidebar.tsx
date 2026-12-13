@@ -51,7 +51,6 @@ import {
   SupportToolsContext,
   useSupportTools,
 } from "./copy-page-link.client";
-import { WhatsAppIcon, useSupportWhatsAppUrl } from "./support-chat-link.client";
 import { useDrawerSwipe } from "./use-drawer-swipe.client";
 import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 import { isStoreSettingsPath } from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
@@ -589,16 +588,15 @@ const SidebarContent = ({
         )}
       </nav>
 
-      {/* WhatsApp support, then the profile menu: language, theme, install app, account and log out
-          (owner, 2026-12-13, F-145). The phone drawer has the same menu, so these live in one place.
-          The phone drawer shows no WhatsApp button (owner, 2026-12-14); Help and search still link to it. */}
+      {/* The profile menu: language, theme, install app, account and log out (owner, 2026-12-13, F-145).
+          The phone drawer has the same menu, so it lives in one place. No WhatsApp support button here
+          (owner, 2026-12-14); Help and search still link to it. */}
       <div
         className={cn(
           "flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft)",
           isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3",
         )}
       >
-        {!drawer && <SupportCard isCollapsed={isCollapsed} />}
         <ProfileMenu isCollapsed={isCollapsed} />
       </div>
     </div>
@@ -680,51 +678,6 @@ function VisitStoreEye({
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
-  );
-}
-
-/** WhatsApp support link: a rounded (pill) button (owner, 2026-11-27). */
-function SupportCard({ isCollapsed }: { isCollapsed: boolean }) {
-  const t = useTranslations("nav");
-  const href = useSupportWhatsAppUrl();
-  const card = (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={isCollapsed ? t("helpCardTitle") : undefined}
-      className={cn(
-        "flex min-h-10 items-center gap-[11px] rounded-full border border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) text-[13.5px] font-semibold text-(--s-whatsapp-ink) no-underline transition-colors duration-150 hover:border-(--s-whatsapp) hover:text-(--s-whatsapp-ink)",
-        isCollapsed ? "mx-auto size-11 justify-center" : "px-3.5 py-2",
-      )}
-    >
-      <span className="relative shrink-0">
-        <WhatsAppIcon className="size-[22px] text-(--s-whatsapp)" />
-        {isCollapsed && <OnlineDot className="absolute -end-0.5 -top-0.5" />}
-      </span>
-      {!isCollapsed && (
-        <>
-          <span className="truncate">{t("helpCardTitle")}</span>
-          <OnlineDot className="-ms-1" />
-        </>
-      )}
-      <span className="sr-only">{t("supportOnline")}</span>
-    </a>
-  );
-  return isCollapsed ? (
-    <CollapsedTip label={t("helpCardTitle")}>{card}</CollapsedTip>
-  ) : (
-    card
-  );
-}
-
-/** A green "we're online" dot with a soft pulse (owner, 2026-11-25); the pulse stops with reduced motion. */
-function OnlineDot({ className }: { className?: string }) {
-  return (
-    <span aria-hidden className={cn("relative flex size-2.5 shrink-0", className)}>
-      <span className="absolute inset-0 rounded-full bg-(--s-whatsapp) opacity-60 motion-safe:animate-ping" />
-      <span className="relative size-2.5 rounded-full bg-(--s-whatsapp) ring-2 ring-(--s-whatsapp-soft)" />
-    </span>
   );
 }
 
