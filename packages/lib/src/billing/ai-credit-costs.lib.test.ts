@@ -7,6 +7,7 @@ describe("AI_CREDIT_COSTS", () => {
       product_autofill: 1,
       edit_with_ai: 1,
       editor_agent: 1,
+      code_editor_ai: 1,
       seo_write: 1,
       shipping_zones: 1,
       site_translate: 1,

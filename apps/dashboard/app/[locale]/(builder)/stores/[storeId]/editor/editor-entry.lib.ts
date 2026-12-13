@@ -16,6 +16,14 @@ export const EDIT_WITH_AI_AVAILABLE: boolean = false;
  */
 export const DRAG_DROP_AI_AVAILABLE: boolean = false;
 
+/**
+ * AI inside the Code Editor (change, fix or explain the open code section) is
+ * off in code until its eval passes (ROADMAP F-142u): the server action refuses
+ * before any AI call or credit. Flip to `true` to turn it on (the
+ * `editor_agent` and `code_sections` switches and an AI provider still apply on top).
+ */
+export const CODE_EDITOR_AI_AVAILABLE: boolean = false;
+
 /** What /stores/[storeId]/editor shows: the (Drag & Drop) editor, a redirect to the AI editor, or the choice of ways to edit. */
 export type EditorEntry = "editor" | "ai" | "choose";
 

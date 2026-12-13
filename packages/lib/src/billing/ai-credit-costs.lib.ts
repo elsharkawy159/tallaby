@@ -8,6 +8,8 @@ export const AI_CREDIT_COSTS = {
   product_autofill: 1,
   edit_with_ai: 1,
   editor_agent: 1,
+  /** The Code Editor's AI: one change, fix or explanation of the open code section. */
+  code_editor_ai: 1,
   seo_write: 1,
   shipping_zones: 1,
   /** Per model batch, not per run. */

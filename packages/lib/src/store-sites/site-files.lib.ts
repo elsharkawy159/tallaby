@@ -282,10 +282,11 @@ function sectionJson(instance: SectionInstance): string {
 const toJson = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
-const codeFile = (node: ComponentNode) => joinSectionFile({ source: str(node.props.source), css: str(node.props.css), schema: node.props.schema });
+/** The `.liquid` file text of a code element, exactly as `siteFiles` writes it. */
+export const codeFileText = (node: ComponentNode): string => joinSectionFile({ source: str(node.props.source), css: str(node.props.css), schema: node.props.schema });
 
 const contentOf = (instance: SectionInstance, code: ComponentNode | null): Pick<SiteFile, "kind" | "text"> =>
-  code ? { kind: "liquid", text: codeFile(code) } : { kind: "json", text: sectionJson(instance) };
+  code ? { kind: "liquid", text: codeFileText(code) } : { kind: "json", text: sectionJson(instance) };
 
 /** Every file of the draft: the theme, the parts, the pages in order, then My Blocks. */
 export function siteFiles(draft: SiteDraft): SiteFile[] {
@@ -306,7 +307,7 @@ export function siteFiles(draft: SiteDraft): SiteFile[] {
   }
   // The original card is part of each list's own section; it has a file only once it is code.
   const card = findCodeCard(draft.pages).node;
-  if (card) files.push({ id: "card", path: "parts/product-card.liquid", kind: "liquid", title: null, text: codeFile(card) });
+  if (card) files.push({ id: "card", path: "parts/product-card.liquid", kind: "liquid", title: null, text: codeFileText(card) });
 
   const pageFolder = folder();
   for (const page of draft.pages) {

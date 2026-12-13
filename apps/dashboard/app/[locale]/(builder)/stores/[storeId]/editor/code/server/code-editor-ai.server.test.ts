@@ -1,0 +1,235 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AI_CREDIT_COSTS } from "@workspace/lib/billing/credit-costs";
+import { joinSectionFile } from "@workspace/store-sections/code-file";
+
+const mocks = vi.hoisted(() => ({
+  requireStore: vi.fn(),
+  isSwitchOn: vi.fn(),
+  generateStructured: vi.fn(),
+  checkDailyCap: vi.fn(),
+  logAiUsage: vi.fn(),
+  claimAiCredits: vi.fn(),
+  refundAiCredit: vi.fn(),
+  getAiCreditStatus: vi.fn(),
+  getBillingState: vi.fn(),
+  getStoreForEditor: vi.fn(),
+  /** `CODE_EDITOR_AI_AVAILABLE`: on for these tests, so the action paths run; the "off in code" test turns it off. */
+  available: true,
+}));
+
+class FakeAccessError extends Error {
+  constructor(public code: string) {
+    super(code);
+  }
+}
+
+vi.mock("@/lib/auth/require-seller.server", () => ({
+  requireStore: mocks.requireStore,
+  isAccessError: (error: unknown) => error instanceof FakeAccessError,
+}));
+vi.mock("@workspace/ai", () => ({
+  aiConfigured: () => true,
+  aiErrorKind: () => "failed",
+  checkDailyCap: mocks.checkDailyCap,
+  generateStructured: mocks.generateStructured,
+  logAiUsage: mocks.logAiUsage,
+  modelIdForTier: () => "model",
+}));
+vi.mock("@workspace/db", () => ({
+  db: { select: () => ({ from: () => ({ where: async () => [{ plan: "free", planExpiresAt: null, planGraceUntil: null }] }) }) },
+  eq: () => null,
+  sellers: { id: "id", plan: "plan", planExpiresAt: "e", planGraceUntil: "g" },
+}));
+vi.mock("@workspace/lib/billing", () => ({ isProActive: () => false }));
+vi.mock("@workspace/lib/billing/credits", () => ({ claimAiCredits: mocks.claimAiCredits, refundAiCredit: mocks.refundAiCredit, getAiCreditStatus: mocks.getAiCreditStatus }));
+vi.mock("@workspace/lib/billing/server", () => ({ getBillingState: mocks.getBillingState }));
+vi.mock("@workspace/lib/store-sites/server", () => ({ getStoreForEditor: mocks.getStoreForEditor }));
+vi.mock("@/lib/stores/platform-switches.server", () => ({ isSwitchOn: mocks.isSwitchOn }));
+vi.mock("../../server/code-preview.data", () => ({
+  loadCodePreviewStore: async () => ({ name: "متجري", subdomain: "shop", settings: {}, colors: { primary: "#145163" }, typography: {}, spacing: {}, pageKind: "page" }),
+}));
+vi.mock("../../editor-entry.lib", () => ({
+  get CODE_EDITOR_AI_AVAILABLE() {
+    return mocks.available;
+  },
+}));
+
+const { codeEditorAiTurn } = await import("./code-editor-ai.server");
+
+const STORE_ID = "11111111-1111-4111-8111-111111111111";
+const PAGE_ID = "22222222-2222-4222-8222-222222222222";
+const OTHER_PAGE_ID = "99999999-9999-4999-8999-999999999999";
+
+const OLD = { source: '<div class="sg"><h2>{{ section.settings.title }}</h2></div>', css: ".sg { padding-inline: 16px; }" };
+// As the validator stores it, so the stored text and the engine's text agree.
+const SCHEMA = { name: "Size guide", settings: [{ id: "title", label: "Title", type: "text", default: { ar: "المقاسات", en: "Sizes" } }], blocks: [] };
+const OLD_FILE = joinSectionFile({ ...OLD, schema: SCHEMA });
+const NEW_FILE = joinSectionFile({ source: '<div class="sg"><h3>{{ section.settings.title }}</h3></div>', css: OLD.css, schema: SCHEMA });
+
+const codeSection = () => ({
+  id: "s-code",
+  sectionId: "custom-section",
+  version: 1,
+  props: {},
+  componentTree: [
+    { id: "n-root", type: "section", props: {}, children: [{ id: "n-code", type: "code", props: { ...OLD, schema: SCHEMA, settings: {}, blocks: [] }, children: [] }] },
+  ],
+});
+const treeSection = () => ({
+  id: "s-hero",
+  sectionId: "custom-section",
+  version: 1,
+  props: {},
+  componentTree: [{ id: "n-hroot", type: "section", props: {}, children: [{ id: "n-title", type: "heading", props: { text: "أهلا", level: "h2" }, children: [] }] }],
+});
+
+const editorData = () => ({
+  store: { defaultLocale: "ar", supportedLocales: ["ar", "en"] },
+  pages: [{ id: PAGE_ID, isHome: true, kind: "page", draftVersion: 3, draftContent: { sections: [treeSection(), codeSection()] } }],
+});
+
+const EMPTY_ROW = {
+  sectionId: null, nodeId: null, after: null, to: null, file: null, name: null, prop: null, src: null, ar: null, en: null,
+  breakpoint: null, device: null, styleJson: null, css: null, href: null, settingsJson: null, blocksJson: null,
+};
+const UPDATE_OP = { ...EMPTY_ROW, op: "update_code_section", sectionId: "s-code", file: NEW_FILE };
+
+const input = (extra: Record<string, unknown> = {}) => ({
+  fileId: `page:${PAGE_ID}:s-code`,
+  message: "make the title smaller",
+  mode: "change",
+  uiLocale: "ar",
+  ...extra,
+});
+
+describe("codeEditorAiTurn", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.available = true;
+    // A new seller each test, so the in-memory burst limiter never interferes.
+    mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
+    mocks.isSwitchOn.mockResolvedValue(true);
+    mocks.checkDailyCap.mockResolvedValue({ allowed: true, remaining: 10 });
+    mocks.getBillingState.mockResolvedValue({ usdLive: true });
+    mocks.claimAiCredits.mockResolvedValue({ ok: true, reference: "ref-1" });
+    mocks.refundAiCredit.mockResolvedValue(undefined);
+    mocks.getAiCreditStatus.mockResolvedValue({ total: 41 });
+    mocks.logAiUsage.mockResolvedValue(undefined);
+    mocks.getStoreForEditor.mockResolvedValue(editorData());
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "صغّرت العنوان", ops: [UPDATE_OP] }, cached: false });
+  });
+
+  it("costs 1 point", () => {
+    expect(AI_CREDIT_COSTS.code_editor_ai).toBe(1);
+  });
+
+  it("returns the new file, charges 1 point and writes nothing", async () => {
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toEqual({
+      success: true,
+      data: { reply: "صغّرت العنوان", file: NEW_FILE, previousFile: OLD_FILE, creditsUsed: 1, creditsRemaining: 41, rejected: [] },
+    });
+    expect(mocks.requireStore).toHaveBeenCalledWith(STORE_ID, { forWrite: true });
+    expect(mocks.getStoreForEditor).toHaveBeenCalledWith(expect.any(String), STORE_ID);
+    expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "code_editor_ai", 1);
+    expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+    const call = mocks.generateStructured.mock.calls[0]?.[0];
+    expect(call).toMatchObject({ feature: "code_editor_ai", tier: "fast", thinkingLevel: "minimal", cacheMs: 600_000 });
+    // Only the section rewrite is offered.
+    expect(call.system).toContain("update_code_section");
+    expect(call.system).not.toContain("add_code_section");
+    expect(call.system).not.toContain("remove_section");
+  });
+
+  it("refuses ops other than the section rewrite and gives the point back", async () => {
+    const remove = { ...EMPTY_ROW, op: "remove_section", sectionId: "s-hero" };
+    const add = { ...EMPTY_ROW, op: "add_code_section", file: NEW_FILE };
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [remove, add] }, cached: false });
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, rejected: [{ code: "op_not_allowed" }, { code: "op_not_allowed" }] } });
+    expect(mocks.refundAiCredit).toHaveBeenCalledWith(expect.any(String), "ref-1");
+  });
+
+  it("gives the point back and proposes no file when nothing applied", async () => {
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "Which part?", ops: [] }, cached: false });
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toMatchObject({ success: true, data: { reply: "Which part?", file: null, previousFile: OLD_FILE, creditsUsed: 0 } });
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it("previousFile is the stored text the IDE shows, not the validated copy", async () => {
+    const stored = { name: "Size guide", settings: [{ type: "text", id: "title", label: "Title" }] };
+    const section = codeSection();
+    section.componentTree[0]!.children[0]!.props.schema = stored as never;
+    mocks.getStoreForEditor.mockResolvedValue({ ...editorData(), pages: [{ ...editorData().pages[0]!, draftContent: { sections: [section] } }] });
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "?", ops: [] }, cached: false });
+    const result = await codeEditorAiTurn(STORE_ID, input());
+    expect(result).toMatchObject({ success: true, data: { previousFile: joinSectionFile({ ...OLD, schema: stored }) } });
+  });
+
+  it("explain offers no op and keeps the point for the answer", async () => {
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "This shows the title in a heading.", ops: [UPDATE_OP] }, cached: false });
+    const result = await codeEditorAiTurn(STORE_ID, input({ mode: "explain", message: "what does this do?" }));
+    expect(result).toMatchObject({ success: true, data: { reply: "This shows the title in a heading.", file: null, creditsUsed: 1, rejected: [{ code: "op_not_allowed" }] } });
+    expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+    expect(mocks.generateStructured.mock.calls[0]?.[0].system).not.toContain("update_code_section");
+  });
+
+  it("fix puts the problem before the seller's message", async () => {
+    await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "please", issue: { code: "liquid_syntax", message: "Unclosed tag", line: 4 } }));
+    const text = mocks.generateStructured.mock.calls[0]?.[0].content[0].text as string;
+    expect(text).toContain("Fix this problem in the section's code (liquid_syntax, line 4): Unclosed tag\n\nplease");
+    expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix" }))).toEqual({ success: false, error: "invalidInput" });
+  });
+
+  it("is not found while off in code or a switch is off, before any AI", async () => {
+    mocks.available = false;
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+    mocks.available = true;
+    for (const off of ["editor_agent", "code_sections"]) {
+      mocks.isSwitchOn.mockImplementation(async (key: string) => key !== off);
+      expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+    }
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+  });
+
+  it("is not found for a section that isn't code, or a page of another store", async () => {
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: `page:${PAGE_ID}:s-hero` }))).toEqual({ success: false, error: "notFound" });
+    // The load is scoped to the session's store, so another store's page id finds nothing.
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: `page:${OTHER_PAGE_ID}:s-code` }))).toEqual({ success: false, error: "notFound" });
+    expect(await codeEditorAiTurn(STORE_ID, input({ fileId: `page:${PAGE_ID}:s-missing` }))).toEqual({ success: false, error: "notFound" });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+    expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+  });
+
+  it("refuses a file that isn't a page section, and inputs over the caps", async () => {
+    for (const fileId of ["header", "theme", "block:b1", "nonsense"]) {
+      expect(await codeEditorAiTurn(STORE_ID, input({ fileId }))).toEqual({ success: false, error: "invalidInput" });
+    }
+    expect(await codeEditorAiTurn(STORE_ID, input({ message: "x".repeat(2001) }))).toEqual({ success: false, error: "invalidInput" });
+    expect(await codeEditorAiTurn(STORE_ID, input({ history: Array.from({ length: 7 }, () => ({ role: "user", text: "a" })) }))).toEqual({ success: false, error: "invalidInput" });
+    expect(mocks.getStoreForEditor).not.toHaveBeenCalled();
+  });
+
+  it("maps access errors", async () => {
+    mocks.requireStore.mockRejectedValueOnce(new FakeAccessError("store_read_only"));
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "readOnly" });
+    mocks.requireStore.mockRejectedValueOnce(new FakeAccessError("store_not_found"));
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });
+  });
+
+  it("gives the point back when the model fails", async () => {
+    mocks.generateStructured.mockRejectedValue(new Error("boom"));
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "aiFailed" });
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops at the daily cap and without points", async () => {
+    mocks.checkDailyCap.mockResolvedValueOnce({ allowed: false, remaining: 0 });
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "aiDailyLimit" });
+    mocks.claimAiCredits.mockResolvedValueOnce({ ok: false, error: "no_credits" });
+    expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "aiNoCredits" });
+    expect(mocks.generateStructured).not.toHaveBeenCalled();
+  });
+});
