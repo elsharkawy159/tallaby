@@ -134,7 +134,8 @@ async function callOnce<TSchema extends z.ZodType>(
   const signal = options.abortSignal
   // For a stopped stream: whether a request went out, and how much of the answer arrived.
   let requestSent = false
-  let partialChars = 0
+  // The latest partial object; measured once, only when the stream is stopped (not on every partial).
+  let lastPartial: unknown
   try {
     if (signal?.aborted) throw abortError(signal)
     const settings = {
@@ -174,7 +175,7 @@ async function callOnce<TSchema extends z.ZodType>(
       try {
         for await (const partial of streamed.partialOutputStream) {
           if (signal?.aborted) break
-          partialChars = JSON.stringify(partial ?? "").length
+          lastPartial = partial
           options.onPartial?.(partial)
         }
         if (signal?.aborted) throw abortError(signal)
@@ -206,7 +207,7 @@ async function callOnce<TSchema extends z.ZodType>(
     // A stopped stream was still billed by the provider: log an estimate so the
     // spend cap and margins count it. Nothing was sent when it was stopped first.
     const stopped = Boolean(signal?.aborted && stream && requestSent)
-    const estimate = stopped ? estimateStoppedUsage(options, partialChars) : undefined
+    const estimate = stopped ? estimateStoppedUsage(options, partialLength(lastPartial)) : undefined
     await logAiUsage({
       sellerId: options.sellerId,
       feature: options.feature,
@@ -226,6 +227,15 @@ async function callOnce<TSchema extends z.ZodType>(
 const ESTIMATED_MEDIA_TOKENS = 258
 
 /** About 4 characters a token, for a stopped stream whose provider usage never arrived. */
+/** The JSON length of the partial answer that arrived (0 when none, or when it can't be measured). */
+function partialLength(partial: unknown): number {
+  try {
+    return JSON.stringify(partial ?? "").length
+  } catch {
+    return 0
+  }
+}
+
 function estimateStoppedUsage(options: GenerateStructuredOptions<z.ZodType>, partialChars: number): CallUsage {
   const textChars = options.content.reduce((sum, part) => sum + (part.type === "text" ? part.text.length : 0), 0)
   const mediaParts = options.content.filter((part) => part.type !== "text").length

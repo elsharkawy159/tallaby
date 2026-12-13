@@ -25,6 +25,8 @@ describe("pickSkill", () => {
     expect(pickSkill(null, "ضيف صفحة من نحن")).toBe("pages");
     expect(pickSkill(null, "add an About page to the menu")).toBe("pages");
     expect(pickSkill("/ar/stores/x/website/pages", "change it")).toBe("pages");
+    // A plain "icon" is not the brand: the WhatsApp icon stays a settings request (no tie, no router call).
+    expect(skillForMessage("حط ايقونه الواتساب")).toBe("settings");
   });
 
   it("returns null when unsure", () => {

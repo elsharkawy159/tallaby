@@ -11,14 +11,15 @@ const STORE = "22222222-2222-4222-8222-222222222222";
 const PHOTO = "https://x.supabase.co/storage/v1/object/public/store-media/a.webp";
 const VIDEO = "https://x.supabase.co/storage/v1/object/public/products/s/clip.mp4";
 
-const mocks = vi.hoisted(() => ({ set: vi.fn(), updated: [] as unknown[], exists: [] as unknown[], row: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({ set: vi.fn(), where: vi.fn(), updated: [] as unknown[], exists: [] as unknown[], row: [] as unknown[] }));
 
 vi.mock("@workspace/db", async () => {
   const drizzle = await import("drizzle-orm");
   const schema = await import("@workspace/db/schema");
   const chain = (rows: () => unknown[]) => {
     const node: Record<string, unknown> = {};
-    for (const key of ["from", "innerJoin", "where", "orderBy"]) node[key] = () => node;
+    for (const key of ["from", "innerJoin", "orderBy"]) node[key] = () => node;
+    node.where = (condition: unknown) => (mocks.where(condition), node);
     node.limit = () => Promise.resolve(rows());
     return node;
   };
@@ -93,6 +94,14 @@ describe("getStoreHeroBannerSlots", () => {
     props: {},
     componentTree: [{ id: "s", type: "section", props: {}, children: [{ id: "c", type: "carousel", props: {}, children: [slide("a", "https://x.com/1.jpg"), slide("b", "https://x.com/2.jpg")] }] }],
   };
+
+  it("never reads the product page (F-142 M12)", async () => {
+    const { PgDialect } = await import("drizzle-orm/pg-core");
+    await getStoreHeroBannerSlots(SELLER, STORE);
+    const query = new PgDialect().sqlToQuery(mocks.where.mock.calls.at(-1)![0]);
+    expect(query.sql).toContain('"store_pages"."kind" <> $');
+    expect(query.params).toContain("product");
+  });
 
   it("reads a carousel hero's photos, or the saved list over them", async () => {
     mocks.row = [{ settings: {}, draftContent: { sections: [carousel] } }];

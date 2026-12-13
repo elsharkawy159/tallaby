@@ -37,7 +37,7 @@ const KEYWORDS: Record<SkillId, string[]> = {
   ],
   brand: [
     "logo", "favicon", "banner", "banners", "tab icon",
-    "لوجو", "اللوجو", "شعار", "الشعار", "بانر", "بانرات", "البانر", "ايقونه", "فافيكون",
+    "لوجو", "اللوجو", "شعار", "الشعار", "بانر", "بانرات", "البانر", "فافيكون",
   ],
   pages: [
     "page", "pages", "menu", "nav", "navigation", "slug",

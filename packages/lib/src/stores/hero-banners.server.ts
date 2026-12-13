@@ -1,5 +1,5 @@
 import { invalidateStorefront, type CacheInvalidation } from "@workspace/cache/invalidate";
-import { and, asc, db, desc, eq, isNull, sql, storePages, stores } from "@workspace/db";
+import { and, asc, db, desc, eq, isNull, ne, sql, storePages, stores } from "@workspace/db";
 import { sectionInstanceSchema, type SectionInstance } from "@workspace/store-sections";
 import { findHeroBanners, heroBannerSrcs, isHeroBannerVideo, type HeroBanners } from "@workspace/store-sections/hero-banners";
 import { isNotHeroDesign } from "@workspace/store-sections/render";
@@ -66,7 +66,8 @@ export async function getStoreHeroBannerSlots(sellerId: string, storeId: string,
     .select({ settings: stores.settings, draftContent: storePages.draftContent })
     .from(storePages)
     .innerJoin(stores, eq(stores.id, storePages.storeId))
-    .where(and(eq(storePages.storeId, storeId), eq(stores.id, storeId), eq(stores.sellerId, sellerId), isNull(stores.deletedAt)))
+    // Never the product page: a store with no home page falls back to its first content page.
+    .where(and(eq(storePages.storeId, storeId), eq(stores.id, storeId), eq(stores.sellerId, sellerId), isNull(stores.deletedAt), ne(storePages.kind, "product")))
     .orderBy(desc(storePages.isHome), asc(storePages.orderIndex))
     .limit(1);
   if (!row) return null;

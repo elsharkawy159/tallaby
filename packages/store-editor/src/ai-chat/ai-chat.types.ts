@@ -105,6 +105,9 @@ export type AiChatStore<TView> = {
    * Sends the last seller message again, as a new turn, with `extra`'s fields
    * merged over the extra that turn went with (e.g. `{ escalate: true }` for
    * "Try with the stronger AI"). Ignored while a turn runs or with no message.
+   * The host builds the turn's context (page, selection) when it is sent, so a
+   * resend after a reload restored from storage goes with the current page and
+   * selection, not the original ones (the original extra isn't stored).
    */
   resend(extra?: unknown): void;
   /** Stops the running turn: aborts the transport and ignores anything late. */

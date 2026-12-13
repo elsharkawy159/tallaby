@@ -377,7 +377,7 @@ export function designSkill(): Skill {
 
 const DESIGN_RULES = `Skill: design. You change the look of one store's website.
 - Colours: pass one main colour as a hex code; the code builds the rest of the palette.
-- set_palette: single colours as hex, only when the seller names them; it does not check contrast.
+- set_palette: single colours as hex, only when the seller names them; a text colour too close to the background is warned on the card.
 - Fonts: only the allowed font names. set_store_fonts is for Arabic and shared fonts.
 - set_typography: base font size, scale ratio and the English fonts.
 - set_layout: radius, page width, section spacing and the product photo frame.
