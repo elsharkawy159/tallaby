@@ -92,16 +92,31 @@ describe("ai usage lib", () => {
         { feature: "idle", calls: 0, p50: null, p90: null, max: null, costMicroUsd: 0 },
       ],
       [
-        { feature: "site_edit_smart", netPoints: 48 },
-        { feature: "ledger_only", netPoints: 5 },
+        { feature: "site_edit_smart", monthlyPoints: 0, purchasedPoints: 48 },
+        { feature: "ledger_only", monthlyPoints: 2, purchasedPoints: 3 },
       ]
     );
     const smart = rows.find((row) => row.feature === "site_edit_smart")!;
-    expect(smart).toMatchObject({ netPoints: 48, revenueMicroUsd: 480_000, price: 12, needed: 12, underpriced: false });
+    expect(smart).toMatchObject({ netPoints: 48, monthlyPoints: 0, purchasedPoints: 48, revenueMicroUsd: 480_000, price: 12, needed: 12, underpriced: false });
     expect(smart.margin).toBeCloseTo(4.8);
     const ledgerOnly = rows.find((row) => row.feature === "ledger_only")!;
-    expect(ledgerOnly).toMatchObject({ calls: 0, margin: null, needed: null, underpriced: false, netPoints: 5 });
+    expect(ledgerOnly).toMatchObject({ calls: 0, margin: null, needed: null, underpriced: false, netPoints: 5, monthlyPoints: 2, revenueMicroUsd: 30_000 });
     expect(rows.find((row) => row.feature === "idle")!.margin).toBeNull();
     expect(rows[0]!.feature).toBe("site_edit_smart");
+  });
+
+  it("counts only bought points as revenue: monthly allowance points show apart and earn nothing (F-142 W6)", () => {
+    const [row] = buildMarginRows(
+      [{ feature: "edit_with_ai", calls: 10, p50: 1_000, p90: 2_000, max: 3_000, costMicroUsd: 20_000 }],
+      [
+        { feature: "edit_with_ai", monthlyPoints: 8, purchasedPoints: 1 },
+        { feature: "edit_with_ai", monthlyPoints: -1, purchasedPoints: 1 },
+      ]
+    );
+    expect(row).toMatchObject({ netPoints: 9, monthlyPoints: 7, purchasedPoints: 2, revenueMicroUsd: 20_000 });
+    expect(row!.margin).toBeCloseTo(1);
+    // Only monthly points: no revenue, a paid margin of 0.
+    const [free] = buildMarginRows([{ feature: "f", calls: 1, p50: 1, p90: 1, max: 1, costMicroUsd: 5_000 }], [{ feature: "f", monthlyPoints: 4, purchasedPoints: 0 }]);
+    expect(free).toMatchObject({ netPoints: 4, revenueMicroUsd: 0, margin: 0 });
   });
 });

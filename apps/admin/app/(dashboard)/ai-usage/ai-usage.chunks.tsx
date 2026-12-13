@@ -245,9 +245,10 @@ const MARGIN_COLUMNS: AdminTableColumn[] = [
   { id: "p90", header: "p90 per call", sortable: true, descFirst: true, align: "end" },
   { id: "max", header: "Max per call", sortable: true, descFirst: true, align: "end" },
   { id: "points", header: "Net points", sortable: true, descFirst: true, align: "end" },
-  { id: "revenue", header: "Revenue", sortable: true, descFirst: true, align: "end" },
+  { id: "monthly", header: "Monthly points used", sortable: true, descFirst: true, align: "end" },
+  { id: "revenue", header: "Paid revenue", sortable: true, descFirst: true, align: "end" },
   { id: "cost", header: "Model cost", sortable: true, descFirst: true, align: "end" },
-  { id: "margin", header: "Margin", sortable: true, descFirst: true, align: "end" },
+  { id: "margin", header: "Paid margin", sortable: true, descFirst: true, align: "end" },
   { id: "price", header: "Price (points)", sortable: true, descFirst: true, align: "end" },
   { id: "needed", header: "Needed by rule", sortable: true, descFirst: true, align: "end" },
 ];
@@ -265,6 +266,7 @@ export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
       p90: microOrDash(row.p90),
       max: microOrDash(row.max),
       points: row.netPoints.toLocaleString("en-US"),
+      monthly: row.monthlyPoints.toLocaleString("en-US"),
       revenue: formatMicroUsd(row.revenueMicroUsd),
       cost: formatMicroUsd(row.costMicroUsd),
       margin: formatMargin(row.margin),
@@ -277,6 +279,7 @@ export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
       p90: row.p90 ?? -1,
       max: row.max ?? -1,
       points: row.netPoints,
+      monthly: row.monthlyPoints,
       revenue: row.revenueMicroUsd,
       cost: row.costMicroUsd,
       margin: row.margin ?? -1,
@@ -290,8 +293,9 @@ export function AiMarginsCard({ rows: margins }: { rows: AiMarginRow[] }) {
         <CardTitle className="text-base">Points and margin</CardTitle>
         <p className="text-xs text-muted-foreground">
           Cost columns are per model call. The price rule is per action, and one action can make several calls (router, edit, retry),
-          so read a red &quot;Needed by rule&quot; as a prompt to check, not a verdict. Revenue is net points (use minus refunds) at $0.01 each;
-          margin is revenue divided by model cost, errors included.
+          so read a red &quot;Needed by rule&quot; as a prompt to check, not a verdict. Net points are use minus refunds. Monthly
+          points come from the free monthly allowance and earn nothing; paid revenue is bought points only, at $0.01 each, and paid
+          margin is paid revenue divided by model cost, errors included.
         </p>
       </CardHeader>
       <CardContent>

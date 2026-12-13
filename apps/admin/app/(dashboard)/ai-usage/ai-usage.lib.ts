@@ -98,12 +98,19 @@ export interface AiMarginUsageInput {
   costMicroUsd: number;
 }
 
-/** Revenue in micro-USD: net points at the price of one point. */
-export function pointsRevenueMicro(netPoints: number): number {
-  return Math.round(netPoints * POINT_PRICE_USD * 1_000_000);
+/** Revenue in micro-USD: bought points (net of refunds) at the price of one point. Monthly allowance points were never sold. */
+export function pointsRevenueMicro(purchasedPoints: number): number {
+  return Math.round(purchasedPoints * POINT_PRICE_USD * 1_000_000);
 }
 
-/** Revenue ÷ model cost; null with no cost (nothing to divide by). */
+/** One feature's net points from the credit ledger (use minus refunds), split by the balance they came from. */
+export interface AiMarginLedgerInput {
+  feature: string;
+  monthlyPoints: number;
+  purchasedPoints: number;
+}
+
+/** Paid margin: bought-points revenue ÷ model cost; null with no cost (nothing to divide by). */
 export function marginRatio(revenueMicroUsd: number, costMicroUsd: number): number | null {
   return costMicroUsd > 0 ? revenueMicroUsd / costMicroUsd : null;
 }
@@ -123,18 +130,21 @@ export function isUnderpriced(needed: number | null, price: number): boolean {
 }
 
 /** Joins usage and ledger rows by feature name; a feature present on one side only still shows. Most costly first. */
-export function buildMarginRows(usage: AiMarginUsageInput[], ledger: { feature: string; netPoints: number }[]): AiMarginRow[] {
-  const points = new Map<string, number>();
-  for (const row of ledger) points.set(row.feature, (points.get(row.feature) ?? 0) + row.netPoints);
+export function buildMarginRows(usage: AiMarginUsageInput[], ledger: AiMarginLedgerInput[]): AiMarginRow[] {
+  const points = new Map<string, { monthly: number; purchased: number }>();
+  for (const row of ledger) {
+    const sum = points.get(row.feature) ?? { monthly: 0, purchased: 0 };
+    points.set(row.feature, { monthly: sum.monthly + row.monthlyPoints, purchased: sum.purchased + row.purchasedPoints });
+  }
   const byFeature = new Map<string, AiMarginUsageInput>();
   for (const row of usage) byFeature.set(row.feature, row);
   const features = new Set([...byFeature.keys(), ...points.keys()]);
   const rows: AiMarginRow[] = [];
   for (const feature of features) {
     const u = byFeature.get(feature);
-    const netPoints = points.get(feature) ?? 0;
+    const { monthly, purchased } = points.get(feature) ?? { monthly: 0, purchased: 0 };
     const costMicroUsd = u?.costMicroUsd ?? 0;
-    const revenueMicroUsd = pointsRevenueMicro(netPoints);
+    const revenueMicroUsd = pointsRevenueMicro(purchased);
     const price = aiCreditCost(feature);
     const needed = neededPoints(u?.p90 ?? null);
     rows.push({
@@ -144,7 +154,9 @@ export function buildMarginRows(usage: AiMarginUsageInput[], ledger: { feature: 
       p90: u?.p90 ?? null,
       max: u?.max ?? null,
       costMicroUsd,
-      netPoints,
+      netPoints: monthly + purchased,
+      monthlyPoints: monthly,
+      purchasedPoints: purchased,
       revenueMicroUsd,
       margin: marginRatio(revenueMicroUsd, costMicroUsd),
       price,

@@ -205,7 +205,8 @@ export async function getSellerAiUsage(sellerId: string, range: AiUsageRange): P
 
 /**
  * Per feature: cost per successful call (p50, p90, max), total model cost and
- * net points from the credit ledger (use minus refunds). Usage and ledger are
+ * net points from the credit ledger (use minus refunds), split into monthly
+ * allowance and bought points; only bought points count as revenue. Usage and ledger are
  * joined by feature name; a feature on one side only still shows.
  */
 export async function getAiMargins(range: AiUsageRange): Promise<AiMarginRow[] | null> {
@@ -228,7 +229,8 @@ export async function getAiMargins(range: AiUsageRange): Promise<AiMarginRow[] |
     const ledgerRows = await db
       .select({
         feature: aiCreditLedger.feature,
-        netPoints: sql<string>`coalesce(sum(-(${aiCreditLedger.monthlyDelta} + ${aiCreditLedger.purchasedDelta})), 0)`,
+        monthlyPoints: sql<string>`coalesce(sum(-${aiCreditLedger.monthlyDelta}), 0)`,
+        purchasedPoints: sql<string>`coalesce(sum(-${aiCreditLedger.purchasedDelta}), 0)`,
       })
       .from(aiCreditLedger)
       .where(
@@ -250,7 +252,7 @@ export async function getAiMargins(range: AiUsageRange): Promise<AiMarginRow[] |
         max: nullable(row.max),
         costMicroUsd: toNumber(row.costMicroUsd),
       })),
-      ledgerRows.map((row) => ({ feature: row.feature ?? "", netPoints: toNumber(row.netPoints) }))
+      ledgerRows.map((row) => ({ feature: row.feature ?? "", monthlyPoints: toNumber(row.monthlyPoints), purchasedPoints: toNumber(row.purchasedPoints) }))
     );
   } catch (error) {
     console.error("Error loading AI margins:", error);

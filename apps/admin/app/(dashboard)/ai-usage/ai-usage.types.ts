@@ -83,10 +83,15 @@ export interface AiMarginRow {
   max: number | null;
   /** Model cost of every row of the feature, errors included. */
   costMicroUsd: number;
-  /** Ledger use minus refunds, in points. */
+  /** Ledger use minus refunds, in points (monthly allowance plus bought). */
   netPoints: number;
+  /** The part of `netPoints` paid from the monthly allowance (never sold, so no revenue). */
+  monthlyPoints: number;
+  /** The part of `netPoints` paid from bought points. */
+  purchasedPoints: number;
+  /** Bought points only, at $0.01 each. */
   revenueMicroUsd: number;
-  /** Revenue ÷ cost; null with no cost. */
+  /** Paid margin: bought-points revenue ÷ cost; null with no cost. */
   margin: number | null;
   /** Points charged now (`aiCreditCost`). */
   price: number;
