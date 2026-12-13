@@ -138,8 +138,8 @@ function withoutThemeBar(tree: Node[]): Node[] {
 }
 
 /** The seller's announcement bar; null when it is off or says nothing. */
-export function announcementBar(id: string, bar: HeaderDesign["bar"], locale: string): Node | null {
-  const words = bar.messages.map((message) => chromeText(message, locale)).filter(Boolean);
+export function announcementBar(id: string, bar: HeaderDesign["bar"], locale: string, storeDefault?: string): Node | null {
+  const words = bar.messages.map((message) => chromeText(message, locale, storeDefault)).filter(Boolean);
   if (bar.mode !== "on" || !words.length) return null;
   const style = { fontSize: "sm", fontWeight: "medium", textAlign: "center" };
   const messages = words.map((text, i): Node => {
@@ -160,10 +160,10 @@ export function announcementBar(id: string, bar: HeaderDesign["bar"], locale: st
 }
 
 /** The announcement bar as the header's first row. */
-export function withAnnouncementBar(tree: Node[], id: string, bar: HeaderDesign["bar"], locale: string): Node[] {
+export function withAnnouncementBar(tree: Node[], id: string, bar: HeaderDesign["bar"], locale: string, storeDefault?: string): Node[] {
   if (bar.mode === "theme") return tree;
   const [root, ...rest] = withoutThemeBar(tree);
-  const box = announcementBar(id, bar, locale);
+  const box = announcementBar(id, bar, locale, storeDefault);
   return root?.type === "section" && box ? [{ ...root, children: [box, ...root.children] }, ...rest] : [root!, ...rest];
 }
 
@@ -183,10 +183,11 @@ const DEFAULT_LABEL = {
   categories: { ar: "الأقسام", en: "Categories" },
   brands: { ar: "العلامات التجارية", en: "Brands" },
 } as const;
-export function menuItemLabel(item: ChromeMenuItem, locale: string): string {
-  if (item.type === "link") return chromeText(item.label, locale);
-  if (!("name" in item)) return chromeText(item.label, locale) || chromeText(DEFAULT_LABEL[item.type], locale);
-  return chromeText(item.label, locale) || chromeText(item.name, locale);
+/** `storeDefault`: where a text missing in `locale` is looked for next (F-144a); unset, `locale`'s own chain. */
+export function menuItemLabel(item: ChromeMenuItem, locale: string, storeDefault?: string): string {
+  if (item.type === "link") return chromeText(item.label, locale, storeDefault);
+  if (!("name" in item)) return chromeText(item.label, locale, storeDefault) || chromeText(DEFAULT_LABEL[item.type], locale, storeDefault);
+  return chromeText(item.label, locale, storeDefault) || chromeText(item.name, locale, storeDefault);
 }
 export function menuItemHref(item: ChromeMenuItem): string {
   switch (item.type) {
@@ -203,8 +204,8 @@ export function menuItemHref(item: ChromeMenuItem): string {
   }
 }
 
-function menuNode(item: ChromeMenuItem, stencil: Node | undefined, id: string, panel: HeaderDesign["menu"]["panel"], locale: string): Node {
-  const plain = linkLike(stencil, id, menuItemHref(item), menuItemLabel(item, locale));
+function menuNode(item: ChromeMenuItem, stencil: Node | undefined, id: string, panel: HeaderDesign["menu"]["panel"], locale: string, storeDefault?: string): Node {
+  const plain = linkLike(stencil, id, menuItemHref(item), menuItemLabel(item, locale, storeDefault));
   const trigger = item.highlight ? { ...plain, children: mapNodes(plain.children, (node) => (TEXT_TYPES.has(node.type) ? withStyle(node, HIGHLIGHT) : node)), style: { ...styleOf(plain), color: HIGHLIGHT.color } } : plain;
   if (item.type === "link" && !item.links?.length) return trigger;
   const subs = item.type === "link" ? (item.links ?? []) : [];
@@ -215,11 +216,11 @@ function menuNode(item: ChromeMenuItem, stencil: Node | undefined, id: string, p
       kind: item.type === "link" ? "links" : item.type,
       panel,
       // A name the seller typed wins over the store's own.
-      ...(item.type !== "link" && chromeText(item.label, locale) && { label: chromeText(item.label, locale) }),
+      ...(item.type !== "link" && chromeText(item.label, locale, storeDefault) && { label: chromeText(item.label, locale, storeDefault) }),
       ...(item.type === "category" && { ref: item.categoryId, open: item.open === true }),
       ...(item.type === "brand" && { ref: item.brandId }),
     },
-    children: [trigger, ...subs.map((link) => linkNode(`${id}-s-${link.id}`, link.href, chromeText(link.label, locale)))],
+    children: [trigger, ...subs.map((link) => linkNode(`${id}-s-${link.id}`, link.href, chromeText(link.label, locale, storeDefault)))],
   };
 }
 
@@ -239,13 +240,13 @@ function order(nodes: readonly Node[]): Node[] {
 }
 
 /** The seller's menu in the place and look of the theme's. */
-function withMenu(tree: Node[], id: string, menu: HeaderDesign["menu"], locale: string): Node[] {
+function withMenu(tree: Node[], id: string, menu: HeaderDesign["menu"], locale: string, storeDefault?: string): Node[] {
   const own = menu.mode === "custom" ? menu.items : [];
   const fill = (node: Node, items: ChromeMenuItem[], at: string): Node => {
     const links = node.children.filter((child) => child.type === "linkBlock" || child.type === "textLink");
     // Not the first: themes often draw it as the page the visitor is on.
     const stencil = links[1] ?? links[0];
-    return menuText({ ...node, children: items.map((item) => menuNode(item, stencil, `${id}-${at}-${item.id}`, menu.panel, locale)) }, menu);
+    return menuText({ ...node, children: items.map((item) => menuNode(item, stencil, `${id}-${at}-${item.id}`, menu.panel, locale, storeDefault)) }, menu);
   };
   const menus = menusIn(tree);
   if (!own.length) return menu.size || menu.weight ? mapNodes(tree, (node) => (isMenu(node) ? menuText(node, menu) : node)) : tree;
@@ -314,8 +315,8 @@ export function withHeaderTools(tree: Node[], id: string, settings: HeaderDesign
 export const keptOnPhones = (tools: HeaderDesign["tools"]): ReadonlySet<HeaderTool> => new Set(HEADER_TOOLS.filter((tool) => tools[tool]?.mobile === true));
 
 /** The header's menu, size and width. (The bar, the icons and the colours come after the store's own tools are in.) */
-export function drawHeaderLayout(tree: Node[], id: string, design: HeaderDesign, locale: string): Node[] {
-  let nodes = withMenu(tree, id, design.menu, locale);
+export function drawHeaderLayout(tree: Node[], id: string, design: HeaderDesign, locale: string, storeDefault?: string): Node[] {
+  let nodes = withMenu(tree, id, design.menu, locale, storeDefault);
   const path = design.space !== undefined || design.fullWidth ? headerBarPath(nodes) : null;
   for (const step of path ?? []) {
     const bar = step === path!.at(-1);
@@ -331,10 +332,10 @@ export function drawHeaderLayout(tree: Node[], id: string, design: HeaderDesign,
 export const drawHeaderColours = (tree: Node[], design: HeaderDesign): Node[] => drawColours(tree, design.colors, holdsAnnouncement);
 
 /** Groups the seller added to the phone menu, unless the header's own menu already has them. */
-export function phoneGroups(links: readonly Node[], id: string, phone: HeaderDesign["phone"], locale: string): Node[] {
+export function phoneGroups(links: readonly Node[], id: string, phone: HeaderDesign["phone"], locale: string, storeDefault?: string): Node[] {
   return (["categories", "brands"] as const)
     .filter((kind) => phone[kind] && !links.some((link) => link.type === "navItem" && link.props.kind === kind))
-    .map((kind) => ({ ...menuNode({ id: kind, type: kind }, undefined, `${id}-mg-${kind}`, "list", locale), props: { kind, sheet: true } }));
+    .map((kind) => ({ ...menuNode({ id: kind, type: kind }, undefined, `${id}-mg-${kind}`, "list", locale, storeDefault), props: { kind, sheet: true } }));
 }
 
 // ---------------------------------------------------------------------------
@@ -390,9 +391,9 @@ function beforeCopyright(tree: Node[], added: Node): Node[] {
 
 const COLUMN_TITLE_SIZES = new Set<unknown>([undefined, "xs", "sm", "md", "lg", "xl"]);
 
-function columnNode(column: FooterColumn, like: Node | undefined, id: string, collapse: boolean, locale: string): Node {
+function columnNode(column: FooterColumn, like: Node | undefined, id: string, collapse: boolean, locale: string, storeDefault?: string): Node {
   const key = `${id}-c-${column.id}`;
-  const title = chromeText(column.title, locale);
+  const title = chromeText(column.title, locale, storeDefault);
   const own = like && relabel(copy(like.children[0]!, `${key}-h`), title);
   // A title drawn as a giant word fits the theme's two columns, not a row of them.
   const heading: Node = own
@@ -405,9 +406,9 @@ function columnNode(column: FooterColumn, like: Node | undefined, id: string, co
   const { hover: _, ...wordStyle } = words ? styleOf(words) : { fontSize: "sm" };
   const body: Node[] =
     column.type === "links"
-      ? (column.links ?? []).map((link) => linkLike(stencil, `${key}-${link.id}`, link.href, chromeText(link.label, locale)))
+      ? (column.links ?? []).map((link) => linkLike(stencil, `${key}-${link.id}`, link.href, chromeText(link.label, locale, storeDefault)))
       : column.type === "text"
-        ? [{ id: `${key}-t`, type: "paragraph", props: { text: chromeText(column.text, locale) }, style: wordStyle, children: [] }]
+        ? [{ id: `${key}-t`, type: "paragraph", props: { text: chromeText(column.text, locale, storeDefault) }, style: wordStyle, children: [] }]
         : [linkLike(stencil, `${key}-l`, column.type === "brands" ? "/brands" : "/products", title)];
   return {
     id: key,
@@ -419,12 +420,12 @@ function columnNode(column: FooterColumn, like: Node | undefined, id: string, co
   };
 }
 
-function withColumns(tree: Node[], id: string, { columns, accordion }: FooterDesign, locale: string): Node[] {
+function withColumns(tree: Node[], id: string, { columns, accordion }: FooterDesign, locale: string, storeDefault?: string): Node[] {
   if (columns.mode !== "custom" || !columns.items.length) {
     return accordion ? oneRowEach(mapNodes(tree, (node) => (isColumn(node) ? { ...node, type: "navColumn", props: { source: "links", collapse: true } } : node))) : tree;
   }
   const like = findFirst(tree, isLinkColumn) ?? undefined;
-  const added = columns.items.map((column) => columnNode(column, like, id, accordion, locale));
+  const added = columns.items.map((column) => columnNode(column, like, id, accordion, locale, storeDefault));
   const box = like && parentOf(tree, isLinkColumn);
   if (!box) {
     const count = added.length;
@@ -484,9 +485,9 @@ function setText(node: Node, text: string): Node {
 const isTagline: Match = (node) => node.props.role === "tagline";
 
 /** The seller's footer: columns, about text, social links, payment logos, copyright, space and colours. */
-export function drawFooterDesign(tree: Node[], id: string, design: FooterDesign, locale: string, year = new Date().getFullYear()): Node[] {
-  let nodes = withColumns(tree, id, design, locale);
-  const about = chromeText(design.about.text, locale);
+export function drawFooterDesign(tree: Node[], id: string, design: FooterDesign, locale: string, year = new Date().getFullYear(), storeDefault?: string): Node[] {
+  let nodes = withColumns(tree, id, design, locale, storeDefault);
+  const about = chromeText(design.about.text, locale, storeDefault);
   if (!design.about.show) nodes = withoutNodes(nodes, isTagline);
   else if (about) {
     const line: Node = { id: `${id}-about`, type: "paragraph", props: { role: "tagline", text: about }, style: { fontSize: "sm", lineHeight: "relaxed", maxWidth: "320px", opacity: 85 }, children: [] };
@@ -498,7 +499,7 @@ export function drawFooterDesign(tree: Node[], id: string, design: FooterDesign,
   }
   if (!design.social) nodes = withoutNodes(nodes, hasRole("social"));
   if (!design.payments) nodes = withoutNodes(nodes, hasRole("payments"));
-  const copyright = chromeText(design.copyright, locale).replaceAll("{year}", String(year));
+  const copyright = chromeText(design.copyright, locale, storeDefault).replaceAll("{year}", String(year));
   if (copyright) {
     nodes =
       replaceFirst(nodes, isCopyright, (node) => setText(node, copyright)) ??

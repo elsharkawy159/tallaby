@@ -9,6 +9,7 @@ import { loadStorePolicyText } from "@/lib/store-site/store-policy.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { StorePolicyPage } from "../../_components/store-policy-page";
 import { StoreBrandsPage } from "../../_components/store-brands-page";
@@ -60,7 +61,7 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
   if (resolved.policy) {
     const t = await getTranslations("storefront.policy");
     const text = await loadStorePolicyText(store.id, resolved.policy);
-    return storePageMetadata(store, locale, {
+    return storePageMetadata(await withSeoLanguages(store), locale, {
       paths,
       // The store layout's title template adds the store's name.
       title: t(`${resolved.policy}.title`),
@@ -73,7 +74,7 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
       getTranslations({ locale, namespace: "storefront" }),
       getStorefrontBrands(store.id, store.storeId),
     ]);
-    return storePageMetadata(store, locale, {
+    return storePageMetadata(await withSeoLanguages(store), locale, {
       paths,
       title: t("brandsHeading"),
       description: t("brandsMetaDescription", { store: store.displayName }),
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: StorePageProps): Promise<Meta
     });
   }
   const { page } = resolved;
-  return storePageMetadata(store, locale, {
+  return storePageMetadata(await withSeoLanguages(store), locale, {
     paths,
     title: page.seo.title || page.name,
     description: page.seo.description,
@@ -106,7 +107,7 @@ export default async function StoreBuilderPage({ params, searchParams }: StorePa
   }
   if ("brands" in resolved) {
     const brands = await getStorefrontBrands(resolved.store.id, resolved.store.storeId);
-    return <StoreBrandsPage brands={brands} locale={locale} />;
+    return <StoreBrandsPage brands={brands} locale={locale} storeDefault={resolved.store.defaultLocale} />;
   }
   const { store, site, page } = resolved;
   if (!page) notFound();

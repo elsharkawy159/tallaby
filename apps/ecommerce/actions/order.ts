@@ -49,6 +49,7 @@ import {
 import { hasStoreTrackingConsent, STORE_TRACKING_CONSENT_COOKIE } from "@/lib/storefront-consent";
 import { cookies, headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
+import { getAppLocale } from "@/lib/request-locale.server";
 import { currencyDefaultLabel, formatPricePlain } from "@workspace/lib";
 import { after } from "next/server";
 import { isMarketplaceRequest } from "@/lib/marketplace/marketplace-host.server";
@@ -248,7 +249,8 @@ export async function createOrder(data: {
         notificationEmail = email.email;
       }
 
-      if (rateScope) messageLocale = (await getLocale()) === "en" ? "en" : "ar";
+      // Arabic or English (F-144a): a page in another store language sends its messages in English.
+      if (rateScope) messageLocale = await getAppLocale();
     }
 
     const orderMetadata = {

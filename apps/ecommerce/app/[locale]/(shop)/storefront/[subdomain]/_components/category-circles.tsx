@@ -1,3 +1,4 @@
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LayoutGrid } from "lucide-react";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
@@ -23,11 +24,14 @@ export async function CategoryCircles({
   categories,
   query,
   basePath = "/",
+  storeDefault,
 }: {
   categories: StorefrontCategory[];
   query: StoreQuery;
   /** The page the links filter (the classic home, or /products on builder sites). */
   basePath?: string;
+  /** The store's default language, read by a store language other than Arabic and English (F-144a). */
+  storeDefault?: string;
 }) {
   const [t, locale] = await Promise.all([
     getTranslations("storefront"),
@@ -37,8 +41,7 @@ export async function CategoryCircles({
   if (mains.length < 2) return null;
   const activeKey = categoryTrail(query.category, categories)[0]?.key;
 
-  const label = (c: StorefrontCategory) =>
-    (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
+  const label = (c: StorefrontCategory) => taxonomyName(c, locale, storeDefault) ?? "";
   // Main categories already count their sub-categories' products.
   const total = mains.reduce((sum, c) => sum + c.productCount, 0);
   // A main category opens on its sub-categories (F-95e): a kept sort would list its products instead.

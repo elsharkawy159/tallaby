@@ -581,13 +581,16 @@ export function mobileMenuRows(header: SectionInstance | null | undefined, local
 }
 
 /** The sheet's links and the groups the seller added (all categories, all brands). */
-const withPhoneGroups = (links: Node[], id: string, phone: HeaderDesign["phone"], locale: string): Node[] => [...links, ...phoneGroups(links, id, phone, locale)];
+const withPhoneGroups = (links: Node[], id: string, phone: HeaderDesign["phone"], locale: string, storeDefault?: string): Node[] => [
+  ...links,
+  ...phoneGroups(links, id, phone, locale, storeDefault),
+];
 
-function withMobileMenu(tree: Node[], id: string, locale: string, menu: MobileMenuConfig, design: HeaderDesign): Node[] {
+function withMobileMenu(tree: Node[], id: string, locale: string, menu: MobileMenuConfig, design: HeaderDesign, storeDefault?: string): Node[] {
   if (contains(tree, (node) => node.type === "mobileMenu")) return tree;
   // The seller's order, names, hidden rows and added pages (config/mobile-menu.ts).
   const own = sheetLinks(tree, id);
-  const links = applyMobileMenu(withPhoneGroups(own, id, design.phone, locale), menu, locale, id);
+  const links = applyMobileMenu(withPhoneGroups(own, id, design.phone, locale, storeDefault), menu, locale, id);
   let nodes = collapseMenus(tree);
   const path = pathTo(nodes, hasRole("logo"));
   const barAt = path?.findIndex((node) => node.type === "hFlex" || node.type === "grid") ?? -1;
@@ -731,23 +734,34 @@ const isBlogLink = (node: Node) => typeof node.props.href === "string" && /^(\/(
 export function drawChrome(
   instance: SectionInstance | null | undefined,
   part: ChromePart,
-  opts: { translated: boolean; hasLogo: boolean; logoPlaceholder?: boolean; locale?: string; appInstall?: boolean; hideTallabyCredit?: boolean; hideBlog?: boolean },
+  opts: {
+    translated: boolean;
+    hasLogo: boolean;
+    logoPlaceholder?: boolean;
+    locale?: string;
+    /** The store's default language: where a text missing in `locale` is looked for next (F-144a). Unset: `locale`'s own chain. */
+    defaultLocale?: string;
+    appInstall?: boolean;
+    hideTallabyCredit?: boolean;
+    hideBlog?: boolean;
+  },
 ): SectionInstance | null | undefined {
   const full = instance?.componentTree;
   if (!instance || !full?.length) return instance;
   // The seller's own code header brings its own logo, menu and tools: nothing is drawn around it.
   // (Their code footer still gets the tools they turned on and the platform credit, after the code.)
   const locale = opts.locale ?? "ar";
+  const storeDefault = opts.defaultLocale;
   const header = part === "header" ? readHeaderDesign(instance) : null;
   // (The seller's announcement bar is a row of its own above it.)
-  if (header && isCodePart(instance)) return header.bar.mode === "on" ? { ...instance, componentTree: withAnnouncementBar(full, instance.id, header.bar, locale) } : instance;
+  if (header && isCodePart(instance)) return header.bar.mode === "on" ? { ...instance, componentTree: withAnnouncementBar(full, instance.id, header.bar, locale, storeDefault) } : instance;
   // Rows moved above the header (TOP_BAR_PROP) are set aside, then put back first as they are.
   const topBars = part === "header" ? splitTopBars(full) : null;
   const tree = topBars?.rest ?? full;
   const on = (option: ChromeOption) => chromeOptionOn(instance, part, option);
   // The seller's own header and footer settings (Header & footer page), over the theme's design.
   const footer = part === "footer" && !isCodePart(instance) ? readFooterDesign(instance) : null;
-  let nodes = header ? drawHeaderLayout(tree, instance.id, header, locale) : footer ? drawFooterDesign(tree, instance.id, footer, locale) : tree;
+  let nodes = header ? drawHeaderLayout(tree, instance.id, header, locale, storeDefault) : footer ? drawFooterDesign(tree, instance.id, footer, locale, undefined, storeDefault) : tree;
   // After the seller's menus are drawn, so a blog link they added is hidden too until the first post.
   if (opts.hideBlog && contains(nodes, isBlogLink)) nodes = withoutNodes(nodes, isBlogLink);
   if (opts.hasLogo && on("logo")) nodes = withStoreLogo(nodes, instance.id, part, on("storeName"), readLogoHeights(instance));
@@ -786,8 +800,8 @@ export function drawChrome(
   }
   if (header) {
     nodes = drawHeaderColours(withHeaderTools(nodes, instance.id, header.tools, locale), header);
-    nodes = withMobileMenu(nodes, instance.id, locale, readMobileMenu(instance), header);
-    nodes = withAnnouncementBar(nodes, instance.id, header.bar, locale);
+    nodes = withMobileMenu(nodes, instance.id, locale, readMobileMenu(instance), header, storeDefault);
+    nodes = withAnnouncementBar(nodes, instance.id, header.bar, locale, storeDefault);
   }
   if (part === "footer") {
     nodes = opts.hideTallabyCredit ? withoutNodes(nodes, isTallabyCredit) : withTallabyCredit(nodes, instance.id, locale);

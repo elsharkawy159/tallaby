@@ -11,6 +11,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { storeRedirect } from "@/i18n/store-navigation.server";
 import { getLocale } from "next-intl/server";
+import { appLocaleFor } from "@workspace/lib/i18n/store-languages";
 import { getAuthUser, getAuthUserDisplay } from "@/lib/auth/current-user";
 import type { AuthenticatedUserDisplay } from "@/lib/auth/auth-user.types";
 
@@ -484,8 +485,9 @@ export async function updateUserProfile(data: {
     if (typeof authMetadata.full_name === "string") {
       profileUpdate.fullName = authMetadata.full_name;
     }
+    // Tallaby's app language, Arabic or English (F-144a): a page in another store language saves English.
     if (data.preferredLanguage !== undefined)
-      profileUpdate.preferredLanguage = data.preferredLanguage;
+      profileUpdate.preferredLanguage = appLocaleFor(data.preferredLanguage);
     if (data.timezone !== undefined) profileUpdate.timezone = data.timezone;
     if (data.defaultCurrency !== undefined)
       profileUpdate.defaultCurrency = data.defaultCurrency;

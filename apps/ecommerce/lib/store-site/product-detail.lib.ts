@@ -12,6 +12,7 @@ import { buysWithoutCart } from "@workspace/lib/products/page-options";
 import { getVariantDisplayFields } from "@/lib/variant-localized";
 import { categoryTrail } from "./category-landing.lib";
 import { storeBrandHref, storeBrandName } from "./store-brands.lib";
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 
 /**
  * The store product page's product (`ctx.product`, template product page
@@ -41,7 +42,7 @@ function variantDetail(product: Product, variant: NonNullable<Product["productVa
   };
 }
 
-type CategoryName = { key: string; name: string | null; nameAr: string | null };
+type CategoryName = { key: string; name: string | null; nameAr: string | null; translations?: Record<string, string> | null };
 /** A store category, with the categories it sits in, from the main one down (F-95, F-125); none for a main category. */
 type StoreCategoryRef = CategoryName & { parents?: CategoryName[] };
 
@@ -72,8 +73,8 @@ export function storeCategoryOf(
   if (own) {
     const parents = categoryTrail(own.key, storeCategories)
       .slice(0, -1)
-      .map(({ key, name, nameAr }) => ({ key, name, nameAr }));
-    return { key: own.key, name: own.name, nameAr: own.nameAr, ...(parents.length > 0 && { parents }) };
+      .map(({ key, name, nameAr, translations }) => ({ key, name, nameAr, ...(translations && { translations }) }));
+    return { key: own.key, name: own.name, nameAr: own.nameAr, ...(own.translations && { translations: own.translations }), ...(parents.length > 0 && { parents }) };
   }
   if (!category || category.parentId) return null;
   return { key: category.slug || category.id, name: null, nameAr: null };
@@ -91,9 +92,10 @@ function productBrand(
   product: Product,
   locale: ProductLocale,
   storeBrandIds?: ReadonlySet<string>,
+  storeDefault?: string,
 ): Pick<ProductDetail, "brand" | "brandLogo" | "brandHref"> {
   const own = product.sellerBrand && product.sellerBrand.sellerId === product.sellerId ? product.sellerBrand : null;
-  const ownName = own ? storeBrandName(own, locale) : "";
+  const ownName = own ? storeBrandName(own, locale, storeDefault) : "";
   if (own && ownName) {
     return {
       brand: ownName,
@@ -112,8 +114,9 @@ export function toProductDetail(
   /**
    * `storeCategory`: its store category (`storeCategoryOf`), for the breadcrumb name and link.
    * `storeBrandIds`: the store's brands with products (`getStorefrontBrands`), for the brand link.
+   * `storeDefault`: the store's default language, read by a store language other than Arabic and English (F-144a).
    */
-  { storeCategory, storeBrandIds }: { storeCategory?: StoreCategoryRef | null; storeBrandIds?: ReadonlySet<string> } = {},
+  { storeCategory, storeBrandIds, storeDefault }: { storeCategory?: StoreCategoryRef | null; storeBrandIds?: ReadonlySet<string>; storeDefault?: string } = {},
 ): ProductDetail {
   const pricing = productPricing(product, null);
   // As the gallery (ProductHero): a list of paths, or a single path.
@@ -124,12 +127,12 @@ export function toProductDetail(
   const content = product.content ?? "";
   // The store category's own name when it has one, else the Tallaby category's.
   const named = storeCategory?.name || storeCategory?.nameAr ? storeCategory : product.category;
-  const pick = (c: CategoryName) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
+  const pick = (c: CategoryName) => taxonomyName(c, locale, storeDefault) ?? "";
   const parents = (storeCategory?.parents ?? []).filter((c) => pick(c));
   const category = product.category
     ? {
         id: product.category.id,
-        name: (named ? (locale === "ar" ? named.nameAr || named.name : named.name || named.nameAr) : null) ?? "",
+        name: (named ? taxonomyName(named, locale, storeDefault) : null) ?? "",
         // The storefront catalog filtered to it, as the store's category lists link (catalog.server.ts).
         ...(storeCategory && { href: `/products?category=${encodeURIComponent(storeCategory.key)}` }),
         // Store › main category › … › its own category (F-95, F-125).
@@ -169,7 +172,7 @@ export function toProductDetail(
     reviewCount: Number(product.reviewCount ?? 0),
     // With no reviews and no questions the reviews section is not drawn (productSectionEmpty).
     questionCount: Array.isArray(product.productQuestions) ? product.productQuestions.length : 0,
-    ...productBrand(product, locale, storeBrandIds),
+    ...productBrand(product, locale, storeBrandIds, storeDefault),
     category,
     seller: {
       name: product.seller?.displayName ?? "",

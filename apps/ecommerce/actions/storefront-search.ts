@@ -17,6 +17,12 @@ export type StorefrontSearchResult = {
 
 const LIMIT = 6;
 
+/** The language sent by the browser: Arabic or English as before, or one of this store's own languages (F-144a); anything else is Arabic. */
+function searchLocale(locale: string, supported: readonly string[]): string {
+  if (locale === "en") return "en";
+  return locale !== "ar" && supported.includes(locale) ? locale : ("ar" satisfies ProductLocale);
+}
+
 /**
  * Live search of the header search box on a store website: the active
  * products this store shows only (`productInStore`, scope `shown`: its picks
@@ -35,13 +41,16 @@ export async function searchStorefrontProducts(
   const store = subdomain ? await getStorefrontBySubdomain(subdomain) : null;
   if (!store || (await isStoreOfflineForRequest(store))) return { results: [], total: 0 };
 
+  const language = searchLocale(locale, store.supportedLocales);
   const result = await getProducts({
     sellerId: store.id,
     storeId: store.storeId,
     searchQuery: search,
     sortBy: "popular",
     limit: LIMIT,
-    locale: (locale === "en" ? "en" : "ar") as ProductLocale,
+    locale: language,
+    // Another store language (F-144a): its missing titles in the store's default language first.
+    ...(language !== "ar" && language !== "en" && { defaultLocale: store.defaultLocale }),
   });
   if (!result.success) return { results: [], total: 0 };
 

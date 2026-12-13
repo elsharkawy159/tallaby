@@ -13,7 +13,7 @@ import s from "../storefront.module.css";
  * catalog filtered by it (`/products?brand=<id>`). Drawn inside the
  * published site's header and footer, like /products.
  */
-export async function StoreBrandsPage({ brands, locale }: { brands: StorefrontBrand[]; locale: string }) {
+export async function StoreBrandsPage({ brands, locale, storeDefault }: { brands: StorefrontBrand[]; locale: string; storeDefault?: string }) {
   const [t, tStores] = await Promise.all([getTranslations("storefront"), getTranslations("pages.stores")]);
 
   return (
@@ -33,7 +33,7 @@ export async function StoreBrandsPage({ brands, locale }: { brands: StorefrontBr
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-5 lg:grid-cols-4 xl:grid-cols-5">
           {brands.map((brand) => {
-            const name = storeBrandName(brand, locale);
+            const name = storeBrandName(brand, locale, storeDefault);
             const logo = brand.logoUrl ? getPublicUrl(brand.logoUrl, "sellers") || null : null;
             return (
               <li key={brand.id}>

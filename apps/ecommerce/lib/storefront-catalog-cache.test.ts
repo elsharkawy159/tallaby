@@ -93,8 +93,16 @@ describe("getProductBySlug", () => {
     await getProductBySlug(SELLER, STORE_A, "lamp", "ar");
     const query = recorded.queries[0]!;
     expect(query.name).toBe("ecommerce:products:by-slug:v3");
-    expect(query.args).toEqual([SELLER, STORE_A, "lamp", "ar", true]);
+    // Arabic and English never read the store default: its key part is empty.
+    expect(query.args).toEqual([SELLER, STORE_A, "lamp", "ar", true, ""]);
     expect(query.tags).toEqual([productTags.seller(SELLER), productTags.store(SELLER, STORE_A), storeTags.catalog(SELLER, STORE_A)]);
+  });
+
+  it("a store language (F-144a) has the store default in its key", async () => {
+    const { getProductBySlug } = await import("@/actions/products");
+    recorded.switchOn = false;
+    await getProductBySlug(SELLER, STORE_A, "lampe", "fr", "ar");
+    expect(recorded.queries.at(-1)!.args).toEqual([SELLER, STORE_A, "lampe", "fr", false, "ar"]);
   });
 });
 
@@ -174,7 +182,7 @@ describe("storefront.server caches", { timeout: 30_000 }, () => {
     await getCachedSellerBrands(SELLER, STORE_A, true);
     await getCachedSellerBrands(SELLER, STORE_B, true);
     const [off, on, other] = recorded.queries;
-    expect(off!.name).toBe("storefront:seller-brands:v3");
+    expect(off!.name).toBe("storefront:seller-brands:v4");
     expect(off!.args).toEqual([SELLER, STORE_A, false]);
     expect(on!.args).toEqual([SELLER, STORE_A, true]);
     expect(on!.tags).toEqual([productTags.seller(SELLER), productTags.store(SELLER, STORE_A)]);

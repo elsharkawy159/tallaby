@@ -17,6 +17,7 @@ import {
 import { CATEGORY_VIEW_ALL } from "@/lib/store-site/category-landing.lib";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { buildAlternates, buildLocalizedUrl } from "@/lib/sitemap/sitemap.lib";
+import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 
 /** Robots value for a store kept out of search; links are still followed. */
 export const STORE_NOINDEX = { index: false, follow: true } as const;
@@ -36,6 +37,13 @@ export type StoreMetadataInput = {
   supportedLocales?: readonly string[] | null;
   /** Store settings › General: the language of the unprefixed address (and x-default). Arabic when not given. */
   defaultLocale?: string | null;
+  /**
+   * The extra languages (besides Arabic and English) whose shared storefront
+   * UI words are ready, so the proxy routes them (F-144a; `withSeoLanguages`
+   * in lib/storefront-languages.server.ts). Without it only Arabic and
+   * English get hreflang, as before.
+   */
+  readyLanguages?: readonly string[] | null;
   /** Enabled social links (Website › Social media); an X link gives the `twitter:site` handle. */
   social?: readonly { platform: string; url: string }[] | null;
   /** The store's category (Store settings), for the default keywords. */
@@ -95,23 +103,42 @@ function storeTwitter(store: Pick<StoreMetadataInput, "social">): NonNullable<Me
   return { card: "summary_large_image", ...(site && { site }) };
 }
 
-export type StoreLocale = "ar" | "en";
+/** A store content language (any registry code since F-144a; Arabic and English for most stores). */
+export type StoreLocale = StoreLanguage;
 
-/** The languages search engines are told about; an empty or unusable setting means both, the default. */
-export function storeIndexLocales(supported: readonly string[] | null | undefined): StoreLocale[] {
+/**
+ * The languages search engines are told about: Arabic/English as the store
+ * offers them (an empty or unusable setting means both, the default), then
+ * the store's other languages that are `ready` (their shared UI words are
+ * filled, so the proxy routes their prefix; F-144a), in the store's order.
+ * A listed language that isn't ready is never named: its prefix redirects.
+ */
+export function storeIndexLocales(
+  supported: readonly string[] | null | undefined,
+  ready?: readonly string[] | null,
+): StoreLocale[] {
   const locales = (["ar", "en"] as const).filter((locale) => supported?.includes(locale));
-  return locales.length ? locales : ["ar", "en"];
+  const base: StoreLocale[] = locales.length ? locales : ["ar", "en"];
+  if (!ready?.length || !supported?.length) return base;
+  const extras = [...new Set(supported)].filter(
+    (code): code is StoreLocale => code !== "ar" && code !== "en" && isStoreLanguage(code) && ready.includes(code),
+  );
+  return [...base, ...extras];
 }
 
 /**
  * Canonical and hreflang of one store page. `paths` is the path in every
- * language, or per language where they differ (product slugs). A page opened
- * in a language the store doesn't offer names the offered one as canonical,
- * so it never competes with it. One language means no hreflang at all. The
- * store's default language is unprefixed and is the x-default.
+ * language, or per language where they differ (product slugs). A shared path
+ * (pages, categories, the catalog) is named in every language the store
+ * routes: its content falls back, but the page's words are that language. A
+ * product passes only the languages it has a real translation row in, so an
+ * untranslated product never claims one. A page opened in a language the
+ * store doesn't offer (or the product lacks) names the offered one as
+ * canonical, so it never competes with it. One language means no hreflang at
+ * all. The store's default language is unprefixed and is the x-default.
  */
 export function storeAlternates(
-  store: Pick<StoreMetadataInput, "subdomain" | "customDomain" | "supportedLocales" | "defaultLocale">,
+  store: Pick<StoreMetadataInput, "subdomain" | "customDomain" | "supportedLocales" | "defaultLocale" | "readyLanguages">,
   locale: string,
   paths: string | Partial<Record<StoreLocale, string>>,
 ): { canonical: string; languages?: Record<string, string> } {
@@ -119,11 +146,11 @@ export function storeAlternates(
   const first = storeBaseLocale(store.defaultLocale);
   const other: StoreLocale = first === "ar" ? "en" : "ar";
   const urls: Partial<Record<StoreLocale, string>> = {};
-  for (const l of storeIndexLocales(store.supportedLocales)) {
+  for (const l of storeIndexLocales(store.supportedLocales, store.readyLanguages)) {
     const path = typeof paths === "string" ? paths : paths[l];
     if (path !== undefined) urls[l] = buildLocalizedUrl(base, l, path, first);
   }
-  const current = locale === "ar" || locale === "en" ? urls[locale] : undefined;
+  const current = isStoreLanguage(locale) ? urls[locale] : undefined;
   const anyPath = typeof paths === "string" ? paths : (paths[first] ?? paths[other] ?? "");
   const canonical = current ?? urls[first] ?? urls[other] ?? buildLocalizedUrl(base, locale === "en" ? "en" : "ar", anyPath, first);
   return { canonical, ...(Object.keys(urls).length > 1 && { languages: buildAlternates(urls, "", first) }) };
@@ -154,7 +181,27 @@ function ogImage(image: StoreShareImage, alt?: string) {
   };
 }
 
-const ogLocale = (locale: string) => (locale === "ar" ? "ar_EG" : "en_US");
+/**
+ * The Open Graph `og:locale` (language_TERRITORY): Arabic and English as
+ * always; another language with its likely region from `Intl` ("fr" →
+ * "fr_FR", "ja" → "ja_JP"), or nothing when the runtime can't tell one.
+ */
+export function ogLocale(locale: string): string | undefined {
+  if (locale === "ar") return "ar_EG";
+  if (!isStoreLanguage(locale) || locale === "en") return "en_US";
+  try {
+    const region = new Intl.Locale(locale).maximize().region;
+    return region && /^[A-Z]{2}$/.test(region) ? `${locale}_${region}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** `{ locale }` for an Open Graph object, only when there is one (a key set to undefined clears the layout's). */
+const ogLocaleField = (locale: string) => {
+  const value = ogLocale(locale);
+  return value ? { locale: value } : {};
+};
 
 export type StorePageSeo = {
   paths: string | Partial<Record<StoreLocale, string>>;
@@ -209,7 +256,7 @@ export function storePageMetadata(store: StoreMetadataInput, locale: string, pag
         : { type: "website" as const }),
       url: alternates.canonical,
       siteName: store.displayName,
-      locale: ogLocale(locale),
+      ...ogLocaleField(locale),
       title: page.title,
       ...(description && { description }),
       images: [ogImage(image, page.imageAlt)],
@@ -340,7 +387,7 @@ export function buildStoreMetadata(
       type: "website",
       url: alternates.canonical,
       siteName: store.displayName,
-      locale: ogLocale(locale),
+      ...ogLocaleField(locale),
       title,
       description,
       images: [ogImage(image)],
@@ -400,7 +447,7 @@ export function storeHomeMetadata(
       type: "website",
       url: storeAlternates(store, locale, "").canonical,
       siteName: store.displayName,
-      locale: ogLocale(locale),
+      ...ogLocaleField(locale),
       title,
       description,
       images: [ogImage(image)],

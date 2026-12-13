@@ -1,3 +1,4 @@
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import type { Metadata } from "next";
 import { knownStorefrontSort } from "@/lib/store-site/featured-sort.lib";
 import { redirect } from "next/navigation";
@@ -13,6 +14,7 @@ import { landingSubCategories, listsAllOfMainCategory } from "@/lib/store-site/c
 import { pickStoreBrand, storeBrandName } from "@/lib/store-site/store-brands.lib";
 import { isStoreOfflineForRequest, isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { storeCatalogSeo, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { CategoryCircles } from "../_components/category-circles";
 import { SubCategoryGrid } from "../_components/sub-category-grid";
 import { StoreSiteProductGrid } from "../_components/store-site";
@@ -37,8 +39,8 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   ]);
   const active = categories.find((c) => c.key === one(sp.category));
   const brand = pickStoreBrand(brands, one(sp.brand));
-  const categoryName = active ? (locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) : null;
-  const brandName = brand ? storeBrandName(brand, locale) : null;
+  const categoryName = active ? taxonomyName(active, locale, store.defaultLocale) : null;
+  const brandName = brand ? storeBrandName(brand, locale, store.defaultLocale) : null;
   const state = {
     category: active?.key,
     brand: brand?.id,
@@ -48,7 +50,7 @@ export async function generateMetadata({ params, searchParams }: StoreProductsPa
   };
   const { path, noindex } = storeCatalogSeo({ ...state, all: listsAllOfMainCategory(categories, state, one(sp.view)) });
   // A preview keeps the layout's noindex: the key is only set here when true.
-  return storePageMetadata(store, locale, {
+  return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: path,
     title: categoryName && brandName ? `${brandName} · ${categoryName}` : brandName || categoryName || t("productsHeading"),
     description: brandName
@@ -101,7 +103,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
   if (openCategory && subCategories.length > 0) {
     return (
       <div className={cn(s.wrap, "py-10 md:py-14")}>
-        <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} basePath="/products" />
+        <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} basePath="/products" storeDefault={store.defaultLocale} />
       </div>
     );
   }
@@ -111,7 +113,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
 
   return (
     <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-12 md:py-14")}>
-      <CategoryCircles categories={categories} query={query} basePath="/products" />
+      <CategoryCircles categories={categories} query={query} basePath="/products" storeDefault={store.defaultLocale} />
       <StorefrontCatalog
         sellerId={store.id}
         storeId={store.storeId}
@@ -120,6 +122,7 @@ export default async function StoreProductsPage({ params, searchParams }: StoreP
         query={query}
         basePath="/products"
         brand={brand}
+        storeDefault={store.defaultLocale}
         renderProducts={
           grid ? (rows) => <StoreSiteProductGrid store={store} site={site} locale={locale} instance={grid} rows={rows} /> : undefined
         }

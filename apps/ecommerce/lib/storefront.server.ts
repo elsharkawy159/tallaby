@@ -476,6 +476,8 @@ export type StorefrontCategory = {
   sourceCategoryId: string | null;
   name: string | null;
   nameAr: string | null;
+  /** Names in store languages other than Arabic and English (0210, F-144a): read through `taxonomyName`. */
+  translations?: Record<string, string> | null;
   productCount: number;
   /** The Tallaby categories (`products.category_id`) of its products; filter with `storeCategoryFilter`. */
   categoryIds: string[];
@@ -585,9 +587,9 @@ export async function getStorefrontCategories(sellerId: string, storeId: string)
         return [] as StorefrontCategory[];
       }
     },
-    // v5: lastProductUpdatedAt (store sitemap lastmod). v4: main and sub-categories (F-95: parentKey, childKeys, rolled-up
+    // v6: + translations (store languages, F-144a). v5: lastProductUpdatedAt (store sitemap lastmod). v4: main and sub-categories (F-95: parentKey, childKeys, rolled-up
     // counts). v3: always per store and catalog mode (F-87c). v2: seller categories (storeCategoryGroups); never read a cached root-only list.
-    [`storefront-categories-v5-${sellerId}-${storeId}-${splitKey(catalogSplit)}`],
+    [`storefront-categories-v6-${sellerId}-${storeId}-${splitKey(catalogSplit)}`],
     {
       // The store's own tags (every product write purges its store and seller) plus the Tallaby
       // taxonomy (root names and slugs); never categoryTags.all(), which any seller's product write purges.

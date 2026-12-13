@@ -5,11 +5,17 @@
  * catalog and the product page agree on names, keys and links.
  */
 
-export type StoreBrandRef = { id: string; name: string; nameAr: string | null };
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 
-/** The brand's name in the page language, falling back to the other one. */
-export function storeBrandName(brand: Pick<StoreBrandRef, "name" | "nameAr">, locale: string): string {
-  return ((locale === "ar" ? brand.nameAr || brand.name : brand.name || brand.nameAr) ?? "").trim();
+export type StoreBrandRef = { id: string; name: string; nameAr: string | null; translations?: Record<string, string> | null };
+
+/**
+ * The brand's name in the page language, falling back to the other one; in
+ * another store language (F-144a) its own name, then the store's default
+ * language, English and Arabic.
+ */
+export function storeBrandName(brand: Pick<StoreBrandRef, "name" | "nameAr" | "translations">, locale: string, storeDefault?: string): string {
+  return (taxonomyName(brand, locale, storeDefault) ?? "").trim();
 }
 
 /**

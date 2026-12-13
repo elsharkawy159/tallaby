@@ -7,6 +7,7 @@ import { cmsImageUrl, toContentSummary } from "@/lib/store-cms/cms.lib";
 import { getCachedBlogCategories, getCachedBlogPage, getCachedCmsItem } from "@/lib/store-cms/cms.server";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { ArticleBody, ContentImage, JsonLd, PostCard, PostMeta } from "../../_components/store-content";
 import s from "../../storefront.module.css";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: BlogPostProps): Promise<Metad
   const { locale, subdomain, postSlug } = await params;
   if (await isSubdomainOfflineForRequest(subdomain)) return STORE_OFFLINE_METADATA;
   const { store, item, post } = await loadPost(subdomain, postSlug);
-  return storePageMetadata(store, locale, {
+  return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: `/blog/${item.slug}`,
     title: item.seo.title || post.title,
     description: item.seo.description || post.excerpt,

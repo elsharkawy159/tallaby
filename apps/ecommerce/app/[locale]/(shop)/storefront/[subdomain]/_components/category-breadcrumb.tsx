@@ -1,3 +1,4 @@
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import { getTranslations } from "next-intl/server";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@workspace/ui/lib/utils";
@@ -17,10 +18,13 @@ export async function CategoryBreadcrumb({
   basePath,
   scroll,
   className,
+  storeDefault,
 }: {
   categoryKey: string | undefined;
   categories: StorefrontCategory[];
   locale: string;
+  /** The store's default language, read by a store language other than Arabic and English (F-144a). */
+  storeDefault?: string;
   /** The catalog's page (the classic home, or /products on builder sites). */
   basePath: string;
   /** Off on the classic home, where the catalog sits under the hero. */
@@ -41,7 +45,7 @@ export async function CategoryBreadcrumb({
               scroll={scroll}
               className="truncate rounded-sm transition-colors hover:text-(--sf-brand) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--sf-brand) motion-reduce:transition-none"
             >
-              {locale === "ar" ? category.nameAr || category.name : category.name || category.nameAr}
+              {taxonomyName(category, locale, storeDefault)}
             </Link>
             <ChevronRight className="size-3.5 shrink-0 opacity-60 rtl:rotate-180" aria-hidden />
           </li>

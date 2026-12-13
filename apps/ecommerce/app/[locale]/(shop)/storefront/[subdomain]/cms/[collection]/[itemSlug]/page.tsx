@@ -7,6 +7,7 @@ import { cmsImageUrl } from "@/lib/store-cms/cms.lib";
 import { getCachedCmsCollection, getCachedCmsItem } from "@/lib/store-cms/cms.server";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
 import { ArticleBody, ContentImage, JsonLd } from "../../../_components/store-content";
 import s from "../../../storefront.module.css";
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: CmsItemPageProps): Promise<Me
   const { locale, subdomain, collection: collectionSlug, itemSlug } = await params;
   if (await isSubdomainOfflineForRequest(subdomain)) return STORE_OFFLINE_METADATA;
   const { store, collection, item, summary } = await load(locale, subdomain, collectionSlug, itemSlug);
-  return storePageMetadata(store, locale, {
+  return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: `/${collection.slug}/${item.slug}`,
     title: item.seo.title || summary.title || item.slug,
     description: item.seo.description || summary.excerpt,

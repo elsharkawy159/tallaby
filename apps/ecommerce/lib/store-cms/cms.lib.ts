@@ -1,6 +1,7 @@
 import { BLOG_FIELDS, cmsItemPath, cmsItemSummaryFields, type CmsFieldDef, type PublicCmsItem } from "@workspace/lib/cms";
 import type { ContentItemSummary } from "@workspace/store-sections/render";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
+import { isStoreLanguage, languageIntlTag } from "@workspace/lib/i18n/store-languages";
 
 /** Stored images are public URLs or paths in the sellers bucket. */
 export function cmsImageUrl(src: string | null | undefined): string | null {
@@ -28,5 +29,7 @@ export function toContentSummary(item: PublicCmsItem, fields: readonly CmsFieldD
 export function formatContentDate(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(date);
+  // Another store language (F-144a) writes the date in that language.
+  const tag = locale === "en" ? "en-GB" : locale !== "ar" && isStoreLanguage(locale) ? languageIntlTag(locale) : "ar-EG";
+  return new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", year: "numeric" }).format(date);
 }

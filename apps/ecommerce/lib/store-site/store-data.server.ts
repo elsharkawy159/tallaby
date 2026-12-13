@@ -37,7 +37,8 @@ export const SALES_DAYS = { "best-sellers": BEST_SELLER_DAYS, trending: TRENDING
  * still purge it, rule 8) and the store.
  */
 export const getCachedSellerBrands = createCachedQuery({
-  name: "storefront:seller-brands:v3",
+  // v4: + translations (store languages, F-144a).
+  name: "storefront:seller-brands:v4",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string, _catalogSplit: boolean) => [productTags.seller(sellerId), productTags.store(sellerId, storeId)],
   query: (sellerId: string, storeId: string, catalogSplit: boolean) => sellerBrandList(sellerId, { storeId, catalogSplit }),
@@ -52,7 +53,8 @@ export const getCachedSellerBrands = createCachedQuery({
  * write purges (`invalidateStoreProducts`).
  */
 const getCachedStoreBrandGroups = createCachedQuery({
-  name: "storefront:store-brand-groups:v1",
+  // v2: + translations (store languages, F-144a).
+  name: "storefront:store-brand-groups:v2",
   ttl: cacheProfiles.listing,
   tags: (sellerId: string, storeId: string, _catalogSplit: boolean) => storefrontCatalogTags(sellerId, storeId),
   query: (sellerId: string, storeId: string, catalogSplit: boolean) => storeBrandGroups(sellerId, { storeId, catalogSplit }),

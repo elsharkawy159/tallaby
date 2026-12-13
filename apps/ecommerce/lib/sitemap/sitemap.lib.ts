@@ -4,8 +4,15 @@
  * rules. Data access lives in sitemap.server.ts.
  */
 
-export const SITEMAP_LOCALES = ["en", "ar"] as const;
-export type SitemapLocale = (typeof SITEMAP_LOCALES)[number];
+import type { StoreLanguage } from "@workspace/lib/i18n/store-languages";
+
+/** tallaby.com's languages, and a store's when it gives none of its own. */
+export const SITEMAP_LOCALES = ["en", "ar"] as const satisfies readonly StoreLanguage[];
+/**
+ * Any store content language (ROADMAP.md F-144a): a store host also lists
+ * its ready extra languages. tallaby.com stays on SITEMAP_LOCALES.
+ */
+export type SitemapLocale = StoreLanguage;
 /** Unprefixed locale (next-intl "as-needed"); mirrors i18n/routing.ts. */
 export const SITEMAP_DEFAULT_LOCALE: SitemapLocale = "ar";
 
@@ -97,9 +104,10 @@ export function buildLocalizedUrl(
 }
 
 /**
- * hreflang map for a page that exists in the given locales. `x-default`
- * points at the default-locale (unprefixed) URL when it exists, else the
- * first available.
+ * hreflang map for a page that exists in the given locales: Arabic and
+ * English in their usual order, then any other language in the order given.
+ * `x-default` points at the default-locale (unprefixed) URL when it exists,
+ * else the first available.
  */
 export function buildAlternates(
   urls: Partial<Record<SitemapLocale, string>>,
@@ -110,6 +118,9 @@ export function buildAlternates(
   for (const locale of SITEMAP_LOCALES) {
     const url = urls[locale];
     if (url) languages[locale] = url;
+  }
+  for (const [locale, url] of Object.entries(urls)) {
+    if (url && !(locale in languages)) languages[locale] = url;
   }
   languages["x-default"] =
     urls[defaultLocale] ?? Object.values(languages)[0] ?? fallback;
@@ -173,19 +184,20 @@ export const STATIC_PAGES: StaticPageDef[] = [
   { path: "/sitemap", changeFrequency: "daily", priority: 0.3 },
 ];
 
-/** Entries for a path that exists in every locale under the same slug. */
+/** Entries for a path that exists in every locale (`locales`, tallaby.com's by default) under the same slug. */
 export function sharedPathEntries(
   baseUrl: string,
   path: string,
   fields: Pick<SitemapEntry, "type" | "lastModified" | "changeFrequency" | "priority">,
   labelFor: (locale: SitemapLocale) => string | null,
-  defaultLocale: SitemapLocale = SITEMAP_DEFAULT_LOCALE
+  defaultLocale: SitemapLocale = SITEMAP_DEFAULT_LOCALE,
+  locales: readonly SitemapLocale[] = SITEMAP_LOCALES
 ): SitemapEntry[] {
   const urls = Object.fromEntries(
-    SITEMAP_LOCALES.map((l) => [l, buildLocalizedUrl(baseUrl, l, path, defaultLocale)])
+    locales.map((l) => [l, buildLocalizedUrl(baseUrl, l, path, defaultLocale)])
   ) as Record<SitemapLocale, string>;
   const alternates = buildAlternates(urls, "", defaultLocale);
-  return SITEMAP_LOCALES.map((locale) => ({
+  return locales.map((locale) => ({
     ...fields,
     url: urls[locale],
     locale,
@@ -307,10 +319,6 @@ export function compareSlugClaim(
   return a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0;
 }
 
-function isSitemapLocale(value: string): value is SitemapLocale {
-  return (SITEMAP_LOCALES as readonly string[]).includes(value);
-}
-
 type ClaimedRow = ProductTranslationRow & { locale: SitemapLocale; slug: string };
 
 /**
@@ -319,18 +327,23 @@ type ClaimedRow = ProductTranslationRow & { locale: SitemapLocale; slug: string 
  * real translation row with a usable slug there — the product page renders
  * fallback content for a missing translation, but that is not a separate
  * page worth indexing, and page metadata only advertises real translations.
+ * Only rows in `locales` count (tallaby.com's by default; a store passes the
+ * languages it routes), so a translation in a language the site doesn't
+ * serve never becomes a URL.
  */
 export function buildProductEntries(
   baseUrl: string,
   rows: ProductTranslationRow[],
-  defaultLocale: SitemapLocale = SITEMAP_DEFAULT_LOCALE
+  defaultLocale: SitemapLocale = SITEMAP_DEFAULT_LOCALE,
+  locales: readonly SitemapLocale[] = SITEMAP_LOCALES
 ): { entries: SitemapEntry[]; stats: ProductBuildStats } {
   const stats: ProductBuildStats = { accepted: 0, invalidSlug: 0, slugCollisions: 0 };
+  const served = new Set<string>(locales);
 
   // (locale, slug) -> winning row
   const claims = new Map<string, ClaimedRow>();
   for (const row of rows) {
-    if (!isSitemapLocale(row.locale) || !isValidSlug(row.slug)) {
+    if (!served.has(row.locale) || !isValidSlug(row.slug)) {
       stats.invalidSlug++;
       continue;
     }

@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getLocale } from "next-intl/server";
+import { getAppLocale } from "@/lib/request-locale.server";
 import { subscribeToStockAlert } from "@workspace/lib/stock-alerts/server";
 import { createRateLimiter } from "@workspace/lib/http/rate-limit";
 import { getCartScope, isRequestStoreOffline } from "@/lib/storefront.server";
@@ -46,7 +46,8 @@ export async function subscribeStockAlert(input: {
       productId: input?.productId,
       variantId: input?.variantId ?? null,
       email: input?.email,
-      locale: await getLocale(),
+      // The alert email's language (an ar/en column): English for a page in another store language (F-144a).
+      locale: await getAppLocale(),
     });
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   } catch (error) {

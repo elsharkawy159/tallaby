@@ -1,3 +1,4 @@
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -19,6 +20,7 @@ export async function SubCategoryGrid({
   categories,
   locale,
   basePath = "/",
+  storeDefault,
 }: {
   category: StorefrontCategory;
   subCategories: StorefrontCategory[];
@@ -27,16 +29,18 @@ export async function SubCategoryGrid({
   locale: string;
   /** The catalog's page (the classic home, or /products on builder sites). */
   basePath?: string;
+  /** The store's default language, read by a store language other than Arabic and English (F-144a). */
+  storeDefault?: string;
 }) {
   const [t, tStores] = await Promise.all([getTranslations("storefront"), getTranslations("pages.stores")]);
-  const name = (c: StorefrontCategory) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
+  const name = (c: StorefrontCategory) => taxonomyName(c, locale, storeDefault) ?? "";
   // On the classic home the catalog sits under the hero, so the page keeps its place.
   const onHome = basePath === "/";
   const Heading = onHome ? "h2" : "h1";
 
   return (
     <section id="products" className="scroll-mt-20">
-      <CategoryBreadcrumb categoryKey={category.key} categories={categories} locale={locale} basePath={basePath} scroll={!onHome} className="mb-3" />
+      <CategoryBreadcrumb categoryKey={category.key} categories={categories} locale={locale} storeDefault={storeDefault} basePath={basePath} scroll={!onHome} className="mb-3" />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <Heading className={s.sectionTitle}>{name(category)}</Heading>
         <Link

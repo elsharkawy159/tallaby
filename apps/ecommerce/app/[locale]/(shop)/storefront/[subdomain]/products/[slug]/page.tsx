@@ -10,11 +10,13 @@ import { cn } from "@workspace/ui/lib/utils";
 import { socialShareImage } from "@/lib/metadata";
 import { getProductBySlug } from "@/actions/products";
 import { Link } from "@/i18n/navigation";
-import { getProductIdBySlug, getProductSlugForLocaleStrict, type ProductLocale } from "@/lib/product-translations";
+import { getProductIdBySlug, getProductIdBySlugInChain, getProductSlugForLocaleStrict, type ProductLocale } from "@/lib/product-translations";
+import { isStoreLanguage, type StoreLanguage } from "@workspace/lib/i18n/store-languages";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/platform-switches.server";
 import { isSubdomainOfflineForRequest, STORE_OFFLINE_METADATA } from "@/lib/store-site/offline.server";
-import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { storeIndexLocales, storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { getStorefrontSite } from "@/lib/store-site/preview.server";
 import { getDefaultProductVariant } from "@/lib/product-variants";
 import { MetaViewContent } from "@/components/meta/meta-view-content.client";
@@ -45,9 +47,9 @@ type StorefrontProductPageProps = {
  * six slug queries.
  */
 const storeProductPaths = createCachedQuery({
-  name: "storefront:product-paths:v2",
+  name: "storefront:product-paths:v3",
   ttl: cacheProfiles.detail,
-  tags: (sellerId: string, storeId: string, _productId: string, _slug: string, _locale: string, _catalogSplit: boolean) => [
+  tags: (sellerId: string, storeId: string, _productId: string, _slug: string, _locale: string, _catalogSplit: boolean, _extraLanguages: readonly string[]) => [
     productTags.seller(sellerId),
     productTags.store(sellerId, storeId),
     storeTags.catalog(sellerId, storeId),
@@ -55,15 +57,33 @@ const storeProductPaths = createCachedQuery({
   query: loadStoreProductPaths,
 });
 
-async function loadStoreProductPaths(sellerId: string, storeId: string, productId: string, slug: string, locale: string, catalogSplit: boolean) {
-  const paths: Partial<Record<ProductLocale, string>> = {};
+/**
+ * `extraLanguages`: the store's routed languages besides Arabic and English
+ * (F-144a). One gets a path only with its own translation row whose slug
+ * opens this very product (an exact lookup, no fallback), so an untranslated
+ * product never claims that language in hreflang.
+ */
+async function loadStoreProductPaths(
+  sellerId: string,
+  storeId: string,
+  productId: string,
+  slug: string,
+  locale: string,
+  catalogSplit: boolean,
+  extraLanguages: readonly string[],
+) {
+  const paths: Partial<Record<StoreLanguage, string>> = {};
   const scope = { sellerId, storeId, catalogSplit };
-  await Promise.all(
-    (["ar", "en"] as const).map(async (l) => {
+  await Promise.all([
+    ...(["ar", "en"] as const).map(async (l) => {
       const own = await getProductSlugForLocaleStrict(productId, l);
       if (own && (await getProductIdBySlug(own, l, scope)) === productId) paths[l] = `/products/${encodeURIComponent(own)}`;
     }),
-  );
+    ...extraLanguages.filter(isStoreLanguage).map(async (l) => {
+      const own = await getProductSlugForLocaleStrict(productId, l);
+      if (own && (await getProductIdBySlugInChain(own, [l], scope)) === productId) paths[l] = `/products/${encodeURIComponent(own)}`;
+    }),
+  ]);
   return Object.keys(paths).length ? paths : { [locale === "en" ? "en" : "ar"]: `/products/${slug}` };
 }
 
@@ -78,7 +98,8 @@ async function loadStoreProductPaths(sellerId: string, storeId: string, productI
  */
 async function resolveStoreProduct(locale: string, subdomain: string, slug: string) {
   const store = await resolveStorefront(subdomain);
-  const result = await getProductBySlug(store.id, store.storeId, slug, locale as ProductLocale);
+  // Another store language (F-144a) falls back to the store's default language, then English and Arabic.
+  const result = await getProductBySlug(store.id, store.storeId, slug, locale, store.defaultLocale);
   const product = result.success ? (result.data as Product | undefined) : undefined;
 
   // The store's home in this language ("/" in its default language).
@@ -98,10 +119,19 @@ export async function generateMetadata({
   const seo = (product as { seo?: { metaTitle?: string; metaDescription?: string; metaKeywords?: string[] } }).seo;
   const keywords = seo?.metaKeywords?.filter((k) => typeof k === "string" && k.trim());
 
+  const seoStore = await withSeoLanguages(store);
   return {
     // The store's own page is the real copy: there are no marketplace product pages.
-    ...storePageMetadata(store, locale, {
-      paths: await storeProductPaths(store.id, store.storeId, product.id, slug, locale, await isSwitchOn("stores_catalog_split")),
+    ...storePageMetadata(seoStore, locale, {
+      paths: await storeProductPaths(
+        store.id,
+        store.storeId,
+        product.id,
+        slug,
+        locale,
+        await isSwitchOn("stores_catalog_split"),
+        storeIndexLocales(store.supportedLocales, seoStore.readyLanguages).filter((l) => l !== "ar" && l !== "en"),
+      ),
       title: seo?.metaTitle?.trim() || product.title,
       description: seo?.metaDescription?.trim() || product.description,
       // The first product photo, cropped to the 1200×630 share card on this store's own host; else the store's share image.

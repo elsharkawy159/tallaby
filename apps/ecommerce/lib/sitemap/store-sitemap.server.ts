@@ -4,6 +4,7 @@ import { cacheProfiles, createCachedQuery, storeTags } from "@workspace/cache";
 import { listPublicCmsUrls } from "@workspace/lib/cms/server";
 import { storeUrl } from "@workspace/lib/storefront";
 import { storeIndexLocales } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import { getCachedPublishedSite } from "@/lib/store-site/published-site.server";
 import {
   getRenamedStoreSubdomain,
@@ -139,7 +140,7 @@ export async function getStoreSitemapDataset(subdomain: string): Promise<StoreSi
   const scope: StoreSitemapStore = { sellerId: store.id, storeId: store.storeId, subdomain: store.subdomain };
   // The host's store and the switch (read once, outside every cache): products and categories are what this store shows.
   const catalog = await storefrontCatalog(store);
-  const [site, products, extra, categories, brands, publishedAt] = await Promise.all([
+  const [site, products, extra, categories, brands, publishedAt, seoStore] = await Promise.all([
     getCachedPublishedSite(store.id, store.storeId, store.subdomain),
     fetchStoreProductTranslations(store.id, catalog),
     extraUrls(scope),
@@ -151,6 +152,8 @@ export async function getStoreSitemapDataset(subdomain: string): Promise<StoreSi
       console.error("[sitemap] store publish time failed", error);
       return null;
     }),
+    // The extra languages the proxy routes (F-144a); none for an Arabic/English store, with no lookup.
+    withSeoLanguages(store),
   ]);
   const withProducts = categories.filter((category) => category.productCount > 0);
 
@@ -170,7 +173,7 @@ export async function getStoreSitemapDataset(subdomain: string): Promise<StoreSi
       brands: brands.map((brand) => ({ key: brand.id, lastModified: brand.lastProductUpdatedAt })),
       // A store with no live site has no builder pages; its home is the classic catalog.
       publishedAt: site ? publishedAt : null,
-      locales: storeIndexLocales(store.supportedLocales),
+      locales: storeIndexLocales(store.supportedLocales, seoStore.readyLanguages),
       defaultLocale: store.defaultLocale,
     }),
   };

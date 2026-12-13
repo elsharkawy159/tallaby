@@ -1,6 +1,6 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
+import { getAppLocale } from "@/lib/request-locale.server";
 import { and, db, eq, orders } from "@workspace/db";
 import { getPaymentProvider } from "@workspace/lib/payments";
 import { readOrderGateway } from "@workspace/lib/payments/store-gateways";
@@ -38,7 +38,8 @@ export async function createPaymentCheckoutUrl(orderId: string) {
         orderId,
         userId,
         siteUrl: await getRequestSiteUrl(),
-        locale: await getLocale(),
+        // The payment page's language: Arabic or English (F-144a).
+        locale: await getAppLocale(),
       });
       return result.success
         ? {
@@ -79,7 +80,7 @@ export async function createDepositCheckoutUrl(orderId: string) {
     orderId: String(orderId),
     userId,
     siteUrl: await getRequestSiteUrl(),
-    locale: await getLocale(),
+    locale: await getAppLocale(),
     purpose: "deposit",
   });
   return result.success

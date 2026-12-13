@@ -6,6 +6,7 @@ import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link } from "@/i18n/navigation";
 import { getProducts } from "@/lib/products/product-list.server";
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import ProductCard from "@/components/product-page/ProductCard";
 import ProductsSorting from "@/components/products-list/ProductsSorting";
 import {
@@ -35,6 +36,7 @@ export async function StorefrontCatalog({
   basePath = "/",
   brand,
   renderProducts,
+  storeDefault,
 }: {
   sellerId: string;
   /** The store host's store: only the products it shows are listed (F-87c). */
@@ -48,22 +50,24 @@ export async function StorefrontCatalog({
   brand?: StorefrontBrand;
   /** Draws a page of products in the site's own card (builder sites); the default card otherwise. */
   renderProducts?: (rows: unknown[]) => ReactNode;
+  /** The store's default language, read by a store language other than Arabic and English (F-144a). */
+  storeDefault?: string;
 }) {
   const t = await getTranslations("storefront");
   const tStores = await getTranslations("pages.stores");
   const active = categories.find((c) => c.key === query.category);
-  const brandName = brand ? storeBrandName(brand, locale) : "";
+  const brandName = brand ? storeBrandName(brand, locale, storeDefault) : "";
   const heading = active
-    ? ((locale === "ar" ? active.nameAr || active.name : active.name || active.nameAr) ?? "")
+    ? (taxonomyName(active, locale, storeDefault) ?? "")
     : brandName || t("productsHeading");
   const Heading = basePath === "/" ? "h2" : "h1";
   // A category that holds others lists those; any other, its siblings (F-95, F-125).
   const chips = categoryChips(active?.key, categories);
-  const name = (c: StorefrontCategory) => (locale === "ar" ? c.nameAr || c.name : c.name || c.nameAr) ?? "";
+  const name = (c: StorefrontCategory) => taxonomyName(c, locale, storeDefault) ?? "";
 
   return (
     <section id="products" className="scroll-mt-20">
-      <CategoryBreadcrumb categoryKey={active?.key} categories={categories} locale={locale} basePath={basePath} scroll={basePath !== "/"} className="mb-3" />
+      <CategoryBreadcrumb categoryKey={active?.key} categories={categories} locale={locale} storeDefault={storeDefault} basePath={basePath} scroll={basePath !== "/"} className="mb-3" />
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         {/* The catalog is the page's main heading on /products; on the classic home the hero has it. */}
         <Heading className={s.sectionTitle}>{heading}</Heading>
@@ -152,6 +156,7 @@ export async function StorefrontCatalog({
           sellerId={sellerId}
           storeId={storeId}
           locale={locale}
+          storeDefault={storeDefault}
           storeCategory={active ? storeCategoryFilter(active, categories) : undefined}
           sellerBrandId={brand?.id}
           query={query}
@@ -172,10 +177,12 @@ async function CatalogGrid({
   query,
   basePath,
   renderProducts,
+  storeDefault,
 }: {
   sellerId: string;
   storeId: string;
   locale: string;
+  storeDefault?: string;
   storeCategory?: StoreCategoryFilter;
   /** A brand of this store, already checked by the caller. */
   sellerBrandId?: string;
@@ -194,6 +201,8 @@ async function CatalogGrid({
     sortBy: storefrontSortBy(query.sort, storeCategory?.sellerCategoryId),
     limit: STORE_PAGE_SIZE,
     locale: locale as ProductLocale,
+    // Only another store language reads it (F-144a): Arabic and English keep their cache keys.
+    ...(locale !== "ar" && locale !== "en" && storeDefault && { defaultLocale: storeDefault }),
   };
   // A page past the last one lists nothing (the "no matches" state, as before), and is
   // never read on its own: any ?page= would otherwise be a new cache entry. The first

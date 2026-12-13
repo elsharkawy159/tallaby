@@ -10,6 +10,7 @@ import {
   dedupeEntries,
   isValidSlug,
   sharedPathEntries,
+  SITEMAP_LOCALES,
   type ChangeFrequency,
   type ProductTranslationRow,
   type SitemapEntry,
@@ -61,7 +62,11 @@ export interface StoreSitemapInput {
   brands?: readonly { key: string; lastModified: string | null }[];
   /** When the live builder site was published: the lastmod of its pages (and part of the home's). */
   publishedAt?: string | null;
-  /** The languages the store offers; both when not given. */
+  /**
+   * The languages the store routes (`storeIndexLocales` with its ready extra
+   * languages, F-144a); Arabic and English when not given. A product is
+   * listed in a language only with a real translation row in it.
+   */
   locales?: readonly SitemapLocale[];
   /** The store's default language: its URLs carry no prefix, and it is the x-default. Arabic when not given. */
   defaultLocale?: SitemapLocale;
@@ -98,8 +103,13 @@ const SAFE_PATH = /^(?:\/[a-z0-9][a-z0-9-]*){1,4}$/;
 export function buildStoreSitemapEntries(input: StoreSitemapInput): SitemapEntry[] {
   if (!input.indexable) return [];
   const { baseUrl, defaultLocale } = input;
+  // Arabic and English in their usual order (then filtered to the store's), then its other routed languages.
+  const locales: readonly SitemapLocale[] = [
+    ...SITEMAP_LOCALES,
+    ...(input.locales ?? []).filter((l) => !(SITEMAP_LOCALES as readonly string[]).includes(l)),
+  ];
   const page = (path: string, fields: Pick<SitemapEntry, "lastModified" | "changeFrequency" | "priority">, label: string | null = null) =>
-    sharedPathEntries(baseUrl, path, { type: "page", ...fields }, () => label, defaultLocale);
+    sharedPathEntries(baseUrl, path, { type: "page", ...fields }, () => label, defaultLocale, locales);
 
   const publishedAt = input.publishedAt ?? null;
   // The catalog changes with its newest product; the home shows products and the published site.
@@ -147,7 +157,7 @@ export function buildStoreSitemapEntries(input: StoreSitemapInput): SitemapEntry
     ...page("", { lastModified: homeModified, changeFrequency: "daily", priority: 1 }),
     ...pageEntries,
     ...catalogEntries,
-    ...buildProductEntries(baseUrl, input.products, defaultLocale).entries,
+    ...buildProductEntries(baseUrl, input.products, defaultLocale, locales).entries,
     ...extraEntries,
   ]);
   return input.locales ? inLocales(entries, input.locales, defaultLocale) : entries;

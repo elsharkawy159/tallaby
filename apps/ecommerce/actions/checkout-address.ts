@@ -1,6 +1,6 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
+import { getAppLocale } from "@/lib/request-locale.server";
 import {
   parseCheckoutAddress,
   type CheckoutAddressField,
@@ -27,7 +27,8 @@ export async function saveCheckoutAddress(
   input: CheckoutAddressInput & { addressId?: string | null },
 ): Promise<SaveCheckoutAddressResult> {
   try {
-    const parsed = parseCheckoutAddress(input, await getLocale());
+    // The saved address's place names: Arabic or English (F-144a).
+    const parsed = parseCheckoutAddress(input, await getAppLocale());
     if (!parsed.ok) return { success: false, errors: parsed.errors, needsGovernorate: parsed.needsGovernorate };
 
     const userId = await getOrCreateCurrentUserId();

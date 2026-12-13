@@ -1,7 +1,7 @@
 "use server";
 
 import { readOrderGateway } from "@workspace/lib/payments/store-gateways";
-import { getLocale } from "next-intl/server";
+import { getAppLocale } from "@/lib/request-locale.server";
 import { getCurrentUserId } from "@/lib/get-current-user-id";
 import { getRequestSiteUrl } from "@/lib/storefront.server";
 import { db, orders, eq, and } from "@workspace/db";
@@ -43,7 +43,7 @@ export async function createKashierCheckoutUrl(orderId: string) {
 
     // Back to the store the order was placed on (its own domain or subdomain).
     const siteUrl = await getRequestSiteUrl();
-    const locale = await getLocale();
+    const locale = await getAppLocale();
 
     const session = await createKashierSession(config, {
       orderReference: buildKashierOrderReference(order.id),

@@ -7,6 +7,7 @@ import { BLOG_CATEGORY_ID_RE } from "@workspace/lib/cms";
 import { BLOG_PAGE_SIZE, getCachedBlogCategories, getCachedBlogPage, getCachedBlogTags } from "@/lib/store-cms/cms.server";
 import { resolveStorefront } from "@/lib/storefront.server";
 import { storePageMetadata } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import {
   isStoreOfflineForRequest,
   isSubdomainOfflineForRequest,
@@ -51,7 +52,7 @@ export async function generateMetadata({ params, searchParams }: BlogPageProps):
   const { page, tag, category: categoryId } = parseQuery(await searchParams);
   const [store, t] = await Promise.all([resolveStorefront(subdomain), getTranslations({ locale, namespace: "storefrontBlog" })]);
   const category = categoryId ? (await getCachedBlogCategories(store.id, store.storeId)).find((c) => c.id === categoryId) : undefined;
-  return storePageMetadata(store, locale, {
+  return storePageMetadata(await withSeoLanguages(store), locale, {
     paths: "/blog",
     title: tag ? t("tagTitle", { tag }) : category ? t("categoryTitle", { name: category.name }) : t("title"),
     description: t("description", { store: store.displayName }),

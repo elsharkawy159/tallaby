@@ -1,10 +1,36 @@
-import { and, asc, db, eq } from "@workspace/db";
+import { and, asc, db, eq, inArray } from "@workspace/db";
 import { products, productTranslations } from "@workspace/db/schema";
 import { productShownInStore } from "@workspace/lib/stores/scope/server";
 import { isRichTextEmpty, hasRichTextMedia, mergeRichTextMediaFallback, sanitizeRichTextHtml } from "@workspace/tiptap/content";
 import { plainTextToRichText, richTextToPlainText } from "@workspace/tiptap/plain-text";
+import { fallbackChain } from "@workspace/lib/i18n/store-languages";
 
 export type ProductLocale = "en" | "ar";
+
+/** Arabic or English: the languages whose product reads are unchanged by store languages (F-144a). */
+const isArOrEn = (locale: string): locale is ProductLocale => locale === "ar" || locale === "en";
+
+/**
+ * Where a product text in a store language other than Arabic and English is
+ * looked for (F-144a): the language, the store's default, English, Arabic.
+ * Without a store default: the language, English, Arabic.
+ */
+export function productLocaleChain(locale: string, storeDefault?: string | null): string[] {
+  return fallbackChain(locale, storeDefault || locale);
+}
+
+/** The row of the first language of `chain` that has one (F-144a). */
+export function pickTranslationByChain<T extends { locale: string }>(
+  translations: readonly T[] | undefined,
+  chain: readonly string[]
+): T | null {
+  if (!translations?.length) return null
+  for (const locale of chain) {
+    const row = translations.find((t) => t.locale === locale)
+    if (row) return row
+  }
+  return null
+}
 
 /** Translation row shape when coming from productTranslations relation array */
 export interface ProductTranslationFromRelation {
@@ -23,12 +49,15 @@ export interface ProductTranslationFromRelation {
  * Picks the best translation from a productTranslations array by locale.
  * For ar: returns AR if exists, else EN (fallback).
  * For en: returns EN.
+ * Another store language (F-144a): along `productLocaleChain(locale, storeDefault)`.
  */
 export function pickTranslationFromArray<T extends ProductTranslationFromRelation>(
   translations: T[] | undefined,
-  locale: ProductLocale
+  locale: string,
+  storeDefault?: string | null
 ): T | null {
   if (!translations?.length) return null
+  if (!isArOrEn(locale)) return pickTranslationByChain(translations, productLocaleChain(locale, storeDefault))
   if (locale === "en") {
     return translations.find((t) => t.locale === "en") ?? null
   }
@@ -58,9 +87,12 @@ export interface ProductTranslationRow {
  */
 export async function getProductIdBySlug(
   slug: string,
-  locale: ProductLocale = "en",
-  scope?: ProductSlugScope
+  locale: string = "en",
+  scope?: ProductSlugScope,
+  /** The store's default language: the next language a store language (not ar/en) is looked up in (F-144a). */
+  storeDefault?: string | null
 ): Promise<string | null> {
+  if (!isArOrEn(locale)) return getProductIdBySlugInChain(slug, productLocaleChain(locale, storeDefault), scope)
   const firstLocale = locale
   const fallbackLocale = locale === "ar" ? "en" : "ar"
 
@@ -188,11 +220,14 @@ const TRANSLATION_COLUMNS = {
  * Fetches the best translation for a product by locale.
  * For locale='ar': returns AR if exists, else EN (fallback).
  * For locale='en': returns EN.
+ * Another store language (F-144a): along `productLocaleChain(locale, storeDefault)`.
  */
 export async function getProductTranslationWithFallback(
   productId: string,
-  locale: ProductLocale
+  locale: string,
+  storeDefault?: string | null
 ): Promise<ProductTranslationRow | null> {
+  if (!isArOrEn(locale)) return getProductTranslationInChain(productId, productLocaleChain(locale, storeDefault));
   if (locale === "en") {
     const [row] = await db
       .select(TRANSLATION_COLUMNS)
@@ -271,6 +306,35 @@ export async function getProductTranslationWithFallback(
   }
 
   return arRow;
+}
+
+/**
+ * The product's translation in the first language of `chain` that has one
+ * (F-144a), in one query. Like the Arabic read, a row with no content takes
+ * the content of the next language in the chain that has some.
+ */
+async function getProductTranslationInChain(
+  productId: string,
+  chain: readonly string[]
+): Promise<ProductTranslationRow | null> {
+  if (!chain.length) return null;
+  const rows = (await db
+    .select(TRANSLATION_COLUMNS)
+    .from(productTranslations)
+    .where(and(eq(productTranslations.productId, productId), inArray(productTranslations.locale, [...chain])))) as ProductTranslationRow[];
+  return pickChainTranslationRow(rows, chain);
+}
+
+/** `getProductTranslationInChain`'s pick, on its rows. */
+export function pickChainTranslationRow(rows: readonly ProductTranslationRow[], chain: readonly string[]): ProductTranslationRow | null {
+  const row = pickTranslationByChain(rows, chain);
+  if (!row || !isRichTextEmpty(row.content)) return row;
+  const later = chain.slice(chain.indexOf(row.locale) + 1);
+  const content = pickTranslationByChain(
+    rows.filter((r) => !isRichTextEmpty(r.content)),
+    later
+  )?.content;
+  return content ? { ...row, content } : row;
 }
 
 export type MergedProduct<T> = T & {

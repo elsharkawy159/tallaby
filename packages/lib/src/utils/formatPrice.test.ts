@@ -94,3 +94,15 @@ describe("price formatting", () => {
     expect(parseStoreCurrency({ currency: "toString" })).toEqual({ currency: "EGP", label: "EGP" });
   });
 });
+
+describe("price formatting in other store languages (F-144a)", () => {
+  // Frozen by formatPrice.regression.test.ts (T0): every non-Arabic language formats as English today.
+  it("uses Western digits and the English currency label", () => {
+    for (const locale of ["fr", "de", "fa", "ur", "he"]) {
+      const text = formatPricePlain(1250, locale, SAUDI_RIYAL_LABEL);
+      expect(text).toBe("1,250 SAR");
+      expect(text).not.toMatch(/[٠-٩۰-۹]/u);
+    }
+    expect(formatPricePlain(1250.5, "fr")).toBe("1,250.5 EGP");
+  });
+});

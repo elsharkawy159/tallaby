@@ -44,6 +44,7 @@ export async function StoreProductPage({
   const detail = toProductDetail(product, locale as ProductLocale, {
     storeCategory: storeCategoryOf(product, categories),
     storeBrandIds: new Set(brands.map((brand) => brand.id)),
+    storeDefault: store.defaultLocale,
   });
   return <StoreSitePage store={store} site={site} page={page} locale={locale} product={detail} sizeChart={sizeChart} />;
 }

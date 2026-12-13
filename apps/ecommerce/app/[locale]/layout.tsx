@@ -11,6 +11,7 @@ import { TrackingConsentBanner } from "@/components/layout/tracking-consent-bann
 import { routing } from "@/i18n/routing";
 import { languageDir } from "@workspace/lib/i18n/store-languages";
 import { isRenderableLocale } from "@/i18n/request-locale.lib";
+import { usesArabicScript } from "@/lib/arabic-script.lib";
 import { BASE_URL } from "@/lib/constants";
 
 const montserrat = Montserrat({
@@ -82,10 +83,10 @@ export default async function RootLayout({
         {/* Scroll animations (@workspace/motion): on before the first paint; without JS nothing is ever hidden. */}
         <script dangerouslySetInnerHTML={{ __html: ANIMATIONS_INIT_SCRIPT }} />
       </head>
-      {/* No Kufi variable in English: the shop's body font picks Kufi whenever it is set. */}
+      {/* No Kufi variable in English: the shop's body font picks Kufi whenever it is set. Every Arabic-script store language gets it (F-144a). */}
       <body
         className={`${
-          locale === "ar" ? `${notoKufiArabic.variable} ${montserrat.variable}` : montserrat.variable
+          usesArabicScript(locale) ? `${notoKufiArabic.variable} ${montserrat.variable}` : montserrat.variable
         } antialiased`}
       >
         {/* Tallaby's GA4 skips seller storefronts (P5-05) and waits for the banner's

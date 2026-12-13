@@ -52,9 +52,18 @@ export async function searchProductsByText(query: string, locale: ProductLocale 
  * the request host resolved, never a client value. The catalog-split switch is
  * read here, outside the cached function, and is part of its key (F-87c).
  */
-export async function getProductBySlug(sellerId: string, storeId: string, slug: string, locale: ProductLocale = "en") {
+export async function getProductBySlug(
+  sellerId: string,
+  storeId: string,
+  slug: string,
+  locale: ProductLocale | (string & {}) = "en",
+  /** The store's default language: where a store language's (not ar/en) missing text is looked for next (F-144a). */
+  storeDefault?: string | null,
+) {
   const catalogSplit = await isSwitchOn("stores_catalog_split")
-  const result = await loadProductBySlug(sellerId, storeId, slug, locale, catalogSplit)
+  // Arabic and English never read the store default: their key part stays empty.
+  const chainDefault = locale === "ar" || locale === "en" ? "" : (storeDefault ?? "")
+  const result = await loadProductBySlug(sellerId, storeId, slug, locale, catalogSplit, chainDefault)
   // Bundles (0188, F-07f): live stock and the "What's in the bundle" items, after the cached read.
   if (!result.success || !result.data) return result
   return { ...result, data: await withProductPageBundles(storeId, result.data, locale) }
@@ -71,16 +80,16 @@ const loadProductBySlug = createCachedQuery({
   // always includes the seller tag (old and new slug alike, every
   // create/update/delete/price/visibility change) and the product's store tag;
   // the store's catalog tag covers a change of its picks.
-  tags: (sellerId: string, storeId: string, _slug: string, _locale: ProductLocale, _catalogSplit: boolean) => [
+  tags: (sellerId: string, storeId: string, _slug: string, _locale: string, _catalogSplit: boolean, _storeDefault: string) => [
     productTags.seller(sellerId),
     productTags.store(sellerId, storeId),
     storeTags.catalog(sellerId, storeId),
   ],
-  query: async (sellerId: string, storeId: string, slug: string, locale: ProductLocale, catalogSplit: boolean) => {
+  query: async (sellerId: string, storeId: string, slug: string, locale: string, catalogSplit: boolean, storeDefault: string) => {
       try {
         const shown = productShownInStore({ storeId, catalogSplit })
         // Before the split the slug is looked up per seller, as before; after it per store.
-        const productId = await getProductIdBySlug(slug, locale, { sellerId, storeId, catalogSplit })
+        const productId = await getProductIdBySlug(slug, locale, { sellerId, storeId, catalogSplit }, storeDefault)
         if (!productId) {
           return { success: false, error: "Product not found" }
         }
@@ -96,7 +105,7 @@ const loadProductBySlug = createCachedQuery({
           with: {
             brand: true,
             // The seller's own brand (0068), shown on the store product page; owner checked in toProductDetail.
-            sellerBrand: { columns: { id: true, sellerId: true, name: true, nameAr: true, logoUrl: true } },
+            sellerBrand: { columns: { id: true, sellerId: true, name: true, nameAr: true, translations: true, logoUrl: true } },
             category: true,
             seller: {
               columns: {
@@ -156,7 +165,7 @@ const loadProductBySlug = createCachedQuery({
         }
 
         // Apply locale fallback: ar uses product_translations.ar if exists else en
-        const translation = await getProductTranslationWithFallback(product.id, locale)
+        const translation = await getProductTranslationWithFallback(product.id, locale, storeDefault)
         const merged = mergeProductWithTranslation(product, translation)
 
         const relatedProductsRaw = await db.query.products.findMany({
@@ -191,7 +200,7 @@ const loadProductBySlug = createCachedQuery({
         })
 
         const relatedProducts = relatedProductsRaw.map((p) => {
-          const t = pickTranslationFromArray(p.productTranslations ?? [], locale)
+          const t = pickTranslationFromArray(p.productTranslations ?? [], locale, storeDefault)
           return mergeProductWithTranslation(p, t)
         })
 

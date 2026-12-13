@@ -78,7 +78,10 @@ export interface ProductFilters {
   sortBy?: "price_asc" | "price_desc" | "rating" | "newest" | "popular" | "featured";
   limit?: number;
   offset?: number;
-  locale?: ProductLocale;
+  /** The page language: Arabic, English or another store language (F-144a). */
+  locale?: ProductLocale | (string & {});
+  /** The store's default language: where a store language's missing product text is looked for next (F-144a). */
+  defaultLocale?: string;
 }
 
 /**
@@ -142,7 +145,7 @@ const listProducts = createCachedQuery({
 
 async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
     try {
-      const locale = (filters.locale ?? "en") as ProductLocale
+      const locale: string = filters.locale ?? "en"
       // Storefront visibility: an admin-approved product the seller has left on.
       // A product hidden from listings (0203) is found only through its own link.
       const conditions = [eq(products.status, "active"), eq(products.hideFromListings, false)];
@@ -277,7 +280,7 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
           sql`EXISTS (
             SELECT 1 FROM product_translations pt
             WHERE pt.product_id = ${products.id}
-            AND pt.locale IN ('en', 'ar')
+            AND pt.locale IN ('en', 'ar'${locale === "en" || locale === "ar" ? sql`` : sql`, ${locale}`})
             AND (pt.title ILIKE ${pattern} OR pt.description ILIKE ${pattern})
           )`
         );
@@ -351,7 +354,7 @@ async function readProducts(filters: ProductFilters, catalogSplit: boolean) {
         productTranslations?: Array<{ locale: string; title: string; description?: string | null; bulletPoints?: unknown; slug?: string | null; metaTitle?: string | null; metaDescription?: string | null }>
       }
       const productsList = (productsListRaw as ProductWithTranslations[]).map((p) => {
-        const translation = pickTranslationFromArray(p.productTranslations ?? [], locale)
+        const translation = pickTranslationFromArray(p.productTranslations ?? [], locale, filters.defaultLocale)
         return mergeProductWithTranslation(p, translation)
       })
 

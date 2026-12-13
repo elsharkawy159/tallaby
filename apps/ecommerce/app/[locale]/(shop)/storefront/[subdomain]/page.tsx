@@ -3,6 +3,7 @@ import { knownStorefrontSort } from "@/lib/store-site/featured-sort.lib";
 import { cn } from "@workspace/ui/lib/utils";
 import { JsonLd } from "@/components/seo/json-ld";
 import { storeHomeMetadata, storeStructuredData } from "@/lib/store-seo/store-seo.lib";
+import { withSeoLanguages } from "@/lib/storefront-languages.server";
 import type { StoreQuery } from "@/components/store-page/store-products";
 import { getStorefrontCategories, resolveStorefront, storeCategoryLabel } from "@/lib/storefront.server";
 import { StorefrontHero } from "./_components/storefront-hero";
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: StorefrontPageProps): Promise
   if (await isStoreOfflineForRequest(store)) return {};
   const { site } = await getStorefrontSite(store.id, store.storeId, store.subdomain);
   const home = site?.pages.find((page) => page.isHome);
-  return storeHomeMetadata(store, locale, home?.seo, storeCategoryLabel(store, locale));
+  return storeHomeMetadata(await withSeoLanguages(store), locale, home?.seo, storeCategoryLabel(store, locale));
 }
 
 export default async function StorefrontPage({ params, searchParams }: StorefrontPageProps) {
@@ -80,9 +81,9 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
       {identity}
       <StorefrontHero store={store} />
       <div className={cn(s.wrap, "space-y-10 py-10 md:space-y-14 md:py-14")}>
-        <CategoryCircles categories={categories} query={query} />
+        <CategoryCircles categories={categories} query={query} storeDefault={store.defaultLocale} />
         {openCategory && subCategories.length > 0 ? (
-          <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} />
+          <SubCategoryGrid category={openCategory} subCategories={subCategories} categories={categories} locale={locale} storeDefault={store.defaultLocale} />
         ) : (
           <StorefrontCatalog
             sellerId={store.id}
@@ -91,6 +92,7 @@ export default async function StorefrontPage({ params, searchParams }: Storefron
             categories={categories}
             query={query}
             brand={brand}
+            storeDefault={store.defaultLocale}
           />
         )}
       </div>

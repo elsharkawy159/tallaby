@@ -14,7 +14,7 @@ import { hasRequiredCustomerFields, parseCustomerFields } from "@workspace/lib/p
 import { lowStockLeft } from "@workspace/store-sections/low-stock";
 import { getPublicUrl } from "@workspace/ui/lib/utils";
 import { getProducts } from "@/lib/products/product-list.server";
-import type { ProductLocale } from "@/lib/product-translations";
+import { taxonomyName } from "@workspace/lib/i18n/taxonomy-name";
 import { getStorefrontCategories, storeCategoryFilter, storefrontCatalog, type StorefrontCategory } from "@/lib/storefront.server";
 import type { StoreCategoryFilter } from "@workspace/lib/store-sites/catalog-data";
 import { builderCategorySortBy } from "./featured-sort.lib";
@@ -107,8 +107,8 @@ export function toProductSummaries(rows: readonly unknown[]): { products: Produc
   };
 }
 
-function categorySummary(category: StorefrontCategory, locale: string): CategorySummary {
-  const name = (locale === "ar" ? category.nameAr || category.name : category.name || category.nameAr) ?? category.key;
+function categorySummary(category: StorefrontCategory, locale: string, storeDefault?: string): CategorySummary {
+  const name = taxonomyName(category, locale, storeDefault) ?? category.key;
   return {
     id: category.key,
     key: category.key,
@@ -150,6 +150,8 @@ export async function resolveStoreCatalog(
   storeId: string,
   queries: Record<string, CatalogQuery>,
   locale: string,
+  /** The store's default language: where a store language's (not ar/en) missing text is looked for next (F-144a). */
+  storeDefault?: string,
 ): Promise<ResolvedCatalog> {
   const entries = Object.entries(queries);
   const withVariants = new Set<string>();
@@ -162,7 +164,9 @@ export async function resolveStoreCatalog(
     const result = await getProducts({
       sellerId,
       storeId,
-      locale: locale as ProductLocale,
+      locale,
+      // Only another store language reads it (F-144a): Arabic and English keep their cache keys.
+      ...(locale !== "ar" && locale !== "en" && storeDefault && { defaultLocale: storeDefault }),
       limit: Math.min(limit, 48),
       sortBy: "newest",
       ...filters,
@@ -253,11 +257,11 @@ export async function resolveStoreCatalog(
     }),
   );
 
-  const extra = await resolveStoreExtras(sellerId, storeId, entries, locale);
+  const extra = await resolveStoreExtras(sellerId, storeId, entries, locale, storeDefault);
   const categoryLimit = Math.max(0, ...entries.map(([, q]) => (q.kind === "categories" ? q.limit : 0)));
   return {
     products,
-    categories: storeCategories.slice(0, Math.max(categoryLimit, 0) || storeCategories.length).map((c) => categorySummary(c, locale)),
+    categories: storeCategories.slice(0, Math.max(categoryLimit, 0) || storeCategories.length).map((c) => categorySummary(c, locale, storeDefault)),
     withVariants,
     productPages,
     ...extra,
@@ -274,6 +278,7 @@ async function resolveStoreExtras(
   storeId: string,
   entries: [string, CatalogQuery][],
   locale: string,
+  storeDefault?: string,
 ): Promise<Pick<ResolvedCatalog, "brands" | "reviews" | "reviewStats" | "coupons">> {
   const safe = async <T,>(label: string, load: () => Promise<T>): Promise<T | null> => {
     try {
@@ -299,7 +304,9 @@ async function resolveStoreExtras(
     couponIds.length ? safe("coupons", () => getCachedSellerCoupons(sellerId, storeId, couponIds.join(","))) : null,
   ]);
 
-  const title = (value: { ar: string | null; en: string | null }) => (locale === "ar" ? value.ar || value.en : value.en || value.ar) ?? null;
+  // Another store language (F-144a) reads the store's default language first.
+  const arFirst = locale === "ar" || (locale !== "en" && storeDefault === "ar");
+  const title = (value: { ar: string | null; en: string | null }) => (arFirst ? value.ar || value.en : value.en || value.ar) ?? null;
   const reviews: Record<string, ReviewSummary[]> = {};
   for (const [instanceId, rows] of reviewLists) {
     if (!rows) continue;
@@ -326,7 +333,7 @@ async function resolveStoreExtras(
     ...(brandRows && {
       brands: brandRows.slice(0, brandLimit).map((b) => ({
         id: b.id,
-        name: (locale === "ar" ? b.nameAr || b.name : b.name || b.nameAr) ?? "",
+        name: taxonomyName(b, locale, storeDefault) ?? "",
         logo: b.logoUrl ? getPublicUrl(b.logoUrl, "sellers") || null : null,
         href: null,
       })),

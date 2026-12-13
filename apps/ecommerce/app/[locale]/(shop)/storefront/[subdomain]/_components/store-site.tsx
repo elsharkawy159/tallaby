@@ -38,6 +38,9 @@ import { localizeStarterForm } from "@workspace/lib/store-forms/starter";
 import { resolveStoreCatalog, toProductSummaries, type ResolvedCatalog } from "@/lib/store-site/catalog.server";
 import { optimizeStoreImage } from "@/lib/store-site/optimize-image.lib";
 import { siteNavPages } from "@/lib/store-site/site-nav.lib";
+import { isExtraStoreLanguage, storeRenderLanguage } from "@/lib/store-site/render-language.lib";
+import { appLocaleFor } from "@workspace/lib/i18n/store-languages";
+import { loadStorefrontUiWords } from "@workspace/lib/i18n/storefront-ui/server";
 import type { Storefront } from "@/lib/storefront.server";
 import { CartSheet } from "./cart-sheet.client";
 import { StoreCardAddToCart } from "./store-card-add-to-cart.client";
@@ -134,10 +137,12 @@ async function buildContext(
   code: { pageType: string; passThrough: boolean } = { pageType: product ? "product" : "page", passThrough: false },
 ): Promise<RenderContext> {
   // Code sections (F-101): the platform switch (once per request) and whether this is a verified draft preview (never cached).
-  const [codeOn, { preview }, languages] = await Promise.all([
+  const [codeOn, { preview }, languages, uiWords] = await Promise.all([
     isSwitchOn("code_sections"),
     getStorefrontSite(store.id, store.storeId, store.subdomain),
     storeSwitcherLanguages(store),
+    // A store language other than Arabic and English (F-144a): its shared built-in words.
+    isExtraStoreLanguage(locale) ? loadStorefrontUiWords(locale) : null,
   ]);
   const codeSections: CodeSectionsContext = {
     enabled: codeOn,
@@ -162,7 +167,7 @@ async function buildContext(
   const contentQueries = collectContentQueries(sections, storeSectionRegistry, { codeSections: codeSectionsAllowed(codeSections) });
   const [catalog, forms, content] = await Promise.all([
     Object.keys(queries).length
-      ? resolveStoreCatalog(store.id, store.storeId, queries, locale)
+      ? resolveStoreCatalog(store.id, store.storeId, queries, locale, store.defaultLocale)
       : ({ products: {}, categories: [], withVariants: new Set<string>() } as ResolvedCatalog),
     // Forms of THIS host's store only (P4-10); another store's form id resolves to nothing.
     formIds.length ? getCachedPublicStoreForms(store.id, store.storeId, store.subdomain, [...new Set(formIds)].sort()) : {},
@@ -180,8 +185,8 @@ async function buildContext(
     mode: "public",
     // Theme › Animations default: what sections set to Inherit play (docs/section-rules.md §6.6).
     revealDefault: site.designSystem.motion?.default,
-    locale: locale === "en" ? "en" : "ar",
-    dir: locale === "en" ? "ltr" : "rtl",
+    // Arabic and English: `{ locale, dir }` as before. Another store language (F-144a): its `language`, `dir`, the store default and its words.
+    ...storeRenderLanguage(locale, store.defaultLocale, uiWords),
     store: {
       name: store.displayName,
       description: store.description,
@@ -238,7 +243,7 @@ async function buildContext(
     ),
     renderWishlistButton: (product) => <StoreWishlistButton productId={product.id} />,
     // A starter form made in the store's first language reads in the page's language.
-    forms: Object.fromEntries(Object.entries(forms as Awaited<ReturnType<typeof getCachedPublicStoreForms>>).map(([id, form]) => [id, localizeStarterForm(form, locale)])),
+    forms: Object.fromEntries(Object.entries(forms as Awaited<ReturnType<typeof getCachedPublicStoreForms>>).map(([id, form]) => [id, localizeStarterForm(form, appLocaleFor(locale))])),
     renderForm: (form, instanceId, options) => <StoreForm form={form} instanceId={instanceId} layout={options?.layout} />,
     // A seller-placed low-stock badge (F-34d) takes the alert over from the stock line.
     ...(product && { product, ...PRODUCT_HOOKS, stockBadgeOnPage: pageHasStockBadge(sections), crossSellOnPage: pageHasCrossSell(sections) }),
@@ -272,6 +277,8 @@ export async function StoreSiteChrome({
     translated: new Set(store.supportedLocales).size > 1,
     hasLogo: Boolean(store.logoUrl),
     locale,
+    // A menu or bar text missing in this language falls back to the store's default (F-144a).
+    defaultLocale: store.defaultLocale,
     // Store settings › App (ROADMAP.md F-36): the footer's Download application button.
     appInstall: store.app.showDownloadButton,
     hideTallabyCredit,
@@ -322,12 +329,16 @@ async function PlainChrome({ store, site, locale, part, passThrough }: { store: 
 }
 
 /** The phone bottom navigation of a published site (Home, Shop, Cart, Profile), unless the seller turned it off. */
-export function StoreSiteBottomNav({ site, locale }: { site: SiteConfig; locale: string }) {
+export async function StoreSiteBottomNav({ site, locale }: { site: SiteConfig; locale: string }) {
+  // Another store language (F-144a): its language and built-in words; Arabic and English as before.
+  const { locale: appLocale, language, uiText } = storeRenderLanguage(locale, site.settings.defaultLocale, isExtraStoreLanguage(locale) ? await loadStorefrontUiWords(locale) : null);
   return (
     <SiteBottomNav
       header={site.header}
       ctx={{
-        locale: locale === "en" ? "en" : "ar",
+        locale: appLocale,
+        ...(language && { language }),
+        ...(uiText && { uiText }),
         Link: ({ href, className, children, ...rest }) => (
           <Link href={href} className={className} data-part={rest["data-part"]}>
             {children}
