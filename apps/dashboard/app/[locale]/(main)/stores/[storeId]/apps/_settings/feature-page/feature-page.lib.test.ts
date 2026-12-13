@@ -13,9 +13,7 @@ const ACCOUNT_LEVEL: AppFeaturePage[] = [
   "email_campaigns",
   "catalog_share",
   "newsletter_subscribers",
-  "customers",
   "reviews",
-  "missed_orders",
 ];
 const pages = Object.keys(FEATURE_PAGE_HREFS) as AppFeaturePage[];
 
@@ -26,7 +24,12 @@ describe("feature page links", () => {
 
   it("never sends a ?store= the pages ignore", () => {
     for (const page of pages) expect(featurePageHref(page, STORE)).not.toContain("store=");
-    expect(featurePageHref("missed_orders", STORE)).toBe("/orders/missed");
+  });
+
+  // Under their store since F-145d: no open-store route needed.
+  it("links Not completed and Customers straight to the tile's store", () => {
+    expect(featurePageLinkHref("missed_orders", STORE, SELECTED, en)).toBe(`/stores/${STORE}/orders/missed`);
+    expect(featurePageLinkHref("customers", STORE, SELECTED, en)).toBe(`/stores/${STORE}/customers`);
   });
 
   it("opens an account-level page for the tile's store through the open-store route", () => {

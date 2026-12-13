@@ -65,7 +65,7 @@ export async function updateSellerOrder(input: unknown): Promise<ActionResult> {
       throw error;
     }
 
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return refundRequested ? { success: true, tallabyPayRefundRequested: true } : { success: true };
   } catch (error) {
     if (error instanceof SellerOrderActionError) return { success: false, error: t(error.key) };
@@ -87,7 +87,7 @@ export async function restockReturnedOrder(input: unknown): Promise<ActionResult
     const { orderId } = z.object({ orderId: z.uuid() }).parse(input);
     const { sellerId } = await requireOrderSeller(orderId);
     await restockSellerReturn(sellerId, orderId, effects);
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return { success: true };
   } catch (error) {
     if (error instanceof SellerOrderActionError) return { success: false, error: t(error.key) };
@@ -128,7 +128,7 @@ export async function bulkUpdateSellerOrders(input: unknown): Promise<BulkResult
       }
     }
 
-    if (done > 0) revalidateDashboardPath("/orders", "layout");
+    if (done > 0) revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return { success: true, done, skipped };
   } catch (error) {
     if (error instanceof AccessError) return { success: false, error: t("unauthorized") };

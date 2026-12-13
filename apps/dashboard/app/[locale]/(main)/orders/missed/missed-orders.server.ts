@@ -30,7 +30,7 @@ export async function setLeadContacted(input: { storeId: string; leadId: string;
       userId: seller.userId,
     });
     if (!ok) return { success: false, error: "notFound" };
-    revalidateDashboardPath("/orders/missed");
+    revalidateDashboardPath("/stores/[storeId]/orders/missed", "page");
     return { success: true };
   } catch (error) {
     return accessResult(error);
@@ -43,7 +43,7 @@ export async function saveLeadTemplate(input: { storeId: string; template: strin
     const template = typeof input?.template === "string" ? input.template : null;
     const result = await saveStoreLeadTemplate(seller.sellerId, { storeId: store.id, template });
     if (!result.success) return { success: false, error: result.error === "too_long" ? "tooLong" : "notFound" };
-    revalidateDashboardPath("/orders/missed");
+    revalidateDashboardPath("/stores/[storeId]/orders/missed", "page");
     return { success: true };
   } catch (error) {
     return accessResult(error);

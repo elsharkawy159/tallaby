@@ -1,42 +1,14 @@
-import { Suspense } from "react";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { OrdersLocked } from "@/components/orders/orders-locked";
-import { PageContainer } from "@/components/seller-ui";
-import { parseLeadRange, parseLeadStatus } from "@workspace/lib/checkout-leads";
-import { ListPageSkeleton } from "../orders-page-frame";
-import { MissedOrdersData } from "./missed-orders.data";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-type SearchParams = { range?: string; status?: string };
-
-/** Orders › Not completed: store checkouts that got an address but no order (ROADMAP.md F-03). */
-export default function MissedOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  return (
-    <Suspense
-      fallback={
-        <PageContainer>
-          <ListPageSkeleton />
-        </PageContainer>
-      }
-    >
-      <MissedOrdersContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function MissedOrdersContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const lock = await currentOrderLock();
-  if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
-  const params = await searchParams;
-  return (
-    <PageContainer data-clarity-mask="true">
-      <Suspense fallback={<ListPageSkeleton />}>
-        <MissedOrdersData
-          range={parseLeadRange(params.range)}
-          status={parseLeadStatus(params.status)}
-        />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * Not completed moved under its store (F-145d): `/orders/missed` → `/stores/<id>/orders/missed`. Emails, push, bell rows and
+ * bookmarks still link here, so this opens the same page of the sidebar's selected
+ * store with the full query kept (`/orders?order=<id>` keeps opening the order).
+ * No store yet: My stores.
+ */
+export default async function LegacyMissedOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["orders", "missed"], await searchParams);
 }

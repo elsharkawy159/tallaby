@@ -19,6 +19,7 @@ import {
 } from "./bottom-nav.lib";
 import { openCommandPalette } from "./command-palette.lib";
 import { MoreSheet } from "./more-sheet.client";
+import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 
 /** The sidebar's icons for the same pages. */
 const ICONS: Record<BottomNavKey, LucideIcon> = {
@@ -43,12 +44,15 @@ const ICON_WRAP = "grid h-7 w-12 place-items-center rounded-full transition-colo
  * block (more-sheet.client.tsx).
  */
 export function BottomNav({
-  storeId,
+  storeId: selectedStoreId,
+  storeIds = [],
   mateEnabled = false,
   features,
   account,
 }: {
   storeId: string | null;
+  /** The seller's own stores: on a /stores/<id>/… page the tabs follow that store (F-145d). */
+  storeIds?: readonly string[];
   mateEnabled?: boolean;
   /** The seller's sidebar features, so More lists what the sidebar lists. */
   features: Partial<Record<NavFeature, boolean>>;
@@ -56,6 +60,7 @@ export function BottomNav({
 }) {
   const t = useTranslations();
   const pathname = usePathname();
+  const storeId = storeIdFromPath(pathname, storeIds) ?? selectedStoreId;
   const entries = useMemo(() => bottomNavEntries(storeId), [storeId]);
   const links = useMemo(() => bottomNavLinks(entries), [entries]);
   const active = activeBottomNavKey(entries, links, pathname);

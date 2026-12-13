@@ -89,10 +89,11 @@ export function resolveOrdersChannel(
 }
 
 /**
- * The list URL, leaving out defaults so a plain /orders stays plain. The store
- * never goes in the URL: it comes from the sidebar.
+ * The list URL, leaving out defaults so a plain list stays plain. The store is
+ * the path (`/stores/<id>/orders`, F-145d), never a query; with no store, `/orders`.
  */
 export function ordersListHref(filters: OrdersListFilters): string {
+  const base = UUID.test(filters.channel) ? `/stores/${filters.channel}/orders` : "/orders";
   const params = new URLSearchParams();
   if (filters.tab) params.set("tab", filters.tab);
   if (filters.q) params.set("q", filters.q);
@@ -101,7 +102,7 @@ export function ordersListHref(filters: OrdersListFilters): string {
   if (filters.size !== DEFAULT_ORDERS_PAGE_SIZE) params.set("size", String(filters.size));
   if (filters.page > 1) params.set("page", String(filters.page));
   const query = params.toString();
-  return query ? `/orders?${query}` : "/orders";
+  return query ? `${base}?${query}` : base;
 }
 
 // The rules below decide what a row shows. The list runs them in SQL

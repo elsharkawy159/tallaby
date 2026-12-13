@@ -63,7 +63,7 @@ export async function confirmDigitalPayment(input: unknown): Promise<DigitalView
     const { seller } = await requireOrdersStore(storeId);
     const result = await confirmDigitalOrderPayment(seller.sellerId, storeId, orderId, seller.userId);
     if (!result.ok) return { success: false, error: await errorText(result.error) };
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return { success: true, view: result.view };
   } catch (error) {
     return fail(error, "confirm payment");

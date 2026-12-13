@@ -213,7 +213,9 @@ describe("buildPushPayload", () => {
     const p = buildPushPayload(row(), "ar", t, "EGP 250");
     expect(p.title).toBe("order_created.title|1042|EGP 250");
     expect(p.body).toBe("order_created.bodyWithAmount|1042|EGP 250");
-    expect(p.url).toBe(`/orders?order=${ORDER}&n=${row().id}`);
+    // The row's store opens that store's orders (F-145d).
+    expect(p.url).toBe(`/stores/${STORE}/orders?order=${ORDER}&n=${row().id}`);
+    expect(buildPushPayload(row({ storeId: null }), "ar", t).url).toBe(`/orders?order=${ORDER}&n=${row().id}`);
     expect(p.dir).toBe("rtl");
   });
 
@@ -229,7 +231,7 @@ describe("buildPushPayload", () => {
     const p = buildPushPayload(row({ data: { orderNumber: "7", customerName: "X", phone: "010" } }), "en", t);
     expect(p.body).toBe("order_created.body|7|");
     expect(p.body).not.toContain("010");
-    expect(p.url).toBe(`/orders?n=${row().id}`);
+    expect(p.url).toBe(`/stores/${STORE}/orders?n=${row().id}`);
     expect(p.dir).toBe("ltr");
   });
 

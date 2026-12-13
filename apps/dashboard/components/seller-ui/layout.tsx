@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { LucideIcon } from "lucide-react";
 import { PHONE_COMPACT_ACTIONS } from "./buttons";
+import { PageHelpButton } from "./page-help-button.client";
 import { cn } from "@/lib/utils";
 
 /* Page frame, cards and section headers: the design's `.pg`, `.hd`, `.card`, `.ch`, `.sec`, `.shd`. Server-safe. */
@@ -37,17 +39,23 @@ export function PageContainer({
   );
 }
 
-/** Title and actions at the top of a page. Below 720px the actions fill the row and the amber one stretches. */
+/**
+ * Title and actions at the top of a page. Below 720px the actions fill the row and the amber one stretches.
+ * A "?" beside the title opens the page's docs page or Tallaby Mate when the page has a DOCS_LINKS entry
+ * (F-145g); `help={false}` leaves it out (a header inside a dialog, or a second header on one page).
+ */
 export function PageHeader({
   title,
   description,
   actions,
   className,
+  help = true,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   className?: string;
+  help?: boolean;
 }) {
   return (
     <header
@@ -57,7 +65,14 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.35] text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="min-w-0 text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.35] text-(--s-ink) max-[600px]:text-[19px]">{title}</h1>
+          {help && (
+            <Suspense fallback={null}>
+              <PageHelpButton />
+            </Suspense>
+          )}
+        </div>
         {description && (
           <div className="mt-0.5 text-pretty text-[14.5px] leading-[1.7] text-(--s-muted) max-[600px]:text-[13.5px]">
             {description}

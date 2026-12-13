@@ -28,6 +28,7 @@ import { DetailRow, DIALOG_CLOSE_40, PanelSection, PhoneText } from "./orders-ui
 import { PrintOrdersButton } from "./print-orders-button.client";
 import { canExportForWassalha, WassalhaExportButton } from "./wassalha-export.client";
 import { WassalhaTrackingCard } from "./wassalha-tracking.client";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 import { DigitalDeliveryPanel } from "./digital/digital-delivery.client"; // F-108d
 
 const BOX = "rounded-2xl border border-(--s-line) p-3.5";
@@ -211,7 +212,7 @@ export function OrderDetailsDialog({
                 )}
                 {hasActions && order.flow.stage === "to_ship" && !order.bostaConnected && !order.wassalhaConnected && (
                   <Link
-                    href="/orders/delivery"
+                    href={storePageHref(order.storeId, "/orders/delivery")}
                     className="mx-auto inline-flex items-center text-xs font-semibold text-(--s-link) underline-offset-4 hover:underline max-[600px]:min-h-10"
                   >
                     {order.riderName ? t("riderAssigned", { name: order.riderName }) : t("useRider")}

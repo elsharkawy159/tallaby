@@ -11,6 +11,7 @@ import { IconTile, SectionCard, SellerButton, SellerCard } from "@/components/se
 import { cn } from "@/lib/utils";
 import { saveShippingMode } from "./shipping.server";
 import { StepCard } from "./shipping-ui";
+import { useStorePageHref } from "@/lib/navigation/use-store-page-href.client";
 
 const MODE_ICON = { self: Bike, company: Truck } as const;
 
@@ -137,14 +138,15 @@ export function ShippingModeBar({ storeId, mode, readOnly }: { storeId: string; 
 /** Self delivery, step 2: where the seller adds their riders and hands them orders. */
 export function RidersCard() {
   const t = useTranslations("storeShipping.mode.riders");
+  const storeHref = useStorePageHref();
   return (
     <StepCard id="shipping-riders" step={2} title={t("title")} description={t("description")} className="[animation-delay:.1s]">
       <div className="flex flex-wrap gap-2 max-[600px]:flex-col">
         <SellerButton asChild variant="solid" size="sm">
-          <Link href="/orders/riders">{t("manage")}</Link>
+          <Link href={storeHref("/orders/riders")}>{t("manage")}</Link>
         </SellerButton>
         <SellerButton asChild variant="outline" size="sm">
-          <Link href="/orders/delivery">{t("track")}</Link>
+          <Link href={storeHref("/orders/delivery")}>{t("track")}</Link>
         </SellerButton>
       </div>
     </StepCard>

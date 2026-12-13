@@ -45,6 +45,7 @@ If you have more than one store, switch between them at the top of the menu. Pag
 ## Search and notifications
 
 - Type a page name, a product or an order number in search to go straight to it.
+- Press **?** beside a page's title to get help with that page.
 - Orders and alerts reach you in the **Notifications** bell. To get them on your phone, turn on [phone alerts](/settings/phone-alerts).
 
 ## Your menu

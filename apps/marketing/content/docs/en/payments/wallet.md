@@ -21,6 +21,8 @@ Your store wallet is a balance that pays for Tallaby's services: the order fee o
    - **Online payment:** card, Meeza or wallet through Kashier. The balance is added right away.
    - **A manual transfer**, such as InstaPay: send the money and upload the receipt. It's added after review.
 
+After an online payment goes through, press **Back to where you were** to return to the page you came from. If there is none, the button opens your next setup step or Home.
+
 The balance is in US dollars, never expires, and is shared by all your stores.
 
 ## When do you need a first top-up?

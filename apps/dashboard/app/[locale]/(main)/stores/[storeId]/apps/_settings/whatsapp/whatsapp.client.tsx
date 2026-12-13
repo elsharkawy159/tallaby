@@ -44,6 +44,7 @@ import { formatDateTime, formatNumber, formatUsdPrice } from "@/lib/i18n/format"
 import { OrderMessageSwitches } from "../order-messages/order-message-switches.client";
 import { loadWhatsAppMessages } from "./whatsapp.server";
 import { whatsAppEventPreview } from "./whatsapp-preview.lib";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   queued: "muted",
@@ -198,7 +199,7 @@ function MessageHistory({ storeId, initial }: { storeId: string; initial: StoreW
       phone: "title",
       cell: (row) =>
         row.orderId && row.orderNumber ? (
-          <Link href={`/orders?order=${encodeURIComponent(row.orderId)}`} className="font-semibold text-(--s-link) hover:underline">
+          <Link href={storePageHref(storeId, `/orders?order=${encodeURIComponent(row.orderId)}`)} className="font-semibold text-(--s-link) hover:underline">
             <bdi dir="ltr">{row.orderNumber}</bdi>
           </Link>
         ) : (

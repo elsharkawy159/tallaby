@@ -26,6 +26,7 @@ import { Field, IconButton, Note, OptionCard, OptionCards, SellerButton, SellerC
 import { cn } from "@/lib/utils";
 import { BostaPreferences } from "./bosta-preferences.client";
 import { updateBostaSettings, verifyBostaKey } from "./bosta.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 export const BOSTA_DASHBOARD_URL = "https://bosta.co/dashboard";
 export const BOSTA_SIGNUP_URL = "https://bosta.co";
@@ -386,7 +387,7 @@ function DoneScreen({ storeId, settings, onSettings }: { storeId: string; settin
       </p>
       <div className="mt-2 flex flex-wrap justify-center gap-2 max-[600px]:w-full max-[600px]:[&>*]:flex-1">
         <SellerButton asChild>
-          <Link href="/orders">{t("orders")}</Link>
+          <Link href={storePageHref(storeId, "/orders")}>{t("orders")}</Link>
         </SellerButton>
         <SellerButton asChild variant="outline">
           <Link href={`/stores/${storeId}/settings/delivery`}>{t("shipping")}</Link>

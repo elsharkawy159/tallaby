@@ -47,7 +47,7 @@ async function save(storeId: string, raw: RawTrackingEntry[], replace: boolean):
 
     const { entries, problems } = cleanTrackingEntries(raw);
     const applied = await applyWassalhaTracking(seller.sellerId, store.id, entries, { replace });
-    if (applied.saved > 0) revalidateDashboardPath("/orders");
+    if (applied.saved > 0) revalidateDashboardPath("/stores/[storeId]/orders", "page");
     return {
       success: true,
       data: {

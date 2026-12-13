@@ -48,6 +48,7 @@ import { RiderFormDialog } from "./rider-form-dialog.client";
 import { StatusActions } from "./status-actions.client";
 import { ConfirmActionDialog } from "@/components/layout/confirm-action-dialog.client";
 import { useTableSectionLabels } from "@/lib/i18n/table-labels";
+import { useStorePageHref } from "@/lib/navigation/use-store-page-href.client";
 
 type OrderTab = "all" | "ready" | "assigned" | "out_for_delivery" | "delivered" | "issues";
 
@@ -83,12 +84,13 @@ export function ShippingWorkspace({
 }: {
   orders: ShippingOrderRow[];
   riders: SellerRider[];
-  /** /orders/delivery opens the deliveries, /orders/riders the riders (P3-06). */
+  /** …/orders/delivery opens the deliveries, …/orders/riders the riders (P3-06). */
   initialView?: "orders" | "riders";
 }) {
   const t = useTranslations("shipping");
   const tStatus = useTranslations("status.shipping");
   const locale = useLocale();
+  const storeHref = useStorePageHref();
   const [view, setView] = useState<"orders" | "riders">(initialView);
   const [bulkPending, startBulk] = useTransition();
 
@@ -347,7 +349,7 @@ export function ShippingWorkspace({
                 title={t("emptyDeliveries")}
                 action={
                   <SellerButton asChild variant="outline" size="sm">
-                    <Link href="/orders">{t("goToOrders")}</Link>
+                    <Link href={storeHref("/orders")}>{t("goToOrders")}</Link>
                   </SellerButton>
                 }
               />

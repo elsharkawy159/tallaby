@@ -27,7 +27,7 @@ export async function decideOrderDeposit(input: unknown): Promise<DepositResult>
     const result =
       decision === "received" ? await confirmOrderDeposit(sellerId, orderId) : await rejectOrderDeposit(sellerId, orderId);
     if (!result.success) return { success: false, error: t(result.error) };
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return { success: true };
   } catch (error) {
     if (error instanceof AccessError) return { success: false, error: t("not_found") };

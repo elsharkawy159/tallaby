@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveAddView } from "./add-method.lib";
+import { addChoices, resolveAddView } from "./add-method.lib";
 
 describe("resolveAddView", () => {
   it("opens the form when no method is asked for, and for old or unknown ones", () => {
@@ -11,5 +11,14 @@ describe("resolveAddView", () => {
   });
   it("never opens AI when AI is off", () => {
     expect(resolveAddView("ai", false)).toBe("manual");
+  });
+});
+
+describe("addChoices", () => {
+  it("offers AI, a link, a file and manual, in that order", () => {
+    expect(addChoices(true)).toEqual(["ai", "url", "file", "manual"]);
+  });
+  it("leaves AI out when AI is off", () => {
+    expect(addChoices(false)).toEqual(["url", "file", "manual"]);
   });
 });

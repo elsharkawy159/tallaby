@@ -2,9 +2,10 @@
 title: إضافة منتج
 description: أضف منتجًا إلى متجرك على طلبي يدويًا أو بالذكاء الاصطناعي. يكفي الاسم وصورة والفئة والسعر لتنشره.
 order: 10
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-method.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.schema.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/product-images.lib.ts
   - packages/lib/src/products/product-videos.lib.ts
@@ -12,6 +13,15 @@ sources:
 ---
 
 لإضافة منتج إلى متجرك على طلبي، افتح **المنتجات** واضغط **إضافة منتج جديد**. تحتاج إلى أربعة أشياء فقط لتنشره: الاسم، وصورة، والفئة، والسعر.
+
+## اختر طريقة الإضافة
+
+أعلى الصفحة اختر واحدة:
+
+- **بالذكاء الاصطناعي:** اكتب المنتج في محادثة.
+- **من رابط:** الصق رابط منتج من موقع آخر. وعدة روابط، رابط في كل سطر، تضيف عدة منتجات.
+- **من ملف:** ارفع ملف Excel أو CSV أو PDF. راجع [استيراد المنتجات](/products/import-products).
+- **يدويًا:** املأ النموذج بنفسك.
 
 ## أضفه يدويًا
 
@@ -59,6 +69,10 @@ sources:
 
 - **النشر لا يكتمل:** أكمل الخانات المميزة بالأحمر.
 - **المنتج لا يظهر في المتجر:** تأكد أنه **منشور**، وأن [متجرك منشور](/start/publish-your-store).
+
+## بعد النشر
+
+تظهر لك رسالة فيها **أضف منتجًا آخر** و**عرض**. وما دام متجرك بلا أسعار توصيل، تظهر فيها **حدد أسعار التوصيل** أيضًا.
 
 ## الخطوة التالية
 

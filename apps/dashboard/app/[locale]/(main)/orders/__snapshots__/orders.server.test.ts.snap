@@ -156,7 +156,7 @@ exports[`bulkUpdateSellerOrders > runs each order once and counts the skipped on
     "rollback",
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -315,7 +315,7 @@ exports[`restockReturnedOrder > puts a return back once 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -539,7 +539,7 @@ exports[`updateSellerOrder > cancel 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -657,7 +657,7 @@ exports[`updateSellerOrder > cancel a Tallaby Pay order asks for a refund 1`] = 
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -731,7 +731,7 @@ exports[`updateSellerOrder > cancel a delivered order 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -913,7 +913,7 @@ exports[`updateSellerOrder > cancel with a shipment 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -990,7 +990,7 @@ exports[`updateSellerOrder > confirm 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1092,7 +1092,7 @@ exports[`updateSellerOrder > confirm without a store 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1126,7 +1126,7 @@ exports[`updateSellerOrder > deliver 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1219,7 +1219,7 @@ exports[`updateSellerOrder > fail 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1345,7 +1345,7 @@ exports[`updateSellerOrder > reopen a cancelled order 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1450,7 +1450,7 @@ exports[`updateSellerOrder > reopen with missing stock added 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1560,7 +1560,7 @@ exports[`updateSellerOrder > return damaged 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1648,7 +1648,7 @@ exports[`updateSellerOrder > return to stock 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },
@@ -1682,7 +1682,7 @@ exports[`updateSellerOrder > ship without a shipment 1`] = `
     },
     {
       "refresh": [
-        "/orders",
+        "/stores/[storeId]/orders",
         "layout",
       ],
     },

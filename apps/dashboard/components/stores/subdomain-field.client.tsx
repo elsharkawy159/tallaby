@@ -45,6 +45,7 @@ export function SubdomainField<TFieldValues extends FieldValues>({
   name,
   check,
   onAvailabilityChange,
+  onStatusChange,
   disabled,
   autoFocus,
   className,
@@ -56,6 +57,8 @@ export function SubdomainField<TFieldValues extends FieldValues>({
   name: Path<TFieldValues>;
   check: (subdomain: string) => Promise<SubdomainCheckResult>;
   onAvailabilityChange?: (available: boolean) => void;
+  /** Every state of the live check: idle, checking, then the server's answer (signup opens a hidden field on a problem). */
+  onStatusChange?: (status: CheckState["status"]) => void;
   disabled?: boolean;
   autoFocus?: boolean;
   /** Extra classes for the bordered box (e.g. a taller, rounder auth-page look). */
@@ -69,6 +72,12 @@ export function SubdomainField<TFieldValues extends FieldValues>({
   const t = useTranslations("signup");
   const value = String(form.watch(name) ?? "");
   const [state, setState] = useState<CheckState>({ status: "idle" });
+
+  useEffect(() => {
+    onStatusChange?.(state.status);
+    // The callback is a stable setter reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status]);
 
   useEffect(() => {
     const subdomain = value.trim().toLowerCase();

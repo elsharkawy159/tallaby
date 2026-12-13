@@ -15,6 +15,8 @@ import {
   DialogTitle,
 } from "@workspace/ui/components/dialog";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
+import { Link } from "@/i18n/navigation";
+import type { SetupStepKey } from "./setup-checklist.lib";
 
 export type LiveSite = { url: string; hostname: string };
 
@@ -26,8 +28,18 @@ export type LiveSite = { url: string; hostname: string };
  * unmounted by the refreshed page under it). Closing it lets the welcome
  * gift popup (0119) check, so a new seller sees it right after this one.
  */
-export function PublishCelebration({ live, onClose }: { live: LiveSite | null; onClose: () => void }) {
+export function PublishCelebration({
+  live,
+  onClose,
+  nextStep = null,
+}: {
+  live: LiveSite | null;
+  onClose: () => void;
+  /** The next open setup step, shown under the link (F-145f); none when setup is done or unknown. */
+  nextStep?: { key: SetupStepKey; href: string } | null;
+}) {
   const t = useTranslations("home.setup.publish");
+  const tSteps = useTranslations("home.setup.tasks");
 
   const copy = async () => {
     if (!live) return;
@@ -73,6 +85,20 @@ export function PublishCelebration({ live, onClose }: { live: LiveSite | null; o
             >
               {live.hostname}
             </a>
+          )}
+          {nextStep && (
+            <p className="text-center text-sm">
+              <Link
+                href={nextStep.href}
+                className="font-semibold text-primary underline-offset-2 hover:underline"
+                onClick={() => {
+                  onClose();
+                  requestWelcomeGiftCheck();
+                }}
+              >
+                {t("nextStep", { step: tSteps(`${nextStep.key}.title`) })}
+              </Link>
+            </p>
           )}
           <DialogFooter className="gap-2 sm:justify-center">
             <Button type="button" variant="neutral" onClick={copy}>

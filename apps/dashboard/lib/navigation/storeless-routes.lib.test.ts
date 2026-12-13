@@ -4,9 +4,12 @@ import { describe, expect, it } from "vitest";
 import { legacyProductsTarget } from "@/lib/products/product-routes.lib";
 import {
   isStorelessStorePath,
+  MOVED_STORE_PAGES,
   STORE_SECTIONS,
   STORE_SETTINGS_PAGES,
+  storeIdFromPath,
   storelessTarget,
+  storePageHref,
   toStorelessPath,
 } from "./storeless-routes.lib";
 
@@ -91,7 +94,9 @@ describe("storelessTarget", () => {
     [["settings", "plan"]],
     [["settings", "fulfillment"]],
     [["settings", "unknown"]],
-    [["orders"]],
+    [["orders", "scan"]],
+    [["orders", "customers", "x"]],
+    [["customers"]],
     [["wallet"]],
     [["stores"]],
     [["stores", ID]],
@@ -126,6 +131,57 @@ describe("storelessTarget", () => {
   });
 });
 
+// F-145d: Orders and Customers moved under their store; the old addresses redirect.
+describe("moved account pages", () => {
+  it.each([
+    ["/orders", `${S}/orders`],
+    ["/orders/missed", `${S}/orders/missed`],
+    ["/orders/pending-carts", `${S}/orders/pending-carts`],
+    ["/orders/delivery", `${S}/orders/delivery`],
+    ["/orders/riders", `${S}/orders/riders`],
+    ["/orders/new", `${S}/orders/new`],
+    ["/orders/customers", `${S}/customers`],
+    ["/stores/orders/missed", `${S}/orders/missed`],
+    ["/stores/customers", `${S}/customers`],
+  ])("%s → %s", (from, to) => {
+    expect(storelessTarget(segs(from), ID, {})).toBe(to);
+  });
+
+  it("keeps the whole query, so emails, push and the bell keep opening the order", () => {
+    const order = "33333333-3333-4333-8333-333333333333";
+    expect(storelessTarget(["orders"], ID, { order })).toBe(`${S}/orders?order=${order}`);
+    expect(storelessTarget(["orders"], ID, { tab: "new", q: "a b", page: "2" })).toBe(`${S}/orders?tab=new&q=a+b&page=2`);
+    expect(storelessTarget(["orders", "customers"], ID, { tag: ["vip", "x"] })).toBe(`${S}/customers?tag=vip&tag=x`);
+  });
+
+  it("has a redirect page for every old address and a store page for every new one", () => {
+    for (const [from, to] of Object.entries(MOVED_STORE_PAGES)) {
+      expect(existsSync(path.join(MAIN, from, "page.tsx"))).toBe(true);
+      expect(existsSync(path.join(STORE_DIR, to, "page.tsx"))).toBe(true);
+    }
+  });
+
+  it("storePageHref links a moved page to a store, query and hash kept", () => {
+    expect(storePageHref(ID, "/orders?order=1")).toBe(`${S}/orders?order=1`);
+    expect(storePageHref(ID, "/orders/customers")).toBe(`${S}/customers`);
+    expect(storePageHref(ID, "/orders/delivery#top")).toBe(`${S}/orders/delivery#top`);
+    // No store: the old address, which redirects to the selected store.
+    expect(storePageHref(null, "/orders?order=1")).toBe("/orders?order=1");
+    // Not a moved page: unchanged.
+    expect(storePageHref(ID, "/coupons")).toBe("/coupons");
+    expect(storePageHref(ID, "/orders/scan")).toBe("/orders/scan");
+  });
+
+  it("storeIdFromPath takes only one of the seller's own stores from the address", () => {
+    expect(storeIdFromPath(`${S}/orders`, [ID])).toBe(ID);
+    expect(storeIdFromPath(`/en${S}/customers?x=1`, [ID])).toBe(ID);
+    expect(storeIdFromPath(S, [ID])).toBe(ID);
+    expect(storeIdFromPath(`${S}/orders`, [])).toBeNull();
+    expect(storeIdFromPath("/stores/website", ["website"])).toBeNull();
+    expect(storeIdFromPath("/orders", [ID])).toBeNull();
+  });
+});
+
 describe("toStorelessPath", () => {
   it.each([
     [`${S}/settings/payments`, "/settings/payments"],
@@ -141,6 +197,10 @@ describe("toStorelessPath", () => {
     [`${S}/shipping`, "/stores/shipping"],
     [`${S}/settings`, "/stores/settings"],
     [`${S}/settings/`, "/stores/settings"],
+    [`${S}/orders?order=1`, "/orders?order=1"],
+    [`${S}/orders/missed`, "/orders/missed"],
+    [`${S}/customers`, "/orders/customers"],
+    [`${S}/orders/unknown`, "/stores/orders/unknown"],
     [S, "/stores"],
     [`${S}/`, "/stores"],
   ])("%s → %s", (from, to) => {

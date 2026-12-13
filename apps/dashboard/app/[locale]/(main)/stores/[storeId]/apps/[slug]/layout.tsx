@@ -11,6 +11,7 @@ import { AppLogo } from "../app-logo";
 import { AppStateBadge } from "../app-center.client";
 import { loadAppCenterPage } from "../app-center.data";
 import { appState } from "../app-center.lib";
+import { appSection } from "./app-section.lib";
 
 type AppParams = Promise<{ storeId: string; slug: string }>;
 
@@ -53,9 +54,20 @@ async function AppHeader({ params }: { params: AppParams }) {
   const { storeId, slug } = await params;
   const manifest = getAppBySlug(slug);
   if (!manifest) notFound();
-  const [{ store, state }, locale, t] = await Promise.all([loadAppCenterPage(storeId), getLocale(), getTranslations("appCenter")]);
+  const [{ store, state }, locale, t, tNav, tSettings] = await Promise.all([
+    loadAppCenterPage(storeId),
+    getLocale(),
+    getTranslations("appCenter"),
+    getTranslations("nav"),
+    getTranslations("storeSettingsMenu"),
+  ]);
   const current = appState(getStoreApp(manifest.id)!, state);
   const developer = localize(APP_DEVELOPERS[manifest.developer].name, locale);
+  // F-145f: the dashboard section the app lives in, e.g. Marketing › Offers.
+  const section = appSection(manifest, store.id);
+  const sectionLabel = section
+    ? `${tNav(section.section)} › ${section.page === "offers" ? tNav("offers") : tSettings(section.page)}`
+    : null;
 
   return (
     <>
@@ -81,6 +93,14 @@ async function AppHeader({ params }: { params: AppParams }) {
               <span aria-hidden> · </span>
               {t("byDeveloper", { developer })}
             </p>
+            {section && sectionLabel && (
+              <p className="mt-1 text-[13px] text-(--s-muted)">
+                {t("detail.partOf")}{" "}
+                <Link href={section.href} className="font-semibold text-(--s-link) underline-offset-2 hover:underline">
+                  {sectionLabel}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </header>

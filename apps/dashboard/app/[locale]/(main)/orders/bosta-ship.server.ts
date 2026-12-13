@@ -71,7 +71,7 @@ export async function shipWithBosta(
       sellerId: seller.sellerId,
       overrides: { districtId: typeof overrides.districtId === "string" ? overrides.districtId : null, size },
     });
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     if (!result.ok) {
       return { success: false, error: result.error, message: result.message, cityIds: result.cityIds };
     }
@@ -103,7 +103,7 @@ export async function cancelShipmentWithBosta(storeId: string, orderId: string):
     const { seller, store } = await requireOrdersStore(String(storeId), { forWrite: true });
     if (!shipLimiter.check(`bosta-ship:${seller.sellerId}`)) return { success: false, error: "rate_limited" };
     const result = await cancelBostaShipment(seller.sellerId, store.id, String(orderId));
-    revalidateDashboardPath("/orders", "layout");
+    revalidateDashboardPath("/stores/[storeId]/orders", "layout");
     return result.ok ? { success: true, data: null } : { success: false, error: result.error, message: result.message };
   } catch (error) {
     const blocked = denied(error);

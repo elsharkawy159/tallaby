@@ -398,7 +398,8 @@ export const getRecentOrders = cache(async (locale: string) => {
     },
     with: {
       order: {
-        columns: { id: true, orderNumber: true, status: true, currency: true },
+        // storeId: the row links to its own store's orders (F-145d).
+        columns: { id: true, orderNumber: true, status: true, currency: true, storeId: true },
         with: {
           user: { columns: { email: true, fullName: true, isGuest: true } },
           shipments: { columns: { status: true } },

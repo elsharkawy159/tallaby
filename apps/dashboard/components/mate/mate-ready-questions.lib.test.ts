@@ -89,7 +89,8 @@ describe("Tallaby Mate ready questions", () => {
     expect(mateChipPage(`/en/stores/${STORE}/website/pages`)).toBe("/stores/[storeId]/website");
     expect(mateChipPage("/wallet/transactions")).toBe("/wallet");
     expect(mateChipPage("/settings/plan")).toBe("/");
-    expect(mateReadyQuestionsFor("/orders")).toHaveLength(4);
+    expect(mateReadyQuestionsFor(`/ar/stores/${STORE}/orders`)).toHaveLength(4);
+    expect(mateChipPage(`/en/stores/${STORE}/orders/missed`)).toBe("/stores/[storeId]/orders");
   });
 
   it("builds the page link with the store and the guide in the seller's language", () => {

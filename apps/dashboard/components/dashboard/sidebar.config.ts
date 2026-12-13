@@ -91,20 +91,22 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     kind: "group",
     key: "ordersGroup",
     icon: ShoppingBag,
-    href: "/orders",
+    // Orders live under their store (F-145d); with no store, /orders sends the seller to My stores.
+    href: "/stores/[storeId]/orders",
+    noStoreHref: "/orders",
     overviewKey: "allOrders",
     exact: true,
     // The to-do count: orders waiting to be prepared (countOrdersAwaitingPrep).
     countKey: "orders",
     items: [
       // Missed orders: store checkouts with an address but no order (F-03).
-      { key: "missedOrders", href: "/orders/missed", status: "live" },
+      { key: "missedOrders", href: "/stores/[storeId]/orders/missed", status: "live" },
       // Customers with items in a store's cart who haven't ordered (F-67).
-      { key: "pendingCarts", href: "/orders/pending-carts", status: "live" },
+      { key: "pendingCarts", href: "/stores/[storeId]/orders/pending-carts", status: "live" },
       // Daily work on orders, so it sits with them (D2); /shipping redirects here (P3-06).
-      { key: "deliveryTracking", href: "/orders/delivery", countKey: "shipping", status: "live" },
+      { key: "deliveryTracking", href: "/stores/[storeId]/orders/delivery", countKey: "shipping", status: "live" },
       // Only while the selected store ships its orders itself (owner, 2026-11-27); the page stays open by URL.
-      { key: "riders", href: "/orders/riders", status: "live", feature: "selfDelivery" },
+      { key: "riders", href: "/stores/[storeId]/orders/riders", status: "live", feature: "selfDelivery" },
       // Scan returns (F-04e) stay hidden: the /orders search finds the order (owner, 2026-10-31).
     ],
   },
@@ -132,7 +134,7 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     icon: Users,
     items: [
       // Customers of a store, grouped from its orders by phone (F-01).
-      { key: "customers", href: "/orders/customers", status: "live" },
+      { key: "customers", href: "/stores/[storeId]/customers", status: "live" },
       { key: "reviews", href: "/reviews", status: "live" },
       // Newsletter sign-ups from the store's sign-up forms (F-16d).
       { key: "subscribers", href: "/marketing/subscribers", status: "live" },
@@ -146,9 +148,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "coupons", href: "/coupons", status: "live" },
       // Store-wide discounts with no code (F-13a).
       { key: "automaticDiscounts", href: "/marketing/discounts", status: "live" },
-      // Opens the Cross-selling app until F-145f's Offers page (cross-sell, downsell,
-      // quantity offers, bundles and sales pop-up on one page) takes this link.
-      { key: "offers", href: "/stores/[storeId]/apps/cross-sell", status: "live" },
+      // Cross-sell, downsell, quantity offers, bundles, sales pop-up and free shipping on one page (F-145f).
+      { key: "offers", href: "/stores/[storeId]/offers", status: "live" },
       // Store email campaigns + win-back (F-16a, F-16e).
       { key: "emailCampaigns", href: "/marketing/emails", status: "live" },
       // Shareable product catalog link / PDF for WhatsApp (F-11c).
@@ -322,7 +323,7 @@ export function isGroupActive(group: ResolvedGroup, activeHref: string | null): 
 
 /**
  * The one sidebar link for the current page: the most specific link that
- * matches, so /orders/delivery picks Delivery tracking rather than All
+ * matches, so …/orders/delivery picks Delivery tracking rather than All
  * orders, and only one group opens. Null when no link matches. A `#section`
  * link counts as its page, and on a tie the earlier link wins.
  */

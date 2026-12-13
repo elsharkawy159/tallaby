@@ -11,3 +11,15 @@ export function resolveAddView(param: string | null, aiEnabled: boolean): AddVie
   if (param === "ai" && aiEnabled) return "ai";
   return "manual";
 }
+
+/** One choice of the add-product chooser: the three views, plus the file page. */
+export type AddChoice = AddView | "file";
+
+/**
+ * The chooser at the top of a new product (ROADMAP.md F-145f,
+ * docs/dashboard-ux-map.md §6 #23): With AI, From a link, From a file, Manual.
+ * AI only while AI is on.
+ */
+export function addChoices(aiEnabled: boolean): AddChoice[] {
+  return aiEnabled ? ["ai", "url", "file", "manual"] : ["url", "file", "manual"];
+}

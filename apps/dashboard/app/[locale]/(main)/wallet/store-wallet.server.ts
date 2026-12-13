@@ -80,6 +80,8 @@ export type StoreWalletEntryRow = {
   orderId: string | null;
   orderNumber: string | null;
   storeName: string | null;
+  /** The entry's store, only when it is this seller's (the order link opens that store's orders, F-145d). */
+  storeId: string | null;
 };
 
 export const ENTRIES_PAGE_SIZE = 25;
@@ -128,6 +130,7 @@ export async function listStoreWalletEntries(
       orderId: walletTransactions.orderId,
       orderNumber: orders.orderNumber,
       storeName: stores.name,
+      storeId: stores.id,
     })
     .from(walletTransactions)
     .leftJoin(orders, eq(orders.id, walletTransactions.orderId))

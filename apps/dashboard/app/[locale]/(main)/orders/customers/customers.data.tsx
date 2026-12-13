@@ -14,26 +14,31 @@ import { PageHeader } from "@/components/seller-ui";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { getLiveSelectedStoreUrl } from "@/lib/stores/store-link.server";
+import { getLiveStoreUrl } from "@/lib/stores/store-link.server";
 import { CustomersView } from "./customers.client";
 
 /**
- * Orders › Customers (ROADMAP.md F-01b, F-43e): one page of the customers of a
- * store the session's seller owns: always the sidebar's selected store (stores
- * are separate, owner 2026-11-29; an old `?store=` link is ignored). Read
- * fresh on every request (personal data).
+ * Customers (ROADMAP.md F-01b, F-43e): one page of the customers of a store the
+ * session's seller owns: the store in the address (F-145d; stores are separate,
+ * owner 2026-11-29; an old `?store=` link is ignored). Read fresh on every
+ * request (personal data).
  */
 export async function CustomersData({
+  storeId,
   searchParams,
 }: {
+  /** Already checked against the session's seller (loadStorePageAccess). */
+  storeId: string;
   searchParams: Partial<Record<keyof CustomersListFilters, string | string[] | undefined>>;
 }) {
-  const [seller, { selected: store }, t, cookieStore] = await Promise.all([
+  const [seller, { stores }, t, cookieStore] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getTranslations("customers"),
     cookies(),
   ]);
+  // getSellerStores returns only this seller's stores.
+  const store = stores.find((s) => s.id === storeId) ?? null;
   const parsed = parseCustomersListFilters(searchParams, cookieStore.get(CUSTOMER_PAGE_SIZE_COOKIE)?.value);
 
   const money = store ? (await loadStoreMoney(seller.sellerId))[store.id] : undefined;
@@ -53,7 +58,7 @@ export async function CustomersData({
     ? await listStoreCustomersPage(seller.sellerId, store.id, filters)
     : { customers: [], stats: { customers: 0, repeat: 0, refused: 0 }, matched: 0, page: 1, pages: 1 };
   // No customer yet: the empty state offers the store link, only while the store is live (F-145a).
-  const storeUrl = store && list.stats.customers === 0 ? await getLiveSelectedStoreUrl().catch(() => null) : null;
+  const storeUrl = store && list.stats.customers === 0 ? await getLiveStoreUrl(store.id).catch(() => null) : null;
 
   return (
     <>

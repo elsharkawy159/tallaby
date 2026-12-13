@@ -5,6 +5,7 @@ import {
   AppWindow,
   Activity,
   ArrowLeftRight,
+  BadgePercent,
   BellRing,
   Banknote,
   PhoneMissed,
@@ -57,6 +58,10 @@ import {
   Wallet,
   Warehouse,
 } from "lucide-react";
+
+/** Orders and Customers live under their store since F-145d; the old /orders addresses redirect there. */
+const ORDERS = "/stores/[storeId]/orders";
+const CUSTOMERS = "/stores/[storeId]/customers";
 
 /** Keys under the `nav` message namespace. */
 export type NavKey =
@@ -188,14 +193,14 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: `${PRODUCTS}/brands`, title: "sellerBrands", parent: "products", parentHref: PRODUCTS, icon: Tag },
   { href: `${PRODUCTS}/inventory`, title: "inventory", parent: "products", parentHref: PRODUCTS, icon: Boxes },
   { href: "/reviews", title: "reviews", parent: "customersGroup", icon: Star },
-  { href: "/orders", title: "orders", parent: "ordersGroup", icon: ShoppingBag },
-  { href: "/orders/missed", title: "missedOrders", parent: "ordersGroup", icon: PhoneMissed },
-  { href: "/orders/pending-carts", title: "pendingCarts", parent: "ordersGroup", icon: ShoppingCart },
-  { href: "/orders/customers", title: "customers", parent: "customersGroup", icon: Users },
+  { href: ORDERS, title: "orders", parent: "ordersGroup", icon: ShoppingBag },
+  { href: `${ORDERS}/missed`, title: "missedOrders", parent: "ordersGroup", icon: PhoneMissed },
+  { href: `${ORDERS}/pending-carts`, title: "pendingCarts", parent: "ordersGroup", icon: ShoppingCart },
+  { href: CUSTOMERS, title: "customers", parent: "customersGroup", icon: Users },
   // Scan returns hidden for now (owner, 2026-10-31).
   // { href: "/orders/scan", title: "scanReturns", parent: "ordersGroup", icon: ScanBarcode },
-  { href: "/orders/delivery", title: "deliveryTracking", parent: "ordersGroup", icon: Truck },
-  { href: "/orders/riders", title: "riders", parent: "ordersGroup", icon: Bike, feature: "selfDelivery" },
+  { href: `${ORDERS}/delivery`, title: "deliveryTracking", parent: "ordersGroup", icon: Truck },
+  { href: `${ORDERS}/riders`, title: "riders", parent: "ordersGroup", icon: Bike, feature: "selfDelivery" },
   { href: "/stores/[storeId]/shipping", title: "shippingSettings", parent: "fulfillmentShipping", icon: MapPinned },
   // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31).
   ...(TALLABY_SERVICES_ENABLED
@@ -231,6 +236,14 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/marketing/subscribers", title: "subscribers", parent: "customersGroup", icon: MailCheck },
   { href: "/marketing/emails", title: "emailCampaigns", parent: "marketing", icon: Mail },
   { href: "/marketing/catalog", title: "catalogShare", parent: "marketing", icon: Share2 },
+  // Every offer tool on one page (F-145f).
+  {
+    href: "/stores/[storeId]/offers",
+    title: "offers",
+    parent: "marketing",
+    icon: BadgePercent,
+    keywords: ["cross-sell", "downsell", "bundles", "quantity offers", "sales pop-up", "عروض", "حزم", "عروض الكمية"],
+  },
   // App Center apps in Marketing tools (owner, 2026-11-27); their /settings tab resolves here by prefix.
   { href: "/stores/[storeId]/apps/downsell", title: "downsell", parent: "marketing", icon: ArrowLeftRight },
   { href: "/stores/[storeId]/apps/cross-sell", title: "crossSelling", parent: "marketing", icon: Boxes },
@@ -297,9 +310,17 @@ export function fillStoreHref(href: string, storeId: string | null | undefined):
 /**
  * The Products pages moved under their store in F-87c but were account-wide
  * pages before, so they stay in the palette, filled with the selected store.
+ * So do the Offers page (F-145f) and the Orders and Customers pages (F-145d).
  * Other store-scoped pages are still left out.
  */
-const keepsPaletteSpot = (href: string) => href === PRODUCTS || href.startsWith(`${PRODUCTS}/`);
+const keepsPaletteSpot = (href: string) =>
+  href === PRODUCTS ||
+  href.startsWith(`${PRODUCTS}/`) ||
+  href === "/stores/[storeId]/offers" ||
+  // Orders and Customers were account pages too (F-145d).
+  href === ORDERS ||
+  href.startsWith(`${ORDERS}/`) ||
+  href === CUSTOMERS;
 
 /** The pages the command palette lists (fill store-scoped ones with `fillStoreHref`). */
 export const COMMAND_PALETTE_ROUTES = DASHBOARD_ROUTES.filter(

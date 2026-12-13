@@ -39,7 +39,8 @@ export const MATE_MAX_CHIPS = 4;
 
 const HOME = MATE_HOME_ROUTE;
 const PRODUCTS = "/stores/[storeId]/products";
-const ORDERS = "/orders";
+// Under their store since F-145d.
+const ORDERS = "/stores/[storeId]/orders";
 const COUPONS = "/coupons";
 const SHIPPING = "/stores/[storeId]/settings/delivery";
 const WEBSITE = "/stores/[storeId]/website";
@@ -166,7 +167,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     },
     docsPath: "/orders/create-order",
     sourceTitle: { ar: "إنشاء طلب بنفسك", en: "Create an order yourself" },
-    pageRoute: "/orders/new",
+    pageRoute: `${ORDERS}/new`,
   },
   {
     id: "missed-orders",
@@ -178,7 +179,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     },
     docsPath: "/orders/missed-orders",
     sourceTitle: { ar: "طلبات لم تكتمل", en: "Missed orders and carts" },
-    pageRoute: "/orders/missed",
+    pageRoute: `${ORDERS}/missed`,
   },
   {
     id: "print-orders",

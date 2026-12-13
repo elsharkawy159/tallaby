@@ -3,12 +3,13 @@ title: Which offer should you use?
 description: How coupons, automatic discounts, quantity offers, bundles and cross-selling differ in Tallaby, and how they add up in the cart.
 order: 10
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/orders/line-discounts.lib.ts
   - packages/lib/src/orders/automatic-discounts.lib.ts
   - apps/dashboard/app/[locale]/(main)/coupons/page.tsx
   - apps/dashboard/app/[locale]/(main)/marketing/discounts/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/offers/offers.lib.ts
 ---
 
 In Tallaby, use a coupon if you want a code customers type, and an automatic discount if you want one that applies on its own. For an offer on one product, use quantity offers, a bundle or cross-selling.
@@ -27,6 +28,10 @@ In Tallaby, use a coupon if you want a code customers type, and an automatic dis
 | Free delivery over an amount | [Free shipping](/marketing/free-shipping-and-minimum-order) |
 
 You cover the cost of every discount.
+
+## Find your offers in one place
+
+Open **Marketing** › **Offers**. It lists cross-selling, downsell, quantity offers, bundles, the sales pop-up and free shipping. Each one shows if it's on, and opens its own settings.
 
 ## What if offers overlap?
 

@@ -45,6 +45,7 @@ import { FREE_ORDER_FEE_USD_CENTS, TOP_UP_MAX_USD_CENTS, TOP_UP_MIN_USD_CENTS, m
 import { formatNumber, formatUsdPrice } from "@/lib/i18n/format";
 import { DEFAULT_TOP_UP_USD, POPULAR_TOP_UP, POPULAR_TOP_UP_USD, TOP_UP_PRESETS, TOP_UP_PRESETS_USD, TOP_UP_STEP_EGP, TOP_UP_STEP_USD, orderCountValues, ordersCovered, stepTopUpAmount, stepUsdTopUp, TOP_UP_MAX_EGP, walletMoney, walletPoundLabel } from "./store-wallet.lib";
 import { startTopUp, submitManualTopUp } from "./top-up.server";
+import { LAST_PAGE_STORAGE_KEY } from "@/lib/wallet/top-up-return.lib";
 import { TutorialVideoButton } from "@/components/tutorials/tutorial-video-button.client";
 
 /**
@@ -70,6 +71,15 @@ const PRESET_CARD_LAYOUT: Record<number, string> = {
 type ManualMethod = (typeof SELLER_MANUAL_TOP_UP_METHODS)[number];
 type PayMethod = "kashier" | ManualMethod;
 const PAY_METHODS: readonly PayMethod[] = ["kashier", ...SELLER_MANUAL_TOP_UP_METHODS];
+
+/** The last dashboard page before the wallet (LastPageTracker), or undefined. */
+function readLastPage(): string | undefined {
+  try {
+    return window.sessionStorage.getItem(LAST_PAGE_STORAGE_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Groups a phone number 4-3-rest, easier to read off a screen and type into the wallet app. */
 const groupNumber = (n: string) => n.replace(/^(\d{4})(\d{3})(\d+)$/, "$1 $2 $3");
@@ -247,7 +257,8 @@ export function TopUpPanel({
     if (manual) return submitTransfer();
     startTransition(async () => {
       // The typed amount (dollars on a USD wallet); the server validates and quotes it again.
-      const result = await startTopUp(amount);
+      // The page the seller came from, for "Back to where you were" after paying (F-145g); the server checks it.
+      const result = await startTopUp(amount, readLastPage());
       if (!result.success) {
         toast.error(tErrors(result.error, limitValues));
         return;

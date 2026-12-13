@@ -2,9 +2,10 @@
 title: Add a product
 description: Add a product to your Tallaby store by hand or with AI. A name, a photo, a category and a price are enough to publish it.
 order: 10
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-method.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/add-product.schema.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/product-images.lib.ts
   - packages/lib/src/products/product-videos.lib.ts
@@ -12,6 +13,15 @@ sources:
 ---
 
 To add a product to your Tallaby store, open **Products** and press **Add new product**. You need only four things to publish it: a name, a photo, a category and a price.
+
+## Choose how to add it
+
+At the top of the page, pick one:
+
+- **With AI:** write the product in a chat.
+- **From a link:** paste a product's link from another site. Several links, one per line, add several products.
+- **From a file:** upload Excel, CSV or PDF. See [Import products](/products/import-products).
+- **Manual:** fill in the form yourself.
 
 ## Add it by hand
 
@@ -59,6 +69,10 @@ The product's last section. Everything in it is off until you turn it on:
 
 - **Publishing doesn't finish:** complete the fields marked in red.
 - **The product isn't on the store:** make sure it's **Published** and that [your store is too](/start/publish-your-store).
+
+## After you publish
+
+The message that shows offers **Add another** and **View**. While your store has no delivery prices, it offers **Set delivery prices** too.
 
 ## What next
 

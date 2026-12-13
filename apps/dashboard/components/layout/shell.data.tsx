@@ -24,6 +24,7 @@ import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
 import { PushEnablePrompt } from "./push-enable-prompt.client";
 import { AppOpenedTracker } from "./app-opened.client";
+import { LastPageTracker } from "./last-page-tracker.client";
 import { HeardAboutUsDialog } from "./heard-about-us-dialog.client";
 import { needsHeardAboutUs } from "./heard-about-us.data";
 import { NegativeWalletDialog } from "./negative-wallet-dialog.client";
@@ -112,6 +113,8 @@ export async function HeaderData() {
       <PushEnablePrompt publicKey={pushPublicKey} />
       {/* In the Android app: records it once, so the home's "Get the app" card goes away (F-141). */}
       <AppOpenedTracker />
+      {/* The page a finished top-up goes back to (F-145g). */}
+      <LastPageTracker />
     </>
   );
 }
@@ -126,7 +129,7 @@ export async function HeaderData() {
 export async function BottomNavData() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  const [{ selected }, mateEnabled, account] = await Promise.all([
+  const [{ stores, selected }, mateEnabled, account] = await Promise.all([
     getSellerStores(),
     readRenderSwitch("mate_enabled").catch(() => false),
     // sellers.id = users.id (CLAUDE.md rule 5): the session user is the seller.
@@ -135,6 +138,7 @@ export async function BottomNavData() {
   return (
     <BottomNav
       storeId={selected?.id ?? null}
+      storeIds={stores.map((s) => s.id)}
       mateEnabled={mateEnabled}
       features={{ storeBuilder: storeBuilderEnabled(user.id) }}
       account={account}

@@ -28,7 +28,7 @@ function accessErrorKey(error: unknown): BlockedCustomersErrorKey | null {
 
 function revalidate(storeId: string) {
   revalidateDashboardPath(`/stores/${storeId}/settings/protection`);
-  revalidateDashboardPath("/orders");
+  revalidateDashboardPath("/stores/[storeId]/orders", "page");
 }
 
 export async function blockCustomerPhone(

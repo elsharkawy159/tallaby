@@ -304,7 +304,7 @@ function dataString(data: Record<string, unknown>, key: string): string {
  * seller's bell count (SellerPushPayload).
  */
 export function buildPushPayload(
-  row: Pick<PushCandidate, "id" | "type" | "data">,
+  row: Pick<PushCandidate, "id" | "type" | "data"> & Partial<Pick<PushCandidate, "storeId">>,
   locale: PushLocale,
   t: PushTranslate,
   amount: string | null = null,
@@ -312,7 +312,7 @@ export function buildPushPayload(
   unread: number | null = null,
 ): SellerPushPayload {
   const base = { id: row.id, tag: row.id, unread, lang: locale, dir: locale === "ar" ? "rtl" : "ltr" } as const;
-  const href = sellerNotificationHref({ type: row.type, data: row.data });
+  const href = sellerNotificationHref({ type: row.type, data: row.data, storeId: row.storeId });
 
   if (row.type === "admin_message") {
     const title = typeof row.data.title === "string" ? row.data.title : "";

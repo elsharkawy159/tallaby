@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { Note, SellerButton, SellerCard, Tag, Toggle } from "@/components/seller-ui";
 import { useAppPriceLabel, useInstallApp } from "../../app-install.client";
 import { saveOrderMessages } from "./order-messages.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 export type OrderStatusItem = { key: string; label: ReactNode; description: string; detail?: ReactNode };
 
@@ -118,7 +119,7 @@ export function OrderMessageSwitches({
 
       <Note icon={UserX}>
         {t("oneCustomer")}{" "}
-        <Link href="/orders/customers" className="font-bold text-(--s-link) hover:underline">
+        <Link href={storePageHref(storeId, "/orders/customers")} className="font-bold text-(--s-link) hover:underline">
           {t("customersLink")}
         </Link>
       </Note>

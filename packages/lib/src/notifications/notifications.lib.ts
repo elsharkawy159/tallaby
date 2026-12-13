@@ -255,8 +255,15 @@ export function isLockedOrderNotification(n: Pick<NotificationItem, "type" | "da
   return n.type === "order_created" && n.data.locked === true;
 }
 
-/** Where a seller notification leads inside the seller dashboard, or null. */
-export function sellerNotificationHref(n: Pick<NotificationItem, "type" | "data">): string | null {
+/**
+ * Where a seller notification leads inside the seller dashboard, or null. An
+ * order row with its store opens that store's orders (`/stores/<id>/orders?order=`,
+ * F-145d); without one, the old `/orders` address, which redirects to the
+ * selected store. The page checks the store belongs to the session's seller.
+ */
+export function sellerNotificationHref(
+  n: Pick<NotificationItem, "type" | "data"> & { storeId?: string | null },
+): string | null {
   // Orders are locked: the new-order row leads to the top-up page, like first_order_top_up did.
   if (isLockedOrderNotification(n)) return "/wallet/top-up";
   switch (n.type) {
@@ -268,7 +275,8 @@ export function sellerNotificationHref(n: Pick<NotificationItem, "type" | "data"
     case "whatsapp_order_confirmed":
     case "whatsapp_order_cancelled": {
       const orderId = dataString(n.data, "orderId");
-      return orderId ? `/orders?order=${encodeURIComponent(orderId)}` : "/orders";
+      const orders = n.storeId && UUID_RE.test(n.storeId) ? `/stores/${n.storeId}/orders` : "/orders";
+      return orderId ? `${orders}?order=${encodeURIComponent(orderId)}` : orders;
     }
     case "first_order_top_up":
       return "/wallet/top-up";

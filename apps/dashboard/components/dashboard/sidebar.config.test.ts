@@ -97,10 +97,11 @@ describe("SIDEBAR_CONFIG", () => {
   });
 
   it("lists each section's pages in the approved order", () => {
-    expect(groupItems("ordersGroup")).toEqual(["/orders", "/orders/missed", "/orders/pending-carts", "/orders/delivery", "/orders/riders"]);
+    // Orders and Customers live under their store (F-145d).
+    expect(groupItems("ordersGroup")).toEqual([`${S}/orders`, `${S}/orders/missed`, `${S}/orders/pending-carts`, `${S}/orders/delivery`, `${S}/orders/riders`]);
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
-    expect(groupItems("customersGroup")).toEqual(["/orders/customers", "/reviews", "/marketing/subscribers"]);
-    expect(groupItems("marketing")).toEqual(["/coupons", "/marketing/discounts", `${S}/apps/cross-sell`, "/marketing/emails", "/marketing/catalog"]);
+    expect(groupItems("customersGroup")).toEqual([`${S}/customers`, "/reviews", "/marketing/subscribers"]);
+    expect(groupItems("marketing")).toEqual(["/coupons", "/marketing/discounts", `${S}/offers`, "/marketing/emails", "/marketing/catalog"]);
     expect(groupItems("insights")).toEqual(["/reports", `${S}/analytics`, "/financial", `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
@@ -114,14 +115,14 @@ describe("SIDEBAR_CONFIG", () => {
     ]);
   });
 
-  it("points Offers at the Cross-selling app until the Offers page ships (F-145f)", () => {
+  it("points Offers at the Offers page (F-145f)", () => {
     const marketing = resolvedAll.find((e) => e.kind === "group" && e.key === "marketing") as ResolvedGroup;
-    expect(marketing.items.find((i) => i.key === "offers")?.href).toBe(`${S}/apps/cross-sell`);
-    // The separate app items are gone; their pages light the App Center.
-    for (const slug of ["downsell", "sales-popup"]) {
+    expect(marketing.items.find((i) => i.key === "offers")?.href).toBe(`${S}/offers`);
+    expect(findActiveHref(resolvedAll, `${S}/offers`)).toBe(`${S}/offers`);
+    // The offer apps' own pages light the App Center; their header links back to Offers.
+    for (const slug of ["cross-sell", "downsell", "sales-popup"]) {
       expect(findActiveHref(resolvedAll, `${S}/apps/${slug}/settings`), slug).toBe(`${S}/apps`);
     }
-    expect(findActiveHref(resolvedAll, `${S}/apps/cross-sell/settings`)).toBe(`${S}/apps/cross-sell`);
   });
 
   it("moves the set-once pages out of the menu (they live in the Store settings hub)", () => {
@@ -145,7 +146,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
-    for (const href of ["/", "/orders", "/orders/delivery", P, `${P}/categories`, `${P}/brands`, "/reviews", "/coupons", "/marketing/subscribers", "/marketing/emails", "/marketing/catalog", "/reports", "/financial", `${S}/analytics`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, "/reviews", "/coupons", "/marketing/subscribers", "/marketing/emails", "/marketing/catalog", "/reports", "/financial", `${S}/analytics`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -170,6 +171,7 @@ describe("SIDEBAR_CONFIG", () => {
       "/stores/[storeId]/tracking/google-analytics",
       "/stores/[storeId]/tracking/search-console",
       "/stores/[storeId]/apps/downsell",
+      "/stores/[storeId]/apps/cross-sell",
       "/stores/[storeId]/apps/sales-popup",
     ]);
     const settingsPages = (href: string) => href.startsWith("/stores/[storeId]/settings/");
@@ -186,12 +188,12 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("shows Riders only while the selected store ships its orders itself (owner, 2026-11-27)", () => {
     const orders = (features: { selfDelivery?: boolean }) => groupItems("ordersGroup", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
-    expect(orders({ selfDelivery: true })).toContain("/orders/riders");
-    expect(orders({ selfDelivery: false })).not.toContain("/orders/riders");
-    expect(orders({})).toContain("/orders/delivery");
-    expect(resolveDashboardRoute("/orders/riders").title).toBe("riders");
+    expect(orders({ selfDelivery: true })).toContain(`${S}/orders/riders`);
+    expect(orders({ selfDelivery: false })).not.toContain(`${S}/orders/riders`);
+    expect(orders({})).toContain(`${S}/orders/delivery`);
+    expect(resolveDashboardRoute(`${S}/orders/riders`).title).toBe("riders");
     // The command palette hides it under the same flag (B8).
-    expect(COMMAND_PALETTE_ROUTES.find((route) => route.href === "/orders/riders")?.feature).toBe("selfDelivery");
+    expect(COMMAND_PALETTE_ROUTES.find((route) => route.href === "/stores/[storeId]/orders/riders")?.feature).toBe("selfDelivery");
   });
 
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
@@ -214,7 +216,7 @@ describe("SIDEBAR_CONFIG", () => {
     const group = (key: string) => SIDEBAR_CONFIG.find((e) => e.kind === "group" && e.key === key) as AnyGroup;
     const landing: Record<string, [string, string]> = {
       products: ["/stores/[storeId]/products", "manageProducts"],
-      ordersGroup: ["/orders", "allOrders"],
+      ordersGroup: ["/stores/[storeId]/orders", "allOrders"],
       websiteContent: ["/stores/[storeId]/website", "websiteOverview"],
     };
     for (const [key, [href, overviewKey]] of Object.entries(landing)) {
@@ -249,6 +251,8 @@ describe("SIDEBAR_CONFIG", () => {
       "roadmap",
     ]);
     expect(groupItems("products", entries)).toEqual(["/products"]);
+    // With no store, Orders keeps its landing page (/orders sends the seller to My stores).
+    expect(groupItems("ordersGroup", entries)).toEqual(["/orders"]);
     expect(groupItems("marketing", entries)).toEqual(["/coupons", "/marketing/discounts", "/marketing/emails", "/marketing/catalog"]);
     expect(groupItems("insights", entries)).toEqual(["/reports", "/financial"]);
   });
@@ -377,7 +381,7 @@ describe("resolveSidebar", () => {
     const group = (key: string) => resolvedAll.find((e) => e.kind === "group" && e.key === key) as ResolvedGroup;
     const landing: Record<string, [string, string]> = {
       products: [P, "manageProducts"],
-      ordersGroup: ["/orders", "allOrders"],
+      ordersGroup: [`${S}/orders`, "allOrders"],
       websiteContent: [`${S}/website`, "websiteOverview"],
     };
     for (const [key, [href, itemKey]] of Object.entries(landing)) {
@@ -388,7 +392,7 @@ describe("resolveSidebar", () => {
     // Only Orders carries a number on its label (the to-do count).
     expect(group("ordersGroup")).toMatchObject({ countKey: "orders" });
     expect(group("products").countKey).toBeUndefined();
-    expect(group("customersGroup")).toMatchObject({ href: "/orders/customers", countKey: undefined });
+    expect(group("customersGroup")).toMatchObject({ href: `${S}/customers`, countKey: undefined });
     expect(group("marketing")).toMatchObject({ href: "/coupons" });
     expect(group("insights")).toMatchObject({ href: "/reports" });
   });
@@ -449,12 +453,12 @@ describe("findActiveHref", () => {
   };
 
   it("picks the most specific link, so one group opens", () => {
-    expect(active("/orders/delivery")).toBe("/orders/delivery");
-    expect(groupsOf("/orders/delivery")).toEqual(["ordersGroup"]);
-    expect(active("/orders")).toBe("/orders");
-    expect(active("/orders/riders")).toBe("/orders/riders");
-    expect(active("/orders/customers")).toBe("/orders/customers");
-    expect(groupsOf("/orders/customers")).toEqual(["customersGroup"]);
+    expect(active(`${S}/orders/delivery`)).toBe(`${S}/orders/delivery`);
+    expect(groupsOf(`${S}/orders/delivery`)).toEqual(["ordersGroup"]);
+    expect(active(`${S}/orders`)).toBe(`${S}/orders`);
+    expect(active(`${S}/orders/riders`)).toBe(`${S}/orders/riders`);
+    expect(active(`${S}/customers`)).toBe(`${S}/customers`);
+    expect(groupsOf(`${S}/customers`)).toEqual(["customersGroup"]);
     expect(groupsOf("/reviews")).toEqual(["customersGroup"]);
     expect(active("/settings/plan")).toBe("/settings/plan");
     expect(active(`${S}/settings/payments`)).toBe(`${S}/settings`);
@@ -491,8 +495,9 @@ describe("resolveDashboardRoute", () => {
   });
 
   it("still resolves existing pages", () => {
-    expect(resolveDashboardRoute("/orders").title).toBe("orders");
-    expect(resolveDashboardRoute("/orders/riders").title).toBe("riders");
+    expect(resolveDashboardRoute(`${S}/orders`).title).toBe("orders");
+    expect(resolveDashboardRoute(`${S}/customers`).title).toBe("customers");
+    expect(resolveDashboardRoute(`${S}/orders/riders`).title).toBe("riders");
     expect(resolveDashboardRoute("/financial").title).toBe("accountStatements");
     expect(resolveDashboardRoute("/wallet/transactions").title).toBe("transactions");
   });
@@ -516,6 +521,13 @@ describe("Products under their store (F-87c slice 2)", () => {
     expect(products.map((r) => fillStoreHref(r.href, STORE))).toEqual([P, `${P}/add`, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
     expect(products.map((r) => fillStoreHref(r.href, null))).toEqual([null, null, null, null, null]);
     expect(COMMAND_PALETTE_ROUTES.some((r) => r.href.startsWith("/stores/[storeId]/settings"))).toBe(false);
+  });
+
+  it("lists the Offers page in the command palette, under Marketing (F-145f)", () => {
+    const offers = COMMAND_PALETTE_ROUTES.find((r) => r.href === "/stores/[storeId]/offers");
+    expect(offers).toMatchObject({ title: "offers", parent: "marketing" });
+    expect(fillStoreHref(offers!.href, STORE)).toBe(`${S}/offers`);
+    expect(resolveDashboardRoute(`${S}/offers`)).toMatchObject({ title: "offers", parent: "marketing" });
   });
 
   it("keeps the Products label for a seller with no store (the old list), without the store-only items", () => {

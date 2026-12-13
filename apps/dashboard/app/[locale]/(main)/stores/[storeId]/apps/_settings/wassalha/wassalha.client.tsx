@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { disconnectStoreApp } from "../../apps.server";
 import { DisconnectAppButton } from "../../disconnect-button.client";
 import { saveWassalha, type WassalhaForm } from "./wassalha.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const TEXT_FIELDS = ["postId", "merchantName", "warehouseName", "senderName"] as const;
 
@@ -170,7 +171,7 @@ export function WassalhaApp({
           {connected && (
             <>
               <SellerButton asChild variant="mini">
-                <Link href="/orders">
+                <Link href={storePageHref(storeId, "/orders")}>
                   <ClipboardList className="size-4" aria-hidden />
                   {t("goToOrders")}
                 </Link>

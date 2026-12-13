@@ -3,12 +3,13 @@ title: أي عرض تختار؟
 description: الفرق بين الكوبون والخصم التلقائي وعروض الكمية والحزم والمنتجات المكملة في طلبي، وكيف تُحسب معًا في السلة.
 order: 10
 group: العروض والخصومات
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/orders/line-discounts.lib.ts
   - packages/lib/src/orders/automatic-discounts.lib.ts
   - apps/dashboard/app/[locale]/(main)/coupons/page.tsx
   - apps/dashboard/app/[locale]/(main)/marketing/discounts/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/offers/offers.lib.ts
 ---
 
 في طلبي استخدم الكوبون إذا أردت كودًا يكتبه العميل، والخصم التلقائي إذا أردت خصمًا يعمل وحده. ولعرض على منتج معين استخدم عروض الكمية أو الحزمة أو المنتج المكمل.
@@ -27,6 +28,10 @@ sources:
 | توصيل مجاني فوق مبلغ | [الشحن المجاني](/marketing/free-shipping-and-minimum-order) |
 
 أنت من يتحمل قيمة كل خصم.
+
+## كل عروضك في مكان واحد
+
+افتح **التسويق** › **العروض**. تجد فيها المنتجات المكملة، والعرض قبل المغادرة، وعروض الكمية، والحزم، وإشعارات المبيعات، والشحن المجاني. يظهر لكل أداة هل هي مفعّلة، وتفتح إعداداتها.
 
 ## ماذا يحدث إذا اجتمعت العروض؟
 

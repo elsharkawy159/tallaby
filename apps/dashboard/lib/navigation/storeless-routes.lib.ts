@@ -15,6 +15,10 @@
  * - `/stores/<section>/…` for every store section (`STORE_SECTIONS`), the only
  *   form for sections whose top-level path is an account page (`/shipping`,
  *   `/settings`).
+ * - an account address whose page moved under the store (`MOVED_STORE_PAGES`,
+ *   F-145d: `/orders/customers` → `/stores/<id>/customers`); its old page is a
+ *   redirect page that keeps the query (`/orders?order=<id>` from emails, push
+ *   and the bell keeps opening the order).
  * `/products/…` and `/welcome` have their own redirect pages (`/welcome`, like
  * `/stores/<id>/welcome`, goes to the home: the welcome page was removed, 2026-11-28).
  */
@@ -27,7 +31,10 @@ export const STORE_SECTIONS = [
   "analytics",
   "apps",
   "catalog",
+  "customers",
   "earnings",
+  "offers",
+  "orders",
   "products",
   "settings",
   "shipping",
@@ -58,6 +65,37 @@ export const STORE_SETTINGS_PAGES = [
   "trash",
 ] as const;
 
+/**
+ * Account addresses whose page moved under the store (F-145d, docs/dashboard-ux-map.md
+ * §9.4): old path (no leading slash) → the store-relative path. Exact paths only;
+ * each old address keeps a redirect page in `app/[locale]/(main)`.
+ */
+export const MOVED_STORE_PAGES = {
+  orders: "orders",
+  "orders/missed": "orders/missed",
+  "orders/pending-carts": "orders/pending-carts",
+  "orders/delivery": "orders/delivery",
+  "orders/riders": "orders/riders",
+  "orders/new": "orders/new",
+  "orders/customers": "customers",
+} as const satisfies Record<string, string>;
+
+export type MovedStorePage = keyof typeof MOVED_STORE_PAGES;
+
+/** The store-relative segments of a moved account page, or null. */
+function movedStoreSegments(pathSegments: readonly string[]): string[] | null {
+  const key = pathSegments.join("/");
+  return Object.prototype.hasOwnProperty.call(MOVED_STORE_PAGES, key)
+    ? MOVED_STORE_PAGES[key as MovedStorePage].split("/")
+    : null;
+}
+
+/** The old account address of a store-relative path that moved (`customers` → `orders/customers`), or null. */
+function movedAccountPath(storeRelative: string): string | null {
+  for (const [from, to] of Object.entries(MOVED_STORE_PAGES)) if (to === storeRelative) return from;
+  return null;
+}
+
 const LOCALE_PREFIX_RE = /^\/(?:ar|en)(?=\/|$)/;
 
 type Query = Record<string, string | string[] | undefined> | undefined;
@@ -72,6 +110,8 @@ function includes(list: readonly string[], value: string | undefined): value is 
  * Empty and dot segments are refused, so nothing can climb out of the store.
  */
 function storeRelativeSegments(pathSegments: readonly string[]): string[] | null {
+  const moved = movedStoreSegments(pathSegments);
+  if (moved) return moved;
   const [first, ...rest] = pathSegments;
   let segments: string[];
   if (first === "stores") {
@@ -136,7 +176,36 @@ export function toStorelessPath(pathname: string): string {
   const joined = `/${segments.join("/")}`;
   if (includes(TOP_LEVEL_STORE_SECTIONS, section) || section === "products") return `${joined}${suffix}`;
   if (section === "welcome" && more.length === 0) return `/welcome${suffix}`;
+  const moved = movedAccountPath(segments.join("/"));
+  if (moved) return `/${moved}${suffix}`;
   if (section === "settings" && includes(STORE_SETTINGS_PAGES, more[0])) return `${joined}${suffix}`;
   // `/stores/<id>/shipping`, `/stores/<id>/settings` (and anything else in a store section).
   return `/stores${joined}${suffix}`;
+}
+
+/**
+ * The address of a moved account page (`/orders?order=<id>`, `/orders/customers`)
+ * under `storeId`, query and hash kept: `/stores/<id>/orders?order=<id>`. With no
+ * store, or an href that is not a moved page, the href is returned as is (the
+ * old address redirects to the selected store). Navigation only: the page
+ * checks the store belongs to the session's seller.
+ */
+export function storePageHref(storeId: string | null | undefined, href: string): string {
+  if (!storeId) return href;
+  const cut = href.search(/[?#]/);
+  const path = cut === -1 ? href : href.slice(0, cut);
+  const suffix = cut === -1 ? "" : href.slice(cut);
+  const segments = movedStoreSegments(path.split("/").filter(Boolean));
+  return segments ? `/stores/${encodeURIComponent(storeId)}/${segments.join("/")}${suffix}` : href;
+}
+
+/**
+ * The store of a `/stores/<uuid>/…` dashboard path (locale prefix allowed) when
+ * it is one of `storeIds` (the session seller's own stores), else null. Lets the
+ * sidebar follow the store in the address. Navigation only, never a write target.
+ */
+export function storeIdFromPath(pathname: string, storeIds: readonly string[]): string | null {
+  const bare = pathname.replace(LOCALE_PREFIX_RE, "");
+  const id = /^\/stores\/([^/?#]+)/.exec(bare)?.[1];
+  return id && isUuid(id) && storeIds.includes(id) ? id : null;
 }

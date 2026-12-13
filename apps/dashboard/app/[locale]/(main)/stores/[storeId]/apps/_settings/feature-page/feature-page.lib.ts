@@ -4,7 +4,7 @@ import { accountPageHref } from "@/lib/stores/open-store.lib";
 /**
  * Where each `feature_page` app's own dashboard page is (owner, 2026-11-27).
  * Store-scoped pages (`/stores/<id>/…`) get this store. Account-level pages
- * (/coupons, /orders/…, /reviews, /marketing/…) show the sidebar's selected
+ * (/coupons, /reviews, /marketing/…) show the sidebar's selected
  * store, so featurePageLinkHref opens them through the open-store route, which
  * selects this store first (docs/dashboard-ux-map.md §5.1 B1). Typed as a full
  * Record, so a new APP_FEATURE_PAGES key does not compile without its page.
@@ -17,12 +17,12 @@ export const FEATURE_PAGE_HREFS: Record<AppFeaturePage, (storeId: string) => str
   email_campaigns: () => "/marketing/emails",
   catalog_share: () => "/marketing/catalog",
   order_protection: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/protection`,
-  missed_orders: () => "/orders/missed",
+  missed_orders: (storeId) => `/stores/${encodeURIComponent(storeId)}/orders/missed`,
   store_app: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/app`,
   languages: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings#languages`,
   shoppable_gallery: (storeId) => `/stores/${encodeURIComponent(storeId)}/editor`,
   min_order: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/checkout#min-order`,
-  customers: () => "/orders/customers",
+  customers: (storeId) => `/stores/${encodeURIComponent(storeId)}/customers`,
   inventory: (storeId) => `/stores/${encodeURIComponent(storeId)}/products/inventory`,
   cod_deposit: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/payments`,
   reviews: () => "/reviews",

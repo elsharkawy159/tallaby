@@ -7,6 +7,7 @@ import { customerPhone } from "@workspace/lib/customers";
 import { Note, Tag } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
 import type { SellerOrderRow } from "./orders.types";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 /**
  * Risk signals of a store order (ROADMAP.md F-02d): the phone refused orders
@@ -56,7 +57,7 @@ export function OrderRiskNote({ order }: { order: SellerOrderRow }) {
         )}
         {phone && (
           <Link
-            href="/orders/customers"
+            href={storePageHref(order.storeId, "/orders/customers")}
             className="inline-flex w-fit items-center underline underline-offset-4 hover:no-underline max-[600px]:min-h-10"
           >
             {t("seeCustomers")}

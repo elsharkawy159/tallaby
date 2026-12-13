@@ -51,6 +51,7 @@ import { PrintOrdersButton } from "./print-orders-button.client";
 import { WassalhaExportButton } from "./wassalha-export.client";
 import { WassalhaTrackingUpload } from "./wassalha-tracking.client";
 import { OrdersGrowthGuide, type OrdersGrowthGuideProps } from "./orders-growth-guide.client";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const VIEW_STORAGE_KEY = "tl-orders-view";
 
@@ -427,7 +428,7 @@ export function VendorOrdersTable({
             {storeChannel && shipQueue.wassalha && <WassalhaTrackingUpload storeId={filters.channel} />}
             <PrintOrdersButton orderIds={printIds} total={total} showCount />
             <SellerButton asChild>
-              <Link href="/orders/new">
+              <Link href={storePageHref(storeChannel ? filters.channel : null, "/orders/new")}>
                 <Plus aria-hidden />
                 {t("createOrder")}
               </Link>

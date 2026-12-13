@@ -1,4 +1,8 @@
 {
+  "pageHelp": {
+    "openGuide": "مساعدة لهذه الصفحة",
+    "askMate": "اسأل Tallaby Mate عن هذه الصفحة"
+  },
   "bottomNav": {
     "label": "التنقل الرئيسي",
     "home": "الرئيسية",
@@ -830,6 +834,8 @@
     "failedToUpdateProductStatus": "فشل تحديث حالة المنتج",
     "digitalNeedsFileToPublish": "أضف الملف قبل نشر هذا المنتج الرقمي.",
     "productUpdatedSuccessfully": "تم تحديث المنتج بنجاح!",
+    "addAnother": "أضف منتجًا آخر",
+    "setDeliveryPrices": "حدد أسعار التوصيل",
     "viewOnStore": "عرض",
     "failedToUpdateProduct": "فشل تحديث المنتج",
     "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
@@ -1361,6 +1367,7 @@
         "lockedTemplate": "اختر ثيم متجرك أولًا",
         "chooseTemplate": "اختر ثيمًا",
         "successTitle": "متجرك أصبح متاحًا! 🎉",
+        "nextStep": "الخطوة التالية: {step}",
         "successBody": "مبروك! يمكن للعملاء الآن زيارة متجرك والطلب منه. شارك رابط متجرك:",
         "copy": "نسخ الرابط",
         "copied": "تم نسخ الرابط",
@@ -1925,6 +1932,13 @@
     }
   },
   "productForm": {
+    "chooser": {
+      "label": "طريقة الإضافة",
+      "ai": "بالذكاء الاصطناعي",
+      "url": "من رابط",
+      "file": "من ملف",
+      "manual": "يدويًا"
+    },
     "urlStage": {
       "back": "رجوع",
       "mode": "إضافة من روابط المنتجات",
@@ -4363,6 +4377,9 @@
     "confirmPasswordPlaceholder": "اكتب كلمة المرور مرة أخرى",
     "createAccount": "أنشئ حسابي",
     "setupTitle": "جهّز متجرك",
+    "trialLine": "لديك {days, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}} لتجربة متجرك. بعدها اشحن محفظتك مرة واحدة ليبقى متجرك متاحًا.",
+    "editAddress": "عدّل",
+    "switchLanguage": "غيّرها إلى {language}",
     "brandName": "اسم المتجر",
     "brandNamePlaceholder": "الاسم الذي يراه عملاؤك",
     "industry": "مجال المتجر",
@@ -6357,6 +6374,7 @@
       "docs": "اقرأ الشرح",
       "screenshots": "صور من التطبيق",
       "onlyThisStore": "الإعدادات هنا لمتجر {store} فقط.",
+      "partOf": "ضمن",
       "noSettings": "هذا التطبيق لا يحتاج إعدادات: يعمل بمجرد تثبيته.",
       "paymentMethods": "طرق الدفع المتاحة لعملائك",
       "paymentMethodsNote": "تظهر عند الدفع فقط الطرق التي تفعّلها في حسابك على {vendor}.",
@@ -7106,6 +7124,8 @@
       "continue": "متابعة إلى الدفع",
       "refresh": "تحقق مرة أخرى",
       "backToWallet": "العودة إلى المحفظة",
+      "backToPage": "ارجع إلى حيث كنت",
+      "goHome": "اذهب إلى الرئيسية",
       "tryAgain": "حاول مرة أخرى",
       "errors": {
         "invalid": "اكتب المبلغ بالدولار، مثل 10.",
@@ -8912,6 +8932,21 @@
         "rateLimited": "تغييرات كثيرة في وقت واحد. انتظر قليلًا وحاول مرة أخرى.",
         "generic": "حدث خطأ ما. حاول مرة أخرى."
       }
+    }
+  },
+  "offersPage": {
+    "title": "العروض",
+    "description": "كل أدوات العروض في مكان واحد. افتح أي أداة لتضبطها.",
+    "on": "مفعّل",
+    "off": "متوقف",
+    "open": "افتح",
+    "items": {
+      "crossSell": "اعرض منتجًا آخر بخصم تحت المنتج وفي السلة.",
+      "downsell": "عرض أخير لمن يغادر صفحة الدفع.",
+      "quantityOffers": "سعر أقل عند شراء كمية أكبر. تضبطه من صفحة كل منتج.",
+      "bundles": "عدة منتجات بسعر واحد.",
+      "salesPopup": "إشعارات صغيرة بالطلبات الحديثة لزوار متجرك.",
+      "freeShipping": "توصيل مجاني فوق مبلغ، أو حد أدنى للطلب."
     }
   },
   "storeAnalytics": {
@@ -11309,6 +11344,7 @@
       "points": "{count, plural, zero {لا نقاط ذكاء اصطناعي} one {نقطة واحدة} two {نقطتان} few {# نقاط} many {# نقطة} other {# نقطة}}",
       "welcomeTitle": "مرحبًا، أنا Tallaby Mate 👋",
       "welcomeBody": "اسألني عن أي شيء في لوحة التحكم: إضافة منتج، أو إنشاء كوبون، أو ربط النطاق، وغير ذلك.",
+      "pageGuide": "اقرأ دليل هذه الصفحة",
       "tryAsking": "جرّب أن تسأل",
       "placeholder": "اسأل Tallaby Mate…",
       "send": "إرسال",

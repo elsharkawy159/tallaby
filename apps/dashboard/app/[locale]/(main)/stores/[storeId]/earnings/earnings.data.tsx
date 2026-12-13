@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { isNegativeAmount, SALE_STATE_TONE, saleState } from "./earnings.lib";
 import { KycCard } from "./kyc.client";
 import { WithdrawCard } from "./withdraw.client";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const EGP = { currency: "EGP" } as const;
 const PAYOUT_HISTORY_SIZE = 20;
@@ -111,7 +112,7 @@ export async function EarningsSection({
         <span className="flex flex-wrap items-center gap-1.5">
           {sale.orderId && sale.orderNumber && !ordersLocked ? (
             <Link
-              href={`/orders?order=${sale.orderId}`}
+              href={storePageHref(storeId, `/orders?order=${sale.orderId}`)}
               className="relative z-10 font-semibold text-(--s-link) underline-offset-2 hover:underline"
             >
               <bdi>{sale.orderNumber}</bdi>

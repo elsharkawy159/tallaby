@@ -450,7 +450,7 @@ export const OUT_OF_REACH: Record<OutOfReachKey, { path: (storeId: string) => st
     words: words(["payment", "payments", "الدفع"]),
   },
   orders: {
-    path: () => "/orders",
+    path: (id) => `/stores/${id}/orders`,
     strong: words(["my orders", "show orders", "new orders", "cancel the order", "cancel an order", "order status", "طلباتي", "الطلبات الجديده", "الغي الطلب", "حاله الطلب"]),
     words: words(["orders", "طلبات"]),
   },

@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { PRINT_MAX_ORDERS } from "@/app/[locale]/print/orders/print-orders.lib";
 import { requireOrdersView } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { getLiveSelectedStoreUrl } from "@/lib/stores/store-link.server";
+import { getLiveStoreUrl } from "@/lib/stores/store-link.server";
 import {
   countOrdersByTab,
   listFilteredOrderIds,
@@ -35,8 +35,11 @@ function started<T>(promise: Promise<T>): Promise<T> {
 }
 
 export async function VendorOrdersData({
+  storeId,
   searchParams,
 }: {
+  /** The store in the address, already checked against the session's seller (loadStorePageAccess). */
+  storeId: string;
   searchParams: Partial<Record<keyof OrdersListFilters | "order", string | string[] | undefined>>;
 }) {
   // Locked orders (F-84) throw here, before any order is read: the page shows the top-up screen first.
@@ -47,10 +50,10 @@ export async function VendorOrdersData({
   const contextP = started(loadOrderRowContext(sellerId));
   // The same per-request read loadOrderRowContext makes (cache()): the channel
   // needs only the stores, not the Bosta and Wassalha lists still loading.
-  const { stores, selected } = await getSellerStores();
-  // Always the sidebar's active store (owner, 2026-11-29: stores are separate);
-  // an old `?channel=` is ignored. A seller with no store lists the account.
-  const channel = resolveOrdersChannel(null, stores.map((s) => s.id), selected?.id ?? null);
+  const { stores } = await getSellerStores();
+  // The store in the address (F-145d; stores are separate, owner 2026-11-29); an
+  // old `?channel=` is ignored. resolveOrdersChannel keeps it only when it is one of the seller's stores.
+  const channel = resolveOrdersChannel(storeId, stores.map((s) => s.id), null);
   const isStore = channel !== "all";
   const overviewP = started(loadOrdersOverview(sellerId, channel));
 
@@ -98,12 +101,12 @@ export async function VendorOrdersData({
   const initialOrderId =
     requestedOrderId && (rows.some((o) => o.id === requestedOrderId) || linked.length > 0) ? requestedOrderId : null;
 
-  // No order yet: a how-to for the first orders, on the store selected in the sidebar (owner, 2026-11-28).
+  // No order yet: a how-to for the first orders, on this store (owner, 2026-11-28).
   // getSellerStores returns only this seller's stores; the link is display only.
   const growthGuide =
-    overview.orders === 0 && selected
+    overview.orders === 0 && isStore
       ? // The share step needs a live store (F-145a): no link while it is offline.
-        { storeId: selected.id, storeUrl: await getLiveSelectedStoreUrl().catch(() => null) }
+        { storeId: channel, storeUrl: await getLiveStoreUrl(channel).catch(() => null) }
       : null;
 
   return (

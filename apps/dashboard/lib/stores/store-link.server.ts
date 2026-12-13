@@ -41,3 +41,16 @@ export const getLiveSelectedStoreUrl = cache(async (): Promise<string | null> =>
   if (selected?.siteStatus !== "published" || lock.storeOffline) return null;
   return (await getSelectedStoreLink().catch(() => null))?.url ?? null;
 });
+
+/**
+ * `getLiveSelectedStoreUrl` for one of the session seller's stores by id (a
+ * `/stores/<id>/…` page): null for a store that is not this seller's (getSellerStores
+ * only ever returns this seller's stores), offline or with no address. Display only.
+ */
+export const getLiveStoreUrl = cache(async (storeId: string): Promise<string | null> => {
+  const [{ stores }, lock] = await Promise.all([getSellerStores(), currentOrderLock()]);
+  const store = stores.find((s) => s.id === storeId);
+  if (!store?.subdomain || store.siteStatus !== "published" || lock.storeOffline) return null;
+  const customDomain = await findCustomDomainForSubdomain(store.subdomain).catch(() => null);
+  return storeUrl(store.subdomain, customDomain);
+});

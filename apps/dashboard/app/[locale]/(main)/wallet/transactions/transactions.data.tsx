@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/i18n/format";
 import { translateStatus } from "@/lib/i18n/status";
 import { ENTRIES_PAGE_SIZE, ENTRY_FILTERS, entryCursor, listStoreWalletEntries, type EntryFilter } from "../store-wallet.server";
 import { walletMoney } from "../store-wallet.lib";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 const PATH = "/wallet/transactions";
 
@@ -87,7 +88,7 @@ export async function WalletTransactionsSection({
                     {entry.orderId && entry.orderNumber && (
                       <>
                         {" · "}
-                        <Link href={`/orders?order=${entry.orderId}`} className="text-(--s-link) underline-offset-2 hover:underline">
+                        <Link href={storePageHref(entry.storeId, `/orders?order=${entry.orderId}`)} className="text-(--s-link) underline-offset-2 hover:underline">
                           {entry.orderNumber}
                         </Link>
                       </>

@@ -1,35 +1,14 @@
-import { Suspense } from "react";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { OrdersLocked } from "@/components/orders/orders-locked";
-import { PageContainer } from "@/components/seller-ui";
-import { ShippingData } from "../delivery/shipping.data";
-import { ShippingSkeleton } from "../delivery/shipping.skeleton";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-/** Riders (PLAN.md §7.2, P3-06): the delivery workspace opened on its riders view. */
-export default function RidersPage() {
-  return (
-    <Suspense
-      fallback={
-        <PageContainer>
-          <ShippingSkeleton />
-        </PageContainer>
-      }
-    >
-      <RidersContent />
-    </Suspense>
-  );
-}
-
-async function RidersContent() {
-  const lock = await currentOrderLock();
-  if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
-  return (
-    <PageContainer>
-      <Suspense fallback={<ShippingSkeleton />}>
-        <ShippingData view="riders" />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * Riders moved under its store (F-145d): `/orders/riders` → `/stores/<id>/orders/riders`. Emails, push, bell rows and
+ * bookmarks still link here, so this opens the same page of the sidebar's selected
+ * store with the full query kept (`/orders?order=<id>` keeps opening the order).
+ * No store yet: My stores.
+ */
+export default async function LegacyRidersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["orders", "riders"], await searchParams);
 }

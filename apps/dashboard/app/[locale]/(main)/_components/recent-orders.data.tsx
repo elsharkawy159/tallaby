@@ -19,6 +19,8 @@ import {
   resolveVendorOrderStatus,
 } from "../orders/orders.lib";
 import { currentOrderLock } from "@/lib/auth/require-seller.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
+import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getRecentOrders } from "./home.queries";
 import { HeaderLink } from "./home-ui";
 
@@ -44,11 +46,13 @@ export async function RecentOrdersData() {
   // Names and totals stay hidden until the first top-up (F-68).
   if ((await currentOrderLock()).ordersLocked) return null;
   const locale = await getLocale();
-  const [orders, t, tStatus, now] = await Promise.all([
+  const [orders, t, tStatus, now, { selected }] = await Promise.all([
     getRecentOrders(locale),
     getTranslations("home.orders"),
     getTranslations("status"),
     getNow(),
+    // "View all" opens the selected store's orders (F-145d); per-request memo.
+    getSellerStores(),
   ]);
 
   // Recent dates read better as "12 minutes ago"; older ones as a date.
@@ -66,7 +70,7 @@ export async function RecentOrdersData() {
         id="orders-title"
         title={t("title")}
         description={orders.length ? t("description", { count: orders.length }) : undefined}
-        action={<HeaderLink href="/orders">{t("viewAll")}</HeaderLink>}
+        action={<HeaderLink href={storePageHref(selected?.id, "/orders")}>{t("viewAll")}</HeaderLink>}
       />
       {orders.length === 0 ? (
         <EmptyState
@@ -90,7 +94,7 @@ export async function RecentOrdersData() {
             label={t("title")}
             rows={orders}
             rowKey={(item) => item.id}
-            rowHref={(item) => `/orders?order=${item.orderId}`}
+            rowHref={(item) => storePageHref(item.order?.storeId, `/orders?order=${item.orderId}`)}
             rowLabel={(item) => getOrderDisplayNumber(item)}
             columns={[
               {

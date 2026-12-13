@@ -14,6 +14,7 @@ import { Checkbox } from "@workspace/ui/components/checkbox";
 import { EGYPT_GOVERNORATES, getGovernorateLabel } from "@workspace/lib/shipping";
 import { Field, FieldRow, IconButton, NativeSelect, OptionCard, OptionCards, SectionCard, SellerButton, SellerCard, TextArea, TextInput } from "@/components/seller-ui";
 import { cn } from "@/lib/utils";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 import {
   createManualOrderAction,
   previewManualOrderAction,
@@ -180,7 +181,7 @@ export function ManualOrderForm({
         setLink({ url: result.linkUrl, phone: result.phone, orderNumber: result.orderNumber });
         return;
       }
-      router.push(`/orders?order=${result.orderId}`);
+      router.push(storePageHref(storeId, `/orders?order=${result.orderId}`));
     });
 
   if (link) {
@@ -206,7 +207,7 @@ export function ManualOrderForm({
           >
             {t("copyLink")}
           </SellerButton>
-          <SellerButton variant="mini" onClick={() => router.push("/orders")}>
+          <SellerButton variant="mini" onClick={() => router.push(storePageHref(storeId, "/orders"))}>
             {t("backToOrders")}
           </SellerButton>
         </div>

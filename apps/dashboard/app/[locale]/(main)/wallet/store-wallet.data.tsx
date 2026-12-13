@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   AlertTriangle,
   ChevronDown,
@@ -16,6 +17,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { loadBillingState } from "@/lib/billing/billing-state.server";
 import { readRenderSwitch as isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { IconTile, Note, Row, Rows, SellerCard, SellerCardHeader } from "@/components/seller-ui";
+import { PageHelpButton } from "@/components/seller-ui/page-help-button.client";
 import { formatDate } from "@/lib/i18n/format";
 import { getStoreWalletOverview } from "./store-wallet.server";
 import { FEE_PER_ORDER_EGP, FEE_PER_ORDER_USD, orderCountValues, ordersCovered, walletMoney } from "./store-wallet.lib";
@@ -82,6 +84,10 @@ export async function StoreWalletSection({
                 {t(`walletStatus.${overview.status}`)}
               </span>
             )}
+            {/* The page's "?" (F-145g); the wallet has its own header instead of PageHeader. */}
+            <Suspense fallback={null}>
+              <PageHelpButton className="-my-1.5 size-7 text-white/70 hover:bg-white/10 hover:text-white max-[600px]:size-8" />
+            </Suspense>
           </h1>
           <p className="flex flex-wrap items-baseline gap-3">
             <bdi

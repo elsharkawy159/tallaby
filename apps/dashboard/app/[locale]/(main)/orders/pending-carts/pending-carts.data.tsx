@@ -4,28 +4,32 @@ import { listStoreLeadSettings } from "@workspace/lib/checkout-leads/server";
 import { Note, PageHeader } from "@/components/seller-ui";
 import { requireOrdersStore } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 import { PendingCartsView } from "./pending-carts.client";
 import { parsePendingCartsFilters, PENDING_CART_MAX_AGE_DAYS } from "./pending-carts.lib";
 import { listStorePendingCarts } from "./pending-carts.query";
 
 /**
  * Orders › Pending carts (ROADMAP.md F-67): one page of the carts of a store the
- * session's seller owns: always the sidebar's selected store (stores are
- * separate, owner 2026-11-29; an old `?store=` link is ignored). Read fresh on
- * every request (personal data).
+ * session's seller owns: the store in the address (F-145d; stores are separate,
+ * owner 2026-11-29; an old `?store=` link is ignored). Read fresh on every
+ * request (personal data).
  */
 export async function PendingCartsData({
+  storeId,
   searchParams,
 }: {
+  /** Already checked by the page; requireOrdersStore checks it again below. */
+  storeId: string;
   searchParams: { page?: unknown; size?: unknown };
 }) {
-  const [{ stores, selected }, t, locale] = await Promise.all([
+  const [{ stores }, t, locale] = await Promise.all([
     getSellerStores(),
     getTranslations("pendingCarts"),
     getLocale(),
   ]);
-  const picked = selected;
-  const missedHref = "/orders/missed";
+  const picked = stores.find((s) => s.id === storeId) ?? null;
+  const missedHref = storePageHref(storeId, "/orders/missed");
 
   const header = (
     <>

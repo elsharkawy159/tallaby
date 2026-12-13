@@ -83,6 +83,8 @@ import { markProductAiAssisted } from "./ai/ai-source.server";
 
 import { UrlAddStage } from "./url-add-stage.client";
 import { useAddMethod } from "./use-add-method";
+import type { AddView } from "./add-method.lib";
+import { AddChooser } from "./add-chooser.client";
 import type { SellerTaxonomyOption } from "../categories-brands/categories-brands.dto";
 import { useProductStoreId, useProductsHref } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
 import { queueProductCreatedToast, showProductSavedToast } from "../_components/product-saved-toast.client";
@@ -111,7 +113,10 @@ interface AddProductProps {
 /** The page's padding and width, shared by the header and the form so they line up. */
 const COLUMN = "mx-auto w-full max-w-[1320px] px-7 max-[1020px]:px-4 max-[600px]:px-3";
 
-/** "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works. */
+/**
+ * "Import product" and "Import from link" are hidden for now (owner, 2026-12-04); the dialog still works.
+ * Product links open from the chooser's "From a link" instead (`?method=url`, F-145f).
+ */
 const IMPORT_VISIBLE = false;
 
 const LOCALE_LABELS: Record<SupportedLocale, string> = {
@@ -131,7 +136,7 @@ export default function AddProduct(props: AddProductProps) {
 /** A new product opens on the form, with its stored draft in it; the AI chat opens over it, and product links are a screen of their own. */
 function NewProduct(props: AddProductProps) {
   const { view, pick } = useAddMethod(props.aiEnabled ?? false);
-  return <AddProductForm {...props} aiStageOpen={view === "ai"} urlStageOpen={view === "url"} onPickMethod={pick} />;
+  return <AddProductForm {...props} addView={view} aiStageOpen={view === "ai"} urlStageOpen={view === "url"} onPickMethod={pick} />;
 }
 
 function AddProductForm({
@@ -144,14 +149,17 @@ function AddProductForm({
   afterForm,
   aiStageOpen = false,
   urlStageOpen = false,
+  addView = "manual",
   onPickMethod,
 }: AddProductProps & {
   /** The AI chat is open over the form. */
   aiStageOpen?: boolean;
   /** The product-link screen (?method=url) shows instead of the form. */
   urlStageOpen?: boolean;
-  /** To the AI screen or back to the form, for a new product. */
-  onPickMethod?: (method: "ai" | "manual") => void;
+  /** The view of a new product, for the chooser (F-145f). */
+  addView?: AddView;
+  /** To the AI chat, the link screen or back to the form, for a new product. */
+  onPickMethod?: (method: AddView) => void;
 }) {
   const isEdit = Boolean(edit);
   const router = useRouter();
@@ -652,6 +660,13 @@ function AddProductForm({
             </div>
             <ProgressChips activeSection={activeSection} />
           </div>
+
+          {/* How to add it (F-145f): AI, a link, a file or by hand, in one place. */}
+          {!isEdit && onPickMethod && (
+            <div className={cn(COLUMN, "pt-5 max-[600px]:pt-3")}>
+              <AddChooser view={addView} aiEnabled={aiEnabled} onPick={onPickMethod} onLeave={draft.saveNow} />
+            </div>
+          )}
 
           {/* Desktop: what every product needs, and the wide editors, beside the short optional sections.
               Below xl it is one column, with the edit page's own sections (afterForm) last. */}

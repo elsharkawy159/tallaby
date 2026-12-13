@@ -33,7 +33,7 @@ export async function exportForWassalha(storeId: string, orderIds: string[]): Pr
     const result = await exportWassalhaOrders(seller.sellerId, store.id, ids);
     if (!result.success) return { success: false, error: ERRORS[result.error] };
 
-    revalidateDashboardPath("/orders");
+    revalidateDashboardPath("/stores/[storeId]/orders", "page");
     return {
       success: true,
       data: {

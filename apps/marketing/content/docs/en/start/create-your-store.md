@@ -10,7 +10,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/_components/setup-checklist.lib.ts
 ---
 
-To create your Tallaby store, sign up, then enter your store's name, URL and phone number, and choose its industry and language. You don't need a bank card.
+To create your Tallaby store, sign up, then enter your store's name and phone number and choose its industry. You don't need a bank card.
 
 ## Create your account
 
@@ -20,11 +20,11 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 
 ## Set up your store
 
-1. Enter your **Store name** as customers will see it.
-2. Check the **Store URL**, such as `mystore.tallaby.com`. You can change it later.
-3. Enter your **Phone number**.
-4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
-5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
+1. Enter your **Store name** as customers will see it. Your **Store URL**, such as `mystore.tallaby.com`, is made from the name and shows under it. To change it, press **Edit**. You can also change it later.
+2. Enter your **Phone number**.
+3. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
+4. Your store's language is the language of the page. To use the other one, press **Switch to English** (or **غيّرها إلى العربية**).
+5. Press **Create my store**.
 
 Your store is created, and the dashboard home opens with the steps to get it ready, in this order:
 
@@ -43,7 +43,7 @@ Your store already has a ready theme, Tallaby Classic. It goes live as soon as y
 ## If something goes wrong
 
 - **No confirmation email:** check your spam folder, then press **Resend email**.
-- **The URL is taken:** choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.
+- **The URL is taken:** the URL field opens by itself. Choose a suggestion. It must be 3 to 32 characters: lowercase English letters, numbers and dashes.
 - **The number isn't accepted:** check the country code beside it. A mobile number from any country on the list works.
 
 ## What next

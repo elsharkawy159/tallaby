@@ -102,6 +102,10 @@ describe("sellerNotificationHref", () => {
     expect(sellerNotificationHref({ type: "order_created", data: {} })).toBe("/orders");
     expect(sellerNotificationHref({ type: "whatsapp_order_confirmed", data: { orderId: ID } })).toBe(`/orders?order=${ID}`);
     expect(sellerNotificationHref({ type: "whatsapp_order_cancelled", data: { orderId: ID } })).toBe(`/orders?order=${ID}`);
+    // A row with its store opens that store's orders (F-145d); a forged store id is ignored.
+    expect(sellerNotificationHref({ type: "order_created", data: { orderId: ID }, storeId: ID })).toBe(`/stores/${ID}/orders?order=${ID}`);
+    expect(sellerNotificationHref({ type: "deposit_paid", data: {}, storeId: ID })).toBe(`/stores/${ID}/orders`);
+    expect(sellerNotificationHref({ type: "order_created", data: { orderId: ID }, storeId: "../x" })).toBe(`/orders?order=${ID}`);
   });
 
   it("encodes data it puts in the URL", () => {

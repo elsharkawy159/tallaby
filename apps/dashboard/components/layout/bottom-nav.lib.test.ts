@@ -9,13 +9,17 @@ describe("bottomNavLinks", () => {
   it("uses the sidebar's hrefs for the selected store", () => {
     expect(links).toEqual([
       { key: "dashboard", href: "/" },
-      { key: "ordersGroup", href: "/orders" },
+      { key: "ordersGroup", href: "/stores/s1/orders" },
       { key: "products", href: "/stores/s1/products" },
     ]);
   });
 
   it("opens the store-less product list with no store", () => {
     expect(bottomNavLinks(bottomNavEntries(null)).find((l) => l.key === "products")?.href).toBe("/products");
+  });
+
+  it("keeps the Orders tab with no store (/orders sends the seller to My stores)", () => {
+    expect(bottomNavLinks(bottomNavEntries(null)).find((l) => l.key === "ordersGroup")?.href).toBe("/orders");
   });
 });
 
@@ -32,15 +36,15 @@ describe("activeBottomNavKey", () => {
   });
 
   it("lights Orders for orders pages, delivery tracking and riders included (F-145)", () => {
-    expect(active("/orders")).toBe("ordersGroup");
-    expect(active("/orders/missed")).toBe("ordersGroup");
-    expect(active("/orders/abc-123")).toBe("ordersGroup");
-    expect(active("/orders/delivery")).toBe("ordersGroup");
-    expect(active("/orders/riders")).toBe("ordersGroup");
+    expect(active("/stores/s1/orders")).toBe("ordersGroup");
+    expect(active("/stores/s1/orders/missed")).toBe("ordersGroup");
+    expect(active("/stores/s1/orders/abc-123")).toBe("ordersGroup");
+    expect(active("/stores/s1/orders/delivery")).toBe("ordersGroup");
+    expect(active("/stores/s1/orders/riders")).toBe("ordersGroup");
   });
 
   it("lights More on every other section and the account block", () => {
-    expect(active("/orders/customers")).toBe("more");
+    expect(active("/stores/s1/customers")).toBe("more");
     expect(active("/reviews")).toBe("more");
     expect(active("/stores/s1/website/templates")).toBe("more");
     expect(active("/stores/s1/settings")).toBe("more");

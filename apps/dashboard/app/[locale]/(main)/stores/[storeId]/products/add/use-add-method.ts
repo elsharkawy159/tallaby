@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { resolveAddView } from "./add-method.lib";
+import { resolveAddView, type AddView } from "./add-method.lib";
 
 /** Where focus lands after each change of view; the page also returns to the top. */
 const FOCUS_TARGET = {
@@ -29,7 +29,7 @@ export function useAddMethod(aiEnabled: boolean) {
     document.getElementById(FOCUS_TARGET[view])?.focus({ preventScroll: true });
   }, [view]);
 
-  const pick = useCallback((method: "ai" | "manual") => {
+  const pick = useCallback((method: AddView) => {
     if (method === "manual") window.history.replaceState(null, "", window.location.pathname);
     else window.history.pushState(null, "", `?method=${method}`);
   }, []);

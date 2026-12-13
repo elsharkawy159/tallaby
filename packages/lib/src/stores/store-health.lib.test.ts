@@ -100,7 +100,7 @@ describe("buildStoreHealth", () => {
       STORE,
     );
     expect(check(health.checks, "product_photos")).toEqual({ key: "product_photos", status: "warn", count: 3, href: `/stores/${STORE}/products` });
-    expect(check(health.checks, "orders_waiting")).toEqual({ key: "orders_waiting", status: "warn", count: 2, href: `/orders?channel=${STORE}` });
+    expect(check(health.checks, "orders_waiting")).toEqual({ key: "orders_waiting", status: "warn", count: 2, href: `/stores/${STORE}/orders` });
     expect(check(health.checks, "stock")).toEqual({ key: "stock", status: "warn", count: 4, href: `/stores/${STORE}/products/inventory` });
     expect(check(health.checks, "questions")).toEqual({ key: "questions", status: "warn", count: 5, href: "/" });
     expect(check(buildStoreHealth(healthy, STORE).checks, "stock")).toMatchObject({ status: "ok", count: 0 });

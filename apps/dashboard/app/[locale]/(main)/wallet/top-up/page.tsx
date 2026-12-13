@@ -9,15 +9,20 @@ import { IconTile, PageContainer, SellerButton, SellerCard } from "@/components/
 import { PaymentMethodLogos } from "@/components/payments/payment-method-logos";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { walletMoney } from "../store-wallet.lib";
+import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
+import { loadSetupNextStep } from "../../_components/setup-next-step.server";
 
 export const instant = true;
 
-type SearchParams = { topUp?: string | string[] };
+type SearchParams = { topUp?: string | string[]; [TOP_UP_RETURN_PARAM]?: string | string[] };
 
 /**
  * Kashier sends the seller back here (PLAN.md P6-09). The status shown is the
  * stored one, set only by the signed webhook; the redirect's query string is
  * never trusted. A money page: the result streams in, never cached (rule 8).
+ * After a top-up that went through, the main button goes back to the page the
+ * seller came from (`from`, checked again here), else to the next open setup
+ * step, else Home (F-145g). Navigation only.
  */
 export default function TopUpReturnPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
@@ -34,19 +39,34 @@ export default function TopUpReturnPage({ searchParams }: { searchParams: Promis
 }
 
 async function TopUpReturnContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [{ topUp }, seller] = await Promise.all([searchParams, requireSeller().catch((error) => error)]);
+  const [query, seller] = await Promise.all([searchParams, requireSeller().catch((error) => error)]);
+  const { topUp } = query;
   if (isAccessError(seller)) redirect({ href: seller.code === "no_seller" ? "/signup" : "/login", locale: await getLocale() });
   if (seller instanceof Error) throw seller;
 
   const row = typeof topUp === "string" ? await getStoreTopUp(seller.sellerId, topUp) : null;
   if (!row) redirect({ href: "/wallet", locale: await getLocale() });
 
-  const [t, tPanel, locale] = await Promise.all([
+  const state = row.status === "succeeded" ? "succeeded" : row.status === "failed" || row.status === "cancelled" ? "failed" : "processing";
+  const back = safeTopUpReturnPath(query[TOP_UP_RETURN_PARAM]);
+  const from = state === "succeeded" ? back : null;
+  const [t, tPanel, tHeader, tSteps, locale, nextStep] = await Promise.all([
     getTranslations("storeWallet.topUp"),
     getTranslations("storeWallet.manualTopUp.panel"),
+    getTranslations("header"),
+    getTranslations("home.setup.tasks"),
     getLocale(),
+    state === "succeeded" && !from ? loadSetupNextStep(seller.sellerId).catch(() => null) : null,
   ]);
-  const state = row.status === "succeeded" ? "succeeded" : row.status === "failed" || row.status === "cancelled" ? "failed" : "processing";
+  // Where the main button goes once the money is in.
+  const onward =
+    state !== "succeeded"
+      ? null
+      : from
+        ? { href: from, label: t("backToPage") }
+        : nextStep && !nextStep.done
+          ? { href: nextStep.href, label: tHeader("nextStep", { step: tSteps(`${nextStep.key}.title`) }) }
+          : { href: "/", label: t("goHome") };
   // What the wallet gets, not the EGP paid: the same until the USD switch.
   const credit = topUpCredit(row);
   // What the wallet was credited, in its own currency: dollars on a USD wallet (owner, 2026-11-09).
@@ -68,7 +88,7 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
           <div className="mt-1.5 flex flex-wrap justify-center gap-2">
             {state === "processing" && (
               <SellerButton asChild variant="outline">
-                <Link href={`/wallet/top-up?topUp=${row.id}`}>{t("refresh")}</Link>
+                <Link href={`/wallet/top-up?${new URLSearchParams({ topUp: row.id, ...(back && { [TOP_UP_RETURN_PARAM]: back }) })}`}>{t("refresh")}</Link>
               </SellerButton>
             )}
             {state === "failed" && (
@@ -76,9 +96,14 @@ async function TopUpReturnContent({ searchParams }: { searchParams: Promise<Sear
                 <Link href="/wallet?topup=1#topup">{t("tryAgain")}</Link>
               </SellerButton>
             )}
-            <SellerButton asChild variant="solid">
+            <SellerButton asChild variant={onward ? "outline" : "solid"}>
               <Link href="/wallet">{t("backToWallet")}</Link>
             </SellerButton>
+            {onward && (
+              <SellerButton asChild variant="solid">
+                <Link href={onward.href}>{onward.label}</Link>
+              </SellerButton>
+            )}
           </div>
         </div>
         <div className="flex flex-col items-center gap-2.5 border-t border-(--s-line-soft) px-[22px] py-4">

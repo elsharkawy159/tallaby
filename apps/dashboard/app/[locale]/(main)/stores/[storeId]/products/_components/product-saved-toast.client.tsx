@@ -3,7 +3,10 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { Link } from "@/i18n/navigation";
+import { fetchSetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.client";
 import { getProductViewUrl } from "./product-view-url.server";
+import { productNextActions } from "./product-next-actions.lib";
 
 /*
  * The product-saved toast with a "View" action that opens the product on the
@@ -56,13 +59,46 @@ function takePendingToast(): { storeId: string; productId: string } | null {
   }
 }
 
+/**
+ * "Product added", with what to do next (F-145f): "View" on the live store,
+ * "Add another", and "Set delivery prices" while that is the next setup step.
+ */
+async function showProductCreatedToast(
+  { storeId, productId }: { storeId: string; productId: string },
+  labels: { message: string; view: string; addAnother: string; setDeliveryPrices: string },
+) {
+  const [url, next] = await Promise.all([getProductViewUrl(storeId, productId).catch(() => null), fetchSetupNextStep()]);
+  const { addHref, deliveryHref } = productNextActions(storeId, next);
+  const id = toast.success(labels.message, {
+    duration: 10000,
+    description: (
+      <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <Link href={addHref} className="font-semibold underline underline-offset-2" onClick={() => toast.dismiss(id)}>
+          {labels.addAnother}
+        </Link>
+        {deliveryHref && (
+          <Link href={deliveryHref} className="font-semibold underline underline-offset-2" onClick={() => toast.dismiss(id)}>
+            {labels.setDeliveryPrices}
+          </Link>
+        )}
+      </span>
+    ),
+    action: url ? { label: labels.view, onClick: () => window.open(url, "_blank", "noopener,noreferrer") } : undefined,
+  });
+}
+
 /** Shows the toast queued by queueProductCreatedToast, once. */
 export function PendingProductSavedToast() {
   const t = useTranslations("toast");
   useEffect(() => {
     const pending = takePendingToast();
     if (!pending) return;
-    void showProductSavedToast(t("productCreatedSuccessfully"), { ...pending, viewLabel: t("viewOnStore") });
+    void showProductCreatedToast(pending, {
+      message: t("productCreatedSuccessfully"),
+      view: t("viewOnStore"),
+      addAnother: t("addAnother"),
+      setDeliveryPrices: t("setDeliveryPrices"),
+    });
   }, [t]);
   return null;
 }

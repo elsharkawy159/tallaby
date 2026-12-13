@@ -1,38 +1,14 @@
-import { Suspense } from "react";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { OrdersLocked } from "@/components/orders/orders-locked";
-import { PageContainer } from "@/components/seller-ui";
-import { ListPageSkeleton } from "../orders-page-frame";
-import { CustomersData } from "./customers.data";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-type Params = Record<"q" | "filter" | "sort" | "tag" | "page" | "size", string | string[] | undefined>;
-
-/** Orders › Customers: one row per customer of a store, from its orders (ROADMAP.md F-01). */
-export default function CustomersPage({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
-  return (
-    <Suspense
-      fallback={
-        <PageContainer>
-          <ListPageSkeleton />
-        </PageContainer>
-      }
-    >
-      <CustomersContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function CustomersContent({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
-  const lock = await currentOrderLock();
-  if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
-  const params = await searchParams;
-  return (
-    <PageContainer data-clarity-mask="true">
-      <Suspense fallback={<ListPageSkeleton />}>
-        <CustomersData searchParams={params} />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * Customers moved under its store (F-145d): `/orders/customers` → `/stores/<id>/customers`. Emails, push, bell rows and
+ * bookmarks still link here, so this opens the same page of the sidebar's selected
+ * store with the full query kept (`/orders?order=<id>` keeps opening the order).
+ * No store yet: My stores.
+ */
+export default async function LegacyCustomersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["orders", "customers"], await searchParams);
 }

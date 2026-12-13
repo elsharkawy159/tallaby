@@ -1,4 +1,8 @@
 {
+  "pageHelp": {
+    "openGuide": "Help for this page",
+    "askMate": "Ask Tallaby Mate about this page"
+  },
   "bottomNav": {
     "label": "Main",
     "home": "Home",
@@ -830,6 +834,8 @@
     "failedToUpdateProductStatus": "Failed to update product status",
     "digitalNeedsFileToPublish": "Add the file before you publish this digital product.",
     "productUpdatedSuccessfully": "Product updated successfully!",
+    "addAnother": "Add another",
+    "setDeliveryPrices": "Set delivery prices",
     "viewOnStore": "View",
     "failedToUpdateProduct": "Failed to update product",
     "somethingWentWrong": "Something went wrong. Please try again.",
@@ -1361,6 +1367,7 @@
         "lockedTemplate": "Choose your store's theme first",
         "chooseTemplate": "Choose theme",
         "successTitle": "Your store is live! 🎉",
+        "nextStep": "Next: {step}",
         "successBody": "Congratulations! Customers can now visit your store and place orders. Share your link:",
         "copy": "Copy link",
         "copied": "Link copied",
@@ -1925,6 +1932,13 @@
     }
   },
   "productForm": {
+    "chooser": {
+      "label": "How to add it",
+      "ai": "With AI",
+      "url": "From a link",
+      "file": "From a file",
+      "manual": "Manual"
+    },
     "urlStage": {
       "back": "Back",
       "mode": "Add from product links",
@@ -4363,6 +4377,9 @@
     "confirmPasswordPlaceholder": "Type the password again",
     "createAccount": "Create my account",
     "setupTitle": "Set up your store",
+    "trialLine": "You have {days, plural, one {# day} other {# days}} to try your store. Then top up your wallet once to keep it online.",
+    "editAddress": "Edit",
+    "switchLanguage": "Switch to {language}",
     "brandName": "Store name",
     "brandNamePlaceholder": "The name your customers see",
     "industry": "Store industry",
@@ -6357,6 +6374,7 @@
       "docs": "Read the guide",
       "screenshots": "Screenshots",
       "onlyThisStore": "Settings here apply to {store} only.",
+      "partOf": "Part of",
       "noSettings": "This app has nothing to set: it works once it is installed.",
       "paymentMethods": "Payment methods your customers can use",
       "paymentMethodsNote": "Only the methods you turn on in your {vendor} account show at checkout.",
@@ -7106,6 +7124,8 @@
       "continue": "Continue to payment",
       "refresh": "Check again",
       "backToWallet": "Back to wallet",
+      "backToPage": "Back to where you were",
+      "goHome": "Go to Home",
       "tryAgain": "Try again",
       "errors": {
         "invalid": "Enter an amount in dollars, for example 10.",
@@ -8912,6 +8932,21 @@
         "rateLimited": "Too many changes at once. Wait a moment and try again.",
         "generic": "Something went wrong. Try again."
       }
+    }
+  },
+  "offersPage": {
+    "title": "Offers",
+    "description": "All your offer tools in one place. Open one to set it up.",
+    "on": "On",
+    "off": "Off",
+    "open": "Open",
+    "items": {
+      "crossSell": "Offer another product at a discount, under the product and in the cart.",
+      "downsell": "A last offer for shoppers who leave checkout.",
+      "quantityOffers": "A lower price for buying more. Set it on each product's page.",
+      "bundles": "Several products at one price.",
+      "salesPopup": "Small notes about recent orders for your visitors.",
+      "freeShipping": "Free delivery over an amount, or a minimum order."
     }
   },
   "storeAnalytics": {
@@ -11309,6 +11344,7 @@
       "points": "{count, plural, =0 {No AI credits left} one {# AI credit} other {# AI credits}}",
       "welcomeTitle": "Hi, I'm Tallaby Mate 👋",
       "welcomeBody": "Ask me anything about your dashboard: adding a product, making a coupon, connecting your domain, and more.",
+      "pageGuide": "Read this page's guide",
       "tryAsking": "Try asking",
       "placeholder": "Ask Tallaby Mate…",
       "send": "Send",

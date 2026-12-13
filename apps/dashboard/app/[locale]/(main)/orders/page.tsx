@@ -1,42 +1,14 @@
-import { Suspense } from "react";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { OrdersLocked } from "@/components/orders/orders-locked";
-import { PageContainer } from "@/components/seller-ui";
-import { VendorOrdersData } from "./vendor-orders.data";
-import { ListPageSkeleton } from "./orders-page-frame";
-import type { OrdersListFilters } from "./orders-view.lib";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-// Filters and paging live in the URL. `order` (from the header search) opens that order on load.
-type SearchParams = Partial<Record<keyof OrdersListFilters | "order", string | string[] | undefined>>;
-
-/** The shell is the list skeleton; the lock, the URL and the orders stream in below it. */
-export default function OrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  return (
-    <Suspense
-      fallback={
-        <PageContainer>
-          <ListPageSkeleton />
-        </PageContainer>
-      }
-    >
-      <OrdersContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function OrdersContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const lock = await currentOrderLock();
-  // Not activated: no order shows, the first one included, only the top-up message (F-84; owner 2026-11-16).
-  if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
-  const params = await searchParams;
-
-  return (
-    <PageContainer data-clarity-mask="true">
-      <Suspense fallback={<ListPageSkeleton />}>
-        <VendorOrdersData searchParams={params} />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * All orders moved under its store (F-145d): `/orders` → `/stores/<id>/orders`. Emails, push, bell rows and
+ * bookmarks still link here, so this opens the same page of the sidebar's selected
+ * store with the full query kept (`/orders?order=<id>` keeps opening the order).
+ * No store yet: My stores.
+ */
+export default async function LegacyOrdersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["orders"], await searchParams);
 }

@@ -52,6 +52,7 @@ import {
 } from "./copy-page-link.client";
 import { WhatsAppIcon, useSupportWhatsAppUrl } from "./support-chat-link.client";
 import { useDrawerSwipe } from "./use-drawer-swipe.client";
+import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 
 interface SidebarProps {
   /** No first top-up yet: Orders shows a warning (F-68). */
@@ -123,10 +124,14 @@ export const Sidebar = ({
     };
   }, [isMobileOpen, setMobileOpen]);
 
+  // On a /stores/<id>/… page the sidebar follows the store in the address (one of
+  // the seller's own, F-145d) before the selected-store cookie catches up.
+  const storeIds = useMemo(() => stores.map((s) => s.id), [stores]);
+  const currentStoreId = storeIdFromPath(pathname, storeIds) ?? selectedStoreId;
   const entries = useMemo(
     () =>
-      resolveSidebar(SIDEBAR_CONFIG, { storeId: selectedStoreId, features }),
-    [selectedStoreId, features],
+      resolveSidebar(SIDEBAR_CONFIG, { storeId: currentStoreId, features }),
+    [currentStoreId, features],
   );
 
   const content = {
@@ -135,7 +140,7 @@ export const Sidebar = ({
     account,
     entries,
     stores,
-    selectedStoreId,
+    selectedStoreId: currentStoreId,
     maxStores,
   };
 
@@ -355,7 +360,7 @@ const SidebarContent = ({
           </bdi>
         )}
         {link.newTab && <span className="sr-only"> ({t("nav.opensNewTab")})</span>}
-        {ordersLocked && LOCKED_HREFS.includes(link.href) && <OrdersWarning />}
+        {ordersLocked && LOCKED_KEYS.includes(link.key) && <OrdersWarning />}
         {!isCollapsed && (link.disabled ? <SoonBadge /> : null)}
       </Link>
     );
@@ -621,7 +626,8 @@ function OnlineDot({ className }: { className?: string }) {
  * Where a seller who isn't activated sees the warning (ROADMAP.md F-68). Only
  * Orders: Financial and Reports are locked too, but carry no ⚠️ (owner, 2026-11-07).
  */
-const LOCKED_HREFS = ["/orders"];
+/** By link key: the Orders landing page is store-scoped (F-145d), so its href holds the store id. */
+const LOCKED_KEYS: string[] = ["allOrders"];
 const LOCKED_GROUPS = ["ordersGroup"];
 
 function OrdersWarning() {
@@ -781,7 +787,7 @@ function SidebarGroup({
                     <span className="min-w-0 flex-1 truncate">
                       {t(item.key)}
                     </span>
-                    {ordersLocked && LOCKED_HREFS.includes(item.href) && (
+                    {ordersLocked && LOCKED_KEYS.includes(item.key) && (
                       <OrdersWarning />
                     )}
                     {item.disabled ? (
@@ -789,7 +795,7 @@ function SidebarGroup({
                     ) : (
                       <CountBadge
                         count={item.countKey ? counts[item.countKey] : 0}
-                        strong={item.href === "/orders"}
+                        strong={item.key === "allOrders"}
                       />
                     )}
                   </Link>

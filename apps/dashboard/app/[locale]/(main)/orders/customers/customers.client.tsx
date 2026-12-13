@@ -53,6 +53,7 @@ import { DIALOG_CLOSE_40, MiniStats, PanelSection, PhoneText, PILL_SELECT, Searc
 import { exportFilteredCustomers, loadCustomerOrders, saveCustomerNote, setCustomerMessages, type CustomerOrderItem } from "./customers.server";
 import { AudienceExportButton } from "./audience-export.client";
 import { ShareStoreLinkButton } from "@/components/stores/share-store-link.client";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 type Props = {
   /** The store's currency: every amount on this page is in it. */
@@ -117,7 +118,7 @@ export function CustomersView({
 
   const navigate = useCallback(
     (over: Partial<CustomersListFilters>, options?: { replace?: boolean }) => {
-      // The store comes from the sidebar, not the URL.
+      // The store is the path (/stores/<id>/customers, F-145d), never a query.
       const href = customersListHref(pathname, null, { ...filters, ...over });
       startNavigation(() => {
         if (options?.replace) router.replace(href, { scroll: false });
@@ -553,7 +554,7 @@ function CustomerSheet({
                 {orders.map((o) => (
                   <li key={o.id}>
                     <Link
-                      href={`/orders?order=${o.id}`}
+                      href={storePageHref(storeId, `/orders?order=${o.id}`)}
                       className="flex items-center justify-between gap-3 rounded-2xl border border-(--s-line) p-3 no-underline transition-colors duration-150 hover:bg-(--s-tint)"
                     >
                       <span className="min-w-0">

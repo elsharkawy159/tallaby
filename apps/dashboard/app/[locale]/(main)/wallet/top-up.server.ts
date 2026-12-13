@@ -14,6 +14,7 @@ import {
 } from "@workspace/lib/store-wallet/server";
 import { isAccessError, requireSeller } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { TOP_UP_RETURN_PARAM, safeTopUpReturnPath } from "@/lib/wallet/top-up-return.lib";
 
 /**
  * Store wallet › Top up (PLAN.md §13.4, P6-09). The amount is validated on the
@@ -26,7 +27,12 @@ const topUpLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 export type TopUpActionError = StartTopUpError | "rateLimited" | "notAllowed";
 export type TopUpActionResult = { success: true; sessionUrl: string } | { success: false; error: TopUpActionError };
 
-export async function startTopUp(amount: string): Promise<TopUpActionResult> {
+/**
+ * `returnTo` is the dashboard page the seller came from (F-145g): checked here
+ * and only added to the return URL as `from`, for a "Back to where you were"
+ * button. It changes nothing that is paid or credited.
+ */
+export async function startTopUp(amount: string, returnTo?: unknown): Promise<TopUpActionResult> {
   try {
     if (!CARD_TOP_UPS_ENABLED) return { success: false, error: "notAllowed" };
     const seller = await requireSeller({ forWrite: true, verifiedSession: true });
@@ -36,6 +42,8 @@ export async function startTopUp(amount: string): Promise<TopUpActionResult> {
     const origin = (await headers()).get("origin");
     const base = (process.env.NEXT_PUBLIC_SITE_URL || origin || "").replace(/\/$/, "");
     const locale = (await getLocale()) === "en" ? "en" : "ar";
+    const from = safeTopUpReturnPath(returnTo);
+    const back = from ? `?${new URLSearchParams({ [TOP_UP_RETURN_PARAM]: from })}` : "";
 
     const result = await startStoreTopUp({
       sellerId: seller.sellerId,
@@ -43,7 +51,7 @@ export async function startTopUp(amount: string): Promise<TopUpActionResult> {
       amount: String(amount),
       email: user?.email ?? null,
       // Arabic is the default locale (no prefix); an English seller comes back to the English page.
-      returnUrl: `${base}${locale === "en" ? "/en" : ""}/wallet/top-up`,
+      returnUrl: `${base}${locale === "en" ? "/en" : ""}/wallet/top-up${back}`,
       locale,
     });
     return result.success ? { success: true, sessionUrl: result.sessionUrl } : result;

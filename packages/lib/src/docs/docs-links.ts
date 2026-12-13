@@ -39,7 +39,16 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/products/inventory": "/products/inventory",
   "/reviews": "/products/reviews",
 
-  // Orders, customers and shipping.
+  // Orders, customers and shipping. Under their store since F-145d; listed before the old
+  // addresses so Mate's "Open the page" opens the store's page.
+  "/stores/[storeId]/orders": "/orders/manage-orders",
+  "/stores/[storeId]/orders/new": "/orders/create-order",
+  "/stores/[storeId]/orders/missed": "/orders/missed-orders",
+  "/stores/[storeId]/orders/pending-carts": "/orders/missed-orders#pending-carts",
+  "/stores/[storeId]/customers": "/orders/customers",
+  "/stores/[storeId]/orders/delivery": "/orders/delivery-tracking",
+  "/stores/[storeId]/orders/riders": "/orders/riders",
+  // Old addresses (redirect to the store's page); kept while the redirect pages exist.
   "/orders": "/orders/manage-orders",
   "/orders/new": "/orders/create-order",
   "/orders/missed": "/orders/missed-orders",
@@ -99,6 +108,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/marketing/subscribers": "/marketing/subscribers",
   "/marketing/emails": "/marketing/email-campaigns",
   "/marketing/catalog": "/marketing/shareable-catalog",
+  "/stores/[storeId]/offers": "/marketing/offers-and-coupons",
   "/stores/[storeId]/apps/downsell": "/marketing/downsell",
   "/stores/[storeId]/apps/cross-sell": "/marketing/cross-sell",
   "/stores/[storeId]/apps/sales-popup": "/marketing/sales-popup",

@@ -82,8 +82,8 @@ async function message(key: string, values?: Record<string, string | number>) {
 }
 
 function refresh() {
-  // Delivery tracking + riders live under Orders & Shipping (P3-06).
-  revalidateDashboardPath("/orders", "layout");
+  // Delivery tracking + riders live under each store's Orders (P3-06, F-145d).
+  revalidateDashboardPath("/stores/[storeId]/orders", "layout");
 }
 
 const ELIGIBLE_ORDER_STATUSES = [
@@ -191,14 +191,18 @@ async function loadRiders(sellerId: string): Promise<SellerRider[]> {
 }
 
 /**
- * Orders › Delivery tracking: the orders of the sidebar's selected store only
- * (stores are separate, owner 2026-11-29). getSellerStores returns only this
- * seller's stores; a seller with no store lists the account. Riders are the
- * account's people, shared by every store.
+ * Orders › Delivery tracking: the orders of one store only (stores are
+ * separate, owner 2026-11-29): `storeId` (the store in the address, F-145d),
+ * else the sidebar's selected store. getSellerStores returns only this
+ * seller's stores, so a `storeId` that is not one of them fails; a seller with
+ * no store lists the account. Riders are the account's people, shared by every store.
  */
-export async function getShippingOverview(): Promise<ActionResult<ShippingOverview>> {
+export async function getShippingOverview(storeId?: string): Promise<ActionResult<ShippingOverview>> {
   try {
-    const [sellerId, { selected }] = await Promise.all([requireSellerId(), getSellerStores()]);
+    const [sellerId, { stores, selected: sidebarStore }] = await Promise.all([requireSellerId(), getSellerStores()]);
+    // Never trust a client store id (rule 5): only one of this seller's own stores.
+    const selected = storeId === undefined ? sidebarStore : (stores.find((s) => s.id === storeId) ?? null);
+    if (storeId !== undefined && !selected) throw new ShippingError("generic");
 
     // Ids first (the eligibility rules are cleaner as plain SQL), then the
     // relational query for the rows themselves.

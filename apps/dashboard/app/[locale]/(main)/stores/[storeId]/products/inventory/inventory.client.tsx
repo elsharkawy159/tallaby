@@ -15,6 +15,7 @@ import { restockAction } from "./inventory.server";
 import type { InventoryLine, ProductInventory, StockMovementRow } from "./inventory.types";
 import { toAsciiDigits } from "@/components/form/form-ui";
 import { useProductStoreId, useProductsHref } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
+import { useStorePageHref } from "@/lib/navigation/use-store-page-href.client";
 
 /**
  * Products › Inventory: what is low or out of stock, a quick "+N" restock per
@@ -212,6 +213,7 @@ function ProductHistory({ product }: { product: ProductInventory }) {
 
 function MovementRow({ row }: { row: StockMovementRow }) {
   const t = useTranslations("products.inventory");
+  const storeHref = useStorePageHref();
   const locale = useLocale();
   const positive = row.delta > 0;
   return (
@@ -233,7 +235,7 @@ function MovementRow({ row }: { row: StockMovementRow }) {
         {row.orderId && (
           <>
             {" · "}
-            <Link href={`/orders?order=${encodeURIComponent(row.orderId)}`} className="text-(--s-link) hover:underline">
+            <Link href={storeHref(`/orders?order=${encodeURIComponent(row.orderId)}`)} className="text-(--s-link) hover:underline">
               {row.orderNumber ? t("order", { number: row.orderNumber }) : t("orderNoNumber")}
             </Link>
           </>

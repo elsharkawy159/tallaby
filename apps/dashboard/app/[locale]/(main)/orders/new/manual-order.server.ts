@@ -171,7 +171,7 @@ export async function createManualOrderAction(storeId: string, input: unknown): 
     if (result.inventoryItems.length) {
       await applyInvalidation(invalidateProductInventory(result.inventoryItems), { from: "dashboard", mode: "action" });
     }
-    revalidateDashboardPath("/orders");
+    revalidateDashboardPath("/stores/[storeId]/orders", "page");
 
     let linkUrl: string | null = null;
     if (result.awaitingCustomer) {

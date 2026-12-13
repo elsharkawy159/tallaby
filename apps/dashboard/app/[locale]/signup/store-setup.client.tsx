@@ -8,11 +8,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { ORDER_GRACE_DAYS_NEW } from "@workspace/lib/billing/order-grace";
 import type { PhoneCountry } from "@workspace/lib/sellers/phone";
 import { Form, FormField, FormItem, FormMessage } from "@workspace/ui/components/form";
 
 import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
-import { ChoiceCheck, Note, SellerButton } from "@/components/seller-ui";
+import { Note, SellerButton } from "@/components/seller-ui";
 import { SubdomainField } from "@/components/stores/subdomain-field.client";
 import { AuthField } from "../login/auth-field.client";
 import { AuthShell } from "../login/auth-shell.client";
@@ -51,10 +52,18 @@ const ERROR_FIELD: Partial<Record<SignupErrorKey, keyof FormValues>> = {
   phoneInvalid: "phone",
 };
 
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "tallaby.com";
+
+/** Live-check answers that open the folded address (a too-short one waits for submit: the seller may still be typing the name). */
+const ADDRESS_PROBLEMS = new Set(["taken", "reserved"]);
+
 /**
- * Signup once signed in, without a store yet: the store's name, link, phone,
- * industry and language in one form (owner, 2026-12-03). The server then sends
- * the seller to the home.
+ * Signup once signed in, without a store yet: the store's name, phone and
+ * industry in one form (owner, 2026-12-03), shorter since F-145g
+ * (docs/dashboard-ux-map.md §6 #22): the link follows the name and opens for
+ * editing only on "Edit" or when it has a problem; the store language is the
+ * page's language with a one-tap switch. The server checks everything as
+ * before, then sends the seller to the home.
  */
 export function StoreSetup({
   signedInEmail,
@@ -80,6 +89,8 @@ export function StoreSetup({
   // Stays on the page beside the button, as well as the toast: these name no field.
   const [formError, setFormError] = useState<SignupErrorKey | null>(null);
   const lastFilled = useRef("");
+  // The link field stays folded under the name until the seller asks, or the address needs a look.
+  const [editAddress, setEditAddress] = useState(false);
 
   useEffect(() => {
     if (initialError) toast.error(t(`errors.${initialError}`));
@@ -117,6 +128,15 @@ export function StoreSetup({
   const industryOther = form.watch("industryOther");
   const brandName = form.watch("brandName");
   const defaultLocale = form.watch("defaultLocale");
+  const subdomain = form.watch("subdomain");
+  const addressError = form.formState.errors.subdomain;
+  const otherLanguage = LANGUAGES.find((language) => language.id !== defaultLocale)!;
+  const currentLanguage = LANGUAGES.find((language) => language.id === defaultLocale)!;
+
+  // A taken or bad address, or a server error on it, opens the field so the seller can fix it.
+  useEffect(() => {
+    if (addressError) setEditAddress(true);
+  }, [addressError]);
 
   useEffect(() => {
     const address = addressFromBrandName(brandName, form.getValues("subdomain"), lastFilled.current);
@@ -147,7 +167,7 @@ export function StoreSetup({
   return (
     <AuthShell steady>
       <SignupProgress step={2} />
-      <AuthHeading title={t("setupTitle")} />
+      <AuthHeading title={t("setupTitle")} subtitle={t("trialLine", { days: ORDER_GRACE_DAYS_NEW })} />
       <Form {...form}>
         <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
           <div className="flex flex-col gap-4">
@@ -160,21 +180,43 @@ export function StoreSetup({
               autoComplete="organization"
               disabled={isPending}
             />
-            <SubdomainField
-              form={form}
-              name="subdomain"
-              check={checkSignupSubdomain}
-              onAvailabilityChange={(free) => {
-                setAvailable(free);
-                // Submitted while the check was still running: the address is fine after all.
-                if (free) form.clearErrors("subdomain");
-              }}
-              disabled={isPending}
-              hideHint
-              className="h-[50px] rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) shadow-none focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-within:ring-0 aria-invalid:border-destructive max-[480px]:h-[52px]"
-              inputClassName="px-3.5 text-[15px] text-(--s-text) placeholder:text-(--s-placeholder) md:text-[15px]"
-              labelClassName="text-[13px] font-bold text-(--s-text)"
-            />
+            {!editAddress && subdomain.trim() && (
+              <p className="-mt-2 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-(--s-muted)">
+                <span>{t("storeAddress")}:</span>
+                <bdi dir="ltr" className="min-w-0 font-semibold text-(--s-text) [overflow-wrap:anywhere]">
+                  {subdomain.trim()}.{ROOT_DOMAIN}
+                </bdi>
+                <button
+                  type="button"
+                  className={`${AUTH_LINK} inline-flex min-h-8 items-center disabled:opacity-50`}
+                  onClick={() => setEditAddress(true)}
+                  disabled={isPending}
+                >
+                  {t("editAddress")}
+                </button>
+              </p>
+            )}
+            {/* Always mounted, so the live check runs while folded. */}
+            <div className={editAddress ? "contents" : "hidden"}>
+              <SubdomainField
+                form={form}
+                name="subdomain"
+                check={checkSignupSubdomain}
+                onAvailabilityChange={(free) => {
+                  setAvailable(free);
+                  // Submitted while the check was still running: the address is fine after all.
+                  if (free) form.clearErrors("subdomain");
+                }}
+                onStatusChange={(status) => {
+                  if (ADDRESS_PROBLEMS.has(status)) setEditAddress(true);
+                }}
+                disabled={isPending}
+                hideHint
+                className="h-[50px] rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) shadow-none focus-within:border-(--s-primary) focus-within:shadow-[0_0_0_4px_var(--s-focus-soft)] focus-within:ring-0 aria-invalid:border-destructive max-[480px]:h-[52px]"
+                inputClassName="px-3.5 text-[15px] text-(--s-text) placeholder:text-(--s-placeholder) md:text-[15px]"
+                labelClassName="text-[13px] font-bold text-(--s-text)"
+              />
+            </div>
             <PhoneField
               form={form}
               name="phone"
@@ -202,22 +244,21 @@ export function StoreSetup({
                 </FormItem>
               )}
             />
-            <fieldset disabled={isPending} className="min-w-0 disabled:opacity-60">
-              <legend className="mb-1.5 text-[13px] font-bold text-(--s-text)">{t("storeLanguage")}</legend>
-              <div className="grid grid-cols-2 gap-2.5">
-                {LANGUAGES.map(({ id, label }) => (
-                  <label
-                    key={id}
-                    lang={id}
-                    className="relative grid h-[50px] cursor-pointer place-items-center rounded-[14px] border-[1.5px] border-(--s-field) bg-(--s-surface) text-[15px] font-semibold text-(--s-muted) transition-colors duration-150 hover:border-(--tallaby-teal-300) has-checked:border-(--s-primary) has-checked:bg-(--s-hover) has-checked:text-(--s-ink) has-focus-visible:shadow-[0_0_0_4px_var(--s-focus-soft)] max-[480px]:h-[52px]"
-                  >
-                    <input type="radio" value={id} className="sr-only" {...form.register("defaultLocale")} />
-                    {label}
-                    <ChoiceCheck middle selected={defaultLocale === id} />
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {/* The store's language: the page's language, switched in one tap (no separate field, F-145g). */}
+            <p className="-mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-(--s-muted)">
+              <span>{t("storeLanguage")}:</span>
+              <span lang={currentLanguage.id} className="font-semibold text-(--s-text)">
+                {currentLanguage.label}
+              </span>
+              <button
+                type="button"
+                className={`${AUTH_LINK} inline-flex min-h-8 items-center disabled:opacity-50`}
+                onClick={() => form.setValue("defaultLocale", otherLanguage.id)}
+                disabled={isPending}
+              >
+                {t("switchLanguage", { language: otherLanguage.label })}
+              </button>
+            </p>
           </div>
           {formError && (
             <div role="alert">

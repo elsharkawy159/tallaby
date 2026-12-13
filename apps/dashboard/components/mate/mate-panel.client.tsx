@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, SquarePen, X } from "lucide-react";
+import { ArrowUp, BookOpen, SquarePen, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { docsUrl } from "@workspace/lib/docs/docs-links";
+import { pageDocsPath } from "@/lib/docs/page-help.lib";
 import { DRAWER_SWIPE_IGNORE, useDrawerSwipe } from "@/components/dashboard/use-drawer-swipe.client";
 import { usePathname } from "@/i18n/navigation";
 import { AI_POINTS_ADDED_EVENT, askForAiPoints } from "@/lib/billing/ai-points.lib";
@@ -139,6 +141,7 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
   const pointsApply = points !== null;
   const storeId = mateStoreId(pathname, selectedStoreId);
   const chips = mateReadyQuestionsFor(pathname);
+  const pageGuide = pageDocsPath(pathname);
 
   // A fresh value from the server (the layout re-rendered) wins over the one kept here.
   const [seenInitial, setSeenInitial] = useState(initialPoints);
@@ -426,6 +429,18 @@ export function MatePanel({ open, onClose, initialPoints, selectedStoreId }: Pro
               <MateMark className="size-11" />
               <p className="m-0 mt-4 text-lg font-bold text-(--s-ink)">{t("panel.welcomeTitle")}</p>
               <p className="m-0 mt-1.5 text-[14px] leading-relaxed text-(--s-muted)">{t("panel.welcomeBody")}</p>
+              {/* This page's guide (F-145g): the header's "?" opens Mate, so its docs page stays one tap away. */}
+              {pageGuide && (
+                <a
+                  href={docsUrl(pageGuide, locale)}
+                  target="_blank"
+                  rel="noopener"
+                  className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-bold text-(--s-link) hover:underline"
+                >
+                  <BookOpen aria-hidden className="size-4 shrink-0" />
+                  {t("panel.pageGuide")}
+                </a>
+              )}
             </div>
           ) : (
             <MateMessages
