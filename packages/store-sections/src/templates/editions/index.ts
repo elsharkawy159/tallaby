@@ -236,16 +236,44 @@ export function builderTemplates(templates: readonly TemplateDefinition[] = CODE
 }
 
 /**
- * The demo shop name a Liquid theme's copy may carry (a pack's footer line and
- * About text often name the pack's demo shop): an install swaps it for the
- * store's own name (`prepareTemplateForStore`, Liquid text settings only).
- * Undefined for a tree template and a hand-written Liquid template, which keep
- * their copy as it is.
+ * The copy slots that name the shop: the only places a pack may write its demo
+ * shop name, since an install swaps that name, as a word, for the store's in
+ * every Liquid text setting (`themeDemoStoreName`). From the code that names
+ * the shop: `footer.line` ("the footer's line about the store", derived from
+ * `demo.store.description` in `industry.ts`), `about.text` (the About page's
+ * story of the shop), `storeShort` and `custom.store-short` (a short form of
+ * the store's name, derived from `demo.store.name`), `labels.about` (the
+ * header's link to the About page, "About <shop>") and `lookbook.handle` (the
+ * shop's social handle). `.N` stands for any place of a list. Checked on every
+ * pack by `editions/shop-name.test.ts`.
  */
-export function themeDemoStoreName(templateKey: string, nicheId?: string | null): Localized | undefined {
-  if (!isLiquidTemplate(templateKey) || !isEditionReady(templateKey)) return undefined;
-  const template = (nicheId ? templateWithEdition(templateKey, nicheId) : undefined) ?? getCodeTemplate(templateKey);
-  return template?.demo.store.name;
+export const SHOP_NAME_SLOTS = ["footer.line", "about.text", "storeShort", "custom.store-short", "labels.about", "lookbook.handle"] as const;
+
+/**
+ * The demo shop name a Liquid theme's copy may carry (a pack names its demo
+ * shop in `SHOP_NAME_SLOTS`): an install swaps it for the store's own name
+ * (`prepareTemplateForStore`, Liquid text settings only). With a niche whose
+ * pack is on the theme it is the pack's demo shop as built for that look,
+ * else the theme's own. Undefined for a tree template and a hand-written
+ * Liquid template, which keep their copy as it is. `editions` and `templateOf`
+ * are parameters only so tests can pass a pack and a theme they never register.
+ */
+export function themeDemoStoreName(
+  templateKey: string,
+  nicheId?: string | null,
+  editions: readonly Edition[] = EDITIONS,
+  templateOf: (key: string) => TemplateDefinition | undefined = getCodeTemplate,
+): Localized | undefined {
+  const template = templateOf(templateKey);
+  if (!template || !isLiquid(template) || !isEditionReady(templateKey)) return undefined;
+  const edition = nicheId ? editionOnLook(templateKey, nicheId, editions) : undefined;
+  if (!edition) return template.demo.store.name;
+  try {
+    return applyEdition(template, edition).demo.store.name;
+  } catch {
+    // A pack that does not build on the theme is never installed on it (`codeTemplateConfig` is null).
+    return undefined;
+  }
 }
 
 /** A niche as a gallery chip or filter option. */

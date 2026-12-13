@@ -64,7 +64,7 @@ import {
   type SectionInstance,
   type SiteConfig,
 } from "@workspace/store-sections";
-import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeDemoStoreName, type NicheOption, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeDemoStoreName, type NicheOption, type TemplateStoreDetails, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
 import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
@@ -440,6 +440,21 @@ async function sellerStartsWithLiquid(tx: Tx, sellerId: string): Promise<boolean
 
 const makeNodeId = () => `n-${randomUUID().replace(/-/g, "").slice(0, 14)}`;
 
+/**
+ * What a template is fitted to on install (`prepareTemplateForStore`): the store's
+ * language, name and forms, and for a Liquid theme the demo shop name its copy
+ * may carry (`themeDemoStoreName`: the installed edition's pack's, else the
+ * theme's own), which the store's name replaces. Trees keep their copy. Pure.
+ */
+export function installStoreDetails(
+  templateKey: string,
+  editionId: string | null,
+  store: { name: string; locale: "ar" | "en"; formIds: Readonly<Record<string, string>> },
+): TemplateStoreDetails {
+  const demoStoreName = themeDemoStoreName(templateKey, editionId);
+  return { defaultLocale: store.locale, storeName: store.name, formIds: store.formIds, ...(demoStoreName && { demoStoreName }) };
+}
+
 export async function applyStoreTemplate(
   sellerId: string,
   storeId: string,
@@ -473,9 +488,7 @@ export async function applyStoreTemplate(
       // Only the hero and the sections with the store's own data (owner, 2026-10-23); forms only for sections kept.
       const essentials = templateEssentials(config.data);
       const formIds = await ensureTemplateForms(tx, sellerId, storeId, templateFormNeeds(essentials), (kind) => options.formInput?.(kind, locale));
-      // A Liquid theme's copy may name its (or its pack's) demo shop: the store's name replaces it (trees keep theirs).
-      const demoStoreName = themeDemoStoreName(template.key, editionId);
-      const fitted = prepareTemplateForStore(essentials, { defaultLocale: locale, storeName: store.name, formIds, ...(demoStoreName && { demoStoreName }) });
+      const fitted = prepareTemplateForStore(essentials, installStoreDetails(template.key, editionId, { name: store.name, locale, formIds }));
       const pageNames = templateMeta(template).pageNames;
       const [ds] = await tx
         .select({ colors: storeDesignSystems.colors, typography: storeDesignSystems.typography, spacing: storeDesignSystems.spacing, motion: storeDesignSystems.motion })

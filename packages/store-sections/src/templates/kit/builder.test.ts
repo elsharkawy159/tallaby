@@ -20,6 +20,8 @@ import { FIXTURE_CONTENT, FIXTURE_KEY, FIXTURE_THEME } from "./__fixtures__/them
 
 const onFixture = (pack: Edition): Edition => ({ ...pack, looks: [FIXTURE_KEY, ...pack.looks] });
 const PACKS: readonly Edition[] = [onFixture(DRESSES)];
+/** The catalog, with the fixture theme in it (it is never registered). */
+const lookup = (key: string) => (key === FIXTURE_KEY ? FIXTURE_THEME : CODE_TEMPLATES.find((template) => template.key === key));
 const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key));
 
 describe("which templates the AI store builder may offer", () => {
@@ -68,7 +70,8 @@ describe("what the builder installs on a Liquid theme (the edition, then the sto
   const installed = prepareTemplateForStore(templateEssentials(config), {
     defaultLocale: "ar",
     storeName: "Nada",
-    demoStoreName: built.demo.store.name,
+    // What `applyStoreTemplate` passes (`installStoreDetails`): the pack's demo shop, found from the theme and the niche.
+    demoStoreName: themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS, lookup),
     formIds: { contact: "c1", newsletter: "n1" },
   });
 
@@ -108,6 +111,15 @@ describe("what the builder installs on a Liquid theme (the edition, then the sto
 });
 
 describe("the demo shop name an install swaps for the store's (`themeDemoStoreName`)", () => {
+  it("is the pack's demo shop with an edition, the theme's own without one", () => {
+    expect(themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS, lookup)).toEqual({ ar: "دانتيلا", en: "Dantella" });
+    expect(DRESSES.demo.store.name).toEqual({ ar: "دانتيلا", en: "Dantella" });
+    expect(FIXTURE_THEME.demo.store.name).not.toEqual(DRESSES.demo.store.name);
+    for (const niche of [null, undefined, "skincare"]) expect(themeDemoStoreName(FIXTURE_KEY, niche, PACKS, lookup), String(niche)).toEqual(FIXTURE_THEME.demo.store.name);
+    // Not in the catalog it was given: nothing.
+    expect(themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS)).toBeUndefined();
+  });
+
   it("is only a Liquid theme's: tree templates and hand-written Liquid templates keep their copy as it is", () => {
     expect(themeDemoStoreName(DEFAULT_TEMPLATE.key)).toBeUndefined();
     expect(themeDemoStoreName("fashion-luxe", "dresses")).toBeUndefined();

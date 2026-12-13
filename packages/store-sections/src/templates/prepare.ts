@@ -82,10 +82,19 @@ const arDigits = (value: string) => value.replace(/\d/g, (d) => AR_DIGITS[Number
 const TEXT_SETTINGS = new Set(["text", "textarea", "inline_richtext", "richtext"]);
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Replaces a whole-word `demo` name (no letter or mark on either side) with `name`. */
+/** A whole-word `word` (no letter, mark or digit on either side), as the demo shop name swap matches it. */
+const wordRe = (word: string) => new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escapeRe(word)}(?![\\p{L}\\p{M}\\p{N}])`, "gu");
+
+/** True when `text` holds `word` as the swap would match it (the pack test, `editions/shop-name.test.ts`). */
+export function namesWord(text: string, word: string): boolean {
+  const trimmed = word.trim();
+  return trimmed !== "" && wordRe(trimmed).test(text);
+}
+
+/** Replaces a whole-word `demo` name with `name`. */
 function swapWord(text: string, demo: string, name: string): string {
   const word = demo.trim();
-  return word ? text.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escapeRe(word)}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), () => name) : text;
+  return word ? text.replace(wordRe(word), () => name) : text;
 }
 
 function swapValue(value: unknown, demo: Localized, name: string): unknown {

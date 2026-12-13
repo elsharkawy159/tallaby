@@ -204,7 +204,14 @@ rewrites it; on a Liquid theme nothing would.
   name in the **text settings of code nodes only** (tree texts are untouched). `applyStoreTemplate` passes
   `themeDemoStoreName(key, editionId)`: the built theme's (or its pack's) `demo.store.name` for an edition-ready
   Liquid theme, undefined for every tree template and hand-written Liquid template (unchanged for them). This also
-  applies to a gallery install of a pack on a Liquid theme.
+  applies to a gallery install of a pack on a Liquid theme. The wiring is `installStoreDetails(key, editionId, store)`
+  (`packages/lib/src/store-sites/templates.server.ts`, tested in `template-install.test.ts`).
+- **The rule the swap needs (pack authors):** a pack may write its demo shop name only in the slots that name the
+  shop, `SHOP_NAME_SLOTS` (`editions/index.ts`): `footer.line`, `about.text`, `storeShort`, `custom.store-short`,
+  `labels.about`, `lookbook.handle`. Anywhere else the name is a word ("فستان سهرة دانتيلا") that the install would
+  turn into the store's name. `editions/shop-name.test.ts` checks every pack (whole word, as the swap matches) and
+  names the pack, slot and word; its `KNOWN` list holds the packs that broke the rule before it existed (to reword,
+  never to add to).
 - Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
   `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
 - `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree
