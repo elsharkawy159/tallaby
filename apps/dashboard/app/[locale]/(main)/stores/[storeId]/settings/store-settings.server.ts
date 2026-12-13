@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { applyInvalidation, invalidateStorefront } from "@workspace/cache";
 import { updateStoreSettings } from "@workspace/lib/stores/server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { runStorefrontUiFill } from "@/lib/stores/storefront-ui-fill.server";
 import type { StoreSettingsResult } from "./store-settings.dto";
 
 /**
@@ -41,6 +43,17 @@ export async function saveStoreGeneral(storeId: string, input: unknown): Promise
       };
     }
     await afterSave(store.id, store.subdomain);
+    // A newly queued language gets a first fill right after the response (F-144a);
+    // best-effort: the cron continues it every 10 minutes if this one is cut short.
+    if (result.data.queuedUiLanguages) {
+      after(async () => {
+        try {
+          await runStorefrontUiFill({ budgetMs: 250_000 });
+        } catch (error) {
+          console.error("[store-settings] storefront UI words fill failed", error instanceof Error ? error.name : "unknown");
+        }
+      });
+    }
     return { success: true };
   } catch (error) {
     return failure(error);

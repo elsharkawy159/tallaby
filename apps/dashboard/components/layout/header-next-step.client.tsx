@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Fingerprint, Globe, Package, Palette, Search, Wallet, type LucideIcon } from "lucide-react";
+import { Fingerprint, Globe, Package, Palette, Search, Truck, Wallet, type LucideIcon } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import type { SetupStepKey } from "@/app/[locale]/(main)/_components/setup-checklist.lib";
@@ -21,6 +21,7 @@ const PILL =
 /** Same icons as the home setup cards (HOME_STEP_ICONS, a server file). */
 const STEP_ICONS: Record<SetupStepKey, LucideIcon> = {
   product: Package,
+  delivery: Truck,
   theme: Palette,
   identity: Fingerprint,
   domain: Globe,

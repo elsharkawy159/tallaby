@@ -3,7 +3,7 @@ title: Sales pop-up
 description: Show your store's visitors small notices about your latest real orders, with no name or phone number.
 order: 80
 group: Reaching customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/sales-popup/sales-popup.client.tsx
   - packages/lib/src/stores/sales-popup.lib.ts
@@ -13,7 +13,7 @@ The sales pop-up in Tallaby shows your store's visitors small notices about your
 
 ## Turn it on
 
-1. Open **Marketing tools › Sales pop-up**, then **Open settings**.
+1. Open **Apps › Sales pop-up**, then **Open settings**.
 2. Turn on the switch at the top of the page.
 3. Choose the **Delay before each pop-up**, from 3 to 120 seconds.
 4. Under **Show on**, choose the pages: home, products, product pages or other pages.

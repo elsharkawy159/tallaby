@@ -3,13 +3,13 @@ title: مناطق التوصيل وأسعاره
 description: حدّد أين يوصّل متجرك على طلبي وبكم، والتوصيل المجاني ومدة التجهيز، وماذا يحدث خارج مناطقك.
 order: 80
 group: الشحن والتوصيل
-updated: 2026-12-08
+updated: 2026-12-13
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/delivery/page.tsx
   - packages/lib/src/shipping/store-zones.ts
 ---
 
-في طلبي تحدد أنت أماكن التوصيل وأسعارها من **الشحن والتوصيل › إعدادات الشحن**. طلبي لا يوصّل الطلبات: توصّلها بنفسك، أو تربط متجرك بشركات شحن كثيرة.
+في طلبي تحدد أنت أماكن التوصيل وأسعارها من **الإعدادات › أسعار الشحن**. طلبي لا يوصّل الطلبات: توصّلها بنفسك، أو تربط متجرك بشركات شحن كثيرة.
 
 ## أضف منطقة توصيل
 

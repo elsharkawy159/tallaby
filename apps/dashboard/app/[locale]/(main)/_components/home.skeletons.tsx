@@ -165,6 +165,30 @@ export function HomeLockedLayout(slots: {
 }
 
 /**
+ * No real order yet (F-145a, D4): no empty metric or count blocks, only the setup, one "first order"
+ * card and the cards that aren't numbers. Their queries never run.
+ */
+export function HomeFirstOrderLayout(slots: {
+  header: React.ReactNode;
+  setup: React.ReactNode;
+  firstOrder: React.ReactNode;
+  questions: React.ReactNode;
+  affiliate?: React.ReactNode;
+  community: React.ReactNode;
+}) {
+  return (
+    <PageContainer>
+      <div className="sui-rise">{slots.header}</div>
+      {slots.setup}
+      <div className="sui-rise [animation-delay:.1s]">{slots.firstOrder}</div>
+      {slots.affiliate}
+      {slots.questions}
+      <div className="sui-rise [animation-delay:.14s]">{slots.community}</div>
+    </PageContainer>
+  );
+}
+
+/**
  * Every store offline: the trial's days ended with no top-up (docs/seller-top-up-rules.md §4).
  * Only the reason and the top-up; no metric or list section, so none of their queries run.
  */

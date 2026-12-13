@@ -123,7 +123,7 @@ async function invalidate(store: CurrentStore, domain: string) {
     from: "dashboard",
     mode: "action",
   });
-  revalidateDashboardPath("/stores/[storeId]/website/domain", "layout");
+  revalidateDashboardPath("/stores/[storeId]/settings/domain", "layout");
 }
 
 function providerFailure(error: unknown): CustomDomainResult {

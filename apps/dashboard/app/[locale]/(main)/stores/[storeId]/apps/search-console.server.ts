@@ -34,7 +34,7 @@ export async function saveSearchConsoleVerification(
     // The storefront layout reads stores.seo from the store profile cache.
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
     revalidateDashboardPath(`/stores/${store.id}/apps/google-search-console/settings`);
-    revalidateDashboardPath(`/stores/${store.id}/tracking/search-console`);
+    revalidateDashboardPath(`/stores/${store.id}/settings/tracking`);
     return { success: true, data: result.data };
   } catch (error) {
     const denied = appsAccessError(error);

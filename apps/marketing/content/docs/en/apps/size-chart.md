@@ -3,7 +3,7 @@ title: Size chart
 description: Add a “Find my size” button to product pages, so shoppers enter their measurements and see the right size before they order.
 order: 20
 group: Store website
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/size-chart/size-chart.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/size-chart/size-chart-editor.client.tsx
@@ -14,7 +14,7 @@ The Size chart app in Tallaby adds a “Find my size” button to the product pa
 
 ## Add a chart
 
-1. Open **App Center › Size chart** and press **Install**, then **Open settings**.
+1. Open **Apps › Size chart** and press **Install**, then **Open settings**.
 2. Press **New size chart**.
 3. Choose a ready-made chart: T-shirts & tops, pants & jeans, shoes or dresses. Or start from a **Blank chart**.
 4. Change the numbers to fit your products. Each size has a from and a to for every measurement.

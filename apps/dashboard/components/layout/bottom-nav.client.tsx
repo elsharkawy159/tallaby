@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
-import { LayoutDashboard, Package, Search, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Grid2x2, LayoutDashboard, Package, Search, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { selectMateShown, useMateStore } from "@/stores/mate.store";
 import { useSidebarStore } from "@/stores/sidebar.store";
+import type { AccountNavData } from "../dashboard/account-nav.lib";
+import type { NavFeature } from "../dashboard/sidebar.config";
 import {
   activeBottomNavKey,
   bottomNavAction,
@@ -16,6 +18,7 @@ import {
   type BottomNavKey,
 } from "./bottom-nav.lib";
 import { openCommandPalette } from "./command-palette.lib";
+import { MoreSheet } from "./more-sheet.client";
 
 /** The sidebar's icons for the same pages. */
 const ICONS: Record<BottomNavKey, LucideIcon> = {
@@ -29,16 +32,28 @@ const ITEM =
 const ICON_WRAP = "grid h-7 w-12 place-items-center rounded-full transition-colors duration-150";
 
 /**
- * Mobile bottom nav (owner, 2026-11-18): Home, Products, Orders and Search in a
- * floating rounded bar, up to the width where the sidebar becomes a drawer
+ * Mobile bottom nav (owner, 2026-11-18; F-145 2026-12-13): Home, Orders,
+ * Products, Search and More in a floating rounded bar, up to the width where the sidebar becomes a drawer
  * (1020px). Always shown while scrolling (owner, 2026-11-18). Hidden on pages
  * with their own bottom bar (`bottomNavHiddenOn`) and, in CSS, while a save or
  * bulk bar is open. While Tallaby Mate is on (`mateEnabled`, BottomNavData),
  * Mate takes Search's place (owner, 2026-12-09): the floating launcher steps
  * aside on these screens (app/globals.css) and the header's search icon opens
- * the palette.
+ * the palette. More opens a sheet of every other section plus the account
+ * block (more-sheet.client.tsx).
  */
-export function BottomNav({ storeId, mateEnabled = false }: { storeId: string | null; mateEnabled?: boolean }) {
+export function BottomNav({
+  storeId,
+  mateEnabled = false,
+  features,
+  account,
+}: {
+  storeId: string | null;
+  mateEnabled?: boolean;
+  /** The seller's sidebar features, so More lists what the sidebar lists. */
+  features: Partial<Record<NavFeature, boolean>>;
+  account: AccountNavData;
+}) {
   const t = useTranslations();
   const pathname = usePathname();
   const entries = useMemo(() => bottomNavEntries(storeId), [storeId]);
@@ -48,7 +63,15 @@ export function BottomNav({ storeId, mateEnabled = false }: { storeId: string | 
   const mateShown = useMateStore(selectMateShown);
   const toggleMate = useMateStore((state) => state.toggle);
   const setSidebarOpen = useSidebarStore((state) => state.setMobileOpen);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Close the sheet after navigating (adjusted while rendering, not in an effect).
+  const [seenPathname, setSeenPathname] = useState(pathname);
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    setMoreOpen(false);
+  }
   if (bottomNavHiddenOn(pathname)) return null;
+  const moreActive = active === "more" || moreOpen;
 
   const onMate = () => {
     setSidebarOpen(false);
@@ -62,7 +85,7 @@ export function BottomNav({ storeId, mateEnabled = false }: { storeId: string | 
       aria-label={t("bottomNav.label")}
       className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 mx-auto max-w-[440px] rounded-[24px] border border-(--s-line) bg-(--s-glass-nav) p-1.5 shadow-(--s-shadow-menu) backdrop-blur-[14px] backdrop-saturate-[1.4] min-[1021px]:hidden print:hidden"
     >
-      <ul className="m-0 grid list-none grid-cols-4 gap-1 p-0">
+      <ul className="m-0 grid list-none grid-cols-5 gap-1 p-0">
         {links.map(({ key, href }) => {
           const Icon = ICONS[key];
           const isActive = key === active;
@@ -105,7 +128,26 @@ export function BottomNav({ storeId, mateEnabled = false }: { storeId: string | 
             </button>
           )}
         </li>
+        <li className="min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarOpen(false);
+              setMoreOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-current={active === "more" ? "page" : undefined}
+            className={cn(ITEM, "w-full cursor-pointer border-0 bg-transparent", moreActive && "text-(--s-primary) hover:text-(--s-primary)")}
+          >
+            <span className={cn(ICON_WRAP, moreActive ? "bg-(--s-hover)" : "group-hover:bg-(--s-fill)")}>
+              <Grid2x2 aria-hidden className="size-5" strokeWidth={moreActive ? 2.25 : 1.9} />
+            </span>
+            <span className="max-w-full truncate">{t("bottomNav.more")}</span>
+          </button>
+        </li>
       </ul>
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} storeId={storeId} features={features} account={account} />
     </nav>
   );
 }

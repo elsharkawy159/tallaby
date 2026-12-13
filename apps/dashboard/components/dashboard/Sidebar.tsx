@@ -8,12 +8,10 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
 } from "react";
 import {
   ChevronDown,
   Eye,
-  LogOut,
   PanelRightClose,
   PanelRightOpen,
   UserIcon,
@@ -30,13 +28,11 @@ import {
   TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
 import { IconButton } from "@/components/seller-ui";
-import { InstallAppButton } from "@/components/layout/install-app-button.client";
-import { LanguageToggle } from "@/components/layout/language-toggle.client";
-import { ThemeToggle } from "@/components/layout/theme-toggle.client";
-import { HEADER_ROUND_BUTTON, HEADER_ROUND_PILL } from "@/components/layout/header-button.lib";
+import { HEADER_ROUND_BUTTON } from "@/components/layout/header-button.lib";
 import { useSiteData } from "@/providers/site-data";
 import { useSidebarStore } from "@/stores/sidebar.store";
-import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
+import type { AccountNavData } from "./account-nav.lib";
+import { ProfileMenu } from "./profile-menu.client";
 import type { SidebarCounts } from "./sidebar.types";
 import {
   SIDEBAR_CONFIG,
@@ -54,10 +50,7 @@ import {
   SupportToolsContext,
   useSupportTools,
 } from "./copy-page-link.client";
-import {
-  WhatsAppIcon,
-  useSupportWhatsAppUrl,
-} from "./support-chat-link.client";
+import { WhatsAppIcon, useSupportWhatsAppUrl } from "./support-chat-link.client";
 import { useDrawerSwipe } from "./use-drawer-swipe.client";
 
 interface SidebarProps {
@@ -66,6 +59,8 @@ interface SidebarProps {
   /** The smallest top-up in dollars ("$5"), shown in the warning's tooltip (owner, 2026-11-18). Null when orders aren't locked. */
   minTopUp: string | null;
   counts: SidebarCounts;
+  /** The account block's Wallet: balance and the trial's days left (account-nav.server.ts). */
+  account: AccountNavData;
   stores: SwitcherStore[];
   selectedStoreId: string | null;
   /** The selected store's public link, for the eye beside the collapse button (owner, 2026-11-27). */
@@ -91,6 +86,7 @@ export const Sidebar = ({
   ordersLocked,
   minTopUp,
   counts,
+  account,
   stores,
   selectedStoreId,
   storeHref,
@@ -136,6 +132,7 @@ export const Sidebar = ({
   const content = {
     ordersLocked,
     counts,
+    account,
     entries,
     stores,
     selectedStoreId,
@@ -218,11 +215,7 @@ export const Sidebar = ({
             </IconButton>
           </div>
         </div>
-        <SidebarContent
-          {...content}
-          isCollapsed={false}
-          showTools
-        />
+        <SidebarContent {...content} isCollapsed={false} />
       </aside>
     </MinTopUpContext.Provider>
   );
@@ -271,24 +264,23 @@ function CollapsedTip({
 interface SidebarContentProps {
   ordersLocked: boolean;
   counts: SidebarCounts;
+  account: AccountNavData;
   entries: ResolvedEntry[];
   stores: SwitcherStore[];
   selectedStoreId: string | null;
   maxStores: number;
   isCollapsed: boolean;
-  /** The drawer also holds what the top bar drops at 600px and below. */
-  showTools?: boolean;
 }
 
 const SidebarContent = ({
   ordersLocked,
   counts,
+  account,
   entries,
   stores,
   selectedStoreId,
   maxStores,
   isCollapsed,
-  showTools = false,
 }: SidebarContentProps) => {
   const pathname = usePathname();
   const t = useTranslations();
@@ -315,13 +307,21 @@ const SidebarContent = ({
     const isActive = link.href === activeHref;
     const Icon = link.icon;
     const label = t(`nav.${link.key}`);
+    const wallet = link.slot === "wallet";
+    const daysLeft = wallet ? account.trialDaysLeft : 0;
+    const daysLabel = daysLeft > 0 ? t("nav.trialDaysLeft", { days: daysLeft }) : null;
+    // The icon-only sidebar shows the balance and days in the tooltip.
+    const tipLabel = wallet
+      ? [label, account.walletBalance, daysLabel].filter(Boolean).join(" · ")
+      : label;
     // Not on the icon-only sidebar: there is no room beside the icon.
     const copyLink = supportTools && !isCollapsed && !link.disabled;
     const item = (
       <Link
         href={link.disabled ? "#" : link.href}
+        {...(link.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         aria-disabled={link.disabled || undefined}
-        aria-label={isCollapsed ? label : undefined}
+        aria-label={isCollapsed ? tipLabel : undefined}
         aria-current={isActive ? "page" : undefined}
         className={cn(
           NAV_ITEM,
@@ -332,9 +332,29 @@ const SidebarContent = ({
         )}
       >
         {Icon && <Icon className={cn(NAV_ICON, isActive && "text-current")} />}
-        {!isCollapsed && (
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+        {!isCollapsed &&
+          (daysLabel ? (
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="truncate">{label}</span>
+              {/* A calm line while the seller is in the trial (owner, 2026-12-13, D3). */}
+              <span className={cn("truncate text-[11px] font-normal", isActive ? "text-current opacity-80" : "text-(--s-subtle)")}>
+                {daysLabel}
+              </span>
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+          ))}
+        {!isCollapsed && wallet && account.walletBalance && (
+          <bdi
+            className={cn(
+              "shrink-0 font-montserrat text-[12px] font-bold tabular-nums",
+              !isActive && (account.walletNegative ? "text-destructive" : "text-(--s-ink)"),
+            )}
+          >
+            {account.walletBalance}
+          </bdi>
         )}
+        {link.newTab && <span className="sr-only"> ({t("nav.opensNewTab")})</span>}
         {ordersLocked && LOCKED_HREFS.includes(link.href) && <OrdersWarning />}
         {!isCollapsed && (link.disabled ? <SoonBadge /> : null)}
       </Link>
@@ -354,7 +374,7 @@ const SidebarContent = ({
     }
     return (
       <li key={link.href}>
-        {isCollapsed ? <CollapsedTip label={label}>{item}</CollapsedTip> : item}
+        {isCollapsed ? <CollapsedTip label={tipLabel}>{item}</CollapsedTip> : item}
       </li>
     );
   };
@@ -362,7 +382,7 @@ const SidebarContent = ({
   const renderGroup = (group: ResolvedGroup) => {
     const active = isGroupActive(group, activeHref);
     const label = t(`nav.${group.key}`);
-    // The group label carries its landing page's number (Orders amber, Products a quiet total).
+    // The group label carries its landing page's to-do number (Orders, amber).
     const groupCount = group.countKey ? counts[group.countKey] : 0;
     const strongCount = group.key === "ordersGroup";
     if (isCollapsed) {
@@ -459,27 +479,16 @@ const SidebarContent = ({
         </ul>
       </nav>
 
-      {/* Support, then what the top bar hides on phones. Log out is in the Stores menu; a seller with no store gets it here. */}
+      {/* WhatsApp support, then the profile menu: language, theme, install app, account and log out
+          (owner, 2026-12-13, F-145). The phone drawer has the same menu, so these live in one place. */}
       <div
         className={cn(
-          "flex shrink-0 flex-col gap-2",
+          "flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft)",
           isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3",
         )}
       >
-        {/* Phones get support as a pill in the tools line below instead (owner, 2026-11-29). */}
-        <SupportCard isCollapsed={isCollapsed} className={showTools ? "max-[600px]:hidden" : undefined} />
-        {/* Phones: install app first, then language, theme and support on one compact line (owner, 2026-11-29). */}
-        {showTools && (
-          <div className="flex flex-col items-start gap-2 min-[601px]:hidden">
-            <InstallAppButton labelled />
-            <div className="flex flex-wrap items-center gap-1.5">
-              <LanguageToggle labelled />
-              <ThemeToggle className={HEADER_ROUND_BUTTON} />
-              <SupportPill />
-            </div>
-          </div>
-        )}
-        {stores.length === 0 && <LogoutButton isCollapsed={isCollapsed} />}
+        <SupportCard isCollapsed={isCollapsed} />
+        <ProfileMenu isCollapsed={isCollapsed} />
       </div>
     </div>
   );
@@ -564,7 +573,7 @@ function VisitStoreEye({
 }
 
 /** WhatsApp support link: a rounded (pill) button (owner, 2026-11-27). */
-function SupportCard({ isCollapsed, className }: { isCollapsed: boolean; className?: string }) {
+function SupportCard({ isCollapsed }: { isCollapsed: boolean }) {
   const t = useTranslations("nav");
   const href = useSupportWhatsAppUrl();
   const card = (
@@ -576,7 +585,6 @@ function SupportCard({ isCollapsed, className }: { isCollapsed: boolean; classNa
       className={cn(
         "flex min-h-10 items-center gap-[11px] rounded-full border border-(--s-whatsapp-line) bg-(--s-whatsapp-soft) text-[13.5px] font-semibold text-(--s-whatsapp-ink) no-underline transition-colors duration-150 hover:border-(--s-whatsapp) hover:text-(--s-whatsapp-ink)",
         isCollapsed ? "mx-auto size-11 justify-center" : "px-3.5 py-2",
-        className,
       )}
     >
       <span className="relative shrink-0">
@@ -599,27 +607,6 @@ function SupportCard({ isCollapsed, className }: { isCollapsed: boolean; classNa
   );
 }
 
-/** Phones: WhatsApp support as a small labelled pill beside the theme button (owner, 2026-11-29). */
-function SupportPill() {
-  const t = useTranslations("nav");
-  const href = useSupportWhatsAppUrl();
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t("helpCardTitle")}
-      className={cn(
-        HEADER_ROUND_PILL,
-        "flex shrink-0 items-center no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink)",
-      )}
-    >
-      <WhatsAppIcon className="size-[18px] text-(--s-whatsapp)" />
-      <span>{t("supportShort")}</span>
-    </a>
-  );
-}
-
 /** A green "we're online" dot with a soft pulse (owner, 2026-11-25); the pulse stops with reduced motion. */
 function OnlineDot({ className }: { className?: string }) {
   return (
@@ -627,37 +614,6 @@ function OnlineDot({ className }: { className?: string }) {
       <span className="absolute inset-0 rounded-full bg-(--s-whatsapp) opacity-60 motion-safe:animate-ping" />
       <span className="relative size-2.5 rounded-full bg-(--s-whatsapp) ring-2 ring-(--s-whatsapp-soft)" />
     </span>
-  );
-}
-
-function LogoutButton({ isCollapsed }: { isCollapsed: boolean }) {
-  const t = useTranslations("nav");
-  const [isPending, startTransition] = useTransition();
-  const button = (
-    <button
-      type="button"
-      disabled={isPending}
-      aria-busy={isPending || undefined}
-      onClick={() => {
-        if (isPending) return;
-        startTransition(async () => {
-          await logoutWithDevice();
-        });
-      }}
-      aria-label={t("logout")}
-      className={cn(
-        "flex min-h-10 cursor-pointer items-center gap-[11px] rounded-xl text-[13px] font-medium text-(--s-muted) transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) disabled:cursor-wait disabled:opacity-60",
-        isCollapsed ? "justify-center" : "px-3",
-      )}
-    >
-      <LogOut className="size-[18px] shrink-0 rtl:-scale-x-100" aria-hidden />
-      {!isCollapsed && t("logout")}
-    </button>
-  );
-  return isCollapsed ? (
-    <CollapsedTip label={t("logout")}>{button}</CollapsedTip>
-  ) : (
-    button
   );
 }
 
@@ -704,7 +660,7 @@ function StrongCount({
   );
 }
 
-/** A sub-link's number. Orders are amber like the design; the others are totals, so they stay quiet. */
+/** A sub-link's number. Orders are amber like the design; the others (deliveries, new form entries) stay grey. */
 function CountBadge({ count, strong }: { count: number; strong: boolean }) {
   const format = useFormatter();
   if (count <= 0) return null;

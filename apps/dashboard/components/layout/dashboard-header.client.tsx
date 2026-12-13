@@ -11,16 +11,13 @@ import { CommandPalette } from "./command-palette.client";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette.lib";
 import { HEADER_ROUND_BUTTON } from "./header-button.lib";
 import { HeaderNextStep } from "./header-next-step.client";
-import { InstallAppButton } from "./install-app-button.client";
-import { LanguageToggle } from "./language-toggle.client";
 import { NotificationBell } from "./notification-bell.client";
-import { ThemeToggle } from "./theme-toggle.client";
 
 /**
- * The top bar (`.top`). It follows the design's widths: up to 1020px the
- * labels go, and at 600px and below the language, theme and install buttons
- * move into the sidebar drawer. No page title or breadcrumb (owner, 2026-11-27),
- * and no wallet pill (owner, 2026-11-29: the wallet stays in the sidebar).
+ * The top bar (`.top`). Language, theme and install app are in the sidebar's
+ * profile menu on every screen (owner, 2026-12-13, F-145). No page title or
+ * breadcrumb (owner, 2026-11-27), and no wallet pill (owner, 2026-11-29: the
+ * wallet stays in the sidebar).
  */
 export function DashboardHeader({
   storeLink,
@@ -114,12 +111,6 @@ export function DashboardHeader({
           <Search />
         </IconButton>
         <NotificationBell userId={userId} pushPublicKey={pushPublicKey} storeId={storeId} />
-
-        <div className="flex items-center gap-1 max-[600px]:hidden">
-          <InstallAppButton />
-          <LanguageToggle />
-          <ThemeToggle />
-        </div>
       </div>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} selfDelivery={selfDelivery} />

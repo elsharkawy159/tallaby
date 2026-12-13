@@ -76,9 +76,9 @@ const LINK_GROUPS: { group: "look" | "reach"; links: ManageLink[] }[] = [
   {
     group: "reach",
     links: [
-      { key: "domain", path: "website/domain", icon: Globe },
-      { key: "seo", path: "website/seo", icon: SearchCheck },
-      { key: "social", path: "website/social", icon: Share2 },
+      { key: "domain", path: "settings/domain", icon: Globe },
+      { key: "seo", path: "settings/seo", icon: SearchCheck },
+      { key: "social", path: "settings/social", icon: Share2 },
       { key: "blog", path: "website/blog", icon: Newspaper },
       { key: "forms", path: "website/forms", icon: ClipboardList },
     ],
@@ -277,7 +277,7 @@ export function WebsiteOverview({ data }: { data: WebsiteOverviewData }) {
                   </bdi>
                 </span>
               ) : (
-                <Link href={`${base}/website/domain#custom-domain`} className="inline-flex items-center gap-1.5 font-semibold text-(--s-link) no-underline hover:underline max-[600px]:min-h-10">
+                <Link href={`${base}/settings/domain#custom-domain`} className="inline-flex items-center gap-1.5 font-semibold text-(--s-link) no-underline hover:underline max-[600px]:min-h-10">
                   <Globe aria-hidden />
                   {tw("connectDomain")}
                 </Link>

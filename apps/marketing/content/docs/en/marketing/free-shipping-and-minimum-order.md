@@ -3,7 +3,7 @@ title: Free shipping and minimum order
 description: Make delivery free over an amount, set the smallest order you accept, and see when to use each.
 order: 70
 group: Offers and discounts
-updated: 2026-12-08
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/shipping.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
@@ -14,7 +14,7 @@ In Tallaby you can make delivery free for orders over an amount you set, and you
 
 ## Make delivery free
 
-1. Open **Marketing tools › Free shipping & minimum order**. It takes you to **Free delivery** in the shipping settings.
+1. Open **Settings › Delivery prices** and go to **Free delivery**.
 2. Turn on **Free delivery**.
 3. Choose **Free over an amount** and enter it, or choose **Free on every order**.
 4. Save.

@@ -3,7 +3,7 @@ title: Automatic discounts
 description: A discount that applies in your store with no code. A percent off, buy X get Y, or a free gift over an amount.
 order: 30
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/discounts/discount-rules.client.tsx
   - packages/lib/src/orders/automatic-discounts.lib.ts
@@ -13,7 +13,7 @@ An automatic discount in Tallaby applies in the customer's cart on its own, with
 
 ## Create an automatic discount
 
-1. Open **Marketing tools › Automatic discounts** and choose the store.
+1. Open **Marketing › Automatic discounts** and choose the store.
 2. Press **Add a discount**.
 3. Enter a **Name**. Customers see it in the cart and on their order, such as “Summer sale”.
 4. Choose the **Type** and fill in its fields.

@@ -2,7 +2,7 @@
 title: Media library
 description: Upload your website's images, sort them into folders, share them between your stores, write alt text, and see the file limits.
 order: 30
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/media/media-manager.client.tsx
   - packages/lib/src/media/media.lib.ts
@@ -13,7 +13,7 @@ The media library in Tallaby holds your website's images. Upload an image once, 
 
 ## Upload images
 
-1. Open **Store design › Media library**.
+1. Open **Online store › Media library**.
 2. Press **Upload images**, or drag the images onto the page.
 3. Turn on **Share the uploads with all my stores** if you want to use them in your other stores too.
 

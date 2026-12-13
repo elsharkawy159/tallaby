@@ -85,7 +85,7 @@ describe("Tallaby Mate ready questions", () => {
     expect(mateChipPage(`/en/stores/${STORE}/coupons`)).toBe("/");
     expect(mateChipPage("/ar/coupons?tab=1")).toBe("/coupons");
     expect(mateChipPage(`/ar/stores/${STORE}/products/inventory`)).toBe("/stores/[storeId]/products");
-    expect(mateChipPage(`/ar/stores/${STORE}/website/domain`)).toBe("/stores/[storeId]/website/domain");
+    expect(mateChipPage(`/ar/stores/${STORE}/settings/domain`)).toBe("/stores/[storeId]/settings/domain");
     expect(mateChipPage(`/en/stores/${STORE}/website/pages`)).toBe("/stores/[storeId]/website");
     expect(mateChipPage("/wallet/transactions")).toBe("/wallet");
     expect(mateChipPage("/settings/plan")).toBe("/");

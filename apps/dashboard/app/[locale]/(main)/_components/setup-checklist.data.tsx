@@ -1,11 +1,12 @@
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { cookies } from "next/headers";
-import { ArrowLeft, Check, FileText, Fingerprint, Globe, Package, Palette, Search, Smartphone, Wallet } from "lucide-react";
+import { ArrowLeft, Check, FileText, Fingerprint, Globe, Package, Palette, Search, Smartphone, Truck, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SellerButton } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
+import { currentOrderLock } from "@/lib/auth/require-seller.server";
 import { getHomeSnapshot } from "./home.queries";
 import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
@@ -14,11 +15,20 @@ import { SetupMarkDoneButton } from "./setup-mark-done.client";
 import { SetupSkipAppButton } from "./setup-skip-app.client";
 import { showAppStepFor } from "./setup-app-step.server";
 
-import { buildHomeSteps, countedHomeSteps, isSetupDone, nextHomeStep, type HomeStepKey } from "./setup-checklist.lib";
+import {
+  buildHomeSteps,
+  countedHomeSteps,
+  isSetupDone,
+  nextHomeStep,
+  walletStepDaysLeft,
+  type HomeStep,
+  type HomeStepKey,
+} from "./setup-checklist.lib";
 
 export const HOME_STEP_ICONS: Record<HomeStepKey, LucideIcon> = {
   app: Smartphone,
   product: Package,
+  delivery: Truck,
   theme: Palette,
   identity: Fingerprint,
   domain: Globe,
@@ -38,23 +48,39 @@ export const HOME_STEP_IMAGES: Partial<Record<HomeStepKey, string>> = {
  */
 export const HIDE_IN_APP = "[@media(display-mode:standalone)]:hidden";
 
+/** A card's title and text keys under `home.setup`: the signup preset theme says a theme is already set (F-145a). */
+export function homeStepCopyKeys(step: Pick<HomeStep, "key" | "preset">): { title: string; description: string } {
+  if (step.key === "theme" && step.preset) return { title: "tasks.theme.presetTitle", description: "tasks.theme.presetDescription" };
+  return { title: `tasks.${step.key}.title`, description: `tasks.${step.key}.description` };
+}
+
+/**
+ * The wallet card's deadline line while the trial runs (F-145a, D3): "N days left to top up", or
+ * "Top up today" on the last day. Null for any other card, a done wallet step, or no countdown.
+ */
+export function walletDeadlineKey(step: Pick<HomeStep, "key" | "done">, daysLeft: number | null): { key: string; days: number } | null {
+  if (step.key !== "wallet" || step.done || daysLeft === null) return null;
+  return daysLeft <= 1 ? { key: "tasks.wallet.topUpToday", days: daysLeft } : { key: "tasks.wallet.daysLeft", days: daysLeft };
+}
+
 /** Length of the progress ring's circle (r = 36). */
 const RING = 226.2;
 
 /**
  * "Get your store ready" guide (`.setup`) on the normal home (a seller with
  * orders but a step still open): a dark card with a progress ring (required
- * steps only) and the six step cards (setup-checklist.lib.ts); none is locked
+ * steps only) and the step cards (setup-checklist.lib.ts); none is locked
  * (owner, 2026-11-27). Hidden when every required step is done or the
  * seller dismissed it. A seller with no real order and setup open gets the
  * setup-only home instead (setup-home.data.tsx), which can't be dismissed.
- * On a phone only the next step shows until the seller asks for the rest.
+ * On a phone only the next step (and the app card) shows until the seller asks for the rest.
  */
 export async function SetupChecklistData() {
-  const [snapshot, cookieStore, t] = await Promise.all([
+  const [snapshot, cookieStore, t, lock] = await Promise.all([
     getHomeSnapshot(),
     cookies(),
     getTranslations("home.setup"),
+    currentOrderLock(),
   ]);
 
   if (!snapshot || isSetupDone(snapshot.setup, snapshot.setupStoreId)) return null;
@@ -69,11 +95,9 @@ export async function SetupChecklistData() {
   // The ring counts the required steps only; domain and SEO are optional (owner, 2026-11-27), and the app card never counts (F-141).
   const required = countedHomeSteps(TASKS);
   const doneCount = required.filter((task) => task.done).length;
-  // The first open required step in the recommended order is the one to do next.
+  // The first open required step in the recommended order is the one to do next (never the app card).
   const nextKey = nextHomeStep(TASKS)?.key;
-  // On a phone the first open setup step also stays visible, so the list isn't empty inside the app,
-  // where CSS hides the "Get the app" card (F-141).
-  const nextCountedKey = nextHomeStep(TASKS.filter((task) => task.counts))?.key;
+  const walletDays = walletStepDaysLeft(lock);
 
   return (
     <SetupDismissible>
@@ -138,6 +162,8 @@ export async function SetupChecklistData() {
             {TASKS.map((task, i) => {
               const done = task.done;
               const next = task.key === nextKey;
+              const copy = homeStepCopyKeys(task);
+              const deadline = walletDeadlineKey(task, walletDays);
               // The whole card opens the step (owner, 2026-11-26); no step is locked and a done one keeps its link (owner, 2026-11-27).
               const cardClass = cn(
                 "relative flex min-h-[178px] w-full flex-col gap-2 rounded-[20px] border border-white/10 bg-white/6 p-4 text-inherit no-underline max-[720px]:min-h-0",
@@ -180,7 +206,7 @@ export async function SetupChecklistData() {
                     )}
                   </div>
                   <b className={cn("text-sm font-bold leading-normal", done && "text-[#d9e7ea]")}>
-                    {t(`tasks.${task.key}.title`)}
+                    {t(copy.title)}
                     {task.optional && (
                       <span className="ms-1.5 inline-block rounded-full bg-white/10 px-2 py-px align-middle text-[10.5px] font-bold text-[#c6d8dc]">
                         {t("optional")}
@@ -189,8 +215,13 @@ export async function SetupChecklistData() {
                     {done && <span className="sr-only"> — {t("done")}</span>}
                   </b>
                   <small className={cn("text-pretty text-xs leading-[1.6] text-[#a9c3c9]", next && "text-(--s-muted)")}>
-                    {t(`tasks.${task.key}.description`)}
+                    {t(copy.description)}
                   </small>
+                  {deadline && (
+                    <small className={cn("text-xs font-bold leading-[1.6] text-accent", next && "text-accent-ink")}>
+                      {t(deadline.key, { days: deadline.days })}
+                    </small>
+                  )}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1">
                     {done ? (
                       <span className="inline-flex items-center gap-[5px] text-xs font-bold text-[#86efac]">
@@ -232,7 +263,8 @@ export async function SetupChecklistData() {
                   key={task.key}
                   className={cn(
                     "flex",
-                    nextKey && !next && task.key !== nextCountedKey && "max-[600px]:hidden max-[600px]:group-data-open/setup:flex",
+                    // The app card stays on a phone (Android only, F-145a); CSS hides it inside the app itself.
+                    nextKey && !next && task.key !== "app" && "max-[600px]:hidden max-[600px]:group-data-open/setup:flex",
                     task.key === "app" && HIDE_IN_APP,
                   )}
                 >

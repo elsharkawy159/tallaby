@@ -24,7 +24,7 @@ describe("pickDocPaths", () => {
 
 describe("pageHrefForDocsPath", () => {
   it("puts in the verified store id", () => {
-    expect(pageHrefForDocsPath("/orders/shipping", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/shipping`);
+    expect(pageHrefForDocsPath("/orders/shipping", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/settings/delivery`);
   });
 
   it("drops a page that needs a store when there is none", () => {
@@ -36,7 +36,7 @@ describe("pageHrefForDocsPath", () => {
     expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/stores/[storeId]/tracking/google-analytics", storeId: STORE })).toBe(
       `/stores/${STORE}/tracking/google-analytics`,
     );
-    expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/tracking/pixels`);
+    expect(pageHrefForDocsPath("/connect/tracking", { currentRoute: "/", storeId: STORE })).toBe(`/stores/${STORE}/settings/tracking`);
   });
 
   it("never uses app: keys or #section keys, and knows nothing of unknown guides", () => {

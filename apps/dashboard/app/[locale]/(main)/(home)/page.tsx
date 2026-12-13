@@ -15,6 +15,7 @@ import { currentGraceNoticeStoreReady } from "@/lib/billing/grace-notice.server"
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import {
   ChartSkeleton,
+  HomeFirstOrderLayout,
   HomeLayout,
   HomeLockedLayout,
   HomeOfflineLayout,
@@ -32,8 +33,11 @@ import { TrialBannerData } from "../_components/trial-banner.data";
 import { UnansweredQuestionsData } from "../_components/unanswered-questions.data";
 import { SignupPixelData } from "../_components/signup-pixel.data";
 import { getHomeSnapshot } from "../_components/home.queries";
-import { isSetupDone, showSetupOnlyHome } from "../_components/setup-checklist.lib";
+import { isSetupDone, showFirstOrderHome, showSetupOnlyHome } from "../_components/setup-checklist.lib";
 import { SetupHomeData } from "../_components/setup-home.data";
+import { FirstOrderCardData } from "../_components/first-order-card.data";
+import { PushOfferCard } from "../_components/push-offer.client";
+import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 
 export const instant = true;
 
@@ -116,6 +120,10 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
       <Suspense fallback={null}>
         <TrialBannerData />
       </Suspense>
+      {/* Phone alerts are offered from a card, never asked on first load: once there is a real order or setup is done (F-145a). */}
+      {snapshot !== null && (snapshot.hasRealOrders || isSetupDone(snapshot.setup, snapshot.setupStoreId)) && (
+        <PushOfferCard publicKey={getVapidPublicKey()} />
+      )}
     </>
   );
 
@@ -131,9 +139,8 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
       }
     />
   );
-  // New seller, setup open, no real order yet: the setup steps come first, with the store's analytics
-  // under them (owner, 2026-12-06; was steps only, ROADMAP.md F-86). The dismiss cookie never hides the
-  // steps; it only hides the checklist card shown once they are done.
+  // New seller, setup open, no real order yet: the setup steps come first (ROADMAP.md F-86). The dismiss
+  // cookie never hides the steps; it only hides the checklist card shown once they are done.
   const setup = (
     <>
       {notices}
@@ -163,6 +170,25 @@ async function VendorDashboardContent({ searchParams }: { searchParams: Promise<
       <UnansweredQuestionsData />
     </Suspense>
   );
+
+  // No real order yet (F-145a, D4; reverses 2026-12-06): no empty metric blocks, one "first order" card
+  // instead, so none of the metric queries run. After the first real order the home below is unchanged.
+  if (snapshot !== null && showFirstOrderHome({ hasRealOrders: snapshot.hasRealOrders })) {
+    return (
+      <HomeFirstOrderLayout
+        header={<HomeHeaderView title={title} subtitle={subtitle} rangeControl={null} />}
+        setup={setup}
+        firstOrder={
+          <Suspense fallback={<ListCardSkeleton rows={1} />}>
+            <FirstOrderCardData />
+          </Suspense>
+        }
+        questions={questions}
+        affiliate={<AffiliateCard />}
+        community={<CommunityCard />}
+      />
+    );
+  }
 
   // Orders locked (not activated): the sales sections aren't rendered, so their queries never run; the strip shows only the order count (ROADMAP.md F-68, F-84).
   if (orderLock.ordersLocked) {

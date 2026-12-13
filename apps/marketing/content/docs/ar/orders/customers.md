@@ -3,14 +3,14 @@ title: العملاء
 description: كل من طلب من متجرك على طلبي: عدد طلباته وما دفعه، مع ملاحظاتك ووسومك، وتصدير القائمة للإعلانات.
 order: 50
 group: الطلبات والعملاء
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/customers/page.tsx
   - packages/lib/src/audiences/audiences.lib.ts
   - packages/lib/src/order-messages/order-messages.server.ts
 ---
 
-صفحة العملاء في طلبي تجمع كل من طلب من متجرك حسب رقم الهاتف. افتحها من **الطلبات › العملاء** لتعرف من يشتري كثيرًا ومن يرفض الاستلام.
+صفحة العملاء في طلبي تجمع كل من طلب من متجرك حسب رقم الهاتف. افتحها من **العملاء › العملاء** لتعرف من يشتري كثيرًا ومن يرفض الاستلام.
 
 ## اعرف عميلك
 

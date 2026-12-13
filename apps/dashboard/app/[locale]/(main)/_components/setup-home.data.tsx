@@ -5,8 +5,9 @@ import { getTranslations } from "next-intl/server";
 import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
 import type { HomeSnapshot } from "./home.queries";
-import { HIDE_IN_APP, HOME_STEP_ICONS, HOME_STEP_IMAGES } from "./setup-checklist.data";
-import { buildHomeSteps, countedHomeSteps, nextHomeStep } from "./setup-checklist.lib";
+import { currentOrderLock } from "@/lib/auth/require-seller.server";
+import { HIDE_IN_APP, HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys, walletDeadlineKey } from "./setup-checklist.data";
+import { buildHomeSteps, countedHomeSteps, nextHomeStep, walletStepDaysLeft } from "./setup-checklist.lib";
 import { showAppStepFor } from "./setup-app-step.server";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
 import { SetupSkipAppButton } from "./setup-skip-app.client";
@@ -15,20 +16,25 @@ import { SetupSkipAppButton } from "./setup-skip-app.client";
 const RING = 163.4;
 
 /**
- * The setup-only home (ROADMAP.md F-86): a new seller with setup open and no
- * real order sees just these six steps, no metrics. Not dismissible, so the
- * seller can't land on an empty metrics page. No step is locked; domain and
- * SEO are optional and don't count in the ring (owner, 2026-11-27).
+ * The setup steps a new seller sees first (ROADMAP.md F-86, F-145a): setup open
+ * and no real order. Not dismissible. Before the first real order the home
+ * shows no empty metric blocks under them, only the "first order" card
+ * (`showFirstOrderHome`). No step is locked; domain and SEO are optional and
+ * don't count in the ring (owner, 2026-11-27).
  */
 export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
-  const t = await getTranslations("home.setupHome");
-  const tSetup = await getTranslations("home.setup");
-  // "Get the app" leads on Android and computers until the app is opened; it never counts in the ring (F-141).
-  const showApp = await showAppStepFor(snapshot.appStepClosed);
+  const [t, tSetup, lock, showApp] = await Promise.all([
+    getTranslations("home.setupHome"),
+    getTranslations("home.setup"),
+    currentOrderLock(),
+    // "Get the app": Android only, after the first product; it never counts in the ring nor is the next step (F-141, F-145a).
+    showAppStepFor(snapshot.appStepClosed),
+  ]);
   const steps = buildHomeSteps(snapshot.setup, snapshot.setupStoreId, { showApp });
   const required = countedHomeSteps(steps);
   const doneCount = required.filter((step) => step.done).length;
   const nextKey = nextHomeStep(steps)?.key;
+  const walletDays = walletStepDaysLeft(lock);
 
   return (
     <section aria-labelledby="setup-home-title" className="sui-rise flex flex-col gap-4 [animation-delay:.05s]">
@@ -72,6 +78,8 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
           const Icon = HOME_STEP_ICONS[step.key];
           const image = HOME_STEP_IMAGES[step.key];
           const next = step.key === nextKey;
+          const copy = homeStepCopyKeys(step);
+          const deadline = walletDeadlineKey(step, walletDays);
           const card = (
               <SellerCard
                 className={cn(
@@ -111,7 +119,7 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   )}
                 </div>
                 <h3 className="text-[15px] font-bold leading-normal text-(--s-ink)">
-                  {tSetup(`tasks.${step.key}.title`)}
+                  {tSetup(copy.title)}
                   {step.optional && (
                     <span className="ms-1.5 inline-block rounded-full bg-(--s-fill) px-2 py-px align-middle text-[11px] font-bold text-(--s-muted)">
                       {tSetup("optional")}
@@ -119,7 +127,10 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                   )}
                   {step.done && <span className="sr-only"> — {tSetup("done")}</span>}
                 </h3>
-                <p className="text-pretty text-[13px] leading-[1.6] text-(--s-muted)">{tSetup(`tasks.${step.key}.description`)}</p>
+                <p className="text-pretty text-[13px] leading-[1.6] text-(--s-muted)">{tSetup(copy.description)}</p>
+                {deadline && (
+                  <p className="text-pretty text-[13px] font-bold leading-[1.6] text-accent-ink">{tSetup(deadline.key, { days: deadline.days })}</p>
+                )}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1.5">
                   {step.done ? (
                     <>

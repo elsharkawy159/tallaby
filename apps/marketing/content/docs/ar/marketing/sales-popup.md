@@ -3,7 +3,7 @@ title: إشعارات المبيعات (Sales pop-up)
 description: اعرض لزوار متجرك إشعارات صغيرة بأحدث طلباتك الحقيقية، دون اسم أو رقم هاتف.
 order: 80
 group: الوصول إلى العملاء
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/sales-popup/sales-popup.client.tsx
   - packages/lib/src/stores/sales-popup.lib.ts
@@ -13,7 +13,7 @@ sources:
 
 ## شغّلها
 
-1. افتح **أدوات التسويق › إشعارات المبيعات (Sales pop-up)**، ثم **افتح الإعدادات**.
+1. افتح **التطبيقات › إشعارات المبيعات (Sales pop-up)**، ثم **افتح الإعدادات**.
 2. فعّل الزر أعلى الصفحة.
 3. اختر **المدة قبل كل إشعار**، من 3 إلى 120 ثانية.
 4. تحت **تظهر في** اختر الصفحات: الرئيسية، أو المنتجات، أو صفحات المنتج، أو الصفحات الأخرى.

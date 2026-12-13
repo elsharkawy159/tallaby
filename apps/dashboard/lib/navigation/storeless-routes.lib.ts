@@ -44,12 +44,17 @@ export const STORE_SETTINGS_PAGES = [
   "app",
   "checkout",
   "contact",
+  "delivery",
+  "domain",
   "notifications",
   "payments",
   "policies",
   "protection",
   "sales-popup",
+  "seo",
+  "social",
   "souq",
+  "tracking",
   "trash",
 ] as const;
 

@@ -3,7 +3,7 @@ title: Email campaigns
 description: Send an email from your store to subscribers and customers, choose who gets it, schedule it, and see the sending limits.
 order: 90
 group: Reaching customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/emails/email-campaigns.client.tsx
   - packages/lib/src/email-campaigns/email-campaigns.lib.ts
@@ -14,7 +14,7 @@ An email campaign in Tallaby is a message you send to your customers and newslet
 
 ## Send a campaign
 
-1. Open **Marketing tools › Email campaigns** and press **New campaign**.
+1. Open **Marketing › Email campaigns** and press **New campaign**.
 2. Write the **Subject** and the **Message**. The preview updates as you type.
 3. Add up to 4 products and a button text if you want. The button opens your website's home page.
 4. Under **Who gets it**, choose the audience.

@@ -15,14 +15,22 @@ export const storeSetupFlagColumns = (productScope: SQL) => sql`
       -- Same rule as storeTemplateChosen (@workspace/lib): the Classic placeholder drafts are not a choice.
       coalesce(st.first_published_at IS NOT NULL OR st.site_status IN ('published', 'unpublished')
         OR EXISTS (SELECT 1 FROM template_installs ti WHERE ti.store_id = st.id AND ti.undone_at IS NULL), false) AS setup_template,
+      -- The latest live install is the signup preset (Tallaby Classic, written with no installed_by; CLAUDE.md rule 12).
+      coalesce((SELECT ti.installed_by IS NULL FROM template_installs ti WHERE ti.store_id = st.id AND ti.undone_at IS NULL
+        ORDER BY ti.installed_at DESC LIMIT 1), false) AS setup_template_preset,
       -- Brand identity: a logo, or the design system saved after the latest template install
       -- (an install rewrites the design system in the same transaction, so it is not "after").
       coalesce(nullif(st.logo_url, '') IS NOT NULL
         OR EXISTS (SELECT 1 FROM store_design_systems ds WHERE ds.store_id = st.id
           AND ds.updated_at > (SELECT max(ti.installed_at) FROM template_installs ti
             WHERE ti.store_id = st.id AND ti.undone_at IS NULL)), false) AS setup_brand,
+      -- Delivery is set (the "delivery" step, F-145a): saved shipping settings, a delivery zone, a chosen delivery
+      -- way (settings.shippingMode, shipping-mode.lib.ts) or a connected shipping company (storeHasCarrier's rule).
       coalesce(st.settings ? 'shipping'
-        OR EXISTS (SELECT 1 FROM store_shipping_zones z WHERE z.store_id = st.id), false) AS setup_shipping,
+        OR st.settings ->> 'shippingMode' IN ('self', 'company')
+        OR EXISTS (SELECT 1 FROM store_shipping_zones z WHERE z.store_id = st.id)
+        OR EXISTS (SELECT 1 FROM store_integrations si WHERE si.store_id = st.id AND si.seller_id = s.id
+          AND si.provider IN ('bosta', 'wassalha') AND si.status <> 'disconnected'), false) AS setup_shipping,
       -- Every store takes payments from the start (owner, 2026-11-17): with no saved settings.payments
       -- checkout offers cash on delivery (parseStorePayments falls back to defaultStorePayments), and a saved
       -- one always keeps a method on (storePaymentsSchema: last_method). So this is "the store exists";
@@ -49,6 +57,7 @@ export const storeSetupFlagColumns = (productScope: SQL) => sql`
 
 export const toStoreSetupFlags = (row: Record<string, unknown>): StoreSetupFlags => ({
   template: Boolean(row.setup_template),
+  templatePreset: Boolean(row.setup_template_preset),
   brand: Boolean(row.setup_brand),
   product: Boolean(row.setup_product),
   publish: Boolean(row.setup_publish),

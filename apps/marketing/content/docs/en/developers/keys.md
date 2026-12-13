@@ -3,7 +3,7 @@ title: API keys and permissions
 description: Make a Tallaby API key, give it only the permissions it needs, keep it safe on your server, and stop it when you no longer use it.
 order: 2
 group: Start here
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/agents/api-keys.lib.ts
   - packages/lib/src/agents/api-keys.server.ts
@@ -17,7 +17,7 @@ A Tallaby API key opens one store to your code. It can do only what its permissi
 ## Make a key
 
 1. Choose the store in the dashboard.
-2. Open **App Center › API and webhooks** and press **New key**.
+2. Open **Apps › API and webhooks** and press **New key**.
 3. Give it a name that says who uses it, such as "Reports dashboard". Choose its permissions and when it expires.
 4. Press **Create key**, copy the key and save it on your server.
 

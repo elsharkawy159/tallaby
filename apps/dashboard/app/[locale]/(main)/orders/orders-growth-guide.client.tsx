@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 export type OrdersGrowthGuideProps = {
   /** The store selected in the sidebar: its links (Meta Pixel, products) open on it. */
   storeId: string;
-  /** Its public address to copy; null when it has none to show. */
+  /** Its public address to copy while the store is live; null hides the "share" step (F-145a). */
   storeUrl: string | null;
 };
 
@@ -23,13 +23,15 @@ const LINK = "font-semibold text-(--s-link) underline-offset-2 hover:underline";
  */
 export function OrdersGrowthGuide({ storeId, storeUrl }: OrdersGrowthGuideProps) {
   const t = useTranslations("orders.growth");
-  const steps = [
-    { key: "share", href: null },
-    { key: "pixel", href: `/stores/${storeId}/apps/meta-pixel` },
-    { key: "catalog", href: "/marketing/catalog" },
-    { key: "coupon", href: "/coupons" },
-    { key: "products", href: `/stores/${storeId}/products` },
-  ] as const;
+  const steps = (
+    [
+      { key: "share", href: null },
+      { key: "pixel", href: `/stores/${storeId}/apps/meta-pixel` },
+      { key: "catalog", href: "/marketing/catalog" },
+      { key: "coupon", href: "/coupons" },
+      { key: "products", href: `/stores/${storeId}/products` },
+    ] as const
+  ).filter((step) => step.key !== "share" || storeUrl);
 
   return (
     <div className="mx-auto flex w-full max-w-[460px] flex-col items-center px-[22px] pb-6 pt-[26px] text-center">

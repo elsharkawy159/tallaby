@@ -3,8 +3,9 @@ title: التتبع والبكسل
 description: اربط ميتا وتيك توك وسناب شات وGoogle Analytics وGoogle Tag Manager بمتجرك، واعرف الأحداث التي تصل إلى كل منها.
 order: 7
 group: بياناتك
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/integrations/validate.ts
@@ -18,11 +19,11 @@ sources:
 
 ## الربط
 
-1. من القائمة الجانبية افتح **أدوات التتبع**.
-2. لفيسبوك أو تيك توك أو سناب شات اختر **إعدادات البيكسل**، والصق المعرّف واضغط **إضافة**. يمكنك إضافة حتى 10 بيكسلات لكل منصة.
-3. لتحليلات جوجل اختر **إعدادات تحليلات جوجل** والصق معرّف القياس.
+1. افتح **الإعدادات › التتبع والبيكسل**.
+2. لفيسبوك أو تيك توك أو سناب شات الصق المعرّف تحت المنصة واضغط **إضافة**. يمكنك إضافة حتى 10 بيكسلات لكل منصة.
+3. لتحليلات جوجل أو Google Tag Manager أو Meta Conversions API افتحها من قائمة **أدوات التتبع** في الصفحة نفسها والصق المعرّف.
 
-تجد Google Tag Manager في **التطبيقات**. يبدأ التتبع بعد نشر متجرك.
+تجد كل أداة أيضًا في **التطبيقات**. يبدأ التتبع بعد نشر متجرك.
 
 | الأداة | ما تلصقه | أين تجده |
 | --- | --- | --- |

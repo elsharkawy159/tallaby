@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Mail, MessageCircle, Phone, ShoppingCart } from "lucide-react";
 import {
@@ -51,7 +51,18 @@ export function PendingCartsView({
 
       {list.carts.length === 0 ? (
         <SellerCard>
-          <EmptyState icon={ShoppingCart} image="/illustrations/empty/pending-carts.png" title={t("empty.title")} description={t("empty.body")} />
+          <EmptyState
+            icon={ShoppingCart}
+            image="/illustrations/empty/pending-carts.png"
+            title={t("empty.title")}
+            description={t("empty.body")}
+            // One next action (F-145a): a coupon nudges a shopper to finish the order.
+            action={
+              <SellerButton asChild size="sm" variant="outline">
+                <Link href="/coupons">{t("empty.action")}</Link>
+              </SellerButton>
+            }
+          />
         </SellerCard>
       ) : (
         <ul className="grid grid-cols-2 gap-3.5 max-[1020px]:grid-cols-1 max-[600px]:gap-2.5">

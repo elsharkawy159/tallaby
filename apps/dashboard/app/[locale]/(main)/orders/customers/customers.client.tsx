@@ -52,6 +52,7 @@ import { ListPager } from "../list-pager.client";
 import { DIALOG_CLOSE_40, MiniStats, PanelSection, PhoneText, PILL_SELECT, SearchPill } from "../orders-ui";
 import { exportFilteredCustomers, loadCustomerOrders, saveCustomerNote, setCustomerMessages, type CustomerOrderItem } from "./customers.server";
 import { AudienceExportButton } from "./audience-export.client";
+import { ShareStoreLinkButton } from "@/components/stores/share-store-link.client";
 
 type Props = {
   /** The store's currency: every amount on this page is in it. */
@@ -72,6 +73,8 @@ type Props = {
   /** Every tag this store's customers have, for the filter chips. */
   allTags: string[];
   storeId: string | null;
+  /** The live store's address for the empty state's "Share your store link"; null when offline (F-145a). */
+  storeUrl?: string | null;
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -89,6 +92,7 @@ export function CustomersView({
   notes: pageNotes,
   allTags: storeTags,
   storeId,
+  storeUrl = null,
 }: Props) {
   const t = useTranslations("customers");
   const locale = useLocale();
@@ -233,7 +237,12 @@ export function CustomersView({
       </div>
 
       {stats.customers === 0 ? (
-        <EmptyCard title={t("empty.title")} body={t("empty.body")} image="/illustrations/empty/customers.png" />
+        <EmptyCard
+          title={t("empty.title")}
+          body={t("empty.body")}
+          image="/illustrations/empty/customers.png"
+          action={storeUrl ? <ShareStoreLinkButton url={storeUrl} /> : undefined}
+        />
       ) : customers.length === 0 ? (
         <EmptyCard title={t("noMatch.title")} body={t("noMatch.body")} />
       ) : (
@@ -366,10 +375,10 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function EmptyCard({ title, body, image }: { title: string; body: string; image?: string }) {
+function EmptyCard({ title, body, image, action }: { title: string; body: string; image?: string; action?: React.ReactNode }) {
   return (
     <SellerCard>
-      <EmptyState icon={Users} image={image} title={title} description={body} />
+      <EmptyState icon={Users} image={image} title={title} description={body} action={action} />
     </SellerCard>
   );
 }

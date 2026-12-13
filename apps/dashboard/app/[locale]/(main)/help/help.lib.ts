@@ -24,13 +24,13 @@ const L = {
   categories: { nav: "sellerCategories", href: "/stores/[storeId]/products/categories" },
   orders: { nav: "orders", href: "/orders" },
   delivery: { nav: "deliveryTracking", href: "/orders/delivery" },
-  shipping: { nav: "shippingSettings", href: "/stores/[storeId]/shipping" },
+  shipping: { nav: "shippingSettings", href: "/stores/[storeId]/settings/delivery" },
   fulfillment: { nav: "fulfillment", href: "/settings/fulfillment" },
   wallet: { nav: "walletBalance", href: "/wallet" },
   payments: { nav: "paymentMethods", href: "/stores/[storeId]/settings/payments" },
   builder: { nav: "websiteBuilder", href: "/stores/[storeId]/editor", builder: true },
-  domain: { nav: "domainSeo", href: "/stores/[storeId]/website/domain", builder: true },
-  seo: { nav: "seo", href: "/stores/[storeId]/website/seo", builder: true },
+  domain: { nav: "domainSeo", href: "/stores/[storeId]/settings/domain", builder: true },
+  seo: { nav: "seo", href: "/stores/[storeId]/settings/seo", builder: true },
   coupons: { nav: "coupons", href: "/coupons" },
 } satisfies Record<string, HelpLink>;
 

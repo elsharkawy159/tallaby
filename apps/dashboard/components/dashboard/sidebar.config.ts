@@ -1,29 +1,27 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity,
   AppWindow,
-  // ChartLine, // Store views hidden from the sidebar (F-65c)
-  CircleUserRound,
+  ChartLine,
+  CircleHelp,
+  Gem,
   Globe,
   HandCoins,
   LayoutDashboard,
   Lightbulb,
   Megaphone,
-  Newspaper,
   Package,
   Settings,
   ShoppingBag,
-  Truck,
+  Users,
   Wallet,
 } from "lucide-react";
-import { TALLABY_SERVICES_ENABLED } from "@workspace/lib/fulfillment";
 import type { NavKey } from "../layout/dashboard-routes.lib";
 import type { SidebarCounts } from "./sidebar.types";
 
 /**
- * The seller dashboard sitemap (PLAN.md §7.2) as data. `Sidebar.tsx` renders
- * whatever `resolveSidebar` returns, so moving or shipping a page is a one-line
- * change here.
+ * The seller dashboard sitemap (docs/dashboard-ux-map.md §9.1, F-145) as data.
+ * `Sidebar.tsx` renders whatever `resolveSidebar` returns, so moving or
+ * shipping a page is a one-line change here.
  *
  * status:
  *   live    → shown.
@@ -41,11 +39,16 @@ export type NavLinkConfig = {
   key: NavKey;
   href: string;
   icon?: LucideIcon;
+  /** A grey number of things waiting (active deliveries, new form entries). Plain totals get no badge (F-145). */
   countKey?: keyof SidebarCounts;
   status: NavStatus;
   feature?: NavFeature;
   /** Active only on this exact path (for parents of sibling links, e.g. …/products vs …/products/add). */
   exact?: boolean;
+  /** Opens in a new tab (a page outside the dashboard frame). */
+  newTab?: boolean;
+  /** Rendered with extra data: `wallet` shows the balance and the trial's days left. */
+  slot?: "wallet";
 };
 
 export type NavGroupConfig = {
@@ -75,31 +78,15 @@ export type NavDivider = { kind: "divider"; label?: NavKey };
 
 export type NavEntry = ({ kind: "link" } & NavLinkConfig) | NavGroupConfig | NavDivider;
 
+/**
+ * The store block first (everything about the selected store), then the
+ * account block (money, plan and help) below a divider (owner, 2026-12-13,
+ * F-145). URLs don't move in this phase, only the menu does. Domain, SEO,
+ * social links, delivery prices and the tracking tools live in the Store
+ * settings hub; language, theme, install app and log out in the profile menu.
+ */
 export const SIDEBAR_CONFIG: NavEntry[] = [
-  { kind: "link", key: "dashboard", href: "/", icon: LayoutDashboard, countKey: "dashboard", status: "live" },
-  // Daily operations.
-  { kind: "divider", label: "sectionSell" },
-  {
-    kind: "group",
-    key: "products",
-    icon: Package,
-    // All products is the first item; the label only opens the group (owner, 2026-11-27).
-    // Products live under their store (F-87c); with no store the old list still opens.
-    href: "/stores/[storeId]/products",
-    overviewKey: "manageProducts",
-    noStoreHref: "/products",
-    exact: true,
-    countKey: "products",
-    items: [
-      // Adding a product opens from All products, so it has no link here (owner, 2026-12-04).
-      // The store's own category and brand lists (0068, per store since 0163). Which products a store shows is in Store settings › General.
-      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live" },
-      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live" },
-      // Low stock, quick restock and stock history (0125, F-10).
-      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live" },
-      { key: "reviews", href: "/reviews", countKey: "reviews", status: "live" },
-    ],
-  },
+  { kind: "link", key: "dashboard", href: "/", icon: LayoutDashboard, status: "live" },
   {
     kind: "group",
     key: "ordersGroup",
@@ -107,52 +94,81 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     href: "/orders",
     overviewKey: "allOrders",
     exact: true,
+    // The to-do count: orders waiting to be prepared (countOrdersAwaitingPrep).
     countKey: "orders",
     items: [
       // Missed orders: store checkouts with an address but no order (F-03).
       { key: "missedOrders", href: "/orders/missed", status: "live" },
       // Customers with items in a store's cart who haven't ordered (F-67).
       { key: "pendingCarts", href: "/orders/pending-carts", status: "live" },
+      // Daily work on orders, so it sits with them (D2); /shipping redirects here (P3-06).
+      { key: "deliveryTracking", href: "/orders/delivery", countKey: "shipping", status: "live" },
+      // Only while the selected store ships its orders itself (owner, 2026-11-27); the page stays open by URL.
+      { key: "riders", href: "/orders/riders", status: "live", feature: "selfDelivery" },
+      // Scan returns (F-04e) stay hidden: the /orders search finds the order (owner, 2026-10-31).
+    ],
+  },
+  {
+    kind: "group",
+    key: "products",
+    icon: Package,
+    // Products live under their store (F-87c); with no store the old list still opens.
+    href: "/stores/[storeId]/products",
+    overviewKey: "manageProducts",
+    noStoreHref: "/products",
+    exact: true,
+    items: [
+      // Adding a product opens from All products, so it has no link here (owner, 2026-12-04).
+      { key: "sellerCategories", href: "/stores/[storeId]/products/categories", status: "live" },
+      { key: "sellerBrands", href: "/stores/[storeId]/products/brands", status: "live" },
+      // Low stock, quick restock and stock history (0125, F-10).
+      { key: "inventory", href: "/stores/[storeId]/products/inventory", status: "live" },
+    ],
+  },
+  // Customers as their own section (owner, 2026-12-13).
+  {
+    kind: "group",
+    key: "customersGroup",
+    icon: Users,
+    items: [
       // Customers of a store, grouped from its orders by phone (F-01).
       { key: "customers", href: "/orders/customers", status: "live" },
-      // Scan returns (F-04e) hidden for now: the /orders search finds the order (owner, 2026-10-31).
-      // { key: "scanReturns", href: "/orders/scan", status: "live" },
+      { key: "reviews", href: "/reviews", status: "live" },
+      // Newsletter sign-ups from the store's sign-up forms (F-16d).
+      { key: "subscribers", href: "/marketing/subscribers", status: "live" },
     ],
   },
-  // How orders get shipped: riders, shipping zones and rates, the fulfillment service.
   {
     kind: "group",
-    key: "fulfillmentShipping",
-    icon: Truck,
+    key: "marketing",
+    icon: Megaphone,
     items: [
-      // Tracking individual orders; /shipping redirects here (P3-06).
-      { key: "deliveryTracking", href: "/orders/delivery", countKey: "shipping", status: "live" },
-      // Only while the selected store ships its orders itself (Shipping › "Ship it yourself"; owner, 2026-11-27).
-      // The page stays open by URL: orders and delivery tracking use riders too.
-      { key: "riders", href: "/orders/riders", status: "live", feature: "selfDelivery" },
-      { key: "shippingSettings", href: "/stores/[storeId]/shipping", status: "live" },
-      // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31).
-      ...(TALLABY_SERVICES_ENABLED
-        ? [{ key: "fulfillment", href: "/settings/fulfillment", status: "live" } satisfies NavLinkConfig]
-        : []),
+      { key: "coupons", href: "/coupons", status: "live" },
+      // Store-wide discounts with no code (F-13a).
+      { key: "automaticDiscounts", href: "/marketing/discounts", status: "live" },
+      // Opens the Cross-selling app until F-145f's Offers page (cross-sell, downsell,
+      // quantity offers, bundles and sales pop-up on one page) takes this link.
+      { key: "offers", href: "/stores/[storeId]/apps/cross-sell", status: "live" },
+      // Store email campaigns + win-back (F-16a, F-16e).
+      { key: "emailCampaigns", href: "/marketing/emails", status: "live" },
+      // Shareable product catalog link / PDF for WhatsApp (F-11c).
+      { key: "catalogShare", href: "/marketing/catalog", status: "live" },
+      // Paid ads (/marketing) stay out of the menu (owner, 2026-11-04, F-65a); the page still opens directly.
     ],
   },
-  // Money only: the balance, Tallaby Pay earnings and the wallet's transactions (owner, 2026-11-27).
-  // Account statements (/financial) and Reports (/reports) left the sidebar; both stay open by URL.
+  // Pages that had no menu entry before F-145.
   {
     kind: "group",
-    key: "finance",
-    icon: Wallet,
+    key: "insights",
+    icon: ChartLine,
     items: [
-      { key: "walletBalance", href: "/wallet", status: "live" },
-      // The selected store's Tallaby Pay earnings (ROADMAP.md F-100f): only while the store has Tallaby Pay on as a payment method.
+      { key: "reports", href: "/reports", status: "live" },
+      { key: "storeAnalytics", href: "/stores/[storeId]/analytics", status: "live" },
+      { key: "accountStatements", href: "/financial", status: "live" },
+      // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
-      // Every store wallet entry, moved off /wallet (owner, 2026-11-27).
-      { key: "transactions", href: "/wallet/transactions", status: "live" },
     ],
   },
-  // Growing and configuring the selected store.
-  { kind: "divider", label: "sectionStore" },
   // The store builder: the site itself, then what goes on it.
   {
     kind: "group",
@@ -162,91 +178,32 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     href: "/stores/[storeId]/website",
     overviewKey: "websiteOverview",
     exact: true,
-    // Overview, then Themes, then Edit store design (owner, 2026-11-27).
     items: [
-      { key: "templates", href: "/stores/[storeId]/website/templates", status: "live" },
       { key: "websiteBuilder", href: "/stores/[storeId]/editor", status: "live" },
+      { key: "templates", href: "/stores/[storeId]/website/templates", status: "live" },
       { key: "designSystem", href: "/stores/[storeId]/website/design", status: "live" },
       // "Header & footer" (owner, 2026-12-03); the store's pages are managed there too.
       { key: "pages", href: "/stores/[storeId]/website/pages", status: "live" },
-      { key: "domainSeo", href: "/stores/[storeId]/website/domain", status: "live" },
-      // Store and page SEO, keywords and the sitemap (owner, 2026-11-09).
-      { key: "seo", href: "/stores/[storeId]/website/seo", status: "live" },
-      { key: "socialMedia", href: "/stores/[storeId]/website/social", status: "live" },
+      // Blog categories open from the blog page.
+      { key: "blog", href: "/stores/[storeId]/website/blog", status: "live" },
       { key: "forms", href: "/stores/[storeId]/website/forms", countKey: "forms", status: "live" },
       { key: "mediaLibrary", href: "/stores/[storeId]/website/media", status: "live" },
     ],
   },
-  // The blog has its own group (owner, 2026-11-27); its label only opens it.
-  {
-    kind: "group",
-    key: "blogGroup",
-    icon: Newspaper,
-    feature: "storeBuilder",
-    items: [
-      { key: "blog", href: "/stores/[storeId]/website/blog", status: "live" },
-      { key: "blogCategories", href: "/stores/[storeId]/website/blog/categories", status: "live" },
-    ],
-  },
-  // Pixels, Google Analytics and Search Console of the selected store (owner, 2026-12-02, F-120).
-  {
-    kind: "group",
-    key: "trackingTools",
-    icon: Activity,
-    items: [
-      { key: "pixelSettings", href: "/stores/[storeId]/tracking/pixels", status: "live" },
-      { key: "googleAnalyticsSettings", href: "/stores/[storeId]/tracking/google-analytics", status: "live" },
-      { key: "searchConsoleSettings", href: "/stores/[storeId]/tracking/search-console", status: "live" },
-    ],
-  },
-  {
-    kind: "group",
-    key: "marketing",
-    icon: Megaphone,
-    items: [
-      { key: "coupons", href: "/coupons", countKey: "promotions", status: "live" },
-      // Store-wide discounts with no code (ROADMAP.md F-13a).
-      { key: "automaticDiscounts", href: "/marketing/discounts", status: "live" },
-      // Paid ads hidden: none are running and this kind of ad will be removed (owner, 2026-11-04, F-65a). The page still opens directly.
-      // { key: "campaigns", href: "/marketing", countKey: "marketing", status: "live" },
-      // Newsletter sign-ups from the store's sign-up forms (ROADMAP.md F-16d).
-      { key: "subscribers", href: "/marketing/subscribers", status: "live" },
-      // Store email campaigns + win-back (ROADMAP.md F-16a, F-16e).
-      { key: "emailCampaigns", href: "/marketing/emails", status: "live" },
-      // Shareable product catalog link / PDF for WhatsApp (ROADMAP.md F-11c).
-      { key: "catalogShare", href: "/marketing/catalog", status: "live" },
-      // App Center apps (owner, 2026-11-27): each opens its app page; Sales pop-up left Store settings.
-      { key: "downsell", href: "/stores/[storeId]/apps/downsell", status: "live" },
-      { key: "crossSelling", href: "/stores/[storeId]/apps/cross-sell", status: "live" },
-      { key: "salesPopup", href: "/stores/[storeId]/apps/sales-popup", status: "live" },
-      // The free-delivery section of Shipping settings; it links on to the minimum order (Checkout settings).
-      { key: "freeShippingMinOrder", href: "/stores/[storeId]/shipping#free-shipping", status: "live" },
-    ],
-  },
-  // Store views (SA-01) hidden: its numbers are on the home page, which links to it (owner, 2026-11-04, F-65c).
-  // { kind: "link", key: "storeAnalytics", href: "/stores/[storeId]/analytics", icon: ChartLine, status: "live" },
   { kind: "link", key: "apps", href: "/stores/[storeId]/apps", icon: AppWindow, status: "live" },
+  // Opens the settings hub; its pages are in the page's own menu (owner, 2026-11-27).
+  { kind: "link", key: "settingsGroup", href: "/stores/[storeId]/settings", icon: Settings, status: "live" },
   // Account-wide, not tied to the selected store.
   { kind: "divider", label: "sectionAccount" },
-  {
-    kind: "group",
-    key: "accountHelp",
-    icon: CircleUserRound,
-    items: [
-      // My stores lives in the store switcher at the top of the sidebar, and the old account
-      // Settings page is part of Store settings (owner, 2026-11-27).
-      { key: "planUsage", href: "/settings/plan", status: "live" },
-      { key: "help", href: "/help", status: "live" },
-    ],
-  },
-  // Affiliate program (F-37): referral link, rewards, withdrawals. Its own top-level link so
-  // every seller sees it without opening a group (owner, 2026-11-16). The /earn URL stays.
+  // Wallet › Transactions opens from the wallet page.
+  { kind: "link", key: "wallet", href: "/wallet", icon: Wallet, status: "live", slot: "wallet" },
+  { kind: "link", key: "planUsage", href: "/settings/plan", icon: Gem, status: "live" },
+  // Affiliate program (F-37): referral link, rewards, withdrawals.
   { kind: "link", key: "earn", href: "/earn", icon: HandCoins, status: "live" },
-  // "Suggest a feature" (the public roadmap): its own top-level link (owner, 2026-11-27).
-  { kind: "link", key: "roadmap", href: "/roadmap", icon: Lightbulb, status: "live" },
-  // Store settings: one link, last in the list; the settings pages (General, Payment methods,
-  // Checkout, Order protection, App, Sales pop-up) are in the page's own menu (owner, 2026-11-27).
-  { kind: "link", key: "settingsGroup", href: "/stores/[storeId]/settings", icon: Settings, status: "live" },
+  { kind: "link", key: "help", href: "/help", icon: CircleHelp, status: "live" },
+  // The public roadmap is outside the dashboard frame (anyone can open it, signed in or not; the
+  // (main) layout would send a visitor to sign up), so it opens in a new tab.
+  { kind: "link", key: "roadmap", href: "/roadmap", icon: Lightbulb, status: "live", newTab: true },
 ];
 
 export type ResolvedLink = {
@@ -257,6 +214,8 @@ export type ResolvedLink = {
   countKey?: keyof SidebarCounts;
   disabled: boolean;
   exact: boolean;
+  newTab?: boolean;
+  slot?: "wallet";
 };
 
 export type ResolvedGroup = {
@@ -294,6 +253,8 @@ function resolveLink(link: NavLinkConfig, ctx: SidebarContext): ResolvedLink | n
     countKey: link.countKey,
     disabled: link.status === "soon",
     exact: link.exact ?? false,
+    ...(link.newTab ? { newTab: true } : {}),
+    ...(link.slot ? { slot: link.slot } : {}),
   };
 }
 
@@ -361,11 +322,9 @@ export function isGroupActive(group: ResolvedGroup, activeHref: string | null): 
 
 /**
  * The one sidebar link for the current page: the most specific link that
- * matches, so /settings/plan picks Plan & usage rather than Settings, and only
- * one group opens. Null when no link
- * matches. A `#section` link counts as its page, and on a tie the earlier
- * link wins, so the Shipping settings page lights Shipping settings, not
- * Marketing tools › Free shipping & minimum order.
+ * matches, so /orders/delivery picks Delivery tracking rather than All
+ * orders, and only one group opens. Null when no link matches. A `#section`
+ * link counts as its page, and on a tie the earlier link wins.
  */
 export function findActiveHref(entries: ResolvedEntry[], pathname: string): string | null {
   let best: string | null = null;

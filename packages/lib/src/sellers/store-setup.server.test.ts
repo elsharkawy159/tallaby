@@ -69,3 +69,24 @@ describe("domain, SEO and wallet flags (owner, 2026-11-27)", () => {
     expect(toStoreSetupFlags({ setup_marked_store: null, setup_marked_account: "x" }).marked).toEqual([]);
   });
 });
+
+describe("delivery and theme preset flags (F-145a, owner 2026-12-13)", () => {
+  const text = new PgDialect().sqlToQuery(storeSetupFlagColumns(sql``)).sql;
+
+  it("count delivery as set from a zone, saved settings, a chosen delivery way or this store's connected company", () => {
+    expect(text).toContain("st.settings ? 'shipping'");
+    expect(text).toContain("st.settings ->> 'shippingMode' IN ('self', 'company')");
+    expect(text).toContain("FROM store_shipping_zones z WHERE z.store_id = st.id");
+    expect(text).toContain("si.store_id = st.id AND si.seller_id = s.id");
+    expect(text).toContain("si.provider IN ('bosta', 'wassalha') AND si.status <> 'disconnected'");
+    expect(toStoreSetupFlags({ setup_shipping: true }).shipping).toBe(true);
+    expect(toStoreSetupFlags({}).shipping).toBe(false);
+  });
+
+  it("read the preset from the latest live install having no installer", () => {
+    expect(text).toContain("SELECT ti.installed_by IS NULL FROM template_installs ti WHERE ti.store_id = st.id AND ti.undone_at IS NULL");
+    expect(text).toContain("ORDER BY ti.installed_at DESC LIMIT 1");
+    expect(toStoreSetupFlags({ setup_template_preset: true }).templatePreset).toBe(true);
+    expect(toStoreSetupFlags({}).templatePreset).toBe(false);
+  });
+});

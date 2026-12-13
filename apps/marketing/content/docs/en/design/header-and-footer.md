@@ -2,14 +2,14 @@
 title: Header and footer
 description: Control the top and bottom of your Tallaby store: logo, menu, announcement bar, columns and colours, on computers and phones.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/header-settings.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/footer-settings.client.tsx
   - packages/store-sections/src/config/chrome-design.ts
 ---
 
-The header is the top of your Tallaby store and the footer is the bottom, and every page shares them. Open **Store design › Header & footer**, change what you want beside the live preview, press **Save**, then [publish](/design/publish-and-restore).
+The header is the top of your Tallaby store and the footer is the bottom, and every page shares them. Open **Online store › Header & footer**, change what you want beside the live preview, press **Save**, then [publish](/design/publish-and-restore).
 
 ## Change the design
 

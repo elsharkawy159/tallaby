@@ -43,7 +43,7 @@ async function afterBostaChange(sellerId: string, storeId: string): Promise<void
   await afterAppChange(sellerId, storeId);
   revalidateDashboardPath(`/stores/${storeId}/apps/bosta`);
   revalidateDashboardPath(`/stores/${storeId}/apps/bosta/settings`);
-  revalidateDashboardPath(`/stores/${storeId}/shipping`);
+  revalidateDashboardPath(`/stores/${storeId}/settings/delivery`);
 }
 
 export type BostaKeyResult = { overview: BostaOverview; pickupLocations: BostaPickupLocation[] };

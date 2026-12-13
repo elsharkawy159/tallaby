@@ -2,7 +2,7 @@
 title: Store wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
-updated: 2026-12-08
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/wallet/page.tsx
   - apps/dashboard/app/[locale]/(main)/wallet/transactions/page.tsx
@@ -15,7 +15,7 @@ Your store wallet is a balance that pays for Tallaby's services: the order fee o
 
 ## Top up the wallet
 
-1. Open **Wallet › Balance & top-ups**.
+1. Open **Wallet**.
 2. Choose an amount, from $5 to $1,000. You see what you'll pay in Egyptian pounds.
 3. Choose how you pay:
    - **Online payment:** card, Meeza or wallet through Kashier. The balance is added right away.
@@ -33,7 +33,7 @@ Before the first top-up, email campaigns aren't sent, you have fewer AI credits,
 
 ## Check your transactions
 
-Open **Wallet › Transactions** to see every charge and top-up, its date and the store it belongs to.
+Open **Wallet**, then **Transactions** to see every charge and top-up, its date and the store it belongs to.
 
 ## If the balance goes below zero
 

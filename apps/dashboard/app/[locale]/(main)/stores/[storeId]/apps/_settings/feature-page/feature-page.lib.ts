@@ -27,7 +27,7 @@ export const FEATURE_PAGE_HREFS: Record<AppFeaturePage, (storeId: string) => str
   cod_deposit: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/payments`,
   reviews: () => "/reviews",
   tallaby_souq: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/souq`,
-  custom_domain: (storeId) => `/stores/${encodeURIComponent(storeId)}/website/domain`,
+  custom_domain: (storeId) => `/stores/${encodeURIComponent(storeId)}/settings/domain`,
   customer_requirements: (storeId) => `/stores/${encodeURIComponent(storeId)}/products`,
   newsletter_subscribers: () => "/marketing/subscribers",
 };

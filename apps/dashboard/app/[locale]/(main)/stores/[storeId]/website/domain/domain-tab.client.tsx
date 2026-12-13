@@ -59,7 +59,7 @@ export function DomainTab({
           <Note>
             {t("custom.primaryOnly")}
             {primaryStore && (
-              <Link href={`/stores/${primaryStore.id}/website/domain`} className="ms-1.5 inline-flex items-center gap-1 text-(--s-link)">
+              <Link href={`/stores/${primaryStore.id}/settings/domain`} className="ms-1.5 inline-flex items-center gap-1 text-(--s-link)">
                 {t("custom.openPrimary", { store: primaryStore.name })}
                 <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
               </Link>

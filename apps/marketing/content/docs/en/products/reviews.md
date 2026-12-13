@@ -2,13 +2,13 @@
 title: Reviews and questions
 description: Follow your Tallaby store's reviews, answer customers' questions, and add real reviews you received elsewhere.
 order: 130
-updated: 2026-12-09
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/reviews/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/social-proof/social-proof.dto.ts
 ---
 
-In Tallaby, your customers' reviews and questions are under **Products › Reviews & Q&A**. Product reviews are in one tab and store reviews in another.
+In Tallaby, your customers' reviews and questions are under **Customers › Reviews & questions**. Product reviews are in one tab and store reviews in another.
 
 ## Answer questions
 

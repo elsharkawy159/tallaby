@@ -3,7 +3,7 @@ title: Product feeds
 description: One link with all your products for Meta, Google Merchant Center and TikTok catalogs, the steps for each, and what the feed holds.
 order: 5
 group: Your data
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/ecommerce/app/api/feeds/[file]/route.ts
   - apps/ecommerce/lib/product-feed/product-feed.lib.ts
@@ -15,7 +15,7 @@ Every published Tallaby store has a product feed: a link with its products, pric
 
 ## Find your link
 
-Open **App Center › Product feeds** and copy **Feed address**. With `YOUR-STORE` as your store's own address, it looks like this:
+Open **Apps › Product feeds** and copy **Feed address**. With `YOUR-STORE` as your store's own address, it looks like this:
 
 ```text
 https://YOUR-STORE/api/feeds/products.xml

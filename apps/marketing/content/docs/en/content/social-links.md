@@ -2,17 +2,17 @@
 title: Social media links
 description: Add your Facebook, Instagram, TikTok, WhatsApp and other accounts so they show as icons on your store.
 order: 40
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/social/social.client.tsx
   - packages/store-sections/src/social/platforms.ts
 ---
 
-To show your social accounts on your Tallaby store, open **Store design › Connect social media** and add your links. They show as icons in the header and footer, if their design has them.
+To show your social accounts on your Tallaby store, open **Settings › Social links** and add your links. They show as icons in the header and footer, if their design has them.
 
 ## Add your accounts
 
-1. Open **Store design › Connect social media**.
+1. Open **Settings › Social links**.
 2. Write the account's link or username next to its platform.
 3. For WhatsApp, write the number, such as `01012345678`, or press **Use the store's WhatsApp number**. For a number outside Egypt, add the country code.
 4. Turn on **Show** for each account you want on your store.

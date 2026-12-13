@@ -3,7 +3,10 @@
     "label": "Main",
     "home": "Home",
     "search": "Search",
-    "mate": "Tallaby Mate"
+    "mate": "Tallaby Mate",
+    "more": "More",
+    "moreTitle": "All sections",
+    "fullMenu": "Full menu"
   },
   "discountRules": {
     "title": "Automatic discounts",
@@ -438,15 +441,15 @@
     }
   },
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Home",
     "products": "Products",
     "manageProducts": "All products",
     "addProducts": "Add product",
     "orders": "Orders",
-    "reviews": "Reviews & Q&A",
+    "reviews": "Reviews & questions",
     "promotions": "Promotions",
     "advertiseProducts": "Advertise your products",
-    "accountStatements": "Account statements",
+    "accountStatements": "Statements",
     "coupons": "Coupons",
     "settings": "Business & account",
     "fulfillment": "Fulfillment setup",
@@ -455,9 +458,9 @@
     "pixelSettings": "Pixel settings",
     "googleAnalyticsSettings": "Google Analytics settings",
     "searchConsoleSettings": "Google Search Console settings",
-    "marketing": "Marketing tools",
+    "marketing": "Marketing",
     "shipping": "Shipping & Logistics",
-    "reports": "Reports & Analytics",
+    "reports": "Reports",
     "help": "Help & Support",
     "search": "Search products, orders, customers...",
     "profile": "My Account",
@@ -485,27 +488,27 @@
     "supportMessageStoreLink": "Store link: {url}",
     "supportMessageQuestion": "I have a question about: ",
     "editProduct": "Edit product",
-    "settingsGroup": "Settings",
+    "settingsGroup": "Store settings",
     "ordersGroup": "Orders",
     "allOrders": "All orders",
     "deliveryTracking": "Delivery tracking",
     "riders": "Your own riders",
     "shippingSettings": "Shipping settings",
-    "websiteContent": "Store design",
+    "websiteContent": "Online store",
     "websiteOverview": "Overview",
     "websiteBuilder": "Edit store design",
     "templates": "Themes",
-    "designSystem": "Design system",
+    "designSystem": "Brand & style",
     "pages": "Header & footer",
     "domainSeo": "Domain",
     "socialMedia": "Connect social media",
-    "blog": "Manage posts",
+    "blog": "Blog",
     "blogCategories": "Blog categories",
     "blogGroup": "Blog",
     "forms": "Forms",
     "mediaLibrary": "Media library",
-    "apps": "App Center",
-    "storeAnalytics": "Store views",
+    "apps": "Apps",
+    "storeAnalytics": "Store visits",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
     "fulfillmentShipping": "Shipping & delivery",
@@ -563,7 +566,13 @@
     "seo": "SEO",
     "tallabyPayEarnings": "Tallaby Pay earnings",
     "transactions": "Transactions",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "customersGroup": "Customers",
+    "insights": "Insights",
+    "offers": "Offers",
+    "accountMenu": "Account menu",
+    "opensNewTab": "Opens in a new tab",
+    "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
   },
   "errorPages": {
     "notFoundTitle": "This page doesn't exist",
@@ -613,6 +622,13 @@
     "performanceInsights": "Track your store performance and insights"
   },
   "trackingTools": {
+    "settings": {
+      "title": "Tracking & pixels",
+      "description": "See where your visitors come from and which ads bring you orders.",
+      "appsTitle": "Tracking tools",
+      "appsDescription": "Each tool is an app in the App Center. Open one to connect it or change it.",
+      "notConnected": "Not connected"
+    },
     "pixels": {
       "title": "Pixel settings",
       "description": "See which ads bring you visits and orders.",
@@ -1304,10 +1320,17 @@
           "description": "Your delivery areas and shipping prices.",
           "cta": "Set up"
         },
+        "delivery": {
+          "title": "Set delivery prices",
+          "description": "Choose where you deliver and what it costs.",
+          "cta": "Set prices"
+        },
         "theme": {
           "title": "Choose your theme",
           "description": "Pick a ready design and make it yours.",
-          "cta": "Choose"
+          "cta": "Choose",
+          "presetTitle": "Check your store design",
+          "presetDescription": "Your store already has a theme. You can change it any time."
         },
         "identity": {
           "title": "Store identity",
@@ -1327,7 +1350,9 @@
         "wallet": {
           "title": "Wallet",
           "description": "Top up once to keep your store online.",
-          "cta": "Top up"
+          "cta": "Top up",
+          "daysLeft": "{days, plural, one {# day left to top up} other {# days left to top up}}",
+          "topUpToday": "Top up today to keep your store online."
         }
       },
       "publish": {
@@ -1368,6 +1393,10 @@
       "title": "Store setup guide",
       "description": "Follow these simple steps to set up your store and start selling.",
       "edit": "Edit"
+    },
+    "firstOrder": {
+      "title": "Your numbers show here after your first order",
+      "body": "Share your store link to get it sooner."
     },
     "kpis": {
       "currency": "EGP",
@@ -4911,6 +4940,31 @@
       "unavailable": "This feature isn't available yet. Check back soon."
     }
   },
+  "storeSettingsMenu": {
+    "label": "Store settings",
+    "groups": {
+      "store": "Store",
+      "selling": "Selling",
+      "online": "Online presence",
+      "other": "Other"
+    },
+    "general": "General",
+    "contact": "Contact",
+    "policies": "Policies",
+    "languages": "Languages",
+    "payments": "Payment methods",
+    "checkout": "Checkout & thank you",
+    "delivery": "Delivery prices",
+    "protection": "Order protection",
+    "souq": "Tallaby Souq",
+    "domain": "Domain",
+    "seo": "SEO",
+    "social": "Social links",
+    "tracking": "Tracking & pixels",
+    "storeApp": "Store app",
+    "phoneAlerts": "Phone alerts",
+    "trash": "Trash"
+  },
   "storeSettings": {
     "save": "Save changes",
     "saved": "Store settings saved",
@@ -5526,7 +5580,7 @@
     "egp": "{unit} {amount}",
     "free": "Free",
     "zonesTitle": "Delivery areas",
-    "pageTitle": "Shipping settings",
+    "pageTitle": "Delivery prices",
     "pageDescription": "Set where you deliver, for how much, and who delivers your orders. Customers see changes at checkout right away.",
     "manageSite": "Manage website",
     "rulesTitle": "Delivery rules",
@@ -7227,7 +7281,7 @@
     "google_pay": "Google Pay"
   },
   "websiteSocial": {
-    "title": "Social media",
+    "title": "Social links",
     "description": "Your accounts, shown as icons in your store's header and footer.",
     "readOnly": "This store is archived, so its links can't be changed.",
     "saved": "Social links saved. Your store shows them now.",
@@ -8717,7 +8771,17 @@
     "ok": "OK",
     "deniedTitle": "Notifications are off on this device",
     "deniedApp": "Open your phone's Settings, then Apps, Tallaby, Notifications, and turn them on.",
-    "deniedBrowser": "Tap the lock icon next to the site address, then Notifications, and choose Allow."
+    "deniedBrowser": "Tap the lock icon next to the site address, then Notifications, and choose Allow.",
+    "offerTitle": "Get an alert for every new order",
+    "offerBody": "Turn on alerts on this device so you never miss an order.",
+    "offerCta": "Turn on alerts",
+    "offerLater": "Not now",
+    "offerDone": "Alerts are on"
+  },
+  "shareStoreLink": {
+    "action": "Share your store link",
+    "copied": "Link copied",
+    "copyFailed": "Couldn't copy the link"
   },
   "heardAboutUsDialog": {
     "title": "Where did you hear about Tallaby?",
@@ -8869,6 +8933,7 @@
     "delayNote": "New visits can take a few hours to show up. The numbers update by themselves every few minutes.",
     "notConfiguredTitle": "Store views are coming soon",
     "notConfiguredDescription": "Visitor counts for your website aren't switched on yet.",
+    "connectGoogleAnalytics": "Connect Google Analytics",
     "errorTitle": "Couldn't load your store views",
     "errorDescription": "Please try again in a few minutes.",
     "errors": {
@@ -9524,7 +9589,8 @@
     },
     "empty": {
       "title": "No missed orders",
-      "body": "When a customer adds an address at your store's checkout and leaves without ordering, they show up here."
+      "body": "When a customer adds an address at your store's checkout and leaves without ordering, they show up here.",
+      "action": "Create a coupon"
     },
     "pendingCartsHint": "Customers who added items but haven't reached this step are listed in",
     "pendingCartsLink": "Pending carts",
@@ -9581,7 +9647,8 @@
     "noContact": "No contact details yet",
     "empty": {
       "title": "No pending carts",
-      "body": "When a customer adds products to their cart on your store and doesn't order, they show up here. Share your store's link to bring in more visitors."
+      "body": "When a customer adds products to their cart on your store and doesn't order, they show up here. Share your store's link to bring in more visitors.",
+      "action": "Create a coupon"
     }
   },
   "subscribers": {

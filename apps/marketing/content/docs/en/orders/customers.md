@@ -3,14 +3,14 @@ title: Customers
 description: Everyone who ordered from your Tallaby store: orders, spending, your notes and tags, and exporting the list for ads.
 order: 50
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/customers/page.tsx
   - packages/lib/src/audiences/audiences.lib.ts
   - packages/lib/src/order-messages/order-messages.server.ts
 ---
 
-The customers page in Tallaby groups everyone who ordered from your store by phone number. Open it from **Orders › Customers** to see who buys often and who refuses deliveries.
+The customers page in Tallaby groups everyone who ordered from your store by phone number. Open it from **Customers › Customers** to see who buys often and who refuses deliveries.
 
 ## Know your customer
 

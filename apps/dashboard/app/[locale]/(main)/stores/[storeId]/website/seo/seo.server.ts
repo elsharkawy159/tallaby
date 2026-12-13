@@ -24,7 +24,7 @@ export async function saveStoreSeo(storeId: string, input: unknown): Promise<Dom
       return { success: false, error: map[result.error] };
     }
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
-    revalidateDashboardPath("/stores/[storeId]/website/seo", "layout");
+    revalidateDashboardPath("/stores/[storeId]/settings/seo", "layout");
     return { success: true };
   } catch (error) {
     if (isAccessError(error)) {

@@ -331,7 +331,7 @@ describe.each(LOCALES)("the API reference in %s", (locale) => {
     expect([minute, writes, day].map(({ windowSeconds }) => windowSeconds)).toEqual([60, 60, 24 * 60 * 60]);
 
     expect(read(locale, "overview")).toContain("https://api.tallaby.com/v1/openapi.json");
-    const name = locale === "ar" ? "**التطبيقات › API و Webhooks**" : "**App Center › API and webhooks**";
+    const name = locale === "ar" ? "**التطبيقات › API و Webhooks**" : "**Apps › API and webhooks**";
     for (const page of ["overview", "keys", "webhooks"]) expect(read(locale, page)).toContain(name);
   });
 

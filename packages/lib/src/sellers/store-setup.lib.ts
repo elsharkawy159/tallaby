@@ -1,10 +1,10 @@
 /**
  * "Is this store set up?" — the dashboard home's setup steps (ROADMAP.md F-86).
- * Six steps in this order (owner, 2026-11-27): products and categories, theme,
- * store identity, domain (optional), SEO (optional), wallet. Only the required
- * ones (product, theme, identity, wallet) count toward "set up"; the optional
- * ones never block anything. Shipping and payments are no longer steps, and
- * publishing hasn't been one since 2026-11-07. The dashboard home
+ * One ordered path (F-145a, owner 2026-12-13): first product, delivery prices,
+ * theme, brand & style, wallet, then the optional domain and SEO. Only the
+ * required ones (product, delivery, theme, identity, wallet) count toward
+ * "set up"; the optional ones never block anything. Payments are not a step,
+ * and publishing hasn't been one since 2026-11-07. The dashboard home
  * (`setup-checklist.lib.ts`) and the setup reminder emails (F-94) both decide
  * with these predicates; the flags come from `storeSetupFlagColumns`
  * (store-setup.server.ts). Pure.
@@ -13,13 +13,21 @@
 export type StoreSetupFlags = {
   /** A template install not undone, or the site was ever published. */
   template: boolean;
+  /**
+   * The only live install is the Tallaby Classic preset written at signup (`template_installs.installed_by`
+   * NULL, CLAUDE.md rule 12): the theme step is done, and its card says a theme is already set.
+   */
+  templatePreset?: boolean;
   /** A logo, or the design system saved after the latest template install. */
   brand: boolean;
   /** An active product in the store. */
   product: boolean;
   /** `site_status = 'published'`. Not a step. */
   publish: boolean;
-  /** Shipping settings saved, or a delivery zone. Not a home step (the setup prompts read it). */
+  /**
+   * Delivery is set (the "delivery" step, F-145a): a delivery zone, saved shipping settings, a chosen
+   * delivery way (`settings.shippingMode`) or a connected shipping company. The setup prompts read it too.
+   */
   shipping: boolean;
   /** The store exists: checkout offers cash on delivery by default, so payments need no save (owner, 2026-11-17). Not a step. */
   payments: boolean;
@@ -35,10 +43,10 @@ export type StoreSetupFlags = {
   marked?: readonly StoreSetupStepKey[];
 };
 
-export type StoreSetupStepKey = "product" | "theme" | "identity" | "domain" | "seo" | "wallet";
+export type StoreSetupStepKey = "product" | "delivery" | "theme" | "identity" | "domain" | "seo" | "wallet";
 
-/** The steps in the order the home shows them. */
-export const STORE_SETUP_STEP_KEYS: readonly StoreSetupStepKey[] = ["product", "theme", "identity", "domain", "seo", "wallet"];
+/** The steps in the order the home shows them: the required path first, then the optional ones (F-145a). */
+export const STORE_SETUP_STEP_KEYS: readonly StoreSetupStepKey[] = ["product", "delivery", "theme", "identity", "wallet", "domain", "seo"];
 
 export type StoreSetupOptionalStepKey = "domain" | "seo";
 export type StoreSetupRequiredStepKey = Exclude<StoreSetupStepKey, StoreSetupOptionalStepKey>;
@@ -47,11 +55,12 @@ export type StoreSetupRequiredStepKey = Exclude<StoreSetupStepKey, StoreSetupOpt
 export const STORE_SETUP_OPTIONAL_STEPS: ReadonlySet<StoreSetupStepKey> = new Set<StoreSetupOptionalStepKey>(["domain", "seo"]);
 
 /** The steps that decide "set up", in the home's order (the setup reminder emails list these). */
-export const STORE_SETUP_REQUIRED_STEP_KEYS: readonly StoreSetupRequiredStepKey[] = ["product", "theme", "identity", "wallet"];
+export const STORE_SETUP_REQUIRED_STEP_KEYS: readonly StoreSetupRequiredStepKey[] = ["product", "delivery", "theme", "identity", "wallet"];
 
 /** What the data says, before the seller's own "Mark as done". */
 const STEP_DONE_FROM_DATA: Record<StoreSetupStepKey, (flags: StoreSetupFlags) => boolean> = {
   product: (f) => f.product,
+  delivery: (f) => f.shipping,
   theme: (f) => f.template,
   identity: (f) => f.brand,
   domain: (f) => f.domain,
@@ -100,14 +109,16 @@ export function storeSetupStepHref(key: StoreSetupStepKey, storeId: string): str
   switch (key) {
     case "product":
       return `/stores/${id}/products/add`;
+    case "delivery":
+      return `/stores/${id}/shipping`;
     case "theme":
       return `/stores/${id}/website/templates`;
     case "identity":
       return `/stores/${id}/website/design`;
     case "domain":
-      return `/stores/${id}/website/domain`;
+      return `/stores/${id}/settings/domain`;
     case "seo":
-      return `/stores/${id}/website/seo`;
+      return `/stores/${id}/settings/seo`;
     case "wallet":
       // Account level: the seller's wallet, not a store page.
       return "/wallet";

@@ -3,7 +3,7 @@ title: AI access and security
 description: Permissions, the store picker, how access ends, and how a developer connects an MCP client with OAuth, PKCE and registration.
 order: 4
 group: AI assistants
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/agents/scopes.lib.ts
   - packages/lib/src/agents/oauth.lib.ts
@@ -65,7 +65,7 @@ Words your shoppers write, such as an order note, reach the assistant marked as 
 
 ## End the access
 
-1. Open **App Center › AI assistants**. You see every connected assistant, its stores, its permissions and when it was last used.
+1. Open **Apps › AI assistants**. You see every connected assistant, its stores, its permissions and when it was last used.
 2. Press **Disconnect** next to it. It loses its access at once, in all stores.
 3. Remove Tallaby from the assistant's own connectors or apps too.
 

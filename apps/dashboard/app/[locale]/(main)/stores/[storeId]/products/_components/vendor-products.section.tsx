@@ -54,6 +54,7 @@ import {
   type ProductsViewMode,
 } from "./products-view.lib";
 import { useProductStoreId, useProductsHref } from "./product-store.client";
+import { FIRST_PRODUCT_PATH } from "@/lib/products/product-routes.lib";
 
 export type VendorProduct = {
   id: string;
@@ -435,7 +436,8 @@ export function VendorProductsSection({
             description={t("noProductsDescription")}
             action={
               <SellerButton asChild size="sm">
-                <Link href={productsHref("/add")}>
+                {/* The first product opens in the same mode as the home setup card: AI when available (F-145a). */}
+                <Link href={productsHref(FIRST_PRODUCT_PATH)}>
                   <PlusIcon aria-hidden="true" />
                   {t("addNew")}
                 </Link>

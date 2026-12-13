@@ -2,7 +2,7 @@
 title: نشر متجرك
 description: يظهر متجرك على طلبي للزوار فور نشر أول منتج. كيف تنشره وتوقفه وتعيده.
 order: 30
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - packages/lib/src/store-sites/auto-publish.server.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
@@ -13,7 +13,7 @@ sources:
 
 ## انشره بنفسك
 
-1. افتح **تصميم المتجر › نظرة عامة**.
+1. افتح **المتجر الإلكتروني › نظرة عامة**.
 2. اضغط **معاينة على المتجر** لتراه قبل الزوار.
 3. اضغط **نشر**، أو شغّل مفتاح **ظهور الموقع**.
 

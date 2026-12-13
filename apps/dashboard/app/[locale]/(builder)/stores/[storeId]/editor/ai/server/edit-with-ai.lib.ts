@@ -440,7 +440,7 @@ export const OUT_OF_REACH: Record<OutOfReachKey, { path: (storeId: string) => st
     words: words(["discount", "discounts", "خصم", "خصومات", "تخفيضات"]),
   },
   domain: {
-    path: (id) => `/stores/${id}/website/domain`,
+    path: (id) => `/stores/${id}/settings/domain`,
     strong: words(["custom domain", "connect a domain", "connect my domain", "my own domain", "change the domain", "change my domain", "اربط نطاق", "اربط النطاق", "ربط النطاق", "ربط الدومين", "اربط دومين", "اربط الدومين", "نطاق خاص"]),
     words: words(["domain", "نطاق", "دومين"]),
   },

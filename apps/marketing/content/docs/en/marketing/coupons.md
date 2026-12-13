@@ -3,18 +3,18 @@ title: Coupons
 description: Create a discount code, choose its products, conditions and dates, and show it in the cart or as a pop-up.
 order: 20
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupon-editor.tsx
   - apps/dashboard/app/[locale]/(main)/coupons/_components/coupons.lib.ts
   - packages/lib/src/orders/coupon-popup.lib.ts
 ---
 
-A coupon in Tallaby is a code customers enter at checkout to get a discount. Create it in **Marketing tools › Coupons**, and share it with whoever you like.
+A coupon in Tallaby is a code customers enter at checkout to get a discount. Create it in **Marketing › Coupons**, and share it with whoever you like.
 
 ## Create a coupon
 
-1. Open **Marketing tools › Coupons** and press **Create coupon**.
+1. Open **Marketing › Coupons** and press **Create coupon**.
 2. Enter a **Code** of 3 to 24 English letters or numbers, or press **Generate**.
 3. Enter a **Name**. Customers see it next to the discount.
 4. Under **Apply on**, choose one store or all your stores.

@@ -3,18 +3,18 @@ title: Blog posts
 description: Write a post for your store's blog, publish it now or schedule it, set how it shows on Google, and go back to an earlier version.
 order: 50
 group: Blog
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/blog/post-editor.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/blog/blog.lib.ts
   - packages/lib/src/cms/cms.server.ts
 ---
 
-Every Tallaby store has a blog at `/blog`. You write posts in **Blog › Manage posts**, and each one is published on its own, without publishing the website.
+Every Tallaby store has a blog at `/blog`. You write posts in **Online store › Blog**, and each one is published on its own, without publishing the website.
 
 ## Write and publish a post
 
-1. Open **Blog › Manage posts** and press **New post**.
+1. Open **Online store › Blog** and press **New post**.
 2. Write the **Title**. Check the **Address**, which uses lowercase English letters, numbers and dashes, such as `summer-guide`.
 3. Write a **Summary**. It shows on the post's card and in search results.
 4. Write the **Article**, then choose a **Cover image** from the [media library](/content/media-library).

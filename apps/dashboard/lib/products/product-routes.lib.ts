@@ -9,6 +9,12 @@
 /** The old, store-less prefix. Still what a link uses when there is no store. */
 export const LEGACY_PRODUCTS_PATH = "/products";
 
+/**
+ * Where a seller adds their first product, under the products path: the AI screen of "Add product"
+ * (without AI it opens the form). The home setup card and the empty Products list both use it (F-145a).
+ */
+export const FIRST_PRODUCT_PATH = "/add?method=ai";
+
 /** Route pattern of the Products section, for `revalidatePath(pattern, "layout")`. */
 export const STORE_PRODUCTS_PATTERN = "/stores/[storeId]/products";
 

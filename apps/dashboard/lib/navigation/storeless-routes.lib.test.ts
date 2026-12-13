@@ -65,6 +65,8 @@ describe("storelessTarget", () => {
     ["/settings/payments", `${S}/settings/payments`],
     ["/settings/sales-popup", `${S}/settings/sales-popup`],
     ["/settings/app", `${S}/settings/app`],
+    ["/settings/delivery", `${S}/settings/delivery`],
+    ["/settings/tracking", `${S}/settings/tracking`],
     ["/stores/website", `${S}/website`],
     ["/stores/settings", `${S}/settings`],
     ["/stores/settings/payments", `${S}/settings/payments`],

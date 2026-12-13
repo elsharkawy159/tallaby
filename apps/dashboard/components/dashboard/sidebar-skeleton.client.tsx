@@ -42,8 +42,9 @@ export function SidebarSkeleton() {
           </div>
         ))}
       </div>
-      {/* Support card. */}
-      <div className={cn("shrink-0 border-t border-(--s-line-soft)", isCollapsed ? "p-3" : "px-3.5 pb-4 pt-3")}>
+      {/* Support card and profile menu. */}
+      <div className={cn("flex shrink-0 flex-col gap-2 border-t border-(--s-line-soft)", isCollapsed ? "p-3" : "px-3.5 pb-3 pt-3")}>
+        <Skeleton className="h-10 w-full rounded-full" />
         <Skeleton className="h-11 w-full rounded-xl" />
       </div>
     </div>

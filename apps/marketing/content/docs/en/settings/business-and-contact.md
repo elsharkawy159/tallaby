@@ -2,7 +2,7 @@
 title: Business and contact
 description: Enter your legal business name and support phone and email in your Tallaby account, and how they differ from the store's details.
 order: 20
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/contact/page.tsx
 ---
@@ -11,7 +11,7 @@ The business and contact page in Tallaby keeps your legal business name and supp
 
 ## Edit the details
 
-1. Open **Settings › Business & contact**.
+1. Open **Settings › Contact**.
 2. Enter the **Legal business name** as on your commercial register.
 3. Enter the **Support email** and **Support phone** customers use about their orders.
 4. Save.

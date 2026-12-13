@@ -2,18 +2,18 @@
 title: Website pages
 description: Add a page such as About us or a return policy, change its address and whether it's in the menu, and delete it.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/pages.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/pages.lib.ts
   - packages/store-sections/src/config/schema.ts
 ---
 
-To add a page to your Tallaby store, open **Store design › Header & footer › Pages** and press **New page**. Here you set the page's name, address and visibility. You add its content in the website editor.
+To add a page to your Tallaby store, open **Online store › Header & footer › Pages** and press **New page**. Here you set the page's name, address and visibility. You add its content in the website editor.
 
 ## Add a page
 
-1. Open **Store design › Header & footer › Pages** and press **New page**.
+1. Open **Online store › Header & footer › Pages** and press **New page**.
 2. Choose a **Suggested name**: About us, Return policy, Shipping policy, Size guide or Offers. For any other name, choose **Blank**.
 3. Write the name in Arabic, English or both.
 4. Check the **Address**. It uses lowercase English letters, numbers and dashes, such as `about-us`.

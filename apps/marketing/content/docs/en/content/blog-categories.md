@@ -3,7 +3,7 @@ title: Blog categories
 description: Group your blog posts into categories, order and rename them, and see what happens to posts when you delete one.
 order: 60
 group: Blog
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/blog/categories/blog-categories.client.tsx
   - packages/lib/src/cms/cms.lib.ts
@@ -13,7 +13,7 @@ Blog categories in Tallaby group similar posts, such as “News” or “Tips”
 
 ## Add a category
 
-1. Open **Blog › Blog categories**.
+1. Open **Online store › Blog**, then **Manage categories**.
 2. Write the **New category name** and press **Add category**.
 3. Open any post, choose the category under **Details**, then save.
 

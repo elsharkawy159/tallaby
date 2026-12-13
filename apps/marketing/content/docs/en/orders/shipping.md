@@ -3,13 +3,13 @@ title: Delivery areas and prices
 description: Set where your Tallaby store delivers and for how much, free delivery, preparation time, and what happens outside your areas.
 order: 80
 group: Shipping and delivery
-updated: 2026-12-08
+updated: 2026-12-13
 sources:
-  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/shipping/page.tsx
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/delivery/page.tsx
   - packages/lib/src/shipping/store-zones.ts
 ---
 
-In Tallaby you set where you deliver and for how much, under **Shipping & delivery › Shipping settings**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
+In Tallaby you set where you deliver and for how much, under **Settings › Delivery prices**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
 
 ## Add a delivery area
 

@@ -3,7 +3,7 @@ title: Cross-selling
 description: Offer another product at a discount under a product and in the cart, so customers add more to their order.
 order: 50
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/[productId]/edit/cross-sell.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/cross-sell/cross-sell.client.tsx
@@ -24,7 +24,7 @@ You can add more than one product, and turn any offer off with the switch next t
 
 ## Turn all offers on or off
 
-Open **Marketing tools › Cross-selling**, then **Open settings**. The **Cross-sell offers** switch shows or hides every offer in this store. Your offers stay saved while it's off.
+Open **Marketing › Offers**, then **Open settings**. The **Cross-sell offers** switch shows or hides every offer in this store. Your offers stay saved while it's off.
 
 ## How is the discount counted?
 

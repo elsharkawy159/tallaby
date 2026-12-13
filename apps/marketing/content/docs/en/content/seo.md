@@ -3,18 +3,18 @@ title: SEO settings
 description: Write your store's search title, description, keywords and share image, and set each page on its own, by hand or with AI.
 order: 70
 group: Showing on Google
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/seo-form.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/pages-seo.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/ai/ai-seo.dto.ts
 ---
 
-SEO settings in Tallaby decide how your store looks on Google and when its link is shared. You'll find them in **Store design › SEO**. If you leave a field empty, the store uses a suitable value from its own details.
+SEO settings in Tallaby decide how your store looks on Google and when its link is shared. You'll find them in **Settings › SEO**. If you leave a field empty, the store uses a suitable value from its own details.
 
 ## Set up the store
 
-1. Open **Store design › SEO**.
+1. Open **Settings › SEO**.
 2. Write the **Page title template**. The `%s` is replaced by the page's name, so `%s | Nour Store` gives “About us | Nour Store”.
 3. Write the **Store description**: what you sell, in one or two sentences.
 4. Add **Keywords**, the words shoppers type on Google, such as “leather bags”. Use at least three, and up to 15.

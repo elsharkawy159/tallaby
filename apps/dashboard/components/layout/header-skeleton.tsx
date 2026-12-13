@@ -16,14 +16,10 @@ export function HeaderSkeleton() {
       {/* Menu button (drawer widths only), round like the bell. */}
       <Skeleton className={cn(HEADER_ROUND_SKELETON, "shrink-0 min-[1021px]:hidden")} />
       <div className="mx-auto flex min-w-0 flex-[1_1_0] justify-center max-[720px]:justify-start" />
-      {/* Bell, then the tools hidden on phones. */}
+      {/* Bell (language, theme and install app are in the sidebar's profile menu). */}
       <div className="flex shrink-0 items-center gap-1">
         {/* Bell: round up to 1020px, plain on desktop. */}
         <Skeleton className={HEADER_ROUND_SKELETON} />
-        <div className="flex items-center gap-1 max-[600px]:hidden">
-          <Skeleton className="size-9 rounded-[11px]" />
-          <Skeleton className="size-9 rounded-[11px]" />
-        </div>
       </div>
     </div>
   );

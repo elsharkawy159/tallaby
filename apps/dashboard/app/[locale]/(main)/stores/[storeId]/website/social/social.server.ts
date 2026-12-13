@@ -25,7 +25,7 @@ export async function saveStoreSocial(storeId: string, links: unknown): Promise<
       return { success: false, error: result.error === "invalid_input" ? "invalidInput" : result.error === "store_read_only" ? "readOnly" : "notFound" };
     }
     await applyInvalidation(invalidateStorefront([store.subdomain]), { from: "dashboard", mode: "action" });
-    revalidateDashboardPath(`/stores/${store.id}/website/social`);
+    revalidateDashboardPath(`/stores/${store.id}/settings/social`);
     return { success: true };
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: error.code === "store_read_only" ? "readOnly" : "notFound" };

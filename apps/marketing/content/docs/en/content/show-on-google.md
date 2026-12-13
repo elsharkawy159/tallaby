@@ -3,7 +3,7 @@ title: Show on Google and the sitemap
 description: When Google can list your store, what its sitemap holds, and what to do if the store doesn't show in search.
 order: 80
 group: Showing on Google
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/ecommerce/lib/storefront.server.ts
   - apps/ecommerce/lib/sitemap/store-sitemap.server.ts
@@ -16,9 +16,9 @@ Google can list your Tallaby store once it's published, has at least one product
 
 | Condition | Where to check |
 | --- | --- |
-| The website is open to visitors | **Store design › Overview** |
+| The website is open to visitors | **Online store › Overview** |
 | At least one published product | **Products › All products** |
-| **Show in search engines** is on | **Store design › SEO** |
+| **Show in search engines** is on | **Settings › SEO** |
 
 If one is missing, your store asks search engines not to list it, and its sitemap is empty.
 

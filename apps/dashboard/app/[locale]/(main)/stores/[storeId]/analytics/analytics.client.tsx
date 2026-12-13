@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import dynamic from "next/dynamic";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Eye, LineChart, RefreshCw, Users } from "lucide-react";
@@ -50,7 +50,17 @@ export function StoreViews({
   if (state === "notConfigured") {
     return (
       <SellerCard className="sui-rise">
-        <EmptyState icon={LineChart} title={t("notConfiguredTitle")} description={t("notConfiguredDescription")} />
+        <EmptyState
+          icon={LineChart}
+          title={t("notConfiguredTitle")}
+          description={t("notConfiguredDescription")}
+          // One next action (F-145a): count visits with Google Analytics meanwhile.
+          action={
+            <SellerButton asChild size="sm" variant="outline">
+              <Link href={`/stores/${encodeURIComponent(storeId)}/apps/google-analytics/settings`}>{t("connectGoogleAnalytics")}</Link>
+            </SellerButton>
+          }
+        />
       </SellerCard>
     );
   }

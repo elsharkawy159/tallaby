@@ -313,7 +313,7 @@ export interface TransactionalCopy {
     stepsTitle: string;
     done: string;
     steps: Record<
-      "product" | "theme" | "identity" | "wallet",
+      "product" | "delivery" | "theme" | "identity" | "wallet",
       [string, string]
     >;
     reasonsTitle: string;
@@ -689,6 +689,7 @@ export const transactionalEn: TransactionalCopy = {
     done: "Done",
     steps: {
       product: ["Add your products", "Photos, prices and categories"],
+      delivery: ["Set your delivery prices", "What delivery costs in each area"],
       theme: ["Choose your theme", "A ready design you can edit"],
       identity: ["Set your store identity", "Your logo, colours and fonts"],
       wallet: ["Top up your wallet", "Your first top-up keeps your store online"],
@@ -1084,6 +1085,7 @@ export const transactionalAr: TransactionalCopy = {
     done: "تم",
     steps: {
       product: ["ضيف منتجاتك وأقسامها", "الصور والسعر وقسم كل منتج"],
+      delivery: ["حدّد أسعار الشحن", "سعر التوصيل لكل منطقة"],
       theme: ["اختار ثيم متجرك", "تصميم جاهز تعدّل عليه براحتك"],
       identity: ["جهّز هوية متجرك", "اللوجو والألوان والخطوط"],
       wallet: ["اشحن محفظتك", "أول شحنة ومتجرك يفضل شغال"],

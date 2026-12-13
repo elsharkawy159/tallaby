@@ -152,7 +152,11 @@ export type NavKey =
   // Sidebar section headings
   | "sectionSell"
   | "sectionStore"
-  | "sectionAccount";
+  | "sectionAccount"
+  // Sidebar v2 (F-145b)
+  | "customersGroup"
+  | "insights"
+  | "offers";
 
 export interface DashboardRoute {
   /** A path, or a pattern with `[storeId]` for store-scoped pages. */
@@ -173,7 +177,7 @@ export interface DashboardRoute {
 /**
  * Every dashboard page, in sidebar order. Used by the command palette and the
  * header title; the sidebar config test checks every sidebar link is here.
- * /marketing, Store views, /financial and /reports have no sidebar link but keep their header title.
+ * Pages with no sidebar link (/marketing, the store settings pages, …) keep their header title.
  */
 export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/", title: "dashboard", icon: LayoutDashboard },
@@ -183,15 +187,15 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: `${PRODUCTS}/categories`, title: "sellerCategories", parent: "products", parentHref: PRODUCTS, icon: FolderTree },
   { href: `${PRODUCTS}/brands`, title: "sellerBrands", parent: "products", parentHref: PRODUCTS, icon: Tag },
   { href: `${PRODUCTS}/inventory`, title: "inventory", parent: "products", parentHref: PRODUCTS, icon: Boxes },
-  { href: "/reviews", title: "reviews", parent: "products", icon: Star },
+  { href: "/reviews", title: "reviews", parent: "customersGroup", icon: Star },
   { href: "/orders", title: "orders", parent: "ordersGroup", icon: ShoppingBag },
   { href: "/orders/missed", title: "missedOrders", parent: "ordersGroup", icon: PhoneMissed },
   { href: "/orders/pending-carts", title: "pendingCarts", parent: "ordersGroup", icon: ShoppingCart },
-  { href: "/orders/customers", title: "customers", parent: "ordersGroup", icon: Users },
+  { href: "/orders/customers", title: "customers", parent: "customersGroup", icon: Users },
   // Scan returns hidden for now (owner, 2026-10-31).
   // { href: "/orders/scan", title: "scanReturns", parent: "ordersGroup", icon: ScanBarcode },
-  { href: "/orders/delivery", title: "deliveryTracking", parent: "fulfillmentShipping", icon: Truck },
-  { href: "/orders/riders", title: "riders", parent: "fulfillmentShipping", icon: Bike, feature: "selfDelivery" },
+  { href: "/orders/delivery", title: "deliveryTracking", parent: "ordersGroup", icon: Truck },
+  { href: "/orders/riders", title: "riders", parent: "ordersGroup", icon: Bike, feature: "selfDelivery" },
   { href: "/stores/[storeId]/shipping", title: "shippingSettings", parent: "fulfillmentShipping", icon: MapPinned },
   // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31).
   ...(TALLABY_SERVICES_ENABLED
@@ -199,11 +203,11 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
     : []),
   { href: "/wallet", title: "walletBalance", parent: "finance", icon: Wallet },
   // Only stores with Tallaby Pay have it (F-100f), so it stays out of the command palette.
-  { href: "/stores/[storeId]/earnings", title: "tallabyPayEarnings", parent: "finance", icon: Banknote, hiddenFromPalette: true },
+  { href: "/stores/[storeId]/earnings", title: "tallabyPayEarnings", parent: "insights", icon: Banknote, hiddenFromPalette: true },
   { href: "/wallet/transactions", title: "transactions", parent: "finance", icon: ReceiptText },
-  // Out of the sidebar since 2026-11-27 (owner); both stay open by URL and in the command palette.
-  { href: "/financial", title: "accountStatements", parent: "finance", icon: DollarSign },
-  { href: "/reports", title: "reports", parent: "finance", icon: FileBarChart },
+  // Insights in the sidebar since F-145 (owner, 2026-12-13).
+  { href: "/financial", title: "accountStatements", parent: "insights", icon: DollarSign },
+  { href: "/reports", title: "reports", parent: "insights", icon: FileBarChart },
   { href: "/stores/[storeId]/website", title: "websiteOverview", parent: "websiteContent", icon: Globe },
   { href: "/stores/[storeId]/website/templates", title: "templates", parent: "websiteContent", icon: LayoutGrid },
   { href: "/stores/[storeId]/editor", title: "websiteBuilder", parent: "websiteContent", icon: LayoutTemplate },
@@ -214,8 +218,8 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/website/social", title: "socialMedia", parent: "websiteContent", icon: Share2 },
   { href: "/stores/[storeId]/website/forms", title: "forms", parent: "websiteContent", icon: ClipboardList },
   { href: "/stores/[storeId]/website/media", title: "mediaLibrary", parent: "websiteContent", icon: Images },
-  { href: "/stores/[storeId]/website/blog", title: "blog", parent: "blogGroup", icon: Newspaper },
-  { href: "/stores/[storeId]/website/blog/categories", title: "blogCategories", parent: "blogGroup", icon: FolderTree },
+  { href: "/stores/[storeId]/website/blog", title: "blog", parent: "websiteContent", icon: Newspaper },
+  { href: "/stores/[storeId]/website/blog/categories", title: "blogCategories", parent: "websiteContent", icon: FolderTree },
   // Tracking tools (owner, 2026-12-02, F-120): the same store apps, on simple pages of their own.
   { href: "/stores/[storeId]/tracking/pixels", title: "pixelSettings", parent: "trackingTools", icon: Activity },
   { href: "/stores/[storeId]/tracking/google-analytics", title: "googleAnalyticsSettings", parent: "trackingTools", icon: ChartNoAxesCombined },
@@ -224,7 +228,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/marketing/discounts", title: "automaticDiscounts", parent: "marketing", icon: Percent },
   // Paid ads: reachable only by its URL for now (owner, 2026-11-04, F-65a).
   { href: "/marketing", title: "campaigns", parent: "marketing", icon: TrendingUp, hiddenFromPalette: true },
-  { href: "/marketing/subscribers", title: "subscribers", parent: "marketing", icon: MailCheck },
+  { href: "/marketing/subscribers", title: "subscribers", parent: "customersGroup", icon: MailCheck },
   { href: "/marketing/emails", title: "emailCampaigns", parent: "marketing", icon: Mail },
   { href: "/marketing/catalog", title: "catalogShare", parent: "marketing", icon: Share2 },
   // App Center apps in Marketing tools (owner, 2026-11-27); their /settings tab resolves here by prefix.
@@ -233,7 +237,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/apps/sales-popup", title: "salesPopup", parent: "marketing", icon: BellRing },
   // A section of Shipping settings: the page keeps its own title (the exact match above wins).
   { href: "/stores/[storeId]/shipping#free-shipping", title: "freeShippingMinOrder", parent: "marketing", icon: Truck, hiddenFromPalette: true },
-  { href: "/stores/[storeId]/analytics", title: "storeAnalytics", icon: ChartLine },
+  { href: "/stores/[storeId]/analytics", title: "storeAnalytics", parent: "insights", icon: ChartLine },
   { href: "/stores/[storeId]/apps", title: "apps", icon: AppWindow },
   { href: "/stores/[storeId]/settings", title: "general", parent: "settingsGroup", icon: Store },
   { href: "/stores/[storeId]/settings/payments", title: "paymentMethods", parent: "settingsGroup", icon: CreditCard },

@@ -1,47 +1,15 @@
-import { Suspense } from "react";
-import { FormCardSkeleton, PageHeaderSkeleton } from "@/app/[locale]/(main)/_components/page.skeletons";
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { readStoreSocialLinks } from "@workspace/lib/stores";
-import { PageContainer } from "@/components/seller-ui";
-import { loadWebsiteStorePage } from "@/lib/stores/website-page.server";
-import { SiteOfflineNote } from "../_components/site-offline-note";
-import { StoreSocialLinks } from "./social.client";
-import { toSocialRows } from "./social.dto";
+import { redirectToStorePage } from "@/lib/navigation/legacy-store-redirect.server";
 
-export const instant = true;
+// A redirect only: it has no UI to show first, so navigating here may block on it.
+export const instant = false;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("websiteSocial");
-  return { title: t("title") };
-}
-
-/** Website › Social media (PLAN.md §8.8, P4-15): linked platforms first, in their order, then the rest. */
-export default function WebsiteSocialPage({ params }: { params: Promise<{ storeId: string }> }) {
-  return (
-    <PageContainer>
-      <Suspense fallback={<><PageHeaderSkeleton /><FormCardSkeleton rows={4} /></>}>
-        <WebsiteSocialPageContent params={params} />
-      </Suspense>
-    </PageContainer>
-  );
-}
-
-async function WebsiteSocialPageContent({ params }: { params: Promise<{ storeId: string }> }) {
-  const { storeId } = await params;
-  const store = await loadWebsiteStorePage(storeId);
-  const rows = toSocialRows(readStoreSocialLinks(store.contact));
-  const contact = (store.contact ?? {}) as { whatsapp?: string; phone?: string };
-
-  return (
-    <StoreSocialLinks
-      storeId={store.id}
-      storeName={store.name}
-      initial={rows}
-      suggestedWhatsapp={contact.whatsapp || contact.phone || ""}
-      readOnly={store.status !== "active"}
-    >
-      <SiteOfflineNote storeId={store.id} siteStatus={store.siteStatus} />
-    </StoreSocialLinks>
-  );
+/** Old Website › Social media URL: Social links is a Store settings page since F-145c (owner, 2026-12-13). */
+export default async function WebsiteSocialRedirect({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return redirectToStorePage(params, searchParams, "settings/social");
 }

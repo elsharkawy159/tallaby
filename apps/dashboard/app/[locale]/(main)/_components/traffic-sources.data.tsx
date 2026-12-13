@@ -50,7 +50,7 @@ export async function TrafficSourcesData({ range, channel = "all" }: { range: Ho
           action={
             analyticsStoreId ? (
               <SellerButton asChild variant="outline" size="sm" className="h-auto min-h-9 whitespace-normal py-1.5">
-                <Link href={`/stores/${analyticsStoreId}/website/social`}>
+                <Link href={`/stores/${analyticsStoreId}/settings/social`}>
                   <Link2 aria-hidden />
                   {t("shareCta")}
                 </Link>

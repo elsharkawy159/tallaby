@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBottomNavKey, bottomNavAction, bottomNavEntries, bottomNavHiddenOn, bottomNavLinks } from "./bottom-nav.lib";
+import { activeBottomNavKey, bottomNavAction, bottomNavEntries, bottomNavHiddenOn, bottomNavLinks, moreSheetEntries } from "./bottom-nav.lib";
 
 const entries = bottomNavEntries("s1");
 const links = bottomNavLinks(entries);
@@ -9,8 +9,8 @@ describe("bottomNavLinks", () => {
   it("uses the sidebar's hrefs for the selected store", () => {
     expect(links).toEqual([
       { key: "dashboard", href: "/" },
-      { key: "products", href: "/stores/s1/products" },
       { key: "ordersGroup", href: "/orders" },
+      { key: "products", href: "/stores/s1/products" },
     ]);
   });
 
@@ -22,28 +22,35 @@ describe("bottomNavLinks", () => {
 describe("activeBottomNavKey", () => {
   it("matches Home only on the home page", () => {
     expect(active("/")).toBe("dashboard");
-    expect(active("/wallet")).toBeNull();
   });
 
   it("lights Products for the product pages the sidebar groups under it", () => {
     expect(active("/stores/s1/products")).toBe("products");
     expect(active("/stores/s1/products/inventory")).toBe("products");
-    expect(active("/reviews")).toBe("products");
     // Not a sidebar link: falls back to the section it sits under.
     expect(active("/stores/s1/products/bulk-edit")).toBe("products");
   });
 
-  it("lights Orders for orders pages but not for shipping pages under /orders", () => {
+  it("lights Orders for orders pages, delivery tracking and riders included (F-145)", () => {
     expect(active("/orders")).toBe("ordersGroup");
     expect(active("/orders/missed")).toBe("ordersGroup");
     expect(active("/orders/abc-123")).toBe("ordersGroup");
-    expect(active("/orders/delivery")).toBeNull();
-    expect(active("/orders/riders")).toBeNull();
+    expect(active("/orders/delivery")).toBe("ordersGroup");
+    expect(active("/orders/riders")).toBe("ordersGroup");
   });
 
-  it("lights nothing on other sections", () => {
-    expect(active("/stores/s1/website/templates")).toBeNull();
-    expect(active("/stores/s1/settings")).toBeNull();
+  it("lights More on every other section and the account block", () => {
+    expect(active("/orders/customers")).toBe("more");
+    expect(active("/reviews")).toBe("more");
+    expect(active("/stores/s1/website/templates")).toBe("more");
+    expect(active("/stores/s1/settings")).toBe("more");
+    expect(active("/stores/s1/settings/payments")).toBe("more");
+    expect(active("/wallet")).toBe("more");
+    expect(active("/reports")).toBe("more");
+  });
+
+  it("lights nothing on pages outside every menu", () => {
+    expect(active("/stores")).toBeNull();
   });
 });
 
@@ -74,6 +81,19 @@ describe("bottomNavAction", () => {
   });
 
   it("keeps the three links either way", () => {
-    expect(links.map((l) => l.key)).toEqual(["dashboard", "products", "ordersGroup"]);
+    expect(links.map((l) => l.key)).toEqual(["dashboard", "ordersGroup", "products"]);
+  });
+});
+
+describe("moreSheetEntries", () => {
+  it("lists the sections without a tab, then the account block", () => {
+    const { sections, account } = moreSheetEntries("s1", { storeBuilder: true });
+    expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "apps", "settingsGroup"]);
+    expect(account.map((e) => e.key)).toEqual(["wallet", "planUsage", "earn", "help", "roadmap"]);
+  });
+
+  it("follows the seller's features and store, like the sidebar", () => {
+    expect(moreSheetEntries("s1", {}).sections.map((e) => e.key)).not.toContain("websiteContent");
+    expect(moreSheetEntries(null, { storeBuilder: true }).sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights"]);
   });
 });

@@ -3,7 +3,7 @@ title: أقسام المدونة
 description: نظّم مقالات مدونتك في أقسام، ورتّبها وغيّر أسماءها، واعرف ما يحدث للمقالات عند حذف قسم.
 order: 60
 group: المدونة
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/blog/categories/blog-categories.client.tsx
   - packages/lib/src/cms/cms.lib.ts
@@ -13,7 +13,7 @@ sources:
 
 ## أضف قسمًا
 
-1. افتح **المدونة › أقسام المدونات**.
+1. افتح **المتجر الإلكتروني › المدونة**، ثم **إدارة الأقسام**.
 2. اكتب **اسم القسم الجديد** واضغط **إضافة قسم**.
 3. افتح أي مقال، واختر القسم من **التفاصيل**، ثم احفظ.
 

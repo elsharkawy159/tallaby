@@ -3,7 +3,7 @@ title: WhatsApp button
 description: Add a button fixed on your store website that opens a WhatsApp chat with you, and choose its number, place, size and ready message.
 order: 30
 group: Store website
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/whatsapp-button/whatsapp-button.client.tsx
   - packages/lib/src/stores/whatsapp-button.lib.ts
@@ -13,7 +13,7 @@ The WhatsApp button in Tallaby is a green button fixed at the bottom of your sto
 
 ## Add the button
 
-1. Open **App Center › WhatsApp button** and press **Install**. The button shows on your store.
+1. Open **Apps › WhatsApp button** and press **Install**. The button shows on your store.
 2. Press **Open settings**.
 3. Under **WhatsApp number**, choose **Store number**, or **Another number** and enter it.
 4. Write a **Ready message** if you want, such as “Hi, I have a question about a product”. Shoppers can change it before sending.

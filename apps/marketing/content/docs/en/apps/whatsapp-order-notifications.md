@@ -3,7 +3,7 @@ title: WhatsApp customer order notifications
 description: Your customer gets a free WhatsApp message to confirm or cancel each order. Add order status messages, or stop them any time.
 order: 85
 group: Products and orders
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - packages/apps/src/manifests/whatsapp.ts
   - packages/lib/src/whatsapp/events.lib.ts
@@ -29,7 +29,7 @@ If your store asks for a deposit, the button confirms the order only after you r
 
 ## Turn on order status messages
 
-1. Open **App Center › WhatsApp customer order notifications**, then **Open settings**.
+1. Open **Apps › WhatsApp customer order notifications**, then **Open settings**.
 2. Check the price next to **Order status messages**.
 3. Turn the switch on, and keep some balance in your [store wallet](/payments/wallet).
 

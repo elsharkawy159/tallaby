@@ -14,10 +14,20 @@ import { docsOrigin } from "../storefront/platform-hosts.lib";
  * entry and that every entry points at a page in both languages.
  */
 export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
+  // Store settings pages that moved in F-145c (Domain, Delivery prices, SEO, Social links,
+  // Tracking & pixels). Listed first: Mate's "Open the page" takes the first route of a docs page.
+  "/stores/[storeId]/settings/domain": "/start/custom-domain",
+  "/stores/[storeId]/settings/delivery": "/orders/shipping",
+  "/stores/[storeId]/settings/delivery#free-shipping": "/marketing/free-shipping-and-minimum-order",
+  "/stores/[storeId]/settings/seo": "/content/seo",
+  "/stores/[storeId]/settings/social": "/content/social-links",
+  "/stores/[storeId]/settings/tracking": "/connect/tracking",
+
   // Home, the store list and the website's address.
   "/": "/start/dashboard-tour",
   "/stores": "/start/several-stores",
   "/stores/[storeId]/website": "/start/publish-your-store",
+  // Old address (redirects to settings/domain); kept while the redirect page exists.
   "/stores/[storeId]/website/domain": "/start/custom-domain",
 
   // Products.
@@ -37,6 +47,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/orders/customers": "/orders/customers",
   "/orders/delivery": "/orders/delivery-tracking",
   "/orders/riders": "/orders/riders",
+  // Old address (redirects to settings/delivery); kept while the redirect page exists.
   "/stores/[storeId]/shipping": "/orders/shipping",
   "/stores/[storeId]/shipping#free-shipping": "/marketing/free-shipping-and-minimum-order",
 
@@ -45,6 +56,11 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/wallet/transactions": "/payments/wallet#check-your-transactions",
   "/stores/[storeId]/earnings": "/payments/tallaby-pay",
   "/settings/plan": "/payments/plans",
+
+  // Insights (sidebar since F-145b).
+  "/reports": "/start/dashboard-tour#insights",
+  "/financial": "/start/dashboard-tour#insights",
+  "/stores/[storeId]/analytics": "/start/dashboard-tour#insights",
 
   // Store design.
   "/stores/[storeId]/website/templates": "/design/choose-a-theme",
@@ -71,6 +87,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/website/pages": "/design/header-and-footer",
   "/stores/[storeId]/website/forms": "/content/forms",
   "/stores/[storeId]/website/media": "/content/media-library",
+  // Old addresses of Social links and SEO (redirect to settings/social and settings/seo).
   "/stores/[storeId]/website/social": "/content/social-links",
   "/stores/[storeId]/website/blog": "/content/blog-posts",
   "/stores/[storeId]/website/blog/categories": "/content/blog-categories",
@@ -87,7 +104,7 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/apps/sales-popup": "/marketing/sales-popup",
   "/stores/[storeId]/settings/sales-popup": "/marketing/sales-popup",
 
-  // Tracking tools.
+  // Tracking tools: old addresses (redirect to settings/tracking and the App Center apps).
   "/stores/[storeId]/tracking/pixels": "/connect/tracking",
   "/stores/[storeId]/tracking/google-analytics": "/connect/tracking",
   "/stores/[storeId]/tracking/search-console": "/marketing/google-search-console",

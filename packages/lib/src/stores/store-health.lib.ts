@@ -95,6 +95,8 @@ export function buildStoreHealth(facts: StoreHealthFacts, storeId: string): Stor
 
   // The Home setup steps, with the same "done" rules (marked by hand included).
   for (const step of STORE_SETUP_STEP_KEYS) {
+    // The delivery step is the "shipping" check below (same flag), so it isn't listed twice.
+    if (step === "delivery") continue;
     const done = STORE_SETUP_STEP_DONE[step](facts.setup);
     const missing: StoreHealthStatus = STORE_SETUP_OPTIONAL_STEPS.has(step) ? "tip" : "fail";
     checks.push({ key: `setup_${step}`, status: done ? "ok" : missing, href: storeSetupStepHref(step, storeId) });

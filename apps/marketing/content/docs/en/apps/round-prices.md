@@ -3,7 +3,7 @@ title: Round prices
 description: Round your product prices to easy numbers when you save them, and round your current prices after a preview.
 order: 80
 group: Products and orders
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/price-rounding.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/price-rounding-apply.client.tsx
@@ -14,7 +14,7 @@ The Round prices app in Tallaby turns prices into easy numbers when you save a p
 
 ## Turn rounding on
 
-1. Open **App Center › Round prices**, then **Open settings**.
+1. Open **Apps › Round prices**, then **Open settings**.
 2. Turn on **Round prices automatically**.
 3. Choose the number under **Round to the nearest**, such as 5, 10 or 50.
 4. Choose the **Direction**: round up, round down or nearest.

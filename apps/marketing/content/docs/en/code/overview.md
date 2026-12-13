@@ -3,7 +3,7 @@ title: Edit your store with code
 description: Three ways to edit one draft. Drag & Drop, UI Blocks and the Code Editor, and when to use each one.
 order: 1
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - docs/superpowers/specs/2026-12-02-code-blocks-design.md
   - packages/store-editor/src/ide/ide.client.tsx
@@ -13,7 +13,7 @@ sources:
 
 A Tallaby store has one draft that you can edit in three ways, two of them with code. A change made in one shows in the other two. Visitors see nothing until you press **Publish**.
 
-Open **Store design › Edit store design** and choose a way.
+Open **Online store › Edit store design** and choose a way.
 
 ## Which way to use
 

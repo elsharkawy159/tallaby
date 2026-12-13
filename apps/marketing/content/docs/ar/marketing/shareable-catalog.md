@@ -3,7 +3,7 @@ title: كتالوج للمشاركة
 description: أنشئ رابطًا أو ملف PDF لمنتجات تختارها، بالأسعار وزر الطلب، وأرسله إلى عملائك على واتساب.
 order: 110
 group: الوصول إلى العملاء
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.client.tsx
   - apps/dashboard/app/[locale]/(main)/marketing/catalog/catalog-share.server.ts
@@ -14,7 +14,7 @@ sources:
 
 ## أنشئ كتالوجًا
 
-1. افتح **أدوات التسويق › كتالوج للمشاركة** واختر المتجر.
+1. افتح **التسويق › كتالوج للمشاركة** واختر المتجر.
 2. تحت **اعرض** اختر **فئة واحدة** أو **أحدث المنتجات**.
 3. اكتب **العنوان** إذا أردت، مثل «مجموعة الصيف الجديدة».
 4. اضغط **أنشئ الرابط**.

@@ -155,7 +155,7 @@ export function ContactSettingsForm ({
         </Field>
       </SectionCard>
 
-      <SectionCard id='contact' icon={Headphones} title={t('sections.contact.title')} description={t('sections.contact.description')}>
+      <SectionCard id='support' icon={Headphones} title={t('sections.contact.title')} description={t('sections.contact.description')}>
         <FieldRow>
           <Field label={t('fields.supportEmail')} htmlFor='supportEmail' error={form.formState.errors.supportEmail?.message}>
             <InputGroup

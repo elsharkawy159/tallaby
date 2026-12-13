@@ -17,6 +17,8 @@ import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { storeShipsItself } from "@/components/dashboard/self-delivery.server";
+import { loadAccountNav } from "@/components/dashboard/account-nav.server";
+import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { resolvePlanId } from "@workspace/lib/plans";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
@@ -115,18 +117,29 @@ export async function HeaderData() {
 }
 
 /**
- * Phones and tablets: Home, Products, Orders, Search (owner, 2026-11-18). While
- * Tallaby Mate is on (the same check as MateData), Mate takes Search's place
- * (owner, 2026-12-09) and the header's search icon opens the palette instead.
+ * Phones and tablets: Home, Orders, Products, Search, More (owner, 2026-11-18;
+ * F-145 2026-12-13). While Tallaby Mate is on (the same check as MateData), Mate
+ * takes Search's place (owner, 2026-12-09) and the header's search icon opens
+ * the palette instead. More's Wallet reads the same per-request memo as the
+ * sidebar. Tallaby Pay earnings stay in the drawer only (its read isn't shared).
  */
 export async function BottomNavData() {
-  const { access } = await loadShellAccess();
-  if (!access.allowed) return null;
-  const [{ selected }, mateEnabled] = await Promise.all([
+  const { user, access } = await loadShellAccess();
+  if (!user || !access.allowed) return null;
+  const [{ selected }, mateEnabled, account] = await Promise.all([
     getSellerStores(),
     readRenderSwitch("mate_enabled").catch(() => false),
+    // sellers.id = users.id (CLAUDE.md rule 5): the session user is the seller.
+    loadAccountNav(user.id),
   ]);
-  return <BottomNav storeId={selected?.id ?? null} mateEnabled={mateEnabled} />;
+  return (
+    <BottomNav
+      storeId={selected?.id ?? null}
+      mateEnabled={mateEnabled}
+      features={{ storeBuilder: storeBuilderEnabled(user.id) }}
+      account={account}
+    />
+  );
 }
 
 /**

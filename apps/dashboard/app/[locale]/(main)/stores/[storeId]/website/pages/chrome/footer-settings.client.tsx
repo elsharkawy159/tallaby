@@ -76,7 +76,7 @@ export function FooterSettings({
             <ToggleRow
               label={t("social.show")}
               hint={
-                <Link href={`/stores/${storeId}/website/social`} className={LINK}>
+                <Link href={`/stores/${storeId}/settings/social`} className={LINK}>
                   {t("social.manage")}
                 </Link>
               }

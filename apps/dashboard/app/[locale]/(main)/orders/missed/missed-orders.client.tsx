@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check, Mail, MessageCircle, Pencil, Phone, PhoneMissed, Undo2 } from "lucide-react";
@@ -81,7 +81,18 @@ export function MissedOrdersView({ storeMoney, leads, stores, storeId, range, st
 
       {leads.length === 0 ? (
         <SellerCard>
-          <EmptyState icon={PhoneMissed} image="/illustrations/empty/missed-orders.png" title={t("empty.title")} description={t("empty.body")} />
+          <EmptyState
+            icon={PhoneMissed}
+            image="/illustrations/empty/missed-orders.png"
+            title={t("empty.title")}
+            description={t("empty.body")}
+            // One next action (F-145a): a coupon nudges a visitor to finish the order.
+            action={
+              <SellerButton asChild size="sm" variant="outline">
+                <Link href="/coupons">{t("empty.action")}</Link>
+              </SellerButton>
+            }
+          />
         </SellerCard>
       ) : (
         <ul className="grid grid-cols-2 gap-3.5 max-[1020px]:grid-cols-1 max-[600px]:gap-2.5">

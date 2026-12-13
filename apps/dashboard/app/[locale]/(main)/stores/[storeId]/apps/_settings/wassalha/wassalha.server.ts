@@ -46,7 +46,7 @@ export async function saveWassalha(storeId: string, input: WassalhaForm): Promis
     await afterAppChange(seller.sellerId, store.id);
     revalidateDashboardPath(`/stores/${store.id}/apps/wassalha`);
     revalidateDashboardPath(`/stores/${store.id}/apps/wassalha/settings`);
-    revalidateDashboardPath(`/stores/${store.id}/shipping`);
+    revalidateDashboardPath(`/stores/${store.id}/settings/delivery`);
     return { success: true, data: result.data };
   } catch (error) {
     const denied = appsAccessError(error);

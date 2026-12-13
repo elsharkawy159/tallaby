@@ -2,7 +2,7 @@
 title: Create your store
 description: Create your Tallaby store in minutes: an account with Google or email, then one short form. No card needed.
 order: 10
-updated: 2026-12-12
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/signup/signup.client.tsx
   - apps/dashboard/app/[locale]/signup/store-setup.client.tsx
@@ -26,9 +26,15 @@ To create your Tallaby store, sign up, then enter your store's name, URL and pho
 4. Open the **Store industry** list and choose yours. If it isn't there, type it in your own words.
 5. Choose the **Store default language**, Arabic or English, then press **Create my store**.
 
-Your store is created, and the dashboard home opens with the steps to get it ready. Start with your first product.
+Your store is created, and the dashboard home opens with the steps to get it ready, in this order:
 
-On Android or a computer, the first step is to get the Tallaby app from Google Play. Tap Skip if you don't want it now. It also goes away once you open the dashboard in the app. There is no iPhone app, so on iPhone you start with the product.
+1. Add your first product.
+2. Set your [delivery prices](/orders/shipping).
+3. Check your store design. A theme is already set, and you can change it.
+4. Set your brand and style: logo, colours and fonts.
+5. Top up your [wallet](/payments/wallet). The card shows how many days you have left.
+
+Connecting a domain and showing up on Google are optional. On an Android phone, a card to get the Tallaby app from Google Play shows after your first product. Tap Skip if you don't want it now.
 
 ## What happens next?
 

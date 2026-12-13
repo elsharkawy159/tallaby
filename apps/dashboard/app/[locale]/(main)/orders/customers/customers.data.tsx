@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/seller-ui";
 import { loadStoreMoney } from "@/lib/stores/account-money.server";
 import { requireSeller } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
+import { getLiveSelectedStoreUrl } from "@/lib/stores/store-link.server";
 import { CustomersView } from "./customers.client";
 
 /**
@@ -51,6 +52,8 @@ export async function CustomersData({
   const list = store
     ? await listStoreCustomersPage(seller.sellerId, store.id, filters)
     : { customers: [], stats: { customers: 0, repeat: 0, refused: 0 }, matched: 0, page: 1, pages: 1 };
+  // No customer yet: the empty state offers the store link, only while the store is live (F-145a).
+  const storeUrl = store && list.stats.customers === 0 ? await getLiveSelectedStoreUrl().catch(() => null) : null;
 
   return (
     <>
@@ -73,6 +76,7 @@ export async function CustomersData({
         )}
         allTags={allTags}
         storeId={store?.id ?? null}
+        storeUrl={storeUrl}
       />
     </>
   );

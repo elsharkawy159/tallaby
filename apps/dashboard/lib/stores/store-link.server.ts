@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { storeHostname, storeUrl } from "@workspace/lib/storefront";
 import { findActiveCustomDomainForSubdomain } from "@workspace/lib/storefront/server";
+import { currentOrderLock } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "./current-store.server";
 
 /** `href` opens the store through /api/stores/<id>/view (a redirect to its address); `url` is the address to show or copy. */
@@ -28,4 +29,15 @@ export const getSelectedStoreLink = cache(async (): Promise<StoreLink | null> =>
     href: `/api/stores/${selected.id}/view`,
     host: storeHostname(selected.subdomain, customDomain),
   };
+});
+
+/**
+ * The selected store's address only while visitors can open it: its website is published and the
+ * seller's stores aren't offline for billing (docs/seller-top-up-rules.md §4). Null otherwise, so a
+ * "Share your store link" action never hands out an offline store (F-145a). Display only.
+ */
+export const getLiveSelectedStoreUrl = cache(async (): Promise<string | null> => {
+  const [{ selected }, lock] = await Promise.all([getSellerStores(), currentOrderLock()]);
+  if (selected?.siteStatus !== "published" || lock.storeOffline) return null;
+  return (await getSelectedStoreLink().catch(() => null))?.url ?? null;
 });

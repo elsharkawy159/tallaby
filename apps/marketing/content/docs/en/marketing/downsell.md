@@ -3,7 +3,7 @@ title: Downsell
 description: Offer a cheaper product or a coupon to someone who tries to leave checkout without ordering.
 order: 60
 group: Offers and discounts
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/downsell/downsell.client.tsx
   - packages/lib/src/downsell/downsell.lib.ts
@@ -14,7 +14,7 @@ Downsell in Tallaby shows a customer one offer if they try to leave checkout wit
 
 ## Turn it on and add an offer
 
-1. Open **Marketing tools › Downsell** and press **Install**.
+1. Open **Apps › Downsell** and press **Install**.
 2. Press **Open settings**, then **Add offer**.
 3. Under **Product**, choose the product that is in the customer's cart.
 4. Under **Offer**, choose **Cheaper product** or **Coupon**.

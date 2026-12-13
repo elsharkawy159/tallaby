@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BellOff, X } from "lucide-react";
 import { IconButton, IconTile, SellerButton } from "@/components/seller-ui";
-import { isPushCapable, refreshDeviceSubscription, subscribeDevice } from "@/lib/push/push-device.client";
+import { isPushCapable, refreshDeviceSubscription } from "@/lib/push/push-device.client";
 import { isInstalledApp } from "@/lib/app/installed-app.client";
 
 /**
@@ -30,19 +30,17 @@ function rememberDismissed(): void {
 }
 
 /**
- * After sign-in (F-06): turns on phone alerts on this device with the
- * system's own "Allow notifications" prompt, shown as soon as the app opens,
- * with no banner of ours first (owner, 2026-12-10). Browsers that only allow
- * that prompt after a tap (Safari/iOS, Firefox) get it on the seller's first
- * tap anywhere in the app. Permission already given: this device is re-saved
- * silently on every app load (last seen, language, owner). Blocked: a small
- * card with the steps to allow it in the phone's or browser's settings, since
- * the system prompt can't be shown again; "OK" hides it for this visit.
+ * Phone alerts on every app load (F-06). Permission already given: this device
+ * is re-saved silently (last seen, language, owner). Blocked: a small card with
+ * the steps to allow it in the phone's or browser's settings, since the system
+ * prompt can't be shown again; "OK" hides it for this visit. Never asked yet:
+ * nothing here. The system prompt no longer opens on first load (F-145a, P0 #9);
+ * the home offers it from a card (PushOfferCard) once the seller has a real
+ * order or finished setup.
  */
 export function PushEnablePrompt({ publicKey }: { publicKey: string | null }) {
   const t = useTranslations("pushPrompt");
   const [denied, setDenied] = useState(false);
-  const asked = useRef(false);
 
   useEffect(() => {
     if (!publicKey || !isPushCapable()) return;
@@ -56,33 +54,8 @@ export function PushEnablePrompt({ publicKey }: { publicKey: string | null }) {
       // Browser-only state (permission, sessionStorage), read once after mount so SSR markup stays empty.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDenied(true);
-      return;
     }
-
-    // "default": ask once per page load (the ref also covers Strict Mode's double effect).
-    if (asked.current) return;
-    asked.current = true;
-
-    let cancelled = false;
-    const events = ["pointerup", "keydown"] as const;
-    const removeTapListeners = () => {
-      for (const type of events) window.removeEventListener(type, askOnTap, true);
-    };
-    function askOnTap() {
-      removeTapListeners();
-      if (Notification.permission === "default") void subscribeDevice(publicKey!);
-    }
-
-    void subscribeDevice(publicKey).then(() => {
-      // Still "default": the browser refused to show the prompt without a tap.
-      if (cancelled || Notification.permission !== "default") return;
-      for (const type of events) window.addEventListener(type, askOnTap, { capture: true });
-    });
-
-    return () => {
-      cancelled = true;
-      removeTapListeners();
-    };
+    // "default": never asked here; the home's PushOfferCard asks when the seller taps it.
   }, [publicKey]);
 
   if (!denied || !publicKey) return null;

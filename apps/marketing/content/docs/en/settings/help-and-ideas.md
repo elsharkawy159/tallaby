@@ -2,7 +2,7 @@
 title: Help and feature ideas
 description: Contact Tallaby support on WhatsApp or by email, suggest a feature for your store, and vote on other sellers' ideas.
 order: 90
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/help/help.client.tsx
   - apps/dashboard/app/[locale]/roadmap/page.tsx
@@ -12,7 +12,7 @@ The Tallaby team helps you in Arabic and English on WhatsApp or by email. If you
 
 ## Contact support
 
-1. Open **Account & help › Help & Support**.
+1. Open **Help & Support**.
 2. Press **Chat on WhatsApp**, the fastest way. Your store's name and link are added to the message.
 3. For long questions or files, press **Send email**.
 

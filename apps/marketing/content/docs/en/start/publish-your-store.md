@@ -2,7 +2,7 @@
 title: Publish your store
 description: Your Tallaby store goes live with your first published product. How to publish it, pause it and bring it back.
 order: 30
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - packages/lib/src/store-sites/auto-publish.server.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
@@ -13,7 +13,7 @@ A new Tallaby store goes live by itself when you publish your first product. It 
 
 ## Publish it yourself
 
-1. Open **Store design › Overview**.
+1. Open **Online store › Overview**.
 2. Press **Preview on store** to see it before visitors do.
 3. Press **Publish**, or turn on the **Website visibility** switch.
 

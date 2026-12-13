@@ -19,13 +19,14 @@ describe("pickSetupNextStep", () => {
     expect(pickSetupNextStep(none, STORE)).toEqual({ done: false, key: "product", href: `/stores/${STORE}/products/add?method=ai` });
   });
 
-  it("follows the home order: theme, identity, then wallet (owner, 2026-11-27)", () => {
-    expect(pickSetupNextStep({ ...none, product: true }, STORE)).toMatchObject({ key: "theme", href: `/stores/${STORE}/website/templates` });
-    expect(pickSetupNextStep({ ...none, product: true, template: true }, STORE)).toMatchObject({
+  it("follows the home order: delivery, theme, identity, then wallet (F-145a)", () => {
+    expect(pickSetupNextStep({ ...none, product: true }, STORE)).toMatchObject({ key: "delivery", href: `/stores/${STORE}/shipping` });
+    expect(pickSetupNextStep({ ...none, product: true, shipping: true }, STORE)).toMatchObject({ key: "theme", href: `/stores/${STORE}/website/templates` });
+    expect(pickSetupNextStep({ ...none, product: true, shipping: true, template: true }, STORE)).toMatchObject({
       key: "identity",
       href: `/stores/${STORE}/website/design`,
     });
-    expect(pickSetupNextStep({ ...none, product: true, template: true, brand: true }, STORE)).toMatchObject({ key: "wallet", href: "/wallet" });
+    expect(pickSetupNextStep({ ...none, product: true, shipping: true, template: true, brand: true }, STORE)).toMatchObject({ key: "wallet", href: "/wallet" });
   });
 
   it("never points to the optional domain or SEO steps", () => {

@@ -175,7 +175,7 @@ export function StoreSocialLinksField({
       )}
 
       <Link
-        href={`/stores/${storeId}/website/social`}
+        href={`/stores/${storeId}/settings/social`}
         className="inline-flex min-h-6 items-center self-start text-xs font-semibold text-(--s-link) hover:underline max-[600px]:min-h-10"
       >
         {t("socialManage")}

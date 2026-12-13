@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { PRINT_MAX_ORDERS } from "@/app/[locale]/print/orders/print-orders.lib";
 import { requireOrdersView } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
+import { getLiveSelectedStoreUrl } from "@/lib/stores/store-link.server";
 import {
   countOrdersByTab,
   listFilteredOrderIds,
@@ -102,7 +102,8 @@ export async function VendorOrdersData({
   // getSellerStores returns only this seller's stores; the link is display only.
   const growthGuide =
     overview.orders === 0 && selected
-      ? { storeId: selected.id, storeUrl: (await getSelectedStoreLink().catch(() => null))?.url ?? null }
+      ? // The share step needs a live store (F-145a): no link while it is offline.
+        { storeId: selected.id, storeUrl: await getLiveSelectedStoreUrl().catch(() => null) }
       : null;
 
   return (

@@ -5,8 +5,8 @@ import ar from "../../../../messages/ar.json";
 
 describe("help links", () => {
   it("fills the selected store, or falls back to the stores list", () => {
-    expect(resolveHelpHref("/stores/[storeId]/shipping", "abc")).toBe("/stores/abc/shipping");
-    expect(resolveHelpHref("/stores/[storeId]/shipping", null)).toBe("/stores");
+    expect(resolveHelpHref("/stores/[storeId]/settings/delivery", "abc")).toBe("/stores/abc/settings/delivery");
+    expect(resolveHelpHref("/stores/[storeId]/settings/delivery", null)).toBe("/stores");
     expect(resolveHelpHref("/orders", null)).toBe("/orders");
   });
 

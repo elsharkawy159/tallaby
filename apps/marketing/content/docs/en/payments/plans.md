@@ -2,7 +2,7 @@
 title: Free and Pro plans
 description: Compare Tallaby's two plans: the price, order fee, stores and credits, and how to move to Pro or cancel it.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -27,7 +27,7 @@ Everything else is the same. Neither plan takes a percentage of your sales, but 
 
 ## Move to Pro
 
-1. Open **Account & help › Plan & usage**.
+1. Open **Plan & usage**.
 2. Make sure your [wallet](/payments/wallet) has enough.
 3. Press **Move to Pro** and confirm.
 

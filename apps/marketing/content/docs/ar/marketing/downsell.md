@@ -3,7 +3,7 @@ title: عرض قبل المغادرة (Downsell)
 description: اعرض منتجًا أرخص أو كوبونًا على من يحاول مغادرة صفحة الطلب دون أن يطلب.
 order: 60
 group: العروض والخصومات
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/downsell/downsell.client.tsx
   - packages/lib/src/downsell/downsell.lib.ts
@@ -14,7 +14,7 @@ sources:
 
 ## شغّله وأضف عرضًا
 
-1. افتح **أدوات التسويق › عرض قبل المغادرة (Downsell)** واضغط **ثبّت**.
+1. افتح **التطبيقات › عرض قبل المغادرة (Downsell)** واضغط **ثبّت**.
 2. اضغط **افتح الإعدادات**، ثم **إضافة عرض**.
 3. تحت **المنتج** اختر المنتج الذي في سلة العميل.
 4. تحت **العرض** اختر **منتج أرخص** أو **كوبون خصم**.

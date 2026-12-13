@@ -3,7 +3,7 @@ title: Get started with the Tallaby API
 description: Read and change your Tallaby store from your own code. Send your first request in two minutes, and see what the API can and can't do.
 order: 1
 group: Start here
-updated: 2026-12-05
+updated: 2026-12-13
 sources:
   - apps/backend/src/rest/registry.ts
   - apps/backend/src/rest/http.ts
@@ -15,7 +15,7 @@ The Tallaby API lets your own code work with one Tallaby store: read and change 
 
 ## Send your first request
 
-1. In the dashboard, open **App Center › API and webhooks** and press **New key**. Copy the key, because it is shown once.
+1. In the dashboard, open **Apps › API and webhooks** and press **New key**. Copy the key, because it is shown once.
 2. Put the key in your terminal:
 
 ```bash

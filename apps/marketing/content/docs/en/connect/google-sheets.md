@@ -3,7 +3,7 @@ title: Google Sheets
 description: Send your store's orders to a Google spreadsheet that updates every day, what each column holds, and how to build reports on it.
 order: 6
 group: Your data
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/integrations/google-sheets.lib.ts
   - packages/lib/src/integrations/google-sheets.server.ts
@@ -15,7 +15,7 @@ Connect Google Sheets to Tallaby and your store's orders go to a spreadsheet, on
 
 ## Connect
 
-1. Open **App Center › Google Sheets** and press **Connect Google Sheets**.
+1. Open **Apps › Google Sheets** and press **Connect Google Sheets**.
 2. Choose your Google account and allow access.
 3. Press **Create spreadsheet**. Tallaby makes one in your Google Drive.
 4. Press **Export orders**, then **Open spreadsheet**.

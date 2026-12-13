@@ -2,7 +2,7 @@
 title: ربط نطاقك الخاص
 description: اجعل متجرك على طلبي يفتح على نطاق تملكه مثل yourstore.com: خطوات إضافة سجلات DNS والوقت المتوقع والمشكلات الشائعة.
 order: 40
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/custom-domain-card.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/domain/domain-dns.lib.ts
@@ -20,7 +20,7 @@ sources:
 
 ## اربط النطاق
 
-1. افتح **تصميم المتجر › النطاق (Domain)**.
+1. افتح **الإعدادات › النطاق (Domain)**.
 2. في **نطاق خاص** اكتب نطاقك واضغط **ربط النطاق**.
 3. اختر أين تدير إعدادات DNS. لست متأكدًا؟ اختر **آخر**.
 4. أضف السجلات عند المزوّد بالترتيب الذي تعرضه الصفحة، وانسخ القيم كما هي.

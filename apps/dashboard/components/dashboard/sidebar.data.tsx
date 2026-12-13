@@ -11,6 +11,7 @@ import { storeBuilderEnabled } from "./sidebar.config";
 import { getSidebarCounts } from "./sidebar.server";
 import { storeHasTallabyPayOn } from "./sidebar-tallaby-pay.server";
 import { storeShipsItself } from "./self-delivery.server";
+import { loadAccountNav } from "./account-nav.server";
 
 export async function SidebarData() {
   // requireSeller and getSellerStores are memoized per request (the layout already gated access).
@@ -18,7 +19,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery] = await Promise.all([
+  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account] = await Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -33,6 +34,8 @@ export async function SidebarData() {
     getSelectedStoreLink().catch(() => null),
     // Riders shows only while the selected store ships its orders itself (storeShipsItself).
     Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) => storeShipsItself(s.sellerId, store?.id ?? null)),
+    // The account block's Wallet: balance and the trial's days left (per-request memo; the More sheet reads it too).
+    sellerRead.then((s) => loadAccountNav(s.sellerId)),
   ]);
   const ordersLocked = lock.ordersLocked;
   // In dollars ("$5"), like the orders-lock banner (owner, 2026-11-18).
@@ -45,6 +48,7 @@ export async function SidebarData() {
       ordersLocked={ordersLocked}
       minTopUp={minTopUp}
       counts={counts}
+      account={account}
       stores={stores.map(
         ({ id, name, subdomain, isPrimary, status, logoUrl, siteStatus }) => ({
           id,

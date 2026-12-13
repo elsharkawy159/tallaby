@@ -2,7 +2,7 @@
 title: Edit with Drag & Drop
 description: Edit your Tallaby store's pages with no code: press any part to change it, drag it to move it, then publish.
 order: 30
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-editor/src/editor.client.tsx
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
@@ -14,7 +14,7 @@ The Drag & Drop editor in Tallaby shows your store's page as visitors see it, an
 
 ## Open the editor
 
-Open **Store design › Edit store design**. If it asks how you want to edit your website, choose **Drag & Drop**. A computer is easier, but it works on a phone too.
+Open **Online store › Edit store design**. If it asks how you want to edit your website, choose **Drag & Drop**. A computer is easier, but it works on a phone too.
 
 ## Edit a part
 

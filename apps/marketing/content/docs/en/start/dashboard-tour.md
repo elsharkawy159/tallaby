@@ -2,37 +2,60 @@
 title: Dashboard tour
 description: Where everything is in the Tallaby dashboard: home, side menu, search and notifications, and how to install it on your phone.
 order: 20
-updated: 2026-12-12
+updated: 2026-12-13
 sources:
   - apps/dashboard/components/dashboard/sidebar.config.ts
   - apps/dashboard/app/[locale]/(main)/(home)/page.tsx
   - apps/dashboard/components/layout/dashboard-header.client.tsx
+  - apps/dashboard/components/dashboard/profile-menu.client.tsx
+  - apps/dashboard/components/layout/bottom-nav.client.tsx
 ---
 
 The Tallaby dashboard is where you run your store: products, orders, design and wallet. Open it at [dashboard.tallaby.com](https://dashboard.tallaby.com/en) on a computer or phone.
 
 ## Home page
 
-Until your store is ready, its setup steps sit at the top. On Android, the first one is getting the Tallaby app. Under them you see sales, orders and visits, what needs your attention, your latest orders and your best sellers. Choose the period at the top of the page.
+Until your store is ready, its setup steps sit at the top, starting with your first product. Before your first order, a small card says your numbers show there after it, with a button to share your store link once the store is live. After your first order you see sales, orders and visits, what needs your attention, your latest orders and your best sellers. Choose the period at the top of the page.
 
 ## Side menu
 
-| Group | What's in it |
+The top part is about your store:
+
+| Section | What's in it |
 | --- | --- |
-| **Selling** | Products, orders, shipping and delivery, and wallet |
-| **Store** | Store design, blog, marketing tools and apps |
-| **Account** | Plan, help, affiliate program and settings |
+| **Orders** | All orders, not completed, pending carts, delivery tracking and your own riders |
+| **Products** | All products, categories, brands and inventory |
+| **Customers** | Customers, reviews and questions, and newsletter subscribers |
+| **Marketing** | Coupons, automatic discounts, offers, email campaigns and the shareable catalog |
+| **Insights** | Reports, store visits and statements |
+| **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
+| **Apps** | Apps you can add to your store |
+| **Store settings** | Payments, checkout, delivery prices, domain and the rest of your store's settings |
+
+Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Plan & usage**, **Affiliate program**, **Help & Support** and **Suggest a feature**.
 
 If you have more than one store, switch between them at the top of the menu. Pages show the selected store's data.
+
+## Insights
+
+- **Reports**: one store's sales by source, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
+- **Store visits**: how many people visited your store's website.
+- **Statements**: this month's sales, earnings and payouts, and your wallet's latest activity.
 
 ## Search and notifications
 
 - Type a page name, a product or an order number in search to go straight to it.
 - Orders and alerts reach you in the **Notifications** bell. To get them on your phone, turn on [phone alerts](/settings/phone-alerts).
 
+## Your menu
+
+Press your name at the bottom of the side menu. There you change the language and dark mode, install the app, delete your account or log out.
+
+On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
+
 ## Use it as an app
 
-Press **Install app** if you see it. On iPhone, open the dashboard in Safari, tap Share, then add it to your home screen. The same menu lets you change the language and dark mode.
+Press **Install app** in your menu if you see it. On iPhone, open the dashboard in Safari, tap Share, then add it to your home screen.
 
 ## What next
 

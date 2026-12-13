@@ -3,7 +3,7 @@ title: Remove Tallaby badge
 description: Hide “Built with Tallaby” from the bottom of your store, and see what happens on Pro, at renewal and when you remove the app.
 order: 70
 group: Store website
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/apps/src/manifests/remove-branding.ts
   - packages/lib/src/billing/app-billing.server.ts
@@ -13,7 +13,7 @@ The Remove Tallaby badge app takes “Built with Tallaby” off the bottom of ev
 
 ## Hide the badge
 
-1. Open **App Center › Remove Tallaby badge**.
+1. Open **Apps › Remove Tallaby badge**.
 2. Check the **Price**, then press **Install**.
 3. Confirm the price.
 

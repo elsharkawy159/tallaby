@@ -534,7 +534,7 @@ function PageForm({
       <div className="flex flex-col gap-3.5 border-t border-(--s-line-soft) pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <b className="text-[13.5px] font-bold text-(--s-ink)">{t("seo")}</b>
-          <Link href={`/stores/${storeId}/website/seo#pages`} className="text-[12.5px] font-semibold text-(--s-link)">
+          <Link href={`/stores/${storeId}/settings/seo#pages`} className="text-[12.5px] font-semibold text-(--s-link)">
             {t("seoAdvanced")}
           </Link>
         </div>

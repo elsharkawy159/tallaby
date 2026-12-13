@@ -3,13 +3,13 @@ title: Delivery tracking
 description: Follow your Tallaby store's deliveries on one page: ready, on the way, needing attention, and the cash your riders hold.
 order: 100
 group: Shipping and delivery
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/delivery/page.tsx
   - apps/dashboard/messages/en.json
 ---
 
-The delivery tracking page in Tallaby shows the confirmed orders you deliver yourself, from preparing to delivery. Open it from **Shipping & delivery › Delivery tracking**.
+The delivery tracking page in Tallaby shows the confirmed orders you deliver yourself, from preparing to delivery. Open it from **Orders › Delivery tracking**.
 
 ## Read the page
 

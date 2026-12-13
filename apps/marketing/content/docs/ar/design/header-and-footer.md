@@ -2,14 +2,14 @@
 title: الهيدر والفوتر
 description: تحكم في أعلى متجرك على طلبي وأسفله: الشعار والقائمة وشريط الإعلان والأعمدة والألوان، على الكمبيوتر والهاتف.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/header-settings.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/pages/chrome/footer-settings.client.tsx
   - packages/store-sections/src/config/chrome-design.ts
 ---
 
-الهيدر أعلى متجرك على طلبي والفوتر أسفله، وكلاهما مشترك بين كل الصفحات. افتح **تصميم المتجر › الهيدر و الفوتر**، وغيّر ما تريد بجانب المعاينة، واضغط **حفظ**، ثم [انشر موقعك](/design/publish-and-restore).
+الهيدر أعلى متجرك على طلبي والفوتر أسفله، وكلاهما مشترك بين كل الصفحات. افتح **المتجر الإلكتروني › الهيدر و الفوتر**، وغيّر ما تريد بجانب المعاينة، واضغط **حفظ**، ثم [انشر موقعك](/design/publish-and-restore).
 
 ## غيّر التصميم
 

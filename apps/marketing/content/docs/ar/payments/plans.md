@@ -2,7 +2,7 @@
 title: الباقة المجانية وPro
 description: قارن باقتي طلبي: الاشتراك ورسم الطلب والمتاجر والأرصدة، وكيف تنتقل إلى Pro أو تلغيها.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/plans/index.ts
   - packages/lib/src/billing/billing.lib.ts
@@ -27,7 +27,7 @@ sources:
 
 ## انتقل إلى Pro
 
-1. افتح **الحساب والمساعدة › الباقة والاستخدام**.
+1. افتح **الباقة والاستخدام**.
 2. تأكد أن رصيد [محفظتك](/payments/wallet) يكفي.
 3. اضغط **الانتقال إلى Pro** وأكّد.
 

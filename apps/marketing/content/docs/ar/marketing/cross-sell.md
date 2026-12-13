@@ -3,7 +3,7 @@ title: المنتجات المكملة (Cross-selling)
 description: اعرض منتجًا آخر بخصم تحت المنتج وفي السلة، ليضيف العميل أكثر إلى طلبه.
 order: 50
 group: العروض والخصومات
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/[productId]/edit/cross-sell.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/cross-sell/cross-sell.client.tsx
@@ -24,7 +24,7 @@ sources:
 
 ## شغّل العروض أو أوقفها كلها
 
-افتح **أدوات التسويق › المنتجات المكملة (Cross-selling)**، ثم **افتح الإعدادات**. زر **عروض المنتجات المكملة** يُظهر كل العروض في هذا المتجر أو يخفيها. عروضك تبقى محفوظة عند إيقافه.
+افتح **التسويق › العروض**، ثم **افتح الإعدادات**. زر **عروض المنتجات المكملة** يُظهر كل العروض في هذا المتجر أو يخفيها. عروضك تبقى محفوظة عند إيقافه.
 
 ## كيف يُحسب الخصم؟
 

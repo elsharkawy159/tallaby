@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { redirect } from "@/i18n/navigation";
+import { ReceiptText } from "lucide-react";
+import { Link, redirect } from "@/i18n/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { Note, PageContainer } from "@/components/seller-ui";
+import { Note, PageContainer, TextAction } from "@/components/seller-ui";
 import { isAccessError, loadOrderLock, requireSeller } from "@/lib/auth/require-seller.server";
 import { TOP_UP_TO_GO_ONLINE_NOTICE } from "@/lib/billing/top-up-to-go-online.lib";
 import { WalletSkeleton } from "../_components/page.skeletons";
@@ -37,6 +38,7 @@ async function WalletContent({ searchParams }: { searchParams: Promise<SearchPar
   }
   // Sent here by a refused Publish / "Website live" (docs/seller-top-up-rules.md §4). Only while it is
   // still true, so the line goes once the seller is activated (loadOrderLock is cached per request).
+  const tNav = await getTranslations("nav");
   const goOnlineNotice =
     notice === TOP_UP_TO_GO_ONLINE_NOTICE && (await loadOrderLock(seller.sellerId)).storeOffline
       ? (await getTranslations("orderLock"))("goOnlineTopUp")
@@ -50,6 +52,13 @@ async function WalletContent({ searchParams }: { searchParams: Promise<SearchPar
         </Note>
       )}
       <StoreWalletSection sellerId={seller.sellerId} openTopUp={topup === "1"} />
+      {/* Transactions left the sidebar (F-145): the wallet page leads there. */}
+      <TextAction asChild className="self-start">
+        <Link href="/wallet/transactions">
+          <ReceiptText aria-hidden />
+          {tNav("transactions")}
+        </Link>
+      </TextAction>
     </PageContainer>
   );
 }

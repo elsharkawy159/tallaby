@@ -3,8 +3,9 @@ title: Tracking and pixels
 description: Connect Meta, TikTok, Snapchat, Google Analytics and Google Tag Manager to your store, and see which events each one gets.
 order: 7
 group: Your data
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
+  - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/tracking/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/tracking/pixels/pixels.client.tsx
   - packages/lib/src/integrations/registry.ts
   - packages/lib/src/integrations/validate.ts
@@ -18,11 +19,11 @@ For tracking in Tallaby you paste an id, and your store sends visits and sales t
 
 ## Connect
 
-1. In the side menu, open **Tracking tools**.
-2. For Facebook, TikTok or Snapchat choose **Pixel settings**, paste the id and press **Add**. You can add up to 10 pixels per platform.
-3. For Google Analytics choose **Google Analytics settings** and paste your Measurement ID.
+1. Open **Settings › Tracking & pixels**.
+2. For Facebook, TikTok or Snapchat, paste the id under the platform and press **Add**. You can add up to 10 pixels per platform.
+3. For Google Analytics, Google Tag Manager or the Meta Conversions API, open it from the **Tracking tools** list on the same page and paste your id.
 
-Google Tag Manager is in **App Center**. Tracking starts once your store is published.
+Each tool is also in the **App Center**. Tracking starts once your store is published.
 
 | Tool | What to paste | Where to find it |
 | --- | --- | --- |

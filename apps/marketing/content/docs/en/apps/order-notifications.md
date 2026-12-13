@@ -3,7 +3,7 @@ title: Email customer order notifications
 description: Your customer gets a free order confirmation email. Add order status emails, or stop the emails for the store or for one customer.
 order: 90
 group: Products and orders
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/apps/src/manifests/customer-notifications.ts
   - packages/lib/src/emails/email-policy.lib.ts
@@ -23,7 +23,7 @@ Emails reach customers who have an email on their account, or who gave one when 
 
 ## Turn on order status messages
 
-1. Open **App Center › Email customer order notifications**, then **Open settings**.
+1. Open **Apps › Email customer order notifications**, then **Open settings**.
 2. Check the price next to **Order status messages**.
 3. Turn the switch on.
 

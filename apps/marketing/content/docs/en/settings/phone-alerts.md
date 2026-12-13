@@ -2,7 +2,7 @@
 title: Phone alerts
 description: Get a notification on your phone or computer for every new order in your Tallaby store, even with the dashboard closed.
 order: 70
-updated: 2026-12-10
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/notifications/page.tsx
   - apps/dashboard/lib/push/push-alerts.lib.ts
@@ -14,7 +14,7 @@ Phone alerts in Tallaby tell you about every new order right away, even with the
 
 ## Turn on alerts
 
-When you open the dashboard, your phone or browser asks if Tallaby may send you notifications. Press **Allow**. On some browsers it asks after your first tap. Until you allow it, it asks each time you open the dashboard. You can also:
+After your first order, or once your store setup is done, a card on the home page offers alerts for every new order. Press **Turn on alerts**, then **Allow** when your phone or browser asks. You can also:
 
 1. On the device itself, open **Settings › Phone alerts**.
 2. Press **Turn on alerts**, and agree when the browser asks.

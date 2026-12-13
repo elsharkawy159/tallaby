@@ -2,7 +2,7 @@
 title: Forms and messages
 description: Make a contact, booking or quote form, add it to a page, then read and download what visitors send.
 order: 20
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/forms/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/forms/built-in-forms.client.tsx
@@ -10,7 +10,7 @@ sources:
   - packages/lib/src/store-forms/form-templates.lib.ts
 ---
 
-Tallaby forms collect messages and details from your store's visitors. They arrive in **Store design › Forms** under **Leads**, and only you can see them.
+Tallaby forms collect messages and details from your store's visitors. They arrive in **Online store › Forms** under **Leads**, and only you can see them.
 
 ## Forms your store already has
 
@@ -40,7 +40,7 @@ After that, changes to the fields show once you save them, without publishing ag
 
 ## Read the messages
 
-1. Open **Store design › Forms** and scroll to **Leads**.
+1. Open **Online store › Forms** and scroll to **Leads**.
 2. Choose a **Form** or a **Status** to narrow the list.
 3. Mark a message as read, archive it or delete it.
 4. Press **Download CSV** to keep a copy you can open in Excel.

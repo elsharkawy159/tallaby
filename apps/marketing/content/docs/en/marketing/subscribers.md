@@ -3,13 +3,13 @@ title: Newsletter subscribers
 description: Collect visitors' emails with your store's newsletter form, see who signed up, export the list and unsubscribe people who ask.
 order: 100
 group: Reaching customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/marketing/subscribers/subscribers.client.tsx
   - packages/lib/src/store-forms/subscribers.lib.ts
 ---
 
-Subscribers in Tallaby are visitors who left their email in your store's newsletter form to hear about what's new. You'll find them in **Marketing tools › Newsletter subscribers**.
+Subscribers in Tallaby are visitors who left their email in your store's newsletter form to hear about what's new. You'll find them in **Customers › Newsletter subscribers**.
 
 ## Collect subscribers
 

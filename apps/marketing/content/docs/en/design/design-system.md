@@ -2,7 +2,7 @@
 title: Design system
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
-updated: 2026-12-08
+updated: 2026-12-13
 sources:
   - packages/store-sections/src/config/schema.ts
   - packages/store-sections/src/core/theme.ts
@@ -25,7 +25,7 @@ The design system in Tallaby is the set of values your whole store takes its loo
 
 ## Change it
 
-1. Open **Store design › Design system**.
+1. Open **Online store › Brand & style**.
 2. Change what you want and watch the preview.
 3. Press **Save draft**, then **Publish**.
 

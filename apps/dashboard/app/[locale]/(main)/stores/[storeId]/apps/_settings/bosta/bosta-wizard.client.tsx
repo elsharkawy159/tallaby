@@ -389,7 +389,7 @@ function DoneScreen({ storeId, settings, onSettings }: { storeId: string; settin
           <Link href="/orders">{t("orders")}</Link>
         </SellerButton>
         <SellerButton asChild variant="outline">
-          <Link href={`/stores/${storeId}/shipping`}>{t("shipping")}</Link>
+          <Link href={`/stores/${storeId}/settings/delivery`}>{t("shipping")}</Link>
         </SellerButton>
         <SellerButton variant="mini" onClick={onSettings}>
           {t("settings")}

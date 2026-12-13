@@ -23,8 +23,8 @@ import {
  * Arabic by default (owner, 2026-11-13); English copy exists for the preview.
  */
 
-/** The required home steps (owner, 2026-11-27); the optional domain and SEO steps are not reminded. */
-export type SetupReminderStepKey = "product" | "theme" | "identity" | "wallet";
+/** The required home steps (F-145a, owner 2026-12-13); the optional domain and SEO steps are not reminded. */
+export type SetupReminderStepKey = "product" | "delivery" | "theme" | "identity" | "wallet";
 
 export interface SellerSetupReminderEmailProps {
   kind: "day1" | "day7";
@@ -173,7 +173,7 @@ export const SellerSetupReminderEmail = ({
           <SectionTitle f={f}>{copy.stepsTitle}</SectionTitle>
           <List
             f={f}
-            rows={(steps.length ? steps : (["product", "theme", "identity", "wallet"] as const).map((key) => ({ key, href: setupUrl, done: false }))).map(
+            rows={(steps.length ? steps : (["product", "delivery", "theme", "identity", "wallet"] as const).map((key) => ({ key, href: setupUrl, done: false }))).map(
               (step) => ({
                 title: copy.steps[step.key][0],
                 body: copy.steps[step.key][1],

@@ -2,9 +2,10 @@
  * The header's "Next step" button (owner, 2026-11-18). It replaced the guided
  * setup prompts (setup-prompts.*) in the layout: while the home setup isn't
  * finished it links to the first open required home step
- * (setup-checklist.lib.ts, same order: product, theme, identity, wallet; the
- * optional domain and SEO steps are never "next", owner 2026-11-27); once it
- * is, the same slot opens the store in a new tab.
+ * (setup-checklist.lib.ts, same order: product, delivery, theme, identity,
+ * wallet; the optional domain and SEO steps and the "Get the app" card are never
+ * "next", F-145a), through the same `nextHomeStep` as the home's badge, so the
+ * two always agree; once it is, the same slot opens the store in a new tab.
  */
 
 import { STORE_SETUP_STEP_KEYS } from "@workspace/lib/sellers";
@@ -23,7 +24,7 @@ const HOME_STEP_KEYS: readonly SetupStepKey[] = STORE_SETUP_STEP_KEYS;
 
 /** The first open required home step, in the home checklist's order, or done. */
 export function pickSetupNextStep(flags: SetupFlags, storeId: string | null): SetupNextStep {
-  // No app card here (no showApp): the header points only at setup steps.
+  // nextHomeStep never picks the app card, so this is the home's badge whatever the device.
   const next = nextHomeStep(buildHomeSteps(flags, storeId));
   return next && next.key !== "app" ? { done: false, key: next.key, href: next.href } : { done: true };
 }
