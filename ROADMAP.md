@@ -379,6 +379,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 108 | F-139 | Theme content follows the store's niche: every theme preview and install, and the auto-applied Tallaby Classic, use the photos and copy of the seller's niche (T-shirts on a dresses theme), never overriding products, categories, logo or a design system the seller changed | P1 | F-90 | Owner request 2026-12-08 |
 | 109 | F-140 | Google Play requirements for the Android app: asset links, tallaby.com/delete-account, in-app account deletion, privacy policy for the app | P0 | — | Owner request 2026-12-09 |
 | 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, not deployed |
+| 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Planned |
 
 ---
 
@@ -1910,6 +1911,19 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 - **F-141a · P1 · deps: F-140a** The home-only `app` step (`buildHomeSteps(..., { showApp })`, `counts: false`, `external`), iOS detection, `recordAppOpened` (session seller only, one idempotent update) with `AppOpenedTracker` in the shell, copy (ar/en), docs (Start › Create your store, Dashboard tour).
 
+### F-142 AI Site Agent: one AI engine with skills for the whole website — P1 · Owner request 2026-12-13
+
+**What:** one reusable AI engine (`packages/agent`) for the Edit with AI chat, the editor sidebar, the Code Editor, the AI Store Builder and later the MCP. It has skills to do everything on the website through Liquid: write sections from scratch or from the kit, small patch edits, check how a section looks, the whole design system, logo/favicon/banners (new image generation), pages and menus, site copy, and building a whole website. Every AI function gets a price in points from its measured p90 cost and a fixed margin (1 point = $0.003 of cost, bought at $0.01, ≥ 3.3×), shown before it runs, plus an Admin › AI costs page. Plan and price table: `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`.
+**Status:** [Planned] 2026-12-13, awaiting owner approval and decisions D1–D7 (spec §9).
+
+- **F-142a–b · P1** Phase 0: eval set of 40 requests and a live cost run of today's editor AI; owner screenshot review.
+- **F-142c–e · P1 · deps: F-142b** Phase 1: `draft` tool kind; section ops ported into `sections`/`liquid` skills; sidebar and Edit with AI moved onto the engine, behaviour-equal.
+- **F-142f–i · P1 · deps: F-142e** Phase 2: `patch_code_section`, `set_section_settings`, kit sections, look check, `smart` escalation.
+- **F-142j–l · P1 · deps: F-142e** Phase 3: `theme` skill (whole design system); `generateImage`/`editImage` in `packages/ai`; `brand` skill (logo, banner, image edit, favicon).
+- **F-142m–o · P2 · deps: F-142e** Phase 4: `pages`, `copy` and `site` (build a whole website as a job) skills.
+- **F-142p–q · P2 · deps: F-142f** Phase 5: Code Editor AI panel; MCP site tools.
+- **F-142r–u · P1** Phase 6: price constants, new `AI_CREDIT_COSTS` rows, daily USD spend cap, Admin › AI costs, docs, staged turn-on and changelog.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2193,6 +2207,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-10 | "ensure that all pages render in the best and most updated Next.js page rendering recommendations; same for admin project; simple and clear, no need for loading.tsx as the page will be instantly rendered" | Dashboard static shells (no ID; `docs/plans/dashboard-performance.md` B3–B5, plus admin) | **Live** 2026-12-11 (`655da311`, `f64b87c5`; PLAN.md §23): each page renders its title and frame in the prerendered shell, data streams in an in-page `<Suspense>`, `instant = true`, `loading.tsx` removed; admin gets Cache Components first; no changelog (internal speed work) |
 | 2026-12-10 | "update next.js to latest version for all projects and ensure that all projects run in the best and simple page render recommended by the most recent Next.js (maybe PPR) so all apps have the best performance, best LCP and fastest initial loads" | Next.js 16.5 + rendering (no ID; PLAN.md §23) | **Live** 2026-12-11 (PLAN.md §23): Next 16.5.1 everywhere (`09c77697`); Cache Components + Partial Prefetching in all five apps (`eb27b4c1` shipping, `ae6a63db` dashboard/admin, `0aa94a2f` marketing, `c9a4bf79` ecommerce); open: prerendered store pages (store-sections reads the clock while rendering); no changelog (internal speed work) |
 | 2026-12-12 | "For new sellers, make the first step to download the Tallaby mobile app. If iOS, show the add product step normally. If installed, show the next step." | F-141 | **Built** 2026-12-12 (§7), not deployed; no changelog |
+| 2026-12-13 | "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points; make the plan" | F-142 | **Planned** 2026-12-13, awaiting owner approval (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`) |
 
 ---
 
