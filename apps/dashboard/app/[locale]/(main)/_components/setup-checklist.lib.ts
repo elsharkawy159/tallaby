@@ -14,10 +14,6 @@
  *
  * The header's "Next step" and the home's "Next step" badge both come from
  * `nextHomeStep`, which never picks the "Get the app" card, so they always agree.
- *
- * The guided prompts (setup-prompts.lib.ts) still walk the older, finer step
- * list (`buildSetupTasks`: product, template, brand, shipping), keyed as
- * before, so their saved progress keeps its meaning.
  */
 
 import { daysUntilOffline, type OrderLock } from "@workspace/lib/billing/order-grace";
@@ -179,33 +175,4 @@ export function showFirstOrderHome(input: { hasRealOrders: boolean }): boolean {
 export function walletStepDaysLeft(lock: OrderLock, at: Date = new Date()): number | null {
   if (lock.activated || !lock.grace || lock.pendingReview || lock.storeOffline) return null;
   return daysUntilOffline(lock.grace, at);
-}
-
-// ---------------------------------------------------------------------------
-// Prompt steps (setup-prompts.lib.ts). Same keys; the product leads (owner, 2026-11-25).
-// ---------------------------------------------------------------------------
-
-export type SetupKey = "template" | "brand" | "product" | "publish" | "shipping";
-
-export type SetupTask = { key: SetupKey; href: string; done: boolean; optional: boolean };
-
-const STORE_STEPS = new Set<SetupKey>(["template", "brand", "shipping"]);
-
-/** Steps that can wait: shown last. */
-const OPTIONAL_STEPS = new Set<SetupKey>(["shipping"]);
-
-const STEPS: { key: SetupKey; href: (storeId: string) => string }[] = [
-  { key: "product", href: (id) => storeProductsHref(id || null, "/add") },
-  { key: "template", href: (id) => `/stores/${id}/website/templates` },
-  { key: "brand", href: (id) => `/stores/${id}/website/design` },
-  { key: "shipping", href: (id) => `/stores/${id}/shipping` },
-];
-
-export function buildSetupTasks(flags: SetupFlags, storeId: string | null): SetupTask[] {
-  return STEPS.filter((step) => storeId || !STORE_STEPS.has(step.key)).map((step) => ({
-    key: step.key,
-    href: step.href(storeId ?? ""),
-    done: flags[step.key],
-    optional: OPTIONAL_STEPS.has(step.key),
-  }));
 }

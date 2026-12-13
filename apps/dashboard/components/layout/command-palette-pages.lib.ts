@@ -1,0 +1,222 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Bike,
+  Boxes,
+  ChartLine,
+  ClipboardList,
+  DollarSign,
+  FileBarChart,
+  FolderTree,
+  Gift,
+  Globe,
+  Images,
+  LayoutGrid,
+  LayoutTemplate,
+  Lightbulb,
+  Mail,
+  MailCheck,
+  Newspaper,
+  Package,
+  Palette,
+  PanelTop,
+  Percent,
+  PhoneMissed,
+  ReceiptText,
+  Share2,
+  ShoppingBag,
+  ShoppingCart,
+  Star,
+  Store,
+  Tag,
+  Truck,
+  Users,
+  BadgePercent,
+  Banknote,
+} from "lucide-react";
+import {
+  STORE_SETTINGS_MENU,
+  type StoreSettingsMenuKey,
+} from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
+import { SIDEBAR_CONFIG, resolveSidebar, type NavEntry, type NavFeature } from "@/components/dashboard/sidebar.config";
+import { fillStoreHref, type NavKey } from "./dashboard-routes.lib";
+
+/** A translated label: a `nav.*` key or a `storeSettingsMenu.*` key. */
+export type PaletteLabel = { ns: "nav"; key: NavKey } | { ns: "storeSettingsMenu"; key: StoreSettingsMenuKey };
+
+export interface PalettePage {
+  /** A filled href (never a `[storeId]` pattern). */
+  href: string;
+  label: PaletteLabel;
+  /** The sidebar section (or Store settings) it sits in, shown after the title and searched. */
+  section?: PaletteLabel;
+  icon: LucideIcon;
+  /** Other words it is found by (English and Arabic), besides its title and section. */
+  keywords: readonly string[];
+  /** Labels of other menu entries that open the same page (searched too). */
+  aliases: readonly PaletteLabel[];
+  newTab?: boolean;
+}
+
+/** The sidebar's feature flags plus the settings menu's (Phone alerts only while push is set up). */
+export type PaletteFeatures = Partial<Record<NavFeature | "phoneAlerts", boolean>>;
+
+const nav = (key: NavKey): PaletteLabel => ({ ns: "nav", key });
+const settingsLabel = (key: StoreSettingsMenuKey): PaletteLabel => ({ ns: "storeSettingsMenu", key });
+
+/** Icons for sidebar group items, which have none in the sidebar (decoration only; the group's icon otherwise). */
+const PAGE_ICONS: Partial<Record<NavKey, LucideIcon>> = {
+  allOrders: ShoppingBag,
+  missedOrders: PhoneMissed,
+  pendingCarts: ShoppingCart,
+  deliveryTracking: Truck,
+  riders: Bike,
+  manageProducts: Package,
+  sellerCategories: FolderTree,
+  sellerBrands: Tag,
+  inventory: Boxes,
+  customers: Users,
+  reviews: Star,
+  subscribers: MailCheck,
+  coupons: Gift,
+  automaticDiscounts: Percent,
+  offers: BadgePercent,
+  emailCampaigns: Mail,
+  catalogShare: Share2,
+  reports: FileBarChart,
+  storeAnalytics: ChartLine,
+  accountStatements: DollarSign,
+  tallabyPayEarnings: Banknote,
+  websiteOverview: Globe,
+  websiteBuilder: LayoutTemplate,
+  templates: LayoutGrid,
+  designSystem: Palette,
+  pages: PanelTop,
+  blog: Newspaper,
+  forms: ClipboardList,
+  mediaLibrary: Images,
+};
+
+/**
+ * Search words for the pages, keyed by `nav.<key>` or `settings.<key>`, so common words
+ * (shipping, domain, pixel, شحن، دفع…) find the page whose title says it differently.
+ */
+const KEYWORDS: Record<string, readonly string[]> = {
+  "nav.allOrders": ["orders", "sales", "طلبات", "مبيعات"],
+  "nav.missedOrders": ["abandoned", "not completed", "لم تكتمل", "متروكة"],
+  "nav.pendingCarts": ["abandoned carts", "cart", "سلة", "سلات"],
+  "nav.deliveryTracking": ["shipping", "delivery", "shipments", "track", "شحن", "توصيل", "شحنات", "تتبع"],
+  "nav.riders": ["riders", "couriers", "delivery", "مندوب", "مناديب", "توصيل"],
+  "nav.manageProducts": ["products", "items", "منتجات"],
+  "nav.inventory": ["stock", "quantity", "مخزون", "كمية"],
+  "nav.customers": ["clients", "buyers", "عملاء", "زبائن"],
+  "nav.reviews": ["reviews", "questions", "ratings", "تقييمات", "أسئلة"],
+  "nav.subscribers": ["newsletter", "subscribers", "مشتركين", "النشرة"],
+  "nav.coupons": ["coupon", "discount code", "promo code", "كوبون", "كود خصم"],
+  "nav.automaticDiscounts": ["discount", "sale", "خصم", "تخفيض"],
+  "nav.offers": ["cross-sell", "downsell", "bundles", "quantity offers", "sales pop-up", "عروض", "حزم", "عروض الكمية"],
+  "nav.emailCampaigns": ["email", "campaigns", "البريد", "حملات"],
+  "nav.catalogShare": ["catalog", "pdf", "whatsapp", "كتالوج", "واتساب"],
+  "nav.reports": ["reports", "sales", "analytics", "تقارير", "مبيعات"],
+  "nav.storeAnalytics": ["visits", "visitors", "traffic", "زيارات", "زوار"],
+  "nav.accountStatements": ["statement", "payouts", "كشف حساب"],
+  "nav.websiteBuilder": ["editor", "design", "drag & drop", "محرر", "تصميم"],
+  "nav.templates": ["themes", "theme", "قوالب", "ثيم"],
+  "nav.designSystem": ["colors", "fonts", "brand", "ألوان", "خطوط"],
+  "nav.pages": ["pages", "menu", "navbar", "header", "footer", "الصفحات", "القائمة"],
+  "nav.apps": ["app center", "integrations", "تطبيقات"],
+  "nav.settingsGroup": ["settings", "general", "إعدادات"],
+  "nav.wallet": ["balance", "top up", "money", "رصيد", "شحن المحفظة"],
+  "nav.transactions": ["history", "fees", "حركة", "رسوم"],
+  "nav.planUsage": ["plan", "pro", "subscription", "باقة", "اشتراك"],
+  "nav.earn": ["affiliate", "referral", "invite", "عمولة", "دعوة"],
+  "nav.help": ["support", "faq", "مساعدة", "دعم"],
+  "nav.myStores": ["stores", "new store", "متاجر", "متجر جديد"],
+  "settings.general": ["store name", "logo", "phone", "currency", "اسم المتجر", "شعار", "هاتف", "عملة"],
+  "settings.contact": ["phone", "whatsapp", "email", "هاتف", "واتساب", "البريد الإلكتروني", "تواصل"],
+  "settings.policies": ["policy", "returns", "refund", "privacy", "terms", "سياسة", "الاسترجاع", "الاستبدال", "الخصوصية"],
+  "settings.languages": ["language", "english", "arabic", "لغة", "إنجليزي", "عربي"],
+  "settings.payments": ["payment", "pay", "card", "cash on delivery", "instapay", "paymob", "kashier", "دفع", "بطاقة", "الدفع عند الاستلام"],
+  "settings.checkout": ["checkout", "thank you", "order form", "صفحة الشكر", "نموذج الطلب"],
+  "settings.delivery": ["shipping", "delivery", "delivery prices", "zones", "free shipping", "شحن", "توصيل", "أسعار الشحن", "مناطق", "شحن مجاني"],
+  "settings.protection": ["fake orders", "block", "spam", "حماية", "طلبات وهمية", "حظر"],
+  "settings.souq": ["souq", "marketplace", "سوق"],
+  "settings.domain": ["domain", "link", "url", "دومين", "نطاق", "رابط"],
+  "settings.seo": ["seo", "google", "search", "جوجل", "محركات البحث"],
+  "settings.social": ["facebook", "instagram", "tiktok", "social", "فيسبوك", "انستجرام", "تيك توك"],
+  "settings.tracking": ["pixel", "facebook pixel", "meta", "tiktok", "google analytics", "gtm", "بيكسل", "فيسبوك", "تتبع"],
+  "settings.storeApp": ["app", "android", "تطبيق"],
+  "settings.phoneAlerts": ["notifications", "push", "alerts", "إشعارات", "تنبيهات"],
+  "settings.trash": ["trash", "deleted", "restore", "محذوفات", "استرجاع"],
+};
+
+const keywordsOf = (label: PaletteLabel) =>
+  KEYWORDS[`${label.ns === "nav" ? "nav" : "settings"}.${label.key}`] ?? [];
+
+/**
+ * Pages that open from another page, not from a menu (the wallet page, the blog page, the
+ * store switcher). Store-scoped ones are filled with the selected store.
+ */
+const EXTRA_PAGES: { href: string; key: NavKey; section?: NavKey; icon: LucideIcon; feature?: NavFeature }[] = [
+  { href: "/wallet/transactions", key: "transactions", section: "wallet", icon: ReceiptText },
+  { href: "/stores/[storeId]/website/blog/categories", key: "blogCategories", section: "websiteContent", icon: FolderTree, feature: "storeBuilder" },
+  { href: "/stores", key: "myStores", icon: Store },
+];
+
+/**
+ * Every page the command palette lists, in menu order: the sidebar (same feature rules and the
+ * selected store, via resolveSidebar), then the Store settings menu (STORE_SETTINGS_MENU), then
+ * the few pages that open from another page. Store-scoped pages are dropped when the seller has
+ * no store. A page reached from two menus is listed once; the other label becomes an alias.
+ */
+export function buildPalettePages(
+  { storeId, features }: { storeId: string | null; features: PaletteFeatures },
+  config: NavEntry[] = SIDEBAR_CONFIG,
+): PalettePage[] {
+  const pages: PalettePage[] = [];
+  const indexByHref = new Map<string, number>();
+  const add = (page: Omit<PalettePage, "keywords" | "aliases">) => {
+    const index = indexByHref.get(page.href);
+    if (index !== undefined) {
+      const existing = pages[index]!;
+      pages[index] = { ...existing, keywords: [...existing.keywords, ...keywordsOf(page.label)], aliases: [...existing.aliases, page.label] };
+      return;
+    }
+    indexByHref.set(page.href, pages.length);
+    pages.push({ ...page, keywords: keywordsOf(page.label), aliases: [] });
+  };
+
+  for (const entry of resolveSidebar(config, { storeId, features })) {
+    if (entry.kind === "divider") continue;
+    if (entry.kind === "link") {
+      add({ href: entry.href, label: nav(entry.key), icon: entry.icon ?? Lightbulb, ...(entry.newTab ? { newTab: true } : {}) });
+      continue;
+    }
+    for (const item of entry.items) {
+      if (item.disabled) continue;
+      add({ href: item.href, label: nav(item.key), section: nav(entry.key), icon: PAGE_ICONS[item.key] ?? entry.icon });
+    }
+  }
+
+  if (storeId) {
+    for (const group of STORE_SETTINGS_MENU) {
+      for (const item of group.items) {
+        if (item.requiresPhoneAlerts && !features.phoneAlerts) continue;
+        add({
+          href: `/stores/${storeId}/settings${item.path}`,
+          label: settingsLabel(item.key),
+          section: nav("settingsGroup"),
+          icon: item.icon,
+        });
+      }
+    }
+  }
+
+  for (const extra of EXTRA_PAGES) {
+    if (extra.feature && !features[extra.feature]) continue;
+    const href = fillStoreHref(extra.href, storeId);
+    if (!href) continue;
+    add({ href, label: nav(extra.key), ...(extra.section ? { section: nav(extra.section) } : {}), icon: extra.icon });
+  }
+
+  return pages;
+}

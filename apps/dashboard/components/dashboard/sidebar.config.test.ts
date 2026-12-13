@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
-import { COMMAND_PALETTE_ROUTES, DASHBOARD_ROUTES, fillStoreHref, resolveDashboardRoute } from "../layout/dashboard-routes.lib";
 import {
   SIDEBAR_CONFIG,
   findActiveHref,
@@ -58,13 +57,6 @@ const groupItems = (key: string, entries = resolvedAll) =>
   (entries.find((e) => e.kind === "group" && e.key === key) as ResolvedGroup | undefined)?.items.map((i) => i.href) ?? [];
 
 describe("SIDEBAR_CONFIG", () => {
-  it("only links to routes that exist in DASHBOARD_ROUTES (command palette + header)", () => {
-    const routeHrefs = new Set(DASHBOARD_ROUTES.map((r) => r.href));
-    for (const link of allLinks(SIDEBAR_CONFIG).filter((l) => l.status === "live")) {
-      expect(routeHrefs.has(link.href), link.href).toBe(true);
-    }
-  });
-
   it("has a nav label in both languages for every group and link", () => {
     const keys = [
       ...SIDEBAR_CONFIG.flatMap((e) => (e.kind === "divider" ? (e.label ? [e.label] : []) : [e.key])),
@@ -152,36 +144,6 @@ describe("SIDEBAR_CONFIG", () => {
     }
   });
 
-  it("puts every page in the sidebar except the ones that open from another page", () => {
-    const linked = new Set(allLinks(SIDEBAR_CONFIG).map((l) => l.href));
-    // Paid ads (F-65a), My stores (store switcher), Add product (All products), Transactions (the
-    // wallet page), Blog categories (the blog page), the free-shipping section, and the set-once pages
-    // that moved into the Store settings hub (F-145).
-    const hidden = new Set([
-      "/marketing",
-      "/stores",
-      "/stores/[storeId]/products/add",
-      "/wallet/transactions",
-      "/stores/[storeId]/website/blog/categories",
-      "/stores/[storeId]/shipping",
-      "/stores/[storeId]/shipping#free-shipping",
-      "/stores/[storeId]/website/domain",
-      "/stores/[storeId]/website/seo",
-      "/stores/[storeId]/website/social",
-      "/stores/[storeId]/tracking/pixels",
-      "/stores/[storeId]/tracking/google-analytics",
-      "/stores/[storeId]/tracking/search-console",
-      "/stores/[storeId]/apps/downsell",
-      "/stores/[storeId]/apps/cross-sell",
-      "/stores/[storeId]/apps/sales-popup",
-    ]);
-    const settingsPages = (href: string) => href.startsWith("/stores/[storeId]/settings/");
-    for (const route of DASHBOARD_ROUTES) {
-      if (hidden.has(route.href) || settingsPages(route.href)) continue;
-      expect(linked.has(route.href), route.href).toBe(true);
-    }
-  });
-
   it("links each page exactly once", () => {
     const hrefs = allLinks(SIDEBAR_CONFIG).map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
@@ -192,25 +154,12 @@ describe("SIDEBAR_CONFIG", () => {
     expect(orders({ selfDelivery: true })).toContain(`${S}/orders/riders`);
     expect(orders({ selfDelivery: false })).not.toContain(`${S}/orders/riders`);
     expect(orders({})).toContain(`${S}/orders/delivery`);
-    expect(resolveDashboardRoute(`${S}/orders/riders`).title).toBe("riders");
-    // The command palette hides it under the same flag (B8).
-    expect(COMMAND_PALETTE_ROUTES.find((route) => route.href === "/stores/[storeId]/orders/riders")?.feature).toBe("selfDelivery");
   });
 
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
     const insights = (features: { tallabyPayEarnings?: boolean }) => groupItems("insights", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
     expect(insights({ tallabyPayEarnings: true })).toContain(`${S}/earnings`);
     expect(insights({})).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial"]);
-  });
-
-  it("files each page under the same section in the sidebar and the header", () => {
-    for (const group of SIDEBAR_CONFIG) {
-      if (group.kind !== "group") continue;
-      for (const href of [...(group.href ? [group.href] : []), ...group.items.map((i) => i.href)]) {
-        const route = DASHBOARD_ROUTES.find((r) => r.href === href);
-        expect(route?.parent, href).toBe(group.key);
-      }
-    }
   });
 
   it("names each overview page, listed once as the group's first item (owner, 2026-11-27)", () => {
@@ -290,29 +239,6 @@ describe("SIDEBAR_CONFIG", () => {
       settingsGroup: "إعدادات المتجر",
       customersGroup: "العملاء",
     });
-  });
-});
-
-describe("hidden pages (F-65)", () => {
-  it("keeps paid ads out of the sidebar and the palette, with its header title", () => {
-    const hrefs = allLinks(resolvedAll).map((l) => l.href);
-    expect(hrefs).not.toContain("/marketing");
-    expect(resolveDashboardRoute("/marketing").title).toBe("campaigns");
-    expect(COMMAND_PALETTE_ROUTES.map((r) => r.href)).not.toContain("/marketing");
-    expect(findActiveHref(resolvedAll, "/marketing")).toBeNull();
-    expect(findActiveHref(resolvedAll, `${S}/marketing/emails`)).toBe(`${S}/marketing/emails`);
-  });
-
-  it("removes campaign tracking from the routes", () => {
-    expect(DASHBOARD_ROUTES.some((r) => r.href === "/reports/campaigns")).toBe(false);
-    expect(resolveDashboardRoute(`${S}/insights/reports`).title).toBe("reports");
-    expect(resolveDashboardRoute(`${S}/insights/visits`).title).toBe("storeAnalytics");
-  });
-
-  it("files the hidden app pages under Marketing in the header, and Sales pop-up is no store setting", () => {
-    expect(resolveDashboardRoute(`${S}/apps/downsell/settings`)).toMatchObject({ title: "downsell", parent: "marketing" });
-    expect(resolveDashboardRoute(`${S}/apps/sales-popup`)).toMatchObject({ title: "salesPopup", parent: "marketing" });
-    expect(DASHBOARD_ROUTES.some((r) => r.href === "/stores/[storeId]/settings/sales-popup")).toBe(false);
   });
 });
 
@@ -488,49 +414,7 @@ describe("findActiveHref", () => {
   });
 });
 
-describe("resolveDashboardRoute", () => {
-  it("resolves store-scoped routes by pattern", () => {
-    const storeRoute = DASHBOARD_ROUTES.find((r) => r.href.includes("[storeId]"));
-    if (!storeRoute) return;
-    expect(resolveDashboardRoute(storeRoute.href.replace("[storeId]", STORE)).title).toBe(storeRoute.title);
-  });
-
-  it("still resolves existing pages", () => {
-    expect(resolveDashboardRoute(`${S}/orders`).title).toBe("orders");
-    expect(resolveDashboardRoute(`${S}/customers`).title).toBe("customers");
-    expect(resolveDashboardRoute(`${S}/orders/riders`).title).toBe("riders");
-    expect(resolveDashboardRoute("/financial").title).toBe("accountStatements");
-    expect(resolveDashboardRoute("/wallet/transactions").title).toBe("transactions");
-  });
-
-  it("hides the fulfillment page while Tallaby offers no fulfillment services", () => {
-    expect(DASHBOARD_ROUTES.some((r) => r.href === "/settings/fulfillment")).toBe(false);
-  });
-});
-
 describe("Products under their store (F-87c slice 2)", () => {
-  it("titles the store's Products pages and links the header back to that store's list", () => {
-    expect(resolveDashboardRoute(P)).toMatchObject({ title: "manageProducts", parentHref: P });
-    expect(resolveDashboardRoute(`${P}/add`)).toMatchObject({ title: "addProducts", parentHref: P });
-    expect(resolveDashboardRoute(`${P}/inventory`)).toMatchObject({ title: "inventory", parentHref: P });
-    expect(resolveDashboardRoute(`${P}/abc/edit`)).toMatchObject({ title: "editProduct", parentHref: P });
-    expect(resolveDashboardRoute("/products")).toMatchObject({ title: "manageProducts", parentHref: "/products" });
-  });
-
-  it("keeps the Products pages in the command palette, filled with the selected store", () => {
-    const products = COMMAND_PALETTE_ROUTES.filter((r) => r.href.startsWith("/stores/[storeId]/products"));
-    expect(products.map((r) => fillStoreHref(r.href, STORE))).toEqual([P, `${P}/add`, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
-    expect(products.map((r) => fillStoreHref(r.href, null))).toEqual([null, null, null, null, null]);
-    expect(COMMAND_PALETTE_ROUTES.some((r) => r.href.startsWith("/stores/[storeId]/settings"))).toBe(false);
-  });
-
-  it("lists the Offers page in the command palette, under Marketing (F-145f)", () => {
-    const offers = COMMAND_PALETTE_ROUTES.find((r) => r.href === "/stores/[storeId]/offers");
-    expect(offers).toMatchObject({ title: "offers", parent: "marketing" });
-    expect(fillStoreHref(offers!.href, STORE)).toBe(`${S}/offers`);
-    expect(resolveDashboardRoute(`${S}/offers`)).toMatchObject({ title: "offers", parent: "marketing" });
-  });
-
   it("keeps the Products label for a seller with no store (the old list), without the store-only items", () => {
     const entries = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: {} });
     const products = entries.find((e) => e.kind === "group" && e.key === "products") as ResolvedGroup;

@@ -187,7 +187,7 @@ export function shippingSkill(): Skill {
 
   return {
     id: "shipping",
-    pages: ["/stores/[storeId]/shipping"],
+    pages: ["/stores/[storeId]/settings/delivery", "/stores/[storeId]/shipping"],
     rules: SHIPPING_RULES,
     tools: [listZones, applyTemplate, saveZone],
   };

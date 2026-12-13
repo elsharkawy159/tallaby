@@ -119,7 +119,7 @@ export function buildStoreHealth(facts: StoreHealthFacts, storeId: string): Stor
   });
   checks.push(countCheck("product_photos", facts.activeProductsWithoutPhoto, `${store}/products`));
 
-  checks.push({ key: "shipping", status: facts.setup.shipping ? "ok" : "fail", href: `${store}/shipping` });
+  checks.push({ key: "shipping", status: facts.setup.shipping ? "ok" : "fail", href: `${store}/settings/delivery` });
   checks.push({ key: "contact", status: facts.hasContact ? "ok" : "warn", href: `${store}/settings` });
   checks.push({ key: "return_policy", status: facts.hasReturnPolicy ? "ok" : "warn", href: `${store}/settings/policies` });
 

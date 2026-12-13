@@ -168,7 +168,6 @@ const inventory = await import("./inventory/inventory.server");
 const socialProof = await import("./social-proof/social-proof.server");
 const aiSource = await import("./add/ai/ai-source.server");
 const coupons = await import("@/actions/coupons");
-const ads = await import("@/actions/ads");
 
 const MARKER = "STORE_SCOPE_MARKER";
 const allowed = () => ({ seller: SELLER, store: { id: STORE }, catalogSplit: false, inStore: sql.raw(`${MARKER} = ${MARKER}`) });
@@ -365,23 +364,5 @@ describe("coupon product targets (F-87c, per-store coupons are F-87k)", () => {
     expect(saved.success).toBe(true);
     expect(fake.state.writes[0]).toMatchObject({ storeId: STORE });
     expect(render(fake.state.wheres.at(-1))).toContain('"coupons"."seller_id" = $');
-  });
-});
-
-describe("paid ads product (F-87c; the price and wallet charge are unchanged)", () => {
-  const request = { storeId: OTHER, paymentMethod: "wallet" as const, packageKey: "weekly_full", productId: PRODUCT };
-
-  it("a rejected store is product_not_found before any write", async () => {
-    refuse();
-    expect(await ads.createAdRequest(request)).toEqual({ success: false, error: "product_not_found" });
-    expect(fake.state.calls).toEqual([]);
-  });
-
-  it("the product is read inside the store", async () => {
-    fake.state.results.select.push([]);
-    expect(await ads.createAdRequest({ ...request, storeId: STORE })).toEqual({ success: false, error: "product_not_found" });
-    expect(mocks.requireProductStore).toHaveBeenCalledWith(STORE);
-    expect(productWheres()[0]).toContain(MARKER);
-    expect(fake.state.calls).not.toContain("transaction");
   });
 });

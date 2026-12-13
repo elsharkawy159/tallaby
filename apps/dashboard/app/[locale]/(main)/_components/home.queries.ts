@@ -89,22 +89,17 @@ export type HomeSnapshot = {
   };
 };
 
-/** The setup flags alone, plus the saved prompt progress (setup-prompts.lib.ts): one light read. */
-export async function getSetupPromptRow(
-  sellerId: string,
-  storeId: string | null,
-): Promise<{ flags: SetupFlags; state: unknown } | null> {
+/** The setup flags alone, for the header's next step: one light read. */
+export async function getSetupFlagsRow(sellerId: string, storeId: string | null): Promise<{ flags: SetupFlags } | null> {
   const productScope = await productScopeSql(storeId);
   const result = await db.execute(sql`
-    SELECT
-      s.seller_metrics -> 'setupPrompts' AS setup_prompts,
-      ${setupFlagColumns(productScope)}
+    SELECT ${setupFlagColumns(productScope)}
     FROM sellers s
     LEFT JOIN stores st ON st.id = ${storeId}::uuid AND st.seller_id = s.id
     WHERE s.id = ${sellerId}
   `);
   const row = rowsOf<Record<string, unknown>>(result)[0];
-  return row ? { flags: toSetupFlags(row), state: row.setup_prompts } : null;
+  return row ? { flags: toSetupFlags(row) } : null;
 }
 
 export const getHomeSnapshot = cache(async (): Promise<HomeSnapshot | null> => {

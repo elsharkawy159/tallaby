@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SAFE_PATH_MAX, safeNextPath } from "./safe-path.lib";
+import { SAFE_PATH_MAX, safeDashboardPath } from "./safe-path.lib";
 
-describe("safeNextPath", () => {
+describe("safeDashboardPath", () => {
   it("keeps a dashboard path with its query and hash", () => {
-    expect(safeNextPath("/orders")).toBe("/orders");
-    expect(safeNextPath("/en/orders/missed?range=7d#x")).toBe("/en/orders/missed?range=7d#x");
-    expect(safeNextPath("/")).toBe("/");
+    expect(safeDashboardPath("/orders")).toBe("/orders");
+    expect(safeDashboardPath("/en/orders/missed?range=7d#x")).toBe("/en/orders/missed?range=7d#x");
+    expect(safeDashboardPath("/")).toBe("/");
   });
 
   it.each([
@@ -27,10 +27,10 @@ describe("safeNextPath", () => {
     "/API/x",
     `/${"a".repeat(SAFE_PATH_MAX)}`,
   ])("falls back to / for %j", (value) => {
-    expect(safeNextPath(value)).toBe("/");
+    expect(safeDashboardPath(value)).toBe("/");
   });
 
   it("keeps paths that only start like /api", () => {
-    expect(safeNextPath("/apidocs")).toBe("/apidocs");
+    expect(safeDashboardPath("/apidocs")).toBe("/apidocs");
   });
 });

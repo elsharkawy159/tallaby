@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ANDROID_APP_URL,
   buildHomeSteps,
-  buildSetupTasks,
   countedHomeSteps,
   isAndroidUserAgent,
   isSetupDone,
@@ -35,7 +34,7 @@ describe("buildHomeSteps", () => {
     const hrefs = Object.fromEntries(buildHomeSteps(none, STORE).map((s) => [s.key, s.href]));
     expect(hrefs).toEqual({
       product: `/stores/${STORE}/products/add?method=ai`,
-      delivery: `/stores/${STORE}/shipping`,
+      delivery: `/stores/${STORE}/settings/delivery`,
       theme: `/stores/${STORE}/website/templates`,
       identity: `/stores/${STORE}/website/design`,
       domain: `/stores/${STORE}/settings/domain`,
@@ -120,14 +119,6 @@ describe("showFirstOrderHome (F-145a, D4)", () => {
   it("hides the metric blocks until the first real order, whatever the setup", () => {
     expect(showFirstOrderHome({ hasRealOrders: false })).toBe(true);
     expect(showFirstOrderHome({ hasRealOrders: true })).toBe(false);
-  });
-});
-
-describe("buildSetupTasks (prompt steps, same keys)", () => {
-  it("leads with the product: product, template, brand, shipping (owner 2026-11-25)", () => {
-    expect(buildSetupTasks(none, STORE).map((t) => t.key)).toEqual(["product", "template", "brand", "shipping"]);
-    expect(buildSetupTasks(none, null).map((t) => t.key)).toEqual(["product"]);
-    expect(buildSetupTasks(none, STORE).filter((t) => t.optional).map((t) => t.key)).toEqual(["shipping"]);
   });
 });
 

@@ -20,7 +20,7 @@ describe("pickSetupNextStep", () => {
   });
 
   it("follows the home order: delivery, theme, identity, then wallet (F-145a)", () => {
-    expect(pickSetupNextStep({ ...none, product: true }, STORE)).toMatchObject({ key: "delivery", href: `/stores/${STORE}/shipping` });
+    expect(pickSetupNextStep({ ...none, product: true }, STORE)).toMatchObject({ key: "delivery", href: `/stores/${STORE}/settings/delivery` });
     expect(pickSetupNextStep({ ...none, product: true, shipping: true }, STORE)).toMatchObject({ key: "theme", href: `/stores/${STORE}/website/templates` });
     expect(pickSetupNextStep({ ...none, product: true, shipping: true, template: true }, STORE)).toMatchObject({
       key: "identity",

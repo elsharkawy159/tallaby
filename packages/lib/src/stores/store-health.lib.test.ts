@@ -111,7 +111,7 @@ describe("buildStoreHealth", () => {
       { ...healthy, setup: { ...allSetup, shipping: false }, walletNegative: true, hasContact: false, hasReturnPolicy: false },
       STORE,
     );
-    expect(check(health.checks, "shipping")).toEqual({ key: "shipping", status: "fail", href: `/stores/${STORE}/shipping` });
+    expect(check(health.checks, "shipping")).toEqual({ key: "shipping", status: "fail", href: `/stores/${STORE}/settings/delivery` });
     expect(check(health.checks, "wallet_negative")).toEqual({ key: "wallet_negative", status: "fail", href: "/wallet" });
     expect(check(health.checks, "contact")).toEqual({ key: "contact", status: "warn", href: `/stores/${STORE}/settings` });
     expect(check(health.checks, "return_policy")).toEqual({ key: "return_policy", status: "warn", href: `/stores/${STORE}/settings/policies` });

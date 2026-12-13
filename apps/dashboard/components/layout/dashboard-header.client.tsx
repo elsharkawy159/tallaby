@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Menu, Search } from "lucide-react";
 import { IconButton } from "@/components/seller-ui";
@@ -8,10 +8,15 @@ import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores/sidebar.store";
 import type { SetupNextStep } from "@/app/[locale]/(main)/_components/setup-next-step.lib";
 import { CommandPalette } from "./command-palette.client";
+import type { PaletteFeatures } from "./command-palette-pages.lib";
 import { OPEN_COMMAND_PALETTE_EVENT } from "./command-palette.lib";
 import { HEADER_ROUND_BUTTON } from "./header-button.lib";
 import { HeaderNextStep } from "./header-next-step.client";
 import { NotificationBell } from "./notification-bell.client";
+
+/** The user agent never changes during a visit, so there is nothing to subscribe to. */
+const subscribeNever = () => () => {};
+const isMacClient = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 /**
  * The top bar (`.top`). Language, theme and install app are in the sidebar's
@@ -25,7 +30,7 @@ export function DashboardHeader({
   setupNextStep,
   userId,
   pushPublicKey,
-  selfDelivery,
+  paletteFeatures,
 }: {
   storeLink: { url: string; host: string; href: string } | null;
   /** The selected store (navigation only): where the palette's Products links go (F-87c). */
@@ -36,18 +41,16 @@ export function DashboardHeader({
   userId: string | null;
   /** The phone alerts public key, or null while they are off (the bell's switch for this device). */
   pushPublicKey: string | null;
-  /** The selected store ships its orders itself: the palette lists "Your own riders", as the sidebar does. */
-  selfDelivery: boolean;
+  /** The sidebar's feature flags for the selected store, and phone alerts: the palette lists pages under the same rules. */
+  paletteFeatures: PaletteFeatures;
 }) {
   const t = useTranslations("header");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  // The search button is hidden for now (owner, 2026-11-18), so its OS shortcut hint is too; Ctrl/⌘K still works.
-  // The shortcut hint depends on the OS; resolve after mount to keep SSR markup stable.
-  // const [isMac, setIsMac] = useState(false);
+  // The shortcut hint depends on the OS: "Ctrl" on the server and in the first render, so SSR markup stays stable.
+  const isMac = useSyncExternalStore(subscribeNever, isMacClient, () => false);
 
   useEffect(() => {
-    // setIsMac(/Mac|iPhone|iPad/.test(navigator.userAgent));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
@@ -81,25 +84,24 @@ export function DashboardHeader({
         <HeaderNextStep key={storeId ?? "none"} initial={setupNextStep} storeHref={storeLink?.href ?? null} />
       </div>
 
-      {/* Search hidden for now (owner, 2026-11-18): Ctrl/⌘K and the bottom nav's Search still open the palette.
-      <button
-        type="button"
-        onClick={() => setPaletteOpen(true)}
-        aria-label={t("searchHint")}
-        className="mx-auto flex h-[42px] min-w-0 max-w-[420px] flex-[1_1_0] cursor-pointer items-center gap-2.5 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) pe-2 ps-3.5 text-[#8aa0a6] transition-[border-color,box-shadow] duration-150 hover:border-(--s-outline) max-[720px]:max-w-none max-[600px]:h-10 max-[600px]:px-3"
-      >
-        <Search aria-hidden className="size-[18px] shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-start text-[13.5px] max-[600px]:hidden">{t("searchHint")}</span>
-        <kbd
-          dir="ltr"
-          className="whitespace-nowrap rounded-lg border border-(--s-field) bg-(--s-fill) px-2 py-0.5 font-montserrat text-[11px] font-semibold text-(--s-subtle) max-[720px]:hidden"
-        >
-          {isMac ? "⌘" : "Ctrl"} K
-        </kbd>
-      </button>
-      */}
-
       <div className="flex shrink-0 items-center gap-1">
+        {/* Desktop: a field-like Search button (F-145e). Phones keep the bottom nav's Search (or this header's icon while Mate holds it). */}
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-label={t("searchHint")}
+          title={t("searchHint")}
+          className="me-1 hidden h-10 w-[220px] cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-(--s-field) bg-(--s-surface) pe-1.5 ps-3.5 text-(--s-subtle) transition-[border-color,box-shadow] duration-150 hover:border-(--s-outline) min-[1021px]:flex"
+        >
+          <Search aria-hidden className="size-[17px] shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-start text-[13px]">{t("search")}</span>
+          <kbd
+            dir="ltr"
+            className="whitespace-nowrap rounded-lg border border-(--s-field) bg-(--s-fill) px-2 py-0.5 font-montserrat text-[11px] font-semibold text-(--s-subtle)"
+          >
+            {isMac ? "⌘" : "Ctrl"} K
+          </kbd>
+        </button>
         {/* Phones and tablets while Tallaby Mate holds the bottom nav's fourth spot: shown by app/globals.css ([data-bottom-nav-mate]). */}
         <IconButton
           data-header-search
@@ -113,7 +115,7 @@ export function DashboardHeader({
         <NotificationBell userId={userId} pushPublicKey={pushPublicKey} storeId={storeId} />
       </div>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} selfDelivery={selfDelivery} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} features={paletteFeatures} />
     </header>
   );
 }

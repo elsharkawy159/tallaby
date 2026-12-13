@@ -5,7 +5,6 @@ import {
   governorateRows,
   outcomeRates,
   parseReportRange,
-  pickReportStore,
   rate,
   reportPeriod,
   sourceRows,
@@ -14,24 +13,12 @@ import {
   type ReportProduct,
 } from "./reports.lib";
 
-const A = "11111111-1111-4111-8111-111111111111";
-const B = "22222222-2222-4222-8222-222222222222";
-
 describe("parseReportRange", () => {
   it("accepts 7, 30 and 90 and defaults to 30", () => {
     expect(parseReportRange("7")).toBe(7);
     expect(parseReportRange(["90", "7"])).toBe(90);
     expect(parseReportRange("14")).toBe(30);
     expect(parseReportRange(undefined)).toBe(30);
-  });
-});
-
-describe("pickReportStore", () => {
-  it("keeps only the seller's own stores", () => {
-    expect(pickReportStore(B, [A, B], A)).toBe(B);
-    expect(pickReportStore("33333333-3333-4333-8333-333333333333", [A, B], B)).toBe(B);
-    expect(pickReportStore("not-a-uuid", [A], null)).toBe(A);
-    expect(pickReportStore(undefined, [], A)).toBeNull();
   });
 });
 

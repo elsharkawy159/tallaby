@@ -14,7 +14,6 @@ if (TEST_DATABASE_URL) process.env.DATABASE_URL = TEST_DATABASE_URL;
 describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60_000 }, () => {
   const run = randomUUID().slice(0, 8);
   const ids = { a: randomUUID(), b: randomUUID(), c: randomUUID(), trashed: randomUUID(), other: randomUUID(), sub: randomUUID(), loose: randomUUID() };
-  const mine = [ids.a, ids.b, ids.c];
   let sellerId = "";
   let otherSellerId = "";
   let categoryId = "";
@@ -181,15 +180,6 @@ describe.skipIf(!TEST_DATABASE_URL)("products list (integration)", { timeout: 60
     // Another seller's categories never show.
     const theirs = await listSellerProductCategories({ sellerId: otherSellerId, storeId: null, catalogSplit: false }, undefined, "en");
     expect(theirs.map((c) => c.id)).not.toContain(storeCategoryId);
-  });
-
-  it("keeps the ad picker light", async () => {
-    const { listSellerProductOptions } = await load();
-    const options = (await listSellerProductOptions(sellerId, "ar")).filter((p) => (mine as string[]).includes(p.id));
-    expect(options).toHaveLength(3);
-    expect(Object.keys(options[0]!).sort()).toEqual(["id", "image", "price", "status", "title"]);
-    expect(options.find((p) => p.id === ids.a)?.title).toBe(`ألف ${run}`);
-    expect(options.find((p) => p.id === ids.b)?.title).toBe(`Apple ${run} 50%`);
   });
 
 });

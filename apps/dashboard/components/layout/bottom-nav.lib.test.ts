@@ -64,7 +64,6 @@ describe("bottomNavHiddenOn", () => {
     expect(bottomNavHiddenOn("/stores/s1/products/add")).toBe(true);
     expect(bottomNavHiddenOn("/stores/s1/products/add/ai")).toBe(true);
     expect(bottomNavHiddenOn("/stores/s1/products/p1/edit")).toBe(true);
-    expect(bottomNavHiddenOn("/marketing")).toBe(true);
   });
 
   it("shows everywhere else", () => {

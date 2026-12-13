@@ -92,8 +92,9 @@ async function loadSeller(sellerId: string, storeId?: string | null): Promise<Se
   };
 }
 
-function orderLink(orderId: string): string {
-  return joinUrl(DASHBOARD_URL, `/orders?order=${orderId}`);
+/** The order on its store's Orders page (F-145d); no store = the old address, which redirects to the selected store. */
+function orderLink(orderId: string, storeId: string | null | undefined): string {
+  return joinUrl(DASHBOARD_URL, storeId ? `/stores/${storeId}/orders?order=${orderId}` : `/orders?order=${orderId}`);
 }
 
 type Sent = Record<string, SendOnceResult>;
@@ -162,7 +163,7 @@ export async function sendSellerNewOrders(orderId: string): Promise<Sent> {
         promisedBy: ctx.order.isDigitalOnly ? null : formatDate(addDays(ctx.order.createdAt, ESTIMATED_DELIVERY_DAYS), seller.locale),
         items: items.map((item) => ({ ...lineItem(ctx, item), price: money(item.subtotal) })),
         shippingAddress: ctx.address,
-        links: { order: orderLink(orderId) },
+        links: { order: orderLink(orderId, ctx.order.storeId) },
       }),
       metadata: { orderId, sellerId },
     });
@@ -206,7 +207,7 @@ export async function sendSellerOrderCancelled(orderId: string, cancelledBy: Can
         // Every cancel path puts the stock back (ecommerce cancelOrder, shipment status, admin).
         stockRestored: true,
         items: items.map((item) => ({ ...lineItem(ctx, item), price: money(item.subtotal) })),
-        links: { order: orderLink(orderId) },
+        links: { order: orderLink(orderId, ctx.order.storeId) },
       }),
       metadata: { orderId, sellerId, cancelledBy },
     });

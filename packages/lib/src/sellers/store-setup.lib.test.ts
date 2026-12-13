@@ -65,7 +65,7 @@ describe("store setup steps (one ordered path, F-145a, owner 2026-12-13)", () =>
 
   it("link each step to the same dashboard pages as the home cards", () => {
     expect(storeSetupStepHref("product", STORE)).toBe(`/stores/${STORE}/products/add`);
-    expect(storeSetupStepHref("delivery", STORE)).toBe(`/stores/${STORE}/shipping`);
+    expect(storeSetupStepHref("delivery", STORE)).toBe(`/stores/${STORE}/settings/delivery`);
     expect(storeSetupStepHref("theme", STORE)).toBe(`/stores/${STORE}/website/templates`);
     expect(storeSetupStepHref("identity", STORE)).toBe(`/stores/${STORE}/website/design`);
     expect(storeSetupStepHref("domain", STORE)).toBe(`/stores/${STORE}/settings/domain`);

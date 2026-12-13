@@ -2,7 +2,7 @@
 title: What every theme includes
 description: Features ready in every Tallaby theme: search, cart, wishlist, category and product pages, and the phone version.
 order: 90
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-site.tsx
   - packages/store-sections/src/config/header.ts
@@ -37,7 +37,7 @@ Shipping, returns, privacy, terms and contact. Write your text under [policies](
 
 ## What you add yourself
 
-Offers, pop-ups, a WhatsApp button and more work with every theme. Turn them on from the apps and marketing tools.
+Offers, pop-ups, a WhatsApp button and more work with every theme. Turn them on from **Apps** and **Marketing**.
 
 ## What next
 

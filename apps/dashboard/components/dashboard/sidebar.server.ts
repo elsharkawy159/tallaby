@@ -4,7 +4,6 @@ import { cache } from "react";
 import { getUser } from "@/actions/auth";
 import { loadOrderLock } from "@/lib/auth/require-seller.server";
 import { getSellerStores } from "@/lib/stores/current-store.server";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { countSidebarItems } from "./sidebar-counts.server";
 import {
   EMPTY_SIDEBAR_COUNTS,
@@ -20,17 +19,12 @@ const loadSidebarCounts = cache(async (): Promise<SidebarCounts> => {
     }
 
     const sellerId = session.user.id;
-    // The lock, the selected store and the catalog switch don't depend on each other.
-    const [lock, { selected }, catalogSplit] = await Promise.all([
-      loadOrderLock(sellerId),
-      getSellerStores(),
-      isSwitchOn("stores_catalog_split"),
-    ]);
+    // The lock and the selected store don't depend on each other.
+    const [lock, { selected }] = await Promise.all([loadOrderLock(sellerId), getSellerStores()]);
     return await countSidebarItems(sellerId, {
       // A seller who isn't activated gets no count that follows from orders (ROADMAP.md F-68).
       ordersLocked: lock.ordersLocked,
       storeId: selected?.id ?? null,
-      catalogSplit,
     });
   } catch (error) {
     console.error("Error fetching sidebar counts:", error);

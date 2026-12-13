@@ -2,27 +2,9 @@
 
 import { Fragment, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import {
-  Activity,
-  Bell,
-  ClipboardCheck,
-  CreditCard,
-  FileCheck,
-  Globe,
-  Headphones,
-  Languages,
-  SearchCheck,
-  Share2,
-  ShieldCheck,
-  ShoppingBag,
-  Smartphone,
-  Store,
-  Trash2,
-  Truck,
-  type LucideIcon,
-} from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { storeSettingsMenu } from "./store-settings-menu.lib";
 
 /**
  * Sections of the old /settings page and the store settings page each one moved to.
@@ -46,8 +28,6 @@ const ITEM =
 const HEADING =
   "inline-flex shrink-0 items-center whitespace-nowrap ps-3 pe-1 text-[11px] font-bold text-(--s-faint) not-first:ms-1 not-first:border-s not-first:border-(--s-line) min-[1100px]:block min-[1100px]:px-3 min-[1100px]:pb-1.5 min-[1100px]:pt-3.5 min-[1100px]:text-[11.5px] min-[1100px]:first:pt-1.5 min-[1100px]:not-first:ms-0 min-[1100px]:not-first:border-0";
 
-type SettingsItem = { key: string; href: string; label: string; icon: LucideIcon };
-
 /**
  * The store settings menu in four groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2):
  * Store: General · Contact · Policies · Languages. Selling: Payments · Checkout · Delivery prices ·
@@ -65,47 +45,11 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
   const listRef = useRef<HTMLElement>(null);
   const base = `/stores/${storeId}/settings`;
 
-  const groups: { label: string; items: SettingsItem[] }[] = [
-    {
-      label: t("groups.store"),
-      items: [
-        { key: "general", href: base, label: t("general"), icon: Store },
-        { key: "contact", href: `${base}/contact`, label: t("contact"), icon: Headphones },
-        { key: "policies", href: `${base}/policies`, label: t("policies"), icon: FileCheck },
-        // A section of General, not a page: the link never shows as the current one.
-        { key: "languages", href: `${base}#languages`, label: t("languages"), icon: Languages },
-      ],
-    },
-    {
-      label: t("groups.selling"),
-      items: [
-        { key: "payments", href: `${base}/payments`, label: t("payments"), icon: CreditCard },
-        { key: "checkout", href: `${base}/checkout`, label: t("checkout"), icon: ClipboardCheck },
-        { key: "delivery", href: `${base}/delivery`, label: t("delivery"), icon: Truck },
-        { key: "protection", href: `${base}/protection`, label: t("protection"), icon: ShieldCheck },
-        // Tallaby Souq: the per-product listing switch (F-118f).
-        { key: "souq", href: `${base}/souq`, label: t("souq"), icon: ShoppingBag },
-      ],
-    },
-    {
-      label: t("groups.online"),
-      items: [
-        { key: "domain", href: `${base}/domain`, label: t("domain"), icon: Globe },
-        { key: "seo", href: `${base}/seo`, label: t("seo"), icon: SearchCheck },
-        { key: "social", href: `${base}/social`, label: t("social"), icon: Share2 },
-        { key: "tracking", href: `${base}/tracking`, label: t("tracking"), icon: Activity },
-        { key: "app", href: `${base}/app`, label: t("storeApp"), icon: Smartphone },
-      ],
-    },
-    {
-      label: t("groups.other"),
-      items: [
-        ...(phoneAlerts ? [{ key: "phoneAlerts", href: `${base}/notifications`, label: t("phoneAlerts"), icon: Bell }] : []),
-        // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
-        { key: "trash", href: `${base}/trash`, label: t("trash"), icon: Trash2 },
-      ],
-    },
-  ];
+  // The item list is shared with the command palette (store-settings-menu.lib.ts).
+  const groups = storeSettingsMenu(storeId, { phoneAlerts }).map((group) => ({
+    label: t(`groups.${group.key}`),
+    items: group.items.map((item) => ({ key: item.key, href: item.href, label: t(item.key), icon: item.icon })),
+  }));
   const items = groups.flatMap((group) => group.items);
   const activeKey = items.find((item) => item.href === pathname)?.key;
 

@@ -12,7 +12,7 @@ export const SAFE_PATH_MAX = 512;
  * backslash, control character or scheme, and not be an /api route; anything
  * else becomes `/`.
  */
-export function safeNextPath(value: string | null | undefined): string {
+export function safeDashboardPath(value: string | null | undefined): string {
   if (typeof value !== "string" || value.length === 0 || value.length > SAFE_PATH_MAX) return "/";
   if (!value.startsWith("/") || value.startsWith("//")) return "/";
   // A backslash is read as `/` by browsers (`/\evil.com`); control characters can split headers.

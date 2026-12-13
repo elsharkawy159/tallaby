@@ -26,8 +26,8 @@ import type { SidebarCounts } from "./sidebar.types";
  * status:
  *   live    → shown.
  *   soon    → shown disabled with a "Soon" badge.
- *   planned → hidden until its task ships (then flip it to live and add the
- *             route to DASHBOARD_ROUTES; the config test enforces that).
+ *   planned → hidden until its task ships (then flip it to live). The command
+ *             palette lists every live link (command-palette-pages.lib.ts).
  * `[storeId]` in an href is replaced with the selected store; such links are
  * hidden when the seller has no store.
  */
@@ -154,7 +154,6 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live" },
       // Shareable product catalog link / PDF for WhatsApp (F-11c).
       { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live" },
-      // Paid ads (/marketing) stay out of the menu (owner, 2026-11-04, F-65a); the page still opens directly.
     ],
   },
   // Pages that had no menu entry before F-145.

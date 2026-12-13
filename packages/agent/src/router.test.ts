@@ -5,6 +5,8 @@ describe("pickSkill", () => {
   it("lets the page decide", () => {
     expect(skillForPage("/stores/8f0c/shipping")).toBe("shipping");
     expect(skillForPage("/ar/stores/8f0c/shipping?tab=zones")).toBe("shipping");
+    expect(skillForPage("/stores/8f0c/settings/delivery#free-shipping")).toBe("shipping");
+    expect(skillForPage("/stores/8f0c/settings/domain")).toBe("settings");
     expect(skillForPage("/stores/8f0c/editor/home")).toBe("design");
     expect(skillForPage("/products/123/edit")).toBe("products");
     expect(skillForPage("/stores/22222222-2222-4222-8222-222222222222/products/123/edit")).toBe("products");

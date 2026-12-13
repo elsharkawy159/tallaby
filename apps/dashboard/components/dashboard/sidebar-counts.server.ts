@@ -1,19 +1,7 @@
-import {
-  coupons,
-  db,
-  orders,
-  products,
-  reviews,
-  sellerPayouts,
-  shipments,
-  storeFormSubmissions,
-  stores,
-} from "@workspace/db";
+import { db, orders, shipments, storeFormSubmissions, stores } from "@workspace/db";
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { couponInStore, productInStore } from "@workspace/lib/stores/scope/server";
 import { awaitingPrepCondition } from "@/app/[locale]/(main)/orders/orders-list.query";
-import { reviewInStore } from "@/lib/reviews/review-in-store.server";
 import type { SidebarCounts } from "./sidebar.types";
 
 export type SidebarCountsScope = {
@@ -21,7 +9,6 @@ export type SidebarCountsScope = {
   ordersLocked: boolean;
   /** The store selected in the sidebar (one of this seller's, from getSellerStores); null = the account. */
   storeId: string | null;
-  catalogSplit: boolean;
 };
 
 const ZERO = sql`0`;
@@ -29,12 +16,11 @@ const countOf = (table: PgTable, where: SQL | undefined) => sql`(SELECT count(*)
 
 /**
  * The sidebar badges in one statement (one round trip, one pool connection).
- * Every count is scoped to `sellerId` (the session seller) and, where the page
- * it links to is per store, to `storeId`.
+ * Only to-do counts are badged (F-145b): orders to prepare, active deliveries
+ * and new form entries. Every count is scoped to `sellerId` (the session
+ * seller) and, where the page it links to is per store, to `storeId`.
  */
-export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, catalogSplit }: SidebarCountsScope): SQL {
-  // Products: the selected store's (the store the Products link opens, F-87c); no store = the account.
-  const productsInStore = storeId ? productInStore(storeId, { catalogSplit, scope: "managed" }) : undefined;
+export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId }: SidebarCountsScope): SQL {
   // Delivery tracking lists the selected store's orders only (owner, 2026-11-29).
   const storeOrderIds = storeId ? db.select({ id: orders.id }).from(orders).where(eq(orders.storeId, storeId)) : null;
   return sql`SELECT
@@ -45,10 +31,6 @@ export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, cata
           // card (countOrdersAwaitingPrep): orders, not lines, of the selected store; no store = every channel.
           countOf(orders, awaitingPrepCondition(sellerId, storeId ?? "all"))
     } AS orders,
-    ${countOf(products, and(eq(products.sellerId, sellerId), isNull(products.deletedAt), productsInStore))} AS products,
-    ${countOf(reviews, and(eq(reviews.sellerId, sellerId), storeId ? reviewInStore(storeId, { catalogSplit }) : undefined))} AS reviews,
-    ${countOf(coupons, and(eq(coupons.sellerId, sellerId), storeId ? couponInStore(storeId) : undefined))} AS coupons,
-    ${ordersLocked ? ZERO : countOf(sellerPayouts, eq(sellerPayouts.sellerId, sellerId))} AS payouts,
     ${
       ordersLocked
         ? ZERO
@@ -71,22 +53,14 @@ export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, cata
       )}) AS forms`;
 }
 
-type CountsRow = Record<"orders" | "products" | "reviews" | "coupons" | "payouts" | "shipments" | "forms", string | number | null>;
+type CountsRow = Record<"orders" | "shipments" | "forms", string | number | null>;
 
 export async function countSidebarItems(sellerId: string, scope: SidebarCountsScope): Promise<SidebarCounts> {
   const [row] = await db.execute<CountsRow>(sidebarCountsSql(sellerId, scope));
   const n = (value: string | number | null | undefined) => Number(value ?? 0);
-  const orders = n(row?.orders);
   return {
-    dashboard: orders,
-    orders,
+    orders: n(row?.orders),
     shipping: n(row?.shipments),
-    products: n(row?.products),
-    reviews: n(row?.reviews),
-    // Coupons: the selected store's plus "All stores" ones, as the Coupons page lists (F-87k).
-    promotions: n(row?.coupons),
-    marketing: 0,
-    financial: n(row?.payouts),
     // New form submissions of the selected store (Website › Forms, P4-10); no store = every store of the seller.
     forms: n(row?.forms),
   };

@@ -1,6 +1,6 @@
 # Seller dashboard: pages map and UX recommendations
 
-**Status:** analysis written 2026-12-13 against `main` at `86ee00f7`. Bugs B1–B8 (§5.1) and the products category filter were fixed the same day (`da5e0322`, `db26a5f4`, `3349da18`; ROADMAP.md §7). B6's low-stock link still needs a migration that adds `storeId` to the notification. Everything in §6 beyond the P0 bug fixes waits for the owner's decisions (§7).
+**Status:** analysis written 2026-12-13 against `main` at `86ee00f7`. The owner approved every recommendation the same day, and all of it is built as ROADMAP.md F-145 (§9 is the spec; F-145a–h done, not deployed). Bugs B1–B8 were fixed first (`da5e0322`, `db26a5f4`, `3349da18`).
 **Scope:** `apps/dashboard` (dashboard.tallaby.com), the seller's view only.
 **Next step:** the owner picks recommendations, each becomes a ROADMAP.md feature (rule 19), and then the work is done one task at a time.
 
@@ -146,7 +146,7 @@ Settings                          /stores/[id]/settings               S  (store 
 
 | Step | What happens | Friction |
 |---|---|---|
-| Signup 1/2 | Google, or email + password (+ confirm) | Google does an extra hop: callback → `/` → SellerGate → `/signup` |
+| Signup 1/2 | Google, or email + password (+ confirm) | None: the Google callback already sends a user with no seller row straight to `/signup` (checked 2026-12-13, F-145h) |
 | Signup 2/2 | Brand name, address, phone, industry, store language | 5 questions before the seller sees anything. **The 3-day trial is never mentioned**, yet its clock starts here |
 | Created | Seller, primary store, **Tallaby Classic installed**, pages and forms | The theme counts as "chosen" at once |
 | Lands on | `/?welcome=1&signup=…` | The query stays in the address bar |

@@ -93,15 +93,14 @@ export function bottomNavAction(mateEnabled: boolean): BottomNavAction {
 
 /**
  * Pages with their own fixed bar at the bottom of a phone screen, where the nav
- * would cover it: the product add and edit forms (publish bar, bulk link import)
- * and the ad flow's summary bar. Floating save and bulk bars are handled in CSS
+ * would cover it: the product add and edit forms (publish bar, bulk link import).
+ * Floating save and bulk bars are handled in CSS
  * (`[data-save-bar][data-open]`, app/globals.css).
  */
 const HIDDEN_ROUTES: RegExp[] = [
   /^\/stores\/[^/]+\/products\/add(\/|$)/,
   /^\/stores\/[^/]+\/products\/[^/]+\/edit(\/|$)/,
   /^\/products\/add(\/|$)/,
-  /^\/marketing$/,
 ];
 
 export function bottomNavHiddenOn(pathname: string): boolean {

@@ -23,19 +23,6 @@ export function parseReportRange(value: string | string[] | undefined): ReportRa
   return (REPORT_RANGES as readonly number[]).includes(n) ? (n as ReportRange) : DEFAULT_REPORT_RANGE;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** `?store=` is only a hint: it must be one of the seller's own stores, else the fallback is used. */
-export function pickReportStore(
-  wanted: string | string[] | undefined,
-  ownStoreIds: readonly string[],
-  fallback: string | null,
-): string | null {
-  const id = Array.isArray(wanted) ? wanted[0] : wanted;
-  if (id && UUID_RE.test(id) && ownStoreIds.includes(id)) return id;
-  return fallback && ownStoreIds.includes(fallback) ? fallback : (ownStoreIds[0] ?? null);
-}
-
 // ---------------------------------------------------------------------------
 // Cairo date range
 // ---------------------------------------------------------------------------

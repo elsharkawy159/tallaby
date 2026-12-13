@@ -382,7 +382,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners from chat uploads) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Approved |
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
-| 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Approved · In progress |
+| 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Built 2026-12-13, not deployed |
 
 ---
 
@@ -1965,7 +1965,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** the seller dashboard's navigation and first-run flow, rebuilt from the analysis in `docs/dashboard-ux-map.md` (pages map, problems, recommendations). The store comes first (switcher on top, everything under it is that store); account items (wallet with balance, plan, affiliate, help) sit in a separate block; groups follow how often the job is done.
 **Owner decisions (2026-12-13):** "approved what you recommend": the sidebar in `docs/dashboard-ux-map.md` §8, D1–D8 as recommended (sidebar v2; delivery tracking under Orders and delivery prices under Store settings; a calm trial countdown from day 1; no empty metrics before the first order; "Get the app" only on Android and after the first product; delete the Advertise page and scan-returns code; pixels, GA and Search Console in the App Center; the §5.2 names), Customers as its own section, Domain/SEO/social links into Store settings, all three phases.
-**Status:** [In progress] 2026-12-13.
+**Status:** [Built, not deployed] 2026-12-13: F-145a–h on `main` (9e5035e7, b0dac9c9, 573dd7ff and the wave 4 commit), not pushed. Migration `0211` (low-stock notification store id) written, not applied anywhere. The changelog entry waits for go-live (F-145i).
 
 - **F-145a · P1** First-run: one next-step rule, app card Android-only after the first product, delivery prices as a setup step, theme step explains the preset theme, top-up step shows the deadline, calm days-left line from day 1, no empty metrics before the first order, push prompt after the first order, empty states with one action each.
 - **F-145b · P1** Sidebar v2 (store-first groups, Customers and Insights sections, account block with wallet balance and a profile menu with log out), mobile More tab, `/roadmap` inside the frame.
@@ -2866,17 +2866,26 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-143l Six native Liquid themes, Classic copy, retire the trees
 - [ ] F-143m Builder fallback for stores without a niche pack (owner decision)
 - [ ] F-143n Release: docs, changelog, docs bundle
-- [ ] F-145a First-run and setup path
-- [ ] F-145b Sidebar v2, account block, mobile More
-- [ ] F-145c Store settings hub in 4 groups
-- [ ] F-145d Store id in every store page address
-- [ ] F-145e Search and one name per thing
-- [ ] F-145f Offers page, apps in sections, add-product chooser
-- [ ] F-145g After-save actions, help button, shorter signup
-- [ ] F-145h Cleanup and docs sweep
+- [x] F-145a First-run and setup path — 2026-12-13 (9e5035e7), not deployed
+- [x] F-145b Sidebar v2, account block, mobile More — 2026-12-13 (9e5035e7), not deployed
+- [x] F-145c Store settings hub in 4 groups — 2026-12-13 (9e5035e7), not deployed
+- [x] F-145d Store id in every store page address — 2026-12-13 (b0dac9c9, 573dd7ff), not deployed
+- [x] F-145e Search and one name per thing — 2026-12-13 (573dd7ff, wave 4), not deployed
+- [x] F-145f Offers page, apps in sections, add-product chooser — 2026-12-13 (b0dac9c9), not deployed
+- [x] F-145g After-save actions, help button, shorter signup — 2026-12-13 (b0dac9c9), not deployed
+- [x] F-145h Cleanup and docs sweep — 2026-12-13 (wave 4), not deployed; migration 0211 not applied
 - [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
+
+### 2026-12-13 — F-145 Dashboard structure v2 built (owner request; migration 0211 written, not applied; not deployed; changelog at go-live)
+
+- **Spec:** `docs/dashboard-ux-map.md` §9 (owner: "approved what you recommend … do the recommendations").
+- **Wave 1 (9e5035e7):** F-145b sidebar v2: Home, Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block with wallet balance and trial days left; profile menu (language, theme, install app, delete account, log out); phone More tab; only to-do badges. F-145c Store settings hub in 4 groups; Domain, SEO, Social links, Delivery prices and a new Tracking & pixels page open inside it; old addresses redirect. F-145a one setup path (product, delivery prices (new step), theme, brand & style, wallet with days left); Get the app on Android after the first product; header and home agree; no empty metrics before the first order; push offer after the first order; empty states with one action.
+- **Wave 2 (b0dac9c9):** F-145d part 1: Orders and Customers under `/stores/<id>/` (ownership check, old addresses redirect with their query, the sidebar follows the address, select-on-visit sync). F-145f Offers page, App Center apps show their section, add-product chooser (AI, link, file, manual; link import back), next actions after publishing and in the store-live pop-up. F-145g help button in page headers (docs or Mate), back to where you were after a top-up (validated path; nothing paid or credited changes), shorter signup step 2 with the trial line.
+- **Wave 3 (573dd7ff):** F-145d part 2: coupons, discounts, emails, catalog, subscribers, reviews, insights/reports and insights/visits under `/stores/<id>/`; `getSellerCouponsPage` reads only a store of the session seller; `/financial` stays an account page; the open-store route is gone. F-145e one name per thing (83 docs pages).
+- **Wave 4:** F-145e search: visible Search button, every sidebar and settings page in the palette (built from the sidebar and the settings menu), Arabic and English keywords, quick actions (new order, create coupon, top up, delivery prices); order results open their store. F-145h cleanup: Advertise page, scan returns, setup-prompts route and unused sidebar counts deleted; last redirect links fixed; `packages/agent` recognises the moved settings pages; migration `0211_low_stock_notification_store.sql` (function body only, additive, idempotent; not applied anywhere; apply on staging, then production with owner approval; the code already uses `storeId` when present).
+- **Checks:** dashboard typecheck clean; dashboard 2689 tests pass (the one failure, `templates.lib.test.ts` "one template per niche", predates F-145 and belongs to F-143); lib 3298, emails 74, marketing 1131, agent 156 pass; backend and lib typecheck clean. DB integration tests skipped (no `TEST_DATABASE_URL`); no browser E2E run yet: owner review next.
 
 ### 2026-12-13 — F-144a store languages foundation (owner request; migration 0210 not applied anywhere; not deployed; switch off; no changelog yet)
 

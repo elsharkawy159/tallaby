@@ -1,4 +1,4 @@
-import { safeNextPath } from "@/lib/navigation/safe-path.lib";
+import { safeDashboardPath } from "@/lib/navigation/safe-path.lib";
 
 /**
  * "Back to where you were" after a top-up (docs/dashboard-ux-map.md §6 #21,
@@ -21,14 +21,14 @@ const NOT_A_RETURN = /^\/(?:wallet|financial|login|signup|auth|oauth|print|api)(
 
 /**
  * A dashboard path (no locale prefix) worth going back to, or null. Same
- * same-origin rules as `safeNextPath` (one leading slash, no backslash,
+ * same-origin rules as `safeDashboardPath` (one leading slash, no backslash,
  * control character or scheme, no /api), at most TOP_UP_RETURN_MAX long, and
  * not one of the pages above. A leading /ar or /en is dropped, since the
  * dashboard's Link adds the current locale.
  */
 export function safeTopUpReturnPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0 || value.length > TOP_UP_RETURN_MAX) return null;
-  if (safeNextPath(value) !== value) return null;
+  if (safeDashboardPath(value) !== value) return null;
   const path = value.replace(/^\/(?:ar|en)(?=[/?#]|$)/, "") || "/";
   if (!path.startsWith("/") || path.startsWith("//")) return null;
   if (NOT_A_RETURN.test(path)) return null;

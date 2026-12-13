@@ -13,8 +13,6 @@ import {
   ShellDialogs,
   ShellProviders,
 } from "@/components/layout/shell.data";
-// Replaced by the header Next step button (owner, 2026-11-18).
-// import { SetupPrompts } from "./_components/setup-prompts.client";
 
 /**
  * The dashboard frame (docs/plans/dashboard-performance.md B2). It awaits
@@ -50,8 +48,6 @@ export default function DashboardLayout({
             <Suspense fallback={null}>
               <RestrictedBanner />
             </Suspense>
-            {/* Replaced by the header Next step button (owner, 2026-11-18). */}
-            {/* <SetupPrompts /> */}
             <AccountMoneyShell>
               <main className="min-w-0 flex-1">{children}</main>
             </AccountMoneyShell>

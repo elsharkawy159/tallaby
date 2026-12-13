@@ -311,8 +311,8 @@ export function sellerNotificationHref(
     case "referral_payout_rejected":
       return "/earn";
     case "low_stock": {
-      // Products live under their store (F-87c). A row that names no store (every row today: the
-      // 0125 trigger writes none) keeps the old path, which the dashboard sends to the selected store.
+      // Products live under their store (F-87c). Rows carry the product's store since 0211; an older
+      // row (or a product with no store) keeps the old path, which the dashboard sends to the selected store.
       const productId = dataString(n.data, "productId");
       const storeId = dataString(n.data, "storeId");
       const base = storeId ? `/stores/${encodeURIComponent(storeId)}/products` : "/products";

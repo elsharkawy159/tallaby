@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { Copy, MoreHorizontal, Pencil, Plus, TicketPercent, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -67,6 +68,22 @@ export function CouponsView({ coupons: initialCoupons, storeHost, stores }: Sell
   const [now] = useState(() => Date.now());
 
   useEffect(() => setCoupons(initialCoupons), [initialCoupons]);
+
+  // `?new=1` (the command palette's "Create coupon") opens a blank editor, then leaves the URL so a refresh doesn't reopen it.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const wantsNew = searchParams.get("new") === "1";
+  const [openedForNew, setOpenedForNew] = useState(false);
+  if (wantsNew !== openedForNew) {
+    setOpenedForNew(wantsNew);
+    if (wantsNew) {
+      setEditing(null);
+      setEditorOpen(true);
+    }
+  }
+  useEffect(() => {
+    if (wantsNew) router.replace(pathname, { scroll: false });
+  }, [wantsNew, pathname, router]);
 
   const withStatus = useMemo(
     () => coupons.map((c) => ({ coupon: c, status: getCouponStatus(c, now) })),

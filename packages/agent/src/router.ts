@@ -10,6 +10,8 @@ import type { SkillId } from "./types";
 const PAGE_SKILLS: Array<[pattern: string, skill: SkillId]> = [
   // Products live under their store since F-87c; the old /products paths still redirect there.
   ["/stores/[id]/products", "products"],
+  // Delivery prices moved into Store settings (F-145c); before the general settings entry, first match wins.
+  ["/stores/[id]/settings/delivery", "shipping"],
   ["/stores/[id]/shipping", "shipping"],
   ["/stores/[id]/editor", "design"],
   ["/stores/[id]/website/design", "design"],

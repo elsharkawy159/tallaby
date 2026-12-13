@@ -110,7 +110,7 @@ export function storeSetupStepHref(key: StoreSetupStepKey, storeId: string): str
     case "product":
       return `/stores/${id}/products/add`;
     case "delivery":
-      return `/stores/${id}/shipping`;
+      return `/stores/${id}/settings/delivery`;
     case "theme":
       return `/stores/${id}/website/templates`;
     case "identity":

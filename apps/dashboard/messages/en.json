@@ -452,7 +452,6 @@
     "orders": "Orders",
     "reviews": "Reviews & questions",
     "promotions": "Promotions",
-    "advertiseProducts": "Advertise your products",
     "accountStatements": "Statements",
     "coupons": "Coupons",
     "settings": "Business & account",
@@ -531,7 +530,6 @@
     "catalog": "Catalog",
     "wallet": "Wallet",
     "walletBalance": "Wallet",
-    "campaigns": "Marketing campaigns",
     "subscribers": "Newsletter subscribers",
     "automaticDiscounts": "Automatic discounts",
     "emailCampaigns": "Email campaigns",
@@ -551,7 +549,6 @@
     "crossSelling": "Cross-selling",
     "freeShippingMinOrder": "Free shipping & minimum order",
     "customers": "Customers",
-    "scanReturns": "Scan returns",
     "productTrash": "Trash",
     "tallabySouq": "Tallaby Souq",
     "inventory": "Inventory",
@@ -719,9 +716,6 @@
     "period": "Period",
     "days": "Last {count} days",
     "currency": "EGP",
-    "noStoreTitle": "You don't have a store yet",
-    "noStoreDescription": "Reports are shown per store. Create your first store and start taking orders.",
-    "noStoreCta": "My stores",
     "kpi": {
       "revenue": "Store sales",
       "orders": "Orders",
@@ -1374,12 +1368,6 @@
         "visit": "Visit store"
       },
       "progressCount": "{done} of {total} {total, plural, one {step} other {steps}}",
-      "prompts": {
-        "toast": "Your next step: {step}",
-        "banner": "Your next step: {step}",
-        "start": "Start",
-        "dismiss": "Hide"
-      },
       "policies": {
         "note": "Your return and shipping text shows on your store's /returns and /shipping pages.",
         "link": "Edit policies"
@@ -4149,6 +4137,10 @@
     "products": "Products",
     "quickActions": "Quick actions",
     "pages": "Pages",
+    "newOrder": "New order",
+    "createCoupon": "Create coupon",
+    "topUpWallet": "Top up wallet",
+    "deliveryPrices": "Change delivery prices",
     "language": "Switch language",
     "toggleTheme": "Toggle dark mode",
     "menuInstallApp": "Download app",
@@ -4192,181 +4184,6 @@
     "balanceLabel": "Current balance:",
     "topUp": "Top up now",
     "later": "Later"
-  },
-  "advertise": {
-    "intro": "Pick the package, choose a product, and pay with Vodafone Cash. Our team checks the transfer and starts your campaign.",
-    "steps": {
-      "package": "Choose a package",
-      "product": "Choose a product",
-      "payment": "Pay and confirm",
-      "packageDesc": "Compare packages and pick the one that fits your goal and campaign length.",
-      "productDesc": "The product your ad campaign will be built around.",
-      "paymentDesc": "Send the amount, then submit the transfer details for review."
-    },
-    "package": {
-      "weekly_full": {
-        "name": "Basic weekly package",
-        "summary": "A one-week ad package that includes:"
-      },
-      "weekly_plus": {
-        "name": "Plus weekly package",
-        "summary": "A stronger one-week campaign with an AI-made video:"
-      },
-      "weekly_pro": {
-        "name": "Pro weekly package",
-        "summary": "Our biggest one-week campaign, for the widest reach:"
-      },
-      "monthly_basic": {
-        "name": "Basic monthly package",
-        "summary": "A full month of ads for your product that includes:"
-      },
-      "monthly_plus": {
-        "name": "Plus monthly package",
-        "summary": "A month-long campaign with fresh AI-made videos:"
-      },
-      "monthly_pro": {
-        "name": "Pro monthly package",
-        "summary": "Our biggest campaign: a month of ads with a new AI-made video every week:"
-      },
-      "days": "{count, plural, one {# day} other {# days}}",
-      "currency": "EGP",
-      "day": "Day {day}",
-      "features": {
-        "video_social": "A promo video for your product made from social-media footage, with a voiceover explaining its features",
-        "video_ai": "{count, plural, one {An AI-made promo video} other {# AI-made promo videos}} for your product, with a voiceover explaining its features",
-        "platforms": "Your product published on all Tallaby channels",
-        "meta": "A sponsored ad on Meta (Facebook + Instagram) for the whole campaign"
-      },
-      "periods": {
-        "weekly": "Weekly",
-        "monthly": "Monthly"
-      },
-      "popular": "Most popular",
-      "week": "Week {week}",
-      "estimates": {
-        "title": "Expected results",
-        "reach": "Reach",
-        "messages": "Messages",
-        "purchases": "Purchases",
-        "disclaimer": "Estimates based on our past campaigns. Actual results vary by product and price."
-      },
-      "perDay": "{amount} EGP / day",
-      "plan": {
-        "title": "Campaign plan · {name}",
-        "subtitle": "What happens to your product over {days}",
-        "service": "Service",
-        "ongoing": "Ongoing",
-        "once": "One-time"
-      },
-      "featuresShort": {
-        "video_social": "Social-media promo video with voiceover",
-        "video_ai": "{count, plural, one {AI promo video} other {# AI promo videos}} with voiceover",
-        "platforms": "Posted on all Tallaby channels",
-        "meta": "Sponsored ad on Meta"
-      }
-    },
-    "product": {
-      "search": "Search your products",
-      "inactiveHint": "Only published products can be advertised",
-      "notActive": "Not published",
-      "hasOpenRequest": "Already requested",
-      "empty": "You have no published products yet. Publish one, then come back here.",
-      "addProduct": "Add product",
-      "noResults": "No products match that name",
-      "change": "Change"
-    },
-    "payment": {
-      "number": "Wallet number",
-      "copy": "Copy number",
-      "copied": "Number copied",
-      "howTo": {
-        "one": "Open the Ana Vodafone app or dial *9*7#",
-        "two": "Choose money transfer and enter {number}",
-        "three": "Send exactly {amount} EGP and keep the confirmation SMS"
-      },
-      "payerPhone": "Number you sent from",
-      "payerPhonePlaceholder": "01xxxxxxxxx",
-      "payerPhoneError": "Enter a valid 11-digit Egyptian mobile number starting with 01",
-      "reference": "Transaction ID (optional)",
-      "referencePlaceholder": "Found in the confirmation SMS",
-      "submit": "Confirm payment and send request",
-      "submitting": "Sending...",
-      "brand": "Vodafone Cash",
-      "amount": "Amount to send",
-      "amountCopied": "Amount copied",
-      "digits": "11 digits",
-      "optional": "Optional",
-      "agree": "I agree that the campaign starts after the transfer is confirmed, and that the amount can't be refunded once the campaign has started."
-    },
-    "wallet": {
-      "methodLabel": "Payment method",
-      "method": "Store wallet",
-      "balance": "Wallet balance",
-      "after": "Balance after this ad",
-      "priceInWallet": "This ad ({price} EGP) from your wallet",
-      "note": "The amount is taken from your store wallet when you send the request. If we reject it, it goes back to your wallet.",
-      "insufficient": "Your wallet balance isn't enough for this package. Top up your wallet or pay with Vodafone Cash.",
-      "notActive": "Your store wallet is frozen, so it can't pay for ads right now.",
-      "agree": "I agree that the amount is taken from my store wallet now, and that it can't be refunded once the campaign has started."
-    },
-    "summary": {
-      "title": "Order summary",
-      "package": "Package",
-      "product": "Product",
-      "none": "Not chosen yet",
-      "total": "Total",
-      "totalCost": "Total cost",
-      "duration": "Duration",
-      "choosePackage": "Choose a package",
-      "chooseProduct": "Choose a product",
-      "note": "Prices include every service listed in the package. There are no extra fees for the sponsored ad."
-    },
-    "success": {
-      "title": "Request sent",
-      "body": "We'll check the transfer and contact you to start the campaign. Track its status in the list below.",
-      "walletBody": "The amount was taken from your store wallet. We'll contact you to start the campaign. Track its status in the list below."
-    },
-    "requests": {
-      "title": "Your ad requests",
-      "empty": "You haven't sent an ad request yet.",
-      "submittedOn": "Sent on {date}",
-      "runs": "{start} to {end}",
-      "status": {
-        "pending": "Under review",
-        "approved": "Approved",
-        "active": "Running",
-        "completed": "Finished",
-        "rejected": "Rejected"
-      },
-      "emptyHint": "Your requests and each campaign's status will show here after you send them.",
-      "columns": {
-        "product": "Product",
-        "package": "Package",
-        "amount": "Amount",
-        "status": "Status"
-      }
-    },
-    "errors": {
-      "unauthorized": "Your session ended. Sign in again.",
-      "invalid_input": "Check the details you entered and try again.",
-      "invalid_package": "This package isn't available right now.",
-      "product_not_found": "We couldn't find this product in your store.",
-      "product_not_active": "This product isn't published. Publish it, then try again.",
-      "already_requested": "This product already has an open ad request.",
-      "unknown": "Couldn't send the request. Try again.",
-      "insufficient_balance": "Your wallet balance isn't enough for this package. Top up first or pay with Vodafone Cash.",
-      "wallet_not_active": "Your store wallet is frozen, so it can't pay for ads right now."
-    },
-    "flow": {
-      "change": "Change",
-      "back": "Back",
-      "next": "Next",
-      "send": "Send",
-      "nextProduct": "Next: choose a product",
-      "nextPayment": "Next: payment",
-      "pickPackage": "Choose a package to continue",
-      "picked": "{name} selected"
-    }
   },
   "signup": {
     "title": "Create your account",
@@ -9573,34 +9390,6 @@
     "body": "A welcome gift for finishing your store. Use it for order fees and ads until {date}; whatever is left then expires.",
     "close": "Close",
     "goToWallet": "Go to wallet"
-  },
-  "scanReturns": {
-    "description": "Scan the barcode on a returned parcel's slip or invoice to find its order and mark it returned. You can also type the order number.",
-    "startCamera": "Open camera and scan",
-    "scanNext": "Scan another parcel",
-    "stopCamera": "Close camera",
-    "aim": "Point the camera at the barcode and hold the phone steady.",
-    "noCamera": "This browser can't read barcodes with the camera (it works in Chrome on Android). Type the order number below, or use a barcode scanner.",
-    "cameraDenied": "Camera access is blocked. Allow the camera for this site in your browser settings, or type the order number.",
-    "cameraFailed": "Couldn't open the camera. Try again, or type the order number.",
-    "manualLabel": "Order number",
-    "manualPlaceholder": "ORD…",
-    "find": "Find",
-    "looking": "Looking for the order…",
-    "customer": "Customer",
-    "phone": "Phone",
-    "total": "Your items",
-    "items": "{count, plural, one {# item} other {# items}}",
-    "openOrder": "Open the order",
-    "alreadyReturned": "This order is already marked returned.",
-    "carrierManaged": "Bosta updates this order's status itself, so it can't be marked returned here.",
-    "notReturnable": "Only an order that is out for delivery or had a failed delivery can be marked returned. Open the order to see what to do.",
-    "errors": {
-      "invalid": "That doesn't look like an order number. Try scanning again or type it.",
-      "notFound": "No order #{number} in your orders.",
-      "unauthorized": "Sign in again to look up orders.",
-      "generic": "Couldn't look up the order. Try again."
-    }
   },
   "missedOrders": {
     "title": "Not completed",

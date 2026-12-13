@@ -191,7 +191,7 @@ export function settingsSkill(): Skill {
 
   return {
     id: "settings",
-    pages: ["/settings", "/stores/[storeId]/settings", "/stores/[storeId]/website/social", "/stores/[storeId]/website/domain"],
+    pages: ["/settings", "/stores/[storeId]/settings", "/stores/[storeId]/settings/social", "/stores/[storeId]/settings/domain", "/stores/[storeId]/website/social", "/stores/[storeId]/website/domain"],
     rules: SETTINGS_RULES,
     tools: [getSettings, updateContact, setSocial, updateSeo, setReturnPolicy],
   };

@@ -191,8 +191,7 @@ describe("moved account pages", () => {
     expect(storePageHref(ID, "/reports?range=7")).toBe(`${S}/insights/reports?range=7`);
     // Not a moved page: unchanged.
     expect(storePageHref(ID, "/financial")).toBe("/financial");
-    expect(storePageHref(ID, "/marketing")).toBe("/marketing");
-    expect(storePageHref(ID, "/orders/scan")).toBe("/orders/scan");
+    expect(storePageHref(ID, "/wallet")).toBe("/wallet");
   });
 
   it("storeIdFromPath takes only one of the seller's own stores from the address", () => {

@@ -19,7 +19,8 @@ export interface DashboardSearchResults {
   /** The store the products were searched in (the sidebar's selected one, F-87c); their links go there. Null: no store. */
   storeId: string | null;
   products: { id: string; title: string; sku: string | null }[];
-  orders: { id: string; orderNumber: string; productName: string }[];
+  /** `storeId`: the store the order was placed on (null for marketplace orders), so its link opens that store's orders. */
+  orders: { id: string; orderNumber: string; productName: string; storeId: string | null }[];
 }
 
 const EMPTY: DashboardSearchResults = { storeId: null, products: [], orders: [] };
@@ -88,6 +89,7 @@ export async function searchDashboard(
           id: orders.id,
           orderNumber: orders.orderNumber,
           productName: orderItems.productName,
+          storeId: orders.storeId,
         })
         .from(orderItems)
         .innerJoin(orders, eq(orders.id, orderItems.orderId))

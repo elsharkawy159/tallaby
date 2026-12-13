@@ -17,6 +17,7 @@ import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
 import { storeShipsItself } from "@/components/dashboard/self-delivery.server";
+import { storeHasTallabyPayOn } from "@/components/dashboard/sidebar-tallaby-pay.server";
 import { loadAccountNav } from "@/components/dashboard/account-nav.server";
 import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { resolvePlanId } from "@workspace/lib/plans";
@@ -87,13 +88,18 @@ export async function HeaderData() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
   const storesRead = getSellerStores();
-  const [storeLink, { selected }, setupNextStep, selfDelivery] = await Promise.all([
+  const [storeLink, { selected }, setupNextStep, selfDelivery, tallabyPayEarnings] = await Promise.all([
     getSelectedStoreLink().catch(() => null),
     storesRead,
     loadSetupNextStep(user.id).catch(() => null),
     // The palette lists "Your own riders" only when the sidebar does (memoized: the sidebar reads it too).
     Promise.all([loadSeller(user.id), storesRead]).then(
       ([seller, { selected: store }]) => (seller ? storeShipsItself(seller.id, store?.id ?? null) : false),
+      () => false,
+    ),
+    // Tallaby Pay earnings, listed only when the sidebar lists it (memoized: the sidebar reads it too).
+    storesRead.then(
+      ({ selected: store }) => (store ? storeHasTallabyPayOn(user.id, store.id).catch(() => false) : false),
       () => false,
     ),
   ]);
@@ -107,7 +113,13 @@ export async function HeaderData() {
         setupNextStep={setupNextStep}
         userId={user.id}
         pushPublicKey={pushPublicKey}
-        selfDelivery={selfDelivery}
+        paletteFeatures={{
+          selfDelivery,
+          tallabyPayEarnings,
+          storeBuilder: storeBuilderEnabled(user.id),
+          // Phone alerts is in the settings menu only while push is set up; the palette follows it.
+          phoneAlerts: pushPublicKey !== null,
+        }}
       />
       {/* Once per signed-in load: the enable banner, or a silent re-save of this device. */}
       <PushEnablePrompt publicKey={pushPublicKey} />
