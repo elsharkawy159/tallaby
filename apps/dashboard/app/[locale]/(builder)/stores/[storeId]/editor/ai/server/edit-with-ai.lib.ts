@@ -96,6 +96,7 @@ const PAGE_PHRASES = words([
   "صفحه جديده", "ضيف صفحه", "ضيفلي صفحه", "اضف صفحه", "اعمل صفحه", "اعملي صفحه", "انشئ صفحه", "عايز صفحه",
   "سمي الصفحه", "اسم الصفحه", "رابط الصفحه", "لينك الصفحه",
 ]);
+const LINK_WORDS = words(["link", "links", "رابط", "روابط", "لينك", "لينكات"]);
 const SEO_WORDS = words(["seo", "meta description", "meta title", "search engines", "سيو", "محركات البحث"]);
 const MENU_WORDS = words(["menu", "nav", "navigation", "navbar", "منيو", "قائمه"]);
 const MENU_EDIT_WORDS = words([
@@ -121,15 +122,19 @@ function makesPage(text: string): boolean {
  * The store's pages or header menu (the pages skill): a new or renamed page,
  * a page's address or search texts, or links added to or taken from the menu.
  * A request about the page on screen ("add an FAQ to this page") or a section
- * stays a site edit.
+ * stays a site edit. The skill edits the header menu only: footer links and
+ * the footer menu stay a site edit of the footer.
  */
 export function wantsPages(message: string): boolean {
   const text = normalizeText(message);
   if (has(text, SECTION_WORDS)) return false;
+  const footer = has(text, FOOTER_WORDS);
+  // "add the About page link to the footer": a link going into the footer is a footer edit.
+  if (footer && has(text, LINK_WORDS)) return false;
   const pageNoun = has(text, words(["page", "pages", "صفحه", "صفحات"]));
   if (has(text, PAGE_PHRASES) || makesPage(text)) return true;
   if (pageNoun && (has(text, SEO_WORDS) || /\brename\b/.test(text))) return true;
-  return has(text, MENU_WORDS) && has(text, MENU_EDIT_WORDS) && !has(text, STYLE_WORDS);
+  return !footer && has(text, MENU_WORDS) && has(text, MENU_EDIT_WORDS) && !has(text, STYLE_WORDS);
 }
 
 // ---- Code-only cards ----

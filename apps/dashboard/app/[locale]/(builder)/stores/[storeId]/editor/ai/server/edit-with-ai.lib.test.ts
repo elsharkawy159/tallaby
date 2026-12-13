@@ -101,6 +101,26 @@ describe("routeByCode: brand and pages (F-142n)", () => {
       expect(route(message), message).not.toBe("pages");
     }
   });
+
+  it("sends footer links and the footer menu to the site edit of the footer, never the pages skill (F-142 W5)", () => {
+    for (const message of [
+      "add an Instagram link to the footer menu",
+      "add a footer link to the returns page",
+      "remove Blog from the footer navigation",
+      "add the about page link to the footer",
+      "حط لينك في الفوتر منيو",
+      "ضيف رابط انستجرام في روابط الفوتر",
+      "شيل رابط المدونة من قائمة الفوتر",
+    ]) {
+      expect(route(message), message).toBe("site");
+    }
+  });
+
+  it("still sends header menu links and a page's link to the pages skill", () => {
+    for (const message of ["add a link to Contact in the header menu", "remove Blog from the menu", "ضيف رابط صفحة التواصل في المنيو", "change the page link of About to /about-us"]) {
+      expect(route(message), message).toBe("pages");
+    }
+  });
 });
 
 describe("code cards", () => {
