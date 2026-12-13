@@ -4,13 +4,12 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SECTION_OP_REJECT_CODES } from "@workspace/store-sections/agent";
 import { EditorAdapterProvider } from "../adapter.client";
-import type { EditorAdapter } from "../adapter.types";
-import type { AgentChatMessage } from "../lib/editor-agent-chat.lib";
-import { agentChatOf } from "../lib/editor-agent-chat.lib";
+import type { EditorAdapter, EditorAgentTurnView } from "../adapter.types";
+import { agentChatOf, type AgentSidebarView } from "../lib/editor-agent-chat.lib";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { createEditorStore } from "../state/editor.store";
-import { AgentDock, AgentMessages, AgentSuggestions, agentErrorKey, agentRejectKey } from "./agent-dock.client";
+import { AgentDock, AgentReplyExtra, AgentSuggestions, agentErrorKey, agentRejectKey } from "./agent-dock.client";
 
 const CAPABILITIES = {
   pages: true,
@@ -48,8 +47,14 @@ const editor = () =>
     defaultLocale: "ar",
   });
 
-const noUndo = { canUndo: () => false, undo: () => {} };
 const text = (html: string) => html.replace(/<!-- -->/g, "");
+
+const turnView = (extra: Partial<EditorAgentTurnView> = {}): EditorAgentTurnView => ({ reply: "Done", ops: [], applied: [], rejected: [], previews: {}, creditsUsed: 0, ...extra });
+const sidebarView = (turn: Partial<EditorAgentTurnView>, outcome?: AgentSidebarView["outcome"]): AgentSidebarView => ({
+  turn: turnView(turn),
+  request: { pageId: "p1", target: { kind: "page" }, contentLocale: "ar" },
+  ...(outcome && { outcome }),
+});
 
 describe("agent dock", () => {
   it("is hidden without the host's agent, and for a read-only editor", () => {
@@ -58,13 +63,25 @@ describe("agent dock", () => {
     expect(render(<AgentDock store={editor()} uiLocale="en" storeId="s1" />)).toContain(en.storeEditor.agent.title);
   });
 
-  it("has no 'soon' badge any more, and one chat per editor", () => {
+  it("starts folded, has no 'soon' badge, and one chat per editor", () => {
     const store = editor();
     const html = text(render(<AgentDock store={store} uiLocale="en" storeId="s1" />));
     expect(html).not.toMatch(/>Soon</);
     expect(html).toContain('aria-expanded="false"');
     expect(agentChatOf(store)).toBe(agentChatOf(store));
     expect(agentChatOf(store)).not.toBe(agentChatOf(editor()));
+  });
+
+  it("opens on the shared chat with the page's suggestions", () => {
+    const store = editor();
+    const dock = agentChatOf(store);
+    dock.setOpen(true);
+    // SSR reads the initial state.
+    dock.ui.getInitialState = dock.ui.getState;
+    const html = text(render(<AgentDock store={store} uiLocale="en" storeId="s1" />));
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("Add an FAQ section");
+    expect(html).toContain(en.storeEditor.agent.hint);
   });
 
   it("suggests by context: the selected section, or new sections for the page", () => {
@@ -79,20 +96,12 @@ describe("agent dock", () => {
     expect(page).toContain("Add a comparison table");
   });
 
-  it.each(["aiNoCredits", "aiDailyLimit", "rateLimited", "aiUnavailable", "aiFailed", "readOnly", "invalidInput", "invalidContent", "notFound", "generic", "stopped"] as const)(
-    "shows the %s message",
-    (error) => {
-      const messages: AgentChatMessage[] = [{ id: "e", role: "error", error }];
-      for (const locale of ["en", "ar"] as const) {
-        const html = text(render(<AgentMessages chat={noUndo} messages={messages} pending={false} creditsHref="/settings/plan" />, withAgent, locale));
-        const strings = (locale === "en" ? en : ar).storeEditor.agent.errors as Record<string, string>;
-        expect(html).toContain(strings[error]!.replace(/'/g, "&#x27;"));
-      }
-    },
-  );
-
-  it("links to credits when they ran out, and shows other host errors as the generic message", () => {
-    expect(render(<AgentMessages chat={noUndo} messages={[{ id: "e", role: "error", error: "aiNoCredits" }]} pending={false} creditsHref="/settings/plan" />)).toContain('href="/settings/plan"');
+  it("has a text in both languages for every host error, and the generic one for others", () => {
+    for (const error of ["aiNoCredits", "aiDailyLimit", "rateLimited", "aiUnavailable", "aiFailed", "readOnly", "invalidInput", "invalidContent", "notFound", "generic"]) {
+      expect(agentErrorKey(error)).toBe(error);
+      expect((en.storeEditor.agent.errors as Record<string, string>)[error]).toBeTruthy();
+      expect((ar.storeEditor.agent.errors as Record<string, string>)[error]).toBeTruthy();
+    }
     expect(agentErrorKey("versionConflict")).toBe("generic");
   });
 
@@ -105,23 +114,18 @@ describe("agent dock", () => {
     expect(agentRejectKey("something_new")).toBe("other");
   });
 
-  it("shows a reply's checklist, skipped items, credits and Undo while it is the latest step", () => {
-    const reply: AgentChatMessage = { id: "a", role: "assistant", text: "Done", applied: ["Changed a text"], rejected: ["bound_node"], creditsUsed: 1, undoMarker: {} };
-    const html = text(render(<AgentMessages chat={{ canUndo: () => true, undo: () => {} }} messages={[reply]} pending={false} creditsHref={null} />));
-    expect(html).toContain('role="log"');
-    expect(html).toContain('aria-live="polite"');
+  it("shows a reply's checklist and skipped items", () => {
+    const html = text(render(<AgentReplyExtra view={sidebarView({ rejected: [{ index: 1, code: "bound_node" }] }, { applied: ["Changed a text"], stale: false })} />));
     expect(html).toContain("Changed a text");
     expect(html).toContain("Skipped: this text comes from your products, so change it there");
-    expect(html).toContain("1 AI credit used");
-    expect(html).toContain(">Undo<");
-    const later = text(render(<AgentMessages chat={noUndo} messages={[reply]} pending={false} creditsHref={null} />));
-    expect(later).not.toContain(">Undo<");
+    expect(html).not.toContain("couldn&#x27;t make that change");
   });
 
-  it("says so politely when nothing was applied, and shows the typing indicator while waiting", () => {
-    const reply: AgentChatMessage = { id: "a", role: "assistant", text: "", applied: [], rejected: ["node_not_found"], creditsUsed: 0, undoMarker: null };
-    const html = text(render(<AgentMessages chat={noUndo} messages={[reply]} pending creditsHref={null} />));
-    expect(html).toContain("couldn&#x27;t make that change");
-    expect(html).toContain(en.storeEditor.agent.thinking);
+  it("says so politely when nothing was applied, and when the page changed meanwhile", () => {
+    const nothing = text(render(<AgentReplyExtra view={sidebarView({ rejected: [{ index: 0, code: "node_not_found" }] }, { applied: [], stale: false })} />));
+    expect(nothing).toContain("couldn&#x27;t make that change");
+    const stale = text(render(<AgentReplyExtra view={sidebarView({}, { applied: [], stale: true })} />));
+    expect(stale).toContain("The page changed while I was working");
+    expect(render(<AgentReplyExtra view={sidebarView({}, { applied: [], stale: false })} />)).toBe("");
   });
 });

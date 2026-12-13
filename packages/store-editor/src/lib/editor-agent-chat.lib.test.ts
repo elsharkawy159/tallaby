@@ -4,11 +4,12 @@ import { applySectionOps, type SectionOp } from "@workspace/store-sections/agent
 import { joinSectionFile } from "@workspace/store-sections/code-file";
 import { findNode } from "@workspace/store-sections/render";
 import type { EditorAgentTurnInput, EditorAgentTurnView } from "../adapter.types";
+import type { AiChatTransport } from "../ai-chat/ai-chat.types";
 import type { EditorResult } from "../editor.dto";
 import { codePreviewInput, createCodePreviewRunner, createCodePreviewStore, previewKey } from "../code/code-preview.lib";
 import { createEditorStore } from "../state/editor.store";
-import { createAgentChat } from "./editor-agent-chat.lib";
-import { mentionOf } from "./editor-agent.lib";
+import { createAgentChat, type AgentHost, type AgentPreviewSink, type AgentSidebarView } from "./editor-agent-chat.lib";
+import { mentionOf, type AgentMention } from "./editor-agent.lib";
 import { getInstance, refOf } from "./editor-selection.lib";
 
 const PAGE_ID = "6f1c3c7e-1f7a-4a4b-9d43-6f4c0e0d2a11";
@@ -34,6 +35,8 @@ const FILE = joinSectionFile({
   schema: { name: "FAQ", settings: [{ type: "text", id: "title", label: "Title", default: "FAQ" }] },
 });
 
+type Turn = (input: EditorAgentTurnInput) => Promise<EditorResult<EditorAgentTurnView>>;
+
 function setup() {
   const store = createEditorStore({
     pages: [{ id: PAGE_ID, slug: "", isHome: true, name: { ar: "الرئيسية", en: "Home" }, seo: {}, showInNav: true, content: { sections: [hero("s-a"), hero("s-b")] }, version: 1 }],
@@ -44,7 +47,7 @@ function setup() {
     chromeVersion: 1,
     defaultLocale: "ar",
   });
-  const chat = createAgentChat(store);
+  const dock = createAgentChat(store);
   const contexts = { page: "Home", header: "Header", footer: "Footer" };
   const mention = () => {
     const s = store.getState();
@@ -52,8 +55,18 @@ function setup() {
     const instance = sel ? getInstance({ content: s.pages[0]!.content, header: s.header, footer: s.footer }, refOf(sel)) : null;
     return mentionOf(sel, instance, "en", contexts);
   };
+  /** Sends one turn as the dock does: the context first, then the chat's send. */
+  const send = (
+    message: string,
+    opts: { turn?: Turn; transport?: AiChatTransport<EditorAgentTurnView>; uiLocale?: "ar" | "en"; mention?: AgentMention | null; preview?: AgentPreviewSink },
+  ) => {
+    const agent = { turn: opts.turn ?? (async () => ({ success: false, error: "generic" })), ...(opts.transport && { transport: opts.transport }) } as AgentHost;
+    dock.setContext({ agent, uiLocale: opts.uiLocale ?? "en", mention: opts.mention ?? null, preview: opts.preview ?? null });
+    return dock.chat.send(message);
+  };
+  const messages = () => dock.chat.store.getState().messages;
   const sections = () => store.getState().pages[0]!.content.sections;
-  return { store, chat, mention, sections };
+  return { store, dock, chat: dock.chat, send, messages, mention, sections };
 }
 
 const view = (extra: Partial<EditorAgentTurnView> = {}): EditorAgentTurnView => ({
@@ -72,17 +85,22 @@ function normalise(content: { sections: SectionInstance[] }, ops: unknown[], tar
   return applySectionOps(content, ops, { target, defaultLocale: "ar", allowCode: true, makeId: (k) => `${k === "section" ? "s" : "n"}-srv${++n}` }).applied.map((a) => a.op);
 }
 
+const lastView = (messages: ReturnType<ReturnType<typeof setup>["messages"]>) => {
+  const last = messages.at(-1);
+  return last?.role === "assistant" ? (last.view as AgentSidebarView) : undefined;
+};
+
 describe("agent chat turns", () => {
   it("sends the unsaved section of the selection, the outline, the page and the history", async () => {
-    const { store, chat, mention, sections } = setup();
+    const { store, send, mention, sections } = setup();
     const turn = vi.fn(async (_input: EditorAgentTurnInput): Promise<EditorResult<EditorAgentTurnView>> => ({ success: true, data: view({ reply: "First answer" }) }));
     // An unsaved edit to the section, then a click on one of its elements.
     store.getState().editSection({ target: "page", sectionId: "s-b" }, (i) => ({ ...i, customCss: "a{color:red}" }));
     store.getState().select({ target: "page", sectionId: "s-b", nodeId: "s-b-title" });
     store.getState().setLocale("en");
 
-    await chat.send({ message: "make it bigger", turn, uiLocale: "en", mention: mention() });
-    await chat.send({ message: "and red", turn, uiLocale: "en", mention: mention() });
+    await send("make it bigger", { turn, mention: mention() });
+    await send("and red", { turn, mention: mention() });
 
     const first = turn.mock.calls[0]![0];
     expect(first).toMatchObject({
@@ -106,27 +124,45 @@ describe("agent chat turns", () => {
     ]);
   });
 
+  it("streams through the host's transport when it has one, with the same input as the server action", async () => {
+    const { store, send, mention, messages } = setup();
+    store.getState().select({ target: "page", sectionId: "s-a" });
+    const turn = vi.fn<Turn>();
+    const transport = vi.fn<AiChatTransport<EditorAgentTurnView>>(async (_input, handlers) => {
+      handlers.onStep("writing");
+      handlers.onDelta("Stream");
+      handlers.onResult(view({ reply: "Streamed answer" }));
+    });
+    await send("hi", { turn, transport, mention: mention() });
+    expect(turn).not.toHaveBeenCalled();
+    const [input] = transport.mock.calls[0]!;
+    const body = { message: input.message, history: input.history, ...(input.extra as object) };
+    expect(body).toMatchObject({ message: "hi", uiLocale: "en", contentLocale: "ar", pageId: PAGE_ID, target: { kind: "page", sectionId: "s-a" }, history: [] });
+    expect((body as EditorAgentTurnInput).section).toMatchObject({ id: "s-a" });
+    expect(messages().at(-1)).toMatchObject({ role: "assistant", status: "done", text: "Streamed answer" });
+  });
+
   it("targets the page, with no section, when nothing is selected or the chip was removed", async () => {
-    const { chat } = setup();
+    const { send } = setup();
     const turn = vi.fn(async (_input: EditorAgentTurnInput): Promise<EditorResult<EditorAgentTurnView>> => ({ success: true, data: view() }));
-    await chat.send({ message: "add an FAQ section at the end", turn, uiLocale: "ar", mention: null });
+    await send("add an FAQ section at the end", { turn, uiLocale: "ar" });
     const input = turn.mock.calls[0]![0];
     expect(input.target).toEqual({ kind: "page" });
     expect(input).not.toHaveProperty("section");
   });
 
   it("sends the header instance for a header selection", async () => {
-    const { store, chat, mention } = setup();
+    const { store, send, mention } = setup();
     const turn = vi.fn(async (_input: EditorAgentTurnInput): Promise<EditorResult<EditorAgentTurnView>> => ({ success: true, data: view() }));
     store.getState().select({ target: "header", nodeId: "s-h-title" });
-    await chat.send({ message: "hi", turn, uiLocale: "en", mention: mention() });
+    await send("hi", { turn, mention: mention() });
     const input = turn.mock.calls[0]![0];
     expect(input.target).toEqual({ kind: "header" });
     expect((input.section as SectionInstance).id).toBe("header-1");
   });
 
   it("applies the ops as one undo step, selects the section, and Undo reverts exactly that step", async () => {
-    const { store, chat, mention, sections } = setup();
+    const { store, chat, send, messages, mention, sections } = setup();
     store.getState().select({ target: "page", sectionId: "s-b", nodeId: "s-b-title" });
     const before = structuredClone(sections());
     const pastBefore = store.getState().past.length;
@@ -139,7 +175,7 @@ describe("agent chat turns", () => {
       success: true,
       data: view({ ops: normalised, applied: ["Changed a text", "Changed the style"], creditsUsed: 1 }),
     });
-    await chat.send({ message: "bigger title", turn, uiLocale: "en", mention: mention() });
+    await send("bigger title", { turn, mention: mention() });
 
     const title = findNode(sections()[1]!.componentTree!, "s-b-title")!;
     expect(title.props.text).toBe("عنوان جديد");
@@ -148,8 +184,9 @@ describe("agent chat turns", () => {
     expect(store.getState().dirtyPages[PAGE_ID]).toBe(true);
     expect(store.getState().selection).toEqual({ target: "page", sectionId: "s-b" });
 
-    const reply = chat.store.getState().messages.at(-1)!;
-    expect(reply).toMatchObject({ role: "assistant", applied: ["Changed a text", "Changed the style"], creditsUsed: 1 });
+    const reply = messages().at(-1)!;
+    expect(reply).toMatchObject({ role: "assistant", status: "done", text: "Done.", creditsUsed: 1 });
+    expect(lastView(messages())?.outcome).toEqual({ applied: ["Changed a text", "Changed the style"], stale: false });
     expect(chat.canUndo(reply)).toBe(true);
     chat.undo(reply);
     expect(sections()).toEqual(before);
@@ -157,10 +194,10 @@ describe("agent chat turns", () => {
   });
 
   it("hides Undo once another edit is the latest step", async () => {
-    const { store, chat, sections } = setup();
+    const { store, chat, send, messages, sections } = setup();
     const ops = normalise({ sections: sections() }, [{ op: "remove_section", sectionId: "s-a" }], { kind: "page" });
-    await chat.send({ message: "remove the first", turn: async () => ({ success: true, data: view({ ops, applied: ["Removed the section"] }) }), uiLocale: "en", mention: null });
-    const reply = chat.store.getState().messages.at(-1)!;
+    await send("remove the first", { turn: async () => ({ success: true, data: view({ ops, applied: ["Removed the section"] }) }) });
+    const reply = messages().at(-1)!;
     expect(sections().map((s) => s.id)).toEqual(["s-b"]);
     expect(chat.canUndo(reply)).toBe(true);
     store.getState().editSection({ target: "page", sectionId: "s-b" }, (i) => ({ ...i, customCss: "b{}" }));
@@ -170,26 +207,23 @@ describe("agent chat turns", () => {
   });
 
   it("puts the host's code previews in the canvas's preview store (no preview call)", async () => {
-    const { store, chat, sections } = setup();
+    const { store, send, sections } = setup();
     const ops = normalise({ sections: sections() }, [{ op: "add_code_section", after: "end", file: FILE, name: "FAQ" }], { kind: "page" });
     const nodeId = (ops[0] as { newNodeId: string }).newNodeId;
     const sectionId = (ops[0] as { newSectionId: string }).newSectionId;
     // The host's props for the node: what its own apply wrote.
-    const hostContent = applySectionOps({ sections: sections() }, ops, { target: { kind: 'page' }, defaultLocale: 'ar', allowCode: true });
+    const hostContent = applySectionOps({ sections: sections() }, ops, { target: { kind: "page" }, defaultLocale: "ar", allowCode: true });
     const hostProps = findNode(hostContent.content.sections.at(-1)!.componentTree!, nodeId)!.props;
     const previewStore = createCodePreviewStore();
     const preview = vi.fn();
     const runner = createCodePreviewRunner({ preview, store: previewStore });
     const target = { locale: "ar" as const, pageId: PAGE_ID };
 
-    await chat.send({
-      message: "add an FAQ",
+    await send("add an FAQ", {
       turn: async () => ({
         success: true,
         data: view({ ops, applied: ["Added a new section «FAQ»"], previews: { [nodeId]: { html: "<div class=\"faq\"><h2>FAQ</h2></div>", css: "[data-node-id] .faq{padding:8px}", props: hostProps } } }),
       }),
-      uiLocale: "en",
-      mention: null,
       preview: { runner, target },
     });
 
@@ -207,54 +241,83 @@ describe("agent chat turns", () => {
   });
 
   it("stores the code node's props as the host normalised them", async () => {
-    const { chat, sections } = setup();
+    const { send, sections } = setup();
     const ops = normalise({ sections: sections() }, [{ op: "add_code_section", file: FILE }], { kind: "page" });
     const nodeId = (ops[0] as { newNodeId: string }).newNodeId;
     const hostProps = { apiVersion: 1, source: "<p>host</p>", css: "", schema: { name: "FAQ", settings: [] }, settings: {}, blocks: [], name: "FAQ" };
-    await chat.send({
-      message: "add",
-      turn: async () => ({ success: true, data: view({ ops, applied: ["Added"], previews: { [nodeId]: { html: "<p>host</p>", css: "", props: hostProps } } }) }),
-      uiLocale: "en",
-      mention: null,
-    });
+    await send("add", { turn: async () => ({ success: true, data: view({ ops, applied: ["Added"], previews: { [nodeId]: { html: "<p>host</p>", css: "", props: hostProps } } }) }) });
     const node = sections().flatMap((s) => (findNode(s.componentTree ?? [], nodeId) ? [findNode(s.componentTree!, nodeId)!] : []))[0]!;
     expect(node.props).toEqual(hostProps);
   });
 
   it("ignores a stopped turn's late answer", async () => {
-    const { chat, sections } = setup();
+    const { chat, send, messages, sections } = setup();
     const before = structuredClone(sections());
     const ops = normalise({ sections: before }, [{ op: "remove_section", sectionId: "s-a" }], { kind: "page" });
     let answer!: (value: EditorResult<EditorAgentTurnView>) => void;
     const turn = () => new Promise<EditorResult<EditorAgentTurnView>>((resolve) => (answer = resolve));
-    const sending = chat.send({ message: "remove", turn, uiLocale: "en", mention: null });
-    expect(chat.store.getState().pending).not.toBeNull();
+    const sending = send("remove", { turn });
+    expect(chat.store.getState().pending).toBe(true);
     chat.stop();
-    expect(chat.store.getState().pending).toBeNull();
+    expect(chat.store.getState().pending).toBe(false);
     answer({ success: true, data: view({ ops, applied: ["Removed the section"] }) });
     await sending;
     expect(sections()).toEqual(before);
-    expect(chat.store.getState().messages.map((m) => m.role)).toEqual(["user", "error"]);
-    expect(chat.store.getState().messages.at(-1)).toMatchObject({ role: "error", error: "stopped" });
+    expect(messages().map((m) => m.role)).toEqual(["user", "notice"]);
+    expect(messages().at(-1)).toMatchObject({ role: "notice", notice: "stopped" });
+  });
+
+  it("ignores a stopped stream: the transport is aborted and nothing is applied", async () => {
+    const { chat, send, sections } = setup();
+    const before = structuredClone(sections());
+    const ops = normalise({ sections: before }, [{ op: "remove_section", sectionId: "s-a" }], { kind: "page" });
+    let late!: () => void;
+    let aborted = false;
+    const transport: AiChatTransport<EditorAgentTurnView> = (_input, handlers, signal) =>
+      new Promise<void>((resolve) => {
+        signal.addEventListener("abort", () => (aborted = true));
+        late = () => {
+          handlers.onResult(view({ ops, applied: ["Removed the section"] }));
+          resolve();
+        };
+      });
+    const sending = send("remove", { transport });
+    chat.stop();
+    late();
+    await sending;
+    expect(aborted).toBe(true);
+    expect(sections()).toEqual(before);
   });
 
   it("shows an error from the host and a thrown call as generic", async () => {
-    const { chat } = setup();
-    await chat.send({ message: "a", turn: async () => ({ success: false, error: "aiNoCredits" }), uiLocale: "en", mention: null });
-    await chat.send({ message: "b", turn: async () => Promise.reject(new Error("network")), uiLocale: "en", mention: null });
-    const errors = chat.store.getState().messages.filter((m) => m.role === "error");
+    const { send, messages } = setup();
+    await send("a", { turn: async () => ({ success: false, error: "aiNoCredits" }) });
+    await send("b", { turn: async () => Promise.reject(new Error("network")) });
+    const errors = messages().filter((m) => m.role === "error");
     expect(errors).toEqual([expect.objectContaining({ error: "aiNoCredits" }), expect.objectContaining({ error: "generic" })]);
   });
 
+  it("keeps the host's skipped ops for the reply", async () => {
+    const { send, messages } = setup();
+    await send("x", { turn: async () => ({ success: true, data: view({ reply: "Can't", rejected: [{ index: 0, code: "bound_node" }] }) }) });
+    const v = lastView(messages())!;
+    expect(v.turn.rejected).toEqual([{ index: 0, code: "bound_node" }]);
+    expect(v.outcome).toEqual({ applied: [], stale: false });
+    expect(messages().at(-1)).not.toHaveProperty("undoMarker");
+  });
+
   it("marks a reply stale when its ops no longer fit the draft", async () => {
-    const { store, chat, sections } = setup();
+    const { store, send, messages, sections } = setup();
     const ops = normalise({ sections: sections() }, [{ op: "remove_section", sectionId: "s-a" }], { kind: "page" });
     let answer!: (value: EditorResult<EditorAgentTurnView>) => void;
-    const sending = chat.send({ message: "x", turn: () => new Promise((resolve) => (answer = resolve)), uiLocale: "en", mention: null });
+    const sending = send("x", { turn: () => new Promise((resolve) => (answer = resolve)) });
     // The seller removes it meanwhile.
     store.getState().editPage(PAGE_ID, (c) => ({ ...c, sections: c.sections.filter((s) => s.id !== "s-a") }));
     answer({ success: true, data: view({ ops, applied: ["Removed the section"], rejected: [] }) });
     await sending;
-    expect(chat.store.getState().messages.at(-1)).toMatchObject({ role: "assistant", stale: true, applied: [], undoMarker: null });
+    expect(messages().at(-1)).toMatchObject({ role: "assistant", status: "done" });
+    expect(messages().at(-1)).not.toHaveProperty("undoMarker");
+    expect(lastView(messages())?.outcome).toEqual({ applied: [], stale: true });
   });
+
 });

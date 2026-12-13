@@ -5,7 +5,8 @@ import { useLocale } from "next-intl";
 import { getPathname, useRouter } from "@/i18n/navigation";
 import { askForAiPoints } from "@/lib/billing/ai-points.lib";
 import { TOP_UP_TO_GO_ONLINE_HREF } from "@/lib/billing/top-up-to-go-online.lib";
-import type { EditorAdapter, EditorCapabilities } from "@workspace/store-editor";
+import type { EditorAdapter, EditorAgentTurnExtra, EditorAgentTurnView, EditorCapabilities } from "@workspace/store-editor";
+import { streamAiTurn } from "@workspace/store-editor/ai-chat";
 import { sellerMediaAdapter } from "@/components/media/media-adapter.client";
 import { createFormFromTemplate } from "@/app/[locale]/(main)/stores/[storeId]/website/forms/forms.server";
 import { applyTemplate, templatePreview, undoTemplate } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.server";
@@ -161,6 +162,20 @@ export function useSellerEditorAdapter(
             if (!result.success && result.error === "aiNoCredits") void askForAiPoints();
             return result;
           },
+          // The same turn streamed through the `sidebar` SSE route (F-142x); `turn` stays the non-streaming fallback.
+          transport: ({ message, history, extra }, handlers, signal) =>
+            streamAiTurn<EditorAgentTurnView>(
+              `/api/stores/${encodeURIComponent(storeId)}/ai/sidebar`,
+              { ...(extra as EditorAgentTurnExtra), message, history },
+              {
+                ...handlers,
+                onError: (error) => {
+                  if (error === "aiNoCredits") void askForAiPoints();
+                  handlers.onError(error);
+                },
+              },
+              signal,
+            ),
         },
       }),
       ...(codeSections && {

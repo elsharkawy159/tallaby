@@ -23,6 +23,7 @@ import type { SavedBlock } from "@workspace/lib/store-sites/blocks";
 import type { ProductDetail } from "@workspace/store-sections/render";
 import type { TemplateActionResult, TemplatePreviewView } from "./templates.dto";
 import type { EditorLinkOverrides } from "./lib/editor-links.lib";
+import type { AiChatTransport } from "./ai-chat/ai-chat.types";
 import type { ReactNode } from "react";
 
 export type { EditorLinkOverrides, EditorLinks } from "./lib/editor-links.lib";
@@ -163,6 +164,9 @@ export type EditorAgentTurnInput = {
   history: EditorAgentHistoryTurn[];
 };
 
+/** What a streamed turn sends besides `message` and `history` (`AiChatTurnInput.extra`): the rest of `EditorAgentTurnInput`. */
+export type EditorAgentTurnExtra = Omit<EditorAgentTurnInput, "message" | "history">;
+
 export type EditorAgentTurnView = {
   /** The agent's answer, in the seller's language (≤ 600 characters). */
   reply: string;
@@ -248,7 +252,14 @@ export type EditorAdapter = {
    * drafts; it writes nothing itself. Absent = no agent.
    */
   agent?: {
+    /** One turn through the server action (no streaming): the fallback when there is no `transport`. */
     turn(input: EditorAgentTurnInput): Promise<EditorResult<EditorAgentTurnView>>;
+    /**
+     * The same turn streamed (F-142x), usually `streamAiTurn` over the host's
+     * `sidebar` SSE route; its body is `{ message, history, ...extra }`, the
+     * input `turn` takes. Used when present.
+     */
+    transport?: AiChatTransport<EditorAgentTurnView>;
   };
 
   // Optional groups; present iff the matching capability is true.
