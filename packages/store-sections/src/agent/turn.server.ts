@@ -2,7 +2,7 @@
  * One turn of the website editor's AI agent (ROADMAP F-83c, F-101g/j), without
  * the host's auth, billing and data loading: one model call, the ops applied to
  * a copy of the sent content with the full server checks after each op, and
- * one retry with the problems when a code op failed its checks. Server only.
+ * one retry with the problems when a code op failed its checks or a patch missed. Server only.
  *
  * The host (the dashboard action) checks the store, the switch, the caps and
  * the credits, validates the sent section, and renders the code previews.
@@ -118,6 +118,8 @@ export function validateAgentContent(content: { sections: SectionInstance[] }): 
   }));
 }
 
+const RETRY_CODES: ReadonlySet<SectionOpRejectCode> = new Set(["invalid_code", "patch_no_match", "patch_ambiguous"]);
+
 function retryText(rejected: readonly RejectedOp[]): string {
   const lines: string[] = [];
   let bytes = 0;
@@ -168,7 +170,8 @@ export async function runEditorAgentTurn(req: EditorAgentTurnRequest, deps: { ca
   let modelCalls = 1;
   let retried = false;
 
-  const codeProblems = kept.result.rejected.filter((r) => r.code === "invalid_code");
+  // Code that fails its checks, and patches whose "find" missed or matched twice (a miscopied line is common): one retry with the issues.
+  const codeProblems = kept.result.rejected.filter((r) => RETRY_CODES.has(r.code));
   if (codeProblems.length && req.maxModelCalls >= 2) {
     retried = true;
     modelCalls = 2;

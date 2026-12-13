@@ -808,11 +808,16 @@ export function applyPatch(
   file: string,
   edits: readonly { find: string; replace: string }[],
 ): { ok: true; file: string } | { ok: false; code: "patch_no_match" | "patch_ambiguous"; message: string } {
+  const fix = "copy the text exactly from the current file, or send the whole file with update_code_section";
   let text = file;
   for (const [i, { find, replace }] of edits.entries()) {
     const at = find ? text.indexOf(find) : -1;
-    if (at < 0) return { ok: false, code: "patch_no_match", message: `Edit ${i + 1}: its "find" text is not in the current file (copy it exactly, spaces included)` };
-    if (text.indexOf(find, at + 1) >= 0) return { ok: false, code: "patch_ambiguous", message: `Edit ${i + 1}: its "find" text appears more than once; make it longer so it is unique` };
+    if (at < 0) return { ok: false, code: "patch_no_match", message: `Edit ${i + 1}: "find" not found; ${fix}` };
+    if (text.indexOf(find, at + 1) >= 0) {
+      let count = 0;
+      for (let from = text.indexOf(find); from >= 0; from = text.indexOf(find, from + 1)) count += 1;
+      return { ok: false, code: "patch_ambiguous", message: `Edit ${i + 1}: "find" found ${count} times; make it unique, or send the whole file with update_code_section` };
+    }
     text = text.slice(0, at) + replace + text.slice(at + find.length);
   }
   return { ok: true, file: text };

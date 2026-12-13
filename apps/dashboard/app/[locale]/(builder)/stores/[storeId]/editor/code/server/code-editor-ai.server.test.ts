@@ -390,6 +390,9 @@ describe("codeEditorAiTurn", () => {
       mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [miss] }, cached: false });
       const result = await codeEditorAiTurn(STORE_ID, input());
       expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, rejected: [{ code: "patch_no_match" }] } });
+      // The one retry ran (a miscopied find is worth a second try), and the point still went back.
+      expect(mocks.generateStructured).toHaveBeenCalledTimes(2);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
     });
 
     it("is not offered on a draft fix (its finds would come from the draft but apply to the saved file)", async () => {

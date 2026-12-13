@@ -136,10 +136,46 @@ describe("runEditorAgentTurn", () => {
     expect((callModel.mock.calls[1] as unknown as [{ text: string }])[0].text).toMatch(/op 1 \(patch_code_section on s-code\): invalid_code[\s\S]*Script tags are not allowed/);
     expect(result.rejected).toMatchObject([{ code: "invalid_code" }]);
 
-    // A miss is refused without a retry (nothing to fix in the code).
-    const miss = vi.fn(async () => answer([row({ op: "patch_code_section", sectionId: "s-code", editsJson: '[{"find":"<h5>","replace":"x"}]' })]));
-    expect((await runEditorAgentTurn(req, { callModel: miss })).rejected).toMatchObject([{ code: "patch_no_match" }]);
-    expect(miss).toHaveBeenCalledTimes(1);
+  });
+
+  describe("patch retry", () => {
+    const setup = () => {
+      const added = applySectionOps(request().content, [{ op: "add_code_section", file: GOOD_FILE, newSectionId: "s-code" }], { target: { kind: "page", sectionId: "s-hero" }, defaultLocale: "ar", allowCode: true });
+      const code = added.content.sections.find((s) => s.id === "s-code")!;
+      return request({ target: { kind: "page", sectionId: "s-code" }, section: code, content: added.content, message: "make the title an h3" });
+    };
+    const patch = (edits: { find: string; replace: string }[]) => row({ op: "patch_code_section", sectionId: "s-code", editsJson: JSON.stringify(edits) });
+    const good = patch([{ find: "<h2>", replace: "<h3>" }, { find: "</h2>", replace: "</h3>" }]);
+
+    it("a no-match patch retries once, the retry text names the failed edit, and attempt 2 is applied", async () => {
+      const callModel = vi.fn().mockResolvedValueOnce(answer([patch([{ find: "<h2>", replace: "<h3>" }, { find: "</h5>", replace: "</h3>" }])])).mockResolvedValueOnce(answer([good]));
+      const result = await runEditorAgentTurn(setup(), { callModel });
+      expect(callModel).toHaveBeenCalledTimes(2);
+      expect(result.modelCalls).toBe(2);
+      expect(result.retried).toBe(true);
+      const text = (callModel.mock.calls[1] as unknown as [{ text: string; attempt: number }])[0].text;
+      expect(text).toContain("op 1 (patch_code_section on s-code): patch_no_match");
+      expect(text).toContain('Edit 2: "find" not found; copy the text exactly from the current file, or send the whole file with update_code_section');
+      expect(result.rejected).toEqual([]);
+      expect(result.ops).toEqual([expect.objectContaining({ op: "update_code_section", sectionId: "s-code" })]);
+      expect((result.ops[0] as { file: string }).file).toContain("<h3>{{ section.settings.title }}</h3>");
+    });
+
+    it("an ambiguous patch retries with the match count; a worse retry keeps the first answer", async () => {
+      const ambiguous = patch([{ find: "h2>", replace: "h3>" }]);
+      const callModel = vi.fn().mockResolvedValueOnce(answer([ambiguous])).mockResolvedValueOnce(answer([ambiguous]));
+      const result = await runEditorAgentTurn(setup(), { callModel });
+      expect(callModel).toHaveBeenCalledTimes(2);
+      expect((callModel.mock.calls[1] as unknown as [{ text: string }])[0].text).toContain('Edit 1: "find" found 2 times; make it unique');
+      expect(result.rejected).toMatchObject([{ code: "patch_ambiguous" }]);
+    });
+
+    it("no retry without a second model call", async () => {
+      const callModel = vi.fn(async () => answer([patch([{ find: "<h5>", replace: "x" }])]));
+      const result = await runEditorAgentTurn({ ...setup(), maxModelCalls: 1 }, { callModel });
+      expect(callModel).toHaveBeenCalledTimes(1);
+      expect(result.rejected).toMatchObject([{ code: "patch_no_match" }]);
+    });
   });
 
   it("retries once with the problems when a code file has <script>, then rejects it", async () => {
