@@ -8,6 +8,7 @@ import type { AppCategory } from "@workspace/apps";
 import { cn } from "@workspace/ui/lib/utils";
 import { CtaButton } from "@/components/marketing/site/cta-button";
 import type { AppListItem } from "@/lib/apps-site/apps-catalog";
+import { APP_SEARCH_SUGGESTIONS } from "@/lib/apps-site/apps-search.lib";
 import { appPath, appsPath } from "@/lib/apps-site/apps-urls.lib";
 import { THEME_SEARCH_MAX, searchIn } from "@/lib/themes/theme-filters.lib";
 import { AppRow } from "./app-row";
@@ -104,7 +105,25 @@ export function AppList({ apps }: { apps: (AppListItem & { logo: React.ReactNode
       {shown.size ? null : (
         <div className="flex flex-col items-center rounded-card-sm bg-surface-muted px-6 py-16 text-center">
           <h2 className="text-xl font-bold text-ink-900">{t("emptyTitle")}</h2>
-          <p className="mt-2 mb-6 max-w-[420px] text-pretty text-ink-600">{t("emptyBody")}</p>
+          <p className="mt-2 max-w-[420px] text-pretty text-ink-600">{t("emptyBody")}</p>
+          <div role="group" aria-label={t("suggestionsLabel")} className="mt-5 mb-7 flex flex-wrap items-center justify-center gap-2">
+            <span aria-hidden className="text-sm font-semibold text-ink-500">
+              {t("suggestionsLabel")}
+            </span>
+            {APP_SEARCH_SUGGESTIONS.map((id) => {
+              const word = t(`suggestions.${id}`);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => change({ q: word, category: null })}
+                  className="h-11 rounded-full border border-line-strong bg-surface px-4 text-[14.5px] font-semibold text-ink-700 hover:border-ink-brand hover:text-ink-900"
+                >
+                  {word}
+                </button>
+              );
+            })}
+          </div>
           <CtaButton type="button" onClick={() => change({ q: "", category: null })}>
             {t("showAll")}
           </CtaButton>

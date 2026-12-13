@@ -62,21 +62,41 @@ export function appList(locale: string, switches: AppSwitches): AppListItem[] {
 
 /**
  * The home page's rows, by what the seller wants to do; `apps.goals.<id>` holds
- * the words. An app that isn't open is left out of its row.
+ * the words. An app that isn't open is left out of its row. Two rows a line on
+ * wide screens, so keep an even count. No row names one shipping company alone.
  */
 export const APP_GOALS = [
   { id: "sell", category: "marketing", apps: ["bundles", "quantity_offers", "cross_sell", "coupons"] },
+  { id: "reach", category: "marketing", apps: ["tallaby_souq", "email_campaigns", "product_feeds", "newsletter_subscribers"] },
   { id: "pay", category: "payments", apps: ["tallaby_pay", "paymob", "kashier", "easykash"] },
-  { id: "protect", category: "orders", apps: ["order_protection", "missed_orders", "min_order", "downsell"] },
+  { id: "protect", category: "orders", apps: ["order_protection", "cod_deposit", "missed_orders", "min_order"] },
   { id: "measure", category: "tracking", apps: ["meta_pixel", "tiktok_pixel", "snapchat_pixel", "google_analytics"] },
-  { id: "storefront", category: "storefront", apps: ["whatsapp_button", "size_chart", "store_app", "languages"] },
-  { id: "time", category: "ai", apps: ["ai_assistants", "bosta", "google_sheets", "developer_api"] },
+  { id: "storefront", category: "storefront", apps: ["reviews", "whatsapp_button", "size_chart", "languages"] },
+  { id: "brand", category: "storefront", apps: ["custom_domain", "store_app", "remove_branding", "qr_codes"] },
+  { id: "time", category: "ai", apps: ["ai_assistants", "inventory", "google_sheets", "developer_api"] },
 ] as const satisfies readonly { id: string; category: AppCategory; apps: readonly AppId[] }[];
 
-/** Other open apps to show under one, its own category first. */
+/** Not-open apps of the same category shown under an app, at most: they name the other companies coming (a shipping app is never alone). */
+const RELATED_SOON = 2;
+
+/**
+ * Other apps to show under one: its open neighbours in the category, then up
+ * to two of the category's coming ones, then open apps that work in the same
+ * place (orders, checkout…), then the rest of the open apps.
+ */
 export function relatedApps(items: readonly AppListItem[], app: Pick<AppListItem, "id" | "category">, limit: number): AppListItem[] {
-  const open = items.filter((item) => item.id !== app.id && isOpen(item));
-  return [...open.filter((item) => item.category === app.category), ...open.filter((item) => item.category !== app.category)].slice(0, limit);
+  const others = items.filter((item) => item.id !== app.id);
+  const sameCategory = others.filter((item) => item.category === app.category);
+  const surfaces = new Set<string>(getApp(app.id)?.surfaces ?? []);
+  const shares = (item: AppListItem) => manifestOf(item.id).surfaces.some((surface) => surfaces.has(surface));
+  const elsewhere = others.filter((item) => item.category !== app.category && isOpen(item));
+  const ranked = [
+    ...sameCategory.filter(isOpen),
+    ...sameCategory.filter((item) => !isOpen(item)).slice(0, RELATED_SOON),
+    ...elsewhere.filter(shares),
+    ...elsewhere.filter((item) => !shares(item)),
+  ];
+  return ranked.slice(0, limit);
 }
 
 /** The manifest of a listed app (its colours, logo and long text). */

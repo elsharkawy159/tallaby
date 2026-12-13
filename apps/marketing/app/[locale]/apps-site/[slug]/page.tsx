@@ -90,7 +90,15 @@ export default async function AppPage({ params }: Props) {
             <h1 className="text-[clamp(28px,4vw,44px)] leading-[1.3] font-bold text-balance text-ink-900 en:leading-[1.15] en:tracking-[-0.02em]">
               <bdi>{name}</bdi>
             </h1>
-            <p className="mt-0.5 text-[15.5px] text-ink-500">{app.kind === "integration" ? t("app.worksWith", { vendor }) : t("app.byTallaby")}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15.5px] text-ink-500">
+              {app.kind === "integration" ? t("app.worksWith", { vendor }) : t("app.byTallaby")}
+              {mode === "builtin" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-tint-strong px-2.5 text-[13px] leading-[1.9] font-semibold text-ink-700">
+                  <Check aria-hidden className="size-3.5 text-teal-500 dark:text-ink-brand" />
+                  {t("app.included")}
+                </span>
+              ) : null}
+            </p>
           </div>
           <div className="w-full max-[640px]:hidden min-[861px]:w-[290px]">
             {action("min-[861px]:w-full")}

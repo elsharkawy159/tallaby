@@ -2230,6 +2230,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-12 | "For new sellers, make the first step to download the Tallaby mobile app. If iOS, show the add product step normally. If installed, show the next step." | F-141 | **Built** 2026-12-12 (§7), not deployed; no changelog |
 | 2026-12-13 | "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points; make the plan" | F-142 | **Approved** 2026-12-13, owner chose the recommendations and no image generation (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`) |
 | 2026-12-13 | "Redesign all ~85 niche templates to be built with Liquid" (after "convert all of them into liquid, best folder structure and clean code, improve the design, trendy, like Shopify templates, use sub agents"); then "Yes I need to make all of our templates to be in Liquid code" and "make a good reusable system and best folder structure for the themes" | F-143 | **Pilot built** 2026-12-13 (§7), not deployed; no changelog yet |
+| 2026-12-13 | "let's analyze our seller's dashboard pages links places and seller's experience and the pages mapping and work on Improve the UX and seller flow of the dashboard"; then "can you do the fixes? also, on products pages the categories dropdown has only 3 categories, should show all seller's products categories" | Dashboard UX (no ID; `docs/dashboard-ux-map.md`) | **Analysis done** 2026-12-13 (pages map, recommendations, decisions D1–D8 waiting for the owner); bug fixes B1–B8 and the products category filter **built** 2026-12-13 (§7), not deployed; no changelog (fixes) |
 
 ---
 
@@ -2826,6 +2827,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-143n Release: docs, changelog, docs bundle
 
 ## 7. Log
+
+### 2026-12-13 — Dashboard UX analysis and navigation bug fixes (owner request; no migration; not deployed; no changelog: fixes)
+
+- **Analysis:** `docs/dashboard-ux-map.md`: map of all 101 dashboard routes (about 70 real pages, 31 redirects or stubs), the sidebar, header, palette, mobile and settings surfaces, the signup-to-first-sale journey, and P0/P1/P2 recommendations with owner decisions D1–D8 (sidebar v2, trial countdown, empty home metrics, "Get the app" step and others). None of the P1/P2 work is started.
+- **Products category filter** (`da5e0322`): the dropdown listed only store categories set directly on a product, while the Category column falls back to the Tallaby category (`5743fa34`), so most names could not be picked. It now lists the store's whole category tree ("Main › Sub") plus the Tallaby categories shown for products with no store category (`t:<id>`); a main category matches its sub-categories (`categoryBranchIds`); old `?category=<uuid>` links work.
+- **Badges, links, palette, copy** (`db26a5f4`): the Orders badge counts orders waiting to be prepared (`awaitingPrepCondition`, shared with the home attention card) instead of every order line; the Forms badge counts the selected store only; Sales pop-up (settings menu), Edit policies (setup card) and the bell's settings button open their final pages; the palette lists Your own riders only for self-delivery stores; the Help FAQ and product setup card say when a new store goes live.
+- **Right store from App Center and home** (`3349da18`): new `GET /api/stores/<id>/open?next=` selects one of the session seller's own, non-archived stores (shared `findSelectableStore`, same cookie as the switcher) and redirects to a validated same-origin dashboard path; account-level App Center tiles and home cards for another store use it; the dead store chips on Not completed orders are gone.
+- **Open:** low-stock bell rows still carry no `storeId` (the `0125` trigger doesn't write it), so they open through the store-less redirect; a future migration can add it.
+- **Checks:** dashboard typecheck clean; vitest for the touched areas green (626 passed); the one failing dashboard test (`templates.lib.test.ts`, "one template per niche") comes from the concurrent F-143 template work. DB integration tests skipped (no `TEST_DATABASE_URL`); no browser E2E run.
 
 ### 2026-12-13 — F-143 Every template as a Liquid theme: kit, theme builder and three pilot themes (owner request; no migration; not deployed; no changelog until release)
 

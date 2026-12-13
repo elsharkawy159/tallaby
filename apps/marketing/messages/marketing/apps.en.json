@@ -48,7 +48,7 @@
       "title": "All apps",
       "lead": "Search by name, or by what you want your store to do.",
       "searchLabel": "Search apps",
-      "searchPlaceholder": "Search, like “discount” or “Bosta”",
+      "searchPlaceholder": "Search, like “discount” or “shipping”",
       "searchClear": "Clear the search",
       "categories": "Categories",
       "allCategories": "All",
@@ -56,7 +56,15 @@
       "soon": "Coming soon",
       "emptyTitle": "No app matches this",
       "emptyBody": "Try another word, or look through all the apps.",
-      "showAll": "See all apps"
+      "showAll": "See all apps",
+      "suggestionsLabel": "Try",
+      "suggestions": {
+        "shipping": "shipping",
+        "payments": "payment",
+        "discount": "discount",
+        "whatsapp": "WhatsApp",
+        "ads": "pixel"
+      }
     },
     "categories": {
       "ai": {
@@ -110,6 +118,10 @@
         "title": "Sell more in each order",
         "body": "Give customers a reason to add one more thing."
       },
+      "reach": {
+        "title": "Reach more shoppers",
+        "body": "Show your products in more places, and email your customers."
+      },
       "pay": {
         "title": "Get paid online",
         "body": "Cards, mobile wallets and installments at checkout."
@@ -124,7 +136,11 @@
       },
       "storefront": {
         "title": "Help shoppers decide",
-        "body": "Quick answers, the right size and their own language."
+        "body": "Reviews, quick answers, the right size and their own language."
+      },
+      "brand": {
+        "title": "Make the store yours",
+        "body": "Your own domain and app, with no Tallaby badge."
       },
       "time": {
         "title": "Save time every day",
@@ -180,6 +196,7 @@
     "app": {
       "metaTitle": "{name} for your online store",
       "byTallaby": "By Tallaby",
+      "included": "In every store",
       "worksWith": "Connects to {vendor}",
       "actions": "Add the app",
       "action": {

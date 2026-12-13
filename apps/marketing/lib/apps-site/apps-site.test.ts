@@ -9,6 +9,7 @@ import en from "@/messages/marketing/apps.en.json";
 import { proxy } from "@/proxy";
 import { APP_GOALS, SITE_APPS, appList, appLogoSrc, findSiteApp, isOpen, relatedApps } from "./apps-catalog";
 import { RESERVED_APP_SLUGS, appsDecision } from "./apps-routing";
+import { APP_SEARCH_SUGGESTIONS } from "./apps-search.lib";
 import { APPS_TITLE_MAX, appPageTitle, appsRobots, appsSitemap } from "./apps-seo.lib";
 import { appsPath, appsUrl, installHref } from "./apps-urls.lib";
 
@@ -101,11 +102,45 @@ describe("the apps it shows", () => {
     expect(find("discount")).toContain("automatic_discounts");
   });
 
-  it("suggests other open apps, the same category first", () => {
+  it("home rows: four live apps each, never repeated, an even count, and no shipping company alone", () => {
+    expect(APP_GOALS.length % 2).toBe(0);
+    const ids = APP_GOALS.flatMap(({ apps }) => apps);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const goal of APP_GOALS) {
+      expect(goal.apps, goal.id).toHaveLength(4);
+      for (const id of goal.apps) {
+        const app = SITE_APPS.find((item) => item.id === id);
+        expect(app, id).toBeDefined();
+        expect(app!.status, id).toBe("live");
+        expect(app!.installMode, id).not.toBe("request");
+      }
+      expect(goal.apps.filter((id) => SITE_APPS.find((app) => app.id === id)!.category === "shipping").length, goal.id).not.toBe(1);
+    }
+  });
+
+  it("suggests the same category first, open ones before coming ones", () => {
     const related = relatedApps(list(), { id: "bosta", category: "shipping" }, 6);
     expect(related).toHaveLength(6);
-    expect(related[0]!.category).toBe("shipping");
-    expect(related.every((app) => isOpen(app) && app.id !== "bosta")).toBe(true);
+    expect(related.map(({ id }) => id).slice(0, 3)).toEqual(["wassalha", "mylerz", "jt_express"]);
+    expect(related.some(({ id }) => id === "bosta")).toBe(false);
+    // Past two coming ones, only open apps, those that work in the same place first.
+    expect(related.slice(3).every(isOpen)).toBe(true);
+    expect(related.slice(3).every(({ id }) => SITE_APPS.find((app) => app.id === id)!.surfaces.some((s) => findSiteApp("bosta")!.surfaces.includes(s)))).toBe(true);
+  });
+
+  it("a category with many open apps shows only open ones", () => {
+    const related = relatedApps(list(), { id: "coupons", category: "marketing" }, 6);
+    expect(related.every((app) => isOpen(app) && app.category === "marketing" && app.id !== "coupons")).toBe(true);
+  });
+
+  it("every word offered on an empty search finds apps, in both languages", () => {
+    for (const [locale, messages] of [["ar", ar], ["en", en]] as const) {
+      const items = appList(locale, { tallabyPayLive: true });
+      for (const id of APP_SEARCH_SUGGESTIONS) {
+        const word = messages.apps.list.suggestions[id];
+        expect(items.filter(searchIn(items, word)).length, `${locale} ${word}`).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("every logo file is on this site too, the same as the dashboard's", () => {
