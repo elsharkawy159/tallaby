@@ -3834,6 +3834,8 @@ export const aiUsageLogs = pgTable("ai_usage_logs", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("ai_usage_logs_seller_feature_created_idx").using("btree", table.sellerId, table.feature, table.createdAt.desc()),
+	/** The AI daily dollar cap's sum per seller and day (0209, F-142r). */
+	index("ai_usage_logs_seller_created_idx").using("btree", table.sellerId, table.createdAt.desc()),
 	index("ai_usage_logs_ref_idx").using("btree", table.refId).where(sql`ref_id IS NOT NULL`),
 	foreignKey({
 			columns: [table.sellerId],
