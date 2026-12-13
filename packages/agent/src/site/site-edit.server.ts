@@ -16,7 +16,11 @@ import type { AiMeter } from "./meter.server";
 
 export const SITE_EDIT_MAX_OUTPUT_TOKENS = 12_000;
 
-export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & { suggestions?: boolean };
+export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & {
+  suggestions?: boolean;
+  /** An answer-only turn (e.g. explain, `allowedOps: []`) keeps its point when the reply is not empty. */
+  keepPointWithoutChange?: boolean;
+};
 
 export type SiteEditOutcome = { ok: true; result: EditorAgentTurnResult; pointsUsed: number } | { ok: false; error: "aiFailed" };
 
@@ -26,7 +30,7 @@ export async function runSiteEdit(
   input: SiteEditInput,
   deps: { runEditorAgentTurn: typeof runEditorAgentTurn } = { runEditorAgentTurn },
 ): Promise<SiteEditOutcome> {
-  const { suggestions, ...request } = input;
+  const { suggestions, keepPointWithoutChange, ...request } = input;
   const schema = suggestions ? editorAgentModelOutputWithSuggestionsSchema : editorAgentModelOutputSchema;
   try {
     const result = await deps.runEditorAgentTurn(
@@ -36,7 +40,9 @@ export async function runSiteEdit(
           meter.model({ schema: schema as never, system, text, maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS }),
       },
     );
-    const pointsUsed = await meter.settle({ changed: result.applied.length > 0 });
+    const pointsUsed = await meter.settle({
+      changed: result.applied.length > 0 || (keepPointWithoutChange === true && result.reply.trim().length > 0),
+    });
     return { ok: true, result, pointsUsed };
   } catch (error) {
     console.error("[ai] site edit failed", error instanceof Error ? error.name : "error", { calls: meter.calls });

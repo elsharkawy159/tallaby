@@ -35,6 +35,19 @@ describe("runSiteEdit", () => {
     expect(meter.settle).toHaveBeenCalledWith({ changed: false });
   });
 
+  it("keeps the point of an answer-only turn with a reply", async () => {
+    const meter = meterFake();
+    await runSiteEdit(meter, 5, { ...input, keepPointWithoutChange: true }, { runEditorAgentTurn: vi.fn(async () => resultWith([])) });
+    expect(meter.settle).toHaveBeenCalledWith({ changed: true });
+  });
+
+  it("refunds an answer-only turn with an empty reply", async () => {
+    const meter = meterFake();
+    const empty = vi.fn(async () => ({ applied: [], reply: "  " }) as never);
+    await runSiteEdit(meter, 5, { ...input, keepPointWithoutChange: true }, { runEditorAgentTurn: empty });
+    expect(meter.settle).toHaveBeenCalledWith({ changed: false });
+  });
+
   it("refunds once and returns aiFailed when the engine throws", async () => {
     const meter = meterFake();
     vi.spyOn(console, "error").mockImplementation(() => {});
