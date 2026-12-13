@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AI_CHAT_MAX_MESSAGES, activeAiSuggestions, type AiStreamHandlers } from "@workspace/store-editor/ai-chat";
 import type { EditWithAiInput, EditWithAiProposal, EditWithAiTurnView } from "./server/edit-with-ai.dto";
 import {
+  afterStoreChange,
   classifyFile,
   cleanLinks,
   createEditWithAiChat,
@@ -626,5 +627,39 @@ describe("sessionStorage", () => {
     ai.clear();
     expect(messages()).toEqual([]);
     expect(ai.composer.getState().attachments).toEqual([]);
+  });
+});
+
+describe("afterStoreChange (F-142 W4)", () => {
+  const editorFake = (saved = true) => ({ flush: vi.fn(async () => saved), refreshData: vi.fn() });
+
+  it("saves the pending edits and reloads after a pages, brand or design change", async () => {
+    for (const skill of ["pages", "brand", "design"]) {
+      const editor = editorFake();
+      const reload = vi.fn();
+      await afterStoreChange(editor, skill, reload);
+      expect(editor.flush).toHaveBeenCalledTimes(1);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(editor.refreshData).not.toHaveBeenCalled();
+    }
+  });
+
+  it("never reloads when the save fails, so no edit is lost", async () => {
+    const reload = vi.fn();
+    await afterStoreChange(editorFake(false), "pages", reload);
+    await afterStoreChange({ flush: vi.fn(async () => { throw new Error("x"); }), refreshData: vi.fn() }, "brand", reload);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("only refreshes the catalog after a products, settings or shipping change", async () => {
+    for (const skill of ["products", "settings", "shipping"]) {
+      const editor = editorFake();
+      const reload = vi.fn();
+      await afterStoreChange(editor, skill, reload);
+      expect(editor.refreshData).toHaveBeenCalledTimes(1);
+      expect(editor.flush).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    }
+    await afterStoreChange(null, "pages", vi.fn());
   });
 });

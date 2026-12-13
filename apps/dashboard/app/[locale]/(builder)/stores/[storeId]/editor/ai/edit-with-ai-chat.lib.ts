@@ -39,6 +39,29 @@ import {
  * stays, and Undo is simply not offered.
  */
 
+/**
+ * Confirmed changes the open editor holds a copy of, so it must reload: `design` (the theme drafts), `pages`
+ * (the pages list, page SEO, and the header menu, which bumps the chrome version) and `brand` (logo, favicon,
+ * banners shown in the canvas). The editor's `refreshData` reloads only its catalog (products, categories), so
+ * without a reload the next editor save would hit `version_conflict` or write stale page settings back.
+ */
+export const EDITOR_RELOAD_SKILLS: ReadonlySet<string> = new Set(["design", "pages", "brand"]);
+
+/**
+ * After a confirmed store change. Products, settings or shipping: the canvas reloads its store data. A skill in
+ * `EDITOR_RELOAD_SKILLS`: the editor saves its pending edits, then the page reloads (the chat is kept in
+ * sessionStorage), as after "Fill missing translations". If the save fails nothing reloads, so no edit is lost.
+ */
+export async function afterStoreChange(
+  editor: { flush: () => Promise<boolean>; refreshData: () => void } | null,
+  skill: string,
+  reload: () => void,
+): Promise<void> {
+  if (!editor) return;
+  if (!EDITOR_RELOAD_SKILLS.has(skill)) return editor.refreshData();
+  if (await editor.flush().catch(() => false)) reload();
+}
+
 export const chatStorageKey = (storeId: string) => `tallaby:edit-with-ai:${storeId}`;
 
 export type AttachmentError = "type" | "size" | "tooMany" | "upload" | "uploadUnavailable";

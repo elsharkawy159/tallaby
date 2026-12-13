@@ -11,7 +11,7 @@ import { translateSiteWithAi } from "../server/ai-translate.server";
 import { cancelEditWithAiAction, confirmEditWithAiAction, createEditWithAiUploads } from "./server/edit-with-ai.server";
 import type { EditWithAiError, EditWithAiUpload } from "./server/edit-with-ai.dto";
 import { chatErrorKey, type TranslateOutcome } from "./edit-with-ai-messages.client";
-import { chatStorageKey, createEditWithAiChat, type EditWithAiChat } from "./edit-with-ai-chat.lib";
+import { afterStoreChange, chatStorageKey, createEditWithAiChat, type EditWithAiChat } from "./edit-with-ai-chat.lib";
 import { EditWithAiPanel } from "./edit-with-ai-panel.client";
 import { turnContextOf } from "./edit-with-ai-page.lib";
 
@@ -29,20 +29,6 @@ async function uploadToSignedUrl(upload: EditWithAiUpload, file: File) {
     .storage.from(upload.bucket)
     .uploadToSignedUrl(upload.path, upload.token, file, { contentType: file.type || undefined });
   if (error) throw error;
-}
-
-/**
- * After a confirmed store change. Products, settings or shipping: the canvas
- * reloads its store data. The theme (colours, fonts) is part of the drafts
- * this editor holds, and the server just saved a newer one: the editor saves
- * its pending edits and reloads, as it does after "Fill missing translations"
- * (the chat is kept in sessionStorage). If the save fails nothing reloads, so
- * no edit is lost; the editor then reports the newer theme itself.
- */
-async function afterStoreChange(editor: EditorAssistantApi | null, skill: string) {
-  if (!editor) return;
-  if (skill !== "design") return editor.refreshData();
-  if (await editor.flush().catch(() => false)) window.location.reload();
 }
 
 /**
@@ -97,7 +83,7 @@ function useEditWithAiChat(storeId: string, uiLocale: "ar" | "en", apiRef: RefOb
         ) ?? { applied: [], undoMarker: null, stale: true },
       canUndo: (marker) => apiRef.current?.canUndo(marker) ?? false,
       undo: (marker) => apiRef.current?.undo(marker),
-      onStoreChanged: (_tool, skill) => void afterStoreChange(apiRef.current, skill),
+      onStoreChanged: (_tool, skill) => void afterStoreChange(apiRef.current, skill, () => window.location.reload()),
       onCredits,
       objectUrl: typeof URL !== "undefined" && "createObjectURL" in URL ? { create: (file) => URL.createObjectURL(file), revoke: (url) => URL.revokeObjectURL(url) } : undefined,
     }),
