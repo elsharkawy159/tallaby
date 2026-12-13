@@ -33,6 +33,7 @@
     "./analytics/ga4": "./src/analytics/ga4.server.ts",
     "./analytics/store-sales/server": "./src/analytics/store-sales.server.ts",
     "./analytics/store-views": "./src/analytics/store-views.lib.ts",
+    "./i18n/store-languages": "./src/i18n/store-languages.ts",
     ".": {
       "types": "./index.ts",
       "default": "./index.ts"

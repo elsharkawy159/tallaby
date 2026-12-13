@@ -15,6 +15,10 @@
       "types": "./src/config/index.ts",
       "default": "./src/config/index.ts"
     },
+    "./store-languages": {
+      "types": "./src/config/store-languages.ts",
+      "default": "./src/config/store-languages.ts"
+    },
     "./code-file": {
       "types": "./src/code/section-file.ts",
       "default": "./src/code/section-file.ts"

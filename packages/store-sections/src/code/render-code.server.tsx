@@ -108,7 +108,7 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("hex
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object" && !Array.isArray(v);
 
 /** A stored `{ ar, en }` (or plain) text in the request locale, falling back to the other language. */
-function localText(value: unknown, locale: "ar" | "en"): string {
+export function localText(value: unknown, locale: "ar" | "en"): string {
   if (typeof value === "string") return value;
   if (!isPlainObject(value)) return "";
   const other = locale === "ar" ? "en" : "ar";
