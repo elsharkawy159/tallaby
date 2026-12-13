@@ -2357,8 +2357,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
 - [x] F-141a "Get the app" first setup step (Android and computers, gone once the app is opened) — 2026-12-12 (not deployed)
 - [x] F-142c–e One shared AI site engine (`@workspace/agent/site`: `createAiMeter`, `runSiteEdit`, engine `allowedOps`); Drag & Drop sidebar and Edit with AI moved onto it, behaviour-equal — 2026-12-13 (8de76cb0..29cca6c8; not deployed; AI still off for sellers)
-- [~] F-142p Code Editor AI: server action `codeEditorAiTurn` done 2026-12-13 (cf857ea2, e6920faf; `CODE_EDITOR_AI_AVAILABLE = false`); its panel moves into F-142x (shared chat)
-- [ ] F-142v–x Built to grow and smooth to use: defineTool/Skill/Surface + events, streaming, shared `<AiChat>` on the three pages
+- [x] F-142p Code Editor AI: action `codeEditorAiTurn` plus an AI panel with a diff card (Accept/Reject). The open file is saved before each turn; "Fix this problem" also fixes unsaved code (draft ≤ 24 KB). Done 2026-12-13 (cf857ea2..8121ea7b; `CODE_EDITOR_AI_AVAILABLE = false`)
+- [x] F-142v–x Built to grow and smooth to use — 2026-12-13 (10c8efac..fd0dcb0e; not deployed; AI off for sellers):
+  - `streamStructured` and abort in `packages/ai`
+  - typed turn events and the `SITE_SURFACES` registry
+  - evented core functions behind the three actions
+  - same-origin SSE route `/api/stores/[storeId]/ai/[surface]`
+  - the shared `<AiChat>` (streaming text, steps, Stop, Undo, suggestions, attachments in the seller's message) on the Code Editor, Drag & Drop and Edit with AI
+  - The skills' `defineSkill`/`draft` tools come in Batch D
 - [x] F-97a Tutorial video kit + pilot video T-01 "Add a product" — 2026-11-17 (`dd63f557`, `04827b49`); look, sounds and Hanafi voiceover approved by the owner; not uploaded; page not checked on production
 - [~] F-97b started 2026-11-17 on `main`: T-02, T-51, T-03 built 2026-11-17; T-04 … T-09 built 2026-11-18; owner listened and approved all ten 2026-11-18 (ready; top bar balance $5.00; not uploaded, pages not checked on production); T-10 (MCP) held because F-29 is Delayed
 - [ ] F-97b Tutorial videos wave 1 (T-02 … T-10)
@@ -2785,6 +2791,45 @@ Add each new request here first, with the date and the owner's words, then turn 
 - **Storefront:** the COD option note reads "100 EGP deposit before shipping" and the summary row "Deposit now" (no %) for a fixed amount.
 - **Docs:** `orders/deposit` (ar, en) updated 2026-12-13; docs bundle rebuilt. **Changelog:** due the day it goes live (rule 24).
 - **Checks:** `cod-deposit.lib.test.ts` (28 tests, 5 new); typecheck of lib, dashboard, ecommerce. Not yet seen in a browser.
+
+### 2026-12-13 — F-142 batch B: streaming and one shared AI chat on the three editor pages (owner: "reusable, scalable … like Shopify/Framer … similar to Claude AI experience … smooth"; no migration; not deployed; AI still off for sellers)
+
+- **Done:**
+  - `packages/ai`:
+    - `streamStructured`: same chain, cache, logs and price as `generateStructured`, with partial objects.
+    - `abortSignal` on both: no next model after an abort.
+  - `@workspace/agent/site`:
+    - `AgentEvent`: `step` (`reading | routing | writing | checking | fixing | proposing`), `reply_delta`, `result` and `error`.
+    - `createReplyDeltas`.
+    - `SITE_SURFACES` (`sidebar`, `chat`, `code_editor`), checked against `AI_CREDIT_COSTS` by a contract test.
+    - The meter streams; the runner emits steps and reply deltas.
+  - Each editor action's body is a core function that emits events. The server action passes a no-op emit.
+  - New route `POST /api/stores/[storeId]/ai/[surface]`:
+    - same origin, else 403
+    - 64 KB body cap
+    - a plain 404 when the surface is gated off
+    - server-sent events with a ping every 15 s
+    - `request.signal` aborts the model call
+  - `streamAiTurn`: the client SSE reader.
+  - `<AiChat>` in `packages/store-editor/src/ai-chat`: streaming text that is replaced by the final reply, step lines, Stop/Esc, the Undo chip, suggestions, the composer, the points line, RTL, a late-turn guard, sessionStorage, and `userExtra` (attachments in the seller's message).
+  - The three hosts:
+    - The Code Editor panel shows a diff card (Accept/Reject). It saves the open file before each turn, and a fix sends unsaved broken code as `draft`, capped at 24 KB = `MAX_CODE_PROMPT_BYTES` so it stays at 1 point.
+    - The Drag & Drop dock keeps the mention, the applied/skipped lines and the stale note.
+    - Edit with AI keeps uploads, confirm/import cards, links, credits, clear chat and save-before-turn.
+- **Rulings:**
+  - The bespoke Code Editor panel of batch A became part of the shared chat.
+  - `draft` tools and `defineSkill` moved to batch D.
+- **Parked for batch E:**
+  - A stopped stream logs no partial token cost.
+  - A Stop right after the model finished keeps the point, though the ops are not delivered.
+- **Incident:** commit `f91545be` also carried another session's staged deletion of the unused fixture `editions/__fixtures__/pure.v7.json`. That file was already deleted in the tree and nothing references it, so it was left as is; task briefs now check `git show --stat HEAD`.
+- **Checks:**
+  - dashboard editor + route suites: 275 passed, 2 skipped
+  - store-editor ai-chat, inspector and ide: 116
+  - agent: 101; ai: 31; store-sections agent: 97
+  - typecheck of dashboard, store-editor, store-sections, agent and ai
+  - The store-editor `template-shortlist.niche` failure comes from another session's uncommitted templates.
+  - No browser check, since the AI is off in code.
 
 ### 2026-12-13 — F-142 batch A: one shared AI engine on the editor pages (owner: "go ahead … keep going, do the recommendations"; no migration; not deployed; AI still off for sellers)
 

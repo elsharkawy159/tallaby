@@ -4968,3 +4968,12 @@ Search Console (domain property `tallaby.com`, read in the owner's browser): 16 
 - **State:** no migration, not deployed, AI off for sellers.
 - **Checks:** agent 95 tests, store-sections agent 93, dashboard editor folder 235 passed (2 skipped), typecheck of five packages. No manual E2E, since AI is off in code.
 - **Details:** ROADMAP.md §7, 2026-12-13.
+
+### 2026-12-13: F-142 batch B, streaming and the shared AI chat
+
+- **Done:** `streamStructured` and abort; turn events and `SITE_SURFACES`; the same-origin SSE route `/api/stores/[storeId]/ai/[surface]`; `<AiChat>` on the Code Editor (diff card), Drag & Drop and Edit with AI.
+- **State:** no migration, not deployed, AI off in code.
+- **Checks:** dashboard editor + route suites 275 passed (2 skipped); store-editor chats 116; agent 101; ai 31; typecheck of five packages.
+- **Not done:** no manual E2E, since the AI is off. To do before turning it on (F-142u): a browser pass of the three chats in ar/en (streaming, Stop, Undo, diff Accept).
+- **Details:** ROADMAP.md §7, 2026-12-13.
+

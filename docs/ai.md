@@ -102,3 +102,11 @@ Every AI edit of the website runs on one engine, `@workspace/agent/site` (spec `
 | Code Editor | `code_editor_ai` | 1 (explain keeps it; a no-op is refunded) | `AI_CODE_EDITOR_DAILY_LIMIT` |
 
 A new AI site feature uses the meter and the runner. It never calls `generateStructured`, claims points or checks the cap by hand.
+
+### Streaming and the shared chat (F-142 batch B)
+
+- **Server.** `streamStructured` is `generateStructured` with partial objects: same logs, cache and price. Both take `abortSignal`. The site meter uses `streamStructured`, so a turn's reply can stream at no extra cost.
+- **Surfaces.** The editor's AI surfaces are declared once in `SITE_SURFACES` (`@workspace/agent/site`): feature, daily-limit env, allowed ops. A new surface adds an entry there and a core function `(storeId, input, emit, abortSignal) => result`. The contract test checks the feature is priced.
+- **Transport.** `POST /api/stores/[storeId]/ai/[surface]` streams `step`, `reply_delta`, then one `result` or `error`. It is same-origin only, with a 64 KB cap and a plain 404 when the surface is off. The server actions still work without streaming.
+- **Client.** `<AiChat>` (`@workspace/store-editor/ai-chat`) is the one chat UI. A host gives it a transport (`streamAiTurn`), `onResult` (apply and return the text, undo marker and points), and render slots.
+
