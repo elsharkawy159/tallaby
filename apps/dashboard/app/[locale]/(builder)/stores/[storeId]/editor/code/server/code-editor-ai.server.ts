@@ -4,16 +4,18 @@ import { createAiMeter, runSiteEdit } from "@workspace/agent/site";
 import { aiConfigured } from "@workspace/ai";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
-import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
+import { validatePageContent, type SiteLocale } from "@workspace/store-sections";
 import { codeSectionNode, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
+import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
 import { isSwitchOn } from "@/lib/stores/platform-switches.server";
 import { CODE_EDITOR_AI_AVAILABLE } from "../../editor-entry.lib";
 import { loadCodePreviewStore } from "../../server/code-preview.data";
 import { codeEditorAiInputSchema, type CodeEditorAiError, type CodeEditorAiResult } from "./code-editor-ai.dto";
+import { fixMessage } from "./code-editor-ai.lib";
 
 /**
  * The Code Editor's AI (ROADMAP F-142p): change, fix or explain the open code
@@ -22,11 +24,12 @@ import { codeEditorAiInputSchema, type CodeEditorAiError, type CodeEditorAiResul
  * through the normal file save (draft version checked) on Accept.
  *
  * In order: the store belongs to the session seller and can be edited, the AI
- * is on (in code, `editor_agent` and `code_sections`), an AI provider, the
+ * is on (in code, the website builder for this seller, and the `editor_agent`,
+ * `code_sections` and `code_blocks` switches, like the Code Editor page), an AI provider, the
  * burst limit, the input. The file is read from the saved draft of the
  * session's store, never from the client, and must be a code section. Then
  * the daily cap and 1 point (`code_editor_ai`), claimed before the call and
- * given back when nothing applied or the answer came from the cache. The model
+ * given back when the file did not change or the answer came from the cache. The model
  * may only rewrite that section (`update_code_section`); an explanation takes
  * no op and keeps its point (the answer is the product).
  *
@@ -59,13 +62,12 @@ export async function codeEditorAiTurn(storeId: string, input: unknown): Promise
   const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: FEATURE, dailyLimitEnv: "AI_CODE_EDITOR_DAILY_LIMIT" });
 
   try {
-    if (!CODE_EDITOR_AI_AVAILABLE || !(await switchesOn())) return fail("notFound");
+    if (!CODE_EDITOR_AI_AVAILABLE || !storeBuilderEnabled(sellerId) || !(await switchesOn())) return fail("notFound");
     if (!aiConfigured()) return fail("aiUnavailable");
     if (!burstLimiter.check(`code-editor-ai:${sellerId}`)) return fail("rateLimited");
     const parsed = codeEditorAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;
-    if (turn.mode === "fix" && !turn.issue) return fail("invalidInput");
     const ref = parseFileId(turn.fileId);
     if (ref?.type !== "page") return fail("invalidInput");
     const { sectionId } = ref;
@@ -80,8 +82,8 @@ export async function codeEditorAiTurn(storeId: string, input: unknown): Promise
     const section = sections.find((s) => s.id === sectionId) ?? null;
     const codeNode = section ? codeSectionNode(section.componentTree) : null;
     if (!section || !codeNode) return fail("notFound");
-    // The text the IDE shows: `siteFiles` writes it from the stored draft as it is, not the validated copy.
-    const previousFile = codeFileText(storedCodeNode(page.draftContent, sectionId) ?? codeNode);
+    // From the validated section, the same normalised content the engine reads, so the two files differ only by the change.
+    const previousFile = codeFileText(codeNode);
 
     const defaultLocale: SiteLocale = editor.store.defaultLocale === "en" ? "en" : "ar";
     const supported = (editor.store.supportedLocales ?? []).filter((l): l is SiteLocale => l === "ar" || l === "en");
@@ -115,7 +117,14 @@ export async function codeEditorAiTurn(storeId: string, input: unknown): Promise
     const { result, pointsUsed } = outcome;
 
     const updated = result.applied.length ? codeSectionNode(result.content.sections.find((s) => s.id === sectionId)?.componentTree) : null;
-    const file = updated ? codeFileText(updated) : null;
+    const text = updated ? codeFileText(updated) : null;
+    // Only values changed (they are not in the file, and Accept saves the file only): nothing to show, so it is free.
+    const file = text !== null && text !== previousFile ? text : null;
+    let creditsUsed = pointsUsed;
+    if (file === null && !explain && creditsUsed > 0) {
+      await meter.refund();
+      creditsUsed = 0;
+    }
 
     console.info("[code-editor-ai] turn", {
       storeId: ownStoreId,
@@ -131,7 +140,7 @@ export async function codeEditorAiTurn(storeId: string, input: unknown): Promise
         reply: result.reply,
         file,
         previousFile,
-        creditsUsed: pointsUsed,
+        creditsUsed,
         creditsRemaining: await meter.creditsLeft(),
         rejected: result.rejected.map(({ code }) => ({ code })),
       },
@@ -145,24 +154,11 @@ export async function codeEditorAiTurn(storeId: string, input: unknown): Promise
   }
 }
 
-/** The platform kill switch (a missing row means off) and code sections. */
+/** The platform kill switch (a missing row means off) and the Code Editor page's own switches (`codeBlocksEnabled`). */
 async function switchesOn(): Promise<boolean> {
-  const [agent, code] = await Promise.all([isSwitchOn("editor_agent").catch(() => false), isSwitchOn("code_sections").catch(() => false)]);
-  return agent && code;
-}
-
-/** A fix turn: the problem the editor found, written by code, then what the seller added. */
-function fixMessage(issue: { code: string; message: string; line?: number }, message: string): string {
-  const where = issue.line ? `, line ${issue.line}` : "";
-  return `Fix this problem in the section's code (${issue.code}${where}): ${issue.message}\n\n${message}`;
-}
-
-/** The code element of one section of the stored draft, read the way the Code Editor's files are. */
-function storedCodeNode(draftContent: unknown, sectionId: string) {
-  const sections = (draftContent as { sections?: unknown } | null)?.sections;
-  if (!Array.isArray(sections)) return null;
-  const stored = (sections as SectionInstance[]).find((s) => s?.id === sectionId);
-  return Array.isArray(stored?.componentTree) ? codeSectionNode(stored.componentTree) : null;
+  const read = (key: Parameters<typeof isSwitchOn>[0]) => isSwitchOn(key).catch(() => false);
+  const [agent, codeSections, codeBlocks] = await Promise.all([read("editor_agent"), read("code_sections"), read("code_blocks")]);
+  return agent && codeSections && codeBlocks;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
