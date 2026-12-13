@@ -2,10 +2,12 @@ import { aiErrorKind } from "@workspace/ai";
 import {
   editorAgentModelOutputSchema,
   editorAgentModelOutputWithSuggestionsSchema,
+  type EditorAgentModelOutput,
   runEditorAgentTurn,
   type EditorAgentTurnRequest,
   type EditorAgentTurnResult,
 } from "@workspace/store-sections/agent-server";
+import { createReplyDeltas, noEmit, type Emit } from "./events";
 import type { AiMeter } from "./meter.server";
 
 /**
@@ -30,15 +32,32 @@ export async function runSiteEdit(
   remaining: number,
   input: SiteEditInput,
   deps: { runEditorAgentTurn: typeof runEditorAgentTurn } = { runEditorAgentTurn },
+  emit: Emit = noEmit,
 ): Promise<SiteEditOutcome> {
   const { suggestions, keepPointWithoutChange, ...request } = input;
   const schema = suggestions ? editorAgentModelOutputWithSuggestionsSchema : editorAgentModelOutputSchema;
   try {
+    emit({ type: "step", key: "writing" });
     const result = await deps.runEditorAgentTurn(
       { ...request, maxModelCalls: Math.max(1, remaining - meter.calls) },
       {
-        callModel: ({ system, text }) =>
-          meter.model({ schema: schema as never, system, text, maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS }),
+        callModel: async ({ system, text, attempt }) => {
+          if (attempt === 2) emit({ type: "step", key: "fixing" });
+          const nextDelta = createReplyDeltas();
+          const answer = await meter.model<EditorAgentModelOutput>({
+            schema: schema as never,
+            system,
+            text,
+            maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS,
+            onPartial: (partial) => {
+              const reply = (partial as { reply?: unknown } | null)?.reply;
+              const delta = nextDelta(typeof reply === "string" ? reply : undefined);
+              if (delta) emit({ type: "reply_delta", text: delta });
+            },
+          });
+          emit({ type: "step", key: "checking" });
+          return answer;
+        },
       },
     );
     const pointsUsed = await meter.settle({

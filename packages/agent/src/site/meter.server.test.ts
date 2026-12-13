@@ -14,7 +14,7 @@ function fakes(over: Partial<AiMeterDeps> = {}) {
     refundAiCredit: vi.fn(async () => undefined),
     getAiCreditStatus: vi.fn(async () => ({ total: 42 })),
     logAiUsage: vi.fn(async () => undefined),
-    generateStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: false })),
+    streamStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: false })),
     ...over,
   };
   return deps as typeof deps & AiMeterDeps;
@@ -165,7 +165,7 @@ describe("refund and settle", () => {
 
   it("settle with changed:true keeps the price when a call was live (2 calls, 1 cached)", async () => {
     let n = 0;
-    const deps = fakes({ generateStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: ++n === 1 })) as never });
+    const deps = fakes({ streamStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: ++n === 1 })) as never });
     const meter = await charged(deps);
     const args = { schema: z.object({ a: z.number() }), system: "s", text: "t", maxOutputTokens: 10 };
     await meter.model(args);
@@ -177,7 +177,7 @@ describe("refund and settle", () => {
   });
 
   it("settle refunds when every call was cached (2 of 2)", async () => {
-    const deps = fakes({ generateStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: true })) as never });
+    const deps = fakes({ streamStructured: vi.fn(async () => ({ object: { a: 1 }, usage: {}, modelId: "m", cached: true })) as never });
     const meter = await charged(deps);
     const args = { schema: z.object({ a: z.number() }), system: "s", text: "t", maxOutputTokens: 10 };
     await meter.model(args);
@@ -195,7 +195,7 @@ describe("refund and settle", () => {
   });
 
   it("a model error then refund (finally path) refunds once", async () => {
-    const deps = fakes({ generateStructured: vi.fn(async () => { throw new Error("boom"); }) as never });
+    const deps = fakes({ streamStructured: vi.fn(async () => { throw new Error("boom"); }) as never });
     const meter = await charged(deps);
     await expect(meter.model({ schema: z.object({ a: z.number() }), system: "s", text: "t", maxOutputTokens: 10 })).rejects.toThrow("boom");
     await meter.refund();
@@ -204,13 +204,13 @@ describe("refund and settle", () => {
 });
 
 describe("model", () => {
-  it("fills the fixed generateStructured options", async () => {
+  it("fills the fixed streamStructured options", async () => {
     const deps = fakes();
     const meter = make(deps);
     const schema = z.object({ a: z.number() });
     const out = await meter.model({ schema, system: "SYS", text: "TXT", maxOutputTokens: 123 });
     expect(out).toEqual({ a: 1 });
-    expect(deps.generateStructured).toHaveBeenCalledWith({
+    expect(deps.streamStructured).toHaveBeenCalledWith({
       feature: FEATURE,
       refId: "st1",
       sellerId: "s1",
@@ -224,9 +224,18 @@ describe("model", () => {
     });
   });
 
+  it("passes abortSignal and onPartial to streamStructured", async () => {
+    const deps = fakes();
+    const abortSignal = new AbortController().signal;
+    const onPartial = vi.fn();
+    const meter = createAiMeter({ sellerId: "s1", storeId: "st1", feature: FEATURE, dailyLimitEnv: ENV, abortSignal }, deps);
+    await meter.model({ schema: z.object({ a: z.number() }), system: "s", text: "t", maxOutputTokens: 1, onPartial });
+    expect(deps.streamStructured).toHaveBeenCalledWith(expect.objectContaining({ abortSignal, onPartial }));
+  });
+
   it("takes a feature override", async () => {
     const deps = fakes();
     await make(deps).model({ schema: z.object({}), system: "s", text: "t", maxOutputTokens: 1, feature: "f2" });
-    expect(deps.generateStructured).toHaveBeenCalledWith(expect.objectContaining({ feature: "f2" }));
+    expect(deps.streamStructured).toHaveBeenCalledWith(expect.objectContaining({ feature: "f2" }));
   });
 });

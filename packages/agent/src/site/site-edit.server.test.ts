@@ -73,7 +73,26 @@ describe("runSiteEdit", () => {
         return resultWith([]);
       });
       await runSiteEdit(meter, 5, { ...input, suggestions }, { runEditorAgentTurn: engine as never });
-      expect(meter.model).toHaveBeenCalledWith({ schema, system: "s", text: "t", maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS });
+      expect(meter.model).toHaveBeenCalledWith({ schema, system: "s", text: "t", maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS, onPartial: expect.any(Function) });
     }
+  });
+
+  it("emits steps in order and reply deltas that join to the final reply", async () => {
+    const meter = meterFake();
+    (meter.model as unknown as ReturnType<typeof vi.fn>).mockImplementation((async (args: { onPartial: (p: unknown) => void }) => {
+      args.onPartial({ reply: "He" });
+      args.onPartial({ reply: "Hello" });
+      args.onPartial({ reply: "Hi" });
+      return { reply: "Hello", ops: [] };
+    }) as never);
+    const engine = vi.fn(async (_req: unknown, deps: { callModel: (a: { system: string; text: string; attempt: 1 | 2 }) => Promise<unknown> }) => {
+      await deps.callModel({ system: "s", text: "t", attempt: 1 });
+      await deps.callModel({ system: "s", text: "t2", attempt: 2 });
+      return resultWith([]);
+    });
+    const events: Array<{ type: string; key?: string; text?: string }> = [];
+    await runSiteEdit(meter, 5, input, { runEditorAgentTurn: engine as never }, (e) => events.push(e));
+    expect(events.filter((e) => e.type === "step").map((e) => e.key)).toEqual(["writing", "checking", "fixing", "checking"]);
+    expect(events.slice(1, 3).map((e) => e.text).join("")).toBe("Hello");
   });
 });

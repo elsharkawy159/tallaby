@@ -1,4 +1,4 @@
-import { checkDailyCap, generateStructured, logAiUsage, modelIdForTier } from "@workspace/ai";
+import { checkDailyCap, logAiUsage, modelIdForTier, streamStructured } from "@workspace/ai";
 import { db, eq, sellers } from "@workspace/db";
 import { isProActive } from "@workspace/lib/billing";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
@@ -24,7 +24,7 @@ export type AiMeterDeps = {
   refundAiCredit: (sellerId: string, reference: string) => Promise<unknown>;
   getAiCreditStatus: (sellerId: string) => Promise<{ total: number }>;
   logAiUsage: typeof logAiUsage;
-  generateStructured: typeof generateStructured;
+  streamStructured: typeof streamStructured;
 };
 
 export type AiMeterInit = {
@@ -35,6 +35,8 @@ export type AiMeterInit = {
   dailyLimitEnv: string;
   defaultDailyLimit?: number;
   proMultiplier?: number;
+  /** Aborts the model call (Stop, closed tab); no further model of the chain is tried. */
+  abortSignal?: AbortSignal;
 };
 
 export type AiMeter = {
@@ -44,8 +46,15 @@ export type AiMeter = {
   readonly usdLive: boolean;
   /** Claims `points` of `feature` (default: the init feature, priced by `aiCreditCost`). No-op before the USD switch or at 0 points. Logs a blocked row on refusal. */
   charge(points?: number, feature?: string): Promise<{ ok: true } | { ok: false; error: AiMeterError }>;
-  /** `generateStructured` with the feature, store, seller, tier, thinking and cache filled in; counts calls and cached calls. */
-  model<T>(args: { schema: ZodType<T>; system: string; text: string; maxOutputTokens: number; feature?: string }): Promise<T>;
+  /** `streamStructured` with the feature, store, seller, tier, thinking and cache filled in; counts calls and cached calls. `onPartial` gets the growing object (not called on a cache hit). */
+  model<T>(args: {
+    schema: ZodType<T>;
+    system: string;
+    text: string;
+    maxOutputTokens: number;
+    feature?: string;
+    onPartial?: (partial: unknown) => void;
+  }): Promise<T>;
   readonly calls: number;
   readonly cachedCalls: number;
   /** Gives every claimed point back, once (idempotent). */
@@ -73,7 +82,7 @@ const defaultDeps: AiMeterDeps = {
   refundAiCredit: (sellerId, reference) => refundAiCredit(sellerId, reference),
   getAiCreditStatus: (sellerId) => getAiCreditStatus(sellerId),
   logAiUsage: (...args) => logAiUsage(...args),
-  generateStructured: ((...args: Parameters<typeof generateStructured>) => generateStructured(...args)) as typeof generateStructured,
+  streamStructured: ((...args: Parameters<typeof streamStructured>) => streamStructured(...args)) as typeof streamStructured,
 };
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : error);
@@ -146,9 +155,9 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       return { ok: true };
     },
 
-    async model({ schema, system, text, maxOutputTokens, feature }) {
+    async model({ schema, system, text, maxOutputTokens, feature, onPartial }) {
       calls += 1;
-      const { object, cached } = await deps.generateStructured({
+      const { object, cached } = await deps.streamStructured({
         feature: feature ?? init.feature,
         refId: storeId,
         sellerId,
@@ -159,6 +168,8 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
         thinkingLevel: "minimal",
         maxOutputTokens,
         cacheMs: RESULT_CACHE_MS,
+        ...(onPartial ? { onPartial } : {}),
+        ...(init.abortSignal ? { abortSignal: init.abortSignal } : {}),
       });
       if (cached) cachedCalls += 1;
       return object as never;
