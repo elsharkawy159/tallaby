@@ -353,3 +353,56 @@ Each task follows CLAUDE.md: rule 5 (store checks on every `?store=` hint), rule
 - Apps: `packages/apps/src/manifests`, `stores/[storeId]/apps/_settings/feature-page/feature-page.lib.ts`, `app-center.lib.ts`
 - Notifications: `packages/lib/src/notifications/notifications.lib.ts:259-329`
 - Related plans: ROADMAP.md F-86, F-87g/i, F-97, F-114, F-129, F-135, F-141; `docs/seller-top-up-rules.md`; `docs/seller-dashboard-design.md`
+
+---
+
+## 9. Approved structure (F-145, owner 2026-12-13)
+
+The owner approved every recommendation, D1–D8 as recommended, Customers as its own section, Domain/SEO/Social links in Store settings, and all three phases. This section is the spec. Where it differs from §6 #11, this section wins.
+
+### 9.1 Sidebar
+
+```
+┌ [Logo] Store name · ● Live · Visit        ▾ switch store
+│ Home
+│ Orders  [to-do badge]   All orders · Not completed · Pending carts · Delivery tracking · Your riders*
+│ Products                All products · Categories · Brands · Inventory
+│ Customers               Customers · Reviews & questions · Subscribers
+│ Marketing               Coupons · Automatic discounts · Offers¹ · Email campaigns · Shareable catalog
+│ Insights                Reports · Store visits · Statements
+│ Online store            Overview · Edit design · Themes · Brand & style · Header & footer · Blog · Forms · Media
+│ Apps
+│ Store settings          (opens the settings hub)
+├──────── account ────────
+│ Wallet  $12.40          (balance always shown; days left while in the trial)
+│ Plan & usage · Affiliate program · Help · Suggest a feature
+└ Seller name ▾           (profile menu: language, theme, install app, log out)
+```
+
+`*` only for self-delivery stores. `¹` Offers = cross-sell, downsell, quantity offers, bundles and sales pop-up on one page.
+
+### 9.2 Store settings hub
+
+| Store | Selling | Online presence | Other |
+|---|---|---|---|
+| General · Contact · Policies · Languages | Payments · Checkout · Delivery prices · Order protection · Tallaby Souq | Domain · SEO · Social links · Tracking & pixels · Store app | Phone alerts · Trash |
+
+Plan & usage and Delete account leave this menu: Plan is in the account block, and Delete account sits under the profile menu › Account. Every item renders inside the settings frame.
+
+### 9.3 Mobile
+
+Tabs: Home · Orders · Products · Mate/Search · More. More opens a grid of the other sections plus the account block.
+
+### 9.4 Addresses (phase 2)
+
+Store pages move under `/stores/<id>/`:
+- `orders`, `orders/missed`, `orders/pending-carts`, `orders/delivery`, `orders/riders`, `orders/new`
+- `customers`, `reviews`, `subscribers`
+- `coupons`, `marketing/discounts`, `marketing/emails`, `marketing/catalog`, `offers`
+- `insights/reports`, `insights/visits`, `insights/statements`
+
+The old account addresses redirect to the selected store's new address and keep their query (`/orders?order=<id>` keeps working for emails and notifications). Account pages stay where they are: `/wallet`, `/settings/plan`, `/earn`, `/help`, `/stores`, `/roadmap`.
+
+### 9.5 Names
+
+Use the §5.2 table. Final wording goes through the content-writer skill.
