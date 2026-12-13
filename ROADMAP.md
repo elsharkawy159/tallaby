@@ -382,6 +382,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners from chat uploads) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Approved |
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
+| 114 | F-145 | Dashboard structure v2: store-first, task-based sidebar (Orders, Products, Customers, Marketing, Insights, Online store, Apps, Store settings; account block below), settings hub in 4 groups, store id in every store page address, Offers page, one setup path, search that finds every page, one name per thing | P1 | — | Owner request 2026-12-13 · Approved · In progress |
 
 ---
 
@@ -1960,6 +1961,22 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-143m · P1 · owner** Builder fallback: once every template is Liquid, a store whose niche is unknown or has no pack gets no builder suggestions: decide before the trees go.
 - **F-143n · P1** Release: docs pages (Arabic and English), changelog entry, `docs:bundle`, card shots check (rules 22, 24).
 
+### F-145 Dashboard structure v2 — P1 · Owner request 2026-12-13
+
+**What:** the seller dashboard's navigation and first-run flow, rebuilt from the analysis in `docs/dashboard-ux-map.md` (pages map, problems, recommendations). The store comes first (switcher on top, everything under it is that store); account items (wallet with balance, plan, affiliate, help) sit in a separate block; groups follow how often the job is done.
+**Owner decisions (2026-12-13):** "approved what you recommend": the sidebar in `docs/dashboard-ux-map.md` §8, D1–D8 as recommended (sidebar v2; delivery tracking under Orders and delivery prices under Store settings; a calm trial countdown from day 1; no empty metrics before the first order; "Get the app" only on Android and after the first product; delete the Advertise page and scan-returns code; pixels, GA and Search Console in the App Center; the §5.2 names), Customers as its own section, Domain/SEO/social links into Store settings, all three phases.
+**Status:** [In progress] 2026-12-13.
+
+- **F-145a · P1** First-run: one next-step rule, app card Android-only after the first product, delivery prices as a setup step, theme step explains the preset theme, top-up step shows the deadline, calm days-left line from day 1, no empty metrics before the first order, push prompt after the first order, empty states with one action each.
+- **F-145b · P1** Sidebar v2 (store-first groups, Customers and Insights sections, account block with wallet balance and a profile menu with log out), mobile More tab, `/roadmap` inside the frame.
+- **F-145c · P1** Store settings hub in 4 groups (Store, Selling, Online presence, Other); Domain, SEO, Social links, Tracking & pixels and Delivery prices open inside the settings frame; old addresses redirect.
+- **F-145d · P1** Store id in every store page address: orders, customers, coupons, marketing, reviews, insights under `/stores/<id>/…`; the old addresses redirect with their query.
+- **F-145e · P1** Search: a visible button and every page in the palette, plus quick actions; one name per thing (§5.2 of the analysis).
+- **F-145f · P1** Offers page (cross-sell, downsell, quantity offers, bundles, sales pop-up); installed apps show inside their section; add-product chooser (AI, link, file, manual).
+- **F-145g · P1** After-save next actions, on-page help button (docs or Mate), shorter signup step 2.
+- **F-145h · P1** Cleanup: the Advertise page, scan-returns code, dead routes and keys; docs pages swept for old menu paths; `docs:bundle`.
+- **F-145i · P1** Release: changelog entry the day it goes live (rule 24).
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2245,7 +2262,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-12 | "For new sellers, make the first step to download the Tallaby mobile app. If iOS, show the add product step normally. If installed, show the next step." | F-141 | **Built** 2026-12-12 (§7), not deployed; no changelog |
 | 2026-12-13 | "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points; make the plan" | F-142 | **Approved** 2026-12-13, owner chose the recommendations and no image generation (spec `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md`) |
 | 2026-12-13 | "Redesign all ~85 niche templates to be built with Liquid" (after "convert all of them into liquid, best folder structure and clean code, improve the design, trendy, like Shopify templates, use sub agents"); then "Yes I need to make all of our templates to be in Liquid code" and "make a good reusable system and best folder structure for the themes" | F-143 | **Pilot built** 2026-12-13 (§7), not deployed; no changelog yet |
-| 2026-12-13 | "let's analyze our seller's dashboard pages links places and seller's experience and the pages mapping and work on Improve the UX and seller flow of the dashboard"; then "can you do the fixes? also, on products pages the categories dropdown has only 3 categories, should show all seller's products categories" | Dashboard UX (no ID; `docs/dashboard-ux-map.md`) | **Analysis done** 2026-12-13 (pages map, recommendations, decisions D1–D8 waiting for the owner); bug fixes B1–B8 and the products category filter **built** 2026-12-13 (§7), not deployed; no changelog (fixes) |
+| 2026-12-13 | "let's analyze our seller's dashboard pages links places and seller's experience and the pages mapping and work on Improve the UX and seller flow of the dashboard"; then "can you do the fixes? also, on products pages the categories dropdown has only 3 categories, should show all seller's products categories" | F-145 (`docs/dashboard-ux-map.md`) | **Approved** 2026-12-13 ("approved what you recommend … do the recommendations"); **Analysis done** 2026-12-13 (pages map, recommendations, decisions D1–D8 waiting for the owner); bug fixes B1–B8 and the products category filter **built** 2026-12-13 (§7), not deployed; no changelog (fixes) |
 | 2026-12-13 | "can you continue implementing the plan please, add more apps, improve the experience, best SEO" (apps.tallaby.com and the dashboard App Center) | F-124 (f–h) | **Built** 2026-12-13 (`8ebabd91`, `19861354`, `78ceec5c`, `1c5ba61c`), not deployed; go-live F-124d waits for the owner |
 | 2026-12-13 | "improve the multi language app for storefront so seller can add any language and translate the content to that language with AI, and make a page on settings called Translations text for example for the languages translations to be like showing the whole storefront content in languages and can edit any text from any language" | F-144 | **Approved** 2026-12-13: any language, Free 2 / Pro unlimited, AI points by size, core first (spec `docs/superpowers/specs/2026-12-13-store-translations-design.md`) |
 
@@ -2849,6 +2866,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-143l Six native Liquid themes, Classic copy, retire the trees
 - [ ] F-143m Builder fallback for stores without a niche pack (owner decision)
 - [ ] F-143n Release: docs, changelog, docs bundle
+- [ ] F-145a First-run and setup path
+- [ ] F-145b Sidebar v2, account block, mobile More
+- [ ] F-145c Store settings hub in 4 groups
+- [ ] F-145d Store id in every store page address
+- [ ] F-145e Search and one name per thing
+- [ ] F-145f Offers page, apps in sections, add-product chooser
+- [ ] F-145g After-save actions, help button, shorter signup
+- [ ] F-145h Cleanup and docs sweep
+- [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
 
