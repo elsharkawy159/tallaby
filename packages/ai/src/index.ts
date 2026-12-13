@@ -2,6 +2,6 @@ export { FALLBACK_MODELS, FAST_MODEL, modelChainForTier, modelIdForTier, smartTi
 export { MODEL_PRICES, costMicroUsd, type ModelPrice, type TokenUsage } from "./pricing"
 export { cairoDayStart } from "./day"
 export { aiConfigured } from "./providers.server"
-export { checkDailyCap, checkDailySpend, countAiUsageSince, logAiUsage, type AiUsageRow, type AiUsageStatus, type DailyCap, type DailySpend } from "./usage.server"
+export { PLATFORM_AI_FEATURES, checkDailyCap, checkDailySpend, countAiUsageSince, logAiUsage, type AiUsageRow, type AiUsageStatus, type DailyCap, type DailySpend } from "./usage.server"
 export { clearResultCache, createResultCache, resultCacheKey, type ResultCache } from "./result-cache.server"
 export { aiErrorKind, generateStructured, streamStructured, type AiErrorKind, type GenerateContentPart, type GenerateStructuredOptions, type StreamStructuredOptions } from "./generate.server"

@@ -27,6 +27,7 @@ describe("AI_CREDIT_COSTS", () => {
       agent_brand: 1,
       agent_pages: 1,
       site_edit_smart: 12,
+      storefront_ui_translate: 0,
     });
     expect(BULK_PRODUCTS_PER_CREDIT).toBe(5);
     expect(PDF_PAGES_PER_CREDIT).toBe(2);

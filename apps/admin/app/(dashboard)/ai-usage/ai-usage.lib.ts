@@ -41,6 +41,7 @@ export const AI_FEATURE_LABELS: Record<string, string> = {
   store_builder_policies: "Store builder: policies",
   store_builder_review: "Store builder: final check",
   store_builder_intake: "Store builder: intake reading",
+  storefront_ui_translate: "Storefront UI words (paid by Tallaby)",
 };
 
 export function aiFeatureLabel(feature: string): string {

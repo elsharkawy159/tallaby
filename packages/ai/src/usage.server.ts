@@ -1,4 +1,4 @@
-import { and, count, eq, gte, sql } from "drizzle-orm"
+import { and, count, eq, gte, notInArray, sql } from "drizzle-orm"
 import { aiUsageLogs, db } from "@workspace/db"
 import { cairoDayStart } from "./day"
 
@@ -66,12 +66,27 @@ export async function checkDailyCap(sellerId: string, feature: string, limit: nu
 
 export type DailySpend = { spentMicroUsd: number; capMicroUsd: number; allowed: boolean }
 
-/** Model cost of one seller since the Cairo day start: every feature and status. Throws on a read failure (callers fail closed). */
+/**
+ * AI work Tallaby pays for, not the seller: logged in ai_usage_logs under the
+ * seller who started it (the table needs one), never counted toward that
+ * seller's daily dollar cap and never charged AI points.
+ * - `storefront_ui_translate`: the shared storefront UI words of a new store
+ *   language, translated once for every store (ROADMAP.md F-144a).
+ */
+export const PLATFORM_AI_FEATURES = ["storefront_ui_translate"] as const
+
+/** Model cost of one seller since the Cairo day start: every feature and status except PLATFORM_AI_FEATURES. Throws on a read failure (callers fail closed). */
 export async function checkDailySpend(sellerId: string, capMicroUsd: number, now = new Date()): Promise<DailySpend> {
   const [row] = await db
     .select({ total: sql<string>`coalesce(sum(${aiUsageLogs.costMicroUsd}), 0)::text` })
     .from(aiUsageLogs)
-    .where(and(eq(aiUsageLogs.sellerId, sellerId), gte(aiUsageLogs.createdAt, cairoDayStart(now).toISOString())))
+    .where(
+      and(
+        eq(aiUsageLogs.sellerId, sellerId),
+        gte(aiUsageLogs.createdAt, cairoDayStart(now).toISOString()),
+        notInArray(aiUsageLogs.feature, [...PLATFORM_AI_FEATURES]),
+      ),
+    )
   const spentMicroUsd = Number(row?.total ?? 0)
   if (!Number.isFinite(spentMicroUsd)) throw new Error("ai spend sum is not a number")
   return { spentMicroUsd, capMicroUsd, allowed: spentMicroUsd < capMicroUsd }

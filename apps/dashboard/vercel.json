@@ -13,6 +13,7 @@
     { "path": "/api/cron/manual-order-links", "schedule": "35 5 * * *" },
     { "path": "/api/cron/aged-order-fees", "schedule": "40 5 * * *" },
     { "path": "/api/cron/top-up-reminders", "schedule": "50 * * * *" },
-    { "path": "/api/cron/mate-questions-cleanup", "schedule": "55 1 * * *" }
+    { "path": "/api/cron/mate-questions-cleanup", "schedule": "55 1 * * *" },
+    { "path": "/api/cron/storefront-ui-languages", "schedule": "*/10 * * * *" }
   ]
 }

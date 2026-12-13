@@ -390,13 +390,20 @@ export type StoreWriteError = "not_found" | "store_read_only" | "invalid_input";
 /** `language_limit`: the plan allows no more languages in this store (F-144a). */
 export type StoreSettingsError = StoreWriteError | "language_limit";
 
+/**
+ * What a settings save returns. `queuedUiLanguages`: how many extra languages
+ * this save newly queued for their shared storefront UI words (F-144a), so the
+ * caller can start the fill at once.
+ */
+export type StoreSettingsSaved = { id: string; queuedUiLanguages?: number };
+
 /** Store settings › General. Archived and suspended stores are read-only. */
 export async function updateStoreSettings(
   sellerId: string,
   storeId: string,
   patch: StoreGeneralSettings,
   q: Queryable = db,
-): Promise<StoreResult<{ id: string }, StoreSettingsError>> {
+): Promise<StoreResult<StoreSettingsSaved, StoreSettingsError>> {
   const parsed = storeGeneralSettingsSchema.safeParse(patch);
   if (!parsed.success) return { success: false, error: "invalid_input" };
   const store = await getStore(sellerId, storeId, q);
@@ -467,7 +474,7 @@ export async function updateStoreSettings(
   // A new default language: the website drafts move to it as their base
   // language in the same transaction (site-locale.server.ts), so the builder
   // and the next publish show each language's own text.
-  return q.transaction(async (tx): Promise<StoreResult<{ id: string }, StoreSettingsError>> => {
+  return q.transaction(async (tx): Promise<StoreResult<StoreSettingsSaved, StoreSettingsError>> => {
     const [locked] = await tx
       .select({ defaultLocale: stores.defaultLocale, supportedLocales: stores.supportedLocales })
       .from(stores)
@@ -495,8 +502,8 @@ export async function updateStoreSettings(
     const updated = await write(tx);
     if (!updated.length) return { success: false, error: "store_read_only" };
     if (locked.defaultLocale !== defaultLocale) await rebaseStoreDraftsLocale(tx, storeId, locked.defaultLocale, defaultLocale);
-    await requestStorefrontUiLanguages(tx, addedExtra, sellerId);
-    return { success: true, data: updated[0]! };
+    const queuedUiLanguages = await requestStorefrontUiLanguages(tx, addedExtra, sellerId);
+    return { success: true, data: { ...updated[0]!, queuedUiLanguages } };
   });
 }
 

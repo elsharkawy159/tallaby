@@ -10,6 +10,7 @@ import {
   invalidateTemplateCatalog,
   invalidateLibrarySections,
   invalidatePlatformCoupons,
+  invalidateStorefrontUiLanguage,
   invalidateProduct,
   invalidateProductInventory,
   invalidateStoreCatalog,
@@ -415,6 +416,12 @@ describe("invalidateAllCategories", () => {
       expect.arrayContaining([categoryTags.all(), categoryTags.tree(), categoryTags.top(), categoryTags.taxonomy()])
     );
     assertNoForbiddenTags(tags);
+  });
+});
+
+describe("invalidateStorefrontUiLanguage", () => {
+  it("emits the ready set and that language only, with no seller id (platform data)", () => {
+    expect(invalidateStorefrontUiLanguage("fr").tags).toEqual(["storefront-ui:ready", "storefront-ui:locale:fr"]);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   reviewTags,
   sellerTags,
   storeTags,
+  storefrontUiTags,
 } from "./tags";
 
 /**
@@ -406,6 +407,14 @@ export function invalidateTemplateCatalog(): CacheInvalidation {
  */
 export function invalidateLibrarySections(): CacheInvalidation {
   return inv([librarySectionTags.catalog(), templateTags.catalog()]);
+}
+
+/**
+ * An extra store language's shared UI words became ready or were filled again
+ * (F-144a): the ready set and that language's words, on every store host.
+ */
+export function invalidateStorefrontUiLanguage(locale: string): CacheInvalidation {
+  return inv([storefrontUiTags.ready(), storefrontUiTags.locale(locale)]);
 }
 
 /** A tallaby.com blog post was created, edited, published or deleted in admin. */

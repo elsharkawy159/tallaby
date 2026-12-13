@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "bosta:geo": "tsx scripts/bosta-geo-snapshot.ts",
     "whatsapp:catalog": "tsx scripts/whatsapp-catalog.ts",
+    "storefront-ui:source": "tsx scripts/storefront-ui-source.ts",
     "docs:bundle": "tsx --tsconfig ../../apps/marketing/tsconfig.json ../../apps/marketing/scripts/docs-bundle.ts"
   },
   "keywords": [],
@@ -35,6 +36,7 @@
     "./analytics/store-views": "./src/analytics/store-views.lib.ts",
     "./i18n/store-languages": "./src/i18n/store-languages.ts",
     "./i18n/storefront-ui/server": "./src/i18n/storefront-ui.server.ts",
+    "./i18n/storefront-ui-fill/server": "./src/i18n/storefront-ui-fill.server.ts",
     ".": {
       "types": "./index.ts",
       "default": "./index.ts"

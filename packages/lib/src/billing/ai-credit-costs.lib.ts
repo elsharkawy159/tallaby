@@ -36,6 +36,13 @@ export const AI_CREDIT_COSTS = {
    * $0.0345 (16k in, 6k out), so ceil(0.0345 / 0.003) = 12. Refunded on failure or no change.
    */
   site_edit_smart: 12,
+  /**
+   * The shared storefront UI words of a new store language (F-144a): platform
+   * text Tallaby pays for, never claimed from a seller (the job claims no
+   * points at all), and left out of the daily dollar cap (PLATFORM_AI_FEATURES
+   * in @workspace/ai). Listed so it never falls back to aiCreditCost's 1.
+   */
+  storefront_ui_translate: 0,
 } as const;
 
 /** The most model cost, in USD, one point may cover at p90 (the price rule, F-142r). */

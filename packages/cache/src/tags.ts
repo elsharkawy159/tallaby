@@ -178,6 +178,22 @@ export const souqTags = {
   catalog: () => "souq:catalog",
 } as const;
 
+/**
+ * The shared storefront UI words of the extra store languages (ROADMAP.md
+ * F-144a, `storefront_ui_languages` / `storefront_ui_translations`, 0210).
+ * Platform data, not store data: one set of buttons and messages per language,
+ * translated once and shared by every store, with nothing seller-specific in
+ * it. That is why these tags carry no seller id (CLAUDE.md rule 8 asks for one
+ * on store data): every store showing the language reads the same value, and
+ * one fill purges it for all of them at once.
+ */
+export const storefrontUiTags = {
+  /** Which extra languages have their words ready (the routing gate). */
+  ready: () => "storefront-ui:ready",
+  /** One language's words (`locale` is a registry code, never ar/en). */
+  locale: (locale: string) => `storefront-ui:locale:${locale}`,
+} as const;
+
 export const searchTags = {
   suggestions: () => "search:suggestions",
   trending: () => "search:trending",
