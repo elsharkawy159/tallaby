@@ -636,6 +636,55 @@ describe("editWithAiTurn", () => {
       expect(stepsOf(events)).toEqual(["reading", "proposing"]);
     });
 
+    it("a site turn stopped after the model answered gives the credit back and returns no ops", async () => {
+      const controller = new AbortController();
+      mocks.generateStructured.mockImplementation(async () => {
+        controller.abort();
+        return editAnswer([IMAGE_OP]);
+      });
+      const result = await runEditWithAiSurface(STORE_ID, input(), () => {}, controller.signal);
+      expect(result).toEqual({ success: false, error: "stopped" });
+      expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a site turn stopped while the credits are read still gives the credit back", async () => {
+      const controller = new AbortController();
+      mocks.getAiCreditStatus.mockImplementation(async () => {
+        controller.abort();
+        return { total: 41 };
+      });
+      const result = await runEditWithAiSurface(STORE_ID, input(), () => {}, controller.signal);
+      expect(result).toEqual({ success: false, error: "stopped" });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a store-data turn passes the signal to the agent, and Stop gives the skill price back", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      const controller = new AbortController();
+      mocks.runStoreAgentTurn.mockImplementation(async () => {
+        controller.abort();
+        return { text: "Proposed", proposals: [], rejected: [], reads: [], steps: 1 };
+      });
+      const result = await runEditWithAiSurface(STORE_ID, input({ message: "add this product, price 450", attachments: [] }), () => {}, controller.signal);
+      expect(result).toEqual({ success: false, error: "stopped" });
+      expect(mocks.runStoreAgentTurn.mock.calls[0]![3]).toEqual({ abortSignal: controller.signal });
+      expect(mocks.claimAiCredits.mock.calls[0]!.slice(1)).toEqual(["agent_products", 3]);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a store-data turn aborted inside the agent (it throws) gives the price back and says stopped", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      const controller = new AbortController();
+      mocks.runStoreAgentTurn.mockImplementation(async () => {
+        controller.abort();
+        throw new DOMException("The operation was aborted.", "AbortError");
+      });
+      const result = await runEditWithAiSurface(STORE_ID, input({ message: "add this product, price 450", attachments: [] }), () => {}, controller.signal);
+      expect(result).toEqual({ success: false, error: "stopped" });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
     it("a router call is announced as routing", async () => {
       mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
       mocks.generateStructured.mockResolvedValue({ object: { route: "none", reply: "Tell me more", target: null, sectionId: null, scope: null }, cached: false });

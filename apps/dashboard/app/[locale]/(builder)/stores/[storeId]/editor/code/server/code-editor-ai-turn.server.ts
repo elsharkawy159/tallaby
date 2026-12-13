@@ -120,11 +120,18 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       return fail("aiFailed");
     }
     const { result, pointsUsed } = outcome;
+    // Stopped after the model answered: the IDE shows nothing, so the point goes back.
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
 
     const updated = result.applied.length ? codeSectionNode(result.content.sections.find((s) => s.id === sectionId)?.componentTree) : null;
     const text = updated ? codeFileText(updated) : null;
     // Only values changed (they are not in the file, and Accept saves the file only): nothing to show, so it is free.
-    const file = text !== null && text !== previousFile ? text : null;
+    // On a draft fix, an op without a file rebuilds the SAVED file: proposing it would undo the seller's unsaved edits.
+    const keptSavedFile = draft !== undefined && text === codeFileText(codeNode);
+    const file = text !== null && text !== previousFile && !keptSavedFile ? text : null;
     let creditsUsed = pointsUsed;
     if (file === null && !explain && creditsUsed > 0) {
       await meter.refund();
@@ -139,6 +146,11 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       calls: meter.calls,
       retried: result.retried,
     });
+    const creditsRemaining = await meter.creditsLeft();
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
     return {
       success: true,
       data: {
@@ -146,7 +158,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
         file,
         previousFile,
         creditsUsed,
-        creditsRemaining: await meter.creditsLeft(),
+        creditsRemaining,
         rejected: result.rejected.map(({ code }) => ({ code })),
       },
     };

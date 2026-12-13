@@ -51,6 +51,7 @@ export type CodeEditorAiView = {
   rejected: { code: string }[];
 };
 
-export type CodeEditorAiError = "notFound" | "readOnly" | "aiUnavailable" | "rateLimited" | "invalidInput" | "aiDailyLimit" | "aiNoCredits" | "aiFailed" | "generic";
+/** `stopped`: the seller stopped the turn after the model answered; nothing is shown and the point is given back. */
+export type CodeEditorAiError = "notFound" | "readOnly" | "aiUnavailable" | "rateLimited" | "invalidInput" | "aiDailyLimit" | "aiNoCredits" | "aiFailed" | "stopped" | "generic";
 
 export type CodeEditorAiResult = { success: true; data: CodeEditorAiView } | { success: false; error: CodeEditorAiError };

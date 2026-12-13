@@ -50,6 +50,8 @@ export type EditorErrorKey =
   | "aiDailyLimit"
   | "aiUnavailable"
   | "aiFailed"
+  /** An AI turn the seller stopped after the model answered: nothing applied, the point given back; the chat shows its "Stopped" notice. */
+  | "stopped"
   | "generic";
 
 export type EditorResult<T> = { success: true; data: T } | { success: false; error: EditorErrorKey };

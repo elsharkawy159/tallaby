@@ -103,6 +103,20 @@ describe("createAiChatStore", () => {
     expect(state().messages.filter((m) => m.role === "error")).toHaveLength(0);
   });
 
+  it("a server error key 'stopped' ends the turn with the Stopped notice, not an error", async () => {
+    const { chat, calls, state } = setup();
+    const done = chat.send("x");
+    await tick();
+    calls[0]!.handlers.onDelta("half");
+    calls[0]!.handlers.onError("stopped");
+    calls[0]!.end();
+    await done;
+    expect(state().pending).toBe(false);
+    expect(state().messages.at(-2)).toMatchObject({ role: "assistant", status: "stopped", text: "half" });
+    expect(state().messages.at(-1)).toMatchObject({ role: "notice", notice: "stopped" });
+    expect(state().messages.filter((m) => m.role === "error")).toHaveLength(0);
+  });
+
   it("stop is a no-op once the result is being applied", async () => {
     let finish!: (v: { text: string }) => void;
     const { chat, calls, state } = setup({ onResult: () => new Promise((r) => (finish = r)) });

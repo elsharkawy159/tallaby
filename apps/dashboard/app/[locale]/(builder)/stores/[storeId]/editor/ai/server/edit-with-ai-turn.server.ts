@@ -293,8 +293,15 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         images: verified.images,
         currency: parseStoreCurrency(row.settings).currency,
         meter,
+        abortSignal,
       });
-      return answered.success ? { success: true, data: await withCredits(answered.data) } : answered;
+      if (!answered.success) return answered;
+      const data = await withCredits(answered.data);
+      if (abortSignal?.aborted) {
+        await meter.refund();
+        return fail("stopped");
+      }
+      return { success: true, data };
     }
 
     // ---- A site turn ----
@@ -345,6 +352,11 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       return fail("aiFailed");
     }
     const { result, pointsUsed } = outcome;
+    // Stopped after the model answered: the editor applies nothing, so the point goes back.
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
 
     const rejected = result.rejected.map(({ index, code: reason }) => ({ index, code: reason }));
     if (result.applied.length === 0) {
@@ -360,6 +372,11 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       : {};
 
     console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, images: images.length });
+    const creditsRemaining = await meter.creditsLeft();
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
     return {
       success: true,
       data: {
@@ -373,7 +390,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
         links: [],
         rejected,
         creditsUsed,
-        creditsRemaining: await meter.creditsLeft(),
+        creditsRemaining,
       },
     };
   } catch (error) {
@@ -403,6 +420,7 @@ async function storeTurn(input: {
   images: readonly { src: string }[];
   currency: string;
   meter: AiMeter;
+  abortSignal?: AbortSignal;
 }): Promise<EditWithAiResult<EditWithAiTurnView>> {
   const { sellerId, storeId } = input.who;
   const feature = `agent_${input.route}` as const;
@@ -423,7 +441,12 @@ async function storeTurn(input: {
       skillId: input.route,
       message: input.message,
       stateSummary: storeTurnSummary({ images: input.images, currency: input.currency, publishProducts, history: input.history }),
-    });
+    }, input.abortSignal ? { abortSignal: input.abortSignal } : {});
+    // Stopped: the seller never sees the answer or its cards, so the skill price goes back.
+    if (input.abortSignal?.aborted) {
+      await refund();
+      return fail("stopped");
+    }
     // No answer and no card: the seller got nothing, so the message is free.
     if (!result.text.trim() && result.proposals.length === 0) await refund();
     const creditsUsed = held ? price : 0;
@@ -441,6 +464,7 @@ async function storeTurn(input: {
     };
   } catch (error) {
     await refund();
+    if (input.abortSignal?.aborted) return fail("stopped");
     const key = agentErrorKey(error);
     console.error("[edit-with-ai] agent turn failed", { storeId: input.who.storeId, route: input.route, error: key });
     return fail(key === "actionFailed" ? "aiFailed" : key);

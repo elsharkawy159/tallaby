@@ -324,6 +324,41 @@ describe("codeEditorAiTurn", () => {
     expect(events.some((e) => e.type === "result" || e.type === "error")).toBe(false);
   });
 
+  it("core: stopped after the model answered gives the point back and shows nothing", async () => {
+    const controller = new AbortController();
+    mocks.generateStructured.mockImplementation(async () => {
+      controller.abort();
+      return { object: { reply: "صغّرت العنوان", ops: [UPDATE_OP] }, cached: false };
+    });
+    const result = await runCodeEditorAiSurface(STORE_ID, input(), () => {}, controller.signal);
+    expect(result).toEqual({ success: false, error: "stopped" });
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it("core: stopped while the credits are read, after the edit, still gives the point back", async () => {
+    const controller = new AbortController();
+    mocks.getAiCreditStatus.mockImplementation(async () => {
+      controller.abort();
+      return { total: 41 };
+    });
+    const result = await runCodeEditorAiSurface(STORE_ID, input(), () => {}, controller.signal);
+    expect(result).toEqual({ success: false, error: "stopped" });
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it("fix on a draft: an op that only sets values (no file) proposes no file, so Accept can't undo the unsaved edits", async () => {
+    const issue = { code: "liquid_syntax", message: "Unclosed tag", line: 1 };
+    const DRAFT = OLD_FILE.replace("{{ section.settings.title }}</h2>", "{{ section.settings.title </h2>");
+    mocks.generateStructured.mockResolvedValue({
+      object: { reply: "x", ops: [{ ...UPDATE_OP, file: null, settingsJson: JSON.stringify({ title: { ar: "جديد", en: "New" } }) }] },
+      cached: false,
+    });
+    const result = await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "", issue, draft: DRAFT }));
+    expect(result).toMatchObject({ success: true, data: { file: null, previousFile: DRAFT, creditsUsed: 0 } });
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
   it("core: only the registry's op is allowed", () => {
     expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section"]);
   });

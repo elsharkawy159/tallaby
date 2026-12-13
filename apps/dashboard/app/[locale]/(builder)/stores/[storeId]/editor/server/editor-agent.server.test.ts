@@ -239,6 +239,30 @@ describe("editorAgentTurn", () => {
     expect(events.some((e) => e.type === "result" || e.type === "error")).toBe(false);
   });
 
+  it("core: stopped after the model answered gives the credit back and returns no ops", async () => {
+    const controller = new AbortController();
+    mocks.generateStructured.mockImplementation(async () => {
+      controller.abort();
+      return { object: { reply: "تم", ops: [TEXT_OP] }, cached: false };
+    });
+    const result = await runEditorAgentSurface(STORE_ID, input(), () => {}, controller.signal);
+    expect(result).toEqual({ success: false, error: "stopped" });
+    expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
+  it("core: stopped while the code previews render still gives the credit back", async () => {
+    const controller = new AbortController();
+    mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [CODE_OP] }, cached: false });
+    mocks.loadCodePreviewCatalog.mockImplementation(async () => {
+      controller.abort();
+      return { products: {}, categories: [] };
+    });
+    const result = await runEditorAgentSurface(STORE_ID, input({ message: "add a size guide table" }), () => {}, controller.signal);
+    expect(result).toEqual({ success: false, error: "stopped" });
+    expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+  });
+
   it("core: emits nothing when a gate refuses", async () => {
     const events: AgentEvent[] = [];
     mocks.isSwitchOn.mockResolvedValue(false);

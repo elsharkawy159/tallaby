@@ -75,8 +75,14 @@ export const toProposalView = (p: ProposedAction): EditWithAiProposal => ({
   expiresAt: p.expiresAt,
 });
 
-export async function runStoreAgentTurn(runtime: AgentRuntime, ctx: AgentContext, input: { skillId: SkillId; message: string; stateSummary: string }) {
-  return runAgentTurn(runtime, ctx, input);
+/** `abortSignal`: Stop or a closed tab aborts the agent's model calls. */
+export async function runStoreAgentTurn(
+  runtime: AgentRuntime,
+  ctx: AgentContext,
+  input: { skillId: SkillId; message: string; stateSummary: string },
+  options: { abortSignal?: AbortSignal } = {},
+) {
+  return runAgentTurn(runtime, ctx, input, options.abortSignal ? { abortSignal: options.abortSignal } : {});
 }
 
 /**

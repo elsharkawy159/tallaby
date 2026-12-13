@@ -119,6 +119,8 @@ export type EditWithAiError =
   | "actionRunning"
   | "actionFailed"
   | "uploadUnavailable"
+  /** The seller stopped the turn: nothing is shown and the points are given back; the chat shows its "Stopped" notice. */
+  | "stopped"
   | "generic";
 
 export type EditWithAiResult<T> = { success: true; data: T } | { success: false; error: EditWithAiError };

@@ -140,6 +140,16 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     store.setState({ messages: [...without(bubbleId), { id: makeId(), role: "error" as const, error }].slice(-AI_CHAT_MAX_MESSAGES), pending: false });
   };
 
+  /** The partial reply stays (marked stopped); an empty bubble goes; the "Stopped" notice follows. */
+  const markStopped = () => {
+    const messages = store
+      .getState()
+      .messages.flatMap((m): AiChatMessage<TView>[] =>
+        m.role === "assistant" && m.status === "streaming" ? (m.text.trim() ? [{ ...m, status: "stopped", step: null }] : []) : [m],
+      );
+    store.setState({ messages: [...messages, { id: makeId(), role: "notice" as const, notice: "stopped" as const }].slice(-AI_CHAT_MAX_MESSAGES), pending: false });
+  };
+
   async function send(text?: string, extra?: unknown): Promise<void> {
     const state = store.getState();
     const message = (text ?? state.draft).trim().slice(0, maxMessage);
@@ -233,6 +243,8 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
           onError(error) {
             if (settled || !current()) return;
             settled = true;
+            // The server stopped the turn (nothing applied, points back): the "Stopped" notice, not an error.
+            if (error === "stopped") return markStopped();
             fail(bubbleId, error || "generic");
           },
         },
@@ -257,13 +269,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
       turnSeq += 1;
       controller?.abort();
       controller = null;
-      // The partial reply stays (marked stopped); an empty bubble goes.
-      const messages = store
-        .getState()
-        .messages.flatMap((m): AiChatMessage<TView>[] =>
-          m.role === "assistant" && m.status === "streaming" ? (m.text.trim() ? [{ ...m, status: "stopped", step: null }] : []) : [m],
-        );
-      store.setState({ messages: [...messages, { id: makeId(), role: "notice" as const, notice: "stopped" as const }].slice(-AI_CHAT_MAX_MESSAGES), pending: false });
+      markStopped();
     },
     clear() {
       turnSeq += 1;

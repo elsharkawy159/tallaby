@@ -124,10 +124,19 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       return fail("aiFailed");
     }
     const { result, pointsUsed: creditsUsed } = outcome;
+    // Stopped after the model answered: the editor applies nothing, so the point goes back.
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
 
     const previews = result.codeNodes.length
       ? await renderAgentCodePreviews(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale, result.codeNodes).catch(() => ({}))
       : {};
+    if (abortSignal?.aborted) {
+      await meter.refund();
+      return fail("stopped");
+    }
 
     console.info("[editor-agent] turn", {
       storeId: ownStoreId,
