@@ -10373,6 +10373,35 @@
         "none": "لا يوجد بعد.",
         "liveNow": "يظهر في متجرك فورًا، دون نشر."
       },
+      "pages": {
+        "add": {
+          "title": "إضافة صفحة \"{name}\"",
+          "address": "رابطها: {href}",
+          "empty": "الصفحة تبدأ فارغة. أضف إليها أقسامًا من المحرر."
+        },
+        "rename": {
+          "title": "تعديل صفحة \"{name}\"",
+          "nameAr": "الاسم بالعربي: {before} ← {after}",
+          "nameEn": "الاسم بالإنجليزي: {before} ← {after}",
+          "slug": "الرابط: {before} ← {after}",
+          "slugWarn": "الرابط القديم لن يعمل بعد التغيير."
+        },
+        "seo": {
+          "title": "تعديل نصوص البحث لصفحة \"{name}\"",
+          "titleLine": "عنوان البحث: {before} ← {after}",
+          "description": "الوصف: {before} ← {after}",
+          "keywords": "الكلمات المفتاحية: {before} ← {after}"
+        },
+        "menu": {
+          "title": "تعديل قائمة الهيدر ({count} عناصر)",
+          "replaces": "تحل محل قائمتك الحالية ({count} عناصر).",
+          "replacesTheme": "تحل قائمتك محل قائمة الثيم.",
+          "item": "{label}: {href}",
+          "itemWithLinks": "{label}: {href}، وتحته {links} روابط",
+          "kept": "{label}: يبقى كما هو"
+        },
+        "draftOnly": "يُحفظ في المسودة. يراه العملاء بعد النشر."
+      },
       "design": {
         "colors": {
           "title": "تغيير اللون الأساسي إلى {primary}",

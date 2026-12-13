@@ -79,7 +79,7 @@ export type AgentTool<I = unknown, O = unknown> = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyAgentTool = AgentTool<any, any>;
 
-export type SkillId = "products" | "shipping" | "design" | "settings" | "brand";
+export type SkillId = "products" | "shipping" | "design" | "settings" | "brand" | "pages";
 
 export type Skill = {
   id: SkillId;

@@ -1,6 +1,7 @@
 import { forbiddenReason } from "./forbidden";
 import { brandSkill, type BrandSkillDeps } from "./skills/brand";
 import { designSkill } from "./skills/design";
+import { pagesSkill } from "./skills/pages";
 import { productsSkill, type ProductsSkillDeps } from "./skills/products";
 import { settingsSkill } from "./skills/settings";
 import { shippingSkill } from "./skills/shipping";
@@ -71,7 +72,7 @@ export function createRegistry(skills: Skill[]): AgentRegistry {
 
 export type AgentRegistryDeps = ProductsSkillDeps & BrandSkillDeps;
 
-/** The four first skills (spec §14.7 step 1) and the brand skill (F-142l). */
+/** The four first skills (spec §14.7 step 1), the brand skill (F-142l) and the pages skill (F-142m). */
 export function createAgentRegistry(deps: AgentRegistryDeps = {}): AgentRegistry {
-  return createRegistry([productsSkill(deps), shippingSkill(), designSkill(), settingsSkill(), brandSkill(deps)]);
+  return createRegistry([productsSkill(deps), shippingSkill(), designSkill(), settingsSkill(), brandSkill(deps), pagesSkill()]);
 }

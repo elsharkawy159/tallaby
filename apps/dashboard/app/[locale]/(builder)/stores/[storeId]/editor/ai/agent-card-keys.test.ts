@@ -52,6 +52,7 @@ describe("agent.card.* messages", () => {
     expect(keys).toContain("shipping.zoneLine");
     expect(keys).toContain("settings.contact.whatsapp");
     expect(keys).toEqual(expect.arrayContaining(["brand.logo.title", "brand.favicon.title", "brand.banner.add", "brand.banner.remove", "brand.liveNow", "brand.none"]));
+    expect(keys).toEqual(expect.arrayContaining(["pages.add.title", "pages.rename.slug", "pages.seo.title", "pages.menu.title", "pages.menu.kept", "pages.draftOnly"]));
   });
 
   it.each([

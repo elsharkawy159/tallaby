@@ -22,6 +22,9 @@ describe("pickSkill", () => {
     expect(pickSkill(null, "add my instagram link")).toBe("settings");
     expect(pickSkill(null, "خلي الصورة دي اللوجو")).toBe("brand");
     expect(pickSkill(null, "add this photo as a banner")).toBe("brand");
+    expect(pickSkill(null, "ضيف صفحة من نحن")).toBe("pages");
+    expect(pickSkill(null, "add an About page to the menu")).toBe("pages");
+    expect(pickSkill("/ar/stores/x/website/pages", "change it")).toBe("pages");
   });
 
   it("returns null when unsure", () => {

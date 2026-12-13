@@ -10373,6 +10373,35 @@
         "none": "None yet.",
         "liveNow": "This shows on your store right away, without Publish."
       },
+      "pages": {
+        "add": {
+          "title": "Add the page \"{name}\"",
+          "address": "Its address: {href}",
+          "empty": "The page starts empty. Add sections to it in the editor."
+        },
+        "rename": {
+          "title": "Change the page \"{name}\"",
+          "nameAr": "Arabic name: {before} → {after}",
+          "nameEn": "English name: {before} → {after}",
+          "slug": "Address: {before} → {after}",
+          "slugWarn": "Links to the old address will stop working."
+        },
+        "seo": {
+          "title": "Change the search texts of \"{name}\"",
+          "titleLine": "Search title: {before} → {after}",
+          "description": "Description: {before} → {after}",
+          "keywords": "Keywords: {before} → {after}"
+        },
+        "menu": {
+          "title": "Change the header menu ({count} items)",
+          "replaces": "It replaces your current menu ({count} items).",
+          "replacesTheme": "It replaces the theme's menu with your own.",
+          "item": "{label}: {href}",
+          "itemWithLinks": "{label}: {href}, with {links} links under it",
+          "kept": "{label}: kept as it is"
+        },
+        "draftOnly": "Saved to your draft. Shoppers see it after you publish."
+      },
       "design": {
         "colors": {
           "title": "Change the main colour to {primary}",

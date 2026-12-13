@@ -13,6 +13,7 @@ const PAGE_SKILLS: Array<[pattern: string, skill: SkillId]> = [
   ["/stores/[id]/shipping", "shipping"],
   ["/stores/[id]/editor", "design"],
   ["/stores/[id]/website/design", "design"],
+  ["/stores/[id]/website/pages", "pages"],
   ["/stores/[id]/templates", "design"],
   ["/stores/[id]/website/social", "settings"],
   ["/stores/[id]/website/domain", "settings"],
@@ -37,6 +38,10 @@ const KEYWORDS: Record<SkillId, string[]> = {
   brand: [
     "logo", "favicon", "banner", "banners", "tab icon",
     "لوجو", "اللوجو", "شعار", "الشعار", "بانر", "بانرات", "البانر", "ايقونه", "فافيكون",
+  ],
+  pages: [
+    "page", "pages", "menu", "nav", "navigation", "slug",
+    "صفحه", "صفحات", "الصفحه", "الصفحات", "منيو", "المنيو", "قائمه", "القائمه",
   ],
   settings: [
     "contact", "phone", "whatsapp", "email", "instagram", "facebook", "tiktok", "social", "seo", "google", "return policy", "returns", "policy",

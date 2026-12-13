@@ -25,6 +25,7 @@ describe("AI_CREDIT_COSTS", () => {
       agent_settings: 1,
       agent_design: 1,
       agent_brand: 1,
+      agent_pages: 1,
     });
     expect(BULK_PRODUCTS_PER_CREDIT).toBe(5);
     expect(PDF_PAGES_PER_CREDIT).toBe(2);

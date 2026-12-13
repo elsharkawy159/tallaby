@@ -59,7 +59,7 @@ describe("the real registry", () => {
   const registry = createAgentRegistry();
 
   it("has the first skills, each with reads and writes and at most 8 tools", () => {
-    expect([...registry.skills.keys()].sort()).toEqual(["brand", "design", "products", "settings", "shipping"]);
+    expect([...registry.skills.keys()].sort()).toEqual(["brand", "design", "pages", "products", "settings", "shipping"]);
     for (const skill of registry.skills.values()) {
       expect(skill.tools.length).toBeLessThanOrEqual(8);
       expect(skill.tools.some((t) => t.kind === "read")).toBe(true);

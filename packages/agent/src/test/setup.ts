@@ -31,6 +31,10 @@ vi.mock("@workspace/lib/store-sites/auto-publish", () => ({
 
 vi.mock("@workspace/lib/store-sites/server", () => ({
   saveStoreDesignSystem: vi.fn(async (_s: string, _st: string, _input: unknown, version: number) => ({ success: true, data: { version: version + 1 } })),
+  // The pages skill's writers.
+  createStorePage: vi.fn(async (_s: string, _st: string, input: { slug: string }) => ({ success: true, data: { id: "99999999-9999-4999-8999-999999999999", slug: input.slug } })),
+  updateStorePage: vi.fn(async () => ({ success: true, data: null })),
+  saveStoreChrome: vi.fn(async (_s: string, _st: string, _part: string, _instance: unknown, version: number) => ({ success: true, data: { version: version + 1 } })),
 }));
 
 // The brand skill's media, image edits and banner list (no Storage, no sharp).

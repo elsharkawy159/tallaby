@@ -111,6 +111,7 @@ export const fakeDbModule = {
   stores: table("stores"),
   sellers: table("sellers"),
   storeDesignSystems: table("storeDesignSystems"),
+  storePages: table("storePages"),
   aiUsageLogs: table("aiUsageLogs"),
   aiCreditLedger: table("aiCreditLedger"),
   sellerAiCredits: table("sellerAiCredits"),
