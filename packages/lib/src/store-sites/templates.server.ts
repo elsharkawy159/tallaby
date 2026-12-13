@@ -64,7 +64,7 @@ import {
   type SectionInstance,
   type SiteConfig,
 } from "@workspace/store-sections";
-import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeDemoStoreName, type NicheOption, type TemplateStoreDetails, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, editionOptions, getCodeTemplate, templateMeta, themeShopName, type NicheOption, type TemplateStoreDetails, type TemplateMeta, type TemplatePreview } from "@workspace/store-sections/templates";
 import { createStoreForm } from "../store-forms/server";
 import type { FormInput } from "../store-forms/store-forms.lib";
 import { ensureStoreSiteScaffold } from "../stores/server";
@@ -442,17 +442,18 @@ const makeNodeId = () => `n-${randomUUID().replace(/-/g, "").slice(0, 14)}`;
 
 /**
  * What a template is fitted to on install (`prepareTemplateForStore`): the store's
- * language, name and forms, and for a Liquid theme the demo shop name its copy
- * may carry (`themeDemoStoreName`: the installed edition's pack's, else the
- * theme's own), which the store's name replaces. Trees keep their copy. Pure.
+ * language, name and forms, and for a Liquid theme its shop name swap
+ * (`themeShopName`): the demo shop name (the installed edition's pack's, else
+ * the theme's own), which the store's name replaces only in the settings the
+ * theme binds to a slot that names the shop. Trees keep their copy. Pure.
  */
 export function installStoreDetails(
   templateKey: string,
   editionId: string | null,
   store: { name: string; locale: "ar" | "en"; formIds: Readonly<Record<string, string>> },
 ): TemplateStoreDetails {
-  const demoStoreName = themeDemoStoreName(templateKey, editionId);
-  return { defaultLocale: store.locale, storeName: store.name, formIds: store.formIds, ...(demoStoreName && { demoStoreName }) };
+  const shopName = themeShopName(templateKey, editionId);
+  return { defaultLocale: store.locale, storeName: store.name, formIds: store.formIds, ...(shopName && { shopName }) };
 }
 
 export async function applyStoreTemplate(

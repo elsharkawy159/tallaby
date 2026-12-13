@@ -6,9 +6,10 @@
  * of its looks. Code only, shipped with a deploy; a store keeps its own copy
  * of what it installed. No React here.
  */
-import type { Localized } from "../../core/types";
 import { isLiquidConfig } from "../_liquid";
 import { CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "../catalog";
+import { shopNameTargets } from "../kit/theme";
+import type { ShopNameSwap } from "../prepare";
 import type { TemplateDefinition } from "../types";
 import { applyEdition, isEditionReady, packGaps } from "./apply";
 import { deadLinks, shortLists } from "./fill";
@@ -58,7 +59,7 @@ export { editionForLook } from "./per-look";
 export * from "./niche-templates";
 export * from "./landing-templates";
 export { DERIVED_SLOTS, KIT_DERIVED_SLOTS, lookIndustry, sameIndustry } from "./industry";
-export { isKitSlot, KIT_COUNTS, KIT_SLOTS } from "./kit";
+export { isKitSlot, KIT_COUNTS, KIT_SLOTS, SHOP_NAME_SLOTS } from "./kit";
 export { applyEdition, copyrightLine, editionTemplate, initialOf, isEditionReady, lookJourney, lookSlots, missingSlots, packGaps, primaryHref, type EditionLookSpec, type LookParts } from "./apply";
 
 /**
@@ -236,40 +237,29 @@ export function builderTemplates(templates: readonly TemplateDefinition[] = CODE
 }
 
 /**
- * The copy slots that name the shop: the only places a pack may write its demo
- * shop name, since an install swaps that name, as a word, for the store's in
- * every Liquid text setting (`themeDemoStoreName`). From the code that names
- * the shop: `footer.line` ("the footer's line about the store", derived from
- * `demo.store.description` in `industry.ts`), `about.text` (the About page's
- * story of the shop), `storeShort` and `custom.store-short` (a short form of
- * the store's name, derived from `demo.store.name`), `labels.about` (the
- * header's link to the About page, "About <shop>") and `lookbook.handle` (the
- * shop's social handle). `.N` stands for any place of a list. Checked on every
- * pack by `editions/shop-name.test.ts`.
+ * A Liquid theme's shop name swap for an install (`prepareTemplateForStore`
+ * `shopName`): the demo shop name its copy may carry and the settings it binds
+ * to a slot that names the shop (`shopNameTargets`), the only ones the swap
+ * touches. With a niche whose pack is on the theme the name is the pack's demo
+ * shop as built for that look, else the theme's own. Undefined for a tree
+ * template, a hand-written Liquid template and a theme that binds no such
+ * slot: they keep their copy as it is. `editions` and `templateOf` are
+ * parameters only so tests can pass a pack and a theme they never register.
  */
-export const SHOP_NAME_SLOTS = ["footer.line", "about.text", "storeShort", "custom.store-short", "labels.about", "lookbook.handle"] as const;
-
-/**
- * The demo shop name a Liquid theme's copy may carry (a pack names its demo
- * shop in `SHOP_NAME_SLOTS`): an install swaps it for the store's own name
- * (`prepareTemplateForStore`, Liquid text settings only). With a niche whose
- * pack is on the theme it is the pack's demo shop as built for that look,
- * else the theme's own. Undefined for a tree template and a hand-written
- * Liquid template, which keep their copy as it is. `editions` and `templateOf`
- * are parameters only so tests can pass a pack and a theme they never register.
- */
-export function themeDemoStoreName(
+export function themeShopName(
   templateKey: string,
   nicheId?: string | null,
   editions: readonly Edition[] = EDITIONS,
   templateOf: (key: string) => TemplateDefinition | undefined = getCodeTemplate,
-): Localized | undefined {
+): ShopNameSwap | undefined {
   const template = templateOf(templateKey);
   if (!template || !isLiquid(template) || !isEditionReady(templateKey)) return undefined;
+  const targets = shopNameTargets(templateKey);
+  if (!targets.length) return undefined;
   const edition = nicheId ? editionOnLook(templateKey, nicheId, editions) : undefined;
-  if (!edition) return template.demo.store.name;
+  if (!edition) return { demo: template.demo.store.name, targets };
   try {
-    return applyEdition(template, edition).demo.store.name;
+    return { demo: applyEdition(template, edition).demo.store.name, targets };
   } catch {
     // A pack that does not build on the theme is never installed on it (`codeTemplateConfig` is null).
     return undefined;

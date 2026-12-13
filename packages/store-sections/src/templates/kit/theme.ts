@@ -28,9 +28,10 @@ import { isLiquidSection, libraryPages, placeLiquid, type LiquidPage } from "../
 import type { Lib } from "../_pages";
 import type { ProductPageSpec } from "../_product-page";
 import { assertSlots, fitCategoryLists, primaryHref, isEditionReady, missingSlots, registerEditionLook, slotValue, withExtras, type BuildOptions, type EditionLook } from "../editions/apply";
-import { isKitSlot } from "../editions/kit";
+import { isKitSlot, SHOP_NAME_SLOTS } from "../editions/kit";
 import type { JourneySource, LookDefaults, LookJourney, LookSlot, ProductStage } from "../editions/types";
 import { libraryTemplate } from "../library-template";
+import type { ShopNameTarget } from "../prepare";
 import type { TemplateStyle } from "../traits";
 import type { TemplateDefinition, TemplateDemo, TemplatePreview } from "../types";
 import { parseBind, slotKind, type Bind, type BindEntry } from "./bind";
@@ -276,6 +277,22 @@ function bindSection(section: SectionInstance, entries: readonly Planned[], cont
   return out;
 }
 
+/** Per theme key: the settings its binds fill from a slot that names the shop. */
+const SHOP_NAME_TARGETS = new Map<string, readonly ShopNameTarget[]>();
+
+const isShopNameSlot = (slot: string): boolean => (SHOP_NAME_SLOTS as readonly string[]).includes(slot.replace(/\.\d+(?=\.|$)/g, ".N"));
+
+/**
+ * The settings a theme binds to a slot that names the shop (`SHOP_NAME_SLOTS`),
+ * as section instance ids and block ids: the only settings an install may write
+ * the store's name into in place of the demo shop's (`prepareTemplateForStore`
+ * `shopName`). A bind that may fall back to another slot (`firstOf`) counts
+ * only when every slot it reads names the shop. Empty for any other key.
+ */
+export function shopNameTargets(themeKey: string): readonly ShopNameTarget[] {
+  return SHOP_NAME_TARGETS.get(themeKey) ?? [];
+}
+
 /** A theme as a template, and as an edition-ready look (`registerEditionLook`). */
 export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   const { key } = spec;
@@ -360,6 +377,12 @@ export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   if (isEditionReady(key)) throw new Error(`defineTheme: theme "${key}" is defined twice`);
   const look: EditionLook = { key, slots, dark: spec.dark === true, journey, inheritsPackJourney: true, productPage: spec.productPage, preview: spec.preview, build };
   registerEditionLook(look);
+  SHOP_NAME_TARGETS.set(
+    key,
+    plan
+      .filter((entry) => entry.slots.every(isShopNameSlot))
+      .map((entry) => ({ section: `${key}-${entry.section}`, setting: entry.setting, ...(entry.block && { block: kitBlockId(entry.block.type, entry.block.index) }) })),
+  );
   return spec.preview ? { ...own, preview: spec.preview } : own;
 }
 

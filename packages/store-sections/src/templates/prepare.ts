@@ -7,9 +7,10 @@
  * - Text with role `storeName` becomes the store's name, `storeInitial` its
  *   first letter (a logo mark), `storeWelcome` "Welcome to <name>", and `copyright` its copyright line, in both
  *   languages.
- * - With `demoStoreName` (a Liquid theme's, `themeDemoStoreName`), that demo
- *   shop's name, as a whole word, becomes the store's in the text settings of
- *   Liquid sections (a pack's copy may name its demo shop). Trees keep theirs.
+ * - With `shopName` (a Liquid theme's, `themeShopName`), that demo shop's
+ *   name, as a whole word, becomes the store's in the settings the theme binds
+ *   to a slot that names the shop (`SHOP_NAME_SLOTS`) and nowhere else: in
+ *   any other setting it is an ordinary word. Trees keep theirs.
  * - For an English-default store, English moves into `props` and Arabic into
  *   `translations.ar` (templates are written Arabic-first).
  *
@@ -64,12 +65,23 @@ export function templateFormNeeds(config: SiteConfig): string[] {
   return [...out];
 }
 
+/** A setting the shop name swap may touch: `setting` of the code node in section `section` (an instance id), or of its block `block` (a block id). */
+export type ShopNameTarget = { section: string; setting: string; block?: string };
+
+/**
+ * A Liquid theme's shop name swap (`themeShopName`): the demo shop name its
+ * copy may carry, and the only settings that may hold it as the shop's name,
+ * those the theme binds to `SHOP_NAME_SLOTS` (`shopNameTargets`). Anywhere
+ * else the name is a word and is never touched.
+ */
+export type ShopNameSwap = { demo: Localized; targets: readonly ShopNameTarget[] };
+
 export type TemplateStoreDetails = {
   defaultLocale: SiteLocale;
   /** The store's display name; left as the template's demo name when empty. */
   storeName?: string | null;
-  /** A Liquid theme's demo shop name (`themeDemoStoreName`): swapped for `storeName` in its text settings. */
-  demoStoreName?: Localized | null;
+  /** A Liquid theme's shop name swap: the demo shop name becomes `storeName` in its target settings only. */
+  shopName?: ShopNameSwap | null;
   /** Ready-made form kind → this store's form id. */
   formIds?: Readonly<Record<string, string>>;
   /** Copyright year (defaults to the current year). */
@@ -79,7 +91,6 @@ export type TemplateStoreDetails = {
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const arDigits = (value: string) => value.replace(/\d/g, (d) => AR_DIGITS[Number(d)]!);
 
-const TEXT_SETTINGS = new Set(["text", "textarea", "inline_richtext", "richtext"]);
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A whole-word `word` (no letter, mark or digit on either side), as the demo shop name swap matches it. */
@@ -106,32 +117,29 @@ function swapValue(value: unknown, demo: Localized, name: string): unknown {
   return value;
 }
 
-type SchemaDef = { id?: unknown; type?: unknown };
-const textIds = (defs: unknown): string[] =>
-  (Array.isArray(defs) ? (defs as SchemaDef[]) : []).filter((def) => typeof def.id === "string" && TEXT_SETTINGS.has(def.type as string)).map((def) => def.id as string);
-
 function swapSettings(settings: unknown, ids: readonly string[], demo: Localized, name: string): Record<string, unknown> | undefined {
-  if (!settings || typeof settings !== "object") return undefined;
+  if (!settings || typeof settings !== "object" || !ids.length) return undefined;
   const next = { ...(settings as Record<string, unknown>) };
   for (const id of ids) if (id in next) next[id] = swapValue(next[id], demo, name);
   return next;
 }
 
-/** A code node's text settings (and its blocks') with the demo shop's name swapped for the store's. */
-function swapDemoName(props: NodeProps, demo: Localized, name: string): NodeProps {
-  const schema = props.schema as { settings?: unknown; blocks?: { type?: unknown; settings?: unknown }[] } | undefined;
-  const settings = swapSettings(props.settings, textIds(schema?.settings), demo, name);
-  const blockIds = new Map((Array.isArray(schema?.blocks) ? schema.blocks : []).map((block) => [block.type, textIds(block.settings)]));
+/** A code node's target settings (and its target blocks' settings) with the demo shop's name swapped for the store's. */
+function swapShopName(props: NodeProps, targets: readonly ShopNameTarget[], demo: Localized, name: string): NodeProps {
+  const own = targets.filter((target) => !target.block).map((target) => target.setting);
+  const settings = swapSettings(props.settings, own, demo, name);
   const blocks = Array.isArray(props.blocks)
-    ? (props.blocks as { type?: unknown; settings?: unknown }[]).map((block) => {
-        const swapped = swapSettings(block.settings, blockIds.get(block.type) ?? [], demo, name);
+    ? (props.blocks as { id?: unknown; settings?: unknown }[]).map((block) => {
+        const ids = targets.filter((target) => target.block !== undefined && target.block === block.id).map((target) => target.setting);
+        const swapped = swapSettings(block.settings, ids, demo, name);
         return swapped ? { ...block, settings: swapped } : block;
       })
     : undefined;
   return { ...props, ...(settings && { settings }), ...(blocks && { blocks }) };
 }
 
-function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNode {
+/** `targets`: the shop name swap's targets in the node's section (empty: nothing to swap). */
+function fitNode(node: ComponentNode, store: TemplateStoreDetails, targets: readonly ShopNameTarget[] = []): ComponentNode {
   let props = { ...(node.props as NodeProps) };
   const name = store.storeName?.trim().slice(0, 80);
   const year = String(store.year ?? new Date().getFullYear());
@@ -147,7 +155,7 @@ function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNod
     for (const [id, kind] of kinds) if (store.formIds?.[kind]) settings[id] = store.formIds[kind];
     props = { ...props, settings };
   }
-  if (name && store.demoStoreName && node.type === "code") props = swapDemoName(props, store.demoStoreName, name);
+  if (name && store.shopName && targets.length && node.type === "code") props = swapShopName(props, targets, store.shopName.demo, name);
   if (name && props.role === "storeName") {
     props = { ...props, text: name, translations: { ...props.translations, en: { ...props.translations?.en, text: name } } };
   }
@@ -173,11 +181,12 @@ function fitNode(node: ComponentNode, store: TemplateStoreDetails): ComponentNod
       props = { ...rest, ...en, translations: { ...others, ar } };
     }
   }
-  return { ...node, props, children: node.children.map((child) => fitNode(child, store)) };
+  return { ...node, props, children: node.children.map((child) => fitNode(child, store, targets)) };
 }
 
 function fitSection(section: SectionInstance, store: TemplateStoreDetails): SectionInstance {
-  return section.componentTree ? { ...section, componentTree: section.componentTree.map((node) => fitNode(node, store)) } : section;
+  const targets = store.shopName?.targets.filter((target) => target.section === section.id) ?? [];
+  return section.componentTree ? { ...section, componentTree: section.componentTree.map((node) => fitNode(node, store, targets)) } : section;
 }
 
 /** The template as this store gets it: forms bound, its name filled in, its default language first. */

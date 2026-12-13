@@ -11,11 +11,12 @@ import { describe, expect, it } from "vitest";
 import type { SectionInstance, SiteConfig } from "../../config/schema";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE, isLiquidTemplate } from "../catalog";
 import { applyEdition } from "../editions/apply";
-import { builderOffers, builderTemplates, EDITIONS, editionOnLook, themeDemoStoreName } from "../editions/index";
+import { builderOffers, builderTemplates, EDITIONS, editionOnLook, themeShopName } from "../editions/index";
 import { DRESSES } from "../editions/packs/fashion/dresses";
 import type { Edition } from "../editions/types";
 import { templateEssentials } from "../essentials";
-import { prepareTemplateForStore } from "../prepare";
+import { prepareTemplateForStore, type ShopNameSwap } from "../prepare";
+import { shopNameTargets } from "./theme";
 import { FIXTURE_CONTENT, FIXTURE_KEY, FIXTURE_THEME } from "./__fixtures__/theme.fixture";
 
 const onFixture = (pack: Edition): Edition => ({ ...pack, looks: [FIXTURE_KEY, ...pack.looks] });
@@ -62,18 +63,25 @@ const settingsOf = (config: SiteConfig, id: string) => {
   return (section?.componentTree?.[0]?.children[0]?.props as { settings: Record<string, unknown> } | undefined)?.settings;
 };
 
+/** The pack with its demo shop name also used as an ordinary word in the hero ("lace"), as a pack may well write it. */
+const LACE: Edition = {
+  ...DRESSES,
+  looks: [FIXTURE_KEY, ...DRESSES.looks],
+  copy: { ...DRESSES.copy, hero: { ...DRESSES.copy.hero, title: { ar: "فستان سهرة دانتيلا", en: "An evening dress in Dantella lace" } } },
+};
+
+/** What `applyStoreTemplate` does: the edition, the essentials, then the store's details (`installStoreDetails` → `themeShopName`). */
+function install(pack: Edition, storeName = "Nada") {
+  const built = applyEdition(FIXTURE_THEME, editionOnLook(FIXTURE_KEY, pack.niche, [pack])!);
+  const config = templateEssentials(built.config());
+  const shopName = themeShopName(FIXTURE_KEY, pack.niche, [pack], lookup);
+  return { built, config, shopName, installed: prepareTemplateForStore(config, { defaultLocale: "ar", storeName, formIds: { contact: "c1", newsletter: "n1" }, ...(shopName && { shopName }) }) };
+}
+
 describe("what the builder installs on a Liquid theme (the edition, then the store's own name and forms)", () => {
   const edition = editionOnLook(FIXTURE_KEY, "dresses", PACKS)!;
-  const built = applyEdition(FIXTURE_THEME, edition);
+  const { built, installed } = install(onFixture(DRESSES));
   const config = built.config();
-  // As `applyStoreTemplate` does: the essentials, then the store's name (in place of the pack's demo shop's too) and forms.
-  const installed = prepareTemplateForStore(templateEssentials(config), {
-    defaultLocale: "ar",
-    storeName: "Nada",
-    // What `applyStoreTemplate` passes (`installStoreDetails`): the pack's demo shop, found from the theme and the niche.
-    demoStoreName: themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS, lookup),
-    formIds: { contact: "c1", newsletter: "n1" },
-  });
 
   it("finds the pack the shortlist offered", () => {
     expect(edition.niche).toBe("dresses");
@@ -107,52 +115,100 @@ describe("what the builder installs on a Liquid theme (the edition, then the sto
     // "دانتيلا: فساتين لكل مناسبة، مختارة بعناية." names the pack's demo shop, Dantella.
     expect(line.ar).toContain(demo.ar);
     expect(settingsOf(installed, "footer")!.about).toEqual({ ar: line.ar.replace(demo.ar, "Nada"), en: line.en.replace(demo.en, "Nada") });
+    expect(String((settingsOf(installed, "about")!.text as { ar: string }).ar)).not.toContain(demo.ar);
   });
 });
 
-describe("the demo shop name an install swaps for the store's (`themeDemoStoreName`)", () => {
-  it("is the pack's demo shop with an edition, the theme's own without one", () => {
-    expect(themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS, lookup)).toEqual({ ar: "دانتيلا", en: "Dantella" });
-    expect(DRESSES.demo.store.name).toEqual({ ar: "دانتيلا", en: "Dantella" });
+describe("the demo shop name is swapped only in the settings bound to a slot that names the shop", () => {
+  const { config, installed } = install(LACE);
+
+  it("keeps the word in a hero bound to hero.title, and writes the store's name in the footer and About text", () => {
+    expect(settingsOf(installed, "hero")!.heading).toEqual(LACE.copy.hero.title);
+    expect(settingsOf(installed, "footer")!.about).toEqual({ ar: DRESSES.copy.footer!.line!.ar.replace("دانتيلا", "Nada"), en: DRESSES.copy.footer!.line!.en.replace("Dantella", "Nada") });
+    expect((settingsOf(installed, "about")!.text as { ar: string }).ar).toBe(DRESSES.copy.about.text.ar.replace("دانتيلا", "Nada"));
+  });
+
+  it("is idempotent and never changes its input", () => {
+    const before = JSON.stringify(config);
+    const shopName = themeShopName(FIXTURE_KEY, "dresses", [LACE], lookup)!;
+    const again = prepareTemplateForStore(installed, { defaultLocale: "ar", storeName: "Nada", shopName });
+    expect(JSON.stringify(again)).toBe(JSON.stringify(installed));
+    expect(JSON.stringify(config)).toBe(before);
+  });
+
+  it("leaves a shop-name setting that does not name the demo shop as it is", () => {
+    const quiet: Edition = { ...LACE, copy: { ...LACE.copy, footer: { line: { ar: "فساتين لكل مناسبة.", en: "Dresses for every occasion." } } } };
+    expect(settingsOf(install(quiet).installed, "footer")!.about).toEqual(quiet.copy.footer!.line);
+  });
+});
+
+describe("the shop name an install swaps (`themeShopName`, `shopNameTargets`)", () => {
+  it("binds the fixture theme's footer line and About text, the slots that name the shop, and nothing else", () => {
+    expect(shopNameTargets(FIXTURE_KEY)).toEqual([
+      { section: `${FIXTURE_KEY}-footer`, setting: "about" },
+      { section: `${FIXTURE_KEY}-about`, setting: "text" },
+    ]);
+    expect(shopNameTargets("no-such-theme")).toEqual([]);
+  });
+
+  it("is the pack's demo shop with an edition, the theme's own without one, with the theme's targets", () => {
+    const targets = shopNameTargets(FIXTURE_KEY);
+    expect(themeShopName(FIXTURE_KEY, "dresses", PACKS, lookup)).toEqual({ demo: { ar: "دانتيلا", en: "Dantella" }, targets });
     expect(FIXTURE_THEME.demo.store.name).not.toEqual(DRESSES.demo.store.name);
-    for (const niche of [null, undefined, "skincare"]) expect(themeDemoStoreName(FIXTURE_KEY, niche, PACKS, lookup), String(niche)).toEqual(FIXTURE_THEME.demo.store.name);
+    for (const niche of [null, undefined, "skincare"]) expect(themeShopName(FIXTURE_KEY, niche, PACKS, lookup), String(niche)).toEqual({ demo: FIXTURE_THEME.demo.store.name, targets });
     // Not in the catalog it was given: nothing.
-    expect(themeDemoStoreName(FIXTURE_KEY, "dresses", PACKS)).toBeUndefined();
+    expect(themeShopName(FIXTURE_KEY, "dresses", PACKS)).toBeUndefined();
   });
 
   it("is only a Liquid theme's: tree templates and hand-written Liquid templates keep their copy as it is", () => {
-    expect(themeDemoStoreName(DEFAULT_TEMPLATE.key)).toBeUndefined();
-    expect(themeDemoStoreName("fashion-luxe", "dresses")).toBeUndefined();
-    for (const template of NATIVE_LIQUID) expect(themeDemoStoreName(template.key), template.key).toBeUndefined();
-    expect(themeDemoStoreName("no-such-template")).toBeUndefined();
+    expect(themeShopName(DEFAULT_TEMPLATE.key)).toBeUndefined();
+    expect(themeShopName("fashion-luxe", "dresses")).toBeUndefined();
+    for (const template of NATIVE_LIQUID) expect(themeShopName(template.key), template.key).toBeUndefined();
+    expect(themeShopName("no-such-template")).toBeUndefined();
   });
 });
 
-describe("prepareTemplateForStore with a demo shop name", () => {
-  const DEMO = { ar: "دانتيلا", en: "Dantella" };
-  const swap = (config: SiteConfig) => prepareTemplateForStore(config, { defaultLocale: "ar", storeName: "Nada", demoStoreName: DEMO });
+describe("prepareTemplateForStore with a shop name swap", () => {
   const own = FIXTURE_THEME.config();
   const footer = own.footer!;
   const root = footer.componentTree![0]!;
   const code = root.children[0]!;
-  const withAbout = (about: unknown): SiteConfig => ({
+  const SWAP: ShopNameSwap = { demo: { ar: "دانتيلا", en: "Dantella" }, targets: [{ section: footer.id, setting: "about" }] };
+  const swap = (config: SiteConfig, shopName: ShopNameSwap = SWAP) => prepareTemplateForStore(config, { defaultLocale: "ar", storeName: "Nada", shopName });
+  const withSettings = (settings: Record<string, unknown>): SiteConfig => ({
     ...own,
-    footer: { ...footer, componentTree: [{ ...root, children: [{ ...code, props: { ...code.props, settings: { ...(code.props.settings as object), about } } }] }] },
+    footer: { ...footer, componentTree: [{ ...root, children: [{ ...code, props: { ...code.props, settings: { ...(code.props.settings as object), ...settings } } }] }] },
   });
-  const aboutOf = (config: SiteConfig) => (config.footer!.componentTree![0]!.children[0]!.props.settings as Record<string, unknown>).about;
+  const settingsOfFooter = (config: SiteConfig) => config.footer!.componentTree![0]!.children[0]!.props.settings as Record<string, unknown>;
 
-  it("swaps the demo name, as a whole word, in a Liquid section's text settings", () => {
-    expect(aboutOf(swap(withAbout({ ar: "دانتيلا: فساتين.", en: "Dantella: dresses. Dantellas stay." })))).toEqual({ ar: "Nada: فساتين.", en: "Nada: dresses. Dantellas stay." });
-    expect(aboutOf(swap(withAbout("Dantella sells dresses")))).toBe("Nada sells dresses");
-  });
-
-  it("leaves a setting that names no demo shop, and an install with no store name, as they are", () => {
-    expect(aboutOf(swap(withAbout({ ar: "فساتين", en: "Dresses" })))).toEqual({ ar: "فساتين", en: "Dresses" });
-    expect(aboutOf(prepareTemplateForStore(withAbout("Dantella"), { defaultLocale: "ar", demoStoreName: DEMO }))).toBe("Dantella");
+  it("swaps the demo name, as a whole word, in a target setting", () => {
+    expect(settingsOfFooter(swap(withSettings({ about: { ar: "دانتيلا: فساتين.", en: "Dantella: dresses. Dantellas stay." } }))).about).toEqual({ ar: "Nada: فساتين.", en: "Nada: dresses. Dantellas stay." });
+    expect(settingsOfFooter(swap(withSettings({ about: "Dantella sells dresses" }))).about).toBe("Nada sells dresses");
   });
 
-  it("leaves a tree text that names the demo shop alone (tree templates keep their behaviour)", () => {
-    const tree: SiteConfig = { ...own, footer: { ...footer, componentTree: [{ id: "t", type: "text", props: { text: "Dantella" }, children: [] }] } };
-    expect(swap(tree).footer!.componentTree![0]!.props.text).toBe("Dantella");
+  it("never touches a setting that is not a target, even one that names the demo shop", () => {
+    const settings = settingsOfFooter(swap(withSettings({ about: "Dantella", copyright: { ar: "دانتيلا", en: "Dantella" } })));
+    expect(settings.about).toBe("Nada");
+    expect(settings.copyright).toEqual({ ar: "دانتيلا", en: "Dantella" });
+    // The same setting id in another section is not a target either.
+    expect(settingsOfFooter(swap(withSettings({ about: "Dantella" }), { ...SWAP, targets: [{ section: "other-section", setting: "about" }] })).about).toBe("Dantella");
+  });
+
+  it("swaps a target block setting by its block id only", () => {
+    const blocks = [
+      { id: "link-1", type: "link", settings: { label: "Dantella" } },
+      { id: "link-2", type: "link", settings: { label: "Dantella" } },
+    ];
+    const config: SiteConfig = { ...own, footer: { ...footer, componentTree: [{ ...root, children: [{ ...code, props: { ...code.props, blocks } }] }] } };
+    const out = swap(config, { ...SWAP, targets: [{ section: footer.id, setting: "label", block: "link-2" }] });
+    const labels = (out.footer!.componentTree![0]!.children[0]!.props.blocks as { settings: { label: string } }[]).map((block) => block.settings.label);
+    expect(labels).toEqual(["Dantella", "Nada"]);
+    expect(blocks[1]!.settings.label).toBe("Dantella");
+  });
+
+  it("leaves everything as it is with no store name, and a tree text that names the demo shop alone", () => {
+    expect(settingsOfFooter(prepareTemplateForStore(withSettings({ about: "Dantella" }), { defaultLocale: "ar", shopName: SWAP })).about).toBe("Dantella");
+    const tree: SiteConfig = { ...own, footer: { ...footer, componentTree: [{ id: "t", type: "text", props: { text: "Dantella", about: "Dantella" }, children: [] }] } };
+    expect(swap(tree).footer!.componentTree![0]!.props).toEqual({ text: "Dantella", about: "Dantella" });
   });
 });

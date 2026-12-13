@@ -200,18 +200,28 @@ rewrites it; on a Liquid theme nothing would.
   carries its `editionId`, which `installTarget` installs.
 - v1 shortlist: `builderOffers(template, state.nicheId)`. A v1 build never sets `nicheId` and installs no edition,
   so it still offers no Liquid template (unchanged).
-- `prepareTemplateForStore(config, { demoStoreName })` swaps that demo shop name, as a whole word, for the store's
-  name in the **text settings of code nodes only** (tree texts are untouched). `applyStoreTemplate` passes
-  `themeDemoStoreName(key, editionId)`: the built theme's (or its pack's) `demo.store.name` for an edition-ready
-  Liquid theme, undefined for every tree template and hand-written Liquid template (unchanged for them). This also
-  applies to a gallery install of a pack on a Liquid theme. The wiring is `installStoreDetails(key, editionId, store)`
-  (`packages/lib/src/store-sites/templates.server.ts`, tested in `template-install.test.ts`).
-- **The rule the swap needs (pack authors):** a pack may write its demo shop name only in the slots that name the
-  shop, `SHOP_NAME_SLOTS` (`editions/index.ts`): `footer.line`, `about.text`, `storeShort`, `custom.store-short`,
-  `labels.about`, `lookbook.handle`. Anywhere else the name is a word ("فستان سهرة دانتيلا") that the install would
-  turn into the store's name. `editions/shop-name.test.ts` checks every pack (whole word, as the swap matches) and
-  names the pack, slot and word; its `KNOWN` list holds the packs that broke the rule before it existed (to reword,
-  never to add to).
+- **The shop name swap.** A pack's copy names its demo shop ("دانتيلا: فساتين لكل مناسبة…"); on a Liquid theme no
+  site copy step rewrites it, so the install writes the store's name in its place, but **only in the settings the
+  theme binds to a slot that names the shop**, `SHOP_NAME_SLOTS` (`editions/kit.ts`): `footer.line`, `about.text`,
+  `storeShort`, `custom.store-short`, `labels.about`, `lookbook.handle`. `shopNameTargets(themeKey)` (`kit/theme.ts`)
+  lists those settings from the theme's `bind` map (section instance id, setting, block id; a `firstOf` bind counts
+  only when every slot it reads names the shop). `themeShopName(key, editionId)` (`editions/index.ts`) returns
+  `{ demo, targets }`: the pack's demo shop name with an edition, else the theme's own, and undefined for every tree
+  template, hand-written Liquid template and theme that binds no such slot (unchanged for them).
+  `prepareTemplateForStore(config, { shopName })` swaps the name, as a whole word, in those target settings and
+  nowhere else (tree texts and every other setting are untouched; idempotent; the input is not changed). The wiring
+  is `installStoreDetails(key, editionId, store)` in `packages/lib/src/store-sites/templates.server.ts`
+  (`template-install.test.ts`); it also applies to a gallery install of a pack on a Liquid theme.
+- **What the pack guard means** (`editions/shop-name.test.ts`). A demo shop name used as an ordinary word anywhere
+  else ("فستان سهرة دانتيلا", sportswear's «تمرين» in its hero) is **safe**: it is never swapped. What the guard
+  catches is a pack naming its demo shop **as a brand** outside the shop-name slots: on a Liquid install that brand
+  would stay in the store (the swap does not reach it). The test names the pack, slot and word. Its `KNOWN` list
+  (18 packs, 59 entries when it was written) is informational: those uses are words or brand leaks for the pack
+  authors to review; it only shrinks (a test fails while an entry no longer matches) and is never added to.
+- **OPEN BLOCKER (must be settled before the tree templates are removed).** The builder offers a Liquid theme only
+  with the store niche's pack on it. Once every template is Liquid, a store whose niche is unknown, or whose niche
+  has no pack, gets **no** builder suggestions. Options for the owner: offer a niche's own theme with its own
+  content, fall back to the industry's themes with their own content, or require a pack for every niche first.
 - Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
   `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
 - `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree

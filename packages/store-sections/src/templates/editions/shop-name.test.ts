@@ -1,9 +1,11 @@
 /**
- * A pack's demo shop name is swapped for the store's name when a Liquid theme
- * is installed (`prepareTemplateForStore` `demoStoreName`, whole word, in every
- * Liquid text setting). So the name may stand only where the copy names the
- * shop (`SHOP_NAME_SLOTS`): anywhere else it is a word ("فستان سهرة دانتيلا",
- * lace) that the install would turn into the store's name.
+ * When a Liquid theme is installed, its demo shop name becomes the store's only
+ * in the settings the theme binds to a slot that names the shop
+ * (`SHOP_NAME_SLOTS`, `shopNameTargets`); anywhere else the name is an ordinary
+ * word and stays ("فستان سهرة دانتيلا", lace: safe). So the guard is about
+ * brands: a pack naming its demo shop as a brand outside those slots would leave
+ * that brand in a Liquid install. Each such use is reported with the pack, the
+ * slot and the word (kit/README.md "AI builder and Liquid themes").
  */
 import { describe, expect, it } from "vitest";
 import type { Localized } from "../../core/types";
@@ -12,9 +14,11 @@ import { EDITIONS, SHOP_NAME_SLOTS } from "./index";
 import type { Edition } from "./types";
 
 /**
- * Packs that already use their demo shop name outside `SHOP_NAME_SLOTS`
- * (found 2026-12-13, plan task 7 review), as "<niche> <slot> <locale>": left for
- * the pack authors to reword (the lead decides), never added to. A pack whose
+ * Informational: packs that already use their demo shop name outside
+ * `SHOP_NAME_SLOTS` (found 2026-12-13, plan task 7 review), as
+ * "<niche> <slot> <locale>". Most are ordinary words (safe, never swapped); a
+ * brand use would stay in a Liquid install. Left for the pack authors to
+ * review, never added to. A pack whose
  * copy is reworded must drop its line here (the "known list" test fails until
  * it does). The shop name each one uses is in the comment.
  */
@@ -109,7 +113,7 @@ function shopNameOutsideSlots(pack: Edition): Problem[] {
           if (!problems.has(key) && namesWord(text[locale], name[locale])) {
             problems.set(key, {
               key,
-              message: `pack "${pack.niche}", slot "${prefix}${path}" (${locale}) uses the demo shop name "${name[locale]}" as a word: reword it, or the install turns it into the store's name`,
+              message: `pack "${pack.niche}", slot "${prefix}${path}" (${locale}) uses the demo shop name "${name[locale]}" outside the slots that name the shop: as a word it stays (safe), as the shop's brand it would stay in a Liquid install (reword it)`,
             });
           }
         }
@@ -140,7 +144,7 @@ describe("a pack's demo shop name stands only where the copy names the shop", ()
     const pack = EDITIONS.find((edition) => edition.niche === "dresses")!;
     const lace: Edition = { ...pack, copy: { ...pack.copy, hero: { ...pack.copy.hero, title: { ar: "فستان سهرة دانتيلا", en: "An evening dress" } } } };
     expect(shopNameOutsideSlots(lace).map((problem) => problem.message)).toEqual([
-      `pack "dresses", slot "hero.title" (ar) uses the demo shop name "دانتيلا" as a word: reword it, or the install turns it into the store's name`,
+      `pack "dresses", slot "hero.title" (ar) uses the demo shop name "دانتيلا" outside the slots that name the shop: as a word it stays (safe), as the shop's brand it would stay in a Liquid install (reword it)`,
     ]);
   });
 });

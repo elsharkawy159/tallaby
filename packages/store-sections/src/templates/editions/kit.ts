@@ -127,3 +127,18 @@ const KIT_GROUPS = new Set([
 ]);
 
 const isKitGroup = (path: string): boolean => KIT_GROUPS.has(path);
+
+/**
+ * The copy slots that name the shop. When a Liquid theme is installed, the
+ * demo shop name becomes the store's, as a whole word, only in the settings the
+ * theme binds to one of these slots (`shopNameTargets`, `themeShopName`); in
+ * any other setting the name is an ordinary word and stays. From the code that
+ * names the shop: `footer.line` ("the footer's line about the store", derived from
+ * `demo.store.description` in `industry.ts`), `about.text` (the About page's
+ * story of the shop), `storeShort` and `custom.store-short` (a short form of
+ * the store's name, derived from `demo.store.name`), `labels.about` (the
+ * header's link to the About page, "About <shop>") and `lookbook.handle` (the
+ * shop's social handle). `.N` stands for any place of a list. Checked on every
+ * pack by `editions/shop-name.test.ts`.
+ */
+export const SHOP_NAME_SLOTS = ["footer.line", "about.text", "storeShort", "custom.store-short", "labels.about", "lookbook.handle"] as const;
