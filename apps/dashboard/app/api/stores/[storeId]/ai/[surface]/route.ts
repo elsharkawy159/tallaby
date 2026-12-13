@@ -12,7 +12,7 @@ import { runCodeEditorAiSurface } from "@/app/[locale]/(builder)/stores/[storeId
  * `error` (its error key), then the stream closes.
  *
  * proxy.ts skips `api/`, so this route does its own checks: same origin (CSRF)
- * before anything else, a 64 KB body cap, JSON. The seller and store come from
+ * before anything else, a body cap (`MAX_BODY_BYTES`, read as a stream), JSON. The seller and store come from
  * the session inside the core (`requireStore`); the body is validated there
  * with the action's own zod schema. A turn the action would answer `notFound`
  * (AI off, flags, switches, not this seller's store) answers a plain 404, not a
@@ -21,7 +21,20 @@ import { runCodeEditorAiSurface } from "@/app/[locale]/(builder)/stores/[storeId
 
 export const maxDuration = 60;
 
-const MAX_BODY_BYTES = 65_536;
+/**
+ * The biggest body any surface's own zod schema accepts, with room to spare, so
+ * the route never refuses a turn the server action takes (rule 3). Worst case,
+ * every character written as a 6-byte JSON escape:
+ *   sidebar (editor-agent.dto.ts): section 64 KB (counted as JSON bytes)
+ *     + message 1,500 × 6 = 9 KB + history 6 × 2,000 × 6 = 72 KB
+ *     + outline 80 × (64 + 120 × 6 + 20 × 6 + 40) ≈ 75 KB  ≈ 220 KB
+ *   code_editor (code-editor-ai.dto.ts): draft 24,576 × 6 ≈ 147 KB + message 9 KB
+ *     + history 72 KB + issue 3 KB  ≈ 231 KB
+ *   chat (edit-with-ai.dto.ts): message 12 KB + history 8 × 2,000 × 6 = 96 KB
+ *     + attachments 6 × ~1.5 KB  ≈ 117 KB
+ * Real bodies (JSON.stringify, UTF-8) stay well under half of that.
+ */
+const MAX_BODY_BYTES = 256 * 1024;
 const PING_MS = 15_000;
 
 type TurnResult = { success: true; data: unknown } | { success: false; error: string };
@@ -47,6 +60,36 @@ const frame = (event: AgentEvent): string => {
   return `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
 };
 
+/**
+ * The body as text, read chunk by chunk with a running byte count: it stops at
+ * the cap without buffering more, whatever `content-length` says (or doesn't).
+ */
+async function readCappedBody(request: NextRequest): Promise<{ text: string } | { status: 400 | 413 }> {
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return { status: 413 };
+  if (!request.body) return { status: 400 };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > MAX_BODY_BYTES) {
+      void reader.cancel().catch(() => {});
+      return { status: 413 };
+    }
+    chunks.push(value);
+  }
+  if (bytes === 0) return { status: 400 };
+  const all = new Uint8Array(bytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { text: new TextDecoder().decode(all) };
+}
+
 type Outcome = { ok: true; result: TurnResult } | { ok: false; error: unknown };
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ storeId: string; surface: string }> }) {
@@ -55,12 +98,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const core = Object.hasOwn(SURFACES, surface) ? SURFACES[surface] : undefined;
   if (!core) return plain(404);
 
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return plain(413);
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return plain(413);
+  const read = await readCappedBody(request);
+  if ("status" in read) return plain(read.status);
   let body: unknown;
   try {
-    body = JSON.parse(raw);
+    body = JSON.parse(read.text);
   } catch {
     return plain(400);
   }
@@ -130,7 +172,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       void run.then((outcome) => {
         if (!outcome.ok) {
-          console.error("[ai-stream] turn failed", outcome.error instanceof Error ? outcome.error.message : outcome.error);
+          // The name only: a database error's message carries its query and params.
+          console.error("[ai-stream] turn failed", outcome.error instanceof Error ? outcome.error.name : typeof outcome.error);
           send(frame({ type: "error", error: "generic" }));
         } else if (outcome.result.success) send(frame({ type: "result", view: outcome.result.data }));
         else send(frame({ type: "error", error: outcome.result.error }));
