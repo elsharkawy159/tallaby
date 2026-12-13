@@ -255,7 +255,7 @@ const NO_CODE = `Code sections are not available for this store: use only the op
 
 const NO_OPS = `No changes are allowed this turn: answer the seller's question in "reply" only and send "ops" as an empty list.`;
 
-const CHROME =`This turn edits the store's shared header or footer (shown on every page). Use only element and style ops on it; it can't be moved, removed, duplicated or replaced.`;
+const CHROME = `This turn edits the store's shared header or footer (shown on every page). Use only element and style ops on it; it can't be moved, removed, duplicated or replaced.`;
 
 const cache = new Map<string, string>();
 
