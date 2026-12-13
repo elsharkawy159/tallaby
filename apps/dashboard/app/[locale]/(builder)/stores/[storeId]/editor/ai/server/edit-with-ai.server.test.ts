@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentEvent } from "@workspace/agent/site";
 
 const mocks = vi.hoisted(() => ({
+  /** "Try with the stronger AI" (F-142i): off unless a test turns it on. */
+  smartTierAvailable: vi.fn(() => false),
   requireStore: vi.fn(),
   isSwitchOn: vi.fn(),
   generateStructured: vi.fn(),
@@ -48,6 +50,7 @@ vi.mock("@workspace/ai", () => ({
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
   modelIdForTier: () => "model",
+  smartTierAvailable: mocks.smartTierAvailable,
 }));
 vi.mock("@workspace/db", () => ({
   db: { select: () => ({ from: () => ({ where: async () => [{ plan: "free", planExpiresAt: null, planGraceUntil: null }] }) }) },
@@ -167,6 +170,7 @@ const input = (extra: Record<string, unknown> = {}) =>
 describe("editWithAiTurn", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.smartTierAvailable.mockReturnValue(false);
     // A new seller each test, so the in-memory burst limiter never interferes.
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID(), userId: "u1" }, store: { id: STORE_ID, name: "متجري" } }));
     mocks.isSwitchOn.mockResolvedValue(true);
@@ -488,6 +492,55 @@ describe("editWithAiTurn", () => {
     expect(result).toMatchObject({ success: true, data: { creditsUsed: 1 } });
   });
 
+  describe("try with the stronger AI (F-142i)", () => {
+    const GOOD = '<div class="x">Hi</div>\n{% schema %}\n{"name":"Hello","settings":[]}\n{% endschema %}';
+    const BROKEN = '<div>{% if %}</div>\n{% schema %}\n{"name":"Hello","settings":[]}\n{% endschema %}';
+    const ask = (extra: Record<string, unknown> = {}) => input({ message: "add a new section that says hi", attachments: [], ...extra });
+    beforeEach(() => mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false }));
+
+    it("offers 12 points after the code was refused, with the smart tier set up; nothing when it is unset", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: BROKEN, name: "Hello" }]));
+      const offered = await editWithAiTurn(STORE_ID, ask());
+      expect(offered).toMatchObject({ success: true, data: { route: "site", siteChanges: null, creditsUsed: 0, escalate: { points: 12 } } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+
+      mocks.smartTierAvailable.mockReturnValue(false);
+      const plain = await editWithAiTurn(STORE_ID, ask());
+      if (!plain.success) throw new Error(plain.error);
+      expect(plain.data).not.toHaveProperty("escalate");
+    });
+
+    it("escalate: true charges site_edit_smart and runs the smart tier with 6,000 output tokens", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: GOOD, name: "Hello" }]));
+      const result = await editWithAiTurn(STORE_ID, ask({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { route: "site", creditsUsed: 12 } });
+      expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "site_edit_smart", 12);
+      expect(mocks.generateStructured.mock.calls.at(-1)![0]).toMatchObject({ tier: "smart", feature: "site_edit_smart", maxOutputTokens: 6000 });
+    });
+
+    it("escalate: true without the smart tier is a normal turn at the normal price", async () => {
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: GOOD, name: "Hello" }]));
+      const result = await editWithAiTurn(STORE_ID, ask({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { creditsUsed: 1 } });
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "edit_with_ai", 1);
+      expect(mocks.claimAiCredits).not.toHaveBeenCalledWith(expect.any(String), "site_edit_smart", expect.anything());
+      expect(mocks.generateStructured.mock.calls.at(-1)![0]).toMatchObject({ tier: "fast", feature: "edit_with_ai", maxOutputTokens: 12_000 });
+    });
+
+    it("an escalated turn that changes nothing gives the 12 points back and offers no second retry", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue(editAnswer([{ op: "add_code_section", file: BROKEN, name: "Hello" }]));
+      const result = await editWithAiTurn(STORE_ID, ask({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { siteChanges: null, creditsUsed: 0 } });
+      if (result.success) expect(result.data).not.toHaveProperty("escalate");
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "site_edit_smart", 12);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("routes a product to the store agent: confirm cards only, no draft save, and the message costs 3 credits", async () => {
     const proposal = { actionId: "act_abcdefghijklmnopqrstuvwx", tool: "create_product", skill: "products", card: { title: "agent.card.products.create.title", lines: [], risk: "low" }, credits: 0, expiresAt: "x" };
     mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [proposal], rejected: [], reads: [], steps: 2 });
@@ -797,6 +850,7 @@ describe("editWithAiTurn", () => {
 describe("confirmEditWithAiAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.smartTierAvailable.mockReturnValue(false);
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID(), userId: "u1" }, store: { id: STORE_ID, name: "x" } }));
     mocks.isSwitchOn.mockResolvedValue(true);
     mocks.getBillingState.mockResolvedValue({ usdLive: true });

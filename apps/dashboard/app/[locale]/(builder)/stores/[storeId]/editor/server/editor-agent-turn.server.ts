@@ -1,4 +1,4 @@
-import { createAiMeter, runSiteEdit, SITE_SURFACES, type Emit } from "@workspace/agent/site";
+import { chargeSiteTurn, createAiMeter, escalatedRunOptions, escalationOffer, runSiteEdit, shouldEscalate, SITE_SURFACES, type Emit } from "@workspace/agent/site";
 import { aiConfigured } from "@workspace/ai";
 import { and, db, eq, isNull, stores } from "@workspace/db";
 import type { EditorAgentTurnView } from "@workspace/store-editor";
@@ -101,7 +101,9 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
 
     const opened = await meter.open();
     if (!opened.ok) return fail(opened.error);
-    const charged = await meter.charge();
+    // "Try with the stronger AI" (F-142i): only with the smart tier set up and code on; else a normal turn at the normal price.
+    const escalated = shouldEscalate(turn.escalate, allowCode);
+    const charged = await chargeSiteTurn(meter, escalated);
     if (!charged.ok) return fail(charged.error);
 
     // A turn that changed nothing, or came back from the cache, is free (settled by the runner).
@@ -120,6 +122,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       allowImage: mediaImageCheck(media),
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, row, turn.contentLocale, locales.defaultLocale),
+      ...escalatedRunOptions(escalated),
     }, undefined, emit);
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.
@@ -148,7 +151,9 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
       calls: meter.calls,
       retried: result.retried,
       code: allowCode,
+      escalated,
     });
+    const escalate = escalationOffer(result, { allowCode, escalated });
     return {
       success: true,
       data: {
@@ -158,6 +163,7 @@ export async function runEditorAgentSurface(storeId: string, input: unknown, emi
         rejected: result.rejected.map(({ index, code }) => ({ index, code })),
         previews,
         creditsUsed,
+        ...(escalate && { escalate }),
       },
     };
   } catch (error) {

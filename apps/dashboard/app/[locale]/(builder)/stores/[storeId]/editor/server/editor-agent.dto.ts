@@ -35,6 +35,8 @@ export const editorAgentInputSchema = z.object({
   section: z.unknown().optional().refine((section) => section === undefined || jsonBytes(section) <= EDITOR_AGENT_MAX_SECTION_BYTES, "section_too_large"),
   outline: z.array(z.object({ id: idSchema, name: z.string().max(120), kind: z.string().max(20) })).max(MAX_SECTIONS_PER_PAGE),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(MAX_HISTORY_TEXT) })).max(EDITOR_AGENT_MAX_HISTORY),
+  /** "Try with the stronger AI" (F-142i); ignored unless the smart tier is set up and code is allowed. */
+  escalate: z.literal(true).optional(),
 });
 
 export type EditorAgentActionInput = z.infer<typeof editorAgentInputSchema>;

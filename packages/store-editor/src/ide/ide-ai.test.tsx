@@ -74,6 +74,18 @@ describe("the Code Editor's AI", () => {
     expect(view).toMatchObject({ fileId: PROMO, baseText: textOf(ide), file: "new text", turnId: "t1" });
   });
 
+  it("Try with the stronger AI: a resent fix keeps its problem and asks for the stronger AI (F-142i)", async () => {
+    const { ide } = setup();
+    const { ai, calls } = fakeAi(() => ({ escalate: { points: 12 } }));
+    const chat = createAiChatStore<IdeAiTurnView>({ transport: ideAiTransport(ai, ide, () => ({ mode: "change", uiLocale: "en" })), beforeTurn: ideAiBeforeTurn(ide), onResult: (v) => ({ text: v.reply }) });
+    const issue = { code: "unknown_filter", message: "bad", line: 3 };
+    await chat.send("fix it", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
+    expect(calls[0]!.extra).not.toHaveProperty("escalate");
+    chat.resend({ escalate: true });
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toEqual({ message: "fix it", extra: { fileId: PROMO, mode: "fix", issue, message: "", uiLocale: "en", escalate: true } });
+  });
+
   it("a fix sends the problem and no message of its own", async () => {
     const { ide } = setup();
     const { ai, calls } = fakeAi(() => ({}));

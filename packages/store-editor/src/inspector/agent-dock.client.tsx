@@ -9,6 +9,7 @@ import { SECTION_OP_REJECT_CODES } from "@workspace/store-sections/agent";
 import { cn } from "@workspace/ui/lib/utils";
 import { useEditorAdapter, useEditorLinks } from "../adapter.client";
 import { AiChat } from "../ai-chat/ai-chat.client";
+import { AiChatEscalateButton } from "../ai-chat/ai-chat-escalate.client";
 import { useCodePreview } from "../code/code-preview.client";
 import { mentionOf, type AgentMention } from "../lib/editor-agent.lib";
 import { agentChatOf, type AgentHost, type AgentSidebarView } from "../lib/editor-agent-chat.lib";
@@ -122,7 +123,12 @@ function AgentDockBody({ store, uiLocale, storeId, agent }: { store: EditorStore
               />
             }
             errorText={(error) => t(`errors.${agentErrorKey(error)}`)}
-            renderExtra={(view) => <AgentReplyExtra view={view} />}
+            renderExtra={(view) => (
+              <>
+                <AgentReplyExtra view={view} />
+                {view.turn.escalate && <AiChatEscalateButton chat={dock.chat} view={view} points={view.turn.escalate.points} />}
+              </>
+            )}
             composerSlot={shown ? <MentionChip mention={shown} onRemove={() => dock.dismiss(shown.key)} /> : <p className="truncate text-[11px] text-(--s-subtle)">{t("hint")}</p>}
           />
         </div>

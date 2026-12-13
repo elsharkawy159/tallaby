@@ -55,6 +55,8 @@ export type AiMeter = {
     text: string;
     maxOutputTokens: number;
     feature?: string;
+    /** Default `fast`; `smart` only for the priced "Try with the stronger AI" turn (F-142i). */
+    tier?: "fast" | "smart";
     onPartial?: (partial: unknown) => void;
   }): Promise<T>;
   readonly calls: number;
@@ -180,13 +182,13 @@ export function createAiMeter(init: AiMeterInit, overrides: Partial<AiMeterDeps>
       return { ok: true };
     },
 
-    async model({ schema, system, text, maxOutputTokens, feature, onPartial }) {
+    async model({ schema, system, text, maxOutputTokens, feature, tier = "fast", onPartial }) {
       calls += 1;
       const { object, cached } = await deps.streamStructured({
         feature: feature ?? init.feature,
         refId: storeId,
         sellerId,
-        tier: "fast",
+        tier,
         schema,
         system,
         content: [{ type: "text", text }],

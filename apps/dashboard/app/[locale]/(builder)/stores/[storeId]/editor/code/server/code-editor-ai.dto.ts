@@ -20,6 +20,8 @@ export const codeEditorAiInputSchema = z
     history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).max(6).default([]),
     /** `fix` only: the seller's unsaved text of the file, when the save refused it. The server also refuses one past `MAX_CODE_PROMPT_BYTES` bytes. */
     draft: z.string().max(CODE_EDITOR_AI_MAX_DRAFT).optional(),
+    /** "Try with the stronger AI" (F-142i); change and fix only, ignored unless the smart tier is set up. */
+    escalate: z.literal(true).optional(),
   })
   .superRefine((turn, ctx) => {
     if (turn.draft !== undefined && turn.mode !== "fix") ctx.addIssue({ code: "custom", path: ["draft"], message: "fix_only" });
@@ -49,6 +51,8 @@ export type CodeEditorAiView = {
   creditsUsed: number;
   creditsRemaining: number | null;
   rejected: { code: string }[];
+  /** Set when the code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
+  escalate?: { points: number };
 };
 
 /** `stopped`: the seller stopped the turn after the model answered; nothing is shown and the point is given back. */

@@ -1,6 +1,7 @@
 /** `<AiChat>`, the shared streaming AI chat of the website editor (ROADMAP F-142x). */
 export { AiChat, type AiChatProps } from "./ai-chat.client";
 export { AiChatComposer } from "./ai-chat-composer.client";
+export { AiChatEscalateButton } from "./ai-chat-escalate.client";
 export { AiChatMessageView, aiChatErrorKey, type AiChatMessageProps } from "./ai-chat-message.client";
 export { AI_CHAT_MAX_MESSAGES, activeAiSuggestions, aiChatHistory, cleanAiSuggestions, createAiChatStore, restoreAiChat } from "./ai-chat.store";
 export * from "./ai-chat.types";

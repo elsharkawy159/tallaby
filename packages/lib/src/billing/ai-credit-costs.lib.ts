@@ -30,6 +30,12 @@ export const AI_CREDIT_COSTS = {
   agent_design: 1,
   agent_brand: 1,
   agent_pages: 1,
+  /**
+   * "Try with the stronger AI" after a failed code turn (F-142i): one smart-tier
+   * site edit, output capped at 6,000 tokens. gemini-3.6-flash worst case is about
+   * $0.0345 (16k in, 6k out), so ceil(0.0345 / 0.003) = 12. Refunded on failure or no change.
+   */
+  site_edit_smart: 12,
 } as const;
 
 /** The most model cost, in USD, one point may cover at p90 (the price rule, F-142r). */

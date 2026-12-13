@@ -286,4 +286,10 @@ describe("model", () => {
     await make(deps).model({ schema: z.object({}), system: "s", text: "t", maxOutputTokens: 1, feature: "f2" });
     expect(deps.streamStructured).toHaveBeenCalledWith(expect.objectContaining({ feature: "f2" }));
   });
+
+  it("passes the smart tier when asked", async () => {
+    const deps = fakes();
+    await make(deps).model({ schema: z.object({}), system: "s", text: "t", maxOutputTokens: 1, tier: "smart" });
+    expect(deps.streamStructured).toHaveBeenCalledWith(expect.objectContaining({ tier: "smart" }));
+  });
 });

@@ -7,6 +7,7 @@ import { Button } from "@workspace/ui/components/button";
 import { cn } from "@workspace/ui/lib/utils";
 import type { CodeIssueView } from "../adapter.types";
 import { AiChat } from "../ai-chat/ai-chat.client";
+import { AiChatEscalateButton } from "../ai-chat/ai-chat-escalate.client";
 import { createAiChatStore } from "../ai-chat/ai-chat.store";
 import type { AiChatStore } from "../ai-chat/ai-chat.types";
 import type { IdeAi, IdeAiMode } from "./ide-adapter.types";
@@ -138,7 +139,12 @@ export function IdeAiPanel({
         errorText={(error) =>
           error === "aiCodeFileOnly" ? t("notCodeFile") : error === "notFound" ? t("notFound") : SAVE_ERRORS.has(error) ? t(`errors.${error as (typeof IDE_AI_SAVE_ERRORS)[number]}`) : null
         }
-        renderExtra={(view) => <IdeAiDiff view={view} ide={ide} phrases={phrases} decision={decisions[diffKey(view)]} onDecide={(d) => decide(diffKey(view), d)} />}
+        renderExtra={(view) => (
+          <>
+            <IdeAiDiff view={view} ide={ide} phrases={phrases} decision={decisions[diffKey(view)]} onDecide={(d) => decide(diffKey(view), d)} />
+            {view.escalate && <AiChatEscalateButton chat={chat} view={view} points={view.escalate.points} />}
+          </>
+        )}
       />
     </div>
   );

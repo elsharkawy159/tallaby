@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
 import { AiChat } from "./ai-chat.client";
+import { AiChatEscalateButton } from "./ai-chat-escalate.client";
 import { createAiChatStore } from "./ai-chat.store";
 import type { AiChatMessage } from "./ai-chat.types";
 
@@ -112,5 +113,24 @@ describe("<AiChat renderUserExtra>", () => {
     expect(html).toContain("file:hero.jpg");
     expect(html.indexOf("use this photo")).toBeLessThan(html.indexOf("file:hero.jpg"));
     expect(render(<AiChat store={store} creditsHref="/plan" />)).not.toContain("file:");
+  });
+});
+
+describe("<AiChatEscalateButton>", () => {
+  const view: View = { lines: [] };
+  const done = (v: View): AiChatMessage<View> => ({ id: "a", role: "assistant", text: "Could not", status: "done", step: null, view: v });
+
+  it("shows its price under the newest finished reply, in both languages", () => {
+    const chat = chatWith([{ id: "u", role: "user", text: "x" }, done(view)]);
+    expect(render(<AiChatEscalateButton chat={chat} view={view} points={12} />)).toContain("Try with the stronger AI (12 points)");
+    expect(render(<AiChatEscalateButton chat={chat} view={view} points={12} />, "ar")).toContain("جرّب بذكاء اصطناعي أقوى (12 نقطة)");
+  });
+
+  it("hides under an older reply, while a turn runs, and for a bad price", () => {
+    const first: View = { lines: [] };
+    const older = chatWith([done(first), { id: "u2", role: "user", text: "y" }, { ...done({ lines: [] }), id: "b" }]);
+    expect(render(<AiChatEscalateButton chat={older} view={first} points={12} />)).toBe("");
+    expect(render(<AiChatEscalateButton chat={chatWith([done(view)], true)} view={view} points={12} />)).toBe("");
+    expect(render(<AiChatEscalateButton chat={chatWith([done(view)])} view={view} points={0} />)).toBe("");
   });
 });

@@ -1,4 +1,4 @@
-import { createAiMeter, runSiteEdit, createReplyDeltas, SITE_SURFACES, type AiMeter, type Emit } from "@workspace/agent/site";
+import { chargeSiteTurn, createAiMeter, escalatedRunOptions, escalationOffer, runSiteEdit, createReplyDeltas, shouldEscalate, SITE_SURFACES, type AiMeter, type Emit } from "@workspace/agent/site";
 import { aiConfigured, aiErrorKind } from "@workspace/ai";
 import { parseStoreCurrency } from "@workspace/lib";
 import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
@@ -362,7 +362,9 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
     const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
 
     // The price comes from the credit table (F-136); a free feature takes nothing.
-    const charged = await meter.charge();
+    // "Try with the stronger AI" (F-142i): only with the smart tier set up and code on; else a normal turn at the normal price.
+    const escalated = shouldEscalate(turn.escalate, allowCode);
+    const charged = await chargeSiteTurn(meter, escalated);
     if (!charged.ok) return fail(charged.error);
 
     const agentTarget = target.kind === "page" ? { kind: "page" as const, ...(sectionId && { sectionId }) } : { kind: target.kind };
@@ -388,6 +390,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale),
       suggestions: true,
+      ...escalatedRunOptions(escalated),
     }, undefined, emit);
     if (!outcome.ok) {
       console.error("[edit-with-ai] model call failed", { storeId: ownStoreId, kind: outcome.kind });
@@ -402,7 +405,8 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
 
     const rejected = result.rejected.map(({ index, code: reason }) => ({ index, code: reason }));
     if (result.applied.length === 0) {
-      return { success: true, data: await withCredits({ ...emptyView("site", result.reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected }) };
+      const escalate = escalationOffer(result, { allowCode, escalated });
+      return { success: true, data: await withCredits({ ...emptyView("site", result.reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected, ...(escalate && { escalate }) }) };
     }
 
     // Nothing is written here: the editor applies the ops to its drafts (one undo step) and autosave saves them.
@@ -413,7 +417,7 @@ export async function runEditWithAiSurface(storeId: string, input: unknown, emit
       ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes).catch(() => ({}))
       : {};
 
-    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, images: images.length });
+    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, escalated, images: images.length });
     const creditsRemaining = await meter.creditsLeft();
     if (abortSignal?.aborted) {
       await meter.refund();

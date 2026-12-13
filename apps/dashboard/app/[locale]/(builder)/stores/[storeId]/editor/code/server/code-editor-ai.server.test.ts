@@ -4,6 +4,8 @@ import { AI_CREDIT_COSTS } from "@workspace/lib/billing/credit-costs";
 import { joinSectionFile } from "@workspace/store-sections/code-file";
 
 const mocks = vi.hoisted(() => ({
+  /** "Try with the stronger AI" (F-142i): off unless a test turns it on. */
+  smartTierAvailable: vi.fn(() => false),
   requireStore: vi.fn(),
   isSwitchOn: vi.fn(),
   generateStructured: vi.fn(),
@@ -40,6 +42,7 @@ vi.mock("@workspace/ai", () => ({
   streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
   modelIdForTier: () => "model",
+  smartTierAvailable: mocks.smartTierAvailable,
 }));
 vi.mock("@workspace/db", () => ({
   db: { select: () => ({ from: () => ({ where: async () => [{ plan: "free", planExpiresAt: null, planGraceUntil: null }] }) }) },
@@ -114,6 +117,7 @@ const input = (extra: Record<string, unknown> = {}) => ({
 describe("codeEditorAiTurn", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.smartTierAvailable.mockReturnValue(false);
     mocks.available = true;
     // A new seller each test, so the in-memory burst limiter never interferes.
     mocks.requireStore.mockImplementation(async () => ({ seller: { sellerId: crypto.randomUUID() }, store: { id: STORE_ID } }));
@@ -423,6 +427,63 @@ describe("codeEditorAiTurn", () => {
       const system = mocks.generateStructured.mock.calls[0]?.[0].system as string;
       expect(system).toContain("update_code_section");
       expect(system).not.toContain("patch_code_section");
+    });
+  });
+  describe("try with the stronger AI (F-142i)", () => {
+    const BROKEN = joinSectionFile({ source: "<div>{% if %}</div>", css: OLD.css, schema: SCHEMA });
+    const brokenAnswer = () => ({ object: { reply: "x", ops: [{ ...UPDATE_OP, file: BROKEN }] }, cached: false });
+
+    it("offers 12 points after the code was refused, with the smart tier set up", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue(brokenAnswer());
+      const result = await codeEditorAiTurn(STORE_ID, input());
+      expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0, escalate: { points: 12 } } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers nothing when AI_MODEL_SMART is unset, or when the change applied", async () => {
+      mocks.generateStructured.mockResolvedValue(brokenAnswer());
+      const failed = await codeEditorAiTurn(STORE_ID, input());
+      if (!failed.success) throw new Error(failed.error);
+      expect(failed.data).not.toHaveProperty("escalate");
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "ok", ops: [UPDATE_OP] }, cached: false });
+      const applied = await codeEditorAiTurn(STORE_ID, input());
+      if (!applied.success) throw new Error(applied.error);
+      expect(applied.data).not.toHaveProperty("escalate");
+    });
+
+    it("escalate: true charges site_edit_smart and runs the smart tier with 6,000 output tokens", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      const result = await codeEditorAiTurn(STORE_ID, input({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { file: NEW_FILE, creditsUsed: 12 } });
+      expect(mocks.claimAiCredits).toHaveBeenCalledTimes(1);
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "site_edit_smart", 12);
+      expect(mocks.generateStructured.mock.calls[0]![0]).toMatchObject({ tier: "smart", feature: "site_edit_smart", maxOutputTokens: 6000 });
+    });
+
+    it("escalate: true without the smart tier, or on an explanation, is a normal turn at the normal price", async () => {
+      const result = await codeEditorAiTurn(STORE_ID, input({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { creditsUsed: 1 } });
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "code_editor_ai", 1);
+      expect(mocks.generateStructured.mock.calls[0]![0]).toMatchObject({ tier: "fast", feature: "code_editor_ai", maxOutputTokens: 12_000 });
+
+      vi.clearAllMocks();
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "It shows the title.", ops: [] }, cached: false });
+      await codeEditorAiTurn(STORE_ID, input({ mode: "explain", message: "what is this?", escalate: true }));
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "code_editor_ai", 1);
+      expect(mocks.generateStructured.mock.calls[0]![0]).toMatchObject({ tier: "fast" });
+    });
+
+    it("an escalated turn that changes nothing gives the 12 points back and offers no second retry", async () => {
+      mocks.smartTierAvailable.mockReturnValue(true);
+      mocks.generateStructured.mockResolvedValue(brokenAnswer());
+      const result = await codeEditorAiTurn(STORE_ID, input({ escalate: true }));
+      expect(result).toMatchObject({ success: true, data: { file: null, creditsUsed: 0 } });
+      if (result.success) expect(result.data).not.toHaveProperty("escalate");
+      expect(mocks.claimAiCredits).toHaveBeenCalledWith(expect.any(String), "site_edit_smart", 12);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
     });
   });
 });

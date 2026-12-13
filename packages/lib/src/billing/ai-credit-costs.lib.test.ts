@@ -26,6 +26,7 @@ describe("AI_CREDIT_COSTS", () => {
       agent_design: 1,
       agent_brand: 1,
       agent_pages: 1,
+      site_edit_smart: 12,
     });
     expect(BULK_PRODUCTS_PER_CREDIT).toBe(5);
     expect(PDF_PAGES_PER_CREDIT).toBe(2);
@@ -37,6 +38,7 @@ describe("aiCreditCost", () => {
     expect(aiCreditCost("store_builder_brief")).toBe(2);
     expect(aiCreditCost("agent_products")).toBe(3);
     expect(aiCreditCost("store_builder_review")).toBe(0);
+    expect(aiCreditCost("site_edit_smart")).toBe(12);
   });
 
   it("charges 1 for an unknown feature", () => {

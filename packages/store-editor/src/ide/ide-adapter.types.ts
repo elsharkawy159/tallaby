@@ -25,6 +25,8 @@ export type IdeAiView = {
   creditsUsed: number;
   creditsRemaining: number | null;
   rejected: { code: string }[];
+  /** Set when the code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
+  escalate?: { points: number };
 };
 
 export type IdeAiMode = "change" | "explain" | "fix";
@@ -42,6 +44,8 @@ export type IdeAiExtra = {
   uiLocale: "ar" | "en";
   /** Fix only: the file's unsaved text, when the save refused it because of its problems (the AI fixes that text). */
   draft?: string;
+  /** "Try with the stronger AI" (F-142i): the resent turn asks for it; the server decides and prices it. */
+  escalate?: true;
 };
 
 /** The Code Editor's AI panel. Absent: no panel (the host gives it only when the AI is on for this seller). */

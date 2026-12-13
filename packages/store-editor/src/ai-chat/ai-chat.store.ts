@@ -74,6 +74,22 @@ export function restoreAiChat<TView>(raw: string | null, maxMessage: number): { 
   }
 }
 
+/** The newest seller message, as a turn with no extra. */
+function lastUserTurn<TView>(messages: readonly AiChatMessage<TView>[]): { message: string; extra: unknown } | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (m?.role === "user" && m.text.trim()) return { message: m.text, extra: undefined };
+  }
+  return null;
+}
+
+/** The extra of a resent turn: the last turn's, with `extra`'s fields on top (objects), else `extra` when given. */
+function mergeExtra(base: unknown, extra: unknown): unknown {
+  if (extra === undefined) return base;
+  if (isRecord(base) && isRecord(extra)) return { ...base, ...extra };
+  return extra;
+}
+
 function defaultStorage(): Pick<Storage, "getItem" | "setItem"> | null {
   try {
     return typeof window === "undefined" ? null : window.sessionStorage;
@@ -126,6 +142,8 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
   let controller: AbortController | null = null;
   /** The turn whose result arrived: its view is being applied, so Stop can no longer undo it. */
   let resultSeq = 0;
+  /** The last turn sent, with the extra it went with (after `beforeTurn`), for `resend`. In memory only. */
+  let lastTurn: { message: string; extra: unknown } | null = null;
 
   const push = (...messages: AiChatMessage<TView>[]) =>
     store.setState((s) => ({ messages: [...s.messages, ...messages].slice(-AI_CHAT_MAX_MESSAGES) }));
@@ -211,6 +229,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
       store.setState({ pending: false });
     };
 
+    lastTurn = { message, extra: turnExtra };
     try {
       await config.transport(
         { message, history, ...(turnExtra !== undefined && { extra: turnExtra }) },
@@ -263,6 +282,13 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     store,
     send,
     maxMessage,
+    resend(extra) {
+      if (store.getState().pending) return;
+      // A chat read back from storage has no turn in memory: its last message, with only the given extra.
+      const last = lastTurn ?? lastUserTurn(store.getState().messages);
+      if (!last) return;
+      void send(last.message, mergeExtra(last.extra, extra));
+    },
     stop() {
       // Too late once the result is being applied: the change is happening, and its reply (with Undo) follows.
       if (!store.getState().pending || resultSeq === turnSeq) return;
@@ -275,6 +301,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
       turnSeq += 1;
       controller?.abort();
       controller = null;
+      lastTurn = null;
       store.setState({ messages: [], draft: "", pending: false });
     },
     setDraft(draft) {

@@ -100,13 +100,15 @@ export type EditWithAiView = {
   rejected: number;
   /** Dashboard pages that do what the chat couldn't. */
   links: EditWithAiLink[];
+  /** "Try with the stronger AI" offered for a refused code change, at this price in points (F-142i). */
+  escalate?: { points: number };
 };
 
 /** What the seller's message keeps of its turn (`<AiChat>`'s user extra): the photos and files sent with it. */
 export type SentExtra = { attachments: SentAttachment[] };
 
 /** The turn's extra, built by `beforeTurn` and sent to the transport. */
-type TurnExtra = { context: TurnContext; attachments: EditWithAiAttachment[]; sent: SentAttachment[] };
+type TurnExtra = { context: TurnContext; attachments: EditWithAiAttachment[]; sent: SentAttachment[]; escalate?: true };
 
 export type EditWithAiMessage = AiChatMessage<EditWithAiView>;
 
@@ -350,7 +352,17 @@ export function createEditWithAiChat(deps: ChatDeps) {
      * chips leave the composer: they go with the turn and show in the
      * seller's message (a stopped wait or a failed save keeps them).
      */
-    beforeTurn: async () => {
+    beforeTurn: async (turn) => {
+      const given = (turn?.extra ?? null) as Partial<TurnExtra> | null;
+      const escalate = given?.escalate === true;
+      // A resent turn ("Try with the stronger AI", F-142i): the same page, selection and files as the turn it repeats.
+      if (given?.context) {
+        const saved = await deps.flush().catch(() => false);
+        if (!saved) throw "draftChanged";
+        if (!chat.store.getState().pending) return;
+        const again: TurnExtra = { context: given.context, attachments: given.attachments ?? [], sent: given.sent ?? [], ...(escalate && { escalate: true as const }) };
+        return { extra: again };
+      }
       const context = deps.context();
       await uploadsDone();
       if (!chat.store.getState().pending) return;
@@ -364,6 +376,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
           a.kind === "image" ? { kind: "image", path: a.path } : { kind: "file", path: a.path, name: a.name.slice(0, EDIT_WITH_AI_LIMITS.fileName) },
         ),
         sent: ready.map((a) => ({ kind: a.kind, name: a.name, ...(a.url && { url: a.url }) })),
+        ...(escalate && { escalate: true as const }),
       };
       revokeAll();
       composer.setState({ attachments: [] });
@@ -375,7 +388,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
       return sent.length > 0 ? ({ attachments: sent } satisfies SentExtra) : undefined;
     },
     transport: async (input, handlers, signal) => {
-      const { context = {}, attachments = [] } = (input.extra ?? {}) as Partial<TurnExtra>;
+      const { context = {}, attachments = [], escalate } = (input.extra ?? {}) as Partial<TurnExtra>;
       const body: EditWithAiInput = {
         message: input.message,
         uiLocale: deps.uiLocale,
@@ -384,6 +397,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
         ...(context.pageId && { pageId: context.pageId }),
         ...(context.target && { target: context.target }),
         ...(context.contentLocale && { contentLocale: context.contentLocale }),
+        ...(escalate === true && { escalate: true }),
       };
       await deps.stream(
         body,
@@ -401,6 +415,7 @@ export function createEditWithAiChat(deps: ChatDeps) {
               cards: turn.cards,
               rejected: turn.rejected.length,
               links: cleanLinks(turn.links),
+              ...(turn.escalate && Number.isInteger(turn.escalate.points) && turn.escalate.points > 0 && { escalate: { points: turn.escalate.points } }),
             };
             turns.set(view, turn);
             handlers.onResult(view);

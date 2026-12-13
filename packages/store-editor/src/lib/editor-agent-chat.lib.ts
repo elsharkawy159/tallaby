@@ -118,6 +118,8 @@ export function agentChatConfig(editor: EditorStore, context: () => AgentDockCon
       const built = buildAgentTurnInput(editor, { message: input.message, history: input.history, uiLocale: ctx.uiLocale, mention: ctx.mention });
       if (!built) return handlers.onError("notFound");
       const { message, history, ...extra } = built.input;
+      // "Try with the stronger AI" (F-142i): the resent turn asks for it; the server decides and prices it.
+      if ((input.extra as { escalate?: unknown } | undefined)?.escalate === true) extra.escalate = true;
       const transport = ctx.agent.transport ?? agentTurnTransport(ctx.agent.turn);
       const preview = ctx.preview;
       await transport(

@@ -162,6 +162,8 @@ export type EditorAgentTurnInput = {
   section?: unknown;
   outline: { id: string; name: string; kind: string }[];
   history: EditorAgentHistoryTurn[];
+  /** "Try with the stronger AI" (F-142i): rerun this turn on the stronger model at the price the button showed. The host ignores it unless that model is set up. */
+  escalate?: true;
 };
 
 /** What a streamed turn sends besides `message` and `history` (`AiChatTurnInput.extra`): the rest of `EditorAgentTurnInput`. */
@@ -184,6 +186,8 @@ export type EditorAgentTurnView = {
   previews: Record<string, DrawnCodeView & { css: string; props: Record<string, unknown> }>;
   /** AI credits this turn used (0 when no op applied). */
   creditsUsed: number;
+  /** Set when the code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
+  escalate?: { points: number };
 };
 
 /**

@@ -142,6 +142,19 @@ describe("agent chat turns", () => {
     expect(messages().at(-1)).toMatchObject({ role: "assistant", status: "done", text: "Streamed answer" });
   });
 
+  it("Try with the stronger AI: the resent turn sends the same input with escalate (F-142i)", async () => {
+    const { store, send, chat, mention } = setup();
+    store.getState().select({ target: "page", sectionId: "s-a" });
+    const transport = vi.fn<AiChatTransport<EditorAgentTurnView>>(async (_input, handlers) => handlers.onResult(view({ reply: "Could not", rejected: [{ index: 0, code: "invalid_code" }], escalate: { points: 12 } })));
+    await send("add a table", { transport, mention: mention() });
+    expect(transport.mock.calls[0]![0].extra).not.toHaveProperty("escalate");
+    chat.resend({ escalate: true });
+    await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
+    const input = transport.mock.calls[1]![0];
+    expect(input.message).toBe("add a table");
+    expect(input.extra).toMatchObject({ escalate: true, target: { kind: "page", sectionId: "s-a" }, pageId: PAGE_ID });
+  });
+
   it("targets the page, with no section, when nothing is selected or the chip was removed", async () => {
     const { send } = setup();
     const turn = vi.fn(async (_input: EditorAgentTurnInput): Promise<EditorResult<EditorAgentTurnView>> => ({ success: true, data: view() }));

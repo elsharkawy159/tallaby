@@ -5,7 +5,7 @@ import { Eye, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { useStore } from "zustand";
-import { AiChat } from "@workspace/store-editor/ai-chat";
+import { AiChat, AiChatEscalateButton } from "@workspace/store-editor/ai-chat";
 import type { EditorAssistantApi } from "@workspace/store-editor/editor.client";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -142,7 +142,12 @@ export function EditWithAiPanel({
           emptyState={<EmptyIntro onPick={pick} disabled={readOnly} />}
           errorText={(error) => t(`errors.${chatErrorKey(error)}`)}
           renderUserExtra={(extra) => <SentAttachments extra={extra} />}
-          renderExtra={(view) => <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} {...(onTranslateSite && { onTranslate: onTranslateSite })} />}
+          renderExtra={(view) => (
+            <>
+              <ReplyExtra view={view} storeId={storeId} onConfirm={(id) => void chat.confirm(id)} onCancel={(id) => void chat.cancel(id)} {...(onTranslateSite && { onTranslate: onTranslateSite })} />
+              {view.escalate && <AiChatEscalateButton chat={chat.chat} view={view} points={view.escalate.points} />}
+            </>
+          )}
           composerSlot={
             <ComposerExtras
               draftLength={draftLength}

@@ -77,6 +77,18 @@ describe("runSiteEdit", () => {
     }
   });
 
+  it("passes the smart tier, its feature and the given output cap on a smart turn", async () => {
+    const meter = meterFake();
+    const engine = vi.fn(async (_req: unknown, deps: { callModel: (a: { system: string; text: string; attempt: 1 }) => Promise<unknown> }) => {
+      await deps.callModel({ system: "s", text: "t", attempt: 1 });
+      return resultWith([]);
+    });
+    await runSiteEdit(meter, 5, { ...input, tier: "smart", maxOutputTokens: 6000 }, { runEditorAgentTurn: engine as never });
+    expect(meter.model).toHaveBeenCalledWith(expect.objectContaining({ tier: "smart", feature: "site_edit_smart", maxOutputTokens: 6000 }));
+    expect(engine.mock.calls[0]?.[0]).not.toHaveProperty("tier");
+    expect(engine.mock.calls[0]?.[0]).not.toHaveProperty("maxOutputTokens");
+  });
+
   it("emits steps in order and reply deltas that join to the final reply", async () => {
     const meter = meterFake();
     (meter.model as unknown as ReturnType<typeof vi.fn>).mockImplementation((async (args: { onPartial: (p: unknown) => void }) => {

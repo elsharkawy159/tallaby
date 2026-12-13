@@ -7,6 +7,7 @@ import {
   type EditorAgentTurnRequest,
   type EditorAgentTurnResult,
 } from "@workspace/store-sections/agent-server";
+import { SITE_EDIT_SMART_FEATURE } from "./escalation";
 import { createReplyDeltas, noEmit, type Emit } from "./events";
 import type { AiMeter } from "./meter.server";
 
@@ -23,6 +24,10 @@ export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & {
   suggestions?: boolean;
   /** An answer-only turn (e.g. explain, `allowedOps: []`) keeps its point when the reply is not empty. */
   keepPointWithoutChange?: boolean;
+  /** Default `fast`. `smart` is the priced "Try with the stronger AI" turn (F-142i); its calls are logged as `site_edit_smart`. */
+  tier?: "fast" | "smart";
+  /** Default `SITE_EDIT_MAX_OUTPUT_TOKENS`. */
+  maxOutputTokens?: number;
 };
 
 export type SiteEditOutcome = { ok: true; result: EditorAgentTurnResult; pointsUsed: number } | { ok: false; error: "aiFailed"; kind: string };
@@ -34,7 +39,7 @@ export async function runSiteEdit(
   deps: { runEditorAgentTurn: typeof runEditorAgentTurn } = { runEditorAgentTurn },
   emit: Emit = noEmit,
 ): Promise<SiteEditOutcome> {
-  const { suggestions, keepPointWithoutChange, ...request } = input;
+  const { suggestions, keepPointWithoutChange, tier = "fast", maxOutputTokens = SITE_EDIT_MAX_OUTPUT_TOKENS, ...request } = input;
   const schema = suggestions ? editorAgentModelOutputWithSuggestionsSchema : editorAgentModelOutputSchema;
   try {
     emit({ type: "step", key: "writing" });
@@ -48,7 +53,8 @@ export async function runSiteEdit(
             schema: schema as never,
             system,
             text,
-            maxOutputTokens: SITE_EDIT_MAX_OUTPUT_TOKENS,
+            maxOutputTokens,
+            ...(tier === "smart" ? { tier, feature: SITE_EDIT_SMART_FEATURE } : {}),
             onPartial: (partial) => {
               const reply = (partial as { reply?: unknown } | null)?.reply;
               const delta = nextDelta(typeof reply === "string" ? reply : undefined);

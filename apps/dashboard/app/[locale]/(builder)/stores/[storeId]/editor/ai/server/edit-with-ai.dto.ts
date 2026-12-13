@@ -79,6 +79,8 @@ export const editWithAiInputSchema = z
       .max(EDIT_WITH_AI_LIMITS.history)
       .default([]),
     attachments: z.array(editWithAiAttachmentSchema).max(EDIT_WITH_AI_LIMITS.attachments).default([]),
+    /** "Try with the stronger AI" (F-142i); a site turn only, ignored unless the smart tier is set up and code is allowed. */
+    escalate: z.literal(true).optional(),
   })
   .strict();
 export type EditWithAiInput = z.input<typeof editWithAiInputSchema>;
@@ -222,6 +224,8 @@ export type EditWithAiTurnView = {
   creditsUsed: number;
   /** AI credits the seller has left after this turn; null when unknown or credits don't apply (before the USD switch). */
   creditsRemaining: number | null;
+  /** Set when a site turn's code was refused and a retry with the stronger AI is offered, at this price in points (F-142i). */
+  escalate?: { points: number };
 };
 
 export type EditWithAiConfirmView = { tool: string; result: unknown; creditsUsed: number; creditsRemaining: number | null };

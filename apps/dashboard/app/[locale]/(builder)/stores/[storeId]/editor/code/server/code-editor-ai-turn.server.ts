@@ -1,4 +1,4 @@
-import { createAiMeter, runSiteEdit, SITE_SURFACES, type Emit } from "@workspace/agent/site";
+import { chargeSiteTurn, createAiMeter, escalatedRunOptions, escalationOffer, runSiteEdit, shouldEscalate, SITE_SURFACES, type Emit } from "@workspace/agent/site";
 import { aiConfigured } from "@workspace/ai";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
@@ -97,7 +97,9 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
 
     const opened = await meter.open();
     if (!opened.ok) return fail(opened.error);
-    const charged = await meter.charge();
+    // "Try with the stronger AI" (F-142i): change and fix only, with the smart tier set up; else a normal turn at the normal price.
+    const escalated = shouldEscalate(turn.escalate, !explain);
+    const charged = await chargeSiteTurn(meter, escalated);
     if (!charged.ok) return fail(charged.error);
 
     // Settled by the runner: a change that applied nothing, or came back from the cache, is free.
@@ -118,6 +120,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       ...(draft !== undefined && { currentFile: draft }),
       // The code it writes is drawn and checked for looks; problems join the one retry (F-142h).
       checkRendered: agentLookCheck(sellerId, ownStoreId, row, defaultLocale, defaultLocale),
+      ...escalatedRunOptions(escalated),
     }, undefined, emit);
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.
@@ -150,7 +153,9 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       rejected: result.rejected.length,
       calls: meter.calls,
       retried: result.retried,
+      escalated,
     });
+    const escalate = file === null ? escalationOffer(result, { allowCode: !explain, escalated }) : undefined;
     const creditsRemaining = await meter.creditsLeft();
     if (abortSignal?.aborted) {
       await meter.refund();
@@ -165,6 +170,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
         creditsUsed,
         creditsRemaining,
         rejected: result.rejected.map(({ code }) => ({ code })),
+        ...(escalate && { escalate }),
       },
     };
   } catch (error) {

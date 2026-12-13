@@ -145,6 +145,34 @@ describe("classifyFile", () => {
   });
 });
 
+describe("try with the stronger AI (F-142i)", () => {
+  it("keeps the offer on the view and resends the same turn, page and files with escalate", async () => {
+    const failed = view({ reply: "Could not", rejected: [{ code: "invalid_code", index: 0 }], escalate: { points: 12 } });
+    const { ai, deps, messages, setContext, flushEditor } = setup({ stream: answering(failed, view()) });
+    ai.addFiles([image()]);
+    await flush();
+    setContext({ pageId: PAGE, contentLocale: "en", target: { kind: "page", sectionId: "s-hero" } });
+    await ai.chat.send("Add a size table");
+    expect(reply(messages().at(-1)).view).toMatchObject({ escalate: { points: 12 } });
+    const first = (deps.stream as ReturnType<typeof vi.fn>).mock.calls[0]![0] as EditWithAiInput;
+    expect(first).not.toHaveProperty("escalate");
+
+    // The canvas moved on since: the resend still goes for the page, section and photo of the turn it repeats.
+    setContext({ pageId: PAGE, contentLocale: "en" });
+    ai.chat.resend({ escalate: true });
+    await flush();
+    const second = (deps.stream as ReturnType<typeof vi.fn>).mock.calls[1]![0] as EditWithAiInput;
+    expect(second).toEqual({ ...first, history: expect.any(Array), escalate: true });
+    expect(flushEditor).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops a malformed offer", async () => {
+    const { ai, messages } = setup({ stream: answering(view({ escalate: { points: 0 } })) });
+    await ai.chat.send("x");
+    expect(reply(messages().at(-1)).view).not.toHaveProperty("escalate");
+  });
+});
+
 describe("sending with attachments", () => {
   it("uploads at once to the server-signed path, then streams the turn with those paths and the editor's page", async () => {
     const { ai, actions, uploadFile, deps, messages, setContext } = setup();

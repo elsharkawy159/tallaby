@@ -101,6 +101,12 @@ export type AiChatStore<TView> = {
   store: StoreApi<AiChatState<TView>>;
   /** Sends `text` (or the draft); `extra` goes to the transport as is. Ignored while a turn runs. */
   send(text?: string, extra?: unknown): Promise<void>;
+  /**
+   * Sends the last seller message again, as a new turn, with `extra`'s fields
+   * merged over the extra that turn went with (e.g. `{ escalate: true }` for
+   * "Try with the stronger AI"). Ignored while a turn runs or with no message.
+   */
+  resend(extra?: unknown): void;
   /** Stops the running turn: aborts the transport and ignores anything late. */
   stop(): void;
   /** Empties the chat (and its stored copy). */

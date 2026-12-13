@@ -369,3 +369,65 @@ describe("the seller's message keeps the turn's extra (userExtra)", () => {
     expect(state().messages[0]).not.toHaveProperty("extra");
   });
 });
+
+describe("resend", () => {
+  it("sends the last message again with the extra merged over the extra that turn went with", async () => {
+    const { chat, calls, state } = setup();
+    void chat.send("bigger title", { fileId: "f1", mode: "change" });
+    await tick();
+    calls[0]!.handlers.onResult({ reply: "Could not" });
+    calls[0]!.end();
+    await tick();
+    chat.resend({ escalate: true });
+    await tick();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.input).toMatchObject({ message: "bigger title", extra: { fileId: "f1", mode: "change", escalate: true } });
+    expect(state().messages.filter((m) => m.role === "user").map((m) => (m.role === "user" ? m.text : ""))).toEqual(["bigger title", "bigger title"]);
+  });
+
+  it("uses the extra beforeTurn built for the turn, and sends the extra alone when the turn had none", async () => {
+    const built = setup({ beforeTurn: async (turn) => ({ extra: { ...(turn.extra as object | undefined), context: "page" } }) });
+    void built.chat.send("x");
+    await tick();
+    built.calls[0]!.handlers.onError("aiFailed");
+    built.calls[0]!.end();
+    await tick();
+    built.chat.resend({ escalate: true });
+    await tick();
+    expect(built.calls[1]!.input.extra).toEqual({ context: "page", escalate: true });
+
+    const plain = setup();
+    void plain.chat.send("y");
+    await tick();
+    plain.calls[0]!.handlers.onError("aiFailed");
+    plain.calls[0]!.end();
+    await tick();
+    plain.chat.resend({ escalate: true });
+    await tick();
+    expect(plain.calls[1]!.input).toMatchObject({ message: "y", extra: { escalate: true } });
+  });
+
+  it("is ignored while a turn runs, with no message, and after Clear", async () => {
+    const { chat, calls } = setup();
+    chat.resend({ escalate: true });
+    await tick();
+    expect(calls).toHaveLength(0);
+    void chat.send("x");
+    await tick();
+    chat.resend({ escalate: true });
+    await tick();
+    expect(calls).toHaveLength(1);
+    chat.clear();
+    chat.resend({ escalate: true });
+    await tick();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("falls back to the newest seller message of a chat read back from storage", async () => {
+    const { chat, calls } = setup();
+    chat.store.setState({ messages: [{ id: "u", role: "user", text: "older" }, { id: "a", role: "assistant", text: "no", status: "done", step: null }] });
+    chat.resend({ escalate: true });
+    await tick();
+    expect(calls[0]!.input).toMatchObject({ message: "older", extra: { escalate: true } });
+  });
+});

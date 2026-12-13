@@ -916,6 +916,7 @@
       "emptyTitle": "What do you want to change?",
       "suggestionsLabel": "Suggestions",
       "jumpToLatest": "Go to the newest message",
+      "escalate": "Try with the stronger AI ({points, plural, one {# point} other {# points}})",
       "errors": {
         "aiNoCredits": "You've used all your AI credits.",
         "aiDailyLimit": "You've reached today's AI limit. Try again tomorrow.",

@@ -916,6 +916,7 @@
       "emptyTitle": "ماذا تريد أن تغيّر؟",
       "suggestionsLabel": "اقتراحات",
       "jumpToLatest": "انتقل إلى آخر رسالة",
+      "escalate": "جرّب بذكاء اصطناعي أقوى ({points, plural, one {نقطة واحدة} two {نقطتان} few {# نقاط} many {# نقطة} other {# نقطة}})",
       "errors": {
         "aiNoCredits": "انتهى رصيد الذكاء الاصطناعي.",
         "aiDailyLimit": "وصلت إلى حد الذكاء الاصطناعي لليوم. حاول مرة أخرى غدًا.",

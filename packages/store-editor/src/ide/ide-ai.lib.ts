@@ -63,6 +63,7 @@ export function ideAiTransport(ai: IdeAi, ide: IdeStore, current: () => { mode: 
       const { draft, ...fix } = given;
       extra = { ...fix, fileId: buffer.id, ...(draft !== undefined && given.fileId === buffer.id && { draft }) };
     }
+    if (given?.escalate === true) extra = { ...extra, escalate: true };
     const baseText = buffer.text;
     const turnId = `t${++turns}`;
     await ai.transport(
