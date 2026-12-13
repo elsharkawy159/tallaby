@@ -10416,6 +10416,7 @@
               "intensity": "Intensity: {before} → {after}"
             }
           },
+        "lowContrast": "Hard to read: text {foreground} on {background} has contrast {ratio}, below {min}.",
         "draftOnly": "Saved to your draft. Shoppers see it after you publish."
       },
       "products": {

@@ -93,6 +93,17 @@ describe("design", () => {
     expect(saved()[3]).toBe(4);
   });
 
+  it("set_palette warns and goes high risk when text would be hard to read, but does not refuse", async () => {
+    const { proposal } = await confirm("set_palette", { foreground: "#f0f0f0" });
+    expect(proposal.card.risk).toBe("high");
+    expect(proposal.card.lines[0]).toMatchObject({ key: "agent.card.design.lowContrast", params: { foreground: "#f0f0f0", background: "#ffffff" } });
+    expect(saved()[2]).toMatchObject({ colors: { foreground: "#f0f0f0" } });
+    vi.clearAllMocks();
+    const ok = await confirm("set_palette", { foreground: "#111111" });
+    expect(ok.proposal.card.risk).toBe("low");
+    expect(ok.proposal.card.lines.map((l) => l.key)).not.toContain("agent.card.design.lowContrast");
+  });
+
   it("set_typography merges the scale and the English fonts, and refuses unknown fonts and out-of-range sizes", async () => {
     await confirm("set_typography", { baseFontSize: 18, scaleRatio: 1.25, headingFontEn: "Playfair Display" });
     expect(saved()[2]).toMatchObject({ typography: { headingFont: "Cairo", baseFontSize: 18, scaleRatio: 1.25, headingFontEn: "Playfair Display" } });

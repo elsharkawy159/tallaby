@@ -10416,6 +10416,7 @@
               "intensity": "القوة: {before} ← {after}"
             }
           },
+        "lowContrast": "صعب القراءة: النص {foreground} على {background} تباينه {ratio}، أقل من {min}.",
         "draftOnly": "يُحفظ في المسودة. يراه العملاء بعد النشر."
       },
       "products": {

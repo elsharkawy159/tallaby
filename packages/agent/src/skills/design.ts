@@ -3,7 +3,7 @@ import { db, eq, storeDesignSystems } from "@workspace/db";
 import { saveStoreDesignSystem } from "@workspace/lib/store-sites/server";
 import { designSystemSchema, MOTION_INTENSITIES, PRODUCT_STAGE_RATIOS } from "@workspace/store-sections/config";
 import { ARABIC_STORE_FONTS, STORE_FONTS } from "@workspace/store-sections/fonts";
-import { derivePaletteFromPrimary, isValidHex, type DesignSystemColors } from "@workspace/store-sections/palette";
+import { AA_TEXT_CONTRAST, contrastRatio, derivePaletteFromPrimary, isValidHex, type DesignSystemColors } from "@workspace/store-sections/palette";
 import { requireOwnedStore } from "../guards.server";
 import { AgentError, type AgentContext, type AgentTool, type ConfirmLine, type Skill } from "../types";
 
@@ -221,6 +221,8 @@ export function designSkill(): Skill {
     input: z.ZodType<I>;
     title: string;
     plan: (current: DesignRow, input: I) => Plan;
+    /** Extra card lines that make the card high risk (e.g. unreadable text). */
+    warn?: (current: DesignRow, patch: DesignPatch) => ConfirmLine[];
   }): AgentTool<I> {
     return {
       name: options.name,
@@ -231,12 +233,13 @@ export function designSkill(): Skill {
       credits: 1,
       preview: async (ctx, input) => {
         nonEmpty(input);
-        const { changes } = options.plan(await loadDesign(ctx, false), input);
-        const lines = diffLines(changes);
+        const current = await loadDesign(ctx, false);
+        const { changes, patch } = options.plan(current, input);
+        const warnings = options.warn?.(current, patch) ?? [];
         return {
           title: options.title,
-          lines: [...lines, { key: "agent.card.design.draftOnly" }],
-          risk: "low",
+          lines: [...warnings, ...diffLines(changes), { key: "agent.card.design.draftOnly" }],
+          risk: warnings.length ? "high" : "low",
         };
       },
       run: async (ctx, input) => {
@@ -254,6 +257,16 @@ export function designSkill(): Skill {
     description: "Set single colours (hex): primary, secondary, background, foreground, muted, border, accent. Only the given ones change. Prefer set_brand_colors to make a matching palette from one colour.",
     input: paletteInput as z.ZodType<PaletteInput>,
     title: "agent.card.design.palette.title",
+    warn: (current, patch) => {
+      // Text on the page: the one pair the model can break (the ink on a button is picked in code).
+      const colors = { ...current.colors, ...patch.colors } as Record<string, string | undefined>;
+      const { foreground, background } = colors;
+      if (!isValidHex(foreground) || !isValidHex(background)) return [];
+      const ratio = contrastRatio(foreground, background);
+      return ratio < AA_TEXT_CONTRAST
+        ? [{ key: "agent.card.design.lowContrast", params: { foreground, background, ratio: ratio.toFixed(1), min: String(AA_TEXT_CONTRAST) } }]
+        : [];
+    },
     plan: (current, input) => {
       const changes: Change[] = [];
       const colors = applyKeys("colors", current.colors as Record<string, unknown>, input, changes) as DesignSystemColors;
