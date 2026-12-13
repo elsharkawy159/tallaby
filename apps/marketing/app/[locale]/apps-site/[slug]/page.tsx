@@ -12,9 +12,12 @@ import { AppsBreadcrumb } from "@/components/apps-site/apps-chrome";
 import { InstallLink } from "@/components/apps-site/install-link.client";
 import { StoreScene, isSceneApp } from "@/components/apps-site/store-scene";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { JsonLd } from "@/components/marketing/site/json-ld";
 import { Container } from "@/components/marketing/site/layout-primitives";
-import { SITE_APPS, findSiteApp, relatedApps } from "@/lib/apps-site/apps-catalog";
-import { appPageTitle, appsMetadata } from "@/lib/apps-site/apps-seo.lib";
+import { SITE_APPS, appLogoSrc, findSiteApp, relatedApps } from "@/lib/apps-site/apps-catalog";
+import { appDescription } from "@/lib/apps-site/apps-meta.server";
+import { appPageTitle, appShareImage, appsMetadata } from "@/lib/apps-site/apps-seo.lib";
+import { appSchema } from "@/lib/apps-site/apps-structured-data.lib";
 import { appPath, categoryPath, installHref } from "@/lib/apps-site/apps-urls.lib";
 import { getApps } from "@/lib/apps-site/apps.server";
 
@@ -36,12 +39,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "apps" });
   const name = localize(app.name, locale);
   const siteName = t("meta.siteName");
+  const image = appShareImage(slug, locale);
   return appsMetadata({
     locale,
     path: appPath(slug),
     siteName,
     title: appPageTitle({ full: t("app.metaTitle", { name }), name, siteName }),
-    description: localize(app.summary, locale),
+    description: await appDescription(app, locale),
+    image: image ? { url: image, alt: name } : null,
   });
 }
 
@@ -53,7 +58,7 @@ export default async function AppPage({ params }: Props) {
   const app = findSiteApp(slug);
   if (!app) notFound();
 
-  const [t, apps] = await Promise.all([getTranslations("apps"), getApps(locale)]);
+  const [t, apps, description] = await Promise.all([getTranslations("apps"), getApps(locale), appDescription(app, locale)]);
   const listed = apps.find(({ id }) => id === app.id)!;
   const name = localize(app.name, locale);
   const vendor = localize(app.vendor, locale);
@@ -75,6 +80,7 @@ export default async function AppPage({ params }: Props) {
 
   return (
     <main id="main">
+      <JsonLd data={appSchema({ app, locale, description, categoryName: category.name, image: appShareImage(slug, locale) ?? appLogoSrc(app) })} />
       <Container className="pt-5 md:pt-8">
         <AppsBreadcrumb items={[{ name: t("nav.all"), path: "/all" }, category, { name, path: appPath(slug) }]} />
 

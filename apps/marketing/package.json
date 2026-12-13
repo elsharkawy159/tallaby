@@ -11,7 +11,8 @@
     "lint:fix": "eslint --fix .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "changelog:card": "node scripts/changelog-card.mjs"
+    "changelog:card": "node scripts/changelog-card.mjs",
+    "apps:share-images": "pnpm --filter @workspace/lib exec tsx --tsconfig ../../apps/marketing/tsconfig.json ../../apps/marketing/scripts/app-share-images.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",

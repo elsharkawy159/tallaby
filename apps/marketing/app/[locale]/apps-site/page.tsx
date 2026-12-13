@@ -7,10 +7,12 @@ import { AppRows, AppsSectionHeading } from "@/components/apps-site/app-rows";
 import { StoreScene } from "@/components/apps-site/store-scene";
 import { CtaBand } from "@/components/marketing/site/cta-band";
 import { CtaButton } from "@/components/marketing/site/cta-button";
+import { JsonLd } from "@/components/marketing/site/json-ld";
 import { ForwardArrow } from "@/components/marketing/site/direction-icons";
 import { Container } from "@/components/marketing/site/layout-primitives";
 import { APP_GOALS, isOpen } from "@/lib/apps-site/apps-catalog";
 import { appsMetadata } from "@/lib/apps-site/apps-seo.lib";
+import { appsHomeSchema } from "@/lib/apps-site/apps-structured-data.lib";
 import { appsPath, categoryPath, dashboardUrl } from "@/lib/apps-site/apps-urls.lib";
 import { getApps } from "@/lib/apps-site/apps.server";
 
@@ -30,11 +32,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** The app store's front: a product page wearing five apps, then apps by what the seller wants to do, then by category. */
 export default async function AppsHomePage({ params }: Props) {
   const { locale } = await params;
-  const [t, tGoals, tCategories, apps] = await Promise.all([getTranslations("apps.home"), getTranslations("apps.goals"), getTranslations("apps.categories"), getApps(locale)]);
+  const [t, tMeta, tGoals, tCategories, apps] = await Promise.all([
+    getTranslations("apps.home"),
+    getTranslations("apps.meta"),
+    getTranslations("apps.goals"),
+    getTranslations("apps.categories"),
+    getApps(locale),
+  ]);
   const openApps = new Map(apps.filter(isOpen).map((app) => [app.id, app]));
 
   return (
     <main id="main">
+      <JsonLd data={appsHomeSchema({ locale, name: tMeta("siteName"), description: tMeta("description") })} />
       <section className="overflow-x-clip bg-tint [--page:var(--tint)]">
         <Container className="grid items-center gap-x-16 gap-y-14 pt-12 pb-16 min-[981px]:grid-cols-[minmax(0,1fr)_440px] min-[981px]:pt-16 min-[981px]:pb-20">
           <div>

@@ -12,6 +12,7 @@ import { routing } from "@/i18n/routing";
  *   apps.tallaby.com/bosta               → /ar/apps-site/bosta
  *   apps.tallaby.com/categories/shipping → /ar/apps-site/categories/shipping
  *   apps.tallaby.com/ar/bosta            → 308 /bosta
+ *   apps.tallaby.com/llms.txt            → /ar/apps-site/files/llms
  */
 const APPS_SEGMENT = "apps-site";
 /** No page has this name, so it renders the apps 404. */
@@ -21,6 +22,7 @@ const MISSING = "/_missing";
 const HOST_FILES: Record<string, string> = {
   "/robots.txt": "robots",
   "/sitemap.xml": "sitemap",
+  "/llms.txt": "llms",
 };
 
 /** First segments that are not an app's page: no app may have one as its slug (apps-catalog.test.ts). */

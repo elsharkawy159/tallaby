@@ -37,11 +37,12 @@ describe("apps.tallaby.com routing (F-124)", () => {
     ["/categories/shipping", "/ar/apps-site/categories/shipping"],
     ["/robots.txt", "/ar/apps-site/files/robots"],
     ["/sitemap.xml", "/ar/apps-site/files/sitemap"],
+    ["/llms.txt", "/ar/apps-site/files/llms"],
   ])("serves %s", async (asked, target) => {
     expect((await ask(`https://apps.tallaby.com${asked}`)).rewrite).toBe(target);
   });
 
-  it.each(["/a/b", "/Bosta", "/bosta.md", "/categories", "/categories/a/b", "/files", "/files/robots", "/apps-site/all", "/llms.txt", "/storefront/x"])("shows the apps 404 for %s", async (asked) => {
+  it.each(["/a/b", "/Bosta", "/bosta.md", "/categories", "/categories/a/b", "/files", "/files/robots", "/apps-site/all", "/llms-full.txt", "/storefront/x"])("shows the apps 404 for %s", async (asked) => {
     expect((await ask(`https://apps.tallaby.com${asked}`)).rewrite).toBe("/ar/apps-site/_missing");
     expect((await ask(`https://apps.tallaby.com/en${asked}`)).rewrite).toBe("/en/apps-site/_missing");
   });

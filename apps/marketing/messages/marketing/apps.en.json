@@ -4,7 +4,11 @@
       "siteName": "Tallaby Apps",
       "titleTemplate": "%s | Tallaby Apps",
       "title": "Apps for your online store",
-      "description": "Apps that help your Tallaby store sell, get paid, ship and measure its ads. Pick an app and choose your store."
+      "description": "Apps that help your Tallaby store sell, get paid, ship and measure its ads. Pick an app and choose your store.",
+      "categoryApps": "Apps here: {apps}",
+      "closing": "One of the apps for Tallaby stores.",
+      "appMaker": "An app by Tallaby for your online store.",
+      "appConnects": "Connects your Tallaby store to {vendor}."
     },
     "nav": {
       "skip": "Skip to content",
@@ -39,8 +43,8 @@
       "cta": "See all apps"
     },
     "list": {
-      "metaTitle": "All apps",
-      "metaDescription": "Every app and integration for Tallaby stores: payments, shipping, ad tracking, offers and more.",
+      "metaTitle": "All apps for your online store",
+      "metaDescription": "Every app and integration for Tallaby stores in one place: online payments, shipping, ad tracking, offers, store website tools and AI.",
       "title": "All apps",
       "lead": "Search by name, or by what you want your store to do.",
       "searchLabel": "Search apps",
