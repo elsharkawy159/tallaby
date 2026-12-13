@@ -18,6 +18,10 @@
     "./skills": {
       "types": "./src/skills.ts",
       "default": "./src/skills.ts"
+    },
+    "./site": {
+      "types": "./src/site/index.ts",
+      "default": "./src/site/index.ts"
     }
   },
   "scripts": {
