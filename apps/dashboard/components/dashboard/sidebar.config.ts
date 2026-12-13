@@ -154,6 +154,8 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
       { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live" },
       // Shareable product catalog link / PDF for WhatsApp (F-11c).
       { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live" },
+      // The App Center's marketing apps (offers, pop-ups, coupons): its `#sales` section (owner, 2026-12-13).
+      { key: "salesApps", href: "/stores/[storeId]/apps#sales", status: "live" },
     ],
   },
   // Pages that had no menu entry before F-145.
@@ -325,13 +327,17 @@ export function isGroupActive(group: ResolvedGroup, activeHref: string | null): 
  * The one sidebar link for the current page: the most specific link that
  * matches, so …/orders/delivery picks Delivery tracking rather than All
  * orders, and only one group opens. Null when no link matches. A `#section`
- * link counts as its page, and on a tie the earlier link wins.
+ * link counts as its page, but the page's own link beats it (…/apps lights
+ * Apps, not Marketing › Sales apps); otherwise on a tie the earlier link wins.
  */
 export function findActiveHref(entries: ResolvedEntry[], pathname: string): string | null {
   let best: string | null = null;
   for (const link of navTargets(entries)) {
     if (link.disabled || !isActiveHref(pathname, link.href, { exact: link.exact })) continue;
-    if (!best || pageOf(link.href).length > pageOf(best).length) best = link.href;
+    const length = pageOf(link.href).length;
+    const bestLength = best === null ? -1 : pageOf(best).length;
+    const plainBeatsSection = length === bestLength && best !== null && best.includes("#") && !link.href.includes("#");
+    if (length > bestLength || plainBeatsSection) best = link.href;
   }
   return best;
 }

@@ -94,6 +94,9 @@ describe("moreSheetEntries", () => {
     const { sections, account } = moreSheetEntries("s1", { storeBuilder: true });
     expect(sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights", "websiteContent", "apps", "settingsGroup"]);
     expect(account.map((e) => e.key)).toEqual(["wallet", "planUsage", "earn", "help", "roadmap"]);
+    // Marketing ends with Sales apps (owner, 2026-12-13), like the sidebar.
+    const marketing = sections.find((e) => e.key === "marketing");
+    expect(marketing?.kind === "group" ? marketing.items.at(-1)?.href : null).toBe("/stores/s1/apps#sales");
   });
 
   it("follows the seller's features and store, like the sidebar", () => {

@@ -42,6 +42,13 @@ describe("buildPalettePages", () => {
     expect(hrefs(pages)).toEqual(expect.arrayContaining(["/wallet", "/wallet/transactions", "/stores", "/settings/plan", "/earn", "/help", `${S}/offers`, `${S}/apps`, `${S}/website/blog/categories`]));
   });
 
+  it("lists Sales apps and Delete account once each, found by their words", () => {
+    expect(pages.filter((p) => p.href === "/settings/account/delete").map((p) => p.label)).toEqual([{ ns: "storeSettingsMenu", key: "deleteAccount" }]);
+    expect(pages.filter((p) => p.href === `${S}/apps#sales`).map((p) => p.label)).toEqual([{ ns: "nav", key: "salesApps" }]);
+    for (const word of ["sales", "بيع", "مبيعات"]) expect(findsBy(pages, word).map((p) => p.label.key), word).toContain("salesApps");
+    expect(findsBy(pages, "حذف الحساب").map((p) => p.label.key)).toContain("deleteAccount");
+  });
+
   it("lists each page once; a page in two menus keeps the other label as an alias", () => {
     expect(new Set(hrefs(pages)).size).toBe(pages.length);
     const settings = pages.find((p) => p.href === `${S}/settings`)!;
@@ -67,7 +74,7 @@ describe("buildPalettePages", () => {
   it("keeps only account pages when the seller has no store", () => {
     const listed = hrefs(buildPalettePages({ storeId: null, features: ALL }));
     expect(listed.some((href) => href.includes("/stores/"))).toBe(false);
-    expect(listed).toEqual(expect.arrayContaining(["/", "/wallet", "/settings/plan", "/stores", "/help"]));
+    expect(listed).toEqual(expect.arrayContaining(["/", "/wallet", "/settings/plan", "/stores", "/help", "/settings/account/delete"]));
   });
 
   it("finds pages by common words in both languages", () => {
@@ -101,12 +108,17 @@ describe("STORE_SETTINGS_MENU", () => {
       ["store", ["general", "contact", "policies", "languages"]],
       ["selling", ["payments", "checkout", "delivery", "protection", "souq"]],
       ["online", ["domain", "seo", "social", "tracking", "storeApp"]],
-      ["other", ["phoneAlerts", "trash"]],
+      ["other", ["phoneAlerts", "trash", "deleteAccount"]],
     ]);
   });
 
   it("drops Phone alerts while push is off", () => {
     const other = storeSettingsMenu(STORE, { phoneAlerts: false }).find((g) => g.key === "other")!;
-    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/trash`]);
+    expect(other.items.map((i) => i.href)).toEqual([`${S}/settings/trash`, "/settings/account/delete"]);
+  });
+
+  it("ends with Delete account, which keeps its account URL (Google Play links to it, F-140)", () => {
+    const last = storeSettingsMenu(STORE, { phoneAlerts: true }).at(-1)!.items.at(-1)!;
+    expect(last).toMatchObject({ key: "deleteAccount", href: "/settings/account/delete", danger: true });
   });
 });

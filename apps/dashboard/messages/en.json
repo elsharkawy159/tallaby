@@ -510,6 +510,7 @@
     "forms": "Forms",
     "mediaLibrary": "Media library",
     "apps": "Apps",
+    "salesApps": "Sales apps",
     "storeAnalytics": "Store visits",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
@@ -566,7 +567,6 @@
     "seo": "SEO",
     "tallabyPayEarnings": "Tallaby Pay earnings",
     "transactions": "Wallet activity",
-    "deleteAccount": "Delete account",
     "customersGroup": "Customers",
     "insights": "Insights",
     "offers": "Offers",
@@ -4796,7 +4796,8 @@
     "tracking": "Tracking & pixels",
     "storeApp": "Store app",
     "phoneAlerts": "Phone alerts",
-    "trash": "Trash"
+    "trash": "Trash",
+    "deleteAccount": "Delete account"
   },
   "storeSettings": {
     "save": "Save changes",

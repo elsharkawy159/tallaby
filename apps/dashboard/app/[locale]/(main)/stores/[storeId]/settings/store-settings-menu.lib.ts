@@ -16,6 +16,7 @@ import {
   Store,
   Trash2,
   Truck,
+  UserX,
 } from "lucide-react";
 
 /** Keys under the `storeSettingsMenu` message namespace (an item's label). */
@@ -35,12 +36,17 @@ export type StoreSettingsMenuKey =
   | "tracking"
   | "storeApp"
   | "phoneAlerts"
-  | "trash";
+  | "trash"
+  | "deleteAccount";
 
 export type StoreSettingsMenuItem = {
   key: StoreSettingsMenuKey;
   /** Appended to `/stores/<id>/settings`: "" is General, "#languages" a section of it. */
   path: string;
+  /** An account page outside the settings frame, used instead of `path` (Delete account). */
+  href?: string;
+  /** Shown in the destructive colour (Delete account). */
+  danger?: boolean;
   icon: LucideIcon;
   /** Listed only while phone alerts are set up (VAPID keys set). */
   requiresPhoneAlerts?: boolean;
@@ -91,6 +97,9 @@ export const STORE_SETTINGS_MENU: StoreSettingsMenuGroup[] = [
       { key: "phoneAlerts", path: "/notifications", icon: Bell, requiresPhoneAlerts: true },
       // Deleted products wait here 30 days (0123, F-35; moved from Products, owner 2026-11-27).
       { key: "trash", path: "/trash", icon: Trash2 },
+      // Always last (owner, 2026-12-13). An account page: its URL stays /settings/account/delete,
+      // which Google Play links to (ROADMAP.md F-140), so it opens outside the settings frame.
+      { key: "deleteAccount", path: "", href: "/settings/account/delete", icon: UserX, danger: true },
     ],
   },
 ];
@@ -105,6 +114,6 @@ export function storeSettingsMenu(
     key: group.key,
     items: group.items
       .filter((item) => !item.requiresPhoneAlerts || phoneAlerts)
-      .map((item) => ({ ...item, href: `${base}${item.path}` })),
+      .map((item) => ({ ...item, href: item.href ?? `${base}${item.path}` })),
   })).filter((group) => group.items.length > 0);
 }

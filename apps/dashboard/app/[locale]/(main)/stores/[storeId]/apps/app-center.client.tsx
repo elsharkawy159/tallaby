@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -58,6 +58,13 @@ export type AppCenterItem = { id: AppId; state: AppState };
 
 export type AppCenterStore = { name: string; logoUrl: string | null; hostname: string; siteStatus: string };
 
+/**
+ * The sidebar's Marketing › Sales apps opens `…/apps#sales` (owner, 2026-12-13): the
+ * marketing section of the grouped list carries this id. There is no "sales" category.
+ */
+const SALES_SECTION_ID = "sales";
+const SALES_CATEGORY: AppCategory = "marketing";
+
 const isCategory = (value: string | null): value is AppCategory => (APP_CATEGORIES as readonly string[]).includes(value ?? "");
 
 export function AppCenter({ storeId, store, items, readOnly }: { storeId: string; store: AppCenterStore; items: AppCenterItem[]; readOnly: boolean }) {
@@ -92,6 +99,17 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
 
   const counts = new Map<AppCategory, number>(APP_CATEGORIES.map((c) => [c, inTab.filter((row) => row.manifest.category === c).length]));
   const categoryTabs = [{ key: "all" as const, count: inTab.length }, ...APP_CATEGORIES.filter((c) => (counts.get(c) ?? 0) > 0).map((c) => ({ key: c, count: counts.get(c) ?? 0 }))];
+
+  // `#sales` on a first load or a hash change: the section streams in after the page, so scroll once it exists.
+  useEffect(() => {
+    const toSales = () => {
+      if (window.location.hash !== `#${SALES_SECTION_ID}`) return;
+      requestAnimationFrame(() => document.getElementById(SALES_SECTION_ID)?.scrollIntoView({ block: "start" }));
+    };
+    toSales();
+    window.addEventListener("hashchange", toSales);
+    return () => window.removeEventListener("hashchange", toSales);
+  }, []);
 
   const card = (row: (typeof rows)[number]) => <AppCard key={row.id} storeId={storeId} id={row.id} state={row.state} />;
 
@@ -214,7 +232,12 @@ export function AppCenter({ storeId, store, items, readOnly }: { storeId: string
             if (!list.length) return null;
             const Icon = CATEGORY_ICONS[group];
             return (
-              <section key={group} aria-labelledby={`apps-${group}`}>
+              <section
+                key={group}
+                id={group === SALES_CATEGORY ? SALES_SECTION_ID : undefined}
+                aria-labelledby={`apps-${group}`}
+                className="scroll-mt-24"
+              >
                 <div className="mb-2.5 flex items-center gap-2">
                   <Icon className="size-[17px] text-(--s-subtle)" aria-hidden />
                   <h2 id={`apps-${group}`} className="text-base font-bold text-(--s-ink)">

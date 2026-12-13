@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  AppWindow,
   Bike,
   Boxes,
   ChartLine,
@@ -82,6 +83,7 @@ const PAGE_ICONS: Partial<Record<NavKey, LucideIcon>> = {
   offers: BadgePercent,
   emailCampaigns: Mail,
   catalogShare: Share2,
+  salesApps: AppWindow,
   reports: FileBarChart,
   storeAnalytics: ChartLine,
   accountStatements: DollarSign,
@@ -124,6 +126,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "nav.designSystem": ["colors", "fonts", "brand", "ألوان", "خطوط"],
   "nav.pages": ["pages", "menu", "navbar", "header", "footer", "الصفحات", "القائمة"],
   "nav.apps": ["app center", "integrations", "تطبيقات"],
+  "nav.salesApps": ["sales", "offers", "pop-up", "upsell", "بيع", "مبيعات", "عروض"],
   "nav.settingsGroup": ["settings", "general", "إعدادات"],
   "nav.wallet": ["balance", "top up", "money", "رصيد", "شحن المحفظة"],
   "nav.transactions": ["history", "fees", "حركة", "رسوم"],
@@ -147,6 +150,7 @@ const KEYWORDS: Record<string, readonly string[]> = {
   "settings.storeApp": ["app", "android", "تطبيق"],
   "settings.phoneAlerts": ["notifications", "push", "alerts", "إشعارات", "تنبيهات"],
   "settings.trash": ["trash", "deleted", "restore", "محذوفات", "استرجاع"],
+  "settings.deleteAccount": ["delete account", "close account", "remove account", "حذف الحساب", "إغلاق الحساب"],
 };
 
 const keywordsOf = (label: PaletteLabel) =>
@@ -202,13 +206,18 @@ export function buildPalettePages(
       for (const item of group.items) {
         if (item.requiresPhoneAlerts && !features.phoneAlerts) continue;
         add({
-          href: `/stores/${storeId}/settings${item.path}`,
+          href: item.href ?? `/stores/${storeId}/settings${item.path}`,
           label: settingsLabel(item.key),
           section: nav("settingsGroup"),
           icon: item.icon,
         });
       }
     }
+  } else {
+    // Delete account is an account page (Google Play needs it reachable in the app, F-140): a seller with
+    // no store has no Store settings menu, so the palette keeps it for them.
+    const deleteAccount = STORE_SETTINGS_MENU.flatMap((group) => group.items).find((item) => item.key === "deleteAccount");
+    if (deleteAccount?.href) add({ href: deleteAccount.href, label: settingsLabel(deleteAccount.key), icon: deleteAccount.icon });
   }
 
   for (const extra of EXTRA_PAGES) {

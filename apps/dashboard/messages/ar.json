@@ -510,6 +510,7 @@
     "forms": "النماذج",
     "mediaLibrary": "مكتبة الوسائط",
     "apps": "التطبيقات",
+    "salesApps": "تطبيقات البيع",
     "storeAnalytics": "زيارات المتجر",
     "roadmap": "اقترح ميزة",
     "finance": "المحفظة",
@@ -566,7 +567,6 @@
     "seo": "تحسين الظهور (SEO)",
     "tallabyPayEarnings": "أرباح طلبي باي",
     "transactions": "حركة المحفظة",
-    "deleteAccount": "حذف الحساب",
     "customersGroup": "العملاء",
     "insights": "الإحصائيات",
     "offers": "العروض",
@@ -4796,7 +4796,8 @@
     "tracking": "التتبع والبيكسل",
     "storeApp": "تطبيق المتجر",
     "phoneAlerts": "تنبيهات الهاتف",
-    "trash": "سلة المحذوفات"
+    "trash": "سلة المحذوفات",
+    "deleteAccount": "حذف الحساب"
   },
   "storeSettings": {
     "save": "حفظ التغييرات",

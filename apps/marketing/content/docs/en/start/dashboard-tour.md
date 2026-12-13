@@ -26,11 +26,11 @@ The top part is about your store:
 | **Orders** | All orders, not completed, pending carts, delivery tracking and your own riders |
 | **Products** | All products, categories, brands and inventory |
 | **Customers** | Customers, reviews and questions, and newsletter subscribers |
-| **Marketing** | Coupons, automatic discounts, offers, email campaigns and the shareable catalog |
+| **Marketing** | Coupons, automatic discounts, offers, email campaigns, the shareable catalog and **Sales apps** (the App Center's marketing apps) |
 | **Insights** | Reports, store visits and statements |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Apps you can add to your store |
-| **Store settings** | Payments, checkout, delivery prices, domain and the rest of your store's settings |
+| **Store settings** | Payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is the last item |
 
 Under it is your account: **Wallet** with its balance (and the days left in your free trial), **Plan & usage**, **Affiliate program**, **Help & Support** and **Suggest a feature**.
 
@@ -50,7 +50,7 @@ If you have more than one store, switch between them at the top of the menu. Pag
 
 ## Your menu
 
-Press your name at the bottom of the side menu. There you change the language and dark mode, install the app, delete your account or log out.
+Press your name at the bottom of the side menu. There you change the language and dark mode, install the app or log out.
 
 On a phone, the bar at the bottom has Home, Orders, Products, Search and **More**. **More** opens every other section and your account.
 

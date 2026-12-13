@@ -121,6 +121,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/marketing/emails": "/marketing/email-campaigns",
   "/marketing/catalog": "/marketing/shareable-catalog",
   "/stores/[storeId]/offers": "/marketing/offers-and-coupons",
+  // Marketing › Sales apps: the App Center's marketing section (owner, 2026-12-13).
+  "/stores/[storeId]/apps#sales": "/marketing/offers-and-coupons",
   "/stores/[storeId]/apps/downsell": "/marketing/downsell",
   "/stores/[storeId]/apps/cross-sell": "/marketing/cross-sell",
   "/stores/[storeId]/apps/sales-popup": "/marketing/sales-popup",

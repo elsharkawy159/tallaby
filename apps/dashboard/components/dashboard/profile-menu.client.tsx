@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ChevronsUpDown, LogOut, UserIcon, UserX } from "lucide-react";
+import { ChevronsUpDown, LogOut, UserIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar, AvatarFallback, AvatarImage } from "@workspace/ui/components/avatar";
 import { AnchoredSheet } from "@/components/seller-ui";
 import { InstallAppButton } from "@/components/layout/install-app-button.client";
 import { LanguageToggle } from "@/components/layout/language-toggle.client";
 import { ThemeToggle } from "@/components/layout/theme-toggle.client";
-import { Link } from "@/i18n/navigation";
 import { logoutWithDevice } from "@/lib/auth/logout-with-device.client";
 import { cn, getPublicUrl } from "@/lib/utils";
 import { useSiteData } from "@/providers/site-data";
-import { useSidebarStore } from "@/stores/sidebar.store";
 
 /** A menu row, the same size as the language, theme and install rows. */
 const ROW =
@@ -21,23 +19,18 @@ const ROW =
 /**
  * The profile menu at the very bottom of the sidebar and the phone drawer
  * (owner, 2026-12-13, F-145): the seller's name and logo, then language,
- * dark mode, install app, Account › Delete account and Log out. These left
- * the top bar and the store switcher, so each one lives in one place.
+ * dark mode, install app and Log out. These left the top bar and the store
+ * switcher, so each one lives in one place. Delete account is the last item of
+ * the Store settings menu (owner, 2026-12-13).
  */
 export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
   const t = useTranslations("nav");
   const rtl = useLocale().startsWith("ar");
   const seller = useSiteData().seller.data ?? null;
-  const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
   const [open, setOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
   const name = seller?.businessName ?? t("vendor");
   const logo = seller?.logoUrl ? getPublicUrl(seller.logoUrl, "sellers") : undefined;
-
-  const close = () => {
-    setOpen(false);
-    setMobileOpen(false);
-  };
 
   return (
     <AnchoredSheet
@@ -80,11 +73,6 @@ export function ProfileMenu({ isCollapsed }: { isCollapsed: boolean }) {
       </div>
       <hr className="mx-3 border-(--s-line-soft)" />
       <div className="flex flex-col p-2 pt-1">
-        <p className="px-3 pb-1 pt-1.5 text-[11.5px] font-bold text-(--s-faint)">{t("sectionAccount")}</p>
-        <Link href="/settings/account/delete" className={ROW} onClick={close}>
-          <UserX aria-hidden />
-          {t("deleteAccount")}
-        </Link>
         {/* Stays open while signing out, so the disabled row shows it's working; the redirect then leaves the page. */}
         <button
           type="button"

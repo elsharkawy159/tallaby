@@ -24,6 +24,8 @@ const OLD_SETTINGS_ANCHORS: Record<string, string> = {
  */
 const ITEM =
   "inline-flex min-h-[38px] shrink-0 items-center gap-[11px] whitespace-nowrap rounded-full px-3.5 py-[7px] text-[12.5px] font-medium text-(--s-text) no-underline transition-colors duration-150 hover:bg-(--s-hover) hover:text-(--s-ink) aria-[current=page]:bg-primary aria-[current=page]:font-bold aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-(--s-shadow-nav) min-[1100px]:flex min-[1100px]:w-full min-[1100px]:rounded-xl min-[1100px]:px-3 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-(--s-subtle) aria-[current=page]:[&_svg]:text-current";
+/* Delete account: the destructive colour, text and icon. */
+const DANGER = "text-destructive hover:text-destructive [&_svg]:text-destructive";
 /* A group's heading: a small label with a divider before it on the pill row, the sidebar's section heading from 1100px. */
 const HEADING =
   "inline-flex shrink-0 items-center whitespace-nowrap ps-3 pe-1 text-[11px] font-bold text-(--s-faint) not-first:ms-1 not-first:border-s not-first:border-(--s-line) min-[1100px]:block min-[1100px]:px-3 min-[1100px]:pb-1.5 min-[1100px]:pt-3.5 min-[1100px]:text-[11.5px] min-[1100px]:first:pt-1.5 min-[1100px]:not-first:ms-0 min-[1100px]:not-first:border-0";
@@ -32,9 +34,10 @@ const HEADING =
  * The store settings menu in four groups (ROADMAP.md F-145c, docs/dashboard-ux-map.md §9.2):
  * Store: General · Contact · Policies · Languages. Selling: Payments · Checkout · Delivery prices ·
  * Order protection · Tallaby Souq. Online presence: Domain · SEO · Social links · Tracking & pixels ·
- * Store app. Other: Phone alerts · Trash. Every item opens inside this settings frame; Languages is
- * General's #languages section. Plan & usage and Delete account are account pages (the sidebar's
- * account block and profile menu), App Center is in the sidebar and Sales pop-up is an app.
+ * Store app. Other: Phone alerts · Trash · Delete account. Every item but the last opens inside this
+ * settings frame; Languages is General's #languages section. Delete account is the account page
+ * /settings/account/delete (owner, 2026-12-13). Plan & usage is in the sidebar's account block,
+ * App Center is in the sidebar and Sales pop-up is an app.
  * Contact, policies and phone alerts are seller-account data (moved from the old /settings page, owner
  * 2026-11-27), shown under whichever store is open. Phone alerts only when push is set up.
  */
@@ -48,7 +51,7 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
   // The item list is shared with the command palette (store-settings-menu.lib.ts).
   const groups = storeSettingsMenu(storeId, { phoneAlerts }).map((group) => ({
     label: t(`groups.${group.key}`),
-    items: group.items.map((item) => ({ key: item.key, href: item.href, label: t(item.key), icon: item.icon })),
+    items: group.items.map((item) => ({ key: item.key, href: item.href, label: t(item.key), icon: item.icon, danger: item.danger })),
   }));
   const items = groups.flatMap((group) => group.items);
   const activeKey = items.find((item) => item.href === pathname)?.key;
@@ -82,8 +85,8 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
           <span aria-hidden className={HEADING}>
             {group.label}
           </span>
-          {group.items.map(({ key, href, label, icon: Icon }) => (
-            <Link key={key} href={href} aria-current={key === activeKey ? "page" : undefined} className={ITEM}>
+          {group.items.map(({ key, href, label, icon: Icon, danger }) => (
+            <Link key={key} href={href} aria-current={key === activeKey ? "page" : undefined} className={cn(ITEM, danger && DANGER)}>
               <Icon aria-hidden />
               <span className="min-w-0 truncate">{label}</span>
             </Link>

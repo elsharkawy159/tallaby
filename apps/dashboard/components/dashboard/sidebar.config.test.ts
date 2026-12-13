@@ -94,7 +94,7 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
     // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements stay account-wide.
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
-    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/marketing/catalog`]);
+    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/apps#sales`]);
     expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial", `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
@@ -115,6 +115,20 @@ describe("SIDEBAR_CONFIG", () => {
     // The offer apps' own pages light the App Center; their header links back to Offers.
     for (const slug of ["cross-sell", "downsell", "sales-popup"]) {
       expect(findActiveHref(resolvedAll, `${S}/apps/${slug}/settings`), slug).toBe(`${S}/apps`);
+    }
+  });
+
+  it("ends Marketing with Sales apps, the App Center's #sales section (owner, 2026-12-13)", () => {
+    const marketing = resolvedAll.find((e) => e.kind === "group" && e.key === "marketing") as ResolvedGroup;
+    expect(marketing.items.at(-1)).toMatchObject({ key: "salesApps", href: `${S}/apps#sales` });
+    // Hidden with no store, like every store page.
+    const noStore = resolveSidebar(SIDEBAR_CONFIG, { storeId: null, features: ALL_FEATURES });
+    expect(allLinks(noStore).some((l) => l.key === "salesApps")).toBe(false);
+    // On the App Center (and its app pages) Apps is the one active link, so Marketing stays closed.
+    for (const path of [`${S}/apps`, `${S}/apps/downsell/settings`]) {
+      expect(findActiveHref(resolvedAll, path), path).toBe(`${S}/apps`);
+      const open = resolvedAll.filter((e): e is ResolvedGroup => e.kind === "group" && isGroupActive(e, findActiveHref(resolvedAll, path)));
+      expect(open, path).toEqual([]);
     }
   });
 
