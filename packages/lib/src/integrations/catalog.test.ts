@@ -78,6 +78,9 @@ describe("store apps catalog", () => {
       { key: "remove_branding", group: "storefront", kind: "widget", live: true, pricing: { model: "monthly", usdCents: 100 }, freeWithPro: true },
       { key: "store_app", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "languages", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
+      // More features with their own pages, listed as apps too (owner, 2026-12-13).
+      { key: "custom_domain", group: "storefront", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "customer_requirements", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "shoppable_gallery", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       // Top loader (owner, 2026-11-27): the storefront's loading bar, on for every store.
       { key: "top_loader", group: "storefront", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
@@ -94,10 +97,16 @@ describe("store apps catalog", () => {
       { key: "quantity_offers", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "bundles", group: "marketing", kind: "widget", live: true, pricing: FREE, defaultInstalled: true },
       { key: "email_campaigns", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "newsletter_subscribers", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "reviews", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "tallaby_souq", group: "marketing", kind: "feed", live: true, pricing: FREE, defaultInstalled: true },
       { key: "catalog_share", group: "marketing", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "order_protection", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "missed_orders", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "min_order", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "customers", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "inventory", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
+      { key: "cod_deposit", group: "orders", kind: "server", live: true, pricing: FREE, defaultInstalled: true },
       { key: "meta_pixel", group: "tracking", kind: "script", provider: "meta_pixel", pricing: FREE },
       { key: "google_analytics", group: "tracking", kind: "script", provider: "google_analytics", pricing: FREE },
       { key: "google_tag_manager", group: "tracking", kind: "script", provider: "google_tag_manager", pricing: FREE },
@@ -147,6 +156,8 @@ describe("store apps catalog", () => {
       "qr_codes",
       "store_app",
       "languages",
+      "custom_domain",
+      "customer_requirements",
       "shoppable_gallery",
       "top_loader",
       "cross_sell",
@@ -157,10 +168,16 @@ describe("store apps catalog", () => {
       "quantity_offers",
       "bundles",
       "email_campaigns",
+      "newsletter_subscribers",
+      "reviews",
+      "tallaby_souq",
       "catalog_share",
       "order_protection",
       "missed_orders",
       "min_order",
+      "customers",
+      "inventory",
+      "cod_deposit",
       "product_feeds",
       "google_search_console",
     ]);
@@ -181,7 +198,7 @@ describe("store apps catalog", () => {
     expect(storeAppPricing(app)).toEqual({ model: "free" });
     expect(storeAppHref("s1", app)).toBe("/stores/s1/apps/size-chart");
     expect(storeAppSettingsHref("s1", app)).toBe("/stores/s1/apps/size-chart/settings");
-    expect(storeAppsInGroup("storefront").map((a) => a.key)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "shoppable_gallery", "top_loader", "whatsapp_button"]);
+    expect(storeAppsInGroup("storefront").map((a) => a.key)).toEqual(["size_chart", "qr_codes", "remove_branding", "store_app", "languages", "custom_domain", "customer_requirements", "shoppable_gallery", "top_loader", "whatsapp_button"]);
   });
 
   it("lists Downsell, Cross-selling and Sales pop-up as free Marketing tools with their own pages (owner, 2026-11-27)", () => {

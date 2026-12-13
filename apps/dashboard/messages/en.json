@@ -9288,6 +9288,38 @@
       "min_order": {
         "where": "Settings › Checkout & thank you › Minimum order",
         "how": "Turn on the minimum, set the amount, then save. For free delivery above an amount, open the Shipping page."
+      },
+      "customers": {
+        "where": "Orders › Customers",
+        "how": "Open a customer to see their orders, add a note or tag, or block their number. Press Export to download the list."
+      },
+      "inventory": {
+        "where": "Products › Inventory",
+        "how": "Type the number of new units next to a product and press Add. Press History to see why stock changed."
+      },
+      "cod_deposit": {
+        "where": "Settings › Payment methods › Deposit",
+        "how": "Turn on the deposit, choose a share or a fixed amount, the places and the order total, then save."
+      },
+      "reviews": {
+        "where": "Products › Reviews & Q&A",
+        "how": "Answer your customers' questions and follow their reviews. To add a review you got elsewhere, open the product."
+      },
+      "tallaby_souq": {
+        "where": "Settings › Tallaby Souq",
+        "how": "Check whether your store is listed, then turn off any product you don't want on Tallaby Souq."
+      },
+      "custom_domain": {
+        "where": "Store design › Domain",
+        "how": "Type your domain, add the records shown at your domain company, then press Check now."
+      },
+      "customer_requirements": {
+        "where": "Products › edit a product › Customer requirements",
+        "how": "Open a product, go to Customer requirements, add a text, photo or list field, then save."
+      },
+      "newsletter_subscribers": {
+        "where": "Marketing tools › Newsletter subscribers",
+        "how": "See who signed up, search the list, export it, or unsubscribe anyone who asks."
       }
     }
   },

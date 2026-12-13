@@ -124,7 +124,41 @@ const CODE_ICON = {
   path: "M8.5 5.6 2.1 12l6.4 6.4 1.7-1.7L5.5 12l4.7-4.7-1.7-1.7Zm7 0-1.7 1.7 4.7 4.7-4.7 4.7 1.7 1.7 6.4-6.4-6.4-6.4Z",
 };
 
+/** More features with their own dashboard page, listed as apps too (owner, 2026-12-13). */
+const USERS_ICON = {
+  path: "M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c3.9 0 7 2 7 4.5V20H2v-1.5C2 16 5.1 14 9 14Zm7.5-9.8a4 4 0 0 1 0 7.6 5.9 5.9 0 0 0 0-7.6ZM18 14.3c2.3.6 4 2.2 4 4.2V20h-4v-1.5c0-1.7-.7-3.1-2-4.2h2Z",
+};
+const STOCK_ICON = {
+  path: "M12 2 21 6.5v11L12 22l-9-4.5v-11L12 2Zm0 2.2L5.5 7.5 12 10.8l6.5-3.3L12 4.2ZM5 9.1v7.2l6 3V12.1L5 9.1Zm14 0-6 3v7.2l6-3V9.1Z",
+};
+const COINS_ICON = {
+  path: "M9 3c3.9 0 7 1.3 7 3s-3.1 3-7 3-7-1.3-7-3 3.1-3 7-3ZM2 8.6C3.4 9.9 6 10.6 9 10.6s5.6-.7 7-2V11c0 1.7-3.1 3-7 3s-7-1.3-7-3V8.6Zm0 5C3.4 14.9 6 15.6 9 15.6s5.6-.7 7-2V16c0 1.7-3.1 3-7 3s-7-1.3-7-3v-2.4ZM18 9.2c2.4.5 4 1.5 4 2.8v6c0 1.7-3.1 3-7 3-1.6 0-3-.2-4.2-.6 3.4-.3 6.2-1.6 7.2-3.4V9.2Z",
+};
+const STAR_ICON = {
+  path: "m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9 2.9-6Z",
+};
+const STOREFRONT_ICON = {
+  path: "M4 3h16l2 6a3 3 0 0 1-2 2.83V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8.17A3 3 0 0 1 2 9l2-6Zm2 9v7h4v-4h4v4h4v-7a3 3 0 0 1-3-1.5 3 3 0 0 1-3 1.5 3 3 0 0 1-3-1.5A3 3 0 0 1 6 12Z",
+};
+const LINK_ICON = {
+  path: "M10.6 13.4a1 1 0 0 1 0-1.4l3.9-3.9a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0Zm-3.5 6.4a4.5 4.5 0 0 1-3.2-7.7l2.8-2.8 1.4 1.4-2.8 2.8a2.5 2.5 0 1 0 3.6 3.6l2.8-2.8 1.4 1.4-2.8 2.8a4.5 4.5 0 0 1-3.2 1.3Zm10.9-6.9-1.4-1.4 2.8-2.8a2.5 2.5 0 0 0-3.6-3.6l-2.8 2.8-1.4-1.4 2.8-2.8a4.5 4.5 0 0 1 6.4 6.4L18 12.9Z",
+};
+const FORM_ICON = {
+  path: "M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm2 4v2h10V6H7Zm0 4v3h10v-3H7Zm0 5v2h6v-2H7Z",
+};
+const NEWSLETTER_ICON = {
+  path: "M4 4h16a2 2 0 0 1 2 2v8h-2V8.3l-8 5-8-5V18h9v2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm15 12h2v2h2v2h-2v2h-2v-2h-2v-2h2v-2Z",
+};
+
 export const APP_GLYPHS: Record<AppId, { path: string }> = {
+  customers: USERS_ICON,
+  inventory: STOCK_ICON,
+  cod_deposit: COINS_ICON,
+  reviews: STAR_ICON,
+  tallaby_souq: STOREFRONT_ICON,
+  custom_domain: LINK_ICON,
+  customer_requirements: FORM_ICON,
+  newsletter_subscribers: NEWSLETTER_ICON,
   ai_assistants: SPARKLES_ICON,
   developer_api: CODE_ICON,
   price_rounding: CALCULATOR_ICON,

@@ -2,11 +2,12 @@
 title: المخزون
 description: تابع مخزون متجرك على طلبي، وزد الكميات بسرعة، واعرف سبب كل تغيير، وحدد حدًا أدنى للطلب.
 order: 50
-updated: 2026-12-09
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/inventory/inventory.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/inventory-section.tsx
   - packages/lib/src/orders/min-order-quantity.lib.ts
+  - apps/ecommerce/app/api/cron/stock-alerts/route.ts
 ---
 
 يبدأ المنتج الجديد في طلبي بمخزون غير محدود. فعّل متابعة المخزون ليحسب طلبي الكمية عنك: تُخصم مع كل طلب، وتعود عند إلغائه، ويظهر المنتج «نفد» عند الصفر.
@@ -29,6 +30,10 @@ sources:
 ## اعرف سبب التغيير
 
 اضغط **السجل** بجانب المنتج لترى كل تغيير وسببه: بيع، أو إلغاء، أو مرتجع، أو تعديل.
+
+## أبلغ العميل عند عودة المنتج
+
+عندما ينفد المنتج تظهر في صفحته **أبلغني عند توفره**، ويمكن للعميل أن يترك بريده الإلكتروني. وفي **المنتجات › المخزون** ترى عدد من ينتظرون. وبعد أن تضيف كمية يصلهم بريد باسم متجرك تلقائيًا خلال يوم.
 
 ## نبّه العميل إلى قرب النفاد
 

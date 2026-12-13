@@ -52,6 +52,14 @@ import topLoader from "./top-loader";
 import wassalha from "./wassalha";
 import whatsapp from "./whatsapp";
 import whatsappButton from "./whatsapp-button";
+import customers from "./customers";
+import inventory from "./inventory";
+import codDeposit from "./cod-deposit";
+import reviews from "./reviews";
+import tallabySouq from "./tallaby-souq";
+import customDomain from "./custom-domain";
+import customerRequirements from "./customer-requirements";
+import newsletterSubscribers from "./newsletter-subscribers";
 
 export const MANIFESTS = [
   aiAssistants,
@@ -61,6 +69,8 @@ export const MANIFESTS = [
   removeBranding,
   storeApp,
   languages,
+  customDomain,
+  customerRequirements,
   shoppableGallery,
   topLoader,
   whatsappButton,
@@ -74,11 +84,17 @@ export const MANIFESTS = [
   quantityOffers,
   bundles,
   emailCampaigns,
+  newsletterSubscribers,
+  reviews,
+  tallabySouq,
   catalogShare,
   // Orders (owner, 2026-11-27).
   orderProtection,
   missedOrders,
   minOrder,
+  customers,
+  inventory,
+  codDeposit,
   metaPixel,
   googleAnalytics,
   googleTagManager,

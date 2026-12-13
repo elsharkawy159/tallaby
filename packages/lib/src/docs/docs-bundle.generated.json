@@ -1,5 +1,5 @@
 {
- "version": "ca6a7601438f2f702c5e058e4ea77c67ad1a48dd8f95ef71984b29da1b326b38",
+ "version": "d4683aa567d57750602e27552333c737ba4f02f857cbb8766553d1ac3d067b76",
  "pages": {
   "ar": [
    {
@@ -290,6 +290,10 @@
       "text": "اعرف سبب التغيير"
      },
      {
+      "id": "tell-customers-when-its-back",
+      "text": "أبلغ العميل عند عودة المنتج"
+     },
+     {
       "id": "tell-customers-stock-is-running-out",
       "text": "نبّه العميل إلى قرب النفاد"
      },
@@ -302,7 +306,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "يبدأ المنتج الجديد في طلبي بمخزون غير محدود. فعّل متابعة المخزون ليحسب طلبي الكمية عنك: تُخصم مع كل طلب، وتعود عند إلغائه، ويظهر المنتج «نفد» عند الصفر.\n\n## تابع الكمية\n\n1. افتح المنتج وانزل إلى **المخزون والأنواع**.\n2. فعّل **متابعة المخزون**، واكتب **الكمية المتاحة**.\n3. احفظ المنتج.\n\n## أخفِ المنتج عندما ينفد\n\nمع متابعة المخزون يمكنك تفعيل **تعطيل المنتج عند نفاد المخزون**. يختفي المنتج من متجرك عند بيع آخر قطعة، ويعود تلقائيًا عندما تضيف كمية أو يُلغى طلب. إذا أخفيت المنتج بنفسك، فلن يعود إلا عندما تنشره.\n\n## زد المخزون\n\n1. افتح **المنتجات › المخزون**. ترى ما نفد أو قارب على النفاد.\n2. اكتب عدد القطع الجديدة واضغط **إضافة**. يُضاف العدد إلى الموجود.\n\n## اعرف سبب التغيير\n\nاضغط **السجل** بجانب المنتج لترى كل تغيير وسببه: بيع، أو إلغاء، أو مرتجع، أو تعديل.\n\n## نبّه العميل إلى قرب النفاد\n\nفي المنتج، افتح **المخزون والأنواع** وفعّل **اعرض تنبيه «الكمية على وشك النفاد»**. يظهر العدد الحقيقي المتبقي عندما يصل إلى الرقم الذي تحدده، أو 5 إذا تركته فارغًا.\n\n## حدد أقل كمية للطلب\n\nفي **الحد الأدنى للطلب** اكتب أقل عدد قطع يمكن شراؤه من المنتج في الطلب الواحد. إذا كان أكبر من المخزون، فلن يتمكن أحد من طلبه.\n\n## الخطوة التالية\n\n- [الألوان والمقاسات](/products/options)\n- [الحجز المسبق](/products/pre-order)"
+    "body": "يبدأ المنتج الجديد في طلبي بمخزون غير محدود. فعّل متابعة المخزون ليحسب طلبي الكمية عنك: تُخصم مع كل طلب، وتعود عند إلغائه، ويظهر المنتج «نفد» عند الصفر.\n\n## تابع الكمية\n\n1. افتح المنتج وانزل إلى **المخزون والأنواع**.\n2. فعّل **متابعة المخزون**، واكتب **الكمية المتاحة**.\n3. احفظ المنتج.\n\n## أخفِ المنتج عندما ينفد\n\nمع متابعة المخزون يمكنك تفعيل **تعطيل المنتج عند نفاد المخزون**. يختفي المنتج من متجرك عند بيع آخر قطعة، ويعود تلقائيًا عندما تضيف كمية أو يُلغى طلب. إذا أخفيت المنتج بنفسك، فلن يعود إلا عندما تنشره.\n\n## زد المخزون\n\n1. افتح **المنتجات › المخزون**. ترى ما نفد أو قارب على النفاد.\n2. اكتب عدد القطع الجديدة واضغط **إضافة**. يُضاف العدد إلى الموجود.\n\n## اعرف سبب التغيير\n\nاضغط **السجل** بجانب المنتج لترى كل تغيير وسببه: بيع، أو إلغاء، أو مرتجع، أو تعديل.\n\n## أبلغ العميل عند عودة المنتج\n\nعندما ينفد المنتج تظهر في صفحته **أبلغني عند توفره**، ويمكن للعميل أن يترك بريده الإلكتروني. وفي **المنتجات › المخزون** ترى عدد من ينتظرون. وبعد أن تضيف كمية يصلهم بريد باسم متجرك تلقائيًا خلال يوم.\n\n## نبّه العميل إلى قرب النفاد\n\nفي المنتج، افتح **المخزون والأنواع** وفعّل **اعرض تنبيه «الكمية على وشك النفاد»**. يظهر العدد الحقيقي المتبقي عندما يصل إلى الرقم الذي تحدده، أو 5 إذا تركته فارغًا.\n\n## حدد أقل كمية للطلب\n\nفي **الحد الأدنى للطلب** اكتب أقل عدد قطع يمكن شراؤه من المنتج في الطلب الواحد. إذا كان أكبر من المخزون، فلن يتمكن أحد من طلبه.\n\n## الخطوة التالية\n\n- [الألوان والمقاسات](/products/options)\n- [الحجز المسبق](/products/pre-order)"
    },
    {
     "path": "/products/categories",
@@ -4173,6 +4177,10 @@
       "text": "See why stock changed"
      },
      {
+      "id": "tell-customers-when-its-back",
+      "text": "Tell customers when it's back"
+     },
+     {
       "id": "tell-customers-stock-is-running-out",
       "text": "Tell customers stock is running out"
      },
@@ -4185,7 +4193,7 @@
       "text": "What next"
      }
     ],
-    "body": "A new product in Tallaby starts with unlimited stock. Turn on stock tracking and Tallaby counts for you: every order takes from the quantity, a cancelled order puts it back, and the product shows as sold out at zero.\n\n## Track the quantity\n\n1. Open the product and scroll to **Inventory & variants**.\n2. Turn on **Track stock** and enter the **Available quantity**.\n3. Save the product.\n\n## Hide a product when it sells out\n\nWith stock tracking on, you can turn on **Hide when out of stock**. The product leaves your store when the last unit sells, and comes back by itself when you add stock or an order is cancelled. A product you hid yourself stays hidden until you publish it.\n\n## Restock\n\n1. Open **Products › Inventory**. You see what is out of stock or running low.\n2. Type the number of new units and press **Add**. It's added to what you have.\n\n## See why stock changed\n\nPress **History** next to the product to see every change and its reason: a sale, a cancellation, a return or an edit.\n\n## Tell customers stock is running out\n\nIn the product, open **Inventory & variants** and turn on **Show a low-stock alert**. It shows the real number left once it reaches the number you set, or 5 if you leave it empty.\n\n## Set the smallest order\n\nUnder **Minimum order**, enter the fewest units of the product a customer can buy in one order. If it's more than the stock, nobody can order it.\n\n## What next\n\n- [Colors and sizes](/products/options)\n- [Pre-order](/products/pre-order)"
+    "body": "A new product in Tallaby starts with unlimited stock. Turn on stock tracking and Tallaby counts for you: every order takes from the quantity, a cancelled order puts it back, and the product shows as sold out at zero.\n\n## Track the quantity\n\n1. Open the product and scroll to **Inventory & variants**.\n2. Turn on **Track stock** and enter the **Available quantity**.\n3. Save the product.\n\n## Hide a product when it sells out\n\nWith stock tracking on, you can turn on **Hide when out of stock**. The product leaves your store when the last unit sells, and comes back by itself when you add stock or an order is cancelled. A product you hid yourself stays hidden until you publish it.\n\n## Restock\n\n1. Open **Products › Inventory**. You see what is out of stock or running low.\n2. Type the number of new units and press **Add**. It's added to what you have.\n\n## See why stock changed\n\nPress **History** next to the product to see every change and its reason: a sale, a cancellation, a return or an edit.\n\n## Tell customers when it's back\n\nWhen a product sells out, its page shows **Notify me when it's back**, and customers can leave their email. In **Products › Inventory** you see how many are waiting. Once you add stock, they get an email in your store's name by themselves, within a day.\n\n## Tell customers stock is running out\n\nIn the product, open **Inventory & variants** and turn on **Show a low-stock alert**. It shows the real number left once it reaches the number you set, or 5 if you leave it empty.\n\n## Set the smallest order\n\nUnder **Minimum order**, enter the fewest units of the product a customer can buy in one order. If it's more than the stock, nobody can order it.\n\n## What next\n\n- [Colors and sizes](/products/options)\n- [Pre-order](/products/pre-order)"
    },
    {
     "path": "/products/categories",

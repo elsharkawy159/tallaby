@@ -60,6 +60,14 @@ export const APP_IDS = [
   "whatsapp",
   "sms",
   "remove_branding",
+  "customers",
+  "inventory",
+  "cod_deposit",
+  "reviews",
+  "tallaby_souq",
+  "custom_domain",
+  "customer_requirements",
+  "newsletter_subscribers",
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 
@@ -149,6 +157,14 @@ export const APP_FEATURE_PAGES = [
   "languages",
   "shoppable_gallery",
   "min_order",
+  "customers",
+  "inventory",
+  "cod_deposit",
+  "reviews",
+  "tallaby_souq",
+  "custom_domain",
+  "customer_requirements",
+  "newsletter_subscribers",
 ] as const;
 export type AppFeaturePage = (typeof APP_FEATURE_PAGES)[number];
 

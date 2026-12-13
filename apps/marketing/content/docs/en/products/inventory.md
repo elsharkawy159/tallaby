@@ -2,11 +2,12 @@
 title: Inventory
 description: Keep track of stock in your Tallaby store, restock quickly, see the reason for every change, and set a minimum order.
 order: 50
-updated: 2026-12-09
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/inventory/inventory.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/sections/inventory-section.tsx
   - packages/lib/src/orders/min-order-quantity.lib.ts
+  - apps/ecommerce/app/api/cron/stock-alerts/route.ts
 ---
 
 A new product in Tallaby starts with unlimited stock. Turn on stock tracking and Tallaby counts for you: every order takes from the quantity, a cancelled order puts it back, and the product shows as sold out at zero.
@@ -29,6 +30,10 @@ With stock tracking on, you can turn on **Hide when out of stock**. The product 
 ## See why stock changed
 
 Press **History** next to the product to see every change and its reason: a sale, a cancellation, a return or an edit.
+
+## Tell customers when it's back
+
+When a product sells out, its page shows **Notify me when it's back**, and customers can leave their email. In **Products › Inventory** you see how many are waiting. Once you add stock, they get an email in your store's name by themselves, within a day.
 
 ## Tell customers stock is running out
 
