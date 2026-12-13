@@ -2,7 +2,7 @@
 
 Owner request, 2026-12-13: "I need to work on the AI website builder system, improve our current system and make it reusable to be used on code editor or website builder AI and editor, make it has so many skills to do everything in the website using Liquid so he can generate sections from scratch, build a website, change design system, change logo and banners, etc, and give the correct cost + margin for each AI function that deducts from the seller's AI points. Make the plan."
 
-Status: **plan, awaiting owner approval.** Nothing is built. Prices in §7 are estimates until the Phase 0 measurement.
+Status: **approved 2026-12-13.** The owner: "no image generation, I mean ability to edit even logos and banners etc, user upload the image on chat; you can do the recommendations". Decisions are in §9. Nothing is built. Prices in §7 are estimates until the Phase 0 measurement.
 
 ## 1. What we want and why
 
@@ -12,7 +12,7 @@ One AI engine that every surface reuses: the "Edit with AI" chat, the editor sid
 - edit any section
 - build a whole website
 - change the design system
-- make or change the logo, favicon and banners
+- change the logo, favicon and banners from images the seller uploads in the chat (no image generation, owner 2026-12-13)
 - add pages and menus
 - rewrite site copy
 
@@ -47,7 +47,8 @@ Why: today the same job is done three different ways (§2). Costs and rules drif
   - The engine, vocabulary, sanitiser, CSS scoping and schema are in `packages/store-sections/src/code/*`.
   - The shared kit is in `templates/kit` with `defineTheme`. It is build-time strings, so existing stores never change when the kit changes.
   - Rule 9: no seller or AI JavaScript, and no `include`/`render`.
-- **Models** (`packages/ai/src/models.ts`). `fast` is `gemini-3.1-flash-lite` ($0.25 in / $1.50 out per 1M tokens). When it fails, `fast` falls back to `FALLBACK_MODELS` (`gemini-3.5-flash-lite`, `gemini-3.6-flash`), which cost more, so p90 must be measured, not computed from Flash-Lite prices. `smart` is `AI_MODEL_SMART` and is not set, so it falls back to fast. There is no image generation anywhere in the code.
+- **Models** (`packages/ai/src/models.ts`). `fast` is `gemini-3.1-flash-lite` ($0.25 in / $1.50 out per 1M tokens). When it fails, `fast` falls back to `FALLBACK_MODELS` (`gemini-3.5-flash-lite`, `gemini-3.6-flash`), which cost more, so p90 must be measured, not computed from Flash-Lite prices. `smart` is `AI_MODEL_SMART` and is not set, so it falls back to fast. There is no image generation anywhere in the code, and none is planned.
+- **Chat uploads already exist** (`editor/ai/server/edit-with-ai-files.server.ts`). Photos go into the store's media library through `shrinkStoredPhoto`; files go into the private `edit-with-ai-files` bucket (0182). `sharp` is a dependency of the dashboard and `packages/lib`. The agent has no logo, favicon or banner tools.
 - **Liquid themes read the design system.** The kit's CSS uses `--sf-*` variables built from `designSystem` (`templates/kit/styles/base.ts`, `theme.ts`). So a design-system change reaches tree and Liquid stores alike.
 - **Points** (F-136, live 2026-12-08, `packages/lib/src/billing/ai-credit-costs.lib.ts`, `docs/plans/ai-credit-costs.md`).
   - 1 point covers up to $0.003 of model cost at p90 for one action.
@@ -119,7 +120,7 @@ Why: today the same job is done three different ways (§2). Costs and rules drif
 | `liquid` | add_code_section, update_code_section, convert_to_code_section (draft); **new** `patch_code_section` (search/replace hunks, exact match, ≤ 10 hunks), `set_section_settings` (schema settings and blocks only), `add_kit_section` (insert a kit section as a self-contained copy, then fill its settings) | Most edits become small patches. From scratch only when no kit section fits. |
 | `pages` | add_page, rename_page, set_page_seo, set_menu (draft for page drafts; write for menus if they are store data) | Check where menus live before building. |
 | `theme` | set_colors, set_typography, set_spacing, set_radius, set_motion (write, design system draft) | Extends today's `design` skill (colours and fonts) to all of `store_design_systems`. |
-| `brand` | generate_logo, generate_banner, edit_image, set_logo, set_favicon, set_banner (write) | Image generation (§5.4). The seller picks one of the options, then confirms. |
+| `brand` | set_logo, set_favicon, set_banner, set_section_image, crop_image, resize_image (write) | From an image the seller uploads in the chat or picks from the media library (§5.4). The edits are code, not AI. The seller confirms a card. |
 | `copy` | rewrite_site_copy, translate_site (job) | Reuses `site_translate` batching. Product copy is always ar + en (rule 20). |
 | `site` | build_site (job) | Picks a Liquid theme through the niche pack (`6a4392f4`), fills copy and photos, and writes drafts through the server-side apply. **Claude's call:** the AI Store Builder's generation steps (brief, site copy, products, shipping, policies) move into this skill, and the builder calls it. The builder's intake, chat, free first build and publish rules stay as they are. |
 | `products`, `shipping`, `settings` | unchanged | Already on the core. |
@@ -135,24 +136,21 @@ Why: today the same job is done three different ways (§2). Costs and rules drif
    - Screenshots need a headless browser on the server. Decide in Phase 2 whether that runs in the dashboard or as a worker.
 4. **Tier.** `fast` by default. Escalate to `smart` only when the fast result fails the checks twice, priced at the p90 that includes escalations. The owner needs to pick `AI_MODEL_SMART` (D3).
 
-### 5.4 Images (logo, favicon, banners)
+### 5.4 Images from the chat (logo, favicon, banners, section images)
 
-- Add `generateImage` / `editImage` to `packages/ai`, with the same rules as `generateStructured` (docs/ai.md):
-  - its own `feature` name, logged to `ai_usage_logs` in micro-USD
-  - a daily cap per seller
-  - a result cache on the same prompt and inputs
-  - a capped prompt built by code from the store name, niche and palette
-- Model: the cheapest image model that passes a quality check in Phase 3. Candidates from Google's pricing page (checked 2026-12-13, verify before building):
+No image generation (owner, 2026-12-13). The seller uploads an image in the chat, or names one in the media library, and says what it is for: "make this our logo", "use this as the home banner on phones", "put this photo in the about section".
 
-  | Model | Price per image |
-  |---|---|
-  | Gemini 3.1 Flash-Lite Image | about $0.034 at 1K |
-  | Gemini 3.1 Flash Image | $0.045 at 512 px, $0.067 at 1K, $0.101 at 2K |
-
-- Images are saved into the seller's media library folder through the existing server upload path. Setting the logo or banner is a `write` with a confirm card.
-- Safety:
-  - no real people's faces, no other brands' logos or names, no text with other platforms' names
-  - the provider's safety filter, plus a refusal message in ar/en
+- **Upload.** Reuse the existing chat upload (`edit-with-ai-files.server.ts`): the image goes into the store's media library through `shrinkStoredPhoto`. The model gets only the media id and a small preview. It never gets a URL to fetch, and it never sees another store's media.
+- **Placement.** The model picks the target (logo, favicon, banner desktop or phone, section image) and the tool. The code checks the image fits the target:
+  - type: JPEG, PNG, WebP, or SVG for the logo only, sanitised
+  - minimum size per target
+  - aspect ratio
+  - file size
+- **Edits by code, not AI (`sharp`).** crop to the target's ratio (centre, or a focus point the model reads from the preview), resize, convert to WebP, make a square favicon (32/180/512 px) from the logo, and trim empty borders on a logo. Every edit writes a new media file; the original stays.
+- **Apply.**
+  - Logo, favicon and banner are store data (`stores.logo_url`/`favicon_url`/`banner_url` and their store-design fields; check the exact columns in F-142l). They are `write` tools with a confirm card that shows the before and after.
+  - A section image is a `draft` op (`set_image`) on the editor draft.
+- **Price.** The vision input of one small preview costs about $0.0003, so placing or editing an image is part of the 1-point message. The `sharp` work costs no points.
 
 ### 5.5 Surfaces
 
@@ -196,7 +194,7 @@ Why: today the same job is done three different ways (§2). Costs and rules drif
 
 ### 7.2 Proposed prices
 
-"Measured" is production `ai_usage_logs` (F-136). Everything else is an estimate from token limits and the pricing page, to be replaced by Phase 0 or Phase 3 measurements before go-live.
+"Measured" is production `ai_usage_logs` (F-136). Everything else is an estimate from token limits and the pricing page, to be replaced by measurements (Phase 0, then each phase's live cost run) before go-live.
 
 | AI function | Model | p90 cost | Points | Bought value | Markup |
 |---|---|---:|---:|---:|---:|
@@ -209,17 +207,14 @@ Why: today the same job is done three different ways (§2). Costs and rules drif
 | Design system from a description (palette, fonts, radius) | fast | ~$0.001 (est.) | 1 | $0.01 | 10× |
 | Rewrite or translate site copy | fast | ≤ $0.006 per batch (F-136) | 1 per batch, count shown first | $0.01 | ≥ 1.7×, re-check (D6) |
 | Build a whole website (job) | fast | ~$0.02–0.03 (est.) | 8–10, first build free | $0.08–0.10 | ≥ 3.3× |
-| Logo (2 options, 1K Lite image) | image | ~$0.07 | 24 | $0.24 | 3.4× |
-| Banner (1 image, 2K Flash image) | image | ~$0.10 | 34 | $0.34 | 3.4× |
-| Banner (1 image, 1K Lite image) | image | ~$0.034 | 12 | $0.12 | 3.5× |
-| Edit an image (banner, logo touch-up) | image | ~$0.04 | 14 | $0.14 | 3.5× |
-| Favicon from the logo | code only (resize) | $0 | 0 | — | — |
+| Set the logo, banner or a section image from an uploaded image (with crop and resize) | fast + one small preview | ~$0.0025 (est.) | 1 (the message) | $0.01 | 4× |
+| Crop, resize, favicon from the logo | code only (`sharp`) | $0 | 0 | — | — |
 | MCP tools | seller's model | $0 | 0 | — | — |
 
 Notes:
 
 - Site translation at 1 point a batch is under the rule if a batch reaches its $0.006 cap. Measure, and move it to 2 if p90 is above $0.003 (D6).
-- One logo costs 24 of a Free seller's 100 monthly points (D2: Pro-only, or a smaller image).
+- No image generation, so no function costs more than a few points except a whole-site job.
 
 ### 7.3 Keeping prices right
 
@@ -257,13 +252,13 @@ Each task follows rule 21: a brief, a subagent, review, then its own commit on `
 - **F-142f** `patch_code_section` and `set_section_settings` (ops, checks, prompt rules, tests).
 - **F-142g** Kit catalog in code (id, purpose, settings, from `templates/kit`) and `add_kit_section`. The router picks; the model fills.
 - **F-142h** Look check: code checks on the rendered HTML, and a screenshot plus vision call for from-scratch sections (decide where the headless browser runs). One fix turn.
-- **F-142i** Escalation to `smart` (after D3) and the price for from-scratch sections from the measured p90.
+- **F-142i** Escalation to `smart` (D3: `gemini-3.6-flash`) and the price for from-scratch sections from the measured p90.
 
 **Phase 3: theme and brand**
 
 - **F-142j** `theme` skill: the whole design system (colours, typography, spacing, radius, motion) as confirm-card writes.
-- **F-142k** `generateImage` / `editImage` in `packages/ai`: pricing, usage logs, cap, cache, safety. A quality test of the candidate models.
-- **F-142l** `brand` skill: logo (2 options), banner, image edit and favicon from the logo, saved in the media library, set by confirm card. Prices from the measured cost.
+- **F-142k** Image edits by code in `packages/lib`: crop to a ratio or focus point, resize, WebP, favicon set from the logo, trim a logo's borders, and SVG sanitising for logos. Each writes a new media file; the original stays. Tests on sample images.
+- **F-142l** `brand` skill: the chat upload hands the media id to the agent, which runs set_logo, set_favicon, set_banner (desktop and phone) and set_section_image with the fit checks of §5.4. The confirm card shows before and after. Check the exact store columns first.
 
 **Phase 4: pages, copy, whole site**
 
@@ -292,16 +287,16 @@ Each task follows rule 21: a brief, a subagent, review, then its own commit on `
 - The injection tests pass.
 - Docs and changelog are updated.
 
-## 9. Owner decisions
+## 9. Owner decisions (decided 2026-12-13: "you can do the recommendations")
 
-- **D1 Margin.** Keep 1 point = $0.003 of p90 cost (≥ 3.3× on bought points), or a different number.
-- **D2 Images.** Which model and size. Are logo and banner generation available on Free (a logo ≈ 24 of 100 monthly points), or Pro only?
-- **D3 Smart model.** Pick `AI_MODEL_SMART` for escalation of from-scratch sections (cost per call is higher; used only after two failed fast tries).
-- **D4 Publishing.** The AI writes drafts only and the seller publishes (recommended). The AI Store Builder keeps its current publish rules.
-- **D5 Order.** Phases as listed (engine first), or brand images first because sellers ask for them most.
+- **D1 Margin.** Keep 1 point = $0.003 of p90 cost (≥ 3.3× on bought points).
+- **D2 Images.** No image generation. The seller uploads images in the chat; the AI places them and edits them by code (§5.4).
+- **D3 Smart model.** `AI_MODEL_SMART = gemini-3.6-flash` ($0.75 in / $3.75 out per 1M tokens, already priced and on the fallback list), only after two failed fast tries on a from-scratch section. Re-check in F-142i against the eval.
+- **D4 Publishing.** The AI writes drafts only and the seller publishes. The AI Store Builder keeps its current publish rules.
+- **D5 Order.** Phases as listed (engine first).
 - **D6 Translation price.** Move to 2 points a batch if the measured p90 is above $0.003.
 - **D7 Tree stores.** Many stores are still element trees (Tallaby Classic, and every seller from before the `liquid_templates` switch).
-  - Recommended: the AI may add Liquid code sections to any store, as sellers already can by hand. It edits tree sections with tree ops, and converts a tree section to code only when the seller asks.
+  - The AI may add Liquid code sections to any store, as sellers already can by hand. It edits tree sections with tree ops, and converts a tree section to code only when the seller asks.
   - `build_site` makes a Liquid site only for sellers on the Liquid templates path. For others it fills their current template.
   - Never convert Tallaby Classic as a whole (rules 12 and 17).
 
