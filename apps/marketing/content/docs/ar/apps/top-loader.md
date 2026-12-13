@@ -3,7 +3,7 @@ title: شريط التحميل
 description: غيّر لون الشريط الرفيع الذي يظهر أعلى متجرك أثناء فتح الصفحة التالية، أو أوقفه.
 order: 60
 group: موقع المتجر
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/top-loader/top-loader.client.tsx
   - packages/apps/src/manifests/top-loader.ts
@@ -27,7 +27,7 @@ sources:
 
 اختر لونًا يظهر بوضوح فوق الهيدر. إذا كان الهيدر بلون متجرك نفسه، فلن يُرى الشريط بلون المتجر، واختيار لون آخر أفضل.
 
-شريط التحميل يختلف عن **شاشة التحميل** التي تظهر مرة واحدة عند فتح الموقع. تضبطها من [الهوية والتصميم](/design/design-system).
+شريط التحميل يختلف عن **شاشة التحميل** التي تظهر مرة واحدة عند فتح الموقع. تضبطها من [الهوية والألوان](/design/design-system).
 
 ## هل يجعل متجري أبطأ؟
 
@@ -35,5 +35,5 @@ sources:
 
 ## الخطوة التالية
 
-- [الهوية والتصميم](/design/design-system)
+- [الهوية والألوان](/design/design-system)
 - [كل التطبيقات](/apps/overview)

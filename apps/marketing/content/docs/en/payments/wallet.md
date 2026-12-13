@@ -1,5 +1,5 @@
 ---
-title: Store wallet
+title: Wallet
 description: Top up your Tallaby wallet, see what is taken from it, when you need a first top-up, and where every transaction is.
 order: 40
 updated: 2026-12-13
@@ -11,7 +11,7 @@ sources:
   - docs/seller-top-up-rules.md
 ---
 
-Your store wallet is a balance that pays for Tallaby's services: the order fee on the Free plan, the Pro subscription, and apps and credits you buy. Your customers' order money never goes into it.
+Your wallet is a balance that pays for Tallaby's services: the order fee on the Free plan, the Pro subscription, and apps and credits you buy. Your customers' order money never goes into it.
 
 ## Top up the wallet
 
@@ -35,7 +35,7 @@ Before the first top-up, email campaigns aren't sent, you have fewer AI credits,
 
 ## Check your transactions
 
-Open **Wallet**, then **Transactions** to see every charge and top-up, its date and the store it belongs to.
+Open **Wallet activity** to see every charge and top-up, its date and the store it belongs to.
 
 ## If the balance goes below zero
 

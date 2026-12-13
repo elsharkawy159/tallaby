@@ -1,7 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { getSellerReviews } from "@/actions/reviews";
 import { getSellerQuestions } from "@/actions/products";
-import { getSellerStores } from "@/lib/stores/current-store.server";
 import {
   VendorReviewsTabs,
   VendorQASection,
@@ -45,11 +44,10 @@ function mapReviewRows(reviews: any[], t: Translate, locale: string): VendorRevi
   });
 }
 
-export async function VendorReviewsData() {
-  // /reviews has no store in its URL: reviews and questions are the sidebar's active store's (stores are
-  // separate; switching it refreshes the page). No store = the account, as before.
-  const { selected } = await getSellerStores().catch(() => ({ selected: null }));
-  const questionStoreId = selected?.id ?? null;
+/** Reviews and questions of the store in the address (`/stores/<id>/reviews`, F-145d), checked by the page. */
+export async function VendorReviewsData({ storeId }: { storeId: string }) {
+  // The actions check the store belongs to the session's seller again.
+  const questionStoreId = storeId;
   const [productRes, storeRes, qres, t, locale] = await Promise.all([
     getSellerReviews({ storeId: questionStoreId, limit: 100, offset: 0, reviewType: "product" }),
     getSellerReviews({ storeId: questionStoreId, limit: 100, offset: 0, reviewType: "store" }),

@@ -81,7 +81,7 @@ export async function RecentOrdersData() {
           // No orders means nobody to email yet, so this opens the shareable catalog (F-65a).
           action={
             <SellerButton asChild variant="outline" size="sm">
-              <Link href="/marketing/catalog">
+              <Link href={storePageHref(selected?.id, "/marketing/catalog")}>
                 <Megaphone aria-hidden />
                 {t("promote")}
               </Link>

@@ -16,7 +16,7 @@ To connect your Tallaby store to Google Search Console, you paste a verification
 
 You need one [wallet top-up](/payments/wallet) first. Until then, the page asks you to top up.
 
-1. Open **Settings › Tracking & pixels**, choose **Google Search Console**, and copy the **Store address**.
+1. Open **Store settings › Tracking & pixels**, choose **Google Search Console**, and copy the **Store address**.
 2. Press **Open Search Console** and sign in with a Google account.
 3. Add a **URL prefix** property and paste your store's address.
 4. Choose the **HTML tag** method, and copy the tag.

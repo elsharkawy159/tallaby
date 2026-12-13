@@ -73,7 +73,7 @@ export function StoreViews({
           label={t("rangeLabel")}
           value={String(range)}
           className="max-[600px]:w-full"
-          tabs={STORE_VIEWS_RANGES.map((days) => ({ key: String(days), label: t("range", { days }), href: `/stores/${storeId}/analytics?range=${days}` }))}
+          tabs={STORE_VIEWS_RANGES.map((days) => ({ key: String(days), label: t("range", { days }), href: `/stores/${storeId}/insights/visits?range=${days}` }))}
         />
         <div className="flex items-center gap-3 max-[600px]:w-full max-[600px]:justify-between">
           {report && <span className="text-xs text-(--s-subtle)">{t("updated", { time: formatRelativeTime(report.fetchedAt, locale) })}</span>}

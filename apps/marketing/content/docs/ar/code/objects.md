@@ -3,7 +3,7 @@ title: الكائنات
 description: كل كائن وكل خانة يقرؤها Liquid في القسم ونوعها. المنتجات والفئات والمقالات والمتجر والقائمة والثيم.
 order: 13
 group: المرجع
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -221,7 +221,7 @@ sources:
 
 ## settings
 
-هي [هوية المتجر وتصميمه](/design/design-system). لا تخلط بينها وبين `section.settings`. وفي CSS استخدم [المتغيرات](/code/css-and-design-tokens) بدلًا منها.
+هي [الهوية والألوان](/design/design-system). لا تخلط بينها وبين `section.settings`. وفي CSS استخدم [المتغيرات](/code/css-and-design-tokens) بدلًا منها.
 
 | الخانة | النوع | القيمة |
 | --- | --- | --- |

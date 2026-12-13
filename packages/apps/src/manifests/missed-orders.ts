@@ -11,7 +11,7 @@ export default defineApp({
   kind: "app",
   category: "orders",
   mechanism: "server",
-  name: { ar: "طلبات لم تكتمل", en: "Missed orders" },
+  name: { ar: "طلبات لم تكتمل", en: "Not completed" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: { ar: "عملاء بدأوا الطلب ولم يكملوه. راسلهم على واتساب لتساعدهم على إكماله.", en: "Customers who started an order and did not finish. Message them on WhatsApp to help them finish." },
   description: { ar: "عملاء أضافوا عنوان الشحن في صفحة الدفع بمتجرك ولم يكملوا الطلب. راسلهم على واتساب أو اتصل بهم لمساعدتهم على إكماله. يختفي العميل من القائمة عندما يطلب، وبعد ٣٠ يومًا.", en: "Customers who added a shipping address on your store's checkout but didn't place the order. Message them on WhatsApp or call to help them finish. Each one leaves the list once they order, and after 30 days." },

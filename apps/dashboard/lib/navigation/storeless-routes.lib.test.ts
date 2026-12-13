@@ -143,6 +143,17 @@ describe("moved account pages", () => {
     ["/orders/customers", `${S}/customers`],
     ["/stores/orders/missed", `${S}/orders/missed`],
     ["/stores/customers", `${S}/customers`],
+    // Part 2: marketing, reviews and reports.
+    ["/coupons", `${S}/coupons`],
+    ["/marketing/discounts", `${S}/marketing/discounts`],
+    ["/marketing/emails", `${S}/marketing/emails`],
+    ["/marketing/catalog", `${S}/marketing/catalog`],
+    ["/marketing/subscribers", `${S}/subscribers`],
+    ["/reviews", `${S}/reviews`],
+    ["/reports", `${S}/insights/reports`],
+    ["/stores/insights/visits", `${S}/insights/visits`],
+    ["/stores/insights/reports", `${S}/insights/reports`],
+    ["/stores/subscribers", `${S}/subscribers`],
   ])("%s → %s", (from, to) => {
     expect(storelessTarget(segs(from), ID, {})).toBe(to);
   });
@@ -152,6 +163,14 @@ describe("moved account pages", () => {
     expect(storelessTarget(["orders"], ID, { order })).toBe(`${S}/orders?order=${order}`);
     expect(storelessTarget(["orders"], ID, { tab: "new", q: "a b", page: "2" })).toBe(`${S}/orders?tab=new&q=a+b&page=2`);
     expect(storelessTarget(["orders", "customers"], ID, { tag: ["vip", "x"] })).toBe(`${S}/customers?tag=vip&tag=x`);
+    expect(storelessTarget(["reports"], ID, { range: "90" })).toBe(`${S}/insights/reports?range=90`);
+    expect(storelessTarget(["marketing", "subscribers"], ID, { q: "a", page: "2" })).toBe(`${S}/subscribers?q=a&page=2`);
+  });
+
+  it("keeps the Advertise page and account statements as account pages", () => {
+    for (const p of [["marketing"], ["financial"], ["marketing", "unknown"], ["coupons", "x"], ["insights", "reports"], ["subscribers"]]) {
+      expect(isStorelessStorePath(p), p.join("/")).toBe(false);
+    }
   });
 
   it("has a redirect page for every old address and a store page for every new one", () => {
@@ -167,8 +186,12 @@ describe("moved account pages", () => {
     expect(storePageHref(ID, "/orders/delivery#top")).toBe(`${S}/orders/delivery#top`);
     // No store: the old address, which redirects to the selected store.
     expect(storePageHref(null, "/orders?order=1")).toBe("/orders?order=1");
+    expect(storePageHref(ID, "/coupons")).toBe(`${S}/coupons`);
+    expect(storePageHref(ID, "/marketing/subscribers?page=2")).toBe(`${S}/subscribers?page=2`);
+    expect(storePageHref(ID, "/reports?range=7")).toBe(`${S}/insights/reports?range=7`);
     // Not a moved page: unchanged.
-    expect(storePageHref(ID, "/coupons")).toBe("/coupons");
+    expect(storePageHref(ID, "/financial")).toBe("/financial");
+    expect(storePageHref(ID, "/marketing")).toBe("/marketing");
     expect(storePageHref(ID, "/orders/scan")).toBe("/orders/scan");
   });
 
@@ -200,6 +223,12 @@ describe("toStorelessPath", () => {
     [`${S}/orders?order=1`, "/orders?order=1"],
     [`${S}/orders/missed`, "/orders/missed"],
     [`${S}/customers`, "/orders/customers"],
+    [`${S}/coupons`, "/coupons"],
+    [`${S}/subscribers?page=2`, "/marketing/subscribers?page=2"],
+    [`${S}/marketing/emails`, "/marketing/emails"],
+    [`${S}/reviews`, "/reviews"],
+    [`${S}/insights/reports?range=7`, "/reports?range=7"],
+    [`${S}/insights/visits`, "/stores/insights/visits"],
     [`${S}/orders/unknown`, "/stores/orders/unknown"],
     [S, "/stores"],
     [`${S}/`, "/stores"],

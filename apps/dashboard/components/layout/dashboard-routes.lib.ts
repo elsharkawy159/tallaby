@@ -62,12 +62,21 @@ import {
 /** Orders and Customers live under their store since F-145d; the old /orders addresses redirect there. */
 const ORDERS = "/stores/[storeId]/orders";
 const CUSTOMERS = "/stores/[storeId]/customers";
+/** Account pages that moved under the store in F-145d part 2: they keep their palette spot. */
+const MOVED_ACCOUNT_ROUTES = new Set([
+  "/stores/[storeId]/reviews",
+  "/stores/[storeId]/subscribers",
+  "/stores/[storeId]/coupons",
+  "/stores/[storeId]/marketing/discounts",
+  "/stores/[storeId]/marketing/emails",
+  "/stores/[storeId]/marketing/catalog",
+  "/stores/[storeId]/insights/reports",
+]);
 
 /** Keys under the `nav` message namespace. */
 export type NavKey =
   | "dashboard"
   | "orders"
-  | "shipping"
   | "products"
   | "manageProducts"
   | "addProducts"
@@ -192,7 +201,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: `${PRODUCTS}/categories`, title: "sellerCategories", parent: "products", parentHref: PRODUCTS, icon: FolderTree },
   { href: `${PRODUCTS}/brands`, title: "sellerBrands", parent: "products", parentHref: PRODUCTS, icon: Tag },
   { href: `${PRODUCTS}/inventory`, title: "inventory", parent: "products", parentHref: PRODUCTS, icon: Boxes },
-  { href: "/reviews", title: "reviews", parent: "customersGroup", icon: Star },
+  { href: "/stores/[storeId]/reviews", title: "reviews", parent: "customersGroup", icon: Star },
   { href: ORDERS, title: "orders", parent: "ordersGroup", icon: ShoppingBag },
   { href: `${ORDERS}/missed`, title: "missedOrders", parent: "ordersGroup", icon: PhoneMissed },
   { href: `${ORDERS}/pending-carts`, title: "pendingCarts", parent: "ordersGroup", icon: ShoppingCart },
@@ -212,7 +221,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/wallet/transactions", title: "transactions", parent: "finance", icon: ReceiptText },
   // Insights in the sidebar since F-145 (owner, 2026-12-13).
   { href: "/financial", title: "accountStatements", parent: "insights", icon: DollarSign },
-  { href: "/reports", title: "reports", parent: "insights", icon: FileBarChart },
+  { href: "/stores/[storeId]/insights/reports", title: "reports", parent: "insights", icon: FileBarChart },
   { href: "/stores/[storeId]/website", title: "websiteOverview", parent: "websiteContent", icon: Globe },
   { href: "/stores/[storeId]/website/templates", title: "templates", parent: "websiteContent", icon: LayoutGrid },
   { href: "/stores/[storeId]/editor", title: "websiteBuilder", parent: "websiteContent", icon: LayoutTemplate },
@@ -229,13 +238,13 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/tracking/pixels", title: "pixelSettings", parent: "trackingTools", icon: Activity },
   { href: "/stores/[storeId]/tracking/google-analytics", title: "googleAnalyticsSettings", parent: "trackingTools", icon: ChartNoAxesCombined },
   { href: "/stores/[storeId]/tracking/search-console", title: "searchConsoleSettings", parent: "trackingTools", icon: SearchCheck },
-  { href: "/coupons", title: "coupons", parent: "marketing", icon: Gift },
-  { href: "/marketing/discounts", title: "automaticDiscounts", parent: "marketing", icon: Percent },
+  { href: "/stores/[storeId]/coupons", title: "coupons", parent: "marketing", icon: Gift },
+  { href: "/stores/[storeId]/marketing/discounts", title: "automaticDiscounts", parent: "marketing", icon: Percent },
   // Paid ads: reachable only by its URL for now (owner, 2026-11-04, F-65a).
   { href: "/marketing", title: "campaigns", parent: "marketing", icon: TrendingUp, hiddenFromPalette: true },
-  { href: "/marketing/subscribers", title: "subscribers", parent: "customersGroup", icon: MailCheck },
-  { href: "/marketing/emails", title: "emailCampaigns", parent: "marketing", icon: Mail },
-  { href: "/marketing/catalog", title: "catalogShare", parent: "marketing", icon: Share2 },
+  { href: "/stores/[storeId]/subscribers", title: "subscribers", parent: "customersGroup", icon: MailCheck },
+  { href: "/stores/[storeId]/marketing/emails", title: "emailCampaigns", parent: "marketing", icon: Mail },
+  { href: "/stores/[storeId]/marketing/catalog", title: "catalogShare", parent: "marketing", icon: Share2 },
   // Every offer tool on one page (F-145f).
   {
     href: "/stores/[storeId]/offers",
@@ -250,7 +259,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   { href: "/stores/[storeId]/apps/sales-popup", title: "salesPopup", parent: "marketing", icon: BellRing },
   // A section of Shipping settings: the page keeps its own title (the exact match above wins).
   { href: "/stores/[storeId]/shipping#free-shipping", title: "freeShippingMinOrder", parent: "marketing", icon: Truck, hiddenFromPalette: true },
-  { href: "/stores/[storeId]/analytics", title: "storeAnalytics", parent: "insights", icon: ChartLine },
+  { href: "/stores/[storeId]/insights/visits", title: "storeAnalytics", parent: "insights", icon: ChartLine },
   { href: "/stores/[storeId]/apps", title: "apps", icon: AppWindow },
   { href: "/stores/[storeId]/settings", title: "general", parent: "settingsGroup", icon: Store },
   { href: "/stores/[storeId]/settings/payments", title: "paymentMethods", parent: "settingsGroup", icon: CreditCard },
@@ -310,17 +319,19 @@ export function fillStoreHref(href: string, storeId: string | null | undefined):
 /**
  * The Products pages moved under their store in F-87c but were account-wide
  * pages before, so they stay in the palette, filled with the selected store.
- * So do the Offers page (F-145f) and the Orders and Customers pages (F-145d).
+ * So do the Offers page (F-145f) and the pages that moved under the store in
+ * F-145d (Orders, Customers, Reviews, Subscribers, Coupons, Marketing, Reports).
  * Other store-scoped pages are still left out.
  */
 const keepsPaletteSpot = (href: string) =>
   href === PRODUCTS ||
   href.startsWith(`${PRODUCTS}/`) ||
   href === "/stores/[storeId]/offers" ||
-  // Orders and Customers were account pages too (F-145d).
+  // Orders, Customers and the pages below were account pages too (F-145d).
   href === ORDERS ||
   href.startsWith(`${ORDERS}/`) ||
-  href === CUSTOMERS;
+  href === CUSTOMERS ||
+  MOVED_ACCOUNT_ROUTES.has(href);
 
 /** The pages the command palette lists (fill store-scoped ones with `fillStoreHref`). */
 export const COMMAND_PALETTE_ROUTES = DASHBOARD_ROUTES.filter(

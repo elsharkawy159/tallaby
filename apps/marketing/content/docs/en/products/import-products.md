@@ -2,7 +2,7 @@
 title: Import products
 description: Add many products to your Tallaby store from an Excel, CSV or PDF file, or from another store.
 order: 20
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.dto.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/products/add/from-file/from-file.lib.ts
@@ -37,7 +37,7 @@ Every row needs a name and a price. No file? Press **Download the file template*
 If your current store is on the platform the **Shopify import** app supports, move its products directly:
 
 1. In your current store's admin, create a custom app with the `read_products` and `read_inventory` scopes, and copy its Admin API token.
-2. In Tallaby, open **App Center**, then the app.
+2. In Tallaby, open **Apps**, then the app.
 3. Enter your shop address, paste the token, then connect.
 4. Press **Check products**, choose a category, then press **Import products**.
 

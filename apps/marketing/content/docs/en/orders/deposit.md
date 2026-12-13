@@ -14,7 +14,7 @@ A deposit in Tallaby makes customers who choose cash on delivery pay a share fir
 
 ## Turn on the deposit
 
-1. Open **Settings › Payment methods** and scroll to **Deposit**.
+1. Open **Store settings › Payment methods** and scroll to **Deposit**.
 2. Turn on **Ask for a deposit on cash on delivery**.
 3. Choose **Share of the total** (from 1% to 90%) or **Fixed amount** (the same amount on every order).
 4. Choose the places: everywhere, certain places, or everywhere except some.

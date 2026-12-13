@@ -45,12 +45,13 @@ describe("activeBottomNavKey", () => {
 
   it("lights More on every other section and the account block", () => {
     expect(active("/stores/s1/customers")).toBe("more");
-    expect(active("/reviews")).toBe("more");
+    expect(active("/stores/s1/reviews")).toBe("more");
     expect(active("/stores/s1/website/templates")).toBe("more");
     expect(active("/stores/s1/settings")).toBe("more");
     expect(active("/stores/s1/settings/payments")).toBe("more");
     expect(active("/wallet")).toBe("more");
-    expect(active("/reports")).toBe("more");
+    expect(active("/stores/s1/insights/reports")).toBe("more");
+    expect(active("/stores/s1/coupons")).toBe("more");
   });
 
   it("lights nothing on pages outside every menu", () => {
@@ -70,7 +71,7 @@ describe("bottomNavHiddenOn", () => {
     expect(bottomNavHiddenOn("/")).toBe(false);
     expect(bottomNavHiddenOn("/stores/s1/products")).toBe(false);
     expect(bottomNavHiddenOn("/stores/s1/products/inventory")).toBe(false);
-    expect(bottomNavHiddenOn("/marketing/emails")).toBe(false);
+    expect(bottomNavHiddenOn("/stores/s1/marketing/emails")).toBe(false);
     expect(bottomNavHiddenOn("/orders")).toBe(false);
   });
 });
@@ -98,6 +99,7 @@ describe("moreSheetEntries", () => {
 
   it("follows the seller's features and store, like the sidebar", () => {
     expect(moreSheetEntries("s1", {}).sections.map((e) => e.key)).not.toContain("websiteContent");
-    expect(moreSheetEntries(null, { storeBuilder: true }).sections.map((e) => e.key)).toEqual(["customersGroup", "marketing", "insights"]);
+    // Customers and Marketing are store pages since F-145d; Insights keeps the account statements.
+    expect(moreSheetEntries(null, { storeBuilder: true }).sections.map((e) => e.key)).toEqual(["insights"]);
   });
 });

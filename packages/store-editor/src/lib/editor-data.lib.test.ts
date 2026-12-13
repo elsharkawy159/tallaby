@@ -9,8 +9,8 @@ describe("dataAction", () => {
     expect(dataAction("products", store)).toEqual({ kind: "link", href: `/stores/${store.id}/products/add` });
     expect(dataAction("categories", store)).toEqual({ kind: "link", href: `/stores/${store.id}/products/categories` });
     expect(dataAction("brands", store)).toEqual({ kind: "link", href: `/stores/${store.id}/products/brands` });
-    expect(dataAction("reviews", store)).toEqual({ kind: "link", href: "/reviews" });
-    expect(dataAction("promotions", store)).toEqual({ kind: "link", href: "/coupons" });
+    expect(dataAction("reviews", store)).toEqual({ kind: "link", href: `/stores/${store.id}/reviews` });
+    expect(dataAction("promotions", store)).toEqual({ kind: "link", href: `/stores/${store.id}/coupons` });
     expect(dataAction("articles", store)).toEqual({ kind: "link", href: `/stores/${store.id}/website/blog/new` });
     expect(dataAction("storeInfo", store)).toEqual({ kind: "link", href: `/stores/${store.id}/settings` });
     expect(dataAction("forms", store)).toEqual({ kind: "link", href: `/stores/${store.id}/website/forms` });

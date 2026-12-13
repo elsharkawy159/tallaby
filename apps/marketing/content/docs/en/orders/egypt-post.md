@@ -3,7 +3,7 @@ title: Ship with Egypt Post
 description: Export your Tallaby store's orders as a file ready for Wassalha, Egypt Post's service, then add the tracking numbers.
 order: 120
 group: Shipping and delivery
-updated: 2026-12-04
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/wassalha
   - apps/dashboard/app/[locale]/(main)/orders/wassalha-export.client.tsx
@@ -15,7 +15,7 @@ Tallaby prepares a file of your orders to upload to Wassalha, Egypt Post's servi
 ## Set it up once
 
 1. Open a merchant account on Wassalha and add your pickup warehouse.
-2. In Tallaby, open **App Center**, then **Wassalha (Egypt Post)**.
+2. In Tallaby, open **Apps**, then **Wassalha (Egypt Post)**.
 3. Enter the store ID, merchant name and warehouse name exactly as on Wassalha.
 4. Press **Save and turn on**.
 

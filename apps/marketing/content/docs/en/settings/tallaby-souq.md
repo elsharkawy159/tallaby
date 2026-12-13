@@ -2,7 +2,7 @@
 title: Tallaby Souq
 description: Show your store's products on Tallaby Souq, which brings Tallaby stores together, and choose which ones appear.
 order: 60
-updated: 2026-12-09
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/souq/page.tsx
   - packages/lib/src/souq/index.ts
@@ -20,7 +20,7 @@ If these are met, your products appear by themselves. The page shows what's miss
 
 ## Choose what appears
 
-1. Open **Settings › Tallaby Souq**.
+1. Open **Store settings › Tallaby Souq**.
 2. Turn off the switch next to any product you don't want there.
 3. To change several, select them and press **Hide from Souq** or **List on Souq**.
 

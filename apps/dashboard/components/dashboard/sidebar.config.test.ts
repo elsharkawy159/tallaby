@@ -100,9 +100,10 @@ describe("SIDEBAR_CONFIG", () => {
     // Orders and Customers live under their store (F-145d).
     expect(groupItems("ordersGroup")).toEqual([`${S}/orders`, `${S}/orders/missed`, `${S}/orders/pending-carts`, `${S}/orders/delivery`, `${S}/orders/riders`]);
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
-    expect(groupItems("customersGroup")).toEqual([`${S}/customers`, "/reviews", "/marketing/subscribers"]);
-    expect(groupItems("marketing")).toEqual(["/coupons", "/marketing/discounts", `${S}/offers`, "/marketing/emails", "/marketing/catalog"]);
-    expect(groupItems("insights")).toEqual(["/reports", `${S}/analytics`, "/financial", `${S}/earnings`]);
+    // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements stay account-wide.
+    expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
+    expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/marketing/catalog`]);
+    expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial", `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
       `${S}/editor`,
@@ -146,7 +147,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
-    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, "/reviews", "/coupons", "/marketing/subscribers", "/marketing/emails", "/marketing/catalog", "/reports", "/financial", `${S}/analytics`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, "/financial", `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -199,7 +200,7 @@ describe("SIDEBAR_CONFIG", () => {
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
     const insights = (features: { tallabyPayEarnings?: boolean }) => groupItems("insights", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
     expect(insights({ tallabyPayEarnings: true })).toContain(`${S}/earnings`);
-    expect(insights({})).toEqual(["/reports", `${S}/analytics`, "/financial"]);
+    expect(insights({})).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial"]);
   });
 
   it("files each page under the same section in the sidebar and the header", () => {
@@ -240,8 +241,7 @@ describe("SIDEBAR_CONFIG", () => {
       "dashboard",
       "ordersGroup",
       "products",
-      "customersGroup",
-      "marketing",
+      // Customers and Marketing are all store pages since F-145d: nothing to list without a store.
       "insights",
       "|",
       "wallet",
@@ -253,8 +253,7 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products", entries)).toEqual(["/products"]);
     // With no store, Orders keeps its landing page (/orders sends the seller to My stores).
     expect(groupItems("ordersGroup", entries)).toEqual(["/orders"]);
-    expect(groupItems("marketing", entries)).toEqual(["/coupons", "/marketing/discounts", "/marketing/emails", "/marketing/catalog"]);
-    expect(groupItems("insights", entries)).toEqual(["/reports", "/financial"]);
+    expect(groupItems("insights", entries)).toEqual(["/financial"]);
   });
 
   it("badges only what needs acting on: orders to prepare (amber), deliveries and new form entries (grey)", () => {
@@ -301,12 +300,13 @@ describe("hidden pages (F-65)", () => {
     expect(resolveDashboardRoute("/marketing").title).toBe("campaigns");
     expect(COMMAND_PALETTE_ROUTES.map((r) => r.href)).not.toContain("/marketing");
     expect(findActiveHref(resolvedAll, "/marketing")).toBeNull();
-    expect(findActiveHref(resolvedAll, "/marketing/emails")).toBe("/marketing/emails");
+    expect(findActiveHref(resolvedAll, `${S}/marketing/emails`)).toBe(`${S}/marketing/emails`);
   });
 
   it("removes campaign tracking from the routes", () => {
     expect(DASHBOARD_ROUTES.some((r) => r.href === "/reports/campaigns")).toBe(false);
-    expect(resolveDashboardRoute("/reports").title).toBe("reports");
+    expect(resolveDashboardRoute(`${S}/insights/reports`).title).toBe("reports");
+    expect(resolveDashboardRoute(`${S}/insights/visits`).title).toBe("storeAnalytics");
   });
 
   it("files the hidden app pages under Marketing in the header, and Sales pop-up is no store setting", () => {
@@ -393,8 +393,8 @@ describe("resolveSidebar", () => {
     expect(group("ordersGroup")).toMatchObject({ countKey: "orders" });
     expect(group("products").countKey).toBeUndefined();
     expect(group("customersGroup")).toMatchObject({ href: `${S}/customers`, countKey: undefined });
-    expect(group("marketing")).toMatchObject({ href: "/coupons" });
-    expect(group("insights")).toMatchObject({ href: "/reports" });
+    expect(group("marketing")).toMatchObject({ href: `${S}/coupons` });
+    expect(group("insights")).toMatchObject({ href: `${S}/insights/reports` });
   });
 
   it("hides a store-scoped landing item with no store, and points the group at its first enabled item", () => {
@@ -459,7 +459,8 @@ describe("findActiveHref", () => {
     expect(active(`${S}/orders/riders`)).toBe(`${S}/orders/riders`);
     expect(active(`${S}/customers`)).toBe(`${S}/customers`);
     expect(groupsOf(`${S}/customers`)).toEqual(["customersGroup"]);
-    expect(groupsOf("/reviews")).toEqual(["customersGroup"]);
+    expect(groupsOf(`${S}/reviews`)).toEqual(["customersGroup"]);
+    expect(groupsOf(`${S}/insights/visits`)).toEqual(["insights"]);
     expect(active("/settings/plan")).toBe("/settings/plan");
     expect(active(`${S}/settings/payments`)).toBe(`${S}/settings`);
   });

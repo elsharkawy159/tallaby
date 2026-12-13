@@ -24,9 +24,9 @@ export function dataAction(need: DataNeed, store: { id: string; catalogMode: str
     case "brands":
       return { kind: "link", href: `/stores/${id}/products/brands` };
     case "reviews":
-      return { kind: "link", href: "/reviews" };
+      return { kind: "link", href: `/stores/${id}/reviews` };
     case "promotions":
-      return { kind: "link", href: "/coupons" };
+      return { kind: "link", href: `/stores/${id}/coupons` };
     case "articles":
       return { kind: "link", href: `/stores/${id}/website/blog/new` };
     case "storeInfo":

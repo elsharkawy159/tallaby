@@ -16,7 +16,7 @@ Phone alerts in Tallaby tell you about every new order right away, even with the
 
 After your first order, or once your store setup is done, a card on the home page offers alerts for every new order. Press **Turn on alerts**, then **Allow** when your phone or browser asks. You can also:
 
-1. On the device itself, open **Settings › Phone alerts**.
+1. On the device itself, open **Store settings › Phone alerts**.
 2. Press **Turn on alerts**, and agree when the browser asks.
 3. Press **Send a test alert** to check.
 

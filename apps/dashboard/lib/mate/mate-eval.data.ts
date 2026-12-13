@@ -42,8 +42,8 @@ const S = "/stores/7b1e4c2a-93f0-4d1b-8a55-0c2f9e6d1a34";
 export const MATE_RETRIEVAL_CASES: readonly MateRetrievalCase[] = [
   // ── Arabic: Egyptian colloquial, formal, typos, no diacritics ──
   { id: "ar-coupon-1", locale: "ar", question: "ازاي اعمل كوبون", pagePath: "/", expected: ["/marketing/coupons"] },
-  { id: "ar-coupon-2", locale: "ar", question: "عايز اعمل كود خصم ١٠٪ للعملا", pagePath: "/coupons", expected: ["/marketing/coupons"] },
-  { id: "ar-discount-auto", locale: "ar", question: "ازاي اعمل خصم تلقائي من غير كود", pagePath: "/marketing/discounts", expected: ["/marketing/automatic-discounts", "/marketing/offers-and-coupons"] },
+  { id: "ar-coupon-2", locale: "ar", question: "عايز اعمل كود خصم ١٠٪ للعملا", pagePath: `${S}/coupons`, expected: ["/marketing/coupons"] },
+  { id: "ar-discount-auto", locale: "ar", question: "ازاي اعمل خصم تلقائي من غير كود", pagePath: `${S}/marketing/discounts`, expected: ["/marketing/automatic-discounts", "/marketing/offers-and-coupons"] },
   { id: "ar-orders-1", locale: "ar", question: "فين الاوردرات", pagePath: "/", expected: ["/orders/manage-orders"] },
   { id: "ar-orders-2", locale: "ar", question: "ازاي اغير حالة الطلب لتم التوصيل", pagePath: "/orders", expected: ["/orders/manage-orders"] },
   { id: "ar-orders-cancel", locale: "ar", question: "العميل عايز يرجع الاوردر اعمل ايه", pagePath: "/orders", expected: ["/orders/returns-and-cancellations"] },
@@ -70,12 +70,12 @@ export const MATE_RETRIEVAL_CASES: readonly MateRetrievalCase[] = [
   { id: "ar-seo", locale: "ar", question: "ازاي متجري يظهر في جوجل", pagePath: "/", expected: ["/content/show-on-google", "/content/seo", "/marketing/google-search-console"] },
   { id: "ar-pixel", locale: "ar", question: "ازاي احط بيكسل فيسبوك", pagePath: "/", expected: ["/connect/tracking"] },
   { id: "ar-stores", locale: "ar", question: "ممكن اعمل اكتر من متجر في نفس الحساب", pagePath: "/stores", expected: ["/start/several-stores"] },
-  { id: "ar-reviews", locale: "ar", question: "ازاي اضيف تقييمات للمنتجات", pagePath: "/reviews", expected: ["/products/reviews"] },
+  { id: "ar-reviews", locale: "ar", question: "ازاي اضيف تقييمات للمنتجات", pagePath: `${S}/reviews`, expected: ["/products/reviews"] },
   { id: "ar-apps", locale: "ar", question: "عايز ازرار واتساب في الموقع", pagePath: `${S}/apps`, expected: ["/apps/whatsapp-button"] },
 
   // ── English: short, casual, typos ──
   { id: "en-coupon-1", locale: "en", question: "how to make a coupon", pagePath: "/", expected: ["/marketing/coupons"] },
-  { id: "en-coupon-2", locale: "en", question: "discount code for first order only?", pagePath: "/coupons", expected: ["/marketing/coupons"] },
+  { id: "en-coupon-2", locale: "en", question: "discount code for first order only?", pagePath: `${S}/coupons`, expected: ["/marketing/coupons"] },
   { id: "en-bundle", locale: "en", question: "can i sell 2 products together as a bundle", pagePath: "/", expected: ["/marketing/product-bundles"] },
   { id: "en-orders-1", locale: "en", question: "where r my orders", pagePath: "/", expected: ["/orders/manage-orders"] },
   { id: "en-orders-create", locale: "en", question: "customer ordered on whatsapp, how do i add the order myself", pagePath: "/orders", expected: ["/orders/create-order"] },
@@ -103,7 +103,7 @@ export const MATE_RETRIEVAL_CASES: readonly MateRetrievalCase[] = [
   { id: "en-pixel", locale: "en", question: "add tiktok pixel", pagePath: "/", expected: ["/connect/tracking"] },
   { id: "en-stores", locale: "en", question: "open a second store", pagePath: "/stores", expected: ["/start/several-stores"] },
   { id: "en-apps", locale: "en", question: "where is the app center", pagePath: "/", expected: ["/apps/overview"] },
-  { id: "en-reviews", locale: "en", question: "customers cant leave reviews on products", pagePath: "/reviews", expected: ["/products/reviews"] },
+  { id: "en-reviews", locale: "en", question: "customers cant leave reviews on products", pagePath: `${S}/reviews`, expected: ["/products/reviews"] },
 ];
 
 export const MATE_INTENT_CASES: readonly MateIntentCase[] = [

@@ -10,11 +10,11 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/seo/ai/ai-seo.dto.ts
 ---
 
-SEO settings in Tallaby decide how your store looks on Google and when its link is shared. You'll find them in **Settings › SEO**. If you leave a field empty, the store uses a suitable value from its own details.
+SEO settings in Tallaby decide how your store looks on Google and when its link is shared. You'll find them in **Store settings › SEO**. If you leave a field empty, the store uses a suitable value from its own details.
 
 ## Set up the store
 
-1. Open **Settings › SEO**.
+1. Open **Store settings › SEO**.
 2. Write the **Page title template**. The `%s` is replaced by the page's name, so `%s | Nour Store` gives “About us | Nour Store”.
 3. Write the **Store description**: what you sell, in one or two sentences.
 4. Add **Keywords**, the words shoppers type on Google, such as “leather bags”. Use at least three, and up to 15.

@@ -19,11 +19,11 @@ For tracking in Tallaby you paste an id, and your store sends visits and sales t
 
 ## Connect
 
-1. Open **Settings › Tracking & pixels**.
+1. Open **Store settings › Tracking & pixels**.
 2. For Facebook, TikTok or Snapchat, paste the id under the platform and press **Add**. You can add up to 10 pixels per platform.
 3. For Google Analytics, Google Tag Manager or the Meta Conversions API, open it from the **Tracking tools** list on the same page and paste your id.
 
-Each tool is also in the **App Center**. Tracking starts once your store is published.
+Each tool is also in the **Apps**. Tracking starts once your store is published.
 
 | Tool | What to paste | Where to find it |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Visits to pages are sent too. Events carry the product ids, the value and the cu
 
 ## Google Tag Manager
 
-Use it when you need a tag that isn't in the App Center. The store puts the Google events above in the data layer, with an `ecommerce` object that has `items`, `value` and `currency`, and `transaction_id` for a purchase.
+Use it when you need a tag that isn't in Apps. The store puts the Google events above in the data layer, with an `ecommerce` object that has `items`, `value` and `currency`, and `transaction_id` for a purchase.
 
 > [!WARNING]
 > Tag Manager runs whatever you add to your container. You are responsible for those tags and for any visitor consent they need.

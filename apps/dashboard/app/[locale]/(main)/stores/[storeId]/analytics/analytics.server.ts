@@ -23,7 +23,7 @@ export async function refreshStoreViews(storeId: string): Promise<RefreshStoreVi
     if (!refreshLimiter.check(`store-views:${seller.sellerId}:${store.id}`)) return { success: false, error: "rateLimited" };
 
     await applyInvalidation(invalidateStoreViews(seller.sellerId, store.id), { from: "dashboard", mode: "action" });
-    revalidateDashboardPath(`/stores/${store.id}/analytics`);
+    revalidateDashboardPath(`/stores/${store.id}/insights/visits`);
     return { success: true };
   } catch (error) {
     if (isAccessError(error)) return { success: false, error: "notFound" };

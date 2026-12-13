@@ -3,7 +3,7 @@ title: ابنِ أول قسم لك
 description: درس قصير تبني فيه قسم «كيف تطلب؟» بإعدادات وخطوات متكررة وزر وتصميم يناسب الهاتف.
 order: 4
 group: أدلة
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-editor/src/code/code-file.lib.ts
   - packages/store-sections/src/code/section-file.ts
@@ -192,7 +192,7 @@ sources:
 
 الجديد هنا:
 
-- `var(--sf-brand)` وبقية المتغيرات تتبع [هوية المتجر](/design/design-system). إذا غيّر التاجر لون العلامة التجارية تغيّر القسم معه.
+- `var(--sf-brand)` وبقية المتغيرات تتبع [الهوية والألوان](/design/design-system). إذا غيّر التاجر لون العلامة التجارية تغيّر القسم معه.
 - `text-align: start` يعمل في العربية والإنجليزية. أما `left` فيكون خطأ في إحداهما.
 
 ## املأه وانشره

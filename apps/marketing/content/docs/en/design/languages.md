@@ -2,7 +2,7 @@
 title: A store in Arabic and English
 description: Show your Tallaby store in two languages: turning them on, translating the website and products, and the language switcher.
 order: 80
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
   - packages/lib/src/store-sites/site-locale.server.ts
@@ -13,7 +13,7 @@ Your Tallaby store can show in Arabic, English or both. With both on, visitors c
 
 ## Turn on both languages
 
-1. Open **Settings › General** and scroll to **Languages**.
+1. Open **Store settings › General** and scroll to **Languages**.
 2. Choose Arabic and English under **Store languages**.
 3. Choose the **Default language** and save.
 
@@ -30,7 +30,7 @@ Write the product's name and description in each language's tab. Categories and 
 
 ## Fonts
 
-You can choose different fonts for English in the [design system](/design/design-system).
+You can choose different fonts for English in the [Brand & style](/design/design-system).
 
 ## What next
 

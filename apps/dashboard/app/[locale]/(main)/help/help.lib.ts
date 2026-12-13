@@ -31,7 +31,7 @@ const L = {
   builder: { nav: "websiteBuilder", href: "/stores/[storeId]/editor", builder: true },
   domain: { nav: "domainSeo", href: "/stores/[storeId]/settings/domain", builder: true },
   seo: { nav: "seo", href: "/stores/[storeId]/settings/seo", builder: true },
-  coupons: { nav: "coupons", href: "/coupons" },
+  coupons: { nav: "coupons", href: "/stores/[storeId]/coupons" },
 } satisfies Record<string, HelpLink>;
 
 /** FAQs whose answer changes at the USD switch: they have an `answerUsd` too. */

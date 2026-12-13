@@ -2,14 +2,14 @@
 title: صفحة الطلب والشكر
 description: أضف خانات إلى صفحة الطلب في متجرك على طلبي، وحدد حدًا أدنى للطلب، واكتب رسالة الشكر.
 order: 40
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/checkout-settings.client.tsx
   - packages/lib/src/stores/min-order.lib.ts
 ---
 
-تتحكم في صفحة الطلب وصفحة الشكر لمتجرك على طلبي من **الإعدادات › صفحة الطلب والشكر (Checkout)**.
+تتحكم في صفحة الطلب وصفحة الشكر لمتجرك على طلبي من **إعدادات المتجر › صفحة الطلب والشكر (Checkout)**.
 
 ## أضف خانات إلى صفحة الطلب
 

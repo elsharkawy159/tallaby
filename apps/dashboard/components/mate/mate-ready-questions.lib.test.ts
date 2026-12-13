@@ -82,8 +82,9 @@ describe("Tallaby Mate ready questions", () => {
   it("matches pages like the server does, with the nearest parent and Home as fallbacks", () => {
     expect(mateChipPage("/")).toBe("/");
     expect(mateChipPage("/ar")).toBe("/");
-    expect(mateChipPage(`/en/stores/${STORE}/coupons`)).toBe("/");
-    expect(mateChipPage("/ar/coupons?tab=1")).toBe("/coupons");
+    // Coupons are under the store since F-145d; the old address is a redirect with no chips of its own.
+    expect(mateChipPage(`/en/stores/${STORE}/coupons`)).toBe("/stores/[storeId]/coupons");
+    expect(mateChipPage("/ar/coupons?tab=1")).toBe("/");
     expect(mateChipPage(`/ar/stores/${STORE}/products/inventory`)).toBe("/stores/[storeId]/products");
     expect(mateChipPage(`/ar/stores/${STORE}/settings/domain`)).toBe("/stores/[storeId]/settings/domain");
     expect(mateChipPage(`/en/stores/${STORE}/website/pages`)).toBe("/stores/[storeId]/website");
@@ -104,6 +105,7 @@ describe("Tallaby Mate ready questions", () => {
       { kind: "docs", href: expect.stringMatching(/[^r]\/products\/add-products$/), title: "Add a product" },
     ]);
     const coupons = MATE_READY_QUESTIONS.find((item) => item.id === "where-coupons")!;
-    expect(mateReadyLinks(coupons, { locale: "en", storeId: null })[0]).toEqual({ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" });
+    expect(mateReadyLinks(coupons, { locale: "en", storeId: STORE })[0]).toEqual({ kind: "page", href: `/stores/${STORE}/coupons`, docsPath: "/marketing/coupons" });
+    expect(mateReadyLinks(coupons, { locale: "en", storeId: null })[0]).toMatchObject({ kind: "docs" });
   });
 });

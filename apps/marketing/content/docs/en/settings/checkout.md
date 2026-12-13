@@ -2,14 +2,14 @@
 title: Checkout and thank-you page
 description: Add fields to your Tallaby store's checkout, set a minimum order and write the thank-you message.
 order: 40
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/checkout/checkout-settings.client.tsx
   - packages/lib/src/stores/min-order.lib.ts
 ---
 
-You control your Tallaby store's checkout and thank-you page from **Settings › Checkout & thank you**.
+You control your Tallaby store's checkout and thank-you page from **Store settings › Checkout & thank you**.
 
 ## Add fields to checkout
 

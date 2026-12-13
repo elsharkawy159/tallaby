@@ -1,16 +1,12 @@
-import { Suspense } from "react";
-import { PageContainer } from "@/components/seller-ui";
-import { CouponsData } from "./_components/coupons.data";
-import { CouponsSkeleton } from "./_components/coupons.skeleton";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-export default function CouponsPage() {
-  return (
-    <PageContainer>
-      <Suspense fallback={<CouponsSkeleton />}>
-        <CouponsData />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * Coupons moved under its store (F-145d): `/coupons` → `/stores/<id>/coupons`, for the
+ * sidebar's selected store, query kept. No store yet: My stores.
+ */
+export default async function LegacyCouponsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["coupons"], await searchParams);
 }

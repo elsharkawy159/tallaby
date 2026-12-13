@@ -1,28 +1,12 @@
-import { Suspense } from "react";
-import { useTranslations } from "next-intl";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { SubscribersData } from "./subscribers.data";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-type SearchParams = { q?: string; status?: string; page?: string };
-
-/** Marketing › Subscribers: newsletter sign-ups from the store's forms (ROADMAP.md F-16d). */
-export default function SubscribersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const t = useTranslations("subscribers");
-  return (
-    <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} />
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
-        <SubscribersContent searchParams={searchParams} />
-      </Suspense>
-    </PageContainer>
-  );
-}
-
-async function SubscribersContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const params = await searchParams;
-  const one = (value: unknown) => (typeof value === "string" ? value : null);
-  return <SubscribersData query={one(params.q)} status={one(params.status)} page={one(params.page)} />;
+/**
+ * Subscribers: `/marketing/subscribers` → `/stores/<id>/subscribers`, moved under its store (F-145d), for the sidebar's selected store, query kept.
+ * Emails, bell rows and bookmarks still link here. No store yet: My stores.
+ */
+export default async function LegacySubscribersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["marketing", "subscribers"], await searchParams);
 }

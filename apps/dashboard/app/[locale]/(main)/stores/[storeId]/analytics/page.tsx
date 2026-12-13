@@ -1,85 +1,15 @@
-import { Suspense } from "react";
-import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
-import { logServerError } from "@workspace/db/log";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { loadStorePage } from "@/lib/stores/store-page.server";
-import { parseStoreViewsRange, type StoreViewsReport } from "@/lib/analytics/store-views.lib";
-import { getStoreViews, isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
-import { ChartSkeleton, ListCardSkeleton } from "../../../_components/home.skeletons";
-import { StoreViews } from "./analytics.client";
+import { redirectToStorePage } from "@/lib/navigation/legacy-store-redirect.server";
 
-export const instant = true;
+// Redirect page: answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-type StoreParams = Promise<{ storeId: string }>;
+type Props = { params: Promise<{ storeId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /**
- * Store › Analytics: views of the store's website from Tallaby's GA4 (PLAN.md SA-01).
- * The title is in the static shell; the store name and the report stream.
+ * Store › Analytics moved to Insights › Visits (F-145d): `/stores/<id>/analytics` →
+ * `/stores/<id>/insights/visits`, same store, query kept (`?range=7`; weekly insights
+ * emails already sent link here). The new page checks the store against the session.
  */
-export default function StoreAnalyticsPage({
-  params,
-  searchParams,
-}: {
-  params: StoreParams;
-  searchParams: Promise<{ range?: string | string[] }>;
-}) {
-  const t = useTranslations("storeAnalytics");
-
-  return (
-    <PageContainer>
-      <PageHeader
-        className="sui-rise"
-        title={t("title")}
-        description={
-          <Suspense fallback={<Skeleton className="mt-1.5 h-4 w-80 max-w-full" />}>
-            <AnalyticsDescription params={params} />
-          </Suspense>
-        }
-      />
-      <Suspense
-        fallback={
-          <>
-            <ChartSkeleton />
-            <ListCardSkeleton />
-          </>
-        }
-      >
-        <StoreAnalyticsContent params={params} searchParams={searchParams} />
-      </Suspense>
-    </PageContainer>
-  );
-}
-
-async function AnalyticsDescription({ params }: { params: StoreParams }) {
-  const [store, t] = await Promise.all([params.then((p) => loadStorePage(p.storeId)), getTranslations("storeAnalytics")]);
-  return t("description", { store: store.name });
-}
-
-async function StoreAnalyticsContent({
-  params,
-  searchParams,
-}: {
-  params: StoreParams;
-  searchParams: Promise<{ range?: string | string[] }>;
-}) {
-  const [{ storeId }, query] = await Promise.all([params, searchParams]);
-  const store = await loadStorePage(storeId);
-  const range = parseStoreViewsRange(query.range);
-
-  let report: StoreViewsReport | null = null;
-  let state: "ready" | "notConfigured" | "error" = "ready";
-  if (!isStoreViewsConfigured()) {
-    state = "notConfigured";
-  } else {
-    try {
-      report = await getStoreViews(store.sellerId, store.id, range);
-    } catch (error) {
-      logServerError("integration", "store views load failed", { storeId: store.id, range }, error);
-      state = "error";
-    }
-  }
-
-  return <StoreViews storeId={store.id} range={range} report={report} state={state} offline={store.siteStatus !== "published"} />;
+export default async function LegacyStoreAnalyticsPage({ params, searchParams }: Props) {
+  return redirectToStorePage(params, searchParams, "insights/visits");
 }

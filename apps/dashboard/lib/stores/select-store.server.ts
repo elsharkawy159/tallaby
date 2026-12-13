@@ -3,7 +3,7 @@ import { isUuid } from "@/lib/auth/access.lib";
 
 /**
  * The one check and cookie behind "select this store" (the store switcher's
- * selectStore action and GET /api/stores/<id>/open). Navigation preference
+ * selectStore action and the select-on-visit sync of `/stores/<id>/…` pages). Navigation preference
  * only (PLAN.md §7.1): never the target of a write.
  */
 

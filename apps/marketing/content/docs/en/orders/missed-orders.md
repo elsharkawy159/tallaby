@@ -1,9 +1,9 @@
 ---
-title: Missed orders and carts
+title: Not completed and pending carts
 description: Contact people who entered their address or filled a cart in your Tallaby store but didn't order, and help them finish.
 order: 40
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/orders/missed/page.tsx
   - apps/dashboard/app/[locale]/(main)/orders/pending-carts/pending-carts.lib.ts

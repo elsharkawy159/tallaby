@@ -11,7 +11,7 @@ export default defineApp({
   kind: "app",
   category: "marketing",
   mechanism: "server",
-  name: { ar: "كوبونات الخصم", en: "Coupons" },
+  name: { ar: "الكوبونات", en: "Coupons" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: { ar: "أنشئ أكواد خصم يكتبها عملاؤك عند الدفع.", en: "Create discount codes your customers enter at checkout." },
   description: { ar: "أنشئ أكواد خصم يكتبها عملاؤك عند الدفع: نسبة أو مبلغ ثابت أو شحن مجاني. يمكنك أن تعرض الكوبون في نافذة تظهر لزوار متجرك أو في السلة.", en: "Create discount codes your customers enter at checkout: a percent, a fixed amount or free shipping. You can show a coupon in a pop-up to your store visitors or in the cart." },

@@ -25,6 +25,7 @@ import { formatDateTime, formatMoney, formatRelativeTime, moneyParams, type Mone
 import { Money } from "@/components/money";
 import { ChipLink, PhoneText } from "../orders-ui";
 import { saveLeadTemplate, setLeadContacted } from "./missed-orders.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 type Props = {
   /** Store id → its currency. A lead has no currency of its own; its amounts are its store's. */
@@ -89,7 +90,7 @@ export function MissedOrdersView({ storeMoney, leads, stores, storeId, range, st
             // One next action (F-145a): a coupon nudges a visitor to finish the order.
             action={
               <SellerButton asChild size="sm" variant="outline">
-                <Link href="/coupons">{t("empty.action")}</Link>
+                <Link href={storePageHref(storeId, "/coupons")}>{t("empty.action")}</Link>
               </SellerButton>
             }
           />

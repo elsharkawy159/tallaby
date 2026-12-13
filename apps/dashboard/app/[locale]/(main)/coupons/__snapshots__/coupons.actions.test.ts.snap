@@ -269,7 +269,8 @@ exports[`saveSellerCoupon > creates for all stores 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -353,7 +354,8 @@ exports[`saveSellerCoupon > creates for one store 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -447,7 +449,8 @@ exports[`saveSellerCoupon > drops the cap on a fixed amount 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -544,7 +547,8 @@ exports[`saveSellerCoupon > keeps each product once 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -663,7 +667,8 @@ exports[`saveSellerCoupon > updates 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -737,7 +742,8 @@ exports[`turning off and deleting > delete unused 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -796,7 +802,8 @@ exports[`turning off and deleting > delete used keeps it off 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -845,7 +852,8 @@ exports[`turning off and deleting > off 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],
@@ -894,7 +902,8 @@ exports[`turning off and deleting > off, not found 1`] = `
     },
     {
       "refresh": [
-        "/coupons",
+        "/stores/[storeId]/coupons",
+        "page",
       ],
     },
   ],

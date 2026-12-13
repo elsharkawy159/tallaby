@@ -459,11 +459,10 @@
     "fulfillment": "Fulfillment setup",
     "financial": "Financial Dashboard",
     "trackingTools": "Tracking tools",
-    "pixelSettings": "Pixel settings",
-    "googleAnalyticsSettings": "Google Analytics settings",
-    "searchConsoleSettings": "Google Search Console settings",
+    "pixelSettings": "Pixels",
+    "googleAnalyticsSettings": "Google Analytics 4",
+    "searchConsoleSettings": "Google Search Console",
     "marketing": "Marketing",
-    "shipping": "Shipping & Logistics",
     "reports": "Reports",
     "help": "Help & Support",
     "search": "Search products, orders, customers...",
@@ -497,7 +496,7 @@
     "allOrders": "All orders",
     "deliveryTracking": "Delivery tracking",
     "riders": "Your own riders",
-    "shippingSettings": "Shipping settings",
+    "shippingSettings": "Delivery prices",
     "websiteContent": "Online store",
     "websiteOverview": "Overview",
     "websiteBuilder": "Edit store design",
@@ -505,7 +504,7 @@
     "designSystem": "Brand & style",
     "pages": "Header & footer",
     "domainSeo": "Domain",
-    "socialMedia": "Connect social media",
+    "socialMedia": "Social links",
     "blog": "Blog",
     "blogCategories": "Blog categories",
     "blogGroup": "Blog",
@@ -515,7 +514,7 @@
     "storeAnalytics": "Store visits",
     "roadmap": "Suggest a feature",
     "finance": "Wallet",
-    "fulfillmentShipping": "Shipping & delivery",
+    "fulfillmentShipping": "Store settings",
     "storeSettings": "Store settings",
     "general": "General",
     "paymentMethods": "Payment methods",
@@ -524,14 +523,14 @@
     "planUsage": "Plan & usage",
     "soon": "Soon",
     "switchStore": "Switch store",
-    "yourStores": "Your stores",
+    "yourStores": "My stores",
     "createStore": "Create store",
     "storeUsage": "{count} of {max}",
     "primaryStore": "Main store",
     "archived": "Archived",
     "catalog": "Catalog",
     "wallet": "Wallet",
-    "walletBalance": "Balance & top-ups",
+    "walletBalance": "Wallet",
     "campaigns": "Marketing campaigns",
     "subscribers": "Newsletter subscribers",
     "automaticDiscounts": "Automatic discounts",
@@ -544,7 +543,7 @@
     "storeApp": "Store app",
     "salesPopup": "Sales pop-up",
     "policies": "Policies",
-    "businessContact": "Business & contact",
+    "businessContact": "Contact",
     "phoneAlerts": "Phone alerts",
     "missedOrders": "Not completed",
     "pendingCarts": "Pending carts",
@@ -566,10 +565,10 @@
     "supportOnline": "We're online now",
     "helpCardHint": "Need help? Talk to us",
     "storeLive": "Live",
-    "manageStores": "Manage my stores",
+    "manageStores": "My stores",
     "seo": "SEO",
     "tallabyPayEarnings": "Tallaby Pay earnings",
-    "transactions": "Transactions",
+    "transactions": "Wallet activity",
     "deleteAccount": "Delete account",
     "customersGroup": "Customers",
     "insights": "Insights",
@@ -630,11 +629,11 @@
       "title": "Tracking & pixels",
       "description": "See where your visitors come from and which ads bring you orders.",
       "appsTitle": "Tracking tools",
-      "appsDescription": "Each tool is an app in the App Center. Open one to connect it or change it.",
+      "appsDescription": "Each tool is an app in Apps. Open one to connect it or change it.",
       "notConnected": "Not connected"
     },
     "pixels": {
-      "title": "Pixel settings",
+      "title": "Pixels",
       "description": "See which ads bring you visits and orders.",
       "note": "Paste your pixel ID and your store starts tracking visits, carts and orders. Nothing else to set up.",
       "platforms": {
@@ -667,7 +666,7 @@
       "description": "See how many people visit your store and where they come from. Paste your Measurement ID, like G-Y1F28T2SY8."
     },
     "searchConsole": {
-      "title": "Google Search Console settings"
+      "title": "Google Search Console"
     }
   },
   "marketing": {
@@ -1339,7 +1338,7 @@
           "presetDescription": "Your store already has a theme. You can change it any time."
         },
         "identity": {
-          "title": "Store identity",
+          "title": "Brand & style",
           "description": "Your logo, colours and fonts.",
           "cta": "Customize"
         },
@@ -1422,7 +1421,7 @@
       "ratingLabel": "Rated {rating} out of 5",
       "positive": "{percent} positive",
       "noRatings": "No ratings yet",
-      "storeWallet": "Store wallet",
+      "storeWallet": "Wallet",
       "walletNegative": "Below zero — top up now",
       "walletView": "View wallet",
       "walletZero": "Platform fees are paid from this wallet",
@@ -1544,7 +1543,7 @@
       "emptyTitle": "No visits yet",
       "emptyDescription": "Share your store link on your accounts to start getting visits.",
       "storesOnly": "Traffic sources are for store websites only.",
-      "shareCta": "Social media links"
+      "shareCta": "Social links"
     },
     "community": {
       "title": "Follow us on social media",
@@ -2893,7 +2892,7 @@
     },
     "fields": {
       "supportEmail": "Support email",
-      "supportPhone": "Support phone",
+      "supportPhone": "Phone we use to reach you",
       "businessName": "Legal business name",
       "businessNamePlaceholder": "Registered business name",
       "banner": "Store banner",
@@ -2912,7 +2911,7 @@
       },
       "contact": {
         "title": "Contact & support",
-        "description": "Customers reach you about their orders through these details."
+        "description": "We use these to reach you about your account."
       }
     },
     "identity": {
@@ -3337,7 +3336,7 @@
         "unknown": "Updating…"
       },
       "errors": {
-        "not_connected": "Bosta isn't connected for this store. Connect it from App Center › Bosta.",
+        "not_connected": "Bosta isn't connected for this store. Connect it from Apps › Bosta.",
         "not_found": "Order not found.",
         "not_shippable": "This order can't be shipped anymore.",
         "awaiting_payment": "This order isn't paid yet. It can go to Bosta once the payment lands.",
@@ -3355,7 +3354,7 @@
         "no_items": "The order has no items to ship.",
         "cod_too_high": "Bosta collects at most EGP 30,000 in cash per shipment.",
         "images_required": "Bosta needs product photos to let customers open the package. Add photos or turn that option off.",
-        "invalid_key": "Bosta stopped accepting your key. Replace it in App Center › Bosta.",
+        "invalid_key": "Bosta stopped accepting your key. Replace it in Apps › Bosta.",
         "forbidden": "Your Bosta key isn't allowed to do this. Check its permission in Bosta.",
         "no_pickup_location": "Your Bosta account has no pickup location. Add one in Bosta.",
         "city_not_found": "Bosta didn't recognise the city. Choose the area and try again.",
@@ -3535,7 +3534,7 @@
         "foreign_order": "outside Egypt or not in EGP"
       },
       "errors": {
-        "notSetUp": "Set up Wassalha first: App Center › Wassalha.",
+        "notSetUp": "Set up Wassalha first: Apps › Wassalha.",
         "noOrders": "No orders to export.",
         "tooMany": "Too many orders at once. Export at most 500.",
         "rateLimited": "Too many exports. Please wait a few minutes.",
@@ -3609,7 +3608,7 @@
     }
   },
   "shipping": {
-    "title": "Shipping & Logistics",
+    "title": "Delivery tracking",
     "subtitle": "Assign your riders, track every delivery and keep customers' orders moving.",
     "pageTitle": "Delivery tracking",
     "ridersTitle": "Your own riders",
@@ -3767,7 +3766,7 @@
     }
   },
   "reviews": {
-    "title": "Reviews",
+    "title": "Reviews & questions",
     "description": "Follow what customers say about your products and store, and answer their questions.",
     "search": "Search reviews",
     "sortLabel": "Sort reviews",
@@ -3823,7 +3822,7 @@
     "payoutCount": "{count, plural, one {# payout} other {# payouts}}",
     "pendingEarnings": "Pending Earnings",
     "deliveredItems": "{count, plural, one {# delivered item} other {# delivered items}}",
-    "walletBalance": "Store wallet",
+    "walletBalance": "Wallet",
     "availableBalance": "Available balance",
     "recentActivity": "Recent Wallet Activity",
     "recentPayouts": "Recent Payouts",
@@ -4084,7 +4083,7 @@
       },
       "categories": {
         "question": "Can I use my own categories?",
-        "answer": "Yes. Products › Categories holds your own list, and it comes first when you pick a product's category. Choose which products each store shows in Settings › General."
+        "answer": "Yes. Products › Categories holds your own list, and it comes first when you pick a product's category. Choose which products each store shows in Store settings › General."
       },
       "manageOrders": {
         "question": "Where do I see and follow up on orders?",
@@ -4092,20 +4091,20 @@
       },
       "delivery": {
         "question": "Who delivers my orders?",
-        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders, or connect your store with many shipping companies from the App Center, and set your store's shipping areas and rates in Shipping settings."
+        "answer": "You do. Tallaby doesn't deliver orders. Use your own riders, or connect your store with many shipping companies from Apps, and set your store's shipping areas and rates in Store settings › Delivery prices."
       },
       "fulfillment": {
         "question": "Can Tallaby store, pack or handle returns for me?",
         "answer": "Yes. Request it from Fulfillment setup and choose what you want Tallaby to handle. Our team will contact you to agree the details before anything changes on your orders."
       },
       "wallet": {
-        "question": "How does the store wallet work?",
-        "answer": "Order fees are taken from your wallet, and every entry is listed in Balance & top-ups. The order amount itself is never added to the wallet: the customer pays you directly. The balance can go below zero; when it does, you'll see a reminder to top up."
+        "question": "How does the wallet work?",
+        "answer": "Order fees are taken from your wallet, and every entry is listed in Wallet activity. The order amount itself is never added to the wallet: the customer pays you directly. The balance can go below zero; when it does, you'll see a reminder to top up."
       },
       "topUp": {
         "question": "How do I top up my wallet?",
-        "answerUsd": "Open Balance & top-ups and choose Top up. Pick an amount from {min} to {max}; you see the total in EGP before you pay. Pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance is added as soon as the payment goes through.",
-        "answer": "Open Balance & top-ups and choose Top up. Pick between EGP 100 and EGP 20,000 and pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance updates as soon as the payment goes through."
+        "answerUsd": "Open Wallet and choose Top up. Pick an amount from {min} to {max}; you see the total in EGP before you pay. Pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance is added as soon as the payment goes through.",
+        "answer": "Open Wallet and choose Top up. Pick between EGP 100 and EGP 20,000 and pay through Kashier by card, Meeza, mobile wallet, Apple Pay or Google Pay. Your balance updates as soon as the payment goes through."
       },
       "paymentMethods": {
         "question": "Which payment methods can my store offer?",
@@ -4113,15 +4112,15 @@
       },
       "builder": {
         "question": "How do I design my store's website?",
-        "answer": "Open Store design › Edit store design. Every new store starts with the Tallaby Classic theme; edit its sections, colours and text, then press Publish. Visitors only see your changes after you publish."
+        "answer": "Open Online store › Edit store design. Every new store starts with the Tallaby Classic theme; edit its sections, colours and text, then press Publish. Visitors only see your changes after you publish."
       },
       "domain": {
         "question": "Can I use my own domain?",
-        "answer": "Yes. Connect it in Store design › Domain. Until then, your store works on its free Tallaby address."
+        "answer": "Yes. Connect it in Store settings › Domain. Until then, your store works on its free Tallaby address."
       },
       "seo": {
         "question": "How do I show up better on Google?",
-        "answer": "Open Store design › SEO. Each field shows the default your store already uses. Add your own title, description and keywords for the store and each page, or let AI write them for 1 credit."
+        "answer": "Open Store settings › SEO. Each field shows the default your store already uses. Add your own title, description and keywords for the store and each page, or let AI write them for 1 credit."
       }
     },
     "shortcutsTitle": "Go to",
@@ -4855,7 +4854,7 @@
     }
   },
   "stores": {
-    "title": "Your stores",
+    "title": "My stores",
     "description": "Each store has its own address, design and settings. Your products, wallet and plan are shared.",
     "usage": "{count} of {max} stores",
     "create": "Create store",
@@ -4991,17 +4990,17 @@
     "identity": {
       "title": "Store identity",
       "description": "How your store appears to customers: name, logo, description and banner.",
-      "designLink": "Your logo, favicon, colors and fonts are managed in Store design › Design system"
+      "designLink": "Your logo, favicon, colors and fonts are managed in Online store › Brand & style"
     },
     "contact": {
       "title": "Contact",
       "description": "Shown in your store footer so customers can reach you.",
       "hint": "Leave a field empty to hide it from your store.",
-      "social": "Social media",
+      "social": "Social links",
       "socialHint": "Tap a platform's icon to turn it on, then add your page link.",
       "socialRemove": "Remove {platform}",
-      "socialHidden": "Hidden from your store. Show it from Store design › Connect social media.",
-      "socialManage": "Order or hide accounts in Store design › Connect social media"
+      "socialHidden": "Hidden from your store. Show it from Store settings › Social links.",
+      "socialManage": "Order or hide accounts in Store settings › Social links"
     },
     "languages": {
       "title": "Languages",
@@ -5024,7 +5023,7 @@
       "categoryArPlaceholder": "مثال: ملابس رياضية",
       "categoryEn": "Store category (English)",
       "categoryEnPlaceholder": "e.g. Sportswear",
-      "phone": "Phone",
+      "phone": "Phone on your store",
       "whatsapp": "WhatsApp",
       "email": "Email",
       "supportedLocales": "Store languages",
@@ -5191,7 +5190,7 @@
     "trialActive": "Free trial: {days, plural, one {# day} other {# days}} left, no fee on orders placed until {date}.",
     "trialEnded": "Your free trial ended on {date}.",
     "trialNotStarted": "Your {days}-day free trial starts when you create your first store.",
-    "viewWallet": "View store wallet"
+    "viewWallet": "View wallet"
   },
   "storePayments": {
     "currencyNotice": "This store sells in {unit}. Card payment works through Kashier, in {unit}. InstaPay and mobile wallets stay on for your customers in Egypt: they send the total in EGP and you confirm it. Tallaby's default delivery rates don't apply either, so the store needs its own zones on the Shipping page.",
@@ -5582,10 +5581,10 @@
       "closeGaps": "Add an area",
       "partial": "Some areas"
     },
-    "saved": "Shipping settings saved.",
+    "saved": "Delivery prices saved.",
     "zoneSaved": "Zone saved.",
     "zoneDeleted": "Zone deleted.",
-    "readOnly": "This store is read-only, so shipping settings can't be changed.",
+    "readOnly": "This store is read-only, so delivery prices can't be changed.",
     "noticeTitle": "Your shipping prices",
     "checkoutNotice": "Customers on your website pay these prices at checkout. You deliver the orders yourself.",
     "settingsTitle": "Delivery settings",
@@ -5923,7 +5922,7 @@
     "title": "WhatsApp button",
     "description": "A green WhatsApp button fixed at the bottom of your store website. Shoppers tap it and chat with you.",
     "noNumber": "Your store has no WhatsApp or phone number, so the button won't show. Add one in",
-    "noNumberLink": "Settings › General",
+    "noNumberLink": "Store settings › General",
     "number": {
       "label": "WhatsApp number",
       "store": "Store number",
@@ -6317,7 +6316,7 @@
     }
   },
   "appCenter": {
-    "title": "App Center",
+    "title": "Apps",
     "description": "Every app and integration for this store, in one place: shipping, payments, ads tracking and tools for your product pages.",
     "search": "Search apps and integrations",
     "tabs": {
@@ -6359,7 +6358,7 @@
       "categoryBody": "Ask for the one you need below."
     },
     "detail": {
-      "back": "App Center",
+      "back": "Apps",
       "overview": "Overview",
       "settings": "Settings",
       "whatItDoes": "What it does",
@@ -6543,7 +6542,7 @@
       "hint": "Meta Business Manager asks you to add a meta tag to the head of your home page. Paste the whole tag, or only the code inside content=\"…\", and we add it to your store for you.",
       "label": "Meta tag from Meta",
       "invalid": "Paste the whole tag or the code inside content=\"…\" (letters and numbers only).",
-      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first in Store design › Domain. A tallaby.com address can’t be verified by you.",
+      "needsDomain": "Meta verifies your own domain (like mystore.com), so connect your domain first in Store settings › Domain. A tallaby.com address can’t be verified by you.",
       "live": "The tag is on your store. Go back to Meta and press Verify.",
       "save": "Save tag",
       "saved": "Verification tag saved",
@@ -6975,7 +6974,7 @@
         "bodyManual": "Press \"Ship with Bosta\" on any order to send it to Bosta.",
         "bodyAuto": "Orders you confirm are sent to Bosta automatically. You can still ship any order by hand.",
         "orders": "Go to orders",
-        "shipping": "Shipping settings",
+        "shipping": "Delivery prices",
         "settings": "Bosta settings"
       },
       "settings": {
@@ -7044,7 +7043,7 @@
       "goToOrders": "Go to orders"
     },
     "aiAssistants": {
-      "back": "App Center",
+      "back": "Apps",
       "title": "AI assistants",
       "subtitle": "Manage {store} by chatting with Claude, ChatGPT and other AI assistants.",
       "soonTitle": "Opening soon",
@@ -7151,7 +7150,7 @@
         }
       }
     },
-    "title": "Store wallet",
+    "title": "Wallet",
     "pageDescription": "EGP {fee} is taken from your balance for every new order. Top up ahead so orders keep coming in.",
     "runway": "Covers about {count, plural, one {{formatted} order} other {{formatted} orders}}",
     "negative": "Your balance is below zero. New sales pay it back automatically, or you can top up at any time.",
@@ -7467,7 +7466,7 @@
     "manage": "Manage your website",
     "links": {
       "design": {
-        "title": "Design system",
+        "title": "Brand & style",
         "body": "Colors, fonts, logo and buttons"
       },
       "pages": {
@@ -7479,7 +7478,7 @@
         "body": "Your store address and own domain"
       },
       "social": {
-        "title": "Social media",
+        "title": "Social links",
         "body": "Links shown in your header and footer"
       },
       "blog": {
@@ -8964,7 +8963,7 @@
     "chartDescription": "Views and visitors for each day",
     "emptyTitle": "No views yet",
     "emptyDescription": "Share your store link to bring your first visitors.",
-    "offline": "Your website isn't published, so visitors can't see it and no views are counted. Publish it from Store design › Overview.",
+    "offline": "Your website isn't published, so visitors can't see it and no views are counted. Publish it from Online store › Overview.",
     "delayNote": "New visits can take a few hours to show up. The numbers update by themselves every few minutes.",
     "notConfiguredTitle": "Store views are coming soon",
     "notConfiguredDescription": "Visitor counts for your website aren't switched on yet.",
@@ -9347,11 +9346,11 @@
     "open": "Open",
     "pages": {
       "coupons": {
-        "where": "Marketing tools › Coupons",
+        "where": "Marketing › Coupons",
         "how": "Add a coupon, choose its discount, and turn on the pop-up or the cart display if you want."
       },
       "automatic_discounts": {
-        "where": "Marketing tools › Automatic discounts",
+        "where": "Marketing › Automatic discounts",
         "how": "Pick this store, add a discount, and choose what it applies to."
       },
       "quantity_offers": {
@@ -9363,15 +9362,15 @@
         "how": "Open the product you want as a bundle, turn on \"This product is a bundle\", add its products and how many of each, then save."
       },
       "email_campaigns": {
-        "where": "Marketing tools › Email campaigns",
+        "where": "Marketing › Email campaigns",
         "how": "Write your email, check the preview, and send it to your customers and subscribers."
       },
       "catalog_share": {
-        "where": "Marketing tools › Shareable catalog",
+        "where": "Marketing › Shareable catalog",
         "how": "Choose the store and the products, then copy the link or open the print page."
       },
       "order_protection": {
-        "where": "Settings › Order protection",
+        "where": "Store settings › Order protection",
         "how": "Add blocked numbers, set the order limits, edit the WhatsApp confirmation message, and choose whether to take orders from your countries only."
       },
       "missed_orders": {
@@ -9379,19 +9378,19 @@
         "how": "Open the list and message each customer on WhatsApp or call them."
       },
       "store_app": {
-        "where": "Settings › Store app",
+        "where": "Store settings › Store app",
         "how": "Check the app name and icon, then share your store link: customers can install it from their phone's browser."
       },
       "languages": {
-        "where": "Settings › General › Languages",
+        "where": "Store settings › Languages",
         "how": "Choose the languages your store shows in and its main language, then save."
       },
       "shoppable_gallery": {
-        "where": "Store design › Edit store design › Sections › Gallery",
+        "where": "Online store › Edit store design › Sections › Gallery",
         "how": "Add the Shoppable photo section, pick its photo and products, then publish your website."
       },
       "min_order": {
-        "where": "Settings › Checkout & thank you › Minimum order",
+        "where": "Store settings › Checkout & thank you › Minimum order",
         "how": "Turn on the minimum, set the amount, then save. For free delivery above an amount, open the Shipping page."
       },
       "customers": {
@@ -9403,19 +9402,19 @@
         "how": "Type the number of new units next to a product and press Add. Press History to see why stock changed."
       },
       "cod_deposit": {
-        "where": "Settings › Payment methods › Deposit",
+        "where": "Store settings › Payment methods › Deposit",
         "how": "Turn on the deposit, choose a share or a fixed amount, the places and the order total, then save."
       },
       "reviews": {
-        "where": "Products › Reviews & Q&A",
+        "where": "Customers › Reviews & questions",
         "how": "Answer your customers' questions and follow their reviews. To add a review you got elsewhere, open the product."
       },
       "tallaby_souq": {
-        "where": "Settings › Tallaby Souq",
+        "where": "Store settings › Tallaby Souq",
         "how": "Check whether your store is listed, then turn off any product you don't want on Tallaby Souq."
       },
       "custom_domain": {
-        "where": "Store design › Domain",
+        "where": "Store settings › Domain",
         "how": "Type your domain, add the records shown at your domain company, then press Check now."
       },
       "customer_requirements": {
@@ -9423,7 +9422,7 @@
         "how": "Open a product, go to Customer requirements, add a text, photo or list field, then save."
       },
       "newsletter_subscribers": {
-        "where": "Marketing tools › Newsletter subscribers",
+        "where": "Customers › Newsletter subscribers",
         "how": "See who signed up, search the list, export it, or unsubscribe anyone who asks."
       }
     }
@@ -9521,7 +9520,7 @@
     "messageHint": "Plain text, {count}/{max} characters.",
     "whatsappLabel": "\"Confirm on WhatsApp\" button",
     "whatsappHint": "Opens a chat with your store's WhatsApp, with the order number already written. Shown while the order is new.",
-    "whatsappMissing": "Add your store's WhatsApp or phone number in Settings › General first.",
+    "whatsappMissing": "Add your store's WhatsApp or phone number in Store settings › General first.",
     "productsLabel": "Suggest products",
     "productsHint": "Shows up to 4 of your store's products in stock: best sellers first, then the newest.",
     "pixelsKept": "Your pixels and analytics still record the purchase on this page as before.",
@@ -9623,7 +9622,7 @@
       }
     },
     "empty": {
-      "title": "No missed orders",
+      "title": "No unfinished orders",
       "body": "When a customer adds an address at your store's checkout and leaves without ordering, they show up here.",
       "action": "Create a coupon"
     },
@@ -9797,7 +9796,7 @@
           "body": "Customers who refused, returned or cancelled an order. Useful to exclude them from ads."
         },
         "leads": {
-          "title": "Missed orders",
+          "title": "Not completed",
           "body": "People who filled in checkout but didn't place the order."
         },
         "subscribers": {
@@ -10256,7 +10255,7 @@
   },
   "agentConsent": {
     "title": "{client} wants to manage your store",
-    "subtitle": "Signed in as {name}. You can disconnect it at any time from App Center › AI assistants.",
+    "subtitle": "Signed in as {name}. You can disconnect it at any time from Apps › AI assistants.",
     "redirectNote": "After you allow it, you'll go back to {host}.",
     "storesTitle": "Which stores?",
     "allStores": "All my stores (and new ones)",
@@ -10899,7 +10898,7 @@
     "action": "Add to my store",
     "openEditor": "Open the editor",
     "keeps": "Your products, orders and settings stay as they are.",
-    "undo": "Changed your mind? Undo it from Store design › Themes.",
+    "undo": "Changed your mind? Undo it from Online store › Themes.",
     "status": {
       "published": "Your live store doesn't change until you publish.",
       "draft": "Your store isn't live yet. It goes live by itself once it has this theme and a published product.",

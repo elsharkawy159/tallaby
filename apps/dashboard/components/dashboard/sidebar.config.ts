@@ -81,7 +81,7 @@ export type NavEntry = ({ kind: "link" } & NavLinkConfig) | NavGroupConfig | Nav
 /**
  * The store block first (everything about the selected store), then the
  * account block (money, plan and help) below a divider (owner, 2026-12-13,
- * F-145). URLs don't move in this phase, only the menu does. Domain, SEO,
+ * F-145). Store pages live under `/stores/<id>/` (F-145d). Domain, SEO,
  * social links, delivery prices and the tracking tools live in the Store
  * settings hub; language, theme, install app and log out in the profile menu.
  */
@@ -135,9 +135,9 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     items: [
       // Customers of a store, grouped from its orders by phone (F-01).
       { key: "customers", href: "/stores/[storeId]/customers", status: "live" },
-      { key: "reviews", href: "/reviews", status: "live" },
+      { key: "reviews", href: "/stores/[storeId]/reviews", status: "live" },
       // Newsletter sign-ups from the store's sign-up forms (F-16d).
-      { key: "subscribers", href: "/marketing/subscribers", status: "live" },
+      { key: "subscribers", href: "/stores/[storeId]/subscribers", status: "live" },
     ],
   },
   {
@@ -145,15 +145,15 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     key: "marketing",
     icon: Megaphone,
     items: [
-      { key: "coupons", href: "/coupons", status: "live" },
+      { key: "coupons", href: "/stores/[storeId]/coupons", status: "live" },
       // Store-wide discounts with no code (F-13a).
-      { key: "automaticDiscounts", href: "/marketing/discounts", status: "live" },
+      { key: "automaticDiscounts", href: "/stores/[storeId]/marketing/discounts", status: "live" },
       // Cross-sell, downsell, quantity offers, bundles, sales pop-up and free shipping on one page (F-145f).
       { key: "offers", href: "/stores/[storeId]/offers", status: "live" },
       // Store email campaigns + win-back (F-16a, F-16e).
-      { key: "emailCampaigns", href: "/marketing/emails", status: "live" },
+      { key: "emailCampaigns", href: "/stores/[storeId]/marketing/emails", status: "live" },
       // Shareable product catalog link / PDF for WhatsApp (F-11c).
-      { key: "catalogShare", href: "/marketing/catalog", status: "live" },
+      { key: "catalogShare", href: "/stores/[storeId]/marketing/catalog", status: "live" },
       // Paid ads (/marketing) stay out of the menu (owner, 2026-11-04, F-65a); the page still opens directly.
     ],
   },
@@ -163,8 +163,9 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     key: "insights",
     icon: ChartLine,
     items: [
-      { key: "reports", href: "/reports", status: "live" },
-      { key: "storeAnalytics", href: "/stores/[storeId]/analytics", status: "live" },
+      { key: "reports", href: "/stores/[storeId]/insights/reports", status: "live" },
+      { key: "storeAnalytics", href: "/stores/[storeId]/insights/visits", status: "live" },
+      // Account-wide (wallet, payouts, sales of every store), so it stays an account page (F-145d).
       { key: "accountStatements", href: "/financial", status: "live" },
       // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },

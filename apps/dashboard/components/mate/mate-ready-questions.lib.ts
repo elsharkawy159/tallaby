@@ -41,7 +41,7 @@ const HOME = MATE_HOME_ROUTE;
 const PRODUCTS = "/stores/[storeId]/products";
 // Under their store since F-145d.
 const ORDERS = "/stores/[storeId]/orders";
-const COUPONS = "/coupons";
+const COUPONS = "/stores/[storeId]/coupons";
 const SHIPPING = "/stores/[storeId]/settings/delivery";
 const WEBSITE = "/stores/[storeId]/website";
 const TEMPLATES = "/stores/[storeId]/website/templates";
@@ -64,8 +64,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [HOME],
     question: { ar: "أين أجد الكوبونات في لوحة التحكم؟", en: "Where are coupons in the dashboard?" },
     answer: {
-      ar: "الكوبونات في **أدوات التسويق › الكوبونات**.\n\n1. افتح **أدوات التسويق** من القائمة الجانبية.\n2. اضغط **الكوبونات**.\n3. اضغط **إنشاء كوبون** لتضيف كوبونًا جديدًا.",
-      en: "Coupons are in **Marketing tools › Coupons**.\n\n1. Open **Marketing tools** in the side menu.\n2. Press **Coupons**.\n3. Press **Create coupon** to add a new one.",
+      ar: "الكوبونات في **التسويق › الكوبونات**.\n\n1. افتح **التسويق** من القائمة الجانبية.\n2. اضغط **الكوبونات**.\n3. اضغط **إنشاء كوبون** لتضيف كوبونًا جديدًا.",
+      en: "Coupons are in **Marketing › Coupons**.\n\n1. Open **Marketing** in the side menu.\n2. Press **Coupons**.\n3. Press **Create coupon** to add a new one.",
     },
     docsPath: "/marketing/coupons",
     sourceTitle: { ar: "الكوبونات", en: "Coupons" },
@@ -88,8 +88,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [HOME, DOMAIN],
     question: { ar: "كيف أربط النطاق الخاص بي؟", en: "How do I connect my domain?" },
     answer: {
-      ar: "1. افتح **تصميم المتجر › النطاق (Domain)**.\n2. في **نطاق خاص** اكتب نطاقك واضغط **ربط النطاق**.\n3. اختر أين تدير إعدادات DNS. لست متأكدًا؟ اختر **آخر**.\n4. أضف السجلات عند الشركة التي اشتريت منها النطاق، وانسخ القيم كما هي.\n5. ارجع واضغط **تحقق الآن**.\n\nيعمل النطاق خلال دقائق أو ساعات، وشهادة الأمان مجانية.",
-      en: "1. Open **Store design › Domain**.\n2. Under **Custom domain**, type your domain and press **Connect domain**.\n3. Choose where you manage your DNS. Not sure? Choose **Other**.\n4. Add the records at the company you bought the domain from, and copy the values exactly.\n5. Come back and press **Check now**.\n\nIt works within minutes to a few hours, and the security certificate is free.",
+      ar: "1. افتح **إعدادات المتجر › النطاق (Domain)**.\n2. في **نطاق خاص** اكتب نطاقك واضغط **ربط النطاق**.\n3. اختر أين تدير إعدادات DNS. لست متأكدًا؟ اختر **آخر**.\n4. أضف السجلات عند الشركة التي اشتريت منها النطاق، وانسخ القيم كما هي.\n5. ارجع واضغط **تحقق الآن**.\n\nيعمل النطاق خلال دقائق أو ساعات، وشهادة الأمان مجانية.",
+      en: "1. Open **Store settings › Domain**.\n2. Under **Custom domain**, type your domain and press **Connect domain**.\n3. Choose where you manage your DNS. Not sure? Choose **Other**.\n4. Add the records at the company you bought the domain from, and copy the values exactly.\n5. Come back and press **Check now**.\n\nIt works within minutes to a few hours, and the security certificate is free.",
     },
     docsPath: "/start/custom-domain",
     sourceTitle: { ar: "ربط نطاقك الخاص", en: "Connect your own domain" },
@@ -178,7 +178,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Open **Orders › Not completed**. These people entered their address, then left.\n2. Press **WhatsApp** to open a ready message, or **Call**.\n3. Press **Mark contacted** so you know who you've messaged.\n\nPeople who only added products to the cart are in **Pending carts**.",
     },
     docsPath: "/orders/missed-orders",
-    sourceTitle: { ar: "طلبات لم تكتمل", en: "Missed orders and carts" },
+    sourceTitle: { ar: "طلبات لم تكتمل", en: "Not completed and pending carts" },
     pageRoute: `${ORDERS}/missed`,
   },
   {
@@ -236,12 +236,12 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [COUPONS],
     question: { ar: "كيف أعمل خصمًا دون كود؟", en: "How do I make a discount with no code?" },
     answer: {
-      ar: "1. افتح **أدوات التسويق › خصومات تلقائية** واختر المتجر.\n2. اضغط **أضف خصم** واكتب **الاسم**.\n3. اختر **النوع**: نسبة خصم، أو اشترِ X واحصل على Y، أو هدية فوق مبلغ.\n4. حدد متى يبدأ ومتى ينتهي، ثم اضغط **احفظ الخصم**.\n\nيظهر الخصم في سلة العميل وحده.",
-      en: "1. Open **Marketing tools › Automatic discounts** and choose the store.\n2. Press **Add a discount** and enter a **Name**.\n3. Choose the **Type**: percent off, buy X get Y, or a free gift over an amount.\n4. Set when it starts and ends, then press **Save discount**.\n\nIt applies in the customer's cart on its own.",
+      ar: "1. افتح **التسويق › خصومات تلقائية** واختر المتجر.\n2. اضغط **أضف خصم** واكتب **الاسم**.\n3. اختر **النوع**: نسبة خصم، أو اشترِ X واحصل على Y، أو هدية فوق مبلغ.\n4. حدد متى يبدأ ومتى ينتهي، ثم اضغط **احفظ الخصم**.\n\nيظهر الخصم في سلة العميل وحده.",
+      en: "1. Open **Marketing › Automatic discounts** and choose the store.\n2. Press **Add a discount** and enter a **Name**.\n3. Choose the **Type**: percent off, buy X get Y, or a free gift over an amount.\n4. Set when it starts and ends, then press **Save discount**.\n\nIt applies in the customer's cart on its own.",
     },
     docsPath: "/marketing/automatic-discounts",
     sourceTitle: { ar: "الخصومات التلقائية", en: "Automatic discounts" },
-    pageRoute: "/marketing/discounts",
+    pageRoute: "/stores/[storeId]/marketing/discounts",
   },
 
   // Shipping.
@@ -274,8 +274,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [SHIPPING],
     question: { ar: "كيف أربط متجري بشركة شحن؟", en: "How do I connect a shipping company?" },
     answer: {
-      ar: "يمكنك ربط متجرك بشركات شحن كثيرة.\n\n1. افتح **الشحن والتوصيل › إعدادات الشحن**.\n2. اختر **مع شركة شحن**.\n3. اضغط زر ربط الشركة التي تتعامل معها، واتبع الخطوات.\n\nتدفع لشركة الشحن مباشرة حسب اتفاقك معها.",
-      en: "You can connect your store with many shipping companies.\n\n1. Open **Shipping & delivery › Shipping settings**.\n2. Choose **Use a shipping company**.\n3. Press the connect button of the company you use, and follow the steps.\n\nYou pay the shipping company directly, under your own agreement.",
+      ar: "يمكنك ربط متجرك بشركات شحن كثيرة.\n\n1. افتح **إعدادات المتجر › أسعار الشحن**.\n2. اختر **مع شركة شحن**.\n3. اضغط زر ربط الشركة التي تتعامل معها، واتبع الخطوات.\n\nتدفع لشركة الشحن مباشرة حسب اتفاقك معها.",
+      en: "You can connect your store with many shipping companies.\n\n1. Open **Store settings › Delivery prices**.\n2. Choose **Use a shipping company**.\n3. Press the connect button of the company you use, and follow the steps.\n\nYou pay the shipping company directly, under your own agreement.",
     },
     docsPath: "/orders/bosta",
     sourceTitle: { ar: "ربط متجرك ببوسطة", en: "Connect Bosta" },
@@ -288,8 +288,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WEBSITE],
     question: { ar: "كيف أنشر متجري؟", en: "How do I publish my store?" },
     answer: {
-      ar: "ينشر المتجر الجديد نفسه عندما تنشر أول منتج. لتنشره بنفسك:\n\n1. افتح **تصميم المتجر › نظرة عامة**.\n2. اضغط **معاينة على المتجر** لتراه أولًا.\n3. اضغط **نشر**، أو شغّل مفتاح **ظهور الموقع**.\n\nتحتاج إلى منتج منشور واحد على الأقل.",
-      en: "A new store goes live by itself when you publish your first product. To publish it yourself:\n\n1. Open **Store design › Overview**.\n2. Press **Preview on store** to see it first.\n3. Press **Publish**, or turn on the **Website visibility** switch.\n\nYou need at least one published product.",
+      ar: "ينشر المتجر الجديد نفسه عندما تنشر أول منتج. لتنشره بنفسك:\n\n1. افتح **المتجر الإلكتروني › نظرة عامة**.\n2. اضغط **معاينة على المتجر** لتراه أولًا.\n3. اضغط **نشر**، أو شغّل مفتاح **ظهور الموقع**.\n\nتحتاج إلى منتج منشور واحد على الأقل.",
+      en: "A new store goes live by itself when you publish your first product. To publish it yourself:\n\n1. Open **Online store › Overview**.\n2. Press **Preview on store** to see it first.\n3. Press **Publish**, or turn on the **Website visibility** switch.\n\nYou need at least one published product.",
     },
     docsPath: "/start/publish-your-store",
     sourceTitle: { ar: "نشر متجرك", en: "Publish your store" },
@@ -300,8 +300,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WEBSITE, TEMPLATES],
     question: { ar: "كيف أغيّر ثيم متجري؟", en: "How do I change my store's theme?" },
     answer: {
-      ar: "1. افتح **تصميم المتجر › الثيمات**.\n2. اختر فئة، أو ابحث عن ثيم.\n3. اضغط **معاينة** لتراه على الكمبيوتر والهاتف.\n4. اضغط **استخدام الثيم** وأكّد.\n\nإذا كان متجرك منشورًا، يراه الزوار بعد **نشر التغييرات**.",
-      en: "1. Open **Store design › Themes**.\n2. Choose a category, or search for a theme.\n3. Press **Preview** to see it on desktop and phone.\n4. Press **Use theme** and confirm.\n\nIf your store is published, visitors see it after you press **Publish changes**.",
+      ar: "1. افتح **المتجر الإلكتروني › الثيمات**.\n2. اختر فئة، أو ابحث عن ثيم.\n3. اضغط **معاينة** لتراه على الكمبيوتر والهاتف.\n4. اضغط **استخدام الثيم** وأكّد.\n\nإذا كان متجرك منشورًا، يراه الزوار بعد **نشر التغييرات**.",
+      en: "1. Open **Online store › Themes**.\n2. Choose a category, or search for a theme.\n3. Press **Preview** to see it on desktop and phone.\n4. Press **Use theme** and confirm.\n\nIf your store is published, visitors see it after you press **Publish changes**.",
     },
     docsPath: "/design/choose-a-theme",
     sourceTitle: { ar: "اختيار الثيم", en: "Choose a theme" },
@@ -312,8 +312,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WEBSITE, TEMPLATES, DESIGN],
     question: { ar: "كيف أعدّل تصميم صفحات متجري؟", en: "How do I edit my store's pages?" },
     answer: {
-      ar: "1. افتح **تصميم المتجر › تعديل تصميم المتجر**، واختر **Drag & Drop** إذا سُئلت.\n2. اضغط نصًا أو صورة لتحديده، ومرتين لتعدّله.\n3. اسحب أي جزء لتنقله.\n4. اضغط **معاينة على المتجر**، ثم **نشر التغييرات**.",
-      en: "1. Open **Store design › Edit store design**, and choose **Drag & Drop** if asked.\n2. Press a text or photo to select it, and double-click to edit it.\n3. Drag any part to move it.\n4. Press **Preview on store**, then **Publish changes**.",
+      ar: "1. افتح **المتجر الإلكتروني › تعديل تصميم المتجر**، واختر **Drag & Drop** إذا سُئلت.\n2. اضغط نصًا أو صورة لتحديده، ومرتين لتعدّله.\n3. اسحب أي جزء لتنقله.\n4. اضغط **معاينة على المتجر**، ثم **نشر التغييرات**.",
+      en: "1. Open **Online store › Edit store design**, and choose **Drag & Drop** if asked.\n2. Press a text or photo to select it, and double-click to edit it.\n3. Drag any part to move it.\n4. Press **Preview on store**, then **Publish changes**.",
     },
     docsPath: "/design/drag-and-drop",
     sourceTitle: { ar: "تعديل الموقع بـ Drag & Drop", en: "Edit with Drag & Drop" },
@@ -324,11 +324,11 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WEBSITE, DESIGN],
     question: { ar: "كيف أغيّر ألوان وخطوط متجري؟", en: "How do I change my store's colors and fonts?" },
     answer: {
-      ar: "1. افتح **تصميم المتجر › الهوية والتصميم**.\n2. غيّر الألوان والخطوط وراقب المعاينة.\n3. اضغط **حفظ المسودة**، ثم **نشر**.\n\nيتغير اللون في كل أقسام متجرك مرة واحدة.",
-      en: "1. Open **Store design › Design system**.\n2. Change the colors and fonts, and watch the preview.\n3. Press **Save draft**, then **Publish**.\n\nThe change reaches every section of your store at once.",
+      ar: "1. افتح **المتجر الإلكتروني › الهوية والألوان**.\n2. غيّر الألوان والخطوط وراقب المعاينة.\n3. اضغط **حفظ المسودة**، ثم **نشر**.\n\nيتغير اللون في كل أقسام متجرك مرة واحدة.",
+      en: "1. Open **Online store › Brand & style**.\n2. Change the colors and fonts, and watch the preview.\n3. Press **Save draft**, then **Publish**.\n\nThe change reaches every section of your store at once.",
     },
     docsPath: "/design/design-system",
-    sourceTitle: { ar: "الهوية والتصميم", en: "Design system" },
+    sourceTitle: { ar: "الهوية والألوان", en: "Brand & style" },
     pageRoute: DESIGN,
   },
   {
@@ -348,11 +348,11 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [DESIGN, SETTINGS],
     question: { ar: "كيف أغيّر شعار متجري؟", en: "How do I change my store's logo?" },
     answer: {
-      ar: "1. افتح **تصميم المتجر › الهوية والتصميم**.\n2. ارفع الشعار والأيقونة في **الهوية**.\n3. احفظ. يظهر الشعار في متجرك فورًا.",
-      en: "1. Open **Store design › Design system**.\n2. Upload the logo and favicon under **Brand**.\n3. Save. The logo shows on your store right away.",
+      ar: "1. افتح **المتجر الإلكتروني › الهوية والألوان**.\n2. ارفع الشعار والأيقونة في **الهوية**.\n3. احفظ. يظهر الشعار في متجرك فورًا.",
+      en: "1. Open **Online store › Brand & style**.\n2. Upload the logo and favicon under **Brand**.\n3. Save. The logo shows on your store right away.",
     },
     docsPath: "/design/design-system",
-    sourceTitle: { ar: "الهوية والتصميم", en: "Design system" },
+    sourceTitle: { ar: "الهوية والألوان", en: "Brand & style" },
     pageRoute: DESIGN,
   },
 
@@ -400,8 +400,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [PAYMENTS],
     question: { ar: "كيف أقبل الدفع بالبطاقة عبر طلبي باي؟", en: "How do I take card payments with Tallaby Pay?" },
     answer: {
-      ar: "1. اضغط **تشغيل** بجانب **طلبي باي**.\n2. اقرأ الشروط: الرسوم، وموعد إتاحة المبلغ، والحد الأدنى للسحب.\n3. وافق وأكّد.\n\nتجد أرباحك في **المحفظة › أرباح طلبي باي**، وتسحبها بعد تسليم الطلب.",
-      en: "1. Press **Turn on** next to **Tallaby Pay**.\n2. Read the terms: the fee, when the money becomes available and the minimum withdrawal.\n3. Agree and confirm.\n\nYour earnings are under **Wallet › Tallaby Pay earnings**, and you withdraw them after the order is delivered.",
+      ar: "1. اضغط **تشغيل** بجانب **طلبي باي**.\n2. اقرأ الشروط: الرسوم، وموعد إتاحة المبلغ، والحد الأدنى للسحب.\n3. وافق وأكّد.\n\nتجد أرباحك في **الإحصائيات › أرباح طلبي باي**، وتسحبها بعد تسليم الطلب.",
+      en: "1. Press **Turn on** next to **Tallaby Pay**.\n2. Read the terms: the fee, when the money becomes available and the minimum withdrawal.\n3. Agree and confirm.\n\nYour earnings are under **Insights › Tallaby Pay earnings**, and you withdraw them after the order is delivered.",
     },
     docsPath: "/payments/tallaby-pay",
     sourceTitle: { ar: "طلبي باي", en: "Tallaby Pay" },
@@ -430,7 +430,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "1. Search by name, or choose a category such as **Shipping** or **Payments**.\n2. Open the app and read **What it does** and its **Price**.\n3. Press its button, then **Open settings** if it has any.\n\nThe **Installed** tab shows what's running in your store.",
     },
     docsPath: "/apps/overview",
-    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "App Center" },
+    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "Install and manage apps" },
     pageRoute: APPS,
   },
   {
@@ -439,7 +439,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     question: { ar: "كيف أضيف زر واتساب لمتجري؟", en: "How do I add a WhatsApp button to my store?" },
     answer: {
       ar: "1. افتح **التطبيقات › زر واتساب** واضغط **ثبّت**.\n2. اضغط **افتح الإعدادات**.\n3. تحت **رقم واتساب** اختر **رقم المتجر**، أو **رقم آخر** واكتبه.\n4. اضغط **حفظ التغييرات**.",
-      en: "1. Open **App Center › WhatsApp button** and press **Install**.\n2. Press **Open settings**.\n3. Under **WhatsApp number**, choose **Store number**, or **Another number** and enter it.\n4. Press **Save changes**.",
+      en: "1. Open **Apps › WhatsApp button** and press **Install**.\n2. Press **Open settings**.\n3. Under **WhatsApp number**, choose **Store number**, or **Another number** and enter it.\n4. Press **Save changes**.",
     },
     docsPath: "/apps/whatsapp-button",
     sourceTitle: { ar: "زر واتساب", en: "WhatsApp button" },
@@ -454,7 +454,7 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
       en: "Open the app's page and press **Remove**, or disconnect it in its settings.\n\nA paid monthly app stays until the end of the month, with no refund.",
     },
     docsPath: "/apps/overview",
-    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "App Center" },
+    sourceTitle: { ar: "تثبيت التطبيقات وإدارتها", en: "Install and manage apps" },
     pageRoute: APPS,
   },
 
@@ -464,11 +464,11 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WALLET],
     question: { ar: "كيف أشحن محفظتي؟", en: "How do I top up my wallet?" },
     answer: {
-      ar: "1. افتح **المحفظة › الرصيد وشحن المحفظة**.\n2. اختر المبلغ. ترى ما ستدفعه بالجنيه المصري.\n3. اختر **الدفع الإلكتروني** ليُضاف الرصيد فورًا، أو **تحويل يدوي** وارفع صورة الإيصال.\n\nالرصيد لا ينتهي، وتتشاركه كل متاجرك.",
-      en: "1. Open **Wallet › Balance & top-ups**.\n2. Choose an amount. You see what you'll pay in Egyptian pounds.\n3. Choose **Online payment** to add the balance right away, or **A manual transfer** and upload the receipt.\n\nThe balance never expires, and all your stores share it.",
+      ar: "1. افتح **المحفظة**.\n2. اختر المبلغ. ترى ما ستدفعه بالجنيه المصري.\n3. اختر **الدفع الإلكتروني** ليُضاف الرصيد فورًا، أو **تحويل يدوي** وارفع صورة الإيصال.\n\nالرصيد لا ينتهي، وتتشاركه كل متاجرك.",
+      en: "1. Open **Wallet**.\n2. Choose an amount. You see what you'll pay in Egyptian pounds.\n3. Choose **Online payment** to add the balance right away, or **A manual transfer** and upload the receipt.\n\nThe balance never expires, and all your stores share it.",
     },
     docsPath: "/payments/wallet",
-    sourceTitle: { ar: "محفظة المتجر", en: "Store wallet" },
+    sourceTitle: { ar: "المحفظة", en: "Wallet" },
     pageRoute: WALLET,
   },
   {
@@ -476,11 +476,11 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WALLET],
     question: { ar: "ماذا يحدث إذا صار رصيدي أقل من صفر؟", en: "What happens if my balance goes below zero?" },
     answer: {
-      ar: "يظل متجرك يستقبل الطلبات.\n\nاشحن محفظتك لتغطي الفرق، لأن الخدمات المدفوعة تحتاج إلى رصيد. تجد كل خصم في **المحفظة › المعاملات**.",
-      en: "Your store keeps taking orders.\n\nTop up to cover the difference, because paid services need a balance. You can see every charge in **Wallet › Transactions**.",
+      ar: "يظل متجرك يستقبل الطلبات.\n\nاشحن محفظتك لتغطي الفرق، لأن الخدمات المدفوعة تحتاج إلى رصيد. تجد كل خصم في **حركة المحفظة**.",
+      en: "Your store keeps taking orders.\n\nTop up to cover the difference, because paid services need a balance. You can see every charge in **Wallet activity**.",
     },
     docsPath: "/payments/wallet",
-    sourceTitle: { ar: "محفظة المتجر", en: "Store wallet" },
+    sourceTitle: { ar: "المحفظة", en: "Wallet" },
     pageRoute: WALLET,
   },
   {
@@ -488,8 +488,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [WALLET],
     question: { ar: "كيف أحصل على نقاط ذكاء اصطناعي أكثر؟", en: "How do I get more AI credits?" },
     answer: {
-      ar: "1. افتح **الحساب والمساعدة › الباقة والاستخدام**.\n2. انزل إلى **رصيد الذكاء الاصطناعي** واختر العدد.\n3. اضغط زر الشراء، ويُدفع من محفظتك.\n\nالنقاط التي تشتريها لا تنتهي.",
-      en: "1. Open **Account & help › Plan & usage**.\n2. Scroll to **AI credits** and choose how many.\n3. Press the buy button, and it's paid from your wallet.\n\nCredits you buy don't expire.",
+      ar: "1. افتح **الباقة والاستخدام**.\n2. انزل إلى **رصيد الذكاء الاصطناعي** واختر العدد.\n3. اضغط زر الشراء، ويُدفع من محفظتك.\n\nالنقاط التي تشتريها لا تنتهي.",
+      en: "1. Open **Plan & usage**.\n2. Scroll to **AI credits** and choose how many.\n3. Press the buy button, and it's paid from your wallet.\n\nCredits you buy don't expire.",
     },
     docsPath: "/payments/ai-credits",
     sourceTitle: { ar: "أرصدة الذكاء الاصطناعي", en: "AI credits" },
@@ -502,8 +502,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [SETTINGS],
     question: { ar: "كيف أغيّر اسم متجري وبيانات التواصل؟", en: "How do I change my store's name and contact details?" },
     answer: {
-      ar: "1. افتح **الإعدادات › عام**.\n2. اكتب **اسم المتجر** ووصفه.\n3. أضف الهاتف وواتساب والبريد الإلكتروني وحساباتك.\n4. اضغط **حفظ التغييرات**.",
-      en: "1. Open **Settings › General**.\n2. Enter the **Store name** and description.\n3. Add your phone, WhatsApp, email and social accounts.\n4. Press **Save changes**.",
+      ar: "1. افتح **إعدادات المتجر › عام**.\n2. اكتب **اسم المتجر** ووصفه.\n3. أضف الهاتف وواتساب والبريد الإلكتروني وحساباتك.\n4. اضغط **حفظ التغييرات**.",
+      en: "1. Open **Store settings › General**.\n2. Enter the **Store name** and description.\n3. Add your phone, WhatsApp, email and social accounts.\n4. Press **Save changes**.",
     },
     docsPath: "/settings/general",
     sourceTitle: { ar: "الإعدادات العامة", en: "General settings" },
@@ -514,8 +514,8 @@ export const MATE_READY_QUESTIONS: readonly MateReadyQuestion[] = [
     pages: [SETTINGS],
     question: { ar: "أين أكتب سياسة الاسترجاع؟", en: "Where do I write my return policy?" },
     answer: {
-      ar: "1. افتح **الإعدادات › السياسات**.\n2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.\n3. احفظ.\n\nتظهر في كل متاجرك.",
-      en: "1. Open **Settings › Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show in all your stores.",
+      ar: "1. افتح **إعدادات المتجر › السياسات**.\n2. اكتب **سياسة الاسترجاع والاستبدال** و**سياسة الشحن** و**سياسة الخصوصية**.\n3. احفظ.\n\nتظهر في كل متاجرك.",
+      en: "1. Open **Store settings › Policies**.\n2. Write the **Return and replacement policy**, **Shipping policy** and **Privacy policy**.\n3. Save.\n\nThey show in all your stores.",
     },
     docsPath: "/settings/policies",
     sourceTitle: { ar: "السياسات", en: "Policies" },

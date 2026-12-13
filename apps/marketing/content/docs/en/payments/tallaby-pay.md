@@ -16,7 +16,7 @@ Tallaby Pay lets your customers pay online without you opening a payment gateway
 
 It works in stores that sell in Egyptian pounds and have no other gateway connected.
 
-1. Open **Settings › Payment methods**.
+1. Open **Store settings › Payment methods**.
 2. Press **Turn on** next to **Tallaby Pay**.
 3. Read the terms. They show the fee, when the money becomes available and the minimum withdrawal.
 4. Agree and confirm.

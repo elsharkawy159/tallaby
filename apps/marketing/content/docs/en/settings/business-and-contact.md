@@ -11,9 +11,9 @@ The business and contact page in Tallaby keeps your legal business name and supp
 
 ## Edit the details
 
-1. Open **Settings › Contact**.
+1. Open **Store settings › Contact**.
 2. Enter the **Legal business name** as on your commercial register.
-3. Enter the **Support email** and **Support phone** customers use about their orders.
+3. Enter the **Support email** and the **Phone we use to reach you**.
 4. Save.
 
 ## How do they differ from the store's details?

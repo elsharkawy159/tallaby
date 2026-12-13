@@ -2,17 +2,17 @@
 title: General settings
 description: Change your Tallaby store's name, description, industry, contact details, languages and currency.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/page.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/store-general.client.tsx
 ---
 
-General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Settings › General**, and press **Save changes** after any edit.
+General settings in Tallaby set who your store is: its name, industry, contact details, languages and currency. Open them from **Store settings › General**, and press **Save changes** after any edit.
 
 ## Name and industry
 
-Enter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [design system](/design/design-system).
+Enter the **Store name** and description. Choose the closest **Industry**, and we show you the best-fitting themes first. The logo and favicon are in the [Brand & style](/design/design-system).
 
 ## Contact details
 

@@ -118,7 +118,7 @@ describe("askMate", () => {
       answer: "1. Open **Coupons**.\n2. Press **Add coupon**.",
       needsHuman: false,
       creditsRemaining: 41,
-      links: [{ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" }, { kind: "docs", title: "en:Coupons" }],
+      links: [{ kind: "page", href: `/stores/${OWN_STORE}/coupons`, docsPath: "/marketing/coupons" }, { kind: "docs", title: "en:Coupons" }],
     });
     expect(mocks.claimAiCredit).toHaveBeenCalledTimes(1);
     expect(mocks.claimAiCredit).toHaveBeenCalledWith(SELLER.sellerId, "mate");

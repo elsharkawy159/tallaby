@@ -31,7 +31,7 @@ Emails then go out by themselves when the [order's status](/orders/manage-orders
 
 ## What does it cost?
 
-The order confirmation is free. Order status messages have a price per order, shown in the settings and paid from your [store wallet](/payments/wallet). You pay once per order, however many emails it gets. An order that gets none costs nothing.
+The order confirmation is free. Order status messages have a price per order, shown in the settings and paid from your [wallet](/payments/wallet). You pay once per order, however many emails it gets. An order that gets none costs nothing.
 
 ## Turn it off
 

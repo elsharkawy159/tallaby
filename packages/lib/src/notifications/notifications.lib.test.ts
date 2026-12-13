@@ -115,6 +115,10 @@ describe("sellerNotificationHref", () => {
   it("links the other types", () => {
     expect(sellerNotificationHref({ type: "top_up_rejected", data: {} })).toBe("/wallet");
     expect(sellerNotificationHref({ type: "review_received", data: {} })).toBe("/reviews");
+    // F-145d: a row with its store opens that store's reviews; a forged store id is ignored.
+    expect(sellerNotificationHref({ type: "review_received", data: {}, storeId: ID })).toBe(`/stores/${ID}/reviews`);
+    expect(sellerNotificationHref({ type: "question_received", data: {}, storeId: ID })).toBe(`/stores/${ID}/reviews`);
+    expect(sellerNotificationHref({ type: "question_received", data: {}, storeId: "../x" })).toBe("/reviews");
     expect(sellerNotificationHref({ type: "referral_commission_earned", data: {} })).toBe("/earn");
     expect(sellerNotificationHref({ type: "referral_payout_paid", data: {} })).toBe("/earn");
     expect(sellerNotificationHref({ type: "referral_payout_rejected", data: {} })).toBe("/earn");

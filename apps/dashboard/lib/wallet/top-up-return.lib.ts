@@ -1,4 +1,4 @@
-import { safeNextPath } from "@/lib/stores/open-store.lib";
+import { safeNextPath } from "@/lib/navigation/safe-path.lib";
 
 /**
  * "Back to where you were" after a top-up (docs/dashboard-ux-map.md §6 #21,
@@ -21,7 +21,7 @@ const NOT_A_RETURN = /^\/(?:wallet|financial|login|signup|auth|oauth|print|api)(
 
 /**
  * A dashboard path (no locale prefix) worth going back to, or null. Same
- * same-origin rules as the open-store `next` (one leading slash, no backslash,
+ * same-origin rules as `safeNextPath` (one leading slash, no backslash,
  * control character or scheme, no /api), at most TOP_UP_RETURN_MAX long, and
  * not one of the pages above. A leading /ar or /en is dropped, since the
  * dashboard's Link adds the current locale.

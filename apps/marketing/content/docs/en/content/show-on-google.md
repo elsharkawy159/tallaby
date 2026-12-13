@@ -18,7 +18,7 @@ Google can list your Tallaby store once it's published, has at least one product
 | --- | --- |
 | The website is open to visitors | **Online store › Overview** |
 | At least one published product | **Products › All products** |
-| **Show in search engines** is on | **Settings › SEO** |
+| **Show in search engines** is on | **Store settings › SEO** |
 
 If one is missing, your store asks search engines not to list it, and its sitemap is empty.
 

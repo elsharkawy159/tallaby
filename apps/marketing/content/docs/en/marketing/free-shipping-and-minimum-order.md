@@ -14,7 +14,7 @@ In Tallaby you can make delivery free for orders over an amount you set, and you
 
 ## Make delivery free
 
-1. Open **Settings › Delivery prices** and go to **Free delivery**.
+1. Open **Store settings › Delivery prices** and go to **Free delivery**.
 2. Turn on **Free delivery**.
 3. Choose **Free over an amount** and enter it, or choose **Free on every order**.
 4. Save.
@@ -23,7 +23,7 @@ You pay for the delivery of these orders. The amount covers the delivery areas y
 
 ## Set a minimum order
 
-1. Open **Settings › Checkout & thank you**.
+1. Open **Store settings › Checkout & thank you**.
 2. Scroll to **Minimum order** and turn on **Require a minimum order**.
 3. Enter the amount, then press **Save minimum order**.
 
@@ -45,5 +45,5 @@ For example, if your average order is EGP 400, try free delivery over EGP 500.
 
 ## What next
 
-- [Shipping settings](/orders/shipping)
+- [Delivery prices](/orders/shipping)
 - [Which offer should you use?](/marketing/offers-and-coupons)

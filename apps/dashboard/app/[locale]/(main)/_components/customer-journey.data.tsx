@@ -8,7 +8,6 @@ import { getHomeChannelStores, getHomeTrafficFor, getStoreFunnel } from "./home.
 import type { HomeChannel, HomeRange } from "./home.shared";
 import { HeaderLink } from "./home-ui";
 import { homeAccountHref } from "./home-links.server";
-import { isRouteHandlerHref } from "@/lib/stores/open-store.lib";
 
 /** Show the drop-off tip only when enough shoppers left their cart. */
 const DROPOFF_TIP_MIN = 0.3;
@@ -21,7 +20,7 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
     getHomeChannelStores(channel),
     getTranslations("home.journey"),
     getLocale(),
-    // Coupons of the store this funnel is about (the open-store route when it isn't the selected one).
+    // Coupons of the store this funnel is about (F-145d: under that store).
     homeAccountHref("/coupons", channel),
   ]);
   const couponsClass = "text-(--s-link) hover:underline";
@@ -51,15 +50,9 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
               text: (
                 <>
                   {t("dropoff", { percent: percent(dropoff, 0) })}{" "}
-                  {isRouteHandlerHref(couponsHref) ? (
-                    <a href={couponsHref} className={couponsClass}>
-                      {t("dropoffCta")}
-                    </a>
-                  ) : (
-                    <Link href={couponsHref} className={couponsClass}>
-                      {t("dropoffCta")}
-                    </Link>
-                  )}
+                  <Link href={couponsHref} className={couponsClass}>
+                    {t("dropoffCta")}
+                  </Link>
                 </>
               ),
             }
@@ -73,7 +66,7 @@ export async function CustomerJourneyData({ range, channel = "all" }: { range: H
         description={t("description")}
         action={
           analyticsStoreId && storeIds.length > 0 ? (
-            <HeaderLink href={`/stores/${analyticsStoreId}/analytics`}>{t("viewAnalytics")}</HeaderLink>
+            <HeaderLink href={`/stores/${analyticsStoreId}/insights/visits`}>{t("viewAnalytics")}</HeaderLink>
           ) : undefined
         }
       />

@@ -43,5 +43,5 @@ sources:
 
 ## الخطوة التالية
 
-- [محفظة المتجر](/payments/wallet)
+- [المحفظة](/payments/wallet)
 - [أكثر من متجر](/start/several-stores)

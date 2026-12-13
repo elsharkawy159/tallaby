@@ -1,5 +1,5 @@
 ---
-title: Design system
+title: Brand & style
 description: Change your Tallaby store's colors, fonts, corners, spacing and motion in one place, and every section changes.
 order: 20
 updated: 2026-12-13
@@ -10,7 +10,7 @@ sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/design/design.client.tsx
 ---
 
-The design system in Tallaby is the set of values your whole store takes its look from: colors, fonts, corners, spacing and motion. Change a value once and it changes in every section and page.
+Brand & style in Tallaby is the set of values your whole store takes its look from: colors, fonts, corners, spacing and motion. Change a value once and it changes in every section and page.
 
 ## What does it hold?
 
@@ -41,7 +41,7 @@ Yes. Under **Store banner**, upload an MP4 video (up to 50 MB) instead of a phot
 
 A section doesn't store a color, it stores its role. A button uses the “main color”, so changing it changes every button. Tallaby picks white or dark text on top so it stays clear.
 
-If you give an element a custom color in the editor, it stops following the design system.
+If you give an element a custom color in the editor, it stops following Brand & style.
 
 ## Choose colors and fonts that work
 

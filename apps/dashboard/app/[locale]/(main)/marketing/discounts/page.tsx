@@ -1,20 +1,12 @@
-import { Suspense } from "react";
-import { useTranslations } from "next-intl";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { PageContainer, PageHeader } from "@/components/seller-ui";
-import { DiscountRulesData } from "./discount-rules.data";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-/** Marketing › Automatic discounts: store-wide rules with no code (ROADMAP.md F-13a). */
-export default function DiscountRulesPage() {
-  const t = useTranslations("discountRules");
-  return (
-    <PageContainer narrow>
-      <PageHeader title={t("title")} description={t("description")} />
-      <Suspense fallback={<Skeleton className="h-48 rounded-[24px]" />}>
-        <DiscountRulesData />
-      </Suspense>
-    </PageContainer>
-  );
+/**
+ * Automatic discounts: `/marketing/discounts` → `/stores/<id>/marketing/discounts`, moved under its store (F-145d), for the sidebar's selected store, query kept.
+ * Emails, bell rows and bookmarks still link here. No store yet: My stores.
+ */
+export default async function LegacyDiscountRulesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["marketing", "discounts"], await searchParams);
 }

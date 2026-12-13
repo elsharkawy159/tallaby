@@ -1,8 +1,8 @@
 ---
-title: App Center
+title: Install and manage apps
 description: Find an app for your store, install or connect it, see what it costs before you turn it on, remove it, and find each app's guide.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/app-center.client.tsx
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/[slug]/app-actions.client.tsx
@@ -12,11 +12,11 @@ sources:
   - packages/lib/src/billing/app-billing.server.ts
 ---
 
-The **App Center** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.
+**Apps** in Tallaby holds everything you can add to your store: shipping, payments, ad tracking and marketing tools. Each app works only in the store you chose it for.
 
 ## Install an app
 
-1. Open **App Center** from the side menu.
+1. Open **Apps** from the side menu.
 2. Search by name, or choose a category such as **Shipping** or **Payments**.
 3. Open the app and read **What it does** and its **Price**.
 4. Press its button, then **Open settings** if it has any.
@@ -38,7 +38,7 @@ Two apps are on in every store and send your customer a free order confirmation:
 
 ## What does an app cost?
 
-You see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your store wallet. Most paid apps are monthly. Order status messages are paid per order.
+You see the price on the app's page before you turn it on. If it has one, Tallaby asks you to confirm, then charges your wallet. Most paid apps are monthly. Order status messages are paid per order.
 
 Other companies, such as carriers and payment gateways, take their own fees from your account with them.
 

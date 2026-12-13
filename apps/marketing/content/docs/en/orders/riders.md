@@ -13,7 +13,7 @@ If you deliver your store's orders yourself, add your riders to Tallaby and assi
 
 ## Add a rider
 
-1. In **Shipping settings**, choose **Ship it yourself**. The riders link then shows in the menu.
+1. In **Store settings › Delivery prices**, choose **Ship it yourself**. The riders link then shows in the menu.
 2. Open **Orders › Your own riders** and press **Add rider**.
 3. Enter their name, email and phone number.
 

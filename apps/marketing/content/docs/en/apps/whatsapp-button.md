@@ -46,6 +46,6 @@ The button only opens the chat. It doesn't answer shoppers by itself or record o
 
 ## What next
 
-- [Social media links](/content/social-links)
+- [Social links](/content/social-links)
 - [A catalog to send on WhatsApp](/marketing/shareable-catalog)
 - [All apps](/apps/overview)

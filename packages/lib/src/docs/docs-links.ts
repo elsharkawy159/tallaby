@@ -37,6 +37,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/products/categories": "/products/categories",
   "/stores/[storeId]/products/brands": "/products/brands",
   "/stores/[storeId]/products/inventory": "/products/inventory",
+  // Under the store since F-145d; the old address is kept while its redirect page exists.
+  "/stores/[storeId]/reviews": "/products/reviews",
   "/reviews": "/products/reviews",
 
   // Orders, customers and shipping. Under their store since F-145d; listed before the old
@@ -66,9 +68,13 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/earnings": "/payments/tallaby-pay",
   "/settings/plan": "/payments/plans",
 
-  // Insights (sidebar since F-145b).
-  "/reports": "/start/dashboard-tour#insights",
+  // Insights (sidebar since F-145b). Reports and Visits are under the store since F-145d (listed
+  // first); the old addresses are kept while their redirect pages exist. Statements stay an
+  // account page (every store's sales, payouts).
+  "/stores/[storeId]/insights/reports": "/start/dashboard-tour#insights",
+  "/stores/[storeId]/insights/visits": "/start/dashboard-tour#insights",
   "/financial": "/start/dashboard-tour#insights",
+  "/reports": "/start/dashboard-tour#insights",
   "/stores/[storeId]/analytics": "/start/dashboard-tour#insights",
 
   // Store design.
@@ -102,7 +108,13 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/stores/[storeId]/website/blog/categories": "/content/blog-categories",
   "/stores/[storeId]/website/seo": "/content/seo",
 
-  // Marketing tools.
+  // Marketing tools. Under the store since F-145d (listed first, so Mate's "Open the page" opens
+  // the store's page); the old addresses are kept while their redirect pages exist.
+  "/stores/[storeId]/coupons": "/marketing/coupons",
+  "/stores/[storeId]/marketing/discounts": "/marketing/automatic-discounts",
+  "/stores/[storeId]/subscribers": "/marketing/subscribers",
+  "/stores/[storeId]/marketing/emails": "/marketing/email-campaigns",
+  "/stores/[storeId]/marketing/catalog": "/marketing/shareable-catalog",
   "/coupons": "/marketing/coupons",
   "/marketing/discounts": "/marketing/automatic-discounts",
   "/marketing/subscribers": "/marketing/subscribers",

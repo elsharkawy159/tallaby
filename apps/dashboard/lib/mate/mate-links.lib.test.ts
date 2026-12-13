@@ -51,7 +51,7 @@ describe("buildMateLinks", () => {
     const titleFor = (path: string) => (path === "/marketing/coupons" ? "الكوبونات" : null);
     const links = buildMateLinks({ docPaths: ["/marketing/coupons", "/apps/size-chart"], locale: "ar", pagePath: `/ar/stores/${STORE}`, storeId: STORE, titleFor });
     expect(links).toHaveLength(3);
-    expect(links[0]).toEqual({ kind: "page", href: "/coupons", docsPath: "/marketing/coupons" });
+    expect(links[0]).toEqual({ kind: "page", href: `/stores/${STORE}/coupons`, docsPath: "/marketing/coupons" });
     expect(links[1]).toMatchObject({ kind: "docs", title: "الكوبونات" });
     expect(links[1]!.href).toMatch(/^https?:\/\/docs\.[^/]+\/ar\/marketing\/coupons$/);
     expect(links[2]!.href).toMatch(/\/ar\/apps\/size-chart$/);

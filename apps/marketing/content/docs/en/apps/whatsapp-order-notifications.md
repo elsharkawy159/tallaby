@@ -31,7 +31,7 @@ If your store asks for a deposit, the button confirms the order only after you r
 
 1. Open **Apps › WhatsApp customer order notifications**, then **Open settings**.
 2. Check the price next to **Order status messages**.
-3. Turn the switch on, and keep some balance in your [store wallet](/payments/wallet).
+3. Turn the switch on, and keep some balance in your [wallet](/payments/wallet).
 
 ## What does it cost?
 

@@ -16,6 +16,7 @@ import type { HomeChannel, HomeRange } from "./home.shared";
 import { StarRating, percentChange } from "./home-ui";
 import { walletKpiState } from "./wallet-kpi.lib";
 import { homeAccountHref } from "./home-links.server";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 /** Sales, orders, store-website visits and conversion for the period, each linking to its page. */
 export async function HomeKpisData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
@@ -26,13 +27,13 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
     getHomeChannelStores(channel),
     getTranslations("home.kpis"),
     getLocale(),
-    // The orders behind the number: the home's store (the open-store route when it isn't the selected one).
+    // The orders behind the number: the home's store (F-145d: under that store).
     homeAccountHref("/orders", channel),
   ]);
 
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
   const hasSales = sales.orders > 0 || sales.previousOrders > 0;
-  const analyticsHref = analyticsStoreId ? `/stores/${analyticsStoreId}/analytics` : "/stores";
+  const analyticsHref = analyticsStoreId ? `/stores/${analyticsStoreId}/insights/visits` : "/stores";
 
   // Visits only exist for store websites (GA4), not for orders outside a store.
   const storesOnly = storeIds.length === 0;
@@ -111,7 +112,8 @@ async function WalletAndRatingItems() {
         noteTone={walletState === "negative" ? "danger" : undefined}
       />
       <StatItem
-        href="/reviews"
+        // The selected store's reviews (F-145d); the rating is the seller's.
+        href={storePageHref(snapshot?.setupStoreId, "/reviews")}
         icon={Star}
         label={t("rating")}
         value={hasRating ? num(rating!, 1) : "—"}
@@ -174,7 +176,7 @@ export async function HomeLockedMetricsData({ range, channel = "all" }: { range:
         note={t("ordersLockedHint")}
       />
       <StatItem
-        href={analyticsStoreId ? `/stores/${analyticsStoreId}/analytics` : "/stores"}
+        href={analyticsStoreId ? `/stores/${analyticsStoreId}/insights/visits` : "/stores"}
         icon={Eye}
         label={t("visits")}
         value={traffic ? formatNumber(traffic.visits, locale) : "—"}

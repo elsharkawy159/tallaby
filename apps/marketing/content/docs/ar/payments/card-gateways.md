@@ -2,7 +2,7 @@
 title: بوابات الدفع بالبطاقة
 description: اربط حسابك على Paymob أو Kashier أو EasyKash بمتجرك على طلبي لتصل مدفوعات البطاقات إلى حسابك مباشرة.
 order: 30
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/payments/store-gateways.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
@@ -12,7 +12,7 @@ sources:
 
 ## اربط Paymob أو Kashier
 
-1. افتح **الإعدادات › طرق الدفع**، وانزل إلى **الدفع بالبطاقة أونلاين**.
+1. افتح **إعدادات المتجر › طرق الدفع**، وانزل إلى **الدفع بالبطاقة أونلاين**.
 2. اضغط **ربط** بجانب البوابة.
 3. انسخ المفاتيح من لوحة تحكم البوابة والصقها. تشرح الصفحة مكان كل مفتاح.
 4. اختر **حساب فعلي** أو **وضع التجربة** بما يطابق مفاتيحك.

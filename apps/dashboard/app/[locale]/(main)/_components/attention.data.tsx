@@ -7,7 +7,6 @@ import { cn } from "@workspace/ui/lib/utils";
 import { currentOrderLock } from "@/lib/auth/require-seller.server";
 import { formatNumber } from "@/lib/i18n/format";
 import { selectedStoreProductsHref } from "@/lib/products/product-routes.server";
-import { isRouteHandlerHref } from "@/lib/stores/open-store.lib";
 import { getHomeSnapshot, getPendingOrdersCount, LOW_STOCK_THRESHOLD } from "./home.queries";
 import { homeAccountHref } from "./home-links.server";
 import type { HomeChannel } from "./home.shared";
@@ -24,14 +23,15 @@ const ITEMS: Item[] = [
   // The selected store's Products page, filled in below (F-87c).
   { key: "lowStock", icon: PackageX, tone: "danger", href: "" },
   { key: "unansweredQuestions", icon: MessageCircleQuestion, tone: "info", href: "#questions" },
-  { key: "newReviews", icon: Star, tone: "success", href: "/reviews" },
+  // The home's store's Reviews page, filled in below (F-145d).
+  { key: "newReviews", icon: Star, tone: "success", href: "" },
 ];
 
 /** Open tasks the seller should act on, each linking to where it gets done. */
 export async function AttentionData({ channel }: { channel: HomeChannel }) {
   // A seller who isn't activated doesn't see the orders line (ROADMAP.md F-68).
   const { ordersLocked: locked } = await currentOrderLock();
-  const [snapshot, pendingOrders, t, locale, productsHref, ordersHref] = await Promise.all([
+  const [snapshot, pendingOrders, t, locale, productsHref, ordersHref, reviewsHref] = await Promise.all([
     getHomeSnapshot(),
     locked ? 0 : getPendingOrdersCount(channel),
     getTranslations("home.attention"),
@@ -39,6 +39,7 @@ export async function AttentionData({ channel }: { channel: HomeChannel }) {
     selectedStoreProductsHref(),
     // The orders behind the count: the same store as the home page's filter.
     homeAccountHref("/orders", channel),
+    homeAccountHref("/reviews", channel),
   ]);
   const counts = snapshot ? { ...snapshot.attention, pendingOrders } : null;
   const allClear = !counts || Object.values(counts).every((n) => n === 0);
@@ -52,7 +53,14 @@ export async function AttentionData({ channel }: { channel: HomeChannel }) {
         {ITEMS.filter((item) => !locked || item.key !== "pendingOrders").map((item) => {
           const count = counts?.[item.key] ?? 0;
           // Nothing to answer means no questions card to jump to.
-          const href = item.key === "pendingOrders" ? ordersHref : item.key === "unansweredQuestions" && !count ? "/reviews" : item.key === "lowStock" ? productsHref : item.href;
+          const href =
+            item.key === "pendingOrders"
+              ? ordersHref
+              : item.key === "newReviews" || (item.key === "unansweredQuestions" && !count)
+                ? reviewsHref
+                : item.key === "lowStock"
+                  ? productsHref
+                  : item.href;
           const body = (
             <>
               <IconTile icon={item.icon} tone={item.tone} />
@@ -75,16 +83,9 @@ export async function AttentionData({ channel }: { channel: HomeChannel }) {
           );
           return (
             <li key={item.key}>
-              {/* The open-store route (another store's orders) is a plain link: no locale prefix, no prefetch. */}
-              {isRouteHandlerHref(href) ? (
-                <a href={href} className={rowClass}>
-                  {body}
-                </a>
-              ) : (
-                <Link href={href} className={rowClass}>
-                  {body}
-                </Link>
-              )}
+              <Link href={href} className={rowClass}>
+                {body}
+              </Link>
             </li>
           );
         })}

@@ -2,7 +2,7 @@
 title: برنامج التسويق بالعمولة
 description: ادعُ تجارًا إلى طلبي برابطك، واربح مكافأة نقدية عن كل تاجر يشحن محفظته، واعرف كيف تسحبها.
 order: 80
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx
   - packages/lib/src/referrals/index.ts
@@ -35,5 +35,5 @@ sources:
 
 ## الخطوة التالية
 
-- [محفظة المتجر](/payments/wallet)
+- [المحفظة](/payments/wallet)
 - [المساعدة واقتراح الميزات](/settings/help-and-ideas)

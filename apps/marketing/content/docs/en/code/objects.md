@@ -3,7 +3,7 @@ title: Objects
 description: Every object and field Liquid can read in a section, with its type. Products, categories, posts, store, menu and theme.
 order: 13
 group: Reference
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-sections/src/code/liquid-objects.ts
   - packages/store-sections/src/code/liquid-vocabulary.ts
@@ -221,7 +221,7 @@ They follow the page's language, so use them instead of writing `/products` your
 
 ## settings
 
-The store's [design system](/design/design-system). Don't mix it up with `section.settings`. In CSS, use [the variables](/code/css-and-design-tokens) instead.
+The store's [Brand & style](/design/design-system). Don't mix it up with `section.settings`. In CSS, use [the variables](/code/css-and-design-tokens) instead.
 
 | Field | Type | Value |
 | --- | --- | --- |

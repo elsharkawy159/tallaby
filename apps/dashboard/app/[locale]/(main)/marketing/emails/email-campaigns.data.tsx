@@ -15,16 +15,18 @@ import { EmailCampaignsView } from "./email-campaigns.client";
 
 /**
  * Marketing › Email campaigns (ROADMAP.md F-16a, F-16e): campaigns and the
- * win-back settings of one store the session's seller owns: the sidebar's
- * active store (stores are separate; switching it refreshes the page). Read
+ * win-back settings of the store in the address (`/stores/<id>/marketing/emails`,
+ * F-145d), already checked by the page as the session seller's own. Read
  * fresh on every request (personal data; counts only, never addresses).
  */
-export async function EmailCampaignsData() {
-  const [seller, { selected: store }, locale] = await Promise.all([
+export async function EmailCampaignsData({ storeId }: { storeId: string }) {
+  const [seller, { stores }, locale] = await Promise.all([
     requireSeller(),
     getSellerStores(),
     getLocale(),
   ]);
+  // Only one of the seller's own stores (the page checked it; this list is the seller's).
+  const store = stores.find((s) => s.id === storeId) ?? null;
   const [allowance, winbackPaused] = await Promise.all([getEmailAllowance(seller.sellerId), isAutomaticEmailPaused("store_winback")]);
 
   const data = store

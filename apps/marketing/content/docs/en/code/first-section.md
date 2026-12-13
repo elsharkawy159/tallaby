@@ -3,7 +3,7 @@ title: Build your first section
 description: A short tutorial. Build a "How to order" section with settings, repeated steps, a button and a design that fits phones.
 order: 4
 group: Guides
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-editor/src/code/code-file.lib.ts
   - packages/store-sections/src/code/section-file.ts
@@ -192,7 +192,7 @@ This is the finished file. It adds a button, uses the store's colours and fonts,
 
 What is new here:
 
-- `var(--sf-brand)` and the other variables follow the store's [design system](/design/design-system). When the seller changes the brand colour, the section follows.
+- `var(--sf-brand)` and the other variables follow the store's [Brand & style](/design/design-system). When the seller changes the brand colour, the section follows.
 - `text-align: start` works in Arabic and English. `left` would be wrong in one of them.
 
 ## Fill it and publish

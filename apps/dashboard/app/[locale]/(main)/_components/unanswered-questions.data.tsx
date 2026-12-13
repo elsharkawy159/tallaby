@@ -4,6 +4,7 @@ import { CountPill, SellerCard, SellerCardHeader } from "@/components/seller-ui"
 import { getHomeSnapshot, getUnansweredQuestions } from "./home.queries";
 import { HeaderLink } from "./home-ui";
 import { UnansweredQuestionsClient } from "./unanswered-questions.client";
+import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 export async function UnansweredQuestionsData() {
   const locale = await getLocale();
@@ -28,7 +29,7 @@ export async function UnansweredQuestionsData() {
           </>
         }
         description={t("description")}
-        action={<HeaderLink href="/reviews">{t("viewAll")}</HeaderLink>}
+        action={<HeaderLink href={storePageHref(snapshot?.setupStoreId, "/reviews")}>{t("viewAll")}</HeaderLink>}
       />
       {/* The store the list is read from (the selected store, F-87c); the answer action checks it again. */}
       <UnansweredQuestionsClient questions={questions} storeId={snapshot?.setupStoreId ?? null} />

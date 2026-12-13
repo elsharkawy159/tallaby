@@ -27,7 +27,7 @@ The top loader in Tallaby is a thin bar at the top of your store website. It sho
 
 Choose one that stands out over your header. If your header is in your brand color, the bar can't be seen in that color, so a custom one is better.
 
-The top loader isn't the **Loading screen**, which shows once while the website opens. You set that in the [design system](/design/design-system).
+The top loader isn't the **Loading screen**, which shows once while the website opens. You set that in the [Brand & style](/design/design-system).
 
 ## Does it slow my store down?
 
@@ -35,5 +35,5 @@ No. The bar tells visitors that the page is opening, and doesn't change how fast
 
 ## What next
 
-- [Design system](/design/design-system)
+- [Brand & style](/design/design-system)
 - [All apps](/apps/overview)

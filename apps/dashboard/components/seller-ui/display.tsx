@@ -362,16 +362,9 @@ export function KpiCard({
   );
 }
 
-/**
- * A card's link. A route handler href (/api/…, e.g. the open-store route) is a
- * plain `<a>`: the locale-aware Link would add `/en` and could prefetch it.
- */
+/** A card's link (a dashboard page; no card links a route handler since the open-store route was retired, F-145d). */
 function CardLink({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {
-  return href.startsWith("/api/") ? (
-    <a href={href} className={className}>
-      {children}
-    </a>
-  ) : (
+  return (
     <Link href={href} className={className}>
       {children}
     </Link>

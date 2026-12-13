@@ -40,7 +40,7 @@ function failure(error: unknown): RuleResult {
 }
 
 async function after(storeId: string): Promise<RuleResult> {
-  revalidateDashboardPath("/marketing/discounts");
+  revalidateDashboardPath("/stores/[storeId]/marketing/discounts", "page");
   return { success: true, rules: await listDiscountRules(storeId) };
 }
 

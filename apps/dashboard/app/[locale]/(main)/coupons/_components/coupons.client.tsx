@@ -186,7 +186,7 @@ function CouponRow({
 }: {
   coupon: SellerCouponRow;
   status: CouponStatus;
-  /** The list is the selected store's coupons plus all-stores ones: only those get a badge. */
+  /** The list is the page's store's coupons plus all-stores ones: only those get a badge. */
   multiStore: boolean;
   onEdit: () => void;
   onDelete: () => void;

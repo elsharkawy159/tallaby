@@ -16,7 +16,8 @@
  *   form for sections whose top-level path is an account page (`/shipping`,
  *   `/settings`).
  * - an account address whose page moved under the store (`MOVED_STORE_PAGES`,
- *   F-145d: `/orders/customers` → `/stores/<id>/customers`); its old page is a
+ *   F-145d: `/orders/customers` → `/stores/<id>/customers`, `/reports` →
+ *   `/stores/<id>/insights/reports`); its old page is a
  *   redirect page that keeps the query (`/orders?order=<id>` from emails, push
  *   and the bell keeps opening the order).
  * `/products/…` and `/welcome` have their own redirect pages (`/welcome`, like
@@ -31,13 +32,18 @@ export const STORE_SECTIONS = [
   "analytics",
   "apps",
   "catalog",
+  "coupons",
   "customers",
   "earnings",
+  "insights",
+  "marketing",
   "offers",
   "orders",
   "products",
+  "reviews",
   "settings",
   "shipping",
+  "subscribers",
   "tracking",
   "website",
   "welcome",
@@ -78,6 +84,14 @@ export const MOVED_STORE_PAGES = {
   "orders/riders": "orders/riders",
   "orders/new": "orders/new",
   "orders/customers": "customers",
+  // F-145d part 2: marketing, reviews and reports (`/stores/<id>/analytics` has its own redirect page).
+  coupons: "coupons",
+  "marketing/discounts": "marketing/discounts",
+  "marketing/emails": "marketing/emails",
+  "marketing/catalog": "marketing/catalog",
+  "marketing/subscribers": "subscribers",
+  reviews: "reviews",
+  reports: "insights/reports",
 } as const satisfies Record<string, string>;
 
 export type MovedStorePage = keyof typeof MOVED_STORE_PAGES;

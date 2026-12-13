@@ -47,6 +47,6 @@ sources:
 
 ## الخطوة التالية
 
-- [الهوية والتصميم](/design/design-system)
+- [الهوية والألوان](/design/design-system)
 - [مقالات المدونة](/content/blog-posts)
 - [الأقسام والصفحات](/design/sections-and-pages)

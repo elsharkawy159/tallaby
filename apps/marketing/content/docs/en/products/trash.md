@@ -2,7 +2,7 @@
 title: Restore a deleted product
 description: A product you delete from your Tallaby store stays in Trash for 30 days. How to restore it or delete it for good.
 order: 140
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/trash/page.tsx
   - packages/lib/src/products/trash.lib.ts
@@ -16,7 +16,7 @@ On the **Products** page, open the product's actions and choose **Delete**. It l
 
 ## Restore it
 
-1. Open **Settings › Trash**.
+1. Open **Store settings › Trash**.
 2. Press **Restore** next to the product, or select several and restore them together.
 
 You see how many days each product has left.

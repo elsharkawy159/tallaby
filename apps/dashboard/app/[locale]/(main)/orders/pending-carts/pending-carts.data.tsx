@@ -30,6 +30,7 @@ export async function PendingCartsData({
   ]);
   const picked = stores.find((s) => s.id === storeId) ?? null;
   const missedHref = storePageHref(storeId, "/orders/missed");
+  const couponsHref = storePageHref(storeId, "/coupons");
 
   const header = (
     <>
@@ -47,7 +48,7 @@ export async function PendingCartsData({
     return (
       <>
         {header}
-        <PendingCartsView list={{ carts: [], total: 0, page: 1, pages: 1, size: 20 }} store={null} storeName={null} />
+        <PendingCartsView list={{ carts: [], total: 0, page: 1, pages: 1, size: 20 }} store={null} storeName={null} couponsHref={couponsHref} />
       </>
     );
   }
@@ -66,6 +67,7 @@ export async function PendingCartsData({
         list={list}
         store={settings.find((s) => s.storeId === store.id) ?? null}
         storeName={stores.length > 1 ? store.name : null}
+        couponsHref={couponsHref}
       />
     </>
   );

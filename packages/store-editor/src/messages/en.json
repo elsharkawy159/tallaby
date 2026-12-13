@@ -370,7 +370,7 @@
       "chrome": {
         "header": "Header options",
         "footer": "Footer options",
-        "openDesign": "Store design › Design system",
+        "openDesign": "Online store › Brand & style",
         "moreOptions": "Menu, columns, colours and announcement bar are in:",
         "openHeaderFooter": "Store design › Header & footer",
         "addLanguage": "Add a second language",
@@ -692,9 +692,9 @@
       "headingFont": "Heading font",
       "bodyFont": "Text font",
       "classicFont": "Classic (Readex Pro)",
-      "identityHint": "Your logo, favicon and cover image are on the Design system page. They apply to your store right away.",
+      "identityHint": "Your logo, favicon and cover image are on the Brand & style page. They apply to your store right away.",
       "openDesign": "Logo, favicon and cover",
-      "draftNote": "Changes save automatically as a draft, the same as the Design system page. They go live when you publish.",
+      "draftNote": "Changes save automatically as a draft, the same as the Brand & style page. They go live when you publish.",
       "resetTitle": "Go back to Tallaby Classic?",
       "resetDescription": "Colors, fonts, corners, page width and spacing go back to the Classic look. You can undo this.",
       "resetAction": "Reset",
@@ -1959,7 +1959,7 @@
     "uploading": "Uploading…"
   },
   "websiteDesign": {
-    "title": "Design system",
+    "title": "Brand & style",
     "description": "Colors, fonts, brand and buttons for your whole website.",
     "unsaved": "Unsaved changes",
     "draftSaved": "Draft saved",

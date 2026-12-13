@@ -28,7 +28,8 @@ const failure = (error: unknown): SubscribersActionResult => {
   return { success: false, error: "generic" };
 };
 
-const PATH = "/marketing/subscribers";
+// Under its store since F-145d: the route pattern, revalidated for every store.
+const PATH = "/stores/[storeId]/subscribers";
 
 export async function setSubscribersStatus(input: {
   storeId: string;
@@ -40,7 +41,7 @@ export async function setSubscribersStatus(input: {
     const status = input?.status === "subscribed" ? "subscribed" : "unsubscribed";
     const result = await setStoreSubscribersStatus(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : [], status);
     if (!result.success) return { success: false, error: "notFound" };
-    revalidateDashboardPath(PATH);
+    revalidateDashboardPath(PATH, "page");
     return { success: true, count: result.count };
   } catch (error) {
     return failure(error);
@@ -52,7 +53,7 @@ export async function deleteSubscribers(input: { storeId: string; ids: string[] 
     const { seller, store } = await requireStore(String(input?.storeId ?? ""), { forWrite: true });
     const result = await deleteStoreSubscribers(seller.sellerId, store.id, Array.isArray(input?.ids) ? input.ids : []);
     if (!result.success) return { success: false, error: "notFound" };
-    revalidateDashboardPath(PATH);
+    revalidateDashboardPath(PATH, "page");
     return { success: true, count: result.count };
   } catch (error) {
     return failure(error);

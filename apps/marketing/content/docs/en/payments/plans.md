@@ -43,5 +43,5 @@ The plan page shows your order fees for the last 30 days and whether Pro would h
 
 ## What next
 
-- [Store wallet](/payments/wallet)
+- [Wallet](/payments/wallet)
 - [Several stores](/start/several-stores)

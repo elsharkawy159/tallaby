@@ -9,7 +9,7 @@ sources:
   - packages/lib/src/shipping/store-zones.ts
 ---
 
-In Tallaby you set where you deliver and for how much, under **Settings › Delivery prices**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
+In Tallaby you set where you deliver and for how much, under **Store settings › Delivery prices**. Tallaby doesn't deliver orders: you deliver them yourself, or connect your store with many shipping companies.
 
 ## Add a delivery area
 

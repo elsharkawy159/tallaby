@@ -2,7 +2,7 @@
 title: تطبيق المتجر
 description: يثبّت عملاؤك متجرك على طلبي كتطبيق باسمه وأيقونته على الهاتف، دون متجر تطبيقات.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/app/page.tsx
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-app-install.client.tsx
@@ -12,7 +12,7 @@ sources:
 
 ## جهّز الاسم والأيقونة
 
-1. افتح **الإعدادات › تطبيق المتجر**.
+1. افتح **إعدادات المتجر › تطبيق المتجر**.
 2. راجع **أيقونة التطبيق**. تأتي من أيقونة الموقع، ثم من الشعار إن لم توجد.
 3. لتغييرها اضغط **تغيير الأيقونة**. أما الاسم فهو اسم متجرك، ويتغير من [الإعدادات العامة](/settings/general).
 
@@ -27,5 +27,5 @@ sources:
 
 ## الخطوة التالية
 
-- [الهوية والتصميم](/design/design-system)
+- [الهوية والألوان](/design/design-system)
 - [ما يوجد في كل ثيم](/design/theme-features)

@@ -474,7 +474,7 @@ describe("editWithAiTurn", () => {
       const result = await editWithAiTurn(STORE_ID, input({ message: "delete the page about our story", attachments: [] }));
       expect(result).toMatchObject({ success: true, data: { route: "help", links: [{ key: "pages", href: `/stores/${STORE_ID}/website/pages` }], siteChanges: null, creditsUsed: 0, suggestions: [] } });
       const coupon = await editWithAiTurn(STORE_ID, input({ message: "اعمل كوبون خصم ١٠٪", uiLocale: "ar", attachments: [] }));
-      expect(coupon).toMatchObject({ success: true, data: { route: "help", links: [{ key: "coupons", href: "/coupons" }] } });
+      expect(coupon).toMatchObject({ success: true, data: { route: "help", links: [{ key: "coupons", href: `/stores/${STORE_ID}/coupons` }] } });
       expect(mocks.generateStructured).not.toHaveBeenCalled();
       expect(mocks.checkDailyCap).not.toHaveBeenCalled();
       expect(mocks.claimAiCredits).not.toHaveBeenCalled();
@@ -490,12 +490,12 @@ describe("editWithAiTurn", () => {
     it("adds the link when the router or the edit ends with nothing done", async () => {
       mocks.generateStructured.mockResolvedValueOnce({ object: { route: "none", target: null, sectionId: null, scope: null, reply: "I can't do that here." }, cached: false });
       const none = await editWithAiTurn(STORE_ID, input({ message: "what about a coupon for my customers", attachments: [] }));
-      expect(none).toMatchObject({ success: true, data: { route: "none", reply: "I can't do that here.", links: [{ key: "coupons", href: "/coupons" }] } });
+      expect(none).toMatchObject({ success: true, data: { route: "none", reply: "I can't do that here.", links: [{ key: "coupons", href: `/stores/${STORE_ID}/coupons` }] } });
 
       mocks.generateStructured.mockReset();
       mocks.generateStructured.mockResolvedValue(editAnswer([], "I can't add a coupon from here."));
       const empty = await editWithAiTurn(STORE_ID, input({ message: "put a coupon box in the hero banner", attachments: [] }));
-      expect(empty).toMatchObject({ success: true, data: { route: "site", siteChanges: null, creditsUsed: 0, links: [{ key: "coupons", href: "/coupons" }] } });
+      expect(empty).toMatchObject({ success: true, data: { route: "site", siteChanges: null, creditsUsed: 0, links: [{ key: "coupons", href: `/stores/${STORE_ID}/coupons` }] } });
       expect(mocks.refundAiCredit).toHaveBeenCalled();
     });
   });

@@ -3,7 +3,7 @@ title: زر واتساب
 description: أضف زرًا ثابتًا في موقع متجرك يفتح محادثة واتساب معك، واختر رقمه ومكانه وحجمه ورسالته الجاهزة.
 order: 30
 group: موقع المتجر
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/apps/_settings/whatsapp-button/whatsapp-button.client.tsx
   - packages/lib/src/stores/whatsapp-button.lib.ts
@@ -46,6 +46,6 @@ sources:
 
 ## الخطوة التالية
 
-- [روابط التواصل الاجتماعي](/content/social-links)
+- [روابط التواصل](/content/social-links)
 - [كتالوج ترسله على واتساب](/marketing/shareable-catalog)
 - [كل التطبيقات](/apps/overview)

@@ -27,8 +27,8 @@ export function OrdersGrowthGuide({ storeId, storeUrl }: OrdersGrowthGuideProps)
     [
       { key: "share", href: null },
       { key: "pixel", href: `/stores/${storeId}/apps/meta-pixel` },
-      { key: "catalog", href: "/marketing/catalog" },
-      { key: "coupon", href: "/coupons" },
+      { key: "catalog", href: `/stores/${storeId}/marketing/catalog` },
+      { key: "coupon", href: `/stores/${storeId}/coupons` },
       { key: "products", href: `/stores/${storeId}/products` },
     ] as const
   ).filter((step) => step.key !== "share" || storeUrl);

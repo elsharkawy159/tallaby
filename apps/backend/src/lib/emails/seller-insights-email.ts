@@ -159,7 +159,8 @@ async function sendWeeklyInsightsEmails(): Promise<Counts | { status: "migration
         const s = stats.get(store.id);
         return {
           name: store.name,
-          analyticsUrl: joinUrl(DASHBOARD_URL, `/stores/${store.id}/analytics`),
+          // Insights › Visits (F-145d; the old `/stores/<id>/analytics` still redirects there).
+          analyticsUrl: joinUrl(DASHBOARD_URL, `/stores/${store.id}/insights/visits`),
           currency: store.currency,
           visits: sessions ? (sessions.get(store.id) ?? null) : null,
           orders: s?.orders ?? { current: 0, previous: week.previousStart ? 0 : null },

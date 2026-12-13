@@ -57,7 +57,7 @@ const ALL_STORES = "all";
 export function CouponEditor({ open, onOpenChange, coupon, stores, onSaved }: Props) {
   const { unit } = useAccountMoney();
   const t = useTranslations("coupons.form");
-  // The sidebar's selected store: where a new coupon starts. The save names its store explicitly.
+  // The page's store (in its URL, F-145d): where a new coupon starts. The save names its store explicitly.
   const selectedStoreId = useProductStoreId() || stores[0]?.id || null;
   const multiStore = stores.length > 1;
   const tErrors = useTranslations("coupons.errors");

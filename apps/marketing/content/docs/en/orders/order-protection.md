@@ -3,13 +3,13 @@ title: Order protection
 description: Cut fake and refused orders in your Tallaby store: WhatsApp confirmation, blocking numbers, and orders from your country only.
 order: 60
 group: Orders and customers
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/protection/page.tsx
   - packages/lib/src/stores/order-countries.lib.ts
 ---
 
-Tallaby has three tools that cut fake and refused orders, under **Settings › Order protection**. If most of your orders are cash on delivery, add a [deposit](/orders/deposit) too.
+Tallaby has three tools that cut fake and refused orders, under **Store settings › Order protection**. If most of your orders are cash on delivery, add a [deposit](/orders/deposit) too.
 
 ## Ask for confirmation on WhatsApp
 

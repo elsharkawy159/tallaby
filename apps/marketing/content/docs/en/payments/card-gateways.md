@@ -2,7 +2,7 @@
 title: Card payment gateways
 description: Connect your Paymob, Kashier or EasyKash account to your Tallaby store, so card payments go straight to your account.
 order: 30
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/payments/store-gateways.lib.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/gateways.client.tsx
@@ -12,7 +12,7 @@ If you have a Paymob, Kashier or EasyKash account, connect it to your Tallaby st
 
 ## Connect Paymob or Kashier
 
-1. Open **Settings › Payment methods** and scroll to **Online card payments**.
+1. Open **Store settings › Payment methods** and scroll to **Online card payments**.
 2. Press **Connect** next to the gateway.
 3. Copy the keys from the gateway's dashboard and paste them. The page tells you where to find each one.
 4. Choose **Live** or **Test mode** to match your keys.

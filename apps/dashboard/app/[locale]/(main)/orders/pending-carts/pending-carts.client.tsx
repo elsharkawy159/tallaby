@@ -24,12 +24,15 @@ export function PendingCartsView({
   list,
   store,
   storeName,
+  couponsHref,
 }: {
   list: PendingCartsPage;
   /** The store's WhatsApp message and link; null only when there is nothing to send. */
   store: StoreLeadSettings | null;
   /** Shown when the seller has several stores. */
   storeName: string | null;
+  /** Coupons of this store (the empty state's next action). */
+  couponsHref: string;
 }) {
   const t = useTranslations("pendingCarts");
   const router = useRouter();
@@ -59,7 +62,7 @@ export function PendingCartsView({
             // One next action (F-145a): a coupon nudges a shopper to finish the order.
             action={
               <SellerButton asChild size="sm" variant="outline">
-                <Link href="/coupons">{t("empty.action")}</Link>
+                <Link href={couponsHref}>{t("empty.action")}</Link>
               </SellerButton>
             }
           />

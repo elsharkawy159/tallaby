@@ -430,12 +430,12 @@ export const OUT_OF_REACH: Record<OutOfReachKey, { path: (storeId: string) => st
     words: [],
   },
   coupons: {
-    path: () => "/coupons",
+    path: (id) => `/stores/${id}/coupons`,
     strong: words(["create a coupon", "add a coupon", "new coupon", "make a coupon", "discount code", "promo code", "اعمل كوبون", "ضيف كوبون", "كوبون جديد", "كود خصم", "كوبون خصم"]),
     words: words(["coupon", "coupons", "كوبون", "كوبونات"]),
   },
   discounts: {
-    path: () => "/marketing/discounts",
+    path: (id) => `/stores/${id}/marketing/discounts`,
     strong: words(["buy one get one", "automatic discount", "quantity discount", "اشتري واحد", "خصم تلقائي", "خصم الكميه"]),
     words: words(["discount", "discounts", "خصم", "خصومات", "تخفيضات"]),
   },

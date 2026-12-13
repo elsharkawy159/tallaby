@@ -1,48 +1,12 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Share2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { PageContainer, PageHeader, SectionCard } from "@/components/seller-ui";
-import { getSellerStores } from "@/lib/stores/current-store.server";
-import { ProductStoreProvider } from "@/app/[locale]/(main)/stores/[storeId]/products/_components/product-store.client";
-import { CatalogShareForm } from "./catalog-share.client";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
-
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("catalogShare");
-  return { title: t("title") };
-}
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
 /**
- * Marketing › Share catalog (ROADMAP.md F-11c): a link and a PDF of one store
- * category or the newest products, for WhatsApp. Picked products are shared
- * from the products list (select › Share catalog). The store is the sidebar's
- * active one (stores are separate; switching it refreshes the page).
+ * Share catalog: `/marketing/catalog` → `/stores/<id>/marketing/catalog`, moved under its store (F-145d), for the sidebar's selected store, query kept.
+ * Emails, bell rows and bookmarks still link here. No store yet: My stores.
  */
-export default function CatalogSharePage() {
-  const t = useTranslations("catalogShare");
-  return (
-    <PageContainer narrow>
-      <PageHeader title={t("title")} description={t("pageDescription")} />
-      <SectionCard icon={Share2} title={t("title")} className="w-full max-w-[640px]">
-        <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
-          <CatalogShareContent />
-        </Suspense>
-      </SectionCard>
-    </PageContainer>
-  );
-}
-
-async function CatalogShareContent() {
-  const { selected } = await getSellerStores();
-  const storeId = selected?.id ?? "";
-  return (
-    <ProductStoreProvider storeId={storeId}>
-      {/* A new store is a new form (its categories, no stale link). */}
-      <CatalogShareForm key={storeId || "none"} />
-    </ProductStoreProvider>
-  );
+export default async function LegacyCatalogSharePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return redirectStorelessPath(["marketing", "catalog"], await searchParams);
 }

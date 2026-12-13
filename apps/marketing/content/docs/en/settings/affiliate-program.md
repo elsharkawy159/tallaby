@@ -2,7 +2,7 @@
 title: Affiliate program
 description: Invite sellers to Tallaby with your link, earn a cash reward for each one who tops up, and see how to withdraw it.
 order: 80
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/earn/earn.client.tsx
   - packages/lib/src/referrals/index.ts
@@ -35,5 +35,5 @@ Make sure they created a new account after opening your link. If they still don'
 
 ## What next
 
-- [Store wallet](/payments/wallet)
+- [Wallet](/payments/wallet)
 - [Help and feature ideas](/settings/help-and-ideas)

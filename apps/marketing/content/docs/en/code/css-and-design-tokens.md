@@ -3,7 +3,7 @@ title: CSS and the store's look
 description: How a section's CSS stays inside it, the store's colour, font and radius variables, and rules for Arabic, English and phones.
 order: 17
 group: Reference
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/store-sections/src/code/scope-css.ts
   - packages/store-sections/src/core/theme.ts
@@ -66,7 +66,7 @@ In a Tallaby code section you write plain CSS in the `{% stylesheet %}` block. I
 
 ## The store's variables
 
-Use these instead of fixed colours, and the section follows the store's [design system](/design/design-system).
+Use these instead of fixed colours, and the section follows the store's [Brand & style](/design/design-system).
 
 | Variable | What it is |
 | --- | --- |

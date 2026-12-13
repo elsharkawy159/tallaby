@@ -47,6 +47,6 @@ Product photos aren't here. You add them on the product's own page.
 
 ## What next
 
-- [Design system](/design/design-system)
+- [Brand & style](/design/design-system)
 - [Blog posts](/content/blog-posts)
 - [Sections and pages](/design/sections-and-pages)

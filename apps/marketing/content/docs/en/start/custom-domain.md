@@ -20,7 +20,7 @@ To connect your domain to your Tallaby store, type it on the **Domain** page, th
 
 ## Connect the domain
 
-1. Open **Settings › Domain**.
+1. Open **Store settings › Domain**.
 2. Under **Custom domain**, type your domain and press **Connect domain**.
 3. Choose where you manage your DNS. Not sure? Choose **Other**.
 4. Add the records at your registrar in the order the page shows, and copy the values exactly.

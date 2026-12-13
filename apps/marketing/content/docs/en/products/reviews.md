@@ -12,7 +12,7 @@ In Tallaby, your customers' reviews and questions are under **Customers › Revi
 
 ## Answer questions
 
-1. Open **Reviews & Q&A** and scroll to **Questions & Answers**.
+1. Open **Reviews & questions** and scroll to **Questions & Answers**.
 2. Write your answer and press **Submit**. You can edit it later.
 
 Questions you haven't answered come first, and show on your home page too.

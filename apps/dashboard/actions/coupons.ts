@@ -38,8 +38,8 @@ export type SellerCouponsPage = {
   storeHost: string | null;
   /**
    * The store whose products the product picker offers and a product target is
-   * checked against (F-87c): the sidebar's selected store, as /coupons has no
-   * store in its URL. The server checks it again on every call.
+   * checked against (F-87c): the store in the page's URL (`/stores/<id>/coupons`,
+   * F-145d). The server checks it again on every call.
    */
   productStoreId: string | null;
   /** The seller's stores for the "Apply on" choice (shown with more than one). */
@@ -54,7 +54,7 @@ async function invalidateStoreCoupons(sellerId: string) {
     from: "dashboard",
     mode: "action",
   });
-  revalidateDashboardPath("/coupons");
+  revalidateDashboardPath("/stores/[storeId]/coupons", "page");
 }
 
 async function getSellerId() {
@@ -64,11 +64,11 @@ async function getSellerId() {
 
 /**
  * Everything the coupons page needs, in one round trip. The list (and its
- * uses and totals) is the selected store's coupons plus the "All stores"
- * ones (F-87k); with no store, the whole account as before. The selected
- * store only filters this read: every write names its store explicitly.
+ * uses and totals) is the page's store's coupons plus the "All stores"
+ * ones (F-87k). The store only filters this read: every write names its
+ * store explicitly.
  */
-export async function getSellerCouponsPage(): Promise<SellerCouponsPage> {
+export async function getSellerCouponsPage(storeId: string): Promise<SellerCouponsPage> {
   const sellerId = await getSellerId();
   if (!sellerId) return { coupons: [], storeHost: null, productStoreId: null, stores: [] };
 
@@ -77,8 +77,11 @@ export async function getSellerCouponsPage(): Promise<SellerCouponsPage> {
     loadOrderAccessLock(sellerId),
     getSellerStores().catch(() => null),
   ]);
-  const productStoreId = sellerStores?.selected?.id ?? null;
-  const own = and(eq(coupons.sellerId, sellerId), productStoreId ? couponInStore(productStoreId) : undefined);
+  // The store in the page's URL, only when it is one of the session seller's own (rule 5): this is a
+  // server action, so the id is never trusted. Anything else reads nothing.
+  const productStoreId = sellerStores?.stores.some((store) => store.id === storeId) ? storeId : null;
+  if (!productStoreId) return { coupons: [], storeHost: null, productStoreId: null, stores: [] };
+  const own = and(eq(coupons.sellerId, sellerId), couponInStore(productStoreId));
   const [couponRows, discountRows, seller] = await Promise.all([
     db.query.coupons.findMany({
       where: own,

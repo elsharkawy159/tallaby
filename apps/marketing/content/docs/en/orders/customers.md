@@ -45,4 +45,4 @@ From the customer's details, press **Block customer**, and they can't order from
 ## What next
 
 - [Order protection](/orders/order-protection)
-- [Missed orders and carts](/orders/missed-orders)
+- [Not completed and pending carts](/orders/missed-orders)

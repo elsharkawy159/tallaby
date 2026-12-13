@@ -258,7 +258,8 @@ export function isLockedOrderNotification(n: Pick<NotificationItem, "type" | "da
 /**
  * Where a seller notification leads inside the seller dashboard, or null. An
  * order row with its store opens that store's orders (`/stores/<id>/orders?order=`,
- * F-145d); without one, the old `/orders` address, which redirects to the
+ * F-145d), a review or question row that store's reviews (`/stores/<id>/reviews`);
+ * without one, the old `/orders` or `/reviews` address, which redirects to the
  * selected store. The page checks the store belongs to the session's seller.
  */
 export function sellerNotificationHref(
@@ -303,7 +304,8 @@ export function sellerNotificationHref(
     }
     case "question_received":
     case "review_received":
-      return "/reviews";
+      // Reviews live under their store (F-145d); a row with no store keeps the old address (it redirects).
+      return n.storeId && UUID_RE.test(n.storeId) ? `/stores/${n.storeId}/reviews` : "/reviews";
     case "referral_commission_earned":
     case "referral_payout_paid":
     case "referral_payout_rejected":

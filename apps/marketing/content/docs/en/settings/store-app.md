@@ -2,7 +2,7 @@
 title: Store app
 description: Customers can install your Tallaby store as a phone app with its name and icon, with no app store.
 order: 50
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/app/page.tsx
   - apps/ecommerce/app/[locale]/(shop)/storefront/[subdomain]/_components/store-app-install.client.tsx
@@ -12,7 +12,7 @@ Customers can install your Tallaby store as a phone app, with your store's name 
 
 ## Set the name and icon
 
-1. Open **Settings › Store app**.
+1. Open **Store settings › Store app**.
 2. Check the **App icon**. It comes from your favicon, or your logo if there isn't one.
 3. To change it, press **Change icon**. The name is your store's name, and you change it in the [general settings](/settings/general).
 
@@ -27,5 +27,5 @@ A download button shows at the bottom of your website. You can hide it on the sa
 
 ## What next
 
-- [Design system](/design/design-system)
+- [Brand & style](/design/design-system)
 - [What every theme includes](/design/theme-features)

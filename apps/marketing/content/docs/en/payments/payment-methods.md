@@ -2,13 +2,13 @@
 title: Payment methods
 description: Turn on cash on delivery, InstaPay, wallets and online payment in your Tallaby store, and see where the money goes.
 order: 10
-updated: 2026-12-03
+updated: 2026-12-13
 sources:
   - packages/lib/src/payments/store-methods.ts
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/settings/payments/page.tsx
 ---
 
-You choose your Tallaby store's payment methods under **Settings › Payment methods**. The money comes straight to you, except with Tallaby Pay, where you withdraw your share.
+You choose your Tallaby store's payment methods under **Store settings › Payment methods**. The money comes straight to you, except with Tallaby Pay, where you withdraw your share.
 
 ## Compare the methods
 

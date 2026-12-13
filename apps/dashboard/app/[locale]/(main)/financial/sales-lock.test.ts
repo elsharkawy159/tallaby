@@ -17,6 +17,13 @@ vi.mock("@/components/orders/orders-locked", () => ({ OrdersLocked: () => null }
 vi.mock("./financial.data", () => ({ FinancialSection: () => null }));
 vi.mock("./financial.skeleton", () => ({ FinancialSkeleton: () => null }));
 vi.mock("@/lib/stores/current-store.server", () => ({ getSellerStores: touchDb }));
+// Reports is under its store since F-145d: the store check comes first (a foreign store is a 404).
+vi.mock("@/lib/stores/store-page.server", () => ({
+  loadStorePageAccess: async (storeId: string) => {
+    if (storeId === "foreign") throw new Error("NEXT_NOT_FOUND");
+    return { id: storeId, sellerId: "seller-1", name: "Store", subdomain: "store", isPrimary: true, status: "active" };
+  },
+}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => () => "" }));
 vi.mock("../reports/reports.data", () => ({ StoreReportData: () => null }));
 vi.mock("../reports/reports.client", () => ({ ReportsShell: () => null }));
@@ -27,6 +34,8 @@ vi.mock("@workspace/db", () => {
   const table = new Proxy({}, { get: () => touchDb });
   return new Proxy({}, { get: (_t, key) => (key === "db" ? table : {}) });
 });
+
+const STORE = "22222222-2222-4222-8222-222222222222";
 
 type Element = ReactElement<Record<string, unknown> & { children: Element }>;
 
@@ -55,12 +64,31 @@ describe("sales pages for a seller who isn't activated", () => {
     expect((await renderContent(Page())).type).toBe(FinancialSection);
   });
 
-  it("/reports shows the locked screen without loading stores", async () => {
-    const { default: Page } = await import("../reports/page");
+  it("Reports shows the locked screen without loading stores", async () => {
+    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
     const { OrdersLocked } = await import("@/components/orders/orders-locked");
-    const element = await renderContent(Page({ searchParams: Promise.resolve({}) }));
+    const element = await renderContent(Page({ params: Promise.resolve({ storeId: STORE }), searchParams: Promise.resolve({}) }));
     expect(element.type).toBe(OrdersLocked);
     expect(state.dbTouched).toBe(false);
+  });
+
+  it("Reports 404s a store that is not the seller's, before the lock", async () => {
+    state.locked = false;
+    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
+    await expect(renderContent(Page({ params: Promise.resolve({ storeId: "foreign" }), searchParams: Promise.resolve({}) }))).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(state.dbTouched).toBe(false);
+  });
+
+  it("Reports shows the store in the address once activated", async () => {
+    state.locked = false;
+    const stores = await import("@/lib/stores/current-store.server");
+    vi.spyOn(stores, "getSellerStores").mockResolvedValueOnce({ stores: [{ id: STORE, name: "Store" }], selected: null } as never);
+    const { default: Page } = await import("../stores/[storeId]/insights/reports/page");
+    const { ReportsShell } = await import("../reports/reports.client");
+    const element = await renderContent(Page({ params: Promise.resolve({ storeId: STORE }), searchParams: Promise.resolve({ store: "other", range: "7" }) }));
+    expect(element.type).toBe(ReportsShell);
+    // The store comes from the checked address, never from `?store=`.
+    expect(element.props).toMatchObject({ storeId: STORE, range: 7 });
   });
 
   it("every /financial server action refuses before reading anything", async () => {

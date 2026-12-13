@@ -11,7 +11,7 @@ export default defineApp({
   kind: "app",
   category: "storefront",
   mechanism: "widget",
-  name: { ar: "تطبيق متجرك", en: "Your store app" },
+  name: { ar: "تطبيق المتجر", en: "Store app" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: { ar: "يثبّت عملاؤك موقع متجرك كتطبيق على الهاتف باسم متجرك وأيقونته.", en: "Customers install your store website as a phone app with your store's name and icon." },
   description: { ar: "يمكن لعملائك تثبيت موقع متجرك كتطبيق على الهاتف باسم متجرك وأيقونته، وفتحه من الشاشة الرئيسية دون متصفح.", en: "Customers can install your store website as a phone app with your store's name and icon, and open it from the home screen without a browser." },

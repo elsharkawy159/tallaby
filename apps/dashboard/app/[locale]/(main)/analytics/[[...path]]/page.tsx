@@ -3,7 +3,11 @@ import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.serve
 // Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
 export const instant = false;
 
-/** Store-less `/analytics/…` link: the same page of the sidebar's selected store (storeless-routes.lib.ts). */
+/**
+ * Store-less `/analytics/…` link: the same page of the sidebar's selected store
+ * (storeless-routes.lib.ts). `/analytics` itself is Insights › Visits since F-145d,
+ * so it goes straight there (one hop, not through `/stores/<id>/analytics`).
+ */
 export default async function StorelessAnalyticsPage({
   params,
   searchParams,
@@ -12,5 +16,5 @@ export default async function StorelessAnalyticsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ path }, query] = await Promise.all([params, searchParams]);
-  return redirectStorelessPath(["analytics", ...(path ?? [])], query);
+  return redirectStorelessPath(path?.length ? ["analytics", ...path] : ["stores", "insights", "visits"], query);
 }

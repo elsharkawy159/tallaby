@@ -7,7 +7,7 @@ export default defineApp({
   kind: "app",
   category: "marketing",
   mechanism: "server",
-  name: { ar: "التقييمات والأسئلة", en: "Reviews and questions" },
+  name: { ar: "التقييمات والأسئلة", en: "Reviews & questions" },
   vendor: { ar: "طلبي", en: "Tallaby" },
   summary: { ar: "تابع تقييمات عملائك وأجب عن أسئلتهم.", en: "Follow your customers' reviews and answer their questions." },
   description: { ar: "تقييمات المنتجات والمتجر وأسئلة العملاء في مكان واحد. أجب عن الأسئلة، ورتّب التقييمات لترى الأقل أولًا، وأضف إلى المنتج تقييمات حقيقية وصلتك على واتساب أو Instagram.", en: "Product reviews, store reviews and customer questions in one place. Answer questions, sort reviews to see the lowest first, and add real reviews you got on WhatsApp or Instagram to a product." },
