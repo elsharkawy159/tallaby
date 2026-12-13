@@ -11,28 +11,8 @@ import {
   type EncodedPhotoType,
   type PhotoKind,
 } from "@workspace/lib/images";
-
-/** About 64 megapixels: a larger decoded image is never opened (decompression bombs). */
-const MAX_INPUT_PIXELS = 64_000_000;
-const TIMEOUT_SECONDS = 20;
-/** Encoding is CPU and memory heavy and imports send many photos at once: two at a time for the whole server. */
-const AT_ONCE = 2;
-
-let running = 0;
-const waiting: (() => void)[] = [];
-
-async function withSlot<T>(run: () => Promise<T>): Promise<T> {
-  if (running >= AT_ONCE) await new Promise<void>((resolve) => waiting.push(resolve));
-  else running += 1;
-  try {
-    return await run();
-  } finally {
-    // A waiting photo takes over this slot, so the count stays the same.
-    const next = waiting.shift();
-    if (next) next();
-    else running -= 1;
-  }
-}
+// 64 MP, 20 s and two at a time, shared with the brand image edits (one pool per server).
+import { MAX_INPUT_PIXELS, SHARP_TIMEOUT_SECONDS as TIMEOUT_SECONDS, withSharpSlot as withSlot } from "@workspace/lib/images/sharp-limits";
 
 export type StoredPhoto = {
   bytes: Uint8Array<ArrayBuffer>;

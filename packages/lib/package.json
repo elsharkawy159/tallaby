@@ -750,6 +750,10 @@
       "types": "./src/images/shrink.client.ts",
       "default": "./src/images/shrink.client.ts"
     },
+    "./images/sharp-limits": {
+      "types": "./src/images/sharp-limits.server.ts",
+      "default": "./src/images/sharp-limits.server.ts"
+    },
     "./media": {
       "types": "./src/media/media.lib.ts",
       "default": "./src/media/media.lib.ts"
@@ -757,6 +761,18 @@
     "./media/server": {
       "types": "./src/media/server.ts",
       "default": "./src/media/server.ts"
+    },
+    "./media/own-media": {
+      "types": "./src/media/own-media.server.ts",
+      "default": "./src/media/own-media.server.ts"
+    },
+    "./media/image-edit": {
+      "types": "./src/media/image-edit.server.ts",
+      "default": "./src/media/image-edit.server.ts"
+    },
+    "./media/svg": {
+      "types": "./src/media/svg-sanitize.lib.ts",
+      "default": "./src/media/svg-sanitize.lib.ts"
     },
     "./store-sites/server": {
       "types": "./src/store-sites/server.ts",

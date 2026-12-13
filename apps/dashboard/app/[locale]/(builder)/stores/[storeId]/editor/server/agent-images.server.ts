@@ -1,5 +1,5 @@
-import { and, db, eq, inArray, isNull, mediaAssets, or } from "@workspace/db";
-import { MEDIA_BUCKET, checkMediaPath, mediaAlt, mediaPublicUrl, parseMediaPath } from "@workspace/lib/media";
+import { MEDIA_BUCKET, mediaAlt, parseMediaPath } from "@workspace/lib/media";
+import { ownMediaAssets } from "@workspace/lib/media/own-media";
 
 /**
  * Photos the AI agents may put on a store's website with `set_image` (the
@@ -39,23 +39,10 @@ export type AgentMediaImage = { path: string; src: string; label: string };
 
 /** The seller's recorded media rows among these paths (this store's or shared), as public URLs. Never another seller's or store's. */
 export async function ownMediaImages(sellerId: string, storeId: string, paths: readonly string[]): Promise<AgentMediaImage[]> {
-  const own = [...new Set(paths)].filter((path) => checkMediaPath(path, sellerId, storeId) === null).slice(0, MAX_AGENT_MEDIA_REFS);
-  if (!own.length) return [];
-  const rows = await db
-    .select({ storagePath: mediaAssets.storagePath, filename: mediaAssets.filename, altText: mediaAssets.altText })
-    .from(mediaAssets)
-    .where(
-      and(
-        eq(mediaAssets.sellerId, sellerId),
-        eq(mediaAssets.bucket, MEDIA_BUCKET),
-        inArray(mediaAssets.storagePath, own),
-        or(eq(mediaAssets.storeId, storeId), isNull(mediaAssets.storeId)),
-      ),
-    );
-  const base = supabaseUrl();
+  const rows = await ownMediaAssets(sellerId, storeId, paths, MAX_AGENT_MEDIA_REFS);
   return rows.map((row) => ({
-    path: row.storagePath,
-    src: mediaPublicUrl(base, row.storagePath),
+    path: row.path,
+    src: row.url,
     label: (mediaAlt(row.altText, "en") || mediaAlt(row.altText, "ar") || row.filename).slice(0, 80),
   }));
 }
