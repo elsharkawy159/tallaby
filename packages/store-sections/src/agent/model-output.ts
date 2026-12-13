@@ -18,9 +18,9 @@ const text = (describe: string) => z.string().nullable().describe(describe);
 
 export const editorAgentModelOpSchema = z.object({
   op: z.enum(SECTION_OP_NAMES as [SectionOpName, ...SectionOpName[]]),
-  sectionId: text("The id of an existing section this op changes. Null only for add_code_section."),
+  sectionId: text("The id of an existing section this op changes. Null only for add_code_section and add_kit_section."),
   nodeId: text("The id of an existing element of that section, for element ops. Else null."),
-  after: text('add_code_section: insert after this section id, or "start" or "end". Else null.'),
+  after: text('add_code_section, add_kit_section: insert after this section id, or "start" or "end". Else null.'),
   to: z.number().int().nullable().describe("move_section: the new 0-based position. Else null."),
   file: text("Code ops: the whole section file (HTML + Liquid, {% stylesheet %}, {% schema %}). Else null."),
   name: text("Code ops: a short section name. Else null."),
@@ -36,6 +36,7 @@ export const editorAgentModelOpSchema = z.object({
   settingsJson: text("Code ops: a JSON object of setting values by setting id. Else null."),
   blocksJson: text('Code ops: a JSON array of blocks, [{"type":"…","settings":{…}}]. Else null.'),
   editsJson: text('patch_code_section: a JSON array of edits, [{"find":"exact text of the current file","replace":"new text"}]. Else null.'),
+  kit: text("add_kit_section: the id of a ready section, exactly as listed. Else null."),
 });
 export type EditorAgentModelOp = z.infer<typeof editorAgentModelOpSchema>;
 
@@ -93,6 +94,8 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
   switch (row.op) {
     case "add_code_section":
       return pick("after", "file", "settings", "blocks", "name");
+    case "add_kit_section":
+      return pick("after", "kit", "settings", "blocks", "name");
     case "update_code_section":
       return pick("sectionId", "file", "settings", "blocks", "name");
     case "patch_code_section":

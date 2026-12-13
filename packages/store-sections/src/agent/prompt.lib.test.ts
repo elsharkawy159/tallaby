@@ -63,6 +63,16 @@ describe("editor agent system prompt", () => {
     expect(withCode.length).toBeLessThan(17_800);
   });
 
+  it("offers add_kit_section only on a turn with kit candidates, and never without code", () => {
+    expect(withCode).not.toContain("add_kit_section");
+    const kits = buildEditorAgentSystemPrompt({ allowCode: true, kits: true });
+    expect(kits).toMatch(/add_kit_section \{after, kit[^\n]*"Ready sections"/);
+    expect(kits.replace(/\n- add_kit_section [^\n]*/, "")).toBe(withCode);
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, kits: true })).toBe(kits);
+    expect(buildEditorAgentSystemPrompt({ allowCode: false, kits: true })).toBe(plain);
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, kits: true, allowedOps: ["update_code_section", "patch_code_section"] })).not.toContain("add_kit_section");
+  });
+
   it("is a constant per variant (cache-friendly prefix)", () => {
     expect(buildEditorAgentSystemPrompt({ allowCode: true })).toBe(withCode);
     expect(withCode).not.toBe(plain);

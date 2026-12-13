@@ -36,6 +36,7 @@ import { MAX_CUSTOM_CSS_BYTES, type SectionInstance, type SiteLocale } from "../
 import { designSystemToTokens } from "../core/theme";
 import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
+import { kitEntry, kitPromptLine, MAX_KIT_CANDIDATES, type KitCatalogEntry } from "./kit-catalog";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
 import { CODE_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PATCH_EDITS, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
 import { isCodeSection, promptText, serializeCodeSection, serializeOutline, serializePageSections, serializeTreeSection, type OutlineEntry } from "./serialize";
@@ -193,6 +194,7 @@ function filterTreeOps(allowed: ReadonlySet<SectionOpName>): string {
 
 const CODE_OP_LINES: Partial<Record<SectionOpName, string>> = {
   add_code_section: `- add_code_section {after, file, name, settingsJson, blocksJson}: add a new section after a section id of the outline, or "start" or "end" (null: right after the targeted section).`,
+  add_kit_section: `- add_kit_section {after, kit, name, settingsJson, blocksJson}: add a ready, designed section listed under "Ready sections" in the request (kit = its id, exactly); prefer it to add_code_section when one fits. "after" as for add_code_section. Fill its texts with settingsJson and blocksJson, using the listed setting ids and block types, text as {"ar","en"}.`,
   update_code_section: `- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are. A value-only change is file null with settingsJson; a whole file only for a big rewrite.`,
   patch_code_section: `- patch_code_section {sectionId, editsJson, name, settingsJson, blocksJson}: prefer it for a small change to the file. editsJson: [{"find","replace"}], 1–${MAX_PATCH_EDITS} edits applied in order. Copy each "find" exactly from the current file, short but unique; a missing or repeated "find" refuses the op.`,
   convert_to_code_section: `- convert_to_code_section {sectionId, file, name, settingsJson, blocksJson}: rebuild a tree section as a code section in the same place, when the seller wants a layout the elements can't make (a comparison table, a timeline, an unusual grid). Copy its texts into the new settings' defaults.`,
@@ -261,11 +263,18 @@ const CHROME = `This turn edits the store's shared header or footer (shown on ev
 const cache = new Map<string, string>();
 
 /** The system rules for one variant. Constant per variant (cached). */
-export function buildEditorAgentSystemPrompt(variant: { allowCode: boolean; allowedOps?: readonly SectionOpName[] }): string {
-  // Code ops that the variant switches off are never offered, whatever `allowedOps` says.
-  const allowed = new Set(SECTION_OP_NAMES.filter((n) => (!variant.allowedOps || variant.allowedOps.includes(n)) && (variant.allowCode || !CODE_OP_NAMES.includes(n))));
-  const all = allowed.size === SECTION_OP_NAMES.length || (!variant.allowCode && SECTION_OP_NAMES.every((n) => allowed.has(n) || CODE_OP_NAMES.includes(n)));
-  const key = all ? (variant.allowCode ? "code" : "plain") : `${variant.allowCode ? "code" : "plain"}:${SECTION_OP_NAMES.filter((n) => allowed.has(n)).join(",")}`;
+export function buildEditorAgentSystemPrompt(variant: { allowCode: boolean; allowedOps?: readonly SectionOpName[]; kits?: boolean }): string {
+  // Code ops that the variant switches off are never offered, whatever `allowedOps` says;
+  // add_kit_section only on a turn with kit candidates (`kits`), which the request text lists.
+  const allowed = new Set(
+    SECTION_OP_NAMES.filter(
+      (n) => (n !== "add_kit_section" || variant.kits === true) && (!variant.allowedOps || variant.allowedOps.includes(n)) && (variant.allowCode || !CODE_OP_NAMES.includes(n)),
+    ),
+  );
+  const base = SECTION_OP_NAMES.filter((n) => n !== "add_kit_section");
+  const all = base.every((n) => allowed.has(n)) || (!variant.allowCode && base.every((n) => allowed.has(n) || CODE_OP_NAMES.includes(n)));
+  const kit = allowed.has("add_kit_section") ? "+kit" : "";
+  const key = all ? `${variant.allowCode ? "code" : "plain"}${kit}` : `${variant.allowCode ? "code" : "plain"}:${SECTION_OP_NAMES.filter((n) => allowed.has(n)).join(",")}`;
   let prompt = cache.get(key);
   if (!prompt) {
     const treeOps = SECTION_OP_NAMES.filter((n) => allowed.has(n) && !CODE_OP_NAMES.includes(n));
@@ -334,6 +343,12 @@ export type EditorAgentTurnText = {
    * target isn't a code section. The ops still apply to the saved section.
    */
   currentFile?: string;
+  /**
+   * The kit sections `add_kit_section` may add this turn (ids of the kit
+   * catalog, at most `MAX_KIT_CANDIDATES` shown). Set by the engine from the
+   * seller's message (`pickKitCandidates`); a host's own value is replaced.
+   */
+  kitCandidates?: readonly string[];
 };
 
 export type EditorAgentPage = { name: string; kind: "home" | "product" | "page" };
@@ -409,6 +424,8 @@ export function buildEditorAgentTurnText(input: EditorAgentTurnText): string {
   } else if (target.kind === "page") {
     parts.push("No section is selected: the request is about the page (add a section, or move or remove one from the outline).");
   }
+  const kits = (input.kitCandidates ?? []).map(kitEntry).filter((e): e is KitCatalogEntry => e !== null).slice(0, MAX_KIT_CANDIDATES);
+  if (kits.length) parts.push(`Ready sections for add_kit_section (kit id — what it is | setting ids | block types):\n${kits.map(kitPromptLine).join("\n")}`);
   const images = (input.images ?? []).slice(0, MAX_AGENT_IMAGES);
   if (images.length) parts.push(`Photos you may use (src | what it is):\n${images.map((i) => `- ${i.src} | ${promptText(i.label, 80)}`).join("\n")}`);
   const history = historyText(input.history);

@@ -82,7 +82,7 @@ describe("applySectionOps", () => {
   });
 
   it("lists every op name", () => {
-    expect(SECTION_OP_NAMES).toHaveLength(15);
+    expect(SECTION_OP_NAMES).toHaveLength(16);
   });
 
   describe("set_text", () => {
@@ -603,5 +603,41 @@ describe("codeSectionNode", () => {
     expect(codeSectionNode([{ id: "h", type: "section", props: {}, children: [bar, text] } as unknown as ComponentNode])).toBeNull();
     expect(codeSectionNode([{ id: "r", type: "section", props: {}, children: [code, text] } as unknown as ComponentNode])).toBeNull();
     expect(codeSectionNode(undefined)).toBeNull();
+  });
+});
+
+describe("add_kit_section", () => {
+  const kitFile = (kit: string) => (kit === "faq" ? FAQ_FILE : null);
+
+  it("adds the offered kit file as a code section, normalised to add_code_section", () => {
+    const { content, applied, rejected } = applySectionOps(page(), [{ op: "add_kit_section", kit: "faq", settings: { title: { ar: "أسئلتكم", en: "Your questions" } } }], opts({ kitFile }));
+    expect(rejected).toEqual([]);
+    expect(content.sections.map((s) => s.id)).toEqual(["s-a", "s-hero", applied[0]!.sectionId, "s-b"]);
+    const op = applied[0]!.op as { op: string; file: string; kit?: unknown; settings: Record<string, unknown>; blocks: unknown[] };
+    expect(op.op).toBe("add_code_section");
+    expect(op.kit).toBeUndefined();
+    expect(op.file).toContain('<div class="faq">');
+    expect(op.settings.title).toEqual({ ar: "أسئلتكم", en: "Your questions" });
+    // The schema's default blocks, as add_code_section does.
+    expect(op.blocks).toHaveLength(1);
+    // The editor re-applies it with no kit at all.
+    const again = applySectionOps(page(), applied.map((a) => a.op), opts());
+    expect(again.content).toEqual(content);
+  });
+
+  it("refuses an id that wasn't offered (kit_not_found), and every kit op without a host kitFile", () => {
+    expect(applySectionOps(page(), [{ op: "add_kit_section", kit: "hero-split" }], opts({ kitFile })).rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+    expect(applySectionOps(page(), [{ op: "add_kit_section", kit: "faq" }], opts()).rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+    const throwing = applySectionOps(page(), [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile: () => { throw new Error("boom"); } }));
+    expect(throwing.rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+  });
+
+  it("is a code op: refused when code is off, counted in the cap, and locked on the header", () => {
+    expect(applySectionOps(page(), [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile, allowCode: false })).rejected.map((r) => r.code)).toEqual(["code_disabled"]);
+    const many = Array.from({ length: MAX_CODE_OPS_PER_TURN + 1 }, () => ({ op: "add_kit_section", kit: "faq" }));
+    expect(applySectionOps(page(), many, opts({ kitFile })).rejected.map((r) => r.code)).toEqual(["too_many_code_ops"]);
+    const header = applySectionOps({ sections: [hero("s-h")] }, [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile, target: { kind: "header" } }));
+    expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
+    expect(applySectionOps(page(), [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile, allowedOps: ["add_code_section"] })).rejected.map((r) => r.code)).toEqual(["op_not_allowed"]);
   });
 });

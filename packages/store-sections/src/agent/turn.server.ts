@@ -13,6 +13,7 @@ import { CODE_SERVER_CHECKS } from "../code/code-node.server";
 import { prepareCodePreview } from "../code/preview-code.server";
 import { joinSectionFile } from "../code/section-file";
 import type { CodeNodeProps } from "../code/code-node";
+import { kitFile, pickKitCandidates } from "./kit-catalog";
 import { cleanAgentReply, cleanAgentSuggestions, toSectionOpCandidate, type EditorAgentModelOutput } from "./model-output";
 import { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, isPageScopeTurn, type EditorAgentTurnText } from "./prompt.lib";
 import { serializePageSections } from "./serialize";
@@ -142,8 +143,13 @@ type Attempt = {
 };
 
 /** Runs one turn. Throws only when the first model call fails (the host reports it); a failed retry keeps the first answer. */
-export async function runEditorAgentTurn(req: EditorAgentTurnRequest, deps: { callModel: EditorAgentModelCall }): Promise<EditorAgentTurnResult> {
-  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }) });
+export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { callModel: EditorAgentModelCall }): Promise<EditorAgentTurnResult> {
+  // Kit sections (F-142g): picked by code from the message, at most 3, only on a page turn that may add code sections.
+  // A host's own list is never taken: only the ids picked here are offered and accepted.
+  const kitsAllowed = input.allowCode && input.target.kind === "page" && (!input.allowedOps || input.allowedOps.includes("add_kit_section"));
+  const kitCandidates = kitsAllowed ? pickKitCandidates(input.message).map((entry) => entry.id) : [];
+  const req: EditorAgentTurnRequest = { ...input, kitCandidates };
+  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }), kits: kitCandidates.length > 0 });
   // Page scope is decided here, from what the model is shown: the host can't raise the op cap without it.
   const pageScope = isPageScopeTurn(req);
   const target: AgentTarget = { kind: req.target.kind, ...(req.target.sectionId && { sectionId: req.target.sectionId }), ...(pageScope && { scope: "page" as const }) };
@@ -159,6 +165,7 @@ export async function runEditorAgentTurn(req: EditorAgentTurnRequest, deps: { ca
     ...(req.makeId && { makeId: req.makeId }),
     // The server never takes a photo it can't vouch for: without the host's check only the section's own photos.
     allowImage: req.allowImage ?? (() => null),
+    kitFile: (kit) => (kitCandidates.includes(kit) ? kitFile(kit) : null),
   };
   const attempt = (output: EditorAgentModelOutput): Attempt => ({
     output,

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SectionInstance } from "../config/schema";
-import { joinSectionFile } from "../code/section-file";
+import { joinSectionFile, splitSectionFile } from "../code/section-file";
 import type { EditorAgentModelOp, EditorAgentModelOutput } from "./model-output";
 import { cleanAgentReply, cleanAgentSuggestions, editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema, toSectionOpCandidate } from "./model-output";
 import { applySectionOps, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, maxOpsFor } from "./section-ops";
 import { MAX_PAGE_PROMPT_BYTES } from "./serialize";
+import { kitFile } from "./kit-catalog";
 import { buildAgentContent, runEditorAgentTurn, type EditorAgentTurnRequest } from "./turn.server";
 
 const hero: SectionInstance = {
@@ -41,6 +42,7 @@ const row = (fields: Partial<EditorAgentModelOp> & { op: EditorAgentModelOp["op"
   settingsJson: null,
   blocksJson: null,
   editsJson: null,
+  kit: null,
   ...fields,
 });
 
@@ -427,5 +429,94 @@ describe("model output", () => {
   it("caps and cleans the reply", () => {
     expect(cleanAgentReply(`  ${"a".repeat(700)}\u0000`)).toHaveLength(600);
     expect(cleanAgentReply(null)).toBe("");
+  });
+});
+
+describe("runEditorAgentTurn: kit sections (F-142g)", () => {
+  type Call = { system: string; text: string };
+  const kitRow = (kit: string, extra: Partial<EditorAgentModelOp> = {}) => row({ op: "add_kit_section", kit, ...extra });
+  const QUESTIONS = JSON.stringify([{ type: "question", settings: { question: { ar: "التوصيل كام يوم؟", en: "How long is delivery?" }, answer: { ar: "من يومين لخمسة.", en: "Two to five days." } } }]);
+
+  it("offers the picked kit sections and adds one as a valid code section; the editor gets add_code_section with the kit file", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq", { blocksJson: QUESTIONS })]));
+    const result = await runEditorAgentTurn(request({ message: "add a FAQ" }), { callModel });
+    const { system, text } = callModel.mock.calls[0]![0];
+    expect(system).toContain("add_kit_section {after, kit");
+    expect(text).toContain("Ready sections for add_kit_section");
+    expect(text).toMatch(/^- faq — FAQ: /m);
+    expect(result.rejected).toEqual([]);
+    expect(result.ops).toHaveLength(1);
+    const op = result.ops[0] as { op: string; file: string; blocks: { type: string }[]; newSectionId: string };
+    expect(op.op).toBe("add_code_section");
+    // The kit file as the stored element joins it back (the schema JSON normalised).
+    const kit = splitSectionFile(kitFile("faq"));
+    const sent = splitSectionFile(op.file);
+    expect(sent.source).toBe(kit.source);
+    expect(sent.css).toBe(kit.css);
+    expect(sent.issues).toEqual([]);
+    expect(op.blocks.map((b) => b.type)).toEqual(["question"]);
+    expect(result.codeNodes).toHaveLength(1);
+    expect(result.content.sections.map((s) => s.id)).toEqual(["s-hero", op.newSectionId, "s-2"]);
+    expect(result.summary).toEqual(["Added a new section"]);
+    // The browser re-applies the normalised op with no kit support and gets the same page.
+    const again = applySectionOps(request().content, result.ops, { target: result.target, defaultLocale: "ar", allowCode: true });
+    expect(again.rejected).toEqual([]);
+    expect(again.content).toEqual(result.content);
+  });
+
+  it("picks from an Egyptian Arabic request too", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([]));
+    await runEditorAgentTurn(request({ message: "ضيف أسئلة شائعة تحت الواجهة" }), { callModel });
+    expect(callModel.mock.calls[0]![0].text).toMatch(/^- faq — /m);
+  });
+
+  it("refuses a kit id the model invents, or one not offered this turn (kit_not_found)", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([kitRow("pricing-table"), kitRow("hero-split")]));
+    const result = await runEditorAgentTurn(request({ message: "add a FAQ" }), { callModel });
+    expect(result.rejected.map((r) => r.code)).toEqual(["kit_not_found", "kit_not_found"]);
+    expect(result.applied).toEqual([]);
+    expect(callModel).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no kit op for a message that names none, and ignores a host's own list", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq")]));
+    const result = await runEditorAgentTurn(request({ message: "make the title red", kitCandidates: ["faq"] }), { callModel });
+    const { system, text } = callModel.mock.calls[0]![0];
+    expect(system).not.toContain("add_kit_section");
+    expect(text).not.toContain("Ready sections");
+    expect(result.rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+  });
+
+  it("shows at most 3 kit lines, however many the message names", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([]));
+    await runEditorAgentTurn(request({ message: "add a hero, products slider, categories grid, FAQ, contact us, newsletter and our story" }), { callModel });
+    const text = callModel.mock.calls[0]![0].text;
+    const block = text.split("Ready sections for add_kit_section")[1]!.split("\n\n")[0]!;
+    expect(block.split("\n").filter((l) => l.startsWith("- ")).length).toBe(3);
+  });
+
+  it("offers none when code is off, on a header turn, or when allowedOps leaves the op out (the Code Editor's list)", async () => {
+    for (const extra of [{ allowCode: false }, { allowedOps: ["update_code_section", "patch_code_section"] as const }]) {
+      const callModel = vi.fn(async (_args: Call) => answer([]));
+      await runEditorAgentTurn(request({ message: "add a FAQ", ...extra, allowedOps: extra.allowedOps ? [...extra.allowedOps] : undefined }), { callModel });
+      expect(callModel.mock.calls[0]![0].system).not.toContain("add_kit_section");
+      expect(callModel.mock.calls[0]![0].text).not.toContain("Ready sections");
+    }
+    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq")]));
+    const header = await runEditorAgentTurn(
+      request({ message: "add a FAQ", target: { kind: "header" }, section: hero, content: buildAgentContent({ target: { kind: "header" }, section: hero, outlineIds: [] })! }),
+      { callModel },
+    );
+    expect(callModel.mock.calls[0]![0].text).not.toContain("Ready sections");
+    expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
+  });
+
+  it("toSectionOpCandidate maps a kit row", () => {
+    expect(toSectionOpCandidate(row({ op: "add_kit_section", kit: "faq", after: "end", file: "ignored", settingsJson: '{"heading":{"ar":"أ","en":"A"}}' }))).toEqual({
+      op: "add_kit_section",
+      after: "end",
+      kit: "faq",
+      settings: { heading: { ar: "أ", en: "A" } },
+    });
   });
 });

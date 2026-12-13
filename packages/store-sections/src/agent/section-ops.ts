@@ -113,6 +113,18 @@ export const sectionOpSchema = z.discriminatedUnion("op", [
     newRootId: idSchema.optional(),
     newNodeId: idSchema.optional(),
   }),
+  /**
+   * A new section from the shared Liquid kit (F-142g): `kit` names a kit
+   * section offered this turn (the host's `kitFile`), whose file goes the
+   * `add_code_section` way. The normalised op IS an `add_code_section` with
+   * that file, so the editor needs neither the kit nor this op.
+   */
+  z.object({
+    op: z.literal("add_kit_section"),
+    after: z.union([z.literal("start"), z.literal("end"), idSchema]).optional(),
+    kit: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
+    ...codeFields,
+  }),
   z.object({ op: z.literal("update_code_section"), sectionId: idSchema, file: fileSchema.optional(), ...codeFields }),
   /**
    * Find-and-replace edits on the section's current file, applied in order on
@@ -154,8 +166,8 @@ export type SectionOp = z.infer<typeof sectionOpSchema>;
 export type SectionOpName = SectionOp["op"];
 export const SECTION_OP_NAMES = sectionOpSchema.options.map((o) => o.shape.op.value) as readonly SectionOpName[];
 
-export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "update_code_section", "patch_code_section", "convert_to_code_section"];
-const SECTION_LEVEL_OPS: readonly SectionOpName[] = ["add_code_section", "convert_to_code_section", "move_section", "remove_section", "duplicate_section"];
+export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "update_code_section", "patch_code_section", "convert_to_code_section"];
+const SECTION_LEVEL_OPS: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "convert_to_code_section", "move_section", "remove_section", "duplicate_section"];
 
 /** Ops that need only the page outline, not the section's elements. */
 const OUTLINE_ONLY_OPS: readonly SectionOpName[] = ["move_section", "remove_section", "duplicate_section"];
@@ -185,6 +197,7 @@ export const SECTION_OP_REJECT_CODES = [
   "invalid_code",
   "patch_no_match",
   "patch_ambiguous",
+  "kit_not_found",
   "too_many_sections",
   "not_allowed",
   "invalid_result",
@@ -237,6 +250,12 @@ export type ApplySectionOpsOptions = {
    * checked, and the seller can pick any photo in the sidebar anyway.
    */
   allowImage?: (src: string) => string | null;
+  /**
+   * `add_kit_section`: the file of a kit section offered this turn, or null
+   * for any other id (refused as `kit_not_found`). Server only (it composes
+   * the kit); without it every `add_kit_section` is refused.
+   */
+  kitFile?: (kit: string) => string | null;
   /**
    * A page-scope turn: the sections the model was shown in full. An element
    * or code op on any other section is refused as `outside_target` (the
@@ -511,6 +530,17 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     if (chrome && SECTION_LEVEL_OPS.includes(op.op)) return reject("chrome_locked");
 
     if (op.op === "add_code_section") return addCodeSection(op);
+    if (op.op === "add_kit_section") {
+      let file: string | null = null;
+      try {
+        file = opts.kitFile?.(op.kit) ?? null;
+      } catch {
+        file = null;
+      }
+      if (!file) return reject("kit_not_found");
+      const { kit: _kit, op: _name, ...rest } = op;
+      return addCodeSection({ ...rest, op: "add_code_section", file });
+    }
 
     const index = sections.findIndex((s) => s.id === op.sectionId);
     if (index < 0) return reject("section_not_found");
@@ -839,6 +869,7 @@ function codeOpValues(props: CodeNodeProps) {
 
 const SUMMARY: Record<SectionOpName, { ar: string; en: string }> = {
   add_code_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
+  add_kit_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
   update_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
   patch_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
   convert_to_code_section: { ar: "حوّلت القسم إلى قسم بالكود", en: "Rebuilt the section as a code section" },
