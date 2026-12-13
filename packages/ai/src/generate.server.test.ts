@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { APICallError, RetryError } from "ai"
 import { MockLanguageModelV4 } from "ai/test"
+import { simulateReadableStream } from "ai"
 import { z } from "zod"
 
 const logs: Array<Record<string, unknown>> = []
 vi.mock("./usage.server", () => ({ logAiUsage: async (row: Record<string, unknown>) => void logs.push(row) }))
 vi.mock("./providers.server", () => ({ google: () => () => { throw new Error("no real model in tests") } }))
 
-const { aiErrorKind, generateStructured } = await import("./generate.server")
+const { aiErrorKind, generateStructured, streamStructured } = await import("./generate.server")
 const { clearResultCache } = await import("./result-cache.server")
 
 const schema = z.object({ title: z.string() })
@@ -21,6 +22,23 @@ const result = (text: string) => ({
   },
   warnings: [],
 })
+
+const streamed = (text: string, parts = 3) => {
+  const step = Math.ceil(text.length / parts)
+  const deltas = Array.from({ length: parts }, (_, i) => text.slice(i * step, (i + 1) * step)).filter(Boolean)
+  const done = result(text)
+  return {
+    stream: simulateReadableStream({
+      chunks: [
+        { type: "stream-start" as const, warnings: [] },
+        { type: "text-start" as const, id: "t" },
+        ...deltas.map((delta) => ({ type: "text-delta" as const, id: "t", delta })),
+        { type: "text-end" as const, id: "t" },
+        { type: "finish" as const, finishReason: done.finishReason, usage: done.usage },
+      ],
+    }),
+  }
+}
 
 const base = {
   feature: "test",
@@ -208,6 +226,102 @@ describe("generateStructured", () => {
     })
     await expect(call).rejects.toThrow()
     expect(models).toEqual(["gemini-3.1-flash-lite"])
+  })
+})
+
+describe("streamStructured", () => {
+  const replySchema = z.object({ reply: z.string() })
+  const json = '{"reply":"Hello there, this is a longer answer"}'
+  beforeEach(() => {
+    logs.length = 0
+    clearResultCache()
+    delete process.env.AI_MODEL_SMART
+    delete process.env.AI_MODEL_FALLBACKS
+  })
+
+  it("returns the same object as generateStructured and logs one ok row with cost", async () => {
+    const plain = await generateStructured({
+      ...base, schema: replySchema, tier: "fast",
+      model: () => new MockLanguageModelV4({ doGenerate: result(json) }),
+    })
+    logs.length = 0
+    const out = await streamStructured({
+      ...base, schema: replySchema, tier: "fast",
+      model: () => new MockLanguageModelV4({ doStream: async () => streamed(json) }),
+    })
+    expect(out.object).toEqual(plain.object)
+    expect(out.modelId).toBe("gemini-3.1-flash-lite")
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ status: "ok", inputTokens: 2000, outputTokens: 300, costMicroUsd: 1000 * 0.25 + 1000 * 0.025 + 300 * 1.5 })
+  })
+
+  it("calls onPartial with a growing reply", async () => {
+    const partials: Array<{ reply?: string }> = []
+    await streamStructured({
+      ...base, schema: replySchema, tier: "fast",
+      onPartial: (partial) => partials.push(partial as { reply?: string }),
+      model: () => new MockLanguageModelV4({ doStream: async () => streamed(json, 4) }),
+    })
+    expect(partials.length).toBeGreaterThanOrEqual(2)
+    const replies = partials.map((p) => p.reply ?? "")
+    expect(replies.at(-1)!.length).toBeGreaterThan(replies[0]!.length)
+    for (let i = 1; i < replies.length; i++) expect(replies[i]!.startsWith(replies[i - 1]!)).toBe(true)
+  })
+
+  it("answers a cache hit without a model call or onPartial", async () => {
+    let calls = 0
+    let partials = 0
+    const opts = {
+      ...base, schema: replySchema, tier: "fast" as const, cacheMs: 60_000,
+      onPartial: () => void partials++,
+      model: () => {
+        calls++
+        return new MockLanguageModelV4({ doStream: async () => streamed(json) })
+      },
+    }
+    await streamStructured(opts)
+    const seen = partials
+    const hit = await streamStructured(opts)
+    expect(hit).toMatchObject({ cached: true, object: { reply: "Hello there, this is a longer answer" } })
+    expect(calls).toBe(1)
+    expect(partials).toBe(seen)
+  })
+
+  it("throws at once on an aborted signal: one model, an AbortError row, no retry", async () => {
+    const models: string[] = []
+    const controller = new AbortController()
+    controller.abort()
+    for (const fn of [streamStructured, generateStructured]) {
+      models.length = 0
+      logs.length = 0
+      const call = fn({
+        ...base, schema: replySchema, tier: "fast", abortSignal: controller.signal,
+        model: (id) => {
+          models.push(id)
+          return new MockLanguageModelV4({ doGenerate: result(json), doStream: async () => streamed(json) })
+        },
+      })
+      await expect(call).rejects.toSatisfy((error) => aiErrorKind(error) === "timeout" && (error as Error).name === "AbortError")
+      expect(models).toHaveLength(1)
+      expect(logs).toMatchObject([{ status: "error", errorCode: "AbortError" }])
+    }
+  })
+
+  it("stops without trying the next model when aborted during the stream", async () => {
+    const models: string[] = []
+    const controller = new AbortController()
+    await expect(
+      streamStructured({
+        ...base, schema: replySchema, tier: "fast", abortSignal: controller.signal,
+        onPartial: () => controller.abort(),
+        model: (id) => {
+          models.push(id)
+          return new MockLanguageModelV4({ doStream: async () => streamed(json, 4) })
+        },
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" })
+    expect(models).toHaveLength(1)
+    expect(logs).toMatchObject([{ status: "error", errorCode: "AbortError" }])
   })
 })
 

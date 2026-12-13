@@ -1,4 +1,4 @@
-import { APICallError, generateText, Output, RetryError, type LanguageModel } from "ai"
+import { APICallError, generateText, Output, RetryError, streamText, type LanguageModel } from "ai"
 import type { z } from "zod"
 import { modelChainForTier, type ModelTier } from "./models"
 import { costMicroUsd } from "./pricing"
@@ -54,6 +54,17 @@ export type GenerateStructuredOptions<TSchema extends z.ZodType> = {
   cacheMs?: number
   /** Test seam: the wait before retrying an overloaded first model. */
   busyRetryDelayMs?: number
+  /**
+   * Stops the call: nothing more is tried (no next model, no busy retry), the
+   * attempt is logged as an error with errorCode "AbortError", and an
+   * AbortError is thrown.
+   */
+  abortSignal?: AbortSignal
+}
+
+export type StreamStructuredOptions<TSchema extends z.ZodType> = GenerateStructuredOptions<TSchema> & {
+  /** Called with each partial object (deep partial); not on a cache hit. */
+  onPartial?: (partial: unknown) => void
 }
 
 /** Fits inside a 60 s route with time left to answer. */
@@ -106,24 +117,34 @@ export function aiErrorKind(error: unknown): AiErrorKind {
 const thinkingConfig = (modelId: string, level: GenerateStructuredOptions<z.ZodType>["thinkingLevel"]) =>
   /^gemini-2\./.test(modelId) ? { thinkingBudget: 0 } : { thinkingLevel: level ?? "low" }
 
+const abortError = (signal: AbortSignal) =>
+  signal.reason instanceof Error && signal.reason.name === "AbortError"
+    ? signal.reason
+    : new DOMException("The operation was aborted.", "AbortError")
+
+/** One attempt on one model. With `stream` it streams partials (same call, same logging). */
 async function callOnce<TSchema extends z.ZodType>(
   modelId: string,
-  options: GenerateStructuredOptions<TSchema>,
+  options: StreamStructuredOptions<TSchema>,
   timeoutMs: number,
+  stream: boolean,
 ) {
   const model = options.model ? options.model(modelId) : google()(modelId)
   const started = Date.now()
+  const signal = options.abortSignal
   try {
-    const result = await generateText({
+    if (signal?.aborted) throw abortError(signal)
+    const settings = {
       model,
       instructions: options.system,
-      messages: [{ role: "user", content: options.content.map(toSdkPart) }],
+      messages: [{ role: "user" as const, content: options.content.map(toSdkPart) }],
       output: Output.object({ schema: options.schema }),
       maxOutputTokens: options.maxOutputTokens ?? 4096,
       temperature: 0.4,
       // An overloaded model rarely recovers in seconds; the next model is the retry.
       maxRetries: 0,
       timeout: timeoutMs,
+      abortSignal: signal,
       providerOptions: {
         google: {
           // Listing copy needs little reasoning; thinking tokens bill as output.
@@ -131,8 +152,25 @@ async function callOnce<TSchema extends z.ZodType>(
           mediaResolution: MEDIA_RESOLUTION[options.mediaResolution ?? "medium"],
         },
       },
-    })
-    const usage = readUsage(result.usage)
+    }
+    let output: unknown
+    let rawUsage: unknown
+    if (stream) {
+      const streamed = streamText(settings)
+      for await (const partial of streamed.partialOutputStream) {
+        if (signal?.aborted) break
+        options.onPartial?.(partial)
+      }
+      if (signal?.aborted) throw abortError(signal)
+      output = await streamed.output
+      rawUsage = await streamed.usage
+    } else {
+      const result = await generateText(settings)
+      output = result.output
+      rawUsage = result.usage
+    }
+    if (signal?.aborted) throw abortError(signal)
+    const usage = readUsage(rawUsage)
     await logAiUsage({
       sellerId: options.sellerId,
       feature: options.feature,
@@ -143,7 +181,7 @@ async function callOnce<TSchema extends z.ZodType>(
       costMicroUsd: costMicroUsd(modelId, usage),
       latencyMs: Date.now() - started,
     })
-    return { object: result.output as z.infer<TSchema>, usage }
+    return { object: output as z.infer<TSchema>, usage }
   } catch (error) {
     await logAiUsage({
       sellerId: options.sellerId,
@@ -152,9 +190,9 @@ async function callOnce<TSchema extends z.ZodType>(
       model: modelId,
       status: "error",
       latencyMs: Date.now() - started,
-      errorCode: errorCode(error),
+      errorCode: signal?.aborted ? "AbortError" : errorCode(error),
     })
-    throw error
+    throw signal?.aborted ? abortError(signal) : error
   }
 }
 
@@ -182,9 +220,34 @@ const cacheKeyFor = (options: GenerateStructuredOptions<z.ZodType>) =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function generateStructured<TSchema extends z.ZodType>(
+type StructuredResult<TSchema extends z.ZodType> = {
+  object: z.infer<TSchema>
+  usage: CallUsage
+  modelId: string
+  cached?: boolean
+}
+
+export function generateStructured<TSchema extends z.ZodType>(
   options: GenerateStructuredOptions<TSchema>,
-): Promise<{ object: z.infer<TSchema>; usage: CallUsage; modelId: string; cached?: boolean }> {
+): Promise<StructuredResult<TSchema>> {
+  return run(options, false)
+}
+
+/**
+ * The same call as generateStructured (chain, busy retry, budget, cache, one
+ * usage row per attempt), but the model streams: each partial object goes to
+ * `onPartial` as it grows. A cache hit answers at once and never calls it.
+ */
+export function streamStructured<TSchema extends z.ZodType>(
+  options: StreamStructuredOptions<TSchema>,
+): Promise<StructuredResult<TSchema>> {
+  return run(options, true)
+}
+
+async function run<TSchema extends z.ZodType>(
+  options: StreamStructuredOptions<TSchema>,
+  stream: boolean,
+): Promise<StructuredResult<TSchema>> {
   const cacheKey = options.cacheMs ? cacheKeyFor(options) : null
   if (cacheKey) {
     const hit = readCachedResult<{ object: z.infer<TSchema>; modelId: string }>(cacheKey)
@@ -207,10 +270,12 @@ export async function generateStructured<TSchema extends z.ZodType>(
     const left = deadline - Date.now()
     if (index > 0 && left < MIN_CALL_MS) break
     try {
-      const result = { ...(await callOnce(modelId, options, Math.min(MAX_CALL_MS, left))), modelId }
+      const result = { ...(await callOnce(modelId, options, Math.min(MAX_CALL_MS, left), stream)), modelId }
       if (cacheKey) writeCachedResult(cacheKey, { object: result.object, modelId }, options.cacheMs ?? 0)
       return result
     } catch (error) {
+      // Stopped on purpose: no next model, no busy retry.
+      if (options.abortSignal?.aborted) throw error
       lastError = error
       console.warn(`[ai] ${options.feature} on ${modelId} failed (${errorCode(error)})`)
     }
