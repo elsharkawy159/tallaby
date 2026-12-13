@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SITE_SURFACES, type AgentEvent } from "@workspace/agent/site";
 import { AI_CREDIT_COSTS } from "@workspace/lib/billing/credit-costs";
 import { joinSectionFile } from "@workspace/store-sections/code-file";
 
@@ -32,6 +33,7 @@ vi.mock("@workspace/ai", () => ({
   aiErrorKind: () => "failed",
   checkDailyCap: mocks.checkDailyCap,
   generateStructured: mocks.generateStructured,
+  streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
   modelIdForTier: () => "model",
 }));
@@ -55,6 +57,7 @@ vi.mock("../../editor-entry.lib", () => ({
 }));
 
 const { codeEditorAiTurn } = await import("./code-editor-ai.server");
+const { runCodeEditorAiSurface } = await import("./code-editor-ai-turn.server");
 
 const STORE_ID = "11111111-1111-4111-8111-111111111111";
 const PAGE_ID = "22222222-2222-4222-8222-222222222222";
@@ -265,5 +268,18 @@ describe("codeEditorAiTurn", () => {
     mocks.claimAiCredits.mockResolvedValueOnce({ ok: false, error: "no_credits" });
     expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "aiNoCredits" });
     expect(mocks.generateStructured).not.toHaveBeenCalled();
+  });
+
+  it("core: emits reading, then the engine's steps, and no result or error event", async () => {
+    const events: AgentEvent[] = [];
+    const result = await runCodeEditorAiSurface(STORE_ID, input(), (e) => events.push(e));
+    expect(result.success).toBe(true);
+    const steps = events.filter((e) => e.type === "step").map((e) => (e as { key: string }).key);
+    expect(steps).toEqual(["reading", "writing", "checking"]);
+    expect(events.some((e) => e.type === "result" || e.type === "error")).toBe(false);
+  });
+
+  it("core: only the registry's op is allowed", () => {
+    expect(SITE_SURFACES.code_editor.allowedOps).toEqual(["update_code_section"]);
   });
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentEvent } from "@workspace/agent/site";
 
 const mocks = vi.hoisted(() => ({
   requireStore: vi.fn(),
@@ -39,6 +40,7 @@ vi.mock("@workspace/ai", () => ({
   aiErrorKind: () => "failed",
   checkDailyCap: mocks.checkDailyCap,
   generateStructured: mocks.generateStructured,
+  streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
   modelIdForTier: () => "model",
 }));
@@ -85,6 +87,7 @@ vi.mock("../../editor-entry.lib", () => ({
   },
 }));
 
+const { runEditWithAiSurface } = await import("./edit-with-ai-turn.server");
 const { editWithAiTurn, confirmEditWithAiAction, cancelEditWithAiAction, createEditWithAiUploads, editWithAiImportFile } = await import("./edit-with-ai.server");
 const { applySectionOps } = await import("@workspace/store-sections/agent");
 const serverModule = await import("./edit-with-ai.server");
@@ -596,6 +599,50 @@ describe("editWithAiTurn", () => {
     mocks.requireStore.mockRejectedValueOnce(new FakeAccessError("store_read_only"));
     expect(await editWithAiTurn(STORE_ID, input())).toEqual({ success: false, error: "readOnly" });
     expect(mocks.requireStore).toHaveBeenCalledWith(STORE_ID, { forWrite: true });
+  });
+
+  describe("core events", () => {
+    const stepsOf = (events: AgentEvent[]) => events.filter((e) => e.type === "step").map((e) => (e as { key: string }).key);
+
+    it("a site turn emits reading, then the engine's steps", async () => {
+      const events: AgentEvent[] = [];
+      const result = await runEditWithAiSurface(STORE_ID, input(), (e) => events.push(e));
+      expect(result.success).toBe(true);
+      expect(stepsOf(events)).toEqual(["reading", "writing", "checking"]);
+      expect(events.some((e) => e.type === "result" || e.type === "error")).toBe(false);
+    });
+
+    it("a question emits reading and streams the reply as growth only", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.generateStructured.mockImplementation(async (args: { onPartial?: (p: unknown) => void }) => {
+        args.onPartial?.({ reply: "Hel" });
+        args.onPartial?.({ reply: "Hello th" });
+        args.onPartial?.({ reply: "Other" });
+        return { object: { reply: "Hello there", suggestions: [] }, cached: false };
+      });
+      const events: AgentEvent[] = [];
+      const result = await runEditWithAiSurface(STORE_ID, input({ message: "review my page, what should I improve?", attachments: [] }), (e) => events.push(e));
+      expect(result).toMatchObject({ success: true, data: { route: "advice", reply: "Hello there" } });
+      expect(stepsOf(events)).toEqual(["reading"]);
+      expect(events.filter((e) => e.type === "reply_delta").map((e) => (e as { text: string }).text)).toEqual(["Hel", "lo th"]);
+    });
+
+    it("a store-data turn emits reading, then proposing before the agent runs", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.runStoreAgentTurn.mockResolvedValue({ text: "Proposed", proposals: [], rejected: [], reads: [], steps: 1 });
+      const events: AgentEvent[] = [];
+      const result = await runEditWithAiSurface(STORE_ID, input({ message: "set delivery to Cairo at 50 pounds", attachments: [] }), (e) => events.push(e));
+      expect(result.success).toBe(true);
+      expect(stepsOf(events)).toEqual(["reading", "proposing"]);
+    });
+
+    it("a router call is announced as routing", async () => {
+      mocks.verify.mockResolvedValue({ ok: true, images: [], files: [], recorded: false });
+      mocks.generateStructured.mockResolvedValue({ object: { route: "none", reply: "Tell me more", target: null, sectionId: null, scope: null }, cached: false });
+      const events: AgentEvent[] = [];
+      await runEditWithAiSurface(STORE_ID, input({ message: "hmm", attachments: [] }), (e) => events.push(e));
+      expect(stepsOf(events)).toEqual(["reading", "routing"]);
+    });
   });
 });
 

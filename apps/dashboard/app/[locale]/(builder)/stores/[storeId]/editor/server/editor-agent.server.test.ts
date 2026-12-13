@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentEvent } from "@workspace/agent/site";
 import { joinSectionFile } from "@workspace/store-sections/code-file";
 
 const mocks = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ vi.mock("@workspace/ai", () => ({
   aiErrorKind: () => "failed",
   checkDailyCap: mocks.checkDailyCap,
   generateStructured: mocks.generateStructured,
+  streamStructured: mocks.generateStructured,
   logAiUsage: mocks.logAiUsage,
   modelIdForTier: () => "model",
 }));
@@ -68,6 +70,7 @@ vi.mock("../editor-entry.lib", () => ({
 }));
 
 const { editorAgentTurn } = await import("./editor-agent.server");
+const { runEditorAgentSurface } = await import("./editor-agent-turn.server");
 
 const STORE_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -224,5 +227,22 @@ describe("editorAgentTurn", () => {
     }
     expect(mocks.generateStructured).not.toHaveBeenCalled();
     expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+  });
+
+  it("core: emits reading, then the engine's steps, and no result or error event", async () => {
+    const events: AgentEvent[] = [];
+    const result = await runEditorAgentSurface(STORE_ID, input(), (e) => events.push(e));
+    expect(result.success).toBe(true);
+    const steps = events.filter((e) => e.type === "step").map((e) => (e as { key: string }).key);
+    expect(steps[0]).toBe("reading");
+    expect(steps).toEqual(["reading", "writing", "checking"]);
+    expect(events.some((e) => e.type === "result" || e.type === "error")).toBe(false);
+  });
+
+  it("core: emits nothing when a gate refuses", async () => {
+    const events: AgentEvent[] = [];
+    mocks.isSwitchOn.mockResolvedValue(false);
+    expect(await runEditorAgentSurface(STORE_ID, input(), (e) => events.push(e))).toEqual({ success: false, error: "notFound" });
+    expect(events).toEqual([]);
   });
 });

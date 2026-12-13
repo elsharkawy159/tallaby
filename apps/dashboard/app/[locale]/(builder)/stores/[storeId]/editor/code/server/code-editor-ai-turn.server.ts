@@ -1,0 +1,165 @@
+import { createAiMeter, runSiteEdit, SITE_SURFACES, type Emit } from "@workspace/agent/site";
+import { aiConfigured } from "@workspace/ai";
+import { getStoreForEditor } from "@workspace/lib/store-sites/server";
+import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
+import { validatePageContent, type SiteLocale } from "@workspace/store-sections";
+import { codeSectionNode, type SectionOpName } from "@workspace/store-sections/agent";
+import { siteOutline } from "@workspace/store-sections/agent-server";
+import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
+import { storeBuilderEnabled } from "@/components/dashboard/sidebar.config";
+import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
+import { createRateLimiter } from "@/lib/rate-limit.lib";
+import { isSwitchOn } from "@/lib/stores/platform-switches.server";
+import { CODE_EDITOR_AI_AVAILABLE } from "../../editor-entry.lib";
+import { loadCodePreviewStore } from "../../server/code-preview.data";
+import { codeEditorAiInputSchema, type CodeEditorAiError, type CodeEditorAiResult } from "./code-editor-ai.dto";
+import { fixMessage } from "./code-editor-ai.lib";
+
+/**
+ * The Code Editor's AI (ROADMAP F-142p): change, fix or explain the open code
+ * section, on the shared site engine (`runSiteEdit`). It writes nothing: it
+ * answers with the proposed file, which the IDE shows as a diff and saves
+ * through the normal file save (draft version checked) on Accept.
+ *
+ * In order: the store belongs to the session seller and can be edited, the AI
+ * is on (in code, the website builder for this seller, and the `editor_agent`,
+ * `code_sections` and `code_blocks` switches, like the Code Editor page), an AI provider, the
+ * burst limit, the input. The file is read from the saved draft of the
+ * session's store, never from the client, and must be a code section. Then
+ * the daily cap and 1 point (`code_editor_ai`), claimed before the call and
+ * given back when the file did not change or the answer came from the cache. The model
+ * may only rewrite that section (`update_code_section`); an explanation takes
+ * no op and keeps its point (the answer is the product).
+ *
+ * Cost (docs/ai.md): the engine's one `fast` call, thinking `minimal`, capped
+ * inputs, a 10-minute result cache, one retry only when the code fails its
+ * checks. Logs ids and counts only, never the message or the code.
+ */
+
+const SURFACE = SITE_SURFACES.code_editor;
+
+// Bursts per instance; the daily cap is the real, cross-instance limit.
+const burstLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+
+const CHANGE_OPS: readonly SectionOpName[] = SURFACE.allowedOps ?? [];
+
+const fail = (error: CodeEditorAiError): CodeEditorAiResult => ({ success: false, error });
+
+export async function runCodeEditorAiSurface(storeId: string, input: unknown, emit: Emit, abortSignal?: AbortSignal): Promise<CodeEditorAiResult> {
+  let sellerId: string;
+  let ownStoreId: string;
+  try {
+    const access = await requireStore(String(storeId ?? ""), { forWrite: true });
+    sellerId = access.seller.sellerId;
+    ownStoreId = access.store.id;
+  } catch (error) {
+    if (!isAccessError(error)) throw error;
+    return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
+  }
+
+  const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: SURFACE.feature, dailyLimitEnv: SURFACE.dailyLimitEnv, ...(abortSignal && { abortSignal }) });
+
+  try {
+    if (!CODE_EDITOR_AI_AVAILABLE || !storeBuilderEnabled(sellerId) || !(await switchesOn())) return fail("notFound");
+    if (!aiConfigured()) return fail("aiUnavailable");
+    if (!burstLimiter.check(`code-editor-ai:${sellerId}`)) return fail("rateLimited");
+    const parsed = codeEditorAiInputSchema.safeParse(input);
+    if (!parsed.success) return fail("invalidInput");
+    const turn = parsed.data;
+    const ref = parseFileId(turn.fileId);
+    if (ref?.type !== "page") return fail("invalidInput");
+    const { sectionId } = ref;
+    emit({ type: "step", key: "reading" });
+
+    // The saved draft of the session's store only: another store's page id finds nothing.
+    const [editor, row] = await Promise.all([getStoreForEditor(sellerId, ownStoreId), loadCodePreviewStore(sellerId, ownStoreId, ref.pageId)]);
+    const page = editor?.pages.find((p) => p.id === ref.pageId);
+    if (!editor || !row || !page) return fail("notFound");
+    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS });
+    if (!pageContent.success) return fail("generic");
+    const sections = pageContent.data.sections;
+    const section = sections.find((s) => s.id === sectionId) ?? null;
+    const codeNode = section ? codeSectionNode(section.componentTree) : null;
+    if (!section || !codeNode) return fail("notFound");
+    // From the validated section, the same normalised content the engine reads, so the two files differ only by the change.
+    const previousFile = codeFileText(codeNode);
+
+    const defaultLocale: SiteLocale = editor.store.defaultLocale === "en" ? "en" : "ar";
+    const supported = (editor.store.supportedLocales ?? []).filter((l): l is SiteLocale => l === "ar" || l === "en");
+    const explain = turn.mode === "explain";
+
+    const opened = await meter.open();
+    if (!opened.ok) return fail(opened.error);
+    const charged = await meter.charge();
+    if (!charged.ok) return fail(charged.error);
+
+    // Settled by the runner: a change that applied nothing, or came back from the cache, is free.
+    const outcome = await runSiteEdit(meter, opened.remaining, {
+      message: turn.mode === "fix" && turn.issue ? fixMessage(turn.issue, turn.message) : turn.message,
+      uiLocale: turn.uiLocale,
+      contentLocale: defaultLocale,
+      target: { kind: "page", sectionId },
+      section,
+      outline: siteOutline(sections, defaultLocale).map(({ id, name, kind }) => ({ id, name, kind })),
+      history: turn.history,
+      store: { name: row.name, defaultLocale, locales: supported.length ? supported : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
+      allowCode: true,
+      allowedOps: explain ? [] : CHANGE_OPS,
+      content: { sections },
+      ...(explain && { keepPointWithoutChange: true }),
+    }, undefined, emit);
+    if (!outcome.ok) {
+      // The usage rows (with the error codes) are written by generateStructured.
+      console.error("[code-editor-ai] model call failed", { storeId: ownStoreId, kind: outcome.kind });
+      return fail("aiFailed");
+    }
+    const { result, pointsUsed } = outcome;
+
+    const updated = result.applied.length ? codeSectionNode(result.content.sections.find((s) => s.id === sectionId)?.componentTree) : null;
+    const text = updated ? codeFileText(updated) : null;
+    // Only values changed (they are not in the file, and Accept saves the file only): nothing to show, so it is free.
+    const file = text !== null && text !== previousFile ? text : null;
+    let creditsUsed = pointsUsed;
+    if (file === null && !explain && creditsUsed > 0) {
+      await meter.refund();
+      creditsUsed = 0;
+    }
+
+    console.info("[code-editor-ai] turn", {
+      storeId: ownStoreId,
+      mode: turn.mode,
+      applied: result.applied.length,
+      rejected: result.rejected.length,
+      calls: meter.calls,
+      retried: result.retried,
+    });
+    return {
+      success: true,
+      data: {
+        reply: result.reply,
+        file,
+        previousFile,
+        creditsUsed,
+        creditsRemaining: await meter.creditsLeft(),
+        rejected: result.rejected.map(({ code }) => ({ code })),
+      },
+    };
+  } catch (error) {
+    await meter.refund();
+    if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
+    // Ids only: never the message or the code.
+    console.error("[code-editor-ai] failed", { storeId: ownStoreId });
+    return fail("generic");
+  }
+}
+
+/** The platform kill switch (a missing row means off) and the Code Editor page's own switches (`codeBlocksEnabled`). */
+async function switchesOn(): Promise<boolean> {
+  const read = (key: Parameters<typeof isSwitchOn>[0]) => isSwitchOn(key).catch(() => false);
+  const [agent, codeSections, codeBlocks] = await Promise.all([read("editor_agent"), read("code_sections"), read("code_blocks")]);
+  return agent && codeSections && codeBlocks;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value != null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}

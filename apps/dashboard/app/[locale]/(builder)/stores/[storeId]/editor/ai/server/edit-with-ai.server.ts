@@ -1,134 +1,34 @@
 "use server";
 
-import { createAiMeter, runSiteEdit, type AiMeter } from "@workspace/agent/site";
-import { aiConfigured, aiErrorKind } from "@workspace/ai";
-import { parseStoreCurrency } from "@workspace/lib";
-import { aiCreditCost } from "@workspace/lib/billing/credit-costs";
+import { noEmit } from "@workspace/agent/site";
 import { getAiCreditStatus } from "@workspace/lib/billing/credits";
 import { getBillingState } from "@workspace/lib/billing/server";
-import { getStoreForEditor } from "@workspace/lib/store-sites/server";
-import { validatePageContent, type SectionInstance, type SiteLocale } from "@workspace/store-sections";
-import {
-  cleanAgentReply,
-  cleanAgentSuggestions,
-  serializeSiteOutline,
-  siteOutline,
-  siteOutlineEntry,
-  type EditorAgentImage,
-  type SiteOutlineEntry,
-} from "@workspace/store-sections/agent-server";
-import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
-import { revalidateDashboardPath } from "@/lib/i18n/revalidate-dashboard-path.server";
 import { createRateLimiter } from "@/lib/rate-limit.lib";
-import { isSwitchOn } from "@/lib/stores/platform-switches.server";
-import { EDIT_WITH_AI_AVAILABLE } from "../../editor-entry.lib";
-import { mediaImageCheck, mediaPathsIn, ownMediaImages, type AgentMediaImage } from "../../server/agent-images.server";
-import { renderAgentCodePreviews } from "../../server/agent-previews.server";
-import { loadCodePreviewStore } from "../../server/code-preview.data";
 import {
   actionIdSchema,
-  editWithAiInputSchema,
   editWithAiUploadsInputSchema,
-  type EditWithAiCard,
   type EditWithAiConfirmView,
-  type EditWithAiError,
   type EditWithAiInput,
   type EditWithAiResult,
-  type EditWithAiRoute,
-  type EditWithAiTargetInput,
   type EditWithAiTurnView,
   type EditWithAiUpload,
   type EditWithAiUploadsInput,
 } from "./edit-with-ai.dto";
-import {
-  EDIT_WITH_AI_ADVICE_SYSTEM,
-  EDIT_WITH_AI_FEATURE,
-  EDIT_WITH_AI_ROUTER_SYSTEM,
-  editWithAiAdviceSchema,
-  editWithAiAdviceText,
-  editWithAiRouterSchema,
-  editWithAiRouterText,
-  MAX_ADVICE_REPLY_LENGTH,
-  outOfReach,
-  pageFacts,
-  pickTargetByCode,
-  routeByCode,
-  scopeByCode,
-  wantsPublish,
-  type CodeTarget,
-  type EditWithAiPageContext,
-} from "./edit-with-ai.lib";
-import { agentErrorKey, editWithAiContext, editWithAiRuntime, pendingPublishes, runStoreAgentTurn, storeTurnSummary, toProposalView } from "./edit-with-ai-agent.server";
-import { signEditWithAiFileLink, signEditWithAiUploads, verifyEditWithAiAttachments } from "./edit-with-ai-files.server";
+import { agentErrorKey, editWithAiContext, editWithAiRuntime, pendingPublishes } from "./edit-with-ai-agent.server";
+import { signEditWithAiFileLink, signEditWithAiUploads } from "./edit-with-ai-files.server";
+import { access, fail, runEditWithAiSurface, switchOn } from "./edit-with-ai-turn.server";
 
 /**
  * "Edit with AI" (owner request 2026-11-26): the chat of the website editor's
- * AI layout. One turn can change the site's DRAFTS (it returns validated ops
- * that the editor applies to its own drafts as one undo step; this action
- * writes nothing, and autosave saves them through the normal validated draft
- * save), propose store changes (products, settings, shipping, theme) as
- * confirm cards of the agent core, or turn an attached products file into a
- * card that opens the existing from-file import. Nothing is published: the
- * seller's Publish button calls the editor's existing `publish` action.
- *
- * A site turn reads the SAVED drafts: the editor saves its pending edits
- * before every turn, so they are what the canvas shows. The page and the
- * selected section come from the client as ids only and must exist in those
- * drafts.
- *
- * Order of checks: the store is the session seller's and writable, the
- * `editor_agent` switch, AI is set up, a burst limit, the input caps and the
- * attachments (uploaded, this seller's and store's, real type), the daily
- * cap, then 1 AI credit for a site turn (claimed before the edit call, given
- * back when no op applied or the answer came from the result cache).
- * A store-data turn costs its skill's price per message (`storeTurn`, F-136),
- * and confirming a card it proposed is free. Logs ids and counts only.
- *
- * Cost (docs/ai.md): code routes, picks the section and tells a page-wide
- * request when it can; else one `fast`, thinking-minimal router call on a
- * capped outline; then the editor agent's one `fast` call (one retry only
- * for a failed code op). A page-wide request shows the model the page's tree
- * sections within `MAX_PAGE_PROMPT_BYTES`, still in that one call.
- *
- * Two answers change nothing and cost no credit: "advice" (a question about
- * the website: one `fast` call on the capped outline and facts counted by
- * code; it counts toward the daily cap) and "help" (something this chat
- * can't do: code answers with a link to the page that does it, no model).
+ * AI layout. The turn itself is `runEditWithAiSurface` (`edit-with-ai-turn.server.ts`,
+ * its doc has the order of checks and the cost rules); this file keeps the
+ * attachment uploads, the from-file import link and confirm / cancel of the
+ * cards a turn proposed. Logs ids and counts only.
  */
-
-const ROUTER_OUTPUT_TOKENS = 300;
-/** An advice answer is at most 900 characters and 3 short suggestions. */
-const ADVICE_OUTPUT_TOKENS = 1000;
 
 // Bursts per instance; the daily cap is the real, cross-instance limit.
-const turnLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 const actionLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 
-const fail = <T>(error: EditWithAiError): EditWithAiResult<T> => ({ success: false, error });
-
-type Access = { sellerId: string; storeId: string; userId: string; storeName: string };
-
-async function access(storeId: unknown): Promise<Access | EditWithAiError> {
-  try {
-    const found = await requireStore(String(storeId ?? ""), { forWrite: true });
-    return { sellerId: found.seller.sellerId, storeId: found.store.id, userId: found.seller.userId, storeName: found.store.name };
-  } catch (error) {
-    if (!isAccessError(error)) throw error;
-    return error.code === "store_read_only" ? "readOnly" : "notFound";
-  }
-}
-
-/**
- * The platform kill switch (F-83c): a missing row means off. Edit with AI off
- * in code (`EDIT_WITH_AI_AVAILABLE`, owner 2026-12-01) is off too, so every
- * action below refuses before any AI call, upload or credit.
- */
-const switchOn = async () => EDIT_WITH_AI_AVAILABLE && (await isSwitchOn("editor_agent").catch(() => false));
-
-function emptyView(route: EditWithAiRoute, reply: string): EditWithAiTurnView {
-  return { reply, route, siteChanges: null, proposals: [], cards: [], suggestions: [], links: [], rejected: [], creditsUsed: 0, creditsRemaining: null };
-}
 
 /** The seller's AI credits now, read after the turn's claim or refund settled. Never cached; null before the USD switch or when the read fails. */
 async function creditsLeft(sellerId: string, usdLive: boolean): Promise<number | null> {
@@ -137,13 +37,6 @@ async function creditsLeft(sellerId: string, usdLive: boolean): Promise<number |
     .then((status) => status.total)
     .catch(() => null);
 }
-
-const REPLIES = {
-  import: { ar: "جهزت لك ملف المنتجات. اضغط على البطاقة عشان تراجع المنتجات قبل ما تضيفها.", en: "Your products file is ready. Open the card to review the products before adding them." },
-  noTarget: { ar: "مش لاقي الجزء ده في الموقع. قولّي اسم القسم أو مكانه.", en: "I couldn't find that part of the site. Tell me the section's name or where it is." },
-  none: { ar: "قولّي تحب تغيّر إيه في موقعك أو منتجاتك.", en: "Tell me what you'd like to change on your site or products." },
-  help: { ar: "ده مش بيتعمل من المحادثة دي. هتلاقيه في الصفحة دي من لوحة التحكم:", en: "I can't do that from this chat. You'll find it on this page of your dashboard:" },
-} as const;
 
 // ---------------------------------------------------------------------------
 // Uploads
@@ -187,355 +80,6 @@ export async function editWithAiImportFile(storeId: string, fileRef: string): Pr
 }
 
 // ---------------------------------------------------------------------------
-// The turn
-// ---------------------------------------------------------------------------
-
-export async function editWithAiTurn(storeId: string, input: EditWithAiInput): Promise<EditWithAiResult<EditWithAiTurnView>> {
-  const who = await access(storeId);
-  if (typeof who === "string") return fail(who);
-  const { sellerId } = who;
-  const ownStoreId = who.storeId;
-
-  // Model calls a day for this feature (router + edit); x10 on Pro.
-  const meter = createAiMeter({ sellerId, storeId: ownStoreId, feature: EDIT_WITH_AI_FEATURE, dailyLimitEnv: "AI_EDIT_WITH_AI_DAILY_LIMIT" });
-
-  try {
-    if (!(await switchOn())) return fail("notFound");
-    if (!aiConfigured()) return fail("aiUnavailable");
-    if (!turnLimiter.check(`edit-ai:${sellerId}`)) return fail("rateLimited");
-    const parsed = editWithAiInputSchema.safeParse(input);
-    if (!parsed.success) return fail("invalidInput");
-    const turn = parsed.data;
-
-    const verified = turn.attachments.length ? await verifyEditWithAiAttachments(sellerId, ownStoreId, turn.attachments) : { ok: true as const, images: [], files: [], recorded: false };
-    if (!verified.ok) return fail("attachmentInvalid");
-    if (verified.recorded) revalidateDashboardPath(`/stores/${ownStoreId}/website/media`);
-
-    const code = routeByCode({ message: turn.message, hasFile: verified.files.length > 0, imageCount: verified.images.length });
-
-    // A products file never runs a model: the card opens the existing import with it.
-    if (code?.route === "import") {
-      const cards: EditWithAiCard[] = verified.files.map((file) => ({
-        kind: "import_products",
-        fileRef: file.path,
-        fileName: file.name,
-        href: `/stores/${ownStoreId}/products/add/from-file?aiFile=${encodeURIComponent(file.path)}`,
-      }));
-      console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "import", files: cards.length });
-      return { success: true, data: { ...emptyView("import", REPLIES.import[turn.uiLocale]), cards } };
-    }
-
-    // Something this chat can't do, said plainly: code answers with the page that does it (no model, no cap).
-    // A website edit that only mentions such a thing ("write cash on delivery in the banner") goes on as an edit,
-    // and so do a question (advice) and a product request.
-    if (code?.route !== "advice" && code?.route !== "products") {
-      const help = outOfReach(turn.message, ownStoreId, { strongOnly: true }).filter((link) => code?.route !== "site" || link.key === "pages");
-      if (help.length) {
-        console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "help", links: help.length });
-        return { success: true, data: { ...emptyView("help", REPLIES.help[turn.uiLocale]), links: help } };
-      }
-    }
-
-    const opened = await meter.open();
-    if (!opened.ok) return fail(opened.error);
-
-    const [editor, row, allowCode] = await Promise.all([
-      getStoreForEditor(sellerId, ownStoreId),
-      loadCodePreviewStore(sellerId, ownStoreId, undefined),
-      isSwitchOn("code_sections").catch(() => false),
-    ]);
-    if (!editor || !row) return fail("notFound");
-    const defaultLocale: SiteLocale = editor.store.defaultLocale === "en" ? "en" : "ar";
-    const locales = (editor.store.supportedLocales ?? []).filter((l): l is SiteLocale => l === "ar" || l === "en");
-    // The language the canvas shows, only when it is one of the store's.
-    const contentLocale: SiteLocale = turn.contentLocale && (turn.contentLocale === defaultLocale || locales.includes(turn.contentLocale)) ? turn.contentLocale : defaultLocale;
-    const page = turn.pageId ? editor.pages.find((p) => p.id === turn.pageId) : (editor.pages.find((p) => p.isHome) ?? editor.pages[0]);
-    if (!page) return fail("notFound");
-    const pageContent = validatePageContent(page.draftContent ?? { sections: [] }, { serverChecks: CODE_SERVER_CHECKS });
-    if (!pageContent.success) return fail("generic");
-    const header = validChrome(editor.store.sharedHeader);
-    const footer = validChrome(editor.store.sharedFooter);
-    const outline = siteOutline(pageContent.data.sections, defaultLocale);
-    const pageContext: EditWithAiPageContext = { name: pageName(page.name, defaultLocale), kind: page.kind === "product" ? "product" : page.isHome ? "home" : "page" };
-    const outlineText = () => serializeSiteOutline({ page: outline, header: header ? siteOutlineEntry(header, defaultLocale) : null, footer: footer ? siteOutlineEntry(footer, defaultLocale) : null });
-    // The canvas selection: ids only, used only when they are in the loaded drafts.
-    const selected = selectedTarget(turn.target, pageContent.data.sections, !!header, !!footer);
-    const withCredits = async (view: EditWithAiTurnView): Promise<EditWithAiTurnView> => ({ ...view, creditsRemaining: await meter.creditsLeft() });
-
-    // Route and section: code first, else one cheap router call on the outline.
-    let route: Exclude<EditWithAiRoute, "import" | "help"> | null = code ? code.route : null;
-    let target: CodeTarget | null = null;
-    /** A site turn about the whole page: the model reads the page's sections, not one. */
-    let pageScope = false;
-    const routerCall = () =>
-      meter.model({
-        schema: editWithAiRouterSchema,
-        system: EDIT_WITH_AI_ROUTER_SYSTEM,
-        text: editWithAiRouterText({ outlineText: outlineText(), message: turn.message, imageCount: verified.images.length, page: pageContext, selected: !!selected }),
-        maxOutputTokens: ROUTER_OUTPUT_TOKENS,
-      });
-
-    if (route === null || route === "site") {
-      // A selected section is the target; else code picks it when it can.
-      target = route === "site" ? (selected ?? pickTargetByCode({ message: turn.message, outline, hasHeader: !!header, hasFooter: !!footer })) : null;
-      // Code can tell the request is about the whole page: no router call.
-      if (route === "site" && !target && scopeByCode(turn.message) === "page") {
-        target = { kind: "page" };
-        pageScope = true;
-      }
-      if (!target) {
-        let routed: Awaited<ReturnType<typeof routerCall>>;
-        try {
-          routed = await routerCall();
-        } catch (error) {
-          console.error("[edit-with-ai] router failed", { storeId: ownStoreId, kind: aiErrorKind(error) });
-          return fail("aiFailed");
-        }
-        if (route === null) route = routed.route;
-        if (route === "none") {
-          console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "none", calls: meter.calls });
-          return { success: true, data: await withCredits({ ...emptyView("none", (routed.reply ?? "").trim().slice(0, 300) || REPLIES.none[turn.uiLocale]), links: outOfReach(turn.message, ownStoreId) }) };
-        }
-        if (route === "site") {
-          target = selected ?? targetFromRouter(routed, outline, !!header, !!footer);
-          // The whole page, when the router (or code, when the router left the scope out) says so and nothing is selected.
-          if (!selected && target?.kind === "page" && !target.sectionId && (routed.scope === "page" || (routed.scope == null && scopeByCode(turn.message) === "page"))) {
-            target = { kind: "page" };
-            pageScope = true;
-          }
-        }
-      }
-    }
-
-    // ---- A question about the website: an answer and follow-ups, no ops and no credit ----
-    if (route === "advice") {
-      let advice: { reply: string; suggestions: string[] | null };
-      try {
-        // The facts are counted by code and the answer is short copy, so no reasoning budget (docs/ai.md rule 5).
-        advice = await meter.model({
-          schema: editWithAiAdviceSchema,
-          system: EDIT_WITH_AI_ADVICE_SYSTEM,
-          text: editWithAiAdviceText({
-            outlineText: outlineText(),
-            message: turn.message,
-            facts: pageFacts(pageContent.data.sections, outline),
-            page: pageContext,
-            selected: !!selected,
-            locales: locales.length ? locales : [defaultLocale],
-            history: turn.history,
-          }),
-          maxOutputTokens: ADVICE_OUTPUT_TOKENS,
-        });
-      } catch (error) {
-        console.error("[edit-with-ai] advice failed", { storeId: ownStoreId, kind: aiErrorKind(error) });
-        return fail("aiFailed");
-      }
-      const suggestions = cleanAgentSuggestions(advice.suggestions);
-      console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "advice", calls: meter.calls, suggestions: suggestions.length });
-      return {
-        success: true,
-        data: await withCredits({ ...emptyView("advice", cleanAgentReply(advice.reply, MAX_ADVICE_REPLY_LENGTH) || REPLIES.none[turn.uiLocale]), suggestions }),
-      };
-    }
-
-    if (route !== "site") {
-      const answered = await storeTurn({
-        who,
-        route: route as StoreRoute,
-        message: turn.message,
-        uiLocale: turn.uiLocale,
-        history: turn.history,
-        images: verified.images,
-        currency: parseStoreCurrency(row.settings).currency,
-        meter,
-      });
-      return answered.success ? { success: true, data: await withCredits(answered.data) } : answered;
-    }
-
-    // ---- A site turn ----
-    const noTarget = async () => ({ success: true as const, data: await withCredits({ ...emptyView("site", REPLIES.noTarget[turn.uiLocale]), links: outOfReach(turn.message, ownStoreId) }) });
-    if (!target) return await noTarget();
-    const chrome = target.kind === "header" ? header : target.kind === "footer" ? footer : null;
-    if (target.kind !== "page" && !chrome) return await noTarget();
-    const sectionId = target.kind === "page" ? target.sectionId : undefined;
-    const section = target.kind === "page" ? (sectionId ? (pageContent.data.sections.find((s) => s.id === sectionId) ?? null) : null) : chrome;
-    if (target.kind === "page" && sectionId && !section) return await noTarget();
-
-    // Photos: this turn's uploads, and the store's media the seller linked in the message.
-    const mentioned = mediaPathsIn(turn.message);
-    const media: AgentMediaImage[] = [
-      ...verified.images,
-      ...(mentioned.length ? await ownMediaImages(sellerId, ownStoreId, mentioned.filter((p) => !verified.images.some((i) => i.path === p))) : []),
-    ];
-    const images: EditorAgentImage[] = media.map(({ src, label }) => ({ src, label }));
-
-    // The price comes from the credit table (F-136); a free feature takes nothing.
-    const charged = await meter.charge();
-    if (!charged.ok) return fail(charged.error);
-
-    const agentTarget = target.kind === "page" ? { kind: "page" as const, ...(sectionId && { sectionId }) } : { kind: target.kind };
-    // Page scope only with nothing targeted: the core checks it again and marks the target it returns.
-    const pageSections = pageScope && target.kind === "page" && !sectionId ? pageContent.data.sections : undefined;
-    // Settled by the runner: a turn that changed nothing, or came back from the cache, is free.
-    const outcome = await runSiteEdit(meter, opened.remaining, {
-      message: turn.message,
-      uiLocale: turn.uiLocale,
-      contentLocale,
-      target: agentTarget,
-      section,
-      outline: outline.map(({ id, name, kind }) => ({ id, name, kind })),
-      history: turn.history,
-      store: { name: row.name, defaultLocale, locales: locales.length ? locales : [defaultLocale], colors: asRecord(row.colors), typography: asRecord(row.typography) },
-      allowCode,
-      // The saved drafts (the editor saved its pending edits before the turn): the page, or the header or footer alone.
-      content: target.kind === "page" ? { sections: pageContent.data.sections } : { sections: [chrome!] },
-      page: pageContext,
-      ...(pageSections && { pageSections }),
-      images,
-      allowImage: mediaImageCheck(media),
-      suggestions: true,
-    });
-    if (!outcome.ok) {
-      console.error("[edit-with-ai] model call failed", { storeId: ownStoreId, kind: outcome.kind });
-      return fail("aiFailed");
-    }
-    const { result, pointsUsed } = outcome;
-
-    const rejected = result.rejected.map(({ index, code: reason }) => ({ index, code: reason }));
-    if (result.applied.length === 0) {
-      return { success: true, data: await withCredits({ ...emptyView("site", result.reply), suggestions: result.suggestions, links: outOfReach(turn.message, ownStoreId), rejected }) };
-    }
-
-    // Nothing is written here: the editor applies the ops to its drafts (one undo step) and autosave saves them.
-    // A turn that came back from the result cache is free (settled by the runner).
-    const creditsUsed = pointsUsed;
-    // The code elements the ops wrote, rendered for the canvas exactly as the editor's own agent does.
-    const previews = result.codeNodes.length
-      ? await renderAgentCodePreviews(sellerId, ownStoreId, { ...row, pageKind: page.kind ?? null }, contentLocale, defaultLocale, result.codeNodes).catch(() => ({}))
-      : {};
-
-    console.info("[edit-with-ai] turn", { storeId: ownStoreId, route: "site", target: target.kind, scope: result.target.scope ?? "section", applied: result.applied.length, rejected: rejected.length, calls: meter.calls, retried: result.retried, code: allowCode, images: images.length });
-    return {
-      success: true,
-      data: {
-        reply: result.reply,
-        route: "site",
-        // The target the core checked the ops against (page scope marked), so the editor applies them the same way.
-        siteChanges: { pageId: page.id, target: result.target, ops: result.ops, applied: result.summary, previews, contentLocale },
-        proposals: [],
-        cards: [],
-        suggestions: result.suggestions,
-        links: [],
-        rejected,
-        creditsUsed,
-        creditsRemaining: await meter.creditsLeft(),
-      },
-    };
-  } catch (error) {
-    await meter.refund();
-    if (isAccessError(error)) return fail(error.code === "store_read_only" ? "readOnly" : "notFound");
-    // Ids only: never the message, the files or the code.
-    console.error("[edit-with-ai] failed", { storeId: ownStoreId });
-    return fail("generic");
-  }
-}
-
-type StoreRoute = "products" | "settings" | "shipping" | "design";
-
-/**
- * A store-data turn on the agent core: confirm cards only, nothing written.
- * Credits (F-136): the message costs `aiCreditCost("agent_<skill>")` (products
- * 3, the others 1), claimed before the agent runs once credits are live and
- * given back when the turn fails or the model answered nothing; confirming a
- * card it proposed is free (`chargeWrites: false` on the runtime).
- */
-async function storeTurn(input: {
-  who: Access;
-  route: StoreRoute;
-  message: string;
-  uiLocale: "ar" | "en";
-  history: readonly { role: "user" | "assistant"; text: string }[];
-  images: readonly { src: string }[];
-  currency: string;
-  meter: AiMeter;
-}): Promise<EditWithAiResult<EditWithAiTurnView>> {
-  const { sellerId, storeId } = input.who;
-  const feature = `agent_${input.route}` as const;
-  const price = aiCreditCost(feature);
-  // The agent core makes its own model calls (not through the meter), so the point is claimed and refunded here.
-  const charged = await input.meter.charge(price, feature);
-  if (!charged.ok) return fail(charged.error);
-  let held = input.meter.usdLive && price > 0;
-  const refund = async () => {
-    if (held) await input.meter.refund();
-    held = false;
-  };
-  const publishProducts = input.route === "products" && wantsPublish(input.message);
-  const ctx = editWithAiContext({ sellerId, storeId, userId: input.who.userId, locale: input.uiLocale, publishProducts });
-  const runtime = editWithAiRuntime(sellerId, storeId);
-  try {
-    const result = await runStoreAgentTurn(runtime, ctx, {
-      skillId: input.route,
-      message: input.message,
-      stateSummary: storeTurnSummary({ images: input.images, currency: input.currency, publishProducts, history: input.history }),
-    });
-    // No answer and no card: the seller got nothing, so the message is free.
-    if (!result.text.trim() && result.proposals.length === 0) await refund();
-    const creditsUsed = held ? price : 0;
-    console.info("[edit-with-ai] turn", { storeId, route: input.route, proposals: result.proposals.length, rejected: result.rejected.length, steps: result.steps, credits: creditsUsed });
-    return {
-      success: true,
-      data: {
-        ...emptyView(input.route, result.text),
-        proposals: result.proposals.map(toProposalView),
-        // Nothing proposed: when the request names something done elsewhere, say where.
-        links: result.proposals.length ? [] : outOfReach(input.message, storeId),
-        rejected: result.rejected.map(({ tool, code }) => ({ tool, code })),
-        creditsUsed,
-      },
-    };
-  } catch (error) {
-    await refund();
-    const key = agentErrorKey(error);
-    console.error("[edit-with-ai] agent turn failed", { storeId: input.who.storeId, route: input.route, error: key });
-    return fail(key === "actionFailed" ? "aiFailed" : key);
-  }
-}
-
-/** A page's name for the prompt, in the store's default language (names may be stored per language). */
-function pageName(name: unknown, locale: SiteLocale): string {
-  if (typeof name === "string") return name;
-  const bag = asRecord(name);
-  const value = bag?.[locale] ?? bag?.ar ?? bag?.en;
-  return typeof value === "string" ? value : "";
-}
-
-function targetFromRouter(routed: { target: "page" | "header" | "footer" | null; sectionId: string | null }, outline: readonly SiteOutlineEntry[], hasHeader: boolean, hasFooter: boolean): CodeTarget | null {
-  if (routed.target === "header") return hasHeader ? { kind: "header" } : null;
-  if (routed.target === "footer") return hasFooter ? { kind: "footer" } : null;
-  if (!routed.sectionId) return { kind: "page", add: true };
-  // Only an id of the outline: a made-up one picks nothing.
-  return outline.some((entry) => entry.id === routed.sectionId) ? { kind: "page", sectionId: routed.sectionId } : null;
-}
-
-/** The client's selection as a target, only when the saved drafts have it; anything else is no selection. */
-function selectedTarget(input: EditWithAiTargetInput | undefined, sections: readonly SectionInstance[], hasHeader: boolean, hasFooter: boolean): CodeTarget | null {
-  if (!input) return null;
-  if (input.kind !== "page") return (input.kind === "header" ? hasHeader : hasFooter) ? { kind: input.kind } : null;
-  return sections.some((section) => section.id === input.sectionId) ? { kind: "page", sectionId: input.sectionId } : null;
-}
-
-function validChrome(value: unknown): SectionInstance | null {
-  if (!value) return null;
-  const checked = validatePageContent({ sections: [value] }, { serverChecks: CODE_SERVER_CHECKS });
-  return checked.success ? (checked.data.sections[0] ?? null) : null;
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value != null && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-// ---------------------------------------------------------------------------
 // Confirm and cancel (the agent core's pending actions)
 // ---------------------------------------------------------------------------
 
@@ -574,4 +118,12 @@ export async function cancelEditWithAiAction(storeId: string, actionId: string):
   } catch (error) {
     return fail(agentErrorKey(error));
   }
+}
+
+// ---------------------------------------------------------------------------
+// The turn
+// ---------------------------------------------------------------------------
+
+export async function editWithAiTurn(storeId: string, input: EditWithAiInput): Promise<EditWithAiResult<EditWithAiTurnView>> {
+  return runEditWithAiSurface(storeId, input, noEmit);
 }
