@@ -211,6 +211,51 @@ describe("codeEditorAiTurn", () => {
     expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue: { ...issue, message: "x".repeat(500) }, message: "y".repeat(1000) }))).toEqual({ success: false, error: "invalidInput" });
   });
 
+  describe("fix on unsaved code (draft)", () => {
+    const issue = { code: "liquid_syntax", message: "Unclosed tag", line: 1 };
+    const DRAFT = OLD_FILE.replace("{{ section.settings.title }}</h2>", "{{ section.settings.title </h2>");
+
+    it("shows the model the draft, diffs from it and returns the checked file", async () => {
+      const result = await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "", issue, draft: DRAFT }));
+      expect(result).toEqual({
+        success: true,
+        data: { reply: "صغّرت العنوان", file: NEW_FILE, previousFile: DRAFT, creditsUsed: 1, creditsRemaining: 41, rejected: [] },
+      });
+      const text = mocks.generateStructured.mock.calls[0]?.[0].content[0].text as string;
+      expect(text).toContain(DRAFT);
+      expect(text).toContain("the seller's UNSAVED version");
+      expect(text).not.toContain(OLD.source);
+      expect(mocks.refundAiCredit).not.toHaveBeenCalled();
+    });
+
+    it("the op still goes through the engine's checks on the saved section", async () => {
+      const broken = joinSectionFile({ source: "<div>{% if %}</div>", css: OLD.css, schema: SCHEMA });
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [{ ...UPDATE_OP, file: broken }] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "", issue, draft: DRAFT }));
+      expect(result).toMatchObject({ success: true, data: { file: null, previousFile: DRAFT, creditsUsed: 0 } });
+      if (result.success) expect(result.data.rejected.length).toBeGreaterThan(0);
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("a fixed file equal to the draft proposes no file and gives the point back", async () => {
+      // A valid draft (e.g. a problem only the editor sees): the model sends it back unchanged.
+      mocks.generateStructured.mockResolvedValue({ object: { reply: "x", ops: [{ ...UPDATE_OP, file: NEW_FILE }] }, cached: false });
+      const result = await codeEditorAiTurn(STORE_ID, input({ mode: "fix", message: "", issue, draft: NEW_FILE }));
+      expect(result).toMatchObject({ success: true, data: { file: null, previousFile: NEW_FILE, creditsUsed: 0 } });
+      expect(mocks.refundAiCredit).toHaveBeenCalledTimes(1);
+    });
+
+    it("is refused outside fix and over the caps, before any AI", async () => {
+      expect(await codeEditorAiTurn(STORE_ID, input({ draft: DRAFT }))).toEqual({ success: false, error: "invalidInput" });
+      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "explain", message: "what?", draft: DRAFT }))).toEqual({ success: false, error: "invalidInput" });
+      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "x".repeat(65_537) }))).toEqual({ success: false, error: "invalidInput" });
+      // Under the character cap (50,000), over the engine's 128 KB file cap (150,000 bytes).
+      expect(await codeEditorAiTurn(STORE_ID, input({ mode: "fix", issue, draft: "€".repeat(50_000) }))).toEqual({ success: false, error: "invalidInput" });
+      expect(mocks.generateStructured).not.toHaveBeenCalled();
+      expect(mocks.claimAiCredits).not.toHaveBeenCalled();
+    });
+  });
+
   it("is not found while off in code or a switch is off, before any AI", async () => {
     mocks.available = false;
     expect(await codeEditorAiTurn(STORE_ID, input())).toEqual({ success: false, error: "notFound" });

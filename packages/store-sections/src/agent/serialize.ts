@@ -6,14 +6,14 @@
  *
  * - A tree section: one line per element, indented by depth:
  *   `n-12 heading field=title text="…"|en="…" link=/x style: fontSize=4xl | mobile: fontSize=2xl`.
- * - A code section: the joined file and the current values (≤ 24 KB).
+ * - A code section: the joined file and the current values (≤ 24 KB; a fix turn's unsaved file ≤ 128 KB).
  */
 import type { ComponentNode, SectionInstance, SiteLocale } from "../config/schema";
 import { capUtf8, normalizeCodeNodeProps, utf8Length } from "../code/code-node";
 import { joinSectionFile } from "../code/section-file";
 import { getElementDefinition } from "../elements/registry";
 import { normalizeStyle } from "../elements/style";
-import { codeSectionNode, imageFieldOf, sectionBackgroundImage, textPropsOf } from "./section-ops";
+import { codeSectionNode, imageFieldOf, MAX_AGENT_FILE_BYTES, sectionBackgroundImage, textPropsOf } from "./section-ops";
 
 /** Photo srcs are shown whole (up to this), so set_image can name one exactly. */
 const MAX_SRC_IN_PROMPT = 400;
@@ -103,20 +103,29 @@ function countAll(nodes: readonly ComponentNode[]): number {
   return nodes.reduce((sum, n) => sum + 1 + countAll(n.children), 0);
 }
 
-/** A code section: its joined file and current values, at most `MAX_CODE_PROMPT_BYTES`; `truncated` when the file didn't fit. */
-export function serializeCodeSection(section: SectionInstance): { text: string; truncated: boolean } {
+/** The line above the seller's unsaved file (a fix turn on code that can't be saved yet). */
+export const UNSAVED_FILE_LINE =
+  "--- file: the seller's UNSAVED version. It has the problem the seller describes. Fix that problem with as small a change as possible and send the WHOLE fixed file in update_code_section; keep every setting id and block type ---";
+
+/**
+ * A code section: its joined file and current values, at most `MAX_CODE_PROMPT_BYTES`; `truncated` when the file didn't fit.
+ * With `unsavedFile` (the seller's unsaved text of this section's file, for a fix), that text is shown instead of the
+ * saved file, at most `MAX_AGENT_FILE_BYTES` (the host refuses a longer one), with `UNSAVED_FILE_LINE` above it.
+ */
+export function serializeCodeSection(section: SectionInstance, options: { unsavedFile?: string } = {}): { text: string; truncated: boolean } {
   const node = codeSectionNode(section.componentTree);
   if (!node) return { text: serializeTreeSection(section, "ar"), truncated: false };
   const props = normalizeCodeNodeProps(node.props).props;
-  const file = joinSectionFile({ source: props.source, css: props.css ?? "", schema: props.schema });
+  const unsaved = options.unsavedFile;
+  const file = unsaved ?? joinSectionFile({ source: props.source, css: props.css ?? "", schema: props.schema });
   const values = capUtf8(JSON.stringify({ settings: props.settings, blocks: props.blocks }), MAX_VALUES_BYTES);
   const head = `CODE SECTION ${section.id} (code element ${node.id}${props.name ? `, name ${promptText(props.name, 60)}` : ""})`;
-  const budget = MAX_CODE_PROMPT_BYTES - utf8Length(head) - utf8Length(values) - 200;
+  const budget = unsaved !== undefined ? MAX_AGENT_FILE_BYTES : MAX_CODE_PROMPT_BYTES - utf8Length(head) - utf8Length(values) - 200;
   const truncated = utf8Length(file) > budget;
   const shown = truncated ? capUtf8(file, Math.max(budget, 0)) : file;
   const text = [
     head,
-    "--- file ---",
+    unsaved !== undefined ? UNSAVED_FILE_LINE : "--- file ---",
     shown,
     ...(truncated ? ["--- the file is cut here: it is too long to show. Don't rewrite it; change only settings or blocks. ---"] : []),
     "--- current values (the seller's; keep their setting ids) ---",

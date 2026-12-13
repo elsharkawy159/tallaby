@@ -5,6 +5,9 @@
  */
 export const CODE_EDITOR_AI_MAX_MESSAGE = 1500;
 
+/** The longest unsaved file a fix turn may send, in characters; the server also caps its UTF-8 size at `MAX_AGENT_FILE_BYTES`. */
+export const CODE_EDITOR_AI_MAX_DRAFT = 65_536;
+
 export type CodeEditorAiIssue = { code: string; message: string; line?: number };
 
 /** A fix turn's request: the problem the editor found, written by code, then what the seller added (if anything). Pure. */

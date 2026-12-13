@@ -57,7 +57,12 @@ export function ideAiTransport(ai: IdeAi, ide: IdeStore, current: () => { mode: 
     if (!buffer || !aiFileSupported(buffer)) return handlers.onError("aiCodeFileOnly");
     const { mode, uiLocale } = current();
     const given = (input.extra ?? null) as Partial<IdeAiExtra> | null;
-    const extra = given?.mode === "fix" && given.issue ? { ...given, fileId: buffer.id } : aiTurnExtra({ fileId: buffer.id, mode, uiLocale });
+    let extra: Partial<IdeAiExtra> = aiTurnExtra({ fileId: buffer.id, mode, uiLocale });
+    if (given?.mode === "fix" && given.issue) {
+      // An unsaved text belongs to the file it was read from: dropped if another file is open now.
+      const { draft, ...fix } = given;
+      extra = { ...fix, fileId: buffer.id, ...(draft !== undefined && given.fileId === buffer.id && { draft }) };
+    }
     const baseText = buffer.text;
     const turnId = `t${++turns}`;
     await ai.transport(
@@ -76,21 +81,37 @@ export function ideAiTransport(ai: IdeAi, ide: IdeStore, current: () => { mode: 
 /** The chat's errors when the open file can't be saved before a turn (`storeEditor.ide.ai.errors`). */
 export const IDE_AI_SAVE_ERRORS = ["aiSaveIssues", "aiSaveConflict", "aiSaveFailed"] as const;
 
+/** The server's caps on a fix's unsaved text (`CODE_EDITOR_AI_MAX_DRAFT` characters, `MAX_AGENT_FILE_BYTES` bytes). */
+const DRAFT_MAX_CHARS = 65_536;
+const DRAFT_MAX_BYTES = 128 * 1024;
+
 /**
  * Before each turn (as Edit with AI flushes its draft): unsaved edits of the
  * open file go through the editor's normal save, so the AI reads exactly what
  * the seller sees. A file that can't be saved ends the turn with an error key
- * and nothing is sent. A file the AI can't work on is left to the transport.
+ * and nothing is sent, except a fix whose save was refused for the code's
+ * problems: that turn is sent with the unsaved text as `draft`, so the AI
+ * fixes what the seller sees (the server still checks the fixed file). A file
+ * the AI can't work on is left to the transport.
  */
-export function ideAiBeforeTurn(ide: IdeStore): () => Promise<void> {
-  return async () => {
+export function ideAiBeforeTurn(ide: IdeStore): (turn?: { extra?: unknown }) => Promise<void | { extra: IdeAiExtra }> {
+  return async (turn) => {
     const { tabs, buffers } = ide.getState();
     const buffer = tabs.active ? buffers[tabs.active] : undefined;
     if (!buffer || !aiFileSupported(buffer) || !isDirty(buffer)) return;
+    const text = buffer.text;
     const outcome = await ide.save(buffer.id);
     if (outcome.ok) return;
+    const given = (turn?.extra ?? null) as IdeAiExtra | null;
+    if (outcome.reason === "issues" && given?.mode === "fix" && given.issue && given.fileId === buffer.id && draftFits(text)) {
+      return { extra: { ...given, draft: text } };
+    }
     throw outcome.reason === "issues" ? "aiSaveIssues" : outcome.reason === "conflict" ? "aiSaveConflict" : "aiSaveFailed";
   };
+}
+
+function draftFits(text: string): boolean {
+  return text.length <= DRAFT_MAX_CHARS && new TextEncoder().encode(text).length <= DRAFT_MAX_BYTES;
 }
 
 /** True when the file's text changed since the turn was asked, so Accept would replace those edits. */

@@ -39,9 +39,10 @@ export type AiChatConfig<TView> = {
   /**
    * Runs before each turn (e.g. saves the editor's pending edits). A rejection
    * ends the turn with an error: a thrown string is used as the error key,
-   * anything else is "generic".
+   * anything else is "generic". It gets the turn's message and extra, and may
+   * return `{ extra }` to send the turn with that extra instead.
    */
-  beforeTurn?: () => Promise<void>;
+  beforeTurn?: (turn: { message: string; extra?: unknown }) => Promise<void | { extra: unknown }>;
   /** History entries sent with a turn (default 6). */
   historyTurns?: number;
   /** Keeps the chat (messages and draft) in sessionStorage under this key. */

@@ -10,7 +10,8 @@ import { sanitizeCodeHtml } from "../code/sanitize-code";
 import { SETTING_TYPES } from "../code/section-schema";
 import { STYLE_KEYS } from "../elements/style";
 import type { SectionInstance } from "../config/schema";
-import { SECTION_OP_NAMES } from "./section-ops";
+import { MAX_AGENT_FILE_BYTES, SECTION_OP_NAMES } from "./section-ops";
+import { serializeCodeSection, UNSAVED_FILE_LINE } from "./serialize";
 import {
   buildEditorAgentSystemPrompt,
   buildEditorAgentTurnText,
@@ -240,6 +241,50 @@ describe("turn text", () => {
     expect(sectionText).not.toContain("TREE SECTION s-2");
     expect(isPageScopeTurn({ target: { kind: "header" }, section: null, pageSections: [section] })).toBe(false);
     expect(isPageScopeTurn({ target: { kind: "page" }, section: null, pageSections: [] })).toBe(false);
+  });
+
+  describe("the seller's unsaved file (currentFile)", () => {
+    const codeSection: SectionInstance = {
+      id: "s-code",
+      sectionId: "custom-section",
+      version: 1,
+      props: {},
+      componentTree: [
+        { id: "root", type: "section", props: {}, children: [{ id: "n-code", type: "code", props: { apiVersion: 1, source: "<p>SAVED_SOURCE</p>", schema: { name: "X", settings: [{ id: "title", type: "text", label: "T" }] }, settings: { title: "hi" }, blocks: [] }, children: [] }] },
+      ],
+    };
+    const base = { message: "Fix this problem", uiLocale: "en" as const, contentLocale: "ar" as const, target: { kind: "page" as const, sectionId: "s-code" }, outline: [{ id: "s-code", name: "Code", kind: "code" }], history: [], store: { name: "S", defaultLocale: "ar" as const, locales: ["ar" as const] } };
+
+    it("shows the unsaved file instead of the saved one, with the fix instruction", () => {
+      const text = buildEditorAgentTurnText({ ...base, section: codeSection, currentFile: "<p>UNSAVED {{ broken</p>" });
+      expect(text).toContain("<p>UNSAVED {{ broken</p>");
+      expect(text).not.toContain("SAVED_SOURCE");
+      expect(text).toContain(UNSAVED_FILE_LINE);
+      expect(UNSAVED_FILE_LINE).toMatch(/UNSAVED.*as small a change as possible.*WHOLE fixed file in update_code_section.*setting id and block type/);
+      // The seller's values are still shown.
+      expect(text).toContain("--- current values");
+      expect(text).not.toMatch(OTHER_PLATFORMS);
+    });
+
+    it("shows the saved file without it", () => {
+      const text = buildEditorAgentTurnText({ ...base, section: codeSection });
+      expect(text).toContain("SAVED_SOURCE");
+      expect(text).not.toContain(UNSAVED_FILE_LINE);
+    });
+
+    it("is ignored for a tree section", () => {
+      const text = buildEditorAgentTurnText({ ...base, target: { kind: "page", sectionId: "s-1" }, section, currentFile: "<p>UNSAVED</p>" });
+      expect(text).not.toContain("UNSAVED");
+      expect(text).toContain("n-h heading");
+    });
+
+    it("shows a file past the saved-file prompt cap in full, and cuts one past MAX_AGENT_FILE_BYTES", () => {
+      const big = `<p>${"x".repeat(40_000)}</p>`;
+      expect(buildEditorAgentTurnText({ ...base, section: codeSection, currentFile: big })).toContain(big);
+      const { text, truncated } = serializeCodeSection(codeSection, { unsavedFile: "y".repeat(MAX_AGENT_FILE_BYTES + 10) });
+      expect(truncated).toBe(true);
+      expect(text).not.toContain("y".repeat(MAX_AGENT_FILE_BYTES + 1));
+    });
   });
 
   it("keeps the newest history within its byte cap", () => {

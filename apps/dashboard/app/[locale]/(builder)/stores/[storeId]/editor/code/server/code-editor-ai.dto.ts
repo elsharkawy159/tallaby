@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { CODE_EDITOR_AI_MAX_MESSAGE, fixMessage } from "./code-editor-ai.lib";
+import { CODE_EDITOR_AI_MAX_DRAFT, CODE_EDITOR_AI_MAX_MESSAGE, fixMessage } from "./code-editor-ai.lib";
 
 /**
  * The Code Editor's AI turn (ROADMAP F-142p): one question or change about the
- * open code section. The file body is never sent: the server reads the saved
- * draft of the session's store.
+ * open code section. The server reads the saved draft of the session's store;
+ * the only file text the client sends is `draft`, for a fix on code that
+ * can't be saved yet (shown to the model, never written or logged).
  */
 export const codeEditorAiInputSchema = z
   .object({
@@ -17,8 +18,11 @@ export const codeEditorAiInputSchema = z
     issue: z.object({ code: z.string().max(64), message: z.string().max(500), line: z.number().int().min(1).optional() }).optional(),
     uiLocale: z.enum(["ar", "en"]),
     history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).max(6).default([]),
+    /** `fix` only: the seller's unsaved text of the file, when the save refused it. The server also refuses one past `MAX_AGENT_FILE_BYTES`. */
+    draft: z.string().max(CODE_EDITOR_AI_MAX_DRAFT).optional(),
   })
   .superRefine((turn, ctx) => {
+    if (turn.draft !== undefined && turn.mode !== "fix") ctx.addIssue({ code: "custom", path: ["draft"], message: "fix_only" });
     if (turn.mode !== "fix") {
       if (!turn.message) ctx.addIssue({ code: "custom", path: ["message"], message: "required" });
     } else if (!turn.issue) {
@@ -34,7 +38,9 @@ export type CodeEditorAiInput = z.input<typeof codeEditorAiInputSchema>;
 /**
  * `file`: the proposed new text of the file (the IDE shows it as a diff against
  * `previousFile` and saves it through the normal save on Accept); null when
- * nothing applied. `previousFile`: the saved text the proposal was made from.
+ * nothing applied. `previousFile`: the text the proposal was made from: the
+ * sent `draft` when there was one (so the diff shows unsaved → fixed), else
+ * the saved file.
  */
 export type CodeEditorAiView = {
   reply: string;

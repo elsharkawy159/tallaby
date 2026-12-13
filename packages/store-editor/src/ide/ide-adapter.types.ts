@@ -40,6 +40,8 @@ export type IdeAiExtra = {
   issue?: { code: string; message: string; line?: number };
   message?: string;
   uiLocale: "ar" | "en";
+  /** Fix only: the file's unsaved text, when the save refused it because of its problems (the AI fixes that text). */
+  draft?: string;
 };
 
 /** The Code Editor's AI panel. Absent: no panel (the host gives it only when the AI is on for this seller). */

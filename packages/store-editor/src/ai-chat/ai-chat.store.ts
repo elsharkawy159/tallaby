@@ -154,9 +154,11 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
     push({ id: makeId(), role: "user", text: message }, { id: bubbleId, role: "assistant", text: "", status: "streaming", step: null });
     const current = () => seq === turnSeq;
 
+    let turnExtra = extra;
     if (config.beforeTurn) {
       try {
-        await config.beforeTurn();
+        const next = await config.beforeTurn({ message, ...(extra !== undefined && { extra }) });
+        if (next && typeof next === "object" && "extra" in next) turnExtra = next.extra;
       } catch (error) {
         if (current()) fail(bubbleId, typeof error === "string" && error ? error : "generic");
         return;
@@ -183,7 +185,7 @@ export function createAiChatStore<TView>(config: AiChatConfig<TView>): AiChatSto
 
     try {
       await config.transport(
-        { message, history, ...(extra !== undefined && { extra }) },
+        { message, history, ...(turnExtra !== undefined && { extra: turnExtra }) },
         {
           onStep(key) {
             if (settled || !current() || !STEP_KEYS.has(key)) return;

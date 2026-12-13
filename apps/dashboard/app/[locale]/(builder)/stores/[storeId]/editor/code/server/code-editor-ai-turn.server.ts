@@ -3,7 +3,7 @@ import { aiConfigured } from "@workspace/ai";
 import { getStoreForEditor } from "@workspace/lib/store-sites/server";
 import { codeFileText, parseFileId } from "@workspace/lib/store-sites/site-files";
 import { validatePageContent, type SiteLocale } from "@workspace/store-sections";
-import { codeSectionNode, type SectionOpName } from "@workspace/store-sections/agent";
+import { codeSectionNode, MAX_AGENT_FILE_BYTES, type SectionOpName } from "@workspace/store-sections/agent";
 import { siteOutline } from "@workspace/store-sections/agent-server";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
 import { isAccessError, requireStore } from "@/lib/auth/require-seller.server";
@@ -23,7 +23,9 @@ import { fixMessage } from "./code-editor-ai.lib";
  * is on (in code, the website builder for this seller, and the `editor_agent`,
  * `code_sections` and `code_blocks` switches, like the Code Editor page), an AI provider, the
  * burst limit, the input. The file is read from the saved draft of the
- * session's store, never from the client, and must be a code section. Then
+ * session's store, never from the client, and must be a code section (a fix
+ * may send the seller's unsaved text as `draft`: the model reads it, but the
+ * op applies to the saved section with every check). Then
  * the daily cap and 1 point (`code_editor_ai`), claimed before the call and
  * given back when the file did not change or the answer came from the cache. The model
  * may only rewrite that section (`update_code_section`); an explanation takes
@@ -64,6 +66,8 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
     const parsed = codeEditorAiInputSchema.safeParse(input);
     if (!parsed.success) return fail("invalidInput");
     const turn = parsed.data;
+    // The engine's cap on a code file (a fixed file must fit it too); the dto caps characters only.
+    if (turn.draft !== undefined && Buffer.byteLength(turn.draft, "utf8") > MAX_AGENT_FILE_BYTES) return fail("invalidInput");
     const ref = parseFileId(turn.fileId);
     if (ref?.type !== "page") return fail("invalidInput");
     const { sectionId } = ref;
@@ -80,7 +84,10 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
     const codeNode = section ? codeSectionNode(section.componentTree) : null;
     if (!section || !codeNode) return fail("notFound");
     // From the validated section, the same normalised content the engine reads, so the two files differ only by the change.
-    const previousFile = codeFileText(codeNode);
+    // A fix on unsaved code: the model reads the seller's draft and the diff starts from it; the op still
+    // applies to the saved, valid section and goes through every check, so the returned file is a checked one.
+    const draft = turn.mode === "fix" ? turn.draft : undefined;
+    const previousFile = draft ?? codeFileText(codeNode);
 
     const defaultLocale: SiteLocale = editor.store.defaultLocale === "en" ? "en" : "ar";
     const supported = (editor.store.supportedLocales ?? []).filter((l): l is SiteLocale => l === "ar" || l === "en");
@@ -105,6 +112,7 @@ export async function runCodeEditorAiSurface(storeId: string, input: unknown, em
       allowedOps: explain ? [] : CHANGE_OPS,
       content: { sections },
       ...(explain && { keepPointWithoutChange: true }),
+      ...(draft !== undefined && { currentFile: draft }),
     }, undefined, emit);
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.

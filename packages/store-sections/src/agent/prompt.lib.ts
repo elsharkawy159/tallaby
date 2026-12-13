@@ -326,6 +326,13 @@ export type EditorAgentTurnText = {
    * footer is targeted.
    */
   pageSections?: readonly SectionInstance[];
+  /**
+   * The seller's unsaved version of the targeted code section's file (a fix
+   * on code that can't be saved yet). Shown instead of the saved file, at most
+   * `MAX_AGENT_FILE_BYTES` (the host refuses a longer one). Ignored when the
+   * target isn't a code section. The ops still apply to the saved section.
+   */
+  currentFile?: string;
 };
 
 export type EditorAgentPage = { name: string; kind: "home" | "product" | "page" };
@@ -385,7 +392,7 @@ export function buildEditorAgentTurnText(input: EditorAgentTurnText): string {
   }
   if (section) {
     const where = target.kind === "page" ? "The seller's request is about this section" : `The ${target.kind}`;
-    parts.push(`${where}:\n${isCodeSection(section) ? serializeCodeSection(section).text : serializeTreeSection(section, store.defaultLocale)}`);
+    parts.push(`${where}:\n${isCodeSection(section) ? serializeCodeSection(section, input.currentFile !== undefined ? { unsavedFile: input.currentFile } : {}).text : serializeTreeSection(section, store.defaultLocale)}`);
   } else if (isPageScopeTurn(input)) {
     const shown = serializePageSections(input.pageSections!, store.defaultLocale);
     parts.push(

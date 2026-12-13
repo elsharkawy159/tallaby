@@ -176,6 +176,71 @@ describe("the Code Editor's AI", () => {
     expect(error).toBe("aiSaveConflict");
   });
 
+  describe("a fix on unsaved code the save refuses", () => {
+    const issue = { code: "unknown_filter", message: "Unknown filter nope", line: 3 };
+    const breakIt = (ide: IdeStore) => ide.setText(PROMO, textOf(ide).replace("{{ section.settings.title }}", "{{ section.settings.title | nope }}"));
+
+    it("is sent with the unsaved text as draft, and Accept puts the fix in the buffer", async () => {
+      const { ide, host } = setup();
+      breakIt(ide);
+      const unsaved = textOf(ide);
+      const { ai, calls } = fakeAi((extra) => ({ file: extra.draft!.replace(" | nope", "").replace("padding: 40px", "padding: 20px"), previousFile: extra.draft! }));
+      const { view, error } = await turn(ide, ai, "change", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
+      expect(error).toBeNull();
+      expect(calls).toHaveLength(1);
+      expect(calls[0]!.extra).toEqual({ fileId: PROMO, mode: "fix", issue, message: "", uiLocale: "en", draft: unsaved });
+      // Nothing was saved; the buffer is still the seller's.
+      expect(host.fileText(PROMO)).not.toContain("nope");
+      expect(view!.baseText).toBe(unsaved);
+      expect(aiEditStale(ide, view!)).toBe(false);
+      expect(acceptAiFile(ide, view!)).toBe("applied");
+      expect(textOf(ide)).not.toContain("nope");
+      expect(isDirty(ide.getState().buffers[PROMO])).toBe(true);
+      // The normal save now saves the fixed file.
+      expect((await ide.save(PROMO)).ok).toBe(true);
+      expect(host.fileText(PROMO)).toContain("padding: 20px");
+      expect(host.fileText(PROMO)).not.toContain("nope");
+    });
+
+    it("change and explain still stop at the save's problems", async () => {
+      for (const mode of ["change", "explain"] as const) {
+        const { ide } = setup();
+        breakIt(ide);
+        const { ai, calls } = fakeAi(() => ({}));
+        const { error } = await turn(ide, ai, mode);
+        expect(calls).toEqual([]);
+        expect(error).toBe("aiSaveIssues");
+      }
+    });
+
+    it("a save conflict still stops a fix", async () => {
+      const { ide, host } = setup();
+      ide.setText(PROMO, textOf(ide).replace("padding: 40px", "padding: 45px"));
+      host.editPage(HOME, (c) => JSON.parse(JSON.stringify(c).replace(".promo { padding: 40px", ".promo { padding: 99px")));
+      const { ai, calls } = fakeAi(() => ({}));
+      const { error } = await turn(ide, ai, "change", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
+      expect(calls).toEqual([]);
+      expect(error).toBe("aiSaveConflict");
+    });
+
+    it("a saveable fix sends no draft", async () => {
+      const { ide } = setup();
+      ide.setText(PROMO, textOf(ide).replace("padding: 40px", "padding: 12px"));
+      const { ai, calls } = fakeAi(() => ({}));
+      await turn(ide, ai, "change", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
+      expect(calls[0]!.extra.draft).toBeUndefined();
+    });
+
+    it("an unsaved text past the server's cap still stops the fix", async () => {
+      const { ide } = setup();
+      ide.setText(PROMO, `${textOf(ide).replace("{{ section.settings.title }}", "{{ section.settings.title | nope }}")}${"x".repeat(70_000)}`);
+      const { ai, calls } = fakeAi(() => ({}));
+      const { error } = await turn(ide, ai, "change", aiTurnExtra({ fileId: PROMO, mode: "fix", uiLocale: "en", issue }));
+      expect(calls).toEqual([]);
+      expect(error).toBe("aiSaveIssues");
+    });
+  });
+
   it("fixes real problems only", () => {
     expect(fixableIssues([{ code: "more_issues", message: "3 more" }, { code: "unknown_filter", message: "Unknown filter" }, { code: "x", message: " " }])).toEqual([{ code: "unknown_filter", message: "Unknown filter" }]);
   });

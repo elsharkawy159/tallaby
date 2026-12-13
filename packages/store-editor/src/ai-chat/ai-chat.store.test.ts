@@ -198,6 +198,20 @@ describe("createAiChatStore", () => {
     expect(state().pending).toBe(false);
   });
 
+  it("beforeTurn gets the turn and may replace its extra; returning nothing keeps it", async () => {
+    const beforeTurn = vi.fn(async (turn: { message: string; extra?: unknown }) => (turn.message === "swap" ? { extra: { b: 2 } } : undefined));
+    const { chat, calls } = setup({ beforeTurn });
+    void chat.send("swap", { a: 1 });
+    await tick();
+    expect(beforeTurn).toHaveBeenLastCalledWith({ message: "swap", extra: { a: 1 } });
+    expect(calls.at(-1)!.input.extra).toEqual({ b: 2 });
+    calls.at(-1)!.handlers.onResult({ reply: "ok" });
+    await tick();
+    void chat.send("keep", { a: 1 });
+    await tick();
+    expect(calls.at(-1)!.input.extra).toEqual({ a: 1 });
+  });
+
   it("caps history at historyTurns and leaves out errors, notices and stopped replies", async () => {
     const { chat, calls } = setup({ historyTurns: 3 });
     for (const text of ["a", "b"]) {
