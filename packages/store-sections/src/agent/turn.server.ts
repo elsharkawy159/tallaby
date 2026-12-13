@@ -27,6 +27,7 @@ import {
   type CodePropsBuilder,
   type RejectedOp,
   type SectionOp,
+  type SectionOpName,
   type SectionOpRejectCode,
 } from "./section-ops";
 
@@ -34,6 +35,8 @@ export type EditorAgentModelCall = (args: { system: string; text: string; attemp
 
 export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues"> & {
   allowCode: boolean;
+  /** Limits the ops the model is offered and the engine applies (default: all; `[]`: answer only). */
+  allowedOps?: readonly SectionOpName[];
   /** What the ops apply to: the page outline with the targeted section in place, or the header or footer alone. Already validated. */
   content: { sections: SectionInstance[] };
   /** Model calls the daily cap still allows (the retry needs 2). */
@@ -138,7 +141,7 @@ type Attempt = {
 
 /** Runs one turn. Throws only when the first model call fails (the host reports it); a failed retry keeps the first answer. */
 export async function runEditorAgentTurn(req: EditorAgentTurnRequest, deps: { callModel: EditorAgentModelCall }): Promise<EditorAgentTurnResult> {
-  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode });
+  const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }) });
   // Page scope is decided here, from what the model is shown: the host can't raise the op cap without it.
   const pageScope = isPageScopeTurn(req);
   const target: AgentTarget = { kind: req.target.kind, ...(req.target.sectionId && { sectionId: req.target.sectionId }), ...(pageScope && { scope: "page" as const }) };
@@ -148,6 +151,7 @@ export async function runEditorAgentTurn(req: EditorAgentTurnRequest, deps: { ca
     ...(pageScope && { editableSectionIds: new Set(serializePageSections(req.pageSections!, req.store.defaultLocale).editableIds) }),
     defaultLocale: req.store.defaultLocale,
     allowCode: req.allowCode,
+    ...(req.allowedOps && { allowedOps: req.allowedOps }),
     codeProps: serverCodeProps,
     validate: validateAgentContent,
     ...(req.makeId && { makeId: req.makeId }),

@@ -406,6 +406,33 @@ describe("applySectionOps", () => {
       expect(findCodeNode(content.sections[1]!.componentTree)!.id).toBe(applied[0]!.codeNodeId);
     });
 
+    it("allowedOps refuses every other op with op_not_allowed and leaves the content as it was", () => {
+      const before = page();
+      const { content, applied, rejected } = applySectionOps(
+        before,
+        [
+          { op: "remove_section", sectionId: "s-hero" },
+          { op: "add_code_section", file: FAQ_FILE },
+          { op: "set_text", sectionId: "s-hero", nodeId: "s-hero-title", prop: "text", ar: "x" },
+        ],
+        opts({ allowedOps: ["update_code_section"] }),
+      );
+      expect(applied).toEqual([]);
+      expect(rejected.map((r) => r.code)).toEqual(["op_not_allowed", "op_not_allowed", "op_not_allowed"]);
+      expect(content).toEqual(before);
+    });
+
+    it("allowedOps [] refuses every op, and no allowedOps keeps today's behaviour", () => {
+      const ops = [{ op: "remove_section", sectionId: "s-hero" }];
+      expect(applySectionOps(page(), ops, opts({ allowedOps: [] })).rejected.map((r) => r.code)).toEqual(["op_not_allowed"]);
+      expect(applySectionOps(page(), ops, opts()).applied).toHaveLength(1);
+    });
+
+    it("allowedOps is checked before the code switch", () => {
+      const { rejected } = applySectionOps(page(), [{ op: "add_code_section", file: FAQ_FILE }], opts({ allowCode: false, allowedOps: ["set_text"] }));
+      expect(rejected[0]!.code).toBe("op_not_allowed");
+    });
+
     it("refuses code ops when code sections are off", () => {
       const { rejected } = applySectionOps(page(), [{ op: "add_code_section", file: FAQ_FILE }, { op: "convert_to_code_section", sectionId: "s-hero", file: FAQ_FILE }], opts({ allowCode: false }));
       expect(rejected.map((r) => r.code)).toEqual(["code_disabled", "code_disabled"]);

@@ -940,6 +940,7 @@
         "too_many_ops": "too many changes for one message",
         "too_many_code_ops": "too many code changes for one message",
         "code_disabled": "code sections aren't available yet",
+        "op_not_allowed": "this kind of change isn't allowed here",
         "section_not_found": "the section isn't on this page",
         "outside_target": "it was outside the selected section",
         "chrome_locked": "the header and footer can't be added, moved or removed",

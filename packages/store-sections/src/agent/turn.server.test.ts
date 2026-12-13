@@ -155,6 +155,28 @@ describe("runEditorAgentTurn", () => {
     expect(result.rejected).toEqual([{ index: 0, code: "code_disabled" }]);
   });
 
+  it("allowedOps: offers only those ops to the model and refuses the others", async () => {
+    const callModel = vi.fn(async (_args: { system: string }) =>
+      answer([row({ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "x" }), row({ op: "set_style", sectionId: "s-hero", nodeId: "n-title", breakpoint: "desktop", styleJson: '{"color":"#d92d20"}' })]),
+    );
+    const result = await runEditorAgentTurn(request({ allowedOps: ["set_text"] }), { callModel });
+    expect(callModel.mock.calls[0]![0].system).toContain("set_text");
+    expect(callModel.mock.calls[0]![0].system).not.toContain("set_style");
+    expect(result.applied).toHaveLength(1);
+    expect(result.rejected).toMatchObject([{ index: 1, code: "op_not_allowed" }]);
+  });
+
+  it("allowedOps [] is answer-only: the prompt offers no ops and any op is refused", async () => {
+    const callModel = vi.fn(async (_args: { system: string }) => answer([row({ op: "set_text", sectionId: "s-hero", nodeId: "n-title", prop: "text", ar: "x" })], "It is a hero"));
+    const result = await runEditorAgentTurn(request({ allowedOps: [] }), { callModel });
+    const system = callModel.mock.calls[0]![0].system;
+    expect(system).toContain("No changes are allowed this turn");
+    expect(system).not.toContain("set_text");
+    expect(result.applied).toEqual([]);
+    expect(result.rejected).toMatchObject([{ code: "op_not_allowed" }]);
+    expect(result.reply).toBe("It is a hero");
+  });
+
   it("refuses ops on another section than the targeted one", async () => {
     const callModel = vi.fn(async () => answer([row({ op: "remove_section", sectionId: "s-2" })]));
     const result = await runEditorAgentTurn(request(), { callModel });

@@ -147,6 +147,7 @@ export const SECTION_OP_REJECT_CODES = [
   "too_many_ops",
   "too_many_code_ops",
   "code_disabled",
+  "op_not_allowed",
   "section_not_found",
   "outside_target",
   "chrome_locked",
@@ -197,6 +198,8 @@ export type ApplySectionOpsOptions = {
   defaultLocale: SiteLocale;
   /** The `code_sections` switch: off, every code op is refused. */
   allowCode: boolean;
+  /** The ops this call may apply (default: all). Any other op is refused with `op_not_allowed`; `[]` refuses every op. */
+  allowedOps?: readonly SectionOpName[];
   /** New ids (default: random, `s-…` for sections and `n-…` for elements). */
   makeId?: (kind: "section" | "node") => string;
   /**
@@ -478,6 +481,7 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
   return { content: { ...base, sections }, applied, rejected };
 
   function applyOne(op: SectionOp): Step {
+    if (opts.allowedOps && !opts.allowedOps.includes(op.op)) return reject("op_not_allowed");
     const isCode = CODE_OP_NAMES.includes(op.op);
     if (isCode) {
       if (!opts.allowCode) return reject("code_disabled");

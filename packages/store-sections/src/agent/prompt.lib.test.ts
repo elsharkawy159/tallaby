@@ -10,6 +10,7 @@ import { sanitizeCodeHtml } from "../code/sanitize-code";
 import { SETTING_TYPES } from "../code/section-schema";
 import { STYLE_KEYS } from "../elements/style";
 import type { SectionInstance } from "../config/schema";
+import { SECTION_OP_NAMES } from "./section-ops";
 import {
   buildEditorAgentSystemPrompt,
   buildEditorAgentTurnText,
@@ -70,6 +71,32 @@ describe("editor agent system prompt", () => {
     expect(withCode).toContain("{% schema %}");
     expect(plain).not.toContain("add_code_section");
     expect(plain).not.toContain("{% schema %}");
+  });
+
+  it("allowedOps lists only the allowed ops", () => {
+    const only = buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: ["update_code_section"] });
+    expect(only).toContain("update_code_section");
+    for (const name of SECTION_OP_NAMES.filter((n) => n !== "update_code_section")) expect(only).not.toContain(name);
+    expect(only).toContain("{% schema %}");
+    expect(only).not.toMatch(OTHER_PLATFORMS);
+    expect(only.length).toBeLessThan(withCode.length);
+    const some = buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: ["set_text", "remove_node"] });
+    expect(some).toContain("set_text");
+    expect(some).toContain("remove_node");
+    expect(some).not.toContain("duplicate_node");
+    expect(some).not.toContain("set_style");
+    expect(some).not.toContain("{% schema %}");
+  });
+
+  it("allowedOps [] offers no ops and says so; undefined and the full list match the default", () => {
+    const none = buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: [] });
+    expect(none).toContain("No changes are allowed this turn");
+    for (const name of SECTION_OP_NAMES) expect(none).not.toContain(name);
+    expect(none).not.toContain("{% schema %}");
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: SECTION_OP_NAMES })).toBe(withCode);
+    expect(buildEditorAgentSystemPrompt({ allowCode: false, allowedOps: SECTION_OP_NAMES })).toBe(plain);
+    // Code ops stay out when code sections are off, whatever allowedOps says.
+    expect(buildEditorAgentSystemPrompt({ allowCode: false, allowedOps: ["update_code_section"] })).toContain("No changes are allowed");
   });
 
   it("lists the code's own tags, filters, setting types and style keys", () => {

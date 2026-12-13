@@ -37,7 +37,7 @@ import { designSystemToTokens } from "../core/theme";
 import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
-import { MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, type AgentTarget } from "./section-ops";
+import { CODE_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
 import { isCodeSection, promptText, serializeCodeSection, serializeOutline, serializePageSections, serializeTreeSection, type OutlineEntry } from "./serialize";
 
 export const EDITOR_AGENT_FEATURE = "editor_agent";
@@ -162,14 +162,52 @@ const TREE_OPS = `Ops on the existing section (tree sections are made of element
 - remove_section / duplicate_section {sectionId}: remove or copy a page section.
 Elements marked "bound" show store data (a product's name or price): you can't change their text.`;
 
-function codeRules(): string {
-  return `Code sections (only when the request can't be done with the ops above):
-- add_code_section {after, file, name, settingsJson, blocksJson}: add a new section after a section id of the outline, or "start" or "end" (null: right after the targeted section).
-- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are.
-- convert_to_code_section {sectionId, file, name, settingsJson, blocksJson}: rebuild a tree section as a code section in the same place, when the seller wants a layout the elements can't make (a comparison table, a timeline, an unusual grid). Copy its texts into the new settings' defaults.
+/** Op lines that name two ops: when only one is allowed, this is its own line. */
+const SPLIT_OP_LINES: Record<string, string> = {
+  remove_node: "- remove_node {sectionId, nodeId}: remove one element (not the section's root element).",
+  duplicate_node: "- duplicate_node {sectionId, nodeId}: copy one element (not the section's root element).",
+  remove_section: "- remove_section {sectionId}: remove a page section.",
+  duplicate_section: "- duplicate_section {sectionId}: copy a page section.",
+};
+
+/** The tree ops text with only the lines of the allowed ops (a line may be followed by indented detail lines). */
+function filterTreeOps(allowed: ReadonlySet<SectionOpName>): string {
+  const out: string[] = [];
+  let keep = false;
+  for (const line of TREE_OPS.split("\n")) {
+    const head = /^- ([a-z_]+(?: \/ [a-z_]+)*) \{/.exec(line);
+    if (head) {
+      const names = head[1]!.split(" / ") as SectionOpName[];
+      const ok = names.filter((n) => allowed.has(n));
+      keep = ok.length > 0;
+      if (keep) out.push(ok.length === names.length ? line : SPLIT_OP_LINES[ok[0]!]!);
+    } else if (/^\s/.test(line)) {
+      if (keep) out.push(line);
+    } else if (line.startsWith("Elements marked")) {
+      // The note about bound elements only matters while an element op can run.
+      if (out.length > 1) out.push(line);
+    } else out.push(line);
+  }
+  return out.join("\n");
+}
+
+const CODE_OP_LINES: Partial<Record<SectionOpName, string>> = {
+  add_code_section: `- add_code_section {after, file, name, settingsJson, blocksJson}: add a new section after a section id of the outline, or "start" or "end" (null: right after the targeted section).`,
+  update_code_section: `- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are.`,
+  convert_to_code_section: `- convert_to_code_section {sectionId, file, name, settingsJson, blocksJson}: rebuild a tree section as a code section in the same place, when the seller wants a layout the elements can't make (a comparison table, a timeline, an unusual grid). Copy its texts into the new settings' defaults.`,
+};
+
+function codeRules(allowed: ReadonlySet<SectionOpName>, hasTreeOps: boolean): string {
+  const ops = CODE_OP_NAMES.filter((n) => allowed.has(n)).map((n) => CODE_OP_LINES[n]!).join("\n");
+  return `Code sections (${hasTreeOps ? "only when the request can't be done with the ops above" : "the only ops this turn allows"}):
+${ops}
 - At most ${MAX_CODE_OPS_PER_TURN} code ops per answer.
 
-When to use what: small changes (a text, a colour, a size, spacing, hiding, a link) are tree ops on the existing section. A new section the seller describes (an FAQ, a size guide, a comparison table, a features grid), or a layout the elements can't make, is a code section. Never convert a section just to change a text or a colour.
+${
+    hasTreeOps
+      ? "When to use what: small changes (a text, a colour, a size, spacing, hiding, a link) are tree ops on the existing section. A new section the seller describes (an FAQ, a size guide, a comparison table, a features grid), or a layout the elements can't make, is a code section. Never convert a section just to change a text or a colour."
+      : "Make every change with the code ops above; leave the sections you weren't asked about as they are."
+  }
 
 The section file is one text with three parts, in this order:
 1. The template: HTML and Liquid (at most ${MAX_CODE_SOURCE_BYTES / 1024} KB).
@@ -215,16 +253,31 @@ ${cssVarsReference()}
 
 const NO_CODE = `Code sections are not available for this store: use only the ops above. If the seller asks for something they can't make, say what you can do instead.`;
 
-const CHROME = `This turn edits the store's shared header or footer (shown on every page). Use only element and style ops on it; it can't be moved, removed, duplicated or replaced.`;
+const NO_OPS = `No changes are allowed this turn: answer the seller's question in "reply" only and send "ops" as an empty list.`;
+
+const CHROME =`This turn edits the store's shared header or footer (shown on every page). Use only element and style ops on it; it can't be moved, removed, duplicated or replaced.`;
 
 const cache = new Map<string, string>();
 
 /** The system rules for one variant. Constant per variant (cached). */
-export function buildEditorAgentSystemPrompt(variant: { allowCode: boolean }): string {
-  const key = variant.allowCode ? "code" : "plain";
+export function buildEditorAgentSystemPrompt(variant: { allowCode: boolean; allowedOps?: readonly SectionOpName[] }): string {
+  // Code ops that the variant switches off are never offered, whatever `allowedOps` says.
+  const allowed = new Set(SECTION_OP_NAMES.filter((n) => (!variant.allowedOps || variant.allowedOps.includes(n)) && (variant.allowCode || !CODE_OP_NAMES.includes(n))));
+  const all = allowed.size === SECTION_OP_NAMES.length || (!variant.allowCode && SECTION_OP_NAMES.every((n) => allowed.has(n) || CODE_OP_NAMES.includes(n)));
+  const key = all ? (variant.allowCode ? "code" : "plain") : `${variant.allowCode ? "code" : "plain"}:${SECTION_OP_NAMES.filter((n) => allowed.has(n)).join(",")}`;
   let prompt = cache.get(key);
   if (!prompt) {
-    prompt = [ROLE, TREE_OPS, variant.allowCode ? codeRules() : NO_CODE].join("\n\n");
+    const treeOps = SECTION_OP_NAMES.filter((n) => allowed.has(n) && !CODE_OP_NAMES.includes(n));
+    const hasCode = CODE_OP_NAMES.some((n) => allowed.has(n));
+    const parts = [ROLE];
+    if (all) parts.push(TREE_OPS, variant.allowCode ? codeRules(allowed, true) : NO_CODE);
+    else {
+      if (treeOps.length) parts.push(filterTreeOps(allowed));
+      if (hasCode) parts.push(codeRules(allowed, treeOps.length > 0));
+      else if (!variant.allowCode && treeOps.length) parts.push(NO_CODE);
+      if (!treeOps.length && !hasCode) parts.push(NO_OPS);
+    }
+    prompt = parts.join("\n\n");
     cache.set(key, prompt);
   }
   return prompt;
