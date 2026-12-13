@@ -8,7 +8,7 @@ import { parseFileId } from "@workspace/lib/store-sites/site-files";
 import type { CodeIssueView } from "../adapter.types";
 import type { AiChatTransport } from "../ai-chat/ai-chat.types";
 import type { IdeAi, IdeAiExtra, IdeAiMode, IdeAiView } from "./ide-adapter.types";
-import type { IdeBuffer } from "./ide-sync.lib";
+import { isDirty, type IdeBuffer } from "./ide-sync.lib";
 import type { IdeStore } from "./ide.store";
 
 /** What the panel keeps of a turn: the answer, and the file and its text when it was asked. */
@@ -70,6 +70,26 @@ export function ideAiTransport(ai: IdeAi, ide: IdeStore, current: () => { mode: 
       },
       signal,
     );
+  };
+}
+
+/** The chat's errors when the open file can't be saved before a turn (`storeEditor.ide.ai.errors`). */
+export const IDE_AI_SAVE_ERRORS = ["aiSaveIssues", "aiSaveConflict", "aiSaveFailed"] as const;
+
+/**
+ * Before each turn (as Edit with AI flushes its draft): unsaved edits of the
+ * open file go through the editor's normal save, so the AI reads exactly what
+ * the seller sees. A file that can't be saved ends the turn with an error key
+ * and nothing is sent. A file the AI can't work on is left to the transport.
+ */
+export function ideAiBeforeTurn(ide: IdeStore): () => Promise<void> {
+  return async () => {
+    const { tabs, buffers } = ide.getState();
+    const buffer = tabs.active ? buffers[tabs.active] : undefined;
+    if (!buffer || !aiFileSupported(buffer) || !isDirty(buffer)) return;
+    const outcome = await ide.save(buffer.id);
+    if (outcome.ok) return;
+    throw outcome.reason === "issues" ? "aiSaveIssues" : outcome.reason === "conflict" ? "aiSaveConflict" : "aiSaveFailed";
   };
 }
 

@@ -10,7 +10,9 @@ import { AiChat } from "../ai-chat/ai-chat.client";
 import { createAiChatStore } from "../ai-chat/ai-chat.store";
 import type { AiChatStore } from "../ai-chat/ai-chat.types";
 import type { IdeAi, IdeAiMode } from "./ide-adapter.types";
-import { acceptAiFile, aiEditStale, aiFileSupported, aiTurnExtra, fixableIssues, ideAiTransport, type IdeAiTurnView } from "./ide-ai.lib";
+import { IDE_AI_SAVE_ERRORS, acceptAiFile, aiEditStale, aiFileSupported, aiTurnExtra, fixableIssues, ideAiBeforeTurn, ideAiTransport, type IdeAiTurnView } from "./ide-ai.lib";
+
+const SAVE_ERRORS = new Set<string>(IDE_AI_SAVE_ERRORS);
 import type { IdeBuffer } from "./ide-sync.lib";
 import { useIssueText } from "./ide-text.client";
 import type { IdeStore } from "./ide.store";
@@ -40,7 +42,7 @@ export function useIdeAi(ai: IdeAi | undefined, ide: IdeStore, uiLocale: string)
   useEffect(() => {
     current.current = { mode, uiLocale };
   }, [mode, uiLocale]);
-  const [chat] = useState(() => (ai ? createAiChatStore<IdeAiTurnView>({ transport: ideAiTransport(ai, ide, () => current.current), onResult: (view) => ({ text: view.reply, creditsUsed: view.creditsUsed }) }) : null));
+  const [chat] = useState(() => (ai ? createAiChatStore<IdeAiTurnView>({ transport: ideAiTransport(ai, ide, () => current.current), beforeTurn: ideAiBeforeTurn(ide), onResult: (view) => ({ text: view.reply, creditsUsed: view.creditsUsed }) }) : null));
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
 
   const fix = useCallback(
@@ -133,7 +135,9 @@ export function IdeAiPanel({
             <p className="text-[12.5px] leading-5 text-(--s-muted)">{t("emptyBody")}</p>
           </div>
         }
-        errorText={(error) => (error === "aiCodeFileOnly" ? t("notCodeFile") : error === "notFound" ? t("notFound") : null)}
+        errorText={(error) =>
+          error === "aiCodeFileOnly" ? t("notCodeFile") : error === "notFound" ? t("notFound") : SAVE_ERRORS.has(error) ? t(`errors.${error as (typeof IDE_AI_SAVE_ERRORS)[number]}`) : null
+        }
         renderExtra={(view) => <IdeAiDiff view={view} ide={ide} phrases={phrases} decision={decisions[diffKey(view)]} onDecide={(d) => decide(diffKey(view), d)} />}
       />
     </div>

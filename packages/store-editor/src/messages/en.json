@@ -1418,6 +1418,11 @@
         "emptyBody": "It can change it, explain it or fix a problem. You see every change before it goes in the file.",
         "notCodeFile": "The AI works on a section's code file. Open one from the list.",
         "notFound": "This section isn't in the saved draft. Save it, then try again.",
+        "errors": {
+          "aiSaveIssues": "Save your changes first: this file has a problem. Fix it or undo your change, then ask again.",
+          "aiSaveConflict": "This file was changed somewhere else, so your changes weren't saved. Compare the two, then ask again.",
+          "aiSaveFailed": "We couldn't save your changes, so your message wasn't sent. Try again."
+        },
         "diff": {
           "title": "Proposed change",
           "loading": "Loading the change…",

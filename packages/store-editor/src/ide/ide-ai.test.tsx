@@ -10,7 +10,7 @@ import type { AiChatTransport } from "../ai-chat/ai-chat.types";
 import { HOME, fakeHost } from "./fake-host.test-utils";
 import type { IdeAi, IdeAiExtra, IdeAiView } from "./ide-adapter.types";
 import { IdeAiDiff, IdeAiPanel, useIdeAi } from "./ide-ai-panel.client";
-import { acceptAiFile, aiEditStale, aiFileSupported, aiTurnExtra, fixableIssues, ideAiTransport, type IdeAiTurnView } from "./ide-ai.lib";
+import { acceptAiFile, aiEditStale, aiFileSupported, aiTurnExtra, fixableIssues, ideAiBeforeTurn, ideAiTransport, type IdeAiTurnView } from "./ide-ai.lib";
 import { isDirty } from "./ide-sync.lib";
 import { createIdeStore, type IdeStore } from "./ide.store";
 
@@ -20,7 +20,7 @@ function setup() {
   const { adapter, host } = fakeHost();
   const ide = createIdeStore({ site: host.site(), adapter });
   ide.open(PROMO);
-  return { ide };
+  return { ide, host };
 }
 const textOf = (ide: IdeStore, id = PROMO) => ide.getState().buffers[id]!.text;
 
@@ -42,6 +42,7 @@ async function turn(ide: IdeStore, ai: IdeAi, mode: "change" | "explain" = "chan
   let error: string | null = null;
   const chat = createAiChatStore<IdeAiTurnView>({
     transport: ideAiTransport(ai, ide, () => ({ mode, uiLocale: "en" })),
+    beforeTurn: ideAiBeforeTurn(ide),
     onResult: (v) => {
       view = v;
       return { text: v.reply };
@@ -131,6 +132,50 @@ describe("the Code Editor's AI", () => {
     expect(acceptAiFile(ide, { ...view!, file: null })).toBe("nothing");
   });
 
+  it("saves unsaved edits of the open file before the turn, so the AI reads what the seller sees", async () => {
+    const { ide, host } = setup();
+    ide.setText(PROMO, textOf(ide).replace("padding: 40px", "padding: 12px"));
+    let callsAtTurn: string[] = [];
+    const { ai, calls } = fakeAi(() => {
+      callsAtTurn = [...host.calls];
+      return {};
+    });
+    const { view, error } = await turn(ide, ai);
+    expect(error).toBeNull();
+    expect(callsAtTurn).toEqual([`save ${PROMO}`]);
+    expect(calls).toHaveLength(1);
+    expect(host.fileText(PROMO)).toContain("padding: 12px");
+    expect(isDirty(ide.getState().buffers[PROMO])).toBe(false);
+    expect(view!.baseText).toContain("padding: 12px");
+  });
+
+  it("a clean file is not saved again", async () => {
+    const { ide, host } = setup();
+    await turn(ide, fakeAi(() => ({})).ai);
+    expect(host.calls).toEqual([]);
+  });
+
+  it("a file that can't be saved (a problem in the code) sends nothing and says why", async () => {
+    const { ide, host } = setup();
+    ide.setText(PROMO, textOf(ide).replace("{{ section.settings.title }}", "{{ section.settings.title | nope }}"));
+    const { ai, calls } = fakeAi(() => ({}));
+    const { view, error } = await turn(ide, ai);
+    expect(calls).toEqual([]);
+    expect(view).toBeNull();
+    expect(error).toBe("aiSaveIssues");
+    expect(host.fileText(PROMO)).not.toContain("nope");
+  });
+
+  it("a file changed elsewhere (a save conflict) sends nothing and says why", async () => {
+    const { ide, host } = setup();
+    ide.setText(PROMO, textOf(ide).replace("padding: 40px", "padding: 45px"));
+    host.editPage(HOME, (c) => JSON.parse(JSON.stringify(c).replace(".promo { padding: 40px", ".promo { padding: 99px")));
+    const { ai, calls } = fakeAi(() => ({}));
+    const { error } = await turn(ide, ai);
+    expect(calls).toEqual([]);
+    expect(error).toBe("aiSaveConflict");
+  });
+
   it("fixes real problems only", () => {
     expect(fixableIssues([{ code: "more_issues", message: "3 more" }, { code: "unknown_filter", message: "Unknown filter" }, { code: "x", message: " " }])).toEqual([{ code: "unknown_filter", message: "Unknown filter" }]);
   });
@@ -183,6 +228,17 @@ describe("<IdeAiPanel>", () => {
     const html = render(<IdeAiDiff view={view!} ide={ide} phrases={{}} decision={undefined} onDecide={vi.fn()} />);
     for (const text of ["Proposed change", "Accept", "Reject"]) expect(html).toContain(text);
     expect(render(<IdeAiDiff view={{ ...view!, file: null }} ide={ide} phrases={{}} decision={undefined} onDecide={vi.fn()} />)).toBe("");
+  });
+
+  it("shows the save errors in the seller's language", () => {
+    const { ide } = setup();
+    const chat = createAiChatStore<IdeAiTurnView>({ transport: async () => {}, onResult: (v) => ({ text: v.reply }) });
+    chat.store.setState({ messages: [{ id: "e1", role: "error", error: "aiSaveIssues" }, { id: "e2", role: "error", error: "aiSaveConflict" }] });
+    chat.store.getInitialState = chat.store.getState;
+    const controller = { chat, mode: "change" as const, setMode: () => {}, fix: () => {}, decisions: {}, decide: () => {} };
+    const html = render(<IdeAiPanel controller={controller} ide={ide} buffer={ide.getState().buffers[PROMO]!} phrases={{}} creditsHref="/plan" />);
+    expect(html).toContain("Save your changes first: this file has a problem.");
+    expect(html).toContain("This file was changed somewhere else");
   });
 
   it("every ide.ai key exists in both languages", () => {
