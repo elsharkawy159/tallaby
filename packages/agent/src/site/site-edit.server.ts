@@ -1,3 +1,4 @@
+import { aiErrorKind } from "@workspace/ai";
 import {
   editorAgentModelOutputSchema,
   editorAgentModelOutputWithSuggestionsSchema,
@@ -22,7 +23,7 @@ export type SiteEditInput = Omit<EditorAgentTurnRequest, "maxModelCalls"> & {
   keepPointWithoutChange?: boolean;
 };
 
-export type SiteEditOutcome = { ok: true; result: EditorAgentTurnResult; pointsUsed: number } | { ok: false; error: "aiFailed" };
+export type SiteEditOutcome = { ok: true; result: EditorAgentTurnResult; pointsUsed: number } | { ok: false; error: "aiFailed"; kind: string };
 
 export async function runSiteEdit(
   meter: AiMeter,
@@ -47,6 +48,6 @@ export async function runSiteEdit(
   } catch (error) {
     console.error("[ai] site edit failed", error instanceof Error ? error.name : "error", { calls: meter.calls });
     await meter.refund();
-    return { ok: false, error: "aiFailed" };
+    return { ok: false, error: "aiFailed", kind: aiErrorKind(error) };
   }
 }

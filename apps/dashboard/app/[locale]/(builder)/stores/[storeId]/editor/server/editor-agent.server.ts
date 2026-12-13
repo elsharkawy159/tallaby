@@ -121,7 +121,7 @@ export async function editorAgentTurn(storeId: string, input: EditorAgentTurnInp
     });
     if (!outcome.ok) {
       // The usage rows (with the error codes) are written by generateStructured.
-      console.error("[editor-agent] model call failed", { storeId: ownStoreId });
+      console.error("[editor-agent] model call failed", { storeId: ownStoreId, kind: outcome.kind });
       return fail("aiFailed");
     }
     const { result, pointsUsed: creditsUsed } = outcome;

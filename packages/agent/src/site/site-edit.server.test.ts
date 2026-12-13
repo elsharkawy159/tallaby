@@ -52,7 +52,7 @@ describe("runSiteEdit", () => {
     const meter = meterFake();
     vi.spyOn(console, "error").mockImplementation(() => {});
     const out = await runSiteEdit(meter, 5, input, { runEditorAgentTurn: vi.fn(async () => { throw new Error("boom"); }) });
-    expect(out).toEqual({ ok: false, error: "aiFailed" });
+    expect(out).toEqual({ ok: false, error: "aiFailed", kind: "failed" });
     expect(meter.refund).toHaveBeenCalledTimes(1);
     expect(meter.settle).not.toHaveBeenCalled();
   });
