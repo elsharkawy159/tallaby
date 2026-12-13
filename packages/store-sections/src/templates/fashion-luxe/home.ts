@@ -4,13 +4,13 @@
  * `CONTENT` (demo.ts) or a niche pack and reaches a section through `BIND`.
  *
  * Home, nine sections, the trade's journey for a dress or clothing boutique:
- *   1. hero          editorial: the headline set huge, one framed portrait off-axis
- *   2. collections   four tall category tiles (4 across on a computer)
+ *   1. hero          editorial: the headline set huge, one framed portrait beside the words (from 768px)
+ *   2. collections   four tall category tiles (4 across on a computer, 2 on a tablet and phone)
  *   3. products      the four most-loved pieces (journey: best sellers), kit grid
  *   4. story         fabric and finish, photo first (photo-led break)
- *   5. products-category-carousel   one category, three across (library)
+ *   5. products-category-carousel   the store's 3rd category (dresses: summer, after the summer story photo), a row of 4 (library)
  *   6. banner        a story used as a banner, photo on the other side (photo-led break)
- *   7. products-grid the library grid: eight pieces, 4 across, 2 on a phone
+ *   7. products-grid the library grid: the whole range, priciest first, eight pieces, 4 across (2 on a phone)
  *   8. promises      four product promises
  *   9. newsletter    light, last; the plum brand footer closes the page
  * No React here.
@@ -44,20 +44,32 @@ export const HEADER = section("header", headerSection("centered"), { show_wishli
 export const FOOTER = footerSection("brand");
 
 export const HOME: readonly ThemeSection[] = [
-  section("hero", heroEditorial(), { link: SHOP }),
+  section("hero", heroEditorial({ media: "beside" }), { link: SHOP }),
   section("collections", collectionGrid({ columns: 4 }), { link: SHOP }),
   // Its items and link follow the journey (`primary` in index.ts, or the pack's).
   section("products", productsGrid({ cardStyle: "plain" })),
   section("story", story({ mediaSide: "start" }), { link: "/about" }),
-  // The store's 2nd category (dresses: evening), three across; a pack category holds at least three products,
-  // so the row is always full, and a pack's catalogue fits the limit (`fitCategoryLists`).
-  lib("products-category-carousel", { lists: [{ offset: 1 }, { categoryIndex: 2, limit: 6 }], nodes: { "منتجات القسم": { style: { columns: 3 } } } }),
+  // The store's 3rd category, not the 2nd: a pack's banner (next) often names its 2nd (dresses: evening), and the library
+  // grid below leads with the priciest pieces, which the 4th (dresses: modest maxi) would repeat. The design's own
+  // columns (4, 3 on a tablet): a pack's catalogue fits the limit to full rows of 4 (`fitCategoryLists`); every fashion pack
+  // has four products a category. (A columns override sized the rail's cards for 4 and showed 3, leaving a hole.)
+  lib("products-category-carousel", { lists: [{ offset: 2 }, { categoryIndex: 3, limit: 4 }] }),
   section("banner", story({ mediaSide: "end" }), { link: SHOP }),
-  lib("products-grid"),
+  // The whole range, priciest first: its first row repeats none of the main grid's best sellers (dresses, Hareer), and it
+  // never skips products, so a store with a few products still sees them all. Its generic labels say so (`NEUTRAL`).
+  // 4 across on a tablet too, so its eight fill two rows (never 3 + 3 + 2).
+  lib("products-grid", {
+    lists: [{ source: "all", sort: "price-desc" }],
+    text: { "وصل حديثًا": L("كل المنتجات", "All products"), "أحدث المنتجات في المتجر.": L("تصفّح تشكيلة المتجر كاملة.", "Browse the whole range.") },
+    nodes: { "المنتجات": { tablet: { columns: 4 } } },
+  }),
   // Product promises, so no truck: nothing here speaks of delivery.
   section("promises", promises(), { icon_1: "heart", icon_2: "box", icon_3: "shield", icon_4: "chat" }),
   section("newsletter", newsletter(), { form: "newsletter" }),
 ];
+
+/** Generic shop labels this theme writes over a library design: they name no trade, so they stay with every pack. */
+export const NEUTRAL: readonly string[] = ["products-grid.text.وصل حديثًا", "products-grid.text.أحدث المنتجات في المتجر."];
 
 export const PAGES: readonly LiquidPage[] = [
   { slug: "about", name: L("من نحن", "About us"), sections: [section("about", aboutPage())] },

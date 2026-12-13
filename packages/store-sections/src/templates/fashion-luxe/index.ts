@@ -15,7 +15,7 @@ import { L } from "../../designs/_kit";
 import { defineTheme } from "../kit/theme";
 import { templatePreview } from "../preview";
 import { CONTENT, DEMO } from "./demo";
-import { BIND, FOOTER, HEADER, HOME, PAGES } from "./home";
+import { BIND, FOOTER, HEADER, HOME, NEUTRAL, PAGES } from "./home";
 import { FASHION_LUXE_KEY, THEME } from "./theme";
 
 export { FASHION_LUXE_KEY };
@@ -41,6 +41,7 @@ export const FASHION_LUXE = defineTheme({
   demo: DEMO,
   content: CONTENT,
   bind: BIND,
+  neutral: NEUTRAL,
   // The main grid shows best sellers, as the tree look did.
   primary: "best-sellers",
   // Gallery card screenshots of the home with its niche pack (apps/ecommerce/public/template-previews).

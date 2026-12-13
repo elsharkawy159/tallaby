@@ -293,6 +293,27 @@ export function shopNameTargets(themeKey: string): readonly ShopNameTarget[] {
   return SHOP_NAME_TARGETS.get(themeKey) ?? [];
 }
 
+/** Which kit variant a theme's header, footer and hero are (`headerSection("centered")` → `"centered"`). */
+export type ThemeKitParts = { header: string; footer: string; hero: string };
+
+const KIT_PARTS = new Map<string, ThemeKitParts>();
+
+/** The first BEM modifier of a kit block in a section's code (`hd hd--centered` → `centered`), else "custom". */
+const variantOf = (section: SectionInstance | undefined, block: string): string => {
+  const source = section && isLiquidSection(section) ? codeProps(section).source : "";
+  return new RegExp(`class="${block} ${block}--([a-z0-9-]+)`).exec(source)?.[1] ?? "custom";
+};
+
+/**
+ * The kit variants of a theme's header, footer and first home section (its
+ * hero), for the niche distinctness check (`niche-templates.test.ts`): two
+ * templates of a niche must not share one. Undefined for any key that is not a
+ * kit theme (a tree template is compared by its library designs instead).
+ */
+export function themeKitParts(themeKey: string): ThemeKitParts | undefined {
+  return KIT_PARTS.get(themeKey);
+}
+
 /** A theme as a template, and as an edition-ready look (`registerEditionLook`). */
 export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   const { key } = spec;
@@ -377,6 +398,8 @@ export function defineTheme(spec: ThemeSpec): TemplateDefinition {
   if (isEditionReady(key)) throw new Error(`defineTheme: theme "${key}" is defined twice`);
   const look: EditionLook = { key, slots, dark: spec.dark === true, journey, inheritsPackJourney: true, productPage: spec.productPage, preview: spec.preview, build };
   registerEditionLook(look);
+  const hero = spec.home.find((item): item is SectionInstance => !isDesign(item));
+  KIT_PARTS.set(key, { header: variantOf(header, "hd"), footer: variantOf(footer, "ft"), hero: variantOf(hero, "hr") });
   SHOP_NAME_TARGETS.set(
     key,
     plan

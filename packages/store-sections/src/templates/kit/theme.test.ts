@@ -24,7 +24,7 @@ import { footerSection } from "./sections/footer";
 import { headerSection } from "./sections/header";
 import { heroSplit } from "./sections/hero-split";
 import { story } from "./sections/story";
-import { defineTheme, themeLib, type ThemeSpec } from "./theme";
+import { defineTheme, themeKitParts, themeLib, type ThemeSpec } from "./theme";
 import { SPORTSWEAR } from "../editions/packs/fashion/sportswear";
 
 const libOf = (key: string) => themeLib(key, 4);
@@ -82,6 +82,15 @@ describe("defineTheme", () => {
     expect(settingsOf(own, "hero").link).toBe("/products");
     expect(settingsOf(own, "header").show_wishlist).toBe(true);
     expect(settingsOf(own, "newsletter").form).toBe("newsletter");
+  });
+});
+
+describe("themeKitParts", () => {
+  it("names the kit variants of a theme's header, footer and hero, for the niche distinctness check", () => {
+    expect(themeKitParts(FIXTURE_KEY)).toEqual({ header: "bar", footer: "columns", hero: "split" });
+    expect(themeKitParts("fashion-luxe")).toEqual({ header: "centered", footer: "brand", hero: "editorial" });
+    expect(themeKitParts("tallaby-classic")).toBeUndefined();
+    expect(themeKitParts("no-such-theme")).toBeUndefined();
   });
 });
 

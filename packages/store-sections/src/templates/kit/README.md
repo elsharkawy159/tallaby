@@ -289,15 +289,19 @@ layouts through its own settings and blocks instead. Brands are not in the
 Liquid objects, so a brands drop-down is not possible.
 
 Every element in `store_element` is printed once per section, so the burger
-panel repeats only links; tools sit in `.hd__util` (a strip under the bar on
-phones, in the bar on computers) and `.hd__tools` (search, cart, burger).
+panel repeats only links; tools sit in `.hd__util` (a strip under the bar under
+600px, in the bar row from 600px) and `.hd__tools` (search, cart, burger).
 
 ## Hero and collections
 
-`heroSplit({ mediaSide })`, `heroFull()`, `heroEditorial()`, `collectionGrid({ columns })`
+`heroSplit({ mediaSide })`, `heroFull()`, `heroEditorial({ media })`, `collectionGrid({ columns })`
 and `collectionRail()`. The three heroes share `snippets/hero-parts.ts` (settings, text,
 picture, base CSS) and differ in composition: text and photo side by side, a full-bleed
-photo under a dark scrim, or oversized type with a small framed photo.
+photo under a dark scrim, or oversized type with a small framed photo (`media: "below"`, the
+default: under the heading; `"beside"`: beside the whole text column from 768px, so the first screen
+holds heading, line, button and photo). `collectionGrid({ columns: 4 })` is 2 across until 1000px,
+then 4 (never 3 + 1). `themeKitParts(key)` names a theme's header, footer and hero variants for the
+niche distinctness check (`niche-templates.test.ts`).
 
 Settings (all optional): `heading`, `line`, `button`, `link`, `image`, `image_tall` (phone crop, served
 as its own `<img>` under 700px), `image_alt`; collections take a `categories` `collection_list`.

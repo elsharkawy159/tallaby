@@ -27,6 +27,7 @@ const HEROES: [string, () => KitSection, string][] = [
   ["hero-split (media start)", () => heroSplit({ mediaSide: "start" }), "hr--split"],
   ["hero-full", () => heroFull(), "hr--full"],
   ["hero-editorial", () => heroEditorial(), "hr--editorial"],
+  ["hero-editorial (media beside)", () => heroEditorial({ media: "beside" }), "hr--beside"],
 ];
 
 describe.each(HEROES)("%s", (_name, make, cls) => {
@@ -175,6 +176,21 @@ describe.each(COLLECTIONS)("%s", (_name, make, pre) => {
     }
     expect(html).not.toMatch(/<img[^>]*src=""/);
   });
+});
+
+it("sets the editorial photo beside the words on a computer only when asked", () => {
+  expect(heroEditorial().markup).not.toContain("hr--beside");
+  expect(heroEditorial().css).not.toContain("hr--beside");
+  const beside = heroEditorial({ media: "beside" });
+  expect(beside.markup).toContain("hr--editorial hr--beside");
+  // The photo spans every row at the end; the words are centred in the rows beside it.
+  expect(beside.css).toMatch(/\.hr--beside \.hr__media \{[^}]*grid-row: 1 \/ -1;/);
+  expect(beside.css).toMatch(/\.hr--beside \.hr__inner \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto minmax\(0, 1fr\);/);
+});
+
+it("never leaves an orphan tile in a 4-across grid: 2 across, then 4", () => {
+  expect(collectionGrid({ columns: 4 }).css).not.toContain("repeat(3");
+  expect(collectionGrid().css).toContain("repeat(3");
 });
 
 it("makes the grid 4 across only when asked and the rail snap-scrolls", () => {

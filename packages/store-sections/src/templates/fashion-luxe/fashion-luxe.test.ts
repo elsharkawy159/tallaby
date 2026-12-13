@@ -4,7 +4,10 @@
  * grid rule and the dresses pack through its binds.
  */
 import { describe, expect, it } from "vitest";
-import type { SectionInstance } from "../../config/schema";
+import type { ComponentNode, SectionInstance } from "../../config/schema";
+import { collectCatalogQueries } from "../../core/registry";
+import { storeSectionRegistry } from "../../render";
+import { resolveDemoCatalog } from "../demo-catalog";
 import { isLiquidSection } from "../_liquid";
 import { testLiquidTemplate } from "../_liquid.test-lib";
 import { getCodeTemplate } from "../catalog";
@@ -90,6 +93,62 @@ describe("the home follows the quality bar", () => {
     expect(Number(node.props.limit)).toBeGreaterThanOrEqual(4);
     expect(node.style?.columns).toBe(4);
     expect(node.breakpointStyles?.mobile?.columns).toBe(2);
+  });
+});
+
+const walk = (nodes: readonly ComponentNode[] | undefined): ComponentNode[] => (nodes ?? []).flatMap((n) => [n, ...walk(n.children)]);
+const codeSettings = (section: SectionInstance) => (section.componentTree![0]!.children[0]!.props as { settings: Record<string, unknown> }).settings;
+
+/** The products a home section shows, in order (by title): its lists resolved on the demo catalogue, offset and limit applied. */
+function shownProducts(template: TemplateDefinition, section: SectionInstance): string[] {
+  const catalog = resolveDemoCatalog(collectCatalogQueries([section], storeSectionRegistry, { codeSections: true }), template.demo, "en");
+  const nodes = walk(section.componentTree);
+  return Object.entries(catalog.products).flatMap(([id, list]) => {
+    const node = nodes.find((n) => n.id === id && n.type === "productList");
+    const offset = Number(node?.props.offset ?? 0);
+    return list.slice(offset, offset + Number(node?.props.limit ?? list.length)).map((product) => product.title);
+  });
+}
+
+/** What a section is titled: a kit section's heading, a category row's category. */
+function titleOf(template: TemplateDefinition, section: SectionInstance): string | undefined {
+  if (isLiquidSection(section)) return (codeSettings(section).heading as { en?: string } | undefined)?.en || undefined;
+  const row = walk(section.componentTree).find((n) => n.type === "productList" && n.props.categoryIndex);
+  return row ? template.demo.categories[Number(row.props.categoryIndex) - 1]?.name.en : undefined;
+}
+
+describe.each([
+  ["its own content", FASHION_LUXE],
+  ["the dresses pack", applyEdition(FASHION_LUXE, getEdition("dresses")!)],
+] as const)("the home does not repeat itself, with %s", (_name, template) => {
+  const sections = home(template);
+  const byId = (id: string) => sections.find((section) => local(section) === id)!;
+
+  it("the main grid and the library grid lead with different products", () => {
+    const main = shownProducts(template, byId("products"));
+    const grid = shownProducts(template, byId("products-grid"));
+    expect(main).toHaveLength(4);
+    expect(grid).toHaveLength(8);
+    expect(grid.slice(0, 4).filter((slug) => main.includes(slug))).toEqual([]);
+  });
+
+  it("the category rail and the library grid two sections after it lead with different products", () => {
+    const rail = shownProducts(template, byId("products-category-carousel"));
+    const grid = shownProducts(template, byId("products-grid"));
+    expect(rail.length).toBeGreaterThanOrEqual(4);
+    expect(grid.slice(0, 4).filter((title) => rail.includes(title))).toEqual([]);
+  });
+
+  it("no two adjacent sections share a title", () => {
+    const titles = sections.map((section) => titleOf(template, section));
+    for (let i = 1; i < titles.length; i++) if (titles[i] && titles[i - 1]) expect(titles[i], `${local(sections[i - 1]!)} then ${local(sections[i]!)}`).not.toBe(titles[i - 1]);
+    expect(titles.filter(Boolean).length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("the first screen", () => {
+  it("sets the editorial photo beside the headline on a computer", () => {
+    expect(String((home(FASHION_LUXE)[0]!.componentTree![0]!.children[0]!.props as { source: string }).source)).toContain("hr--editorial hr--beside");
   });
 });
 

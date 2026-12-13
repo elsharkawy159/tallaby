@@ -110,6 +110,16 @@ describe("placeChrome", () => {
   });
 });
 
+describe("header tools on a tablet", () => {
+  // Below 600px the tools sit in a strip under the bar (no room beside a long name); from 600px they join the bar,
+  // so a lone wishlist heart never sits on its own row under the brand on a tablet (review, plan task 8).
+  it.each(HEADER_VARIANTS)("%s: puts the tools in the bar row from 600px", (variant) => {
+    const css = headerSection(variant).css;
+    expect(css).toMatch(/@media \(min-width: 600px\) \{\s*\.hd__bar \{[^}]*grid-template-areas: "brand util tools";/);
+    expect(css).toMatch(/@media \(min-width: 600px\) \{[^@]*\.hd__util \{[^}]*padding-block-end: 0;/);
+  });
+});
+
 describe("css rules", () => {
   const sections = [...HEADER_VARIANTS.map((v) => headerSection(v)), ...FOOTER_VARIANTS.map((v) => footerSection(v))];
   it.each(sections.map((section, i) => [i, section] as const))("section %i uses logical properties, no uppercase or letter-spacing", (_, section) => {

@@ -93,6 +93,10 @@ const CSS = (variant: HeaderVariant): string => `${BASE_CSS}
 .hd__sub { display: flex; align-items: center; min-block-size: 44px; padding-inline: 12px; border-radius: calc(var(--sf-radius) / 2); text-decoration: none; overflow-wrap: anywhere; }
 .hd__sub:hover { background: color-mix(in srgb, var(--sf-ink) 8%, transparent); }
 @media (prefers-reduced-motion: reduce) { .hd__link::after { transition: none; } }
+@media (min-width: 600px) {
+  .hd__bar { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand util tools"; }
+  .hd__util { padding-block-end: 0; flex-wrap: nowrap; }
+}
 ${VARIANT_CSS[variant]}`;
 
 const VARIANT_CSS: Record<HeaderVariant, string> = {

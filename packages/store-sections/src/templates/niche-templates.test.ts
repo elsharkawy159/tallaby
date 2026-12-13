@@ -15,6 +15,7 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode } from "../config/schema";
 import { CODE_TEMPLATES, isLiquidTemplate } from "./catalog";
+import { themeKitParts } from "./kit/theme";
 import type { TemplateDefinition } from "./types";
 
 /** Niche → its three template keys. */
@@ -106,6 +107,22 @@ describe.each(Object.entries(NICHES))("niche %s", (_niche, keys) => {
       const ids = urls.map((u) => u.replace(/\?.*$/, ""));
       expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
     });
+  });
+
+  // Every template of the niche, Liquid or tree: a kit theme by its kit variants (`themeKitParts`), a tree by its library designs.
+  it("no two of its templates, Liquid or tree, share a header, footer or hero", () => {
+    const partsOf = (t: TemplateDefinition) => {
+      const kit = themeKitParts(t.key);
+      if (kit) return { header: `kit:header:${kit.header}`, footer: `kit:footer:${kit.footer}`, hero: `kit:hero:${kit.hero}` };
+      const c = t.config();
+      const home = c.pages.find((p) => p.isHome)!.content.sections;
+      return { header: libraryIdOf(t, c.header!.id), footer: libraryIdOf(t, c.footer!.id), hero: libraryIdOf(t, home[0]!.id) };
+    };
+    for (const part of ["header", "footer", "hero"] as const) {
+      const ids = templates.map((t) => partsOf(t)[part]);
+      expect(ids.every(Boolean), `${part}: ${ids.join(", ")}`).toBe(true);
+      expect(new Set(ids).size, `${part}: ${ids.join(", ")}`).toBe(templates.length);
+    }
   });
 
   it("shares no header, hero, categories or footer design between its templates", () => {
