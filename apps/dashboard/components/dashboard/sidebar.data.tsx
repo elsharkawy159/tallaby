@@ -3,7 +3,6 @@ import { getSessionUser } from "@/lib/auth/session.server";
 import { isSupportAccount } from "@/lib/auth/support-accounts.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
-import { getStoreShippingMode } from "@workspace/lib/stores/server";
 import { getLocale } from "next-intl/server";
 import { TOP_UP_MIN_USD_CENTS } from "@workspace/lib/billing";
 import { formatUsdShort } from "@/lib/billing/order-lock-copy.lib";
@@ -11,6 +10,7 @@ import { Sidebar } from "./Sidebar";
 import { storeBuilderEnabled } from "./sidebar.config";
 import { getSidebarCounts } from "./sidebar.server";
 import { storeHasTallabyPayOn } from "./sidebar-tallaby-pay.server";
+import { storeShipsItself } from "./self-delivery.server";
 
 export async function SidebarData() {
   // requireSeller and getSellerStores are memoized per request (the layout already gated access).
@@ -31,11 +31,8 @@ export async function SidebarData() {
     ),
     // The eye beside the collapse button (owner, 2026-11-27); per-request memo, the header read it too.
     getSelectedStoreLink().catch(() => null),
-    // Riders shows only while the selected store ships its orders itself (owner, 2026-11-27; the page stays
-    // open by URL). Scoped to the seller and the store, never cached (rules 5, 8); a failed read hides it.
-    Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) =>
-      store ? getStoreShippingMode(s.sellerId, store.id).then((mode) => mode === "self", () => false) : false,
-    ),
+    // Riders shows only while the selected store ships its orders itself (storeShipsItself).
+    Promise.all([sellerRead, storesRead]).then(([s, { selected: store }]) => storeShipsItself(s.sellerId, store?.id ?? null)),
   ]);
   const ordersLocked = lock.ordersLocked;
   // In dollars ("$5"), like the orders-lock banner (owner, 2026-11-18).

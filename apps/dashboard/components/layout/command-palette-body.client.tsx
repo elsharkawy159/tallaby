@@ -25,6 +25,8 @@ export interface CommandPaletteProps {
   onOpenChange: (open: boolean) => void;
   /** The sidebar's selected store: where Products links go (F-87c). Null when the seller has none. */
   storeId: string | null;
+  /** The selected store ships its orders itself: only then are `selfDelivery` routes listed, as in the sidebar. */
+  selfDelivery: boolean;
 }
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -34,7 +36,7 @@ const MIN_QUERY_LENGTH = 2;
  * The palette itself (cmdk + dashboard search). `CommandPalette` in
  * command-palette.client.tsx loads it on first open (docs/plans/dashboard-performance.md A6).
  */
-export function CommandPaletteBody({ open, onOpenChange, storeId }: CommandPaletteProps) {
+export function CommandPaletteBody({ open, onOpenChange, storeId, selfDelivery }: CommandPaletteProps) {
   const t = useTranslations("header");
   const tNav = useTranslations("nav");
   const router = useRouter();
@@ -168,6 +170,7 @@ export function CommandPaletteBody({ open, onOpenChange, storeId }: CommandPalet
 
         <CommandGroup heading={t("pages")}>
           {COMMAND_PALETTE_ROUTES.flatMap((route) => {
+            if (route.feature === "selfDelivery" && !selfDelivery) return [];
             const href = fillStoreHref(route.href, storeId);
             return href ? [{ ...route, href }] : [];
           }).map((route) => (

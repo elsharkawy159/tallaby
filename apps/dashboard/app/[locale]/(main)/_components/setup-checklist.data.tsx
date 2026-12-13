@@ -124,7 +124,10 @@ export async function SetupChecklistData() {
               <FileText aria-hidden className="mt-[3px] size-[15px] shrink-0" />
               <span>
                 {t("policies.note")}{" "}
-                <Link href="/settings/policies" className="font-bold text-accent no-underline hover:underline">
+                <Link
+                  href={snapshot.setupStoreId ? `/stores/${encodeURIComponent(snapshot.setupStoreId)}/settings/policies` : "/settings/policies"}
+                  className="font-bold text-accent no-underline hover:underline"
+                >
                   {t("policies.link")}
                 </Link>
               </span>

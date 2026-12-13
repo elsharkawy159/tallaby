@@ -89,6 +89,8 @@ describe("SIDEBAR_CONFIG", () => {
     // Delivery tracking and the Shipping page stay either way; Riders stays open by URL.
     expect(shipping({})).toEqual(expect.arrayContaining(["/orders/delivery", `/stores/${STORE}/shipping`]));
     expect(resolveDashboardRoute("/orders/riders").title).toBe("riders");
+    // The command palette hides it under the same flag (B8).
+    expect(COMMAND_PALETTE_ROUTES.find((route) => route.href === "/orders/riders")?.feature).toBe("selfDelivery");
   });
 
   it("keeps Finance to the wallet, Tallaby Pay earnings and transactions (owner, 2026-11-27)", () => {

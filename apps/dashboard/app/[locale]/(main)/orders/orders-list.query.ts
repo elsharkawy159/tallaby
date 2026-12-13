@@ -100,21 +100,21 @@ export async function countOrdersByTab(sellerId: string, filters: OrdersScope): 
 
 /** isAwaitingPrep() in SQL: orders, not lines, in a store or marketplace channel or "all". */
 export async function countOrdersAwaitingPrep(sellerId: string, channel: OrdersChannel): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(orders)
-    .where(
-      and(
-        ...scopeConditions(sellerId, { channel, q: "", attention: false }),
-        // A test order is never prepared (F-76).
-        eq(orders.isTest, false),
-        // A digital-only order has nothing to prepare or ship (F-108d).
-        notDigitalOnly,
-        inArray(sql`COALESCE(${orders.status}::text, 'pending')`, [...AWAITING_PREP_ORDER_STATUSES]),
-        stagesCondition(AWAITING_PREP_STAGES),
-      ),
-    );
+  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(orders).where(awaitingPrepCondition(sellerId, channel));
   return row?.count ?? 0;
+}
+
+/** countOrdersAwaitingPrep's WHERE on `orders`: shared with the sidebar Orders badge, so the two always agree. */
+export function awaitingPrepCondition(sellerId: string, channel: OrdersChannel): SQL | undefined {
+  return and(
+    ...scopeConditions(sellerId, { channel, q: "", attention: false }),
+    // A test order is never prepared (F-76).
+    eq(orders.isTest, false),
+    // A digital-only order has nothing to prepare or ship (F-108d).
+    notDigitalOnly,
+    inArray(sql`COALESCE(${orders.status}::text, 'pending')`, [...AWAITING_PREP_ORDER_STATUSES]),
+    stagesCondition(AWAITING_PREP_STAGES),
+  );
 }
 
 /** Facts about the seller's orders in a channel (default every store), whatever the other filters: any orders at all, and Bosta problems. */

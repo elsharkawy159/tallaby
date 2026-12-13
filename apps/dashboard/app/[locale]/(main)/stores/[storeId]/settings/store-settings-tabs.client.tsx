@@ -80,7 +80,8 @@ export function StoreSettingsTabs({ storeId, phoneAlerts }: { storeId: string; p
         { key: "payments", href: `${base}/payments`, label: t("paymentMethods"), icon: CreditCard },
         { key: "checkout", href: `${base}/checkout`, label: t("checkoutForm"), icon: ClipboardCheck },
         { key: "protection", href: `${base}/protection`, label: t("orderProtection"), icon: ShieldCheck },
-        { key: "popup", href: `${base}/sales-popup`, label: t("salesPopup"), icon: BellRing },
+        // The Sales pop-up app's settings page (an App Center app since 2026-11-27; the old settings URL only redirects).
+        { key: "popup", href: `/stores/${storeId}/apps/sales-popup/settings`, label: t("salesPopup"), icon: BellRing },
         { key: "shipping", href: `/stores/${storeId}/shipping`, label: t("fulfillmentShipping"), icon: Truck },
         { key: "apps", href: `/stores/${storeId}/apps`, label: t("apps"), icon: LayoutGrid },
         // Tallaby Souq: the per-product listing switch (F-118f).

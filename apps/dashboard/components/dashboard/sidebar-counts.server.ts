@@ -1,7 +1,6 @@
 import {
   coupons,
   db,
-  orderItems,
   orders,
   products,
   reviews,
@@ -13,6 +12,7 @@ import {
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { couponInStore, productInStore } from "@workspace/lib/stores/scope/server";
+import { awaitingPrepCondition } from "@/app/[locale]/(main)/orders/orders-list.query";
 import { reviewInStore } from "@/lib/reviews/review-in-store.server";
 import type { SidebarCounts } from "./sidebar.types";
 
@@ -35,13 +35,15 @@ const countOf = (table: PgTable, where: SQL | undefined) => sql`(SELECT count(*)
 export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, catalogSplit }: SidebarCountsScope): SQL {
   // Products: the selected store's (the store the Products link opens, F-87c); no store = the account.
   const productsInStore = storeId ? productInStore(storeId, { catalogSplit, scope: "managed" }) : undefined;
-  // Orders and Delivery tracking list the selected store's orders only (owner, 2026-11-29).
+  // Delivery tracking lists the selected store's orders only (owner, 2026-11-29).
   const storeOrderIds = storeId ? db.select({ id: orders.id }).from(orders).where(eq(orders.storeId, storeId)) : null;
   return sql`SELECT
     ${
       ordersLocked
         ? ZERO
-        : countOf(orderItems, and(eq(orderItems.sellerId, sellerId), storeOrderIds ? inArray(orderItems.orderId, storeOrderIds) : undefined))
+        : // Orders waiting for the seller (to prepare), counted exactly like the home "Needs your attention"
+          // card (countOrdersAwaitingPrep): orders, not lines, of the selected store; no store = every channel.
+          countOf(orders, awaitingPrepCondition(sellerId, storeId ?? "all"))
     } AS orders,
     ${countOf(products, and(eq(products.sellerId, sellerId), isNull(products.deletedAt), productsInStore))} AS products,
     ${countOf(reviews, and(eq(reviews.sellerId, sellerId), storeId ? reviewInStore(storeId, { catalogSplit }) : undefined))} AS reviews,
@@ -61,7 +63,12 @@ export function sidebarCountsSql(sellerId: string, { ordersLocked, storeId, cata
     } AS shipments,
     (SELECT count(*) FROM ${storeFormSubmissions}
        INNER JOIN ${stores} ON ${eq(stores.id, storeFormSubmissions.storeId)}
-      WHERE ${and(eq(stores.sellerId, sellerId), isNull(stores.deletedAt), eq(storeFormSubmissions.status, "new"))}) AS forms`;
+      WHERE ${and(
+        eq(stores.sellerId, sellerId),
+        isNull(stores.deletedAt),
+        eq(storeFormSubmissions.status, "new"),
+        storeId ? eq(storeFormSubmissions.storeId, storeId) : undefined,
+      )}) AS forms`;
 }
 
 type CountsRow = Record<"orders" | "products" | "reviews" | "coupons" | "payouts" | "shipments" | "forms", string | number | null>;
@@ -80,7 +87,7 @@ export async function countSidebarItems(sellerId: string, scope: SidebarCountsSc
     promotions: n(row?.coupons),
     marketing: 0,
     financial: n(row?.payouts),
-    // New store form submissions across the seller's stores (Website › Forms, P4-10), as countNewFormSubmissions.
+    // New form submissions of the selected store (Website › Forms, P4-10); no store = every store of the seller.
     forms: n(row?.forms),
   };
 }

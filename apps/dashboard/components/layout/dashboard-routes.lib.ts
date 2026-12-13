@@ -164,6 +164,8 @@ export interface DashboardRoute {
   icon: LucideIcon;
   /** Keeps its header title but stays out of the command palette. */
   hiddenFromPalette?: boolean;
+  /** Listed in the palette only while the selected store has this sidebar feature on (sidebar.config.ts NavFeature). */
+  feature?: "selfDelivery";
   /** Other words the command palette finds it by. */
   keywords?: readonly string[];
 }
@@ -189,7 +191,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   // Scan returns hidden for now (owner, 2026-10-31).
   // { href: "/orders/scan", title: "scanReturns", parent: "ordersGroup", icon: ScanBarcode },
   { href: "/orders/delivery", title: "deliveryTracking", parent: "fulfillmentShipping", icon: Truck },
-  { href: "/orders/riders", title: "riders", parent: "fulfillmentShipping", icon: Bike },
+  { href: "/orders/riders", title: "riders", parent: "fulfillmentShipping", icon: Bike, feature: "selfDelivery" },
   { href: "/stores/[storeId]/shipping", title: "shippingSettings", parent: "fulfillmentShipping", icon: MapPinned },
   // Hidden while Tallaby offers no storage, packing or delivery (owner, 2026-10-31).
   ...(TALLABY_SERVICES_ENABLED

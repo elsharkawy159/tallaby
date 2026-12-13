@@ -125,7 +125,16 @@ function useSellerNotificationFeed(userId: string | null) {
 const NOTIFICATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The bell and its panel (`.ntf`): anchored on desktop, a bottom sheet on phones. */
-export function NotificationBell({ userId, pushPublicKey }: { userId: string | null; pushPublicKey: string | null }) {
+export function NotificationBell({
+  userId,
+  pushPublicKey,
+  storeId,
+}: {
+  userId: string | null;
+  pushPublicKey: string | null;
+  /** The selected store: the settings button opens its Phone alerts page; none = /settings/notifications, which redirects. */
+  storeId: string | null;
+}) {
   const t = useTranslations("notifications");
   const { feed, setFeed, refresh } = useSellerNotificationFeed(userId);
   const [open, setOpen] = useState(false);
@@ -208,7 +217,10 @@ export function NotificationBell({ userId, pushPublicKey }: { userId: string | n
             {t("markAllRead")}
           </button>
           <IconButton asChild aria-label={t("settings")}>
-            <Link href="/settings/notifications" onClick={() => setOpen(false)}>
+            <Link
+              href={storeId ? `/stores/${encodeURIComponent(storeId)}/settings/notifications` : "/settings/notifications"}
+              onClick={() => setOpen(false)}
+            >
               <Settings2 />
             </Link>
           </IconButton>

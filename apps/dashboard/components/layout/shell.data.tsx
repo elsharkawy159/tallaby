@@ -16,6 +16,7 @@ import { getSellerStores } from "@/lib/stores/current-store.server";
 import { readRenderSwitch } from "@/lib/stores/platform-switches.server";
 import { getSelectedStoreLink } from "@/lib/stores/store-link.server";
 import { getVapidPublicKey } from "@/lib/push/push-alerts.server";
+import { storeShipsItself } from "@/components/dashboard/self-delivery.server";
 import { resolvePlanId } from "@workspace/lib/plans";
 import { BottomNav } from "./bottom-nav.client";
 import { DashboardHeader } from "./dashboard-header.client";
@@ -82,10 +83,16 @@ export async function GatedSidebar() {
 export async function HeaderData() {
   const { user, access } = await loadShellAccess();
   if (!user || !access.allowed) return null;
-  const [storeLink, { selected }, setupNextStep] = await Promise.all([
+  const storesRead = getSellerStores();
+  const [storeLink, { selected }, setupNextStep, selfDelivery] = await Promise.all([
     getSelectedStoreLink().catch(() => null),
-    getSellerStores(),
+    storesRead,
     loadSetupNextStep(user.id).catch(() => null),
+    // The palette lists "Your own riders" only when the sidebar does (memoized: the sidebar reads it too).
+    Promise.all([loadSeller(user.id), storesRead]).then(
+      ([seller, { selected: store }]) => (seller ? storeShipsItself(seller.id, store?.id ?? null) : false),
+      () => false,
+    ),
   ]);
   // The public VAPID key (safe for the browser), or null while phone alerts are off.
   const pushPublicKey = getVapidPublicKey();
@@ -97,6 +104,7 @@ export async function HeaderData() {
         setupNextStep={setupNextStep}
         userId={user.id}
         pushPublicKey={pushPublicKey}
+        selfDelivery={selfDelivery}
       />
       {/* Once per signed-in load: the enable banner, or a silent re-save of this device. */}
       <PushEnablePrompt publicKey={pushPublicKey} />

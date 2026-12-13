@@ -1296,7 +1296,7 @@
         },
         "product": {
           "title": "Products and categories",
-          "description": "Add your products and sort them into categories.",
+          "description": "Add your products and sort them into categories. Your store goes live with its first published product.",
           "cta": "Add product"
         },
         "shipping": {
@@ -4037,7 +4037,7 @@
       },
       "addProduct": {
         "question": "How do I add a product?",
-        "answer": "Open Add product, enter the name, price, stock and photos, then save. Products go live on your store right away, with no review step."
+        "answer": "Open Add product, enter the name, price, stock and photos, then save. A published product shows on your store with no review step. A new store goes live once it has a theme and one published product."
       },
       "categories": {
         "question": "Can I use my own categories?",

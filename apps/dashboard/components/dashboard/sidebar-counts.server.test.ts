@@ -16,7 +16,7 @@ const render = (...args: Parameters<typeof sidebarCountsSql>) => dialect.sqlToQu
 describe("sidebarCountsSql", () => {
   it("reads all seven counts for the seller, the products and coupons of the selected store", () => {
     const { sql, params } = render(SELLER, { ordersLocked: false, storeId: STORE, catalogSplit: true });
-    for (const table of ["order_items", "products", "reviews", "coupons", "seller_payouts", "shipments", "store_form_submissions"]) {
+    for (const table of ["orders", "products", "reviews", "coupons", "seller_payouts", "shipments", "store_form_submissions"]) {
       expect(sql).toContain(`FROM "${table}"`);
     }
     for (const alias of ["orders", "products", "reviews", "coupons", "payouts", "shipments", "forms"]) {
@@ -28,15 +28,19 @@ describe("sidebarCountsSql", () => {
     expect(sql).toContain(`"products"."deleted_at" is null`);
     expect(sql).toContain(`"coupons"."store_id" is null`);
     expect(params).toEqual(expect.arrayContaining(["assigned", "out_for_delivery", "new"]));
-    // Orders and shipments: only the selected store's orders.
-    expect(sql).toContain(`"order_items"."order_id" in (select "id" from "orders" where "orders"."store_id" = `);
+    // Orders: orders (not lines) of the selected store waiting to be prepared, as the home attention card counts them.
+    expect(sql).toContain(`(SELECT count(*) FROM "orders" WHERE `);
+    expect(sql).toContain(`"orders"."id" in (select "order_id" from "order_items" where "order_items"."seller_id" = `);
+    expect(sql).toContain(`"orders"."is_test" = `);
+    expect(sql).not.toContain(`count(*) FROM "order_items"`);
+    // Shipments: only the selected store's orders.
     expect(sql).toContain(`"shipments"."order_id" in (select "id" from "orders" where "orders"."store_id" = `);
   });
 
   it("reads no order, payout or shipment count while orders are locked", () => {
     const { sql, params } = render(SELLER, { ordersLocked: true, storeId: STORE, catalogSplit: false });
     // No order count (the selected store's reviews still look at their order's store, reviewInStore).
-    expect(sql).not.toContain(`count(*) FROM "order_items"`);
+    expect(sql).not.toContain(`count(*) FROM "orders"`);
     expect(sql).not.toContain(`"seller_payouts"`);
     expect(sql).not.toContain(`"shipments"`);
     expect(sql).toMatch(/0 AS orders/);
@@ -52,7 +56,16 @@ describe("sidebarCountsSql", () => {
     expect(sql).not.toContain(`"coupons"."store_id"`);
     expect(sql).not.toContain(`"products"."store_id"`);
     expect(sql).not.toContain(`"orders"."store_id"`);
+    expect(sql).not.toContain(`"store_form_submissions"."store_id" = `);
     expect(sql).not.toContain(`"reviews"."product_id"`);
+  });
+
+  it("counts the selected store's waiting orders and new form submissions only", () => {
+    const { sql } = render(SELLER, { ordersLocked: false, storeId: STORE, catalogSplit: true });
+    const ordersCount = sql.slice(sql.indexOf(`(SELECT count(*) FROM "orders"`), sql.indexOf(" AS orders"));
+    expect(ordersCount).toContain(`"orders"."store_id" = `);
+    expect(ordersCount).toContain(`"orders"."is_digital_only"`);
+    expect(sql).toContain(`"store_form_submissions"."store_id" = `);
   });
 
   it("counts only the selected store's reviews (reviewInStore)", () => {

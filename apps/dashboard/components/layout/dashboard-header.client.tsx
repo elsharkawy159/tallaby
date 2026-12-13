@@ -28,6 +28,7 @@ export function DashboardHeader({
   setupNextStep,
   userId,
   pushPublicKey,
+  selfDelivery,
 }: {
   storeLink: { url: string; host: string; href: string } | null;
   /** The selected store (navigation only): where the palette's Products links go (F-87c). */
@@ -38,6 +39,8 @@ export function DashboardHeader({
   userId: string | null;
   /** The phone alerts public key, or null while they are off (the bell's switch for this device). */
   pushPublicKey: string | null;
+  /** The selected store ships its orders itself: the palette lists "Your own riders", as the sidebar does. */
+  selfDelivery: boolean;
 }) {
   const t = useTranslations("header");
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen);
@@ -110,7 +113,7 @@ export function DashboardHeader({
         >
           <Search />
         </IconButton>
-        <NotificationBell userId={userId} pushPublicKey={pushPublicKey} />
+        <NotificationBell userId={userId} pushPublicKey={pushPublicKey} storeId={storeId} />
 
         <div className="flex items-center gap-1 max-[600px]:hidden">
           <InstallAppButton />
@@ -119,7 +122,7 @@ export function DashboardHeader({
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} storeId={storeId} selfDelivery={selfDelivery} />
     </header>
   );
 }
