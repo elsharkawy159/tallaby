@@ -174,6 +174,32 @@ No image generation (owner, 2026-12-13). The seller uploads an image in the chat
   - MCP doesn't count, since it has no model cost to us.
   - Defaults: $1 a day on Free and $5 a day on Pro, set by env.
 
+### 5.7 Built to grow, and smooth to use (owner, 2026-12-13)
+
+The owner: "make the AI system reusable, scalable, expandable, extendable, in best practices like Shopify/Framer, similar to Claude AI experience too, smooth".
+
+**Extending it (a new ability is one file):**
+- **`defineTool`**: name, kind (`read | draft | write`), zod input, the price feature, `run`, and `preview` for writes.
+- **`defineSkill`**: id, short rules, tools, and which surfaces may use it. A skill lives in one file under `packages/agent/src/skills/` and is listed once in the registry array. There is no dynamic loading.
+- **`defineSurface`**: id (`chat | sidebar | code_editor | builder | mcp`), its skills, the allowed ops, the price feature, the daily-limit env, and how it loads its context.
+- **One entry, `runAgentTurn(surface, ctx, request, emit)`.** The router picks among the surface's skills, the meter does caps and points, and the tools run. Adding a skill or a surface never edits this core.
+- **A registry contract test fails the build when a tool breaks the rules:** no price, no preview for a write, a non-snake_case name, or a reply over the caps. A third-party-style skill can only do what the contract allows.
+- **Scale.**
+  - Turns are stateless. The state is the drafts, `agent_pending_actions` and the chat history the client sends, capped.
+  - Per-seller caps and spend caps.
+  - A result cache.
+  - No catalog in prompts.
+  - Confirms are idempotent (they exist already).
+
+**Events, the same for every surface.** The engine emits typed events through `emit`: `step` ("Reading your page", "Writing the section", "Checking it"), `reply_delta`, `ops`, `proposal`, `points`, `done` and `error`. The transport doesn't matter: a server action collects them into one result (as today), and a streaming route sends them as server-sent events.
+
+**Smooth, like a Claude chat:**
+- **Streaming.** Add `streamStructured` in `packages/ai`, with the same logging, caps, cache and price as `generateStructured` (rule 20). The reply text streams in as it's written, and ops apply when the turn is checked.
+- **Visible steps.** Short, plain step lines with a light animation, replaced by "Done: 3 changes" at the end.
+- **Stop.** Esc or the Stop button aborts the turn (an `AbortSignal` through the model call). Nothing applied means the point is refunded.
+- **Changes you can see.** Changed elements flash a highlight on the canvas. Each AI message has an "Undo" chip, which is one undo step. Code changes come as a diff card with Accept and Reject.
+- **One chat component, `<AiChat surface=…>` in `packages/store-editor`, on all three pages.** It has the composer with attachments, Enter to send and Shift+Enter for a new line, suggestion chips, cards, points left, and correct RTL. Each page only gives it its surface and context.
+
 ## 6. Safety and rules
 
 - Rule 5: `sellerId`/`storeId` come only from the session, as today. Tools never take them as input. Draft ops are applied to the caller's own drafts with `draft_version` concurrency.
@@ -246,6 +272,12 @@ Each task follows rule 21: a brief, a subagent, review, then its own commit on `
 - **F-142c** `draft` tool kind, surface and target in `AgentContext`, and `api` in `AgentSource`, with tests.
 - **F-142d** Port the section ops into `sections` and `liquid` skills (tools wrap `section-ops.ts`). Behaviour-equal tests against today's `turn.server.test.ts`.
 - **F-142e** Move the editor sidebar and Edit with AI onto the engine. Same prices and same results on the eval set. Remove the old turn code only after that.
+
+**Phase 1b: built to grow, smooth to use (§5.7)**
+
+- **F-142v** `defineTool`/`defineSkill`/`defineSurface`, the `draft` tool kind, and the one entry `runAgentTurn(surface, ctx, request, emit)` with typed events. The three editor surfaces become `defineSurface` configs. A registry contract test.
+- **F-142w** `streamStructured` in `packages/ai` (same logs, caps, cache), an SSE route per store for AI turns, abort with refund, and the step events.
+- **F-142x** The shared `<AiChat>` component (streaming text, steps, Stop, Undo chip, highlights on the canvas, diff card, suggestion chips, points left, RTL) on Edit with AI, Drag & Drop and the Code Editor.
 
 **Phase 2: better Liquid**
 
