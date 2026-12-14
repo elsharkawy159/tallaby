@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { cookies } from "next/headers";
-import { ArrowLeft, Check, FileText, Fingerprint, Globe, Package, Palette, Search, Smartphone, Truck, Wallet } from "lucide-react";
+import { ArrowLeft, Check, FileText, Fingerprint, Globe, Package, Palette, Search, Truck, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SellerButton } from "@/components/seller-ui";
@@ -12,8 +12,6 @@ import { SETUP_DISMISS_COOKIE } from "./home.shared";
 import { SetupDismissible } from "./setup-dismiss.client";
 import { SetupStepsToggle } from "./setup-steps-toggle.client";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
-import { SetupSkipAppButton } from "./setup-skip-app.client";
-import { showAppStepFor } from "./setup-app-step.server";
 
 import {
   buildHomeSteps,
@@ -26,7 +24,6 @@ import {
 } from "./setup-checklist.lib";
 
 export const HOME_STEP_ICONS: Record<HomeStepKey, LucideIcon> = {
-  app: Smartphone,
   product: Package,
   delivery: Truck,
   theme: Palette,
@@ -41,12 +38,6 @@ export const HOME_STEP_IMAGES: Partial<Record<HomeStepKey, string>> = {
   product: "/illustrations/onboarding/setup-product.png",
   theme: "/illustrations/onboarding/setup-design.png",
 };
-
-/**
- * The "Get the app" card is hidden inside the app itself (display-mode standalone) with CSS, so it never
- * flashes there before recordAppOpened removes it (F-141).
- */
-export const HIDE_IN_APP = "[@media(display-mode:standalone)]:hidden";
 
 /** A card's title and text keys under `home.setup`: the signup preset theme says a theme is already set (F-145a). */
 export function homeStepCopyKeys(step: Pick<HomeStep, "key" | "preset">): { title: string; description: string } {
@@ -73,7 +64,7 @@ const RING = 226.2;
  * (owner, 2026-11-27). Hidden when every required step is done or the
  * seller dismissed it. A seller with no real order and setup open gets the
  * setup-only home instead (setup-home.data.tsx), which can't be dismissed.
- * On a phone only the next step (and the app card) shows until the seller asks for the rest.
+ * On a phone only the next step shows until the seller asks for the rest.
  */
 export async function SetupChecklistData() {
   const [snapshot, cookieStore, t, lock] = await Promise.all([
@@ -86,16 +77,15 @@ export async function SetupChecklistData() {
   if (!snapshot || isSetupDone(snapshot.setup, snapshot.setupStoreId)) return null;
   if (cookieStore.get(SETUP_DISMISS_COOKIE)?.value === "1") return null;
 
-  const showApp = await showAppStepFor(snapshot.appStepClosed);
-  const TASKS = buildHomeSteps(snapshot.setup, snapshot.setupStoreId, { showApp }).map((task) => ({
+  const TASKS = buildHomeSteps(snapshot.setup, snapshot.setupStoreId).map((task) => ({
     ...task,
     icon: HOME_STEP_ICONS[task.key],
     image: HOME_STEP_IMAGES[task.key],
   }));
-  // The ring counts the required steps only; domain and SEO are optional (owner, 2026-11-27), and the app card never counts (F-141).
+  // The ring counts the required steps only; domain and SEO are optional (owner, 2026-11-27).
   const required = countedHomeSteps(TASKS);
   const doneCount = required.filter((task) => task.done).length;
-  // The first open required step in the recommended order is the one to do next (never the app card).
+  // The first open required step in the recommended order is the one to do next.
   const nextKey = nextHomeStep(TASKS)?.key;
   const walletDays = walletStepDaysLeft(lock);
 
@@ -241,7 +231,7 @@ export async function SetupChecklistData() {
                         <ArrowLeft className="size-[15px] ltr:rotate-180" aria-hidden />
                       </span>
                     )}
-                    {(task.canMark || task.markedByHand) && task.key !== "app" && (
+                    {(task.canMark || task.markedByHand) && (
                       // Above the card's link (z-index), so it is its own button, not part of the link.
                       <SetupMarkDoneButton
                         step={task.key}
@@ -251,41 +241,21 @@ export async function SetupChecklistData() {
                         className="relative z-[1]"
                       />
                     )}
-                    {task.key === "app" && (
-                      // "Skip" (owner, 2026-12-12): above the card's link, so it is its own button.
-                      <SetupSkipAppButton tone={next ? "light" : "dark"} className="relative z-[1]" />
-                    )}
                   </div>
                 </>
               );
               return (
                 <li
                   key={task.key}
-                  className={cn(
-                    "flex",
-                    // The app card stays on a phone (Android only, F-145a); CSS hides it inside the app itself.
-                    nextKey && !next && task.key !== "app" && "max-[600px]:hidden max-[600px]:group-data-open/setup:flex",
-                    task.key === "app" && HIDE_IN_APP,
-                  )}
+                  className={cn("flex", nextKey && !next && "max-[600px]:hidden max-[600px]:group-data-open/setup:flex")}
                 >
                   <div className={cardClass}>
                     {/* The whole card opens the step: a link stretched over it (a button can't sit inside an <a>). */}
-                    {task.external ? (
-                      // The app's Google Play page: outside the dashboard, so a plain link in a new tab.
-                      <a
-                        href={task.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${t(`tasks.${task.key}.title`)}: ${t(`tasks.${task.key}.cta`)}`}
-                        className="absolute inset-0 z-0 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      />
-                    ) : (
-                      <Link
-                        href={task.href}
-                        aria-label={`${t(`tasks.${task.key}.title`)}: ${t(`tasks.${task.key}.cta`)}`}
-                        className="absolute inset-0 z-0 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      />
-                    )}
+                    <Link
+                      href={task.href}
+                      aria-label={`${t(`tasks.${task.key}.title`)}: ${t(`tasks.${task.key}.cta`)}`}
+                      className="absolute inset-0 z-0 rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    />
                     {body}
                   </div>
                 </li>

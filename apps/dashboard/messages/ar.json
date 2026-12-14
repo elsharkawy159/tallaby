@@ -1300,11 +1300,6 @@
       "showLess": "عرض أقل",
       "remaining": "{count, plural, one {متبقي خطوة واحدة} two {متبقي خطوتان} few {متبقي # خطوات} many {متبقي # خطوة} other {متبقي # خطوة}}",
       "tasks": {
-        "app": {
-          "title": "حمّل تطبيق طلبي",
-          "description": "تابع طلباتك وتنبيهاتك من هاتفك.",
-          "cta": "حمّله من Google Play"
-        },
         "template": {
           "title": "اختر ثيم متجرك",
           "description": "اختر تصميمًا لموقعك. يُنشر متجرك بعد اختيار الثيم ونشر أول منتج.",
@@ -1385,9 +1380,7 @@
       "markDoneLabel": "تحديد خطوة «{step}» كمكتملة",
       "markNotDone": "تراجع",
       "markNotDoneLabel": "إلغاء تحديد خطوة «{step}» كمكتملة",
-      "markDoneError": "تعذّر حفظ التغيير. حاول مرة أخرى.",
-      "skipApp": "تخطّي",
-      "skipAppLabel": "تخطّي تحميل التطبيق"
+      "markDoneError": "تعذّر حفظ التغيير. حاول مرة أخرى."
     },
     "setupHome": {
       "title": "دليل إعداد المتجر",

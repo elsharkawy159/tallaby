@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  ANDROID_APP_URL,
   buildHomeSteps,
-  countedHomeSteps,
-  isAndroidUserAgent,
   isSetupDone,
-  shouldShowAppStep,
   nextHomeStep,
   showFirstOrderHome,
   showSetupOnlyHome,
@@ -149,60 +145,6 @@ describe("a wallet above 0 (owner 2026-11-28)", () => {
   });
 });
 
-describe("Get the app (F-141; Android only, after the first product, F-145a D5)", () => {
-  it("waits for the product step, then sits right after it and is never the next step", () => {
-    expect(buildHomeSteps(none, STORE, { showApp: true }).map((s) => s.key)).not.toContain("app");
-    const steps = buildHomeSteps({ ...none, product: true }, STORE, { showApp: true });
-    expect(steps.map((s) => s.key)).toEqual(["product", "app", "delivery", "theme", "identity", "wallet", "domain", "seo"]);
-    expect(steps[1]).toMatchObject({
-      href: ANDROID_APP_URL,
-      external: true,
-      counts: false,
-      optional: false,
-      canMark: false,
-      markedByHand: false,
-      done: false,
-    });
-    expect(nextHomeStep(steps)?.key).toBe("delivery");
-    expect(buildHomeSteps({ ...none, product: true }, null, { showApp: true }).map((s) => s.key)).toEqual(["product", "app", "wallet"]);
-    // A product marked done by hand counts too.
-    expect(buildHomeSteps({ ...none, marked: ["product"] }, STORE, { showApp: true }).map((s) => s.key)).toContain("app");
-  });
-
-  it("shows no app card by default, so other callers keep their steps", () => {
-    expect(buildHomeSteps(none, STORE).map((s) => s.key)).not.toContain("app");
-    expect(buildHomeSteps(none, STORE, {}).every((s) => s.counts && !s.external)).toBe(true);
-  });
-
-  it("shows only on Android, and never once the app was opened or the card skipped", () => {
-    const show = (userAgent: string | null, closed = false) => shouldShowAppStep({ android: isAndroidUserAgent(userAgent), closed });
-    expect(show("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")).toBe(true);
-    expect(show("Mozilla/5.0 (Linux; Android 14; Pixel 8)", true)).toBe(false);
-    // Not on computers, iPhones or iPads.
-    expect(show("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36")).toBe(false);
-    expect(show("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15")).toBe(false);
-    expect(show("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe(false);
-    expect(show("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)")).toBe(false);
-    expect(show(null)).toBe(false);
-  });
-
-  it("makes the product the next step when the app card isn't shown", () => {
-    expect(nextHomeStep(buildHomeSteps(none, STORE, { showApp: false }))?.key).toBe("product");
-  });
-
-  it("never counts toward setup: the ring, isSetupDone and showSetupOnlyHome are unchanged", () => {
-    const product = { ...none, product: true };
-    expect(countedHomeSteps(buildHomeSteps(product, STORE, { showApp: true })).map((s) => s.key)).toEqual(["product", "delivery", "theme", "identity", "wallet"]);
-    expect(countedHomeSteps(buildHomeSteps(product, STORE, { showApp: true }))).toEqual(countedHomeSteps(buildHomeSteps(product, STORE)));
-    // Setup done with the app card still open: nothing is next.
-    const steps = buildHomeSteps(required, STORE, { showApp: true });
-    expect(steps.map((s) => s.key)).toContain("app");
-    expect(nextHomeStep(steps)).toBeUndefined();
-    expect(isSetupDone(required, STORE)).toBe(true);
-    expect(showSetupOnlyHome({ flags: required, storeId: STORE, hasRealOrders: false })).toBe(false);
-  });
-});
-
 describe("Mark as done (owner 2026-11-28)", () => {
   it("counts a marked step as done and offers to undo only a hand mark", () => {
     const steps = buildHomeSteps({ ...none, template: true, shipping: true, marked: ["product", "theme", "seo"] }, STORE);
@@ -229,7 +171,7 @@ describe("the delivery step (F-145a)", () => {
   it("is required, needs a store, and can be marked done by hand", () => {
     expect(buildHomeSteps(none, null).map((s) => s.key)).not.toContain("delivery");
     const by = Object.fromEntries(buildHomeSteps(none, STORE).map((s) => [s.key, s]));
-    expect(by.delivery).toMatchObject({ optional: false, counts: true, done: false, canMark: true });
+    expect(by.delivery).toMatchObject({ optional: false, done: false, canMark: true });
     expect(isSetupDone({ ...required, shipping: false, marked: ["delivery"] }, STORE)).toBe(true);
   });
 });
@@ -248,16 +190,14 @@ describe("the preset theme (F-145a)", () => {
 });
 
 describe("header next step and home badge agree (F-145a)", () => {
-  it("is the same step for every flag combination, with or without the app card", () => {
+  it("is the same step for every flag combination", () => {
     const keys = ["product", "shipping", "template", "brand", "wallet", "walletFunded"] as const;
     for (let mask = 0; mask < 1 << keys.length; mask++) {
       const flags = { ...none, ...Object.fromEntries(keys.map((k, i) => [k, Boolean(mask & (1 << i))])) } as SetupFlags;
       for (const storeId of [STORE, null]) {
         const header = pickSetupNextStep(flags, storeId);
-        for (const showApp of [true, false]) {
-          const badge = nextHomeStep(buildHomeSteps(flags, storeId, { showApp }));
-          expect(header.done ? undefined : header.key).toBe(badge?.key);
-        }
+        const badge = nextHomeStep(buildHomeSteps(flags, storeId));
+        expect(header.done ? undefined : header.key).toBe(badge?.key);
       }
     }
   });

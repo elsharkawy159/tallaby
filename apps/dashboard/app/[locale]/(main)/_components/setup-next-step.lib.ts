@@ -3,8 +3,7 @@
  * setup prompts (setup-prompts.*) in the layout: while the home setup isn't
  * finished it links to the first open required home step
  * (setup-checklist.lib.ts, same order: product, delivery, theme, identity,
- * wallet; the optional domain and SEO steps and the "Get the app" card are never
- * "next", F-145a), through the same `nextHomeStep` as the home's badge, so the
+ * wallet; the optional domain and SEO steps are never "next"), through the same `nextHomeStep` as the home's badge, so the
  * two always agree; once it is, the same slot opens the store in a new tab.
  */
 
@@ -24,9 +23,8 @@ const HOME_STEP_KEYS: readonly SetupStepKey[] = STORE_SETUP_STEP_KEYS;
 
 /** The first open required home step, in the home checklist's order, or done. */
 export function pickSetupNextStep(flags: SetupFlags, storeId: string | null): SetupNextStep {
-  // nextHomeStep never picks the app card, so this is the home's badge whatever the device.
   const next = nextHomeStep(buildHomeSteps(flags, storeId));
-  return next && next.key !== "app" ? { done: false, key: next.key, href: next.href } : { done: true };
+  return next ? { done: false, key: next.key, href: next.href } : { done: true };
 }
 
 /** Next step while setup is open; "Visit store" once it is done and the store has a link; else nothing. */

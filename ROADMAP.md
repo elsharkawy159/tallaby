@@ -378,7 +378,7 @@ Priorities are the owner's (`Roadmap_new.md` §9). The order inside them is prop
 | 107 | F-138 | A daily WhatsApp message to sellers whose stores went offline because the trial ended without a top-up: top up once to come back online for good; buttons Top up wallet and Contact support; once per seller, ever | P1 | F-109f, F-113 | Owner request 2026-12-08 · Built 2026-12-08, not deployed |
 | 108 | F-139 | Theme content follows the store's niche: every theme preview and install, and the auto-applied Tallaby Classic, use the photos and copy of the seller's niche (T-shirts on a dresses theme), never overriding products, categories, logo or a design system the seller changed | P1 | F-90 | Owner request 2026-12-08 |
 | 109 | F-140 | Google Play requirements for the Android app: asset links, tallaby.com/delete-account, in-app account deletion, privacy policy for the app | P0 | — | Owner request 2026-12-09 |
-| 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, not deployed |
+| 110 | F-141 | New sellers' first setup step is "Get the Tallaby app" (Google Play); not on iPhone, gone once the app is opened | P1 | F-140 | Owner request 2026-12-12 · Built 2026-12-12, removed 2026-12-14 (owner), never deployed |
 | 111 | F-142 | AI Site Agent: one AI engine with skills for the whole website in Liquid (sections from scratch, whole site, design system, logo and banners from chat uploads) for the editor, Code Editor and AI builder, each AI function priced from measured cost + margin; plan `docs/superpowers/specs/2026-12-13-ai-site-agent-design.md` | P1 | F-136, F-83a, F-101 | Owner request 2026-12-13 · Approved |
 | 112 | F-143 | Every template as a Liquid theme on one shared kit (header, footer, heroes, collections, products, story, promises, newsletter, content pages), niche packs bound to section settings; pilot `fashion-luxe`, `pure`, `loaf`; then the other ~80 niche templates, the six native Liquid themes and Tallaby Classic | P1 | F-139, F-130 | Owner request 2026-12-13 · Approved · Pilot built, not deployed |
 | 113 | F-144 | Store languages and translations: any language on a storefront, AI translation of the whole store, Store settings › Translations to see and edit every text in every language; spec `docs/superpowers/specs/2026-12-13-store-translations-design.md` | P1 | F-61, F-142 | Owner request 2026-12-13 · Approved |
@@ -1924,7 +1924,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 ### F-141 "Get the app" as the first setup step — P1 · Owner request 2026-12-12
 
 **What:** the home setup (setup-only home and the checklist card) leads with "Get the Tallaby app", a card that opens the Google Play page of the Android app (`com.tallaby.dashboard.twa`) in a new tab, with the "Next step" badge. Not shown on iPhone or iPad (no iOS app; from the request's user agent), where the product stays the first step. Once the seller opens the dashboard inside the Android app (standalone display on Android), `seller_metrics.appOpenedAt` is set once and the card is gone on every device. Inside the app the card is also hidden with CSS so it never flashes. The card is home-only: it never counts toward setup (ring, "setup done", setup-only home), and the shared step lists, reminder emails, mark-done and the header's "Next step" are unchanged.
-**Status:** [Built] 2026-12-12, not deployed; no migration (jsonb key on `sellers.seller_metrics`). No changelog (a setup-guide nudge, not a feature).
+**Status:** [Removed] 2026-12-14 (owner: "remove the step we added before which was Install Tallaby app"); it was built 2026-12-12 and never deployed. The home setup starts with the first product again. The Install app item in the menu stays. No migration, no changelog.
 
 - **F-141a · P1 · deps: F-140a** The home-only `app` step (`buildHomeSteps(..., { showApp })`, `counts: false`, `external`), iOS detection, `recordAppOpened` (session seller only, one idempotent update) with `AppOpenedTracker` in the shell, copy (ar/en), docs (Start › Create your store, Dashboard tour).
 
@@ -2412,7 +2412,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-140b tallaby.com/delete-account and the privacy policy for the app — 2026-12-09 (3cabe62c)
 - [x] F-140c Settings › Account › Delete account in the dashboard (0207) — 2026-12-09 (2cc790e8; 0207 applied on production)
 - [ ] F-140d Permanent purge of requested accounts after 30 days (needs the owner: what is kept, and how, given 0134 cascades)
-- [x] F-141a "Get the app" first setup step (Android and computers, gone once the app is opened) — 2026-12-12 (not deployed)
+- [x] F-141a "Get the app" first setup step (Android and computers, gone once the app is opened) — 2026-12-12 (not deployed) · removed 2026-12-14 (owner)
 - [x] F-142c–e One shared AI site engine (`@workspace/agent/site`: `createAiMeter`, `runSiteEdit`, engine `allowedOps`); Drag & Drop sidebar and Edit with AI moved onto it, behaviour-equal — 2026-12-13 (8de76cb0..29cca6c8; not deployed; AI still off for sellers)
 - [x] F-142p Code Editor AI: action `codeEditorAiTurn` plus an AI panel with a diff card (Accept/Reject). The open file is saved before each turn; "Fix this problem" also fixes unsaved code (draft ≤ 24 KB). Done 2026-12-13 (cf857ea2..8121ea7b; `CODE_EDITOR_AI_AVAILABLE = false`)
 - [x] F-142v–x Built to grow and smooth to use — 2026-12-13 (10c8efac..fd0dcb0e; not deployed; AI off for sellers):
@@ -2877,6 +2877,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
+
+### 2026-12-14 — F-141 "Get the app" setup step removed (owner request; no migration; not deployed; no changelog)
+
+- Removed the home-only `app` card from the setup-only home and the checklist card (`buildHomeSteps` has no `showApp` option, `HomeStep` loses `counts`/`external`), its Skip button and `skipAppStep`, `AppOpenedTracker`/`recordAppOpened`, `isAndroidApp`, the `appStepClosed` home query column and the ar/en strings. Old `seller_metrics.appOpenedAt`/`appStepSkippedAt` keys are left in place, unread. Docs: Start › Create your store (ar/en), bundle rebuilt.
 
 ### 2026-12-13 — F-145 Dashboard structure v2 built (owner request; migration 0211 written, not applied; not deployed; changelog at go-live)
 

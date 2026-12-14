@@ -1300,11 +1300,6 @@
       "showLess": "Show less",
       "remaining": "{count, plural, one {# step left} other {# steps left}}",
       "tasks": {
-        "app": {
-          "title": "Get the Tallaby app",
-          "description": "Track orders and alerts from your phone.",
-          "cta": "Get it on Google Play"
-        },
         "template": {
           "title": "Choose your theme",
           "description": "Pick a design for your website. Your store goes live once it has a theme and one published product.",
@@ -1385,9 +1380,7 @@
       "markDoneLabel": "Mark the \"{step}\" step as done",
       "markNotDone": "Undo",
       "markNotDoneLabel": "Mark the \"{step}\" step as not done",
-      "markDoneError": "We couldn't save the change. Please try again.",
-      "skipApp": "Skip",
-      "skipAppLabel": "Skip getting the app"
+      "markDoneError": "We couldn't save the change. Please try again."
     },
     "setupHome": {
       "title": "Store setup guide",

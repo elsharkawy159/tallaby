@@ -6,11 +6,9 @@ import { SellerButton, SellerCard } from "@/components/seller-ui";
 import { cn } from "@workspace/ui/lib/utils";
 import type { HomeSnapshot } from "./home.queries";
 import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { HIDE_IN_APP, HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys, walletDeadlineKey } from "./setup-checklist.data";
+import { HOME_STEP_ICONS, HOME_STEP_IMAGES, homeStepCopyKeys, walletDeadlineKey } from "./setup-checklist.data";
 import { buildHomeSteps, countedHomeSteps, nextHomeStep, walletStepDaysLeft } from "./setup-checklist.lib";
-import { showAppStepFor } from "./setup-app-step.server";
 import { SetupMarkDoneButton } from "./setup-mark-done.client";
-import { SetupSkipAppButton } from "./setup-skip-app.client";
 
 /** Length of the progress ring's circle (r = 26). */
 const RING = 163.4;
@@ -23,14 +21,12 @@ const RING = 163.4;
  * don't count in the ring (owner, 2026-11-27).
  */
 export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
-  const [t, tSetup, lock, showApp] = await Promise.all([
+  const [t, tSetup, lock] = await Promise.all([
     getTranslations("home.setupHome"),
     getTranslations("home.setup"),
     currentOrderLock(),
-    // "Get the app": Android only, after the first product; it never counts in the ring nor is the next step (F-141, F-145a).
-    showAppStepFor(snapshot.appStepClosed),
   ]);
-  const steps = buildHomeSteps(snapshot.setup, snapshot.setupStoreId, { showApp });
+  const steps = buildHomeSteps(snapshot.setup, snapshot.setupStoreId);
   const required = countedHomeSteps(steps);
   const doneCount = required.filter((step) => step.done).length;
   const nextKey = nextHomeStep(steps)?.key;
@@ -150,13 +146,9 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
                       </span>
                     </SellerButton>
                   )}
-                  {(step.canMark || step.markedByHand) && step.key !== "app" && (
+                  {(step.canMark || step.markedByHand) && (
                     // Above the card's link (z-index), so it is its own button, not part of the link.
                     <SetupMarkDoneButton step={step.key} storeId={snapshot.setupStoreId} undo={step.markedByHand} className="relative z-[2]" />
-                  )}
-                  {step.key === "app" && (
-                    // "Skip" (owner, 2026-12-12): above the card's link, so it is its own button.
-                    <SetupSkipAppButton className="relative z-[2] justify-center max-[600px]:w-full" />
                   )}
                 </div>
               </SellerCard>
@@ -164,23 +156,12 @@ export async function SetupHomeData({ snapshot }: { snapshot: HomeSnapshot }) {
           // The whole card opens the step (owner, 2026-11-26) through a link stretched over it, since the
           // "Mark as done" button can't sit inside an <a>; no step is locked (owner, 2026-11-27).
           return (
-            <li key={step.key} className={cn("group relative flex", step.key === "app" && HIDE_IN_APP)}>
-              {step.external ? (
-                // The app's Google Play page: outside the dashboard, so a plain link in a new tab.
-                <a
-                  href={step.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${tSetup(`tasks.${step.key}.title`)}: ${tSetup(`tasks.${step.key}.cta`)}`}
-                  className="absolute inset-0 z-[1] rounded-[24px] max-[600px]:rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-              ) : (
-                <Link
-                  href={step.href}
-                  aria-label={`${tSetup(`tasks.${step.key}.title`)}: ${tSetup(`tasks.${step.key}.cta`)}`}
-                  className="absolute inset-0 z-[1] rounded-[24px] max-[600px]:rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-              )}
+            <li key={step.key} className="group relative flex">
+              <Link
+                href={step.href}
+                aria-label={`${tSetup(`tasks.${step.key}.title`)}: ${tSetup(`tasks.${step.key}.cta`)}`}
+                className="absolute inset-0 z-[1] rounded-[24px] max-[600px]:rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              />
               {card}
             </li>
           );
