@@ -33,6 +33,8 @@ describe("redirectStorelessPath", () => {
   it("opens the selected store's page, query kept", async () => {
     await expect(redirectStorelessPath(["coupons"], { tab: "a" })).rejects.toThrow(`REDIRECT /stores/${SELECTED}/coupons?tab=a`);
     await expect(redirectStorelessPath(["marketing", "subscribers"], {})).rejects.toThrow(`REDIRECT /stores/${SELECTED}/subscribers`);
+    // Account statements was merged into Reports (2026-12-14).
+    await expect(redirectStorelessPath(["financial"], { range: "7" })).rejects.toThrow(`REDIRECT /stores/${SELECTED}/insights/reports?range=7`);
   });
 
   it("prefers one of the seller's own stores when asked, never a foreign one", async () => {
@@ -44,6 +46,7 @@ describe("redirectStorelessPath", () => {
     state.stores = [];
     state.selected = null;
     await expect(redirectStorelessPath(["reviews"], {})).rejects.toThrow("REDIRECT /stores");
-    await expect(redirectStorelessPath(["financial"], {})).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(redirectStorelessPath(["financial"], {})).rejects.toThrow("REDIRECT /stores");
+    await expect(redirectStorelessPath(["marketing"], {})).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

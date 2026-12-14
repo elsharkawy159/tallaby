@@ -20,7 +20,7 @@ import { storePageHref } from "@/lib/navigation/storeless-routes.lib";
 
 /** Sales, orders, store-website visits and conversion for the period, each linking to its page. */
 export async function HomeKpisData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, traffic, funnel, { storeIds, analyticsStoreId }, t, locale, ordersHref] = await Promise.all([
+  const [sales, traffic, funnel, { storeIds, analyticsStoreId }, t, locale, ordersHref, reportsHref] = await Promise.all([
     getSalesOverview(range, channel),
     getHomeTrafficFor(range, channel),
     getStoreFunnel(range, channel),
@@ -29,6 +29,8 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
     getLocale(),
     // The orders behind the number: the home's store (F-145d: under that store).
     homeAccountHref("/orders", channel),
+    // The sales behind the number: that store's Insights › Reports (Account statements was merged into it, 2026-12-14).
+    homeAccountHref("/reports", channel),
   ]);
 
   const num = (value: number, digits = 0) => formatNumber(value, locale, { maximumFractionDigits: digits });
@@ -46,7 +48,7 @@ export async function HomeKpisData({ range, channel = "all" }: { range: HomeRang
   return (
     <KpiGrid>
       <KpiCard
-        href="/financial"
+        href={reportsHref}
         label={t("sales")}
         icon={Banknote}
         value={num(sales.revenue)}

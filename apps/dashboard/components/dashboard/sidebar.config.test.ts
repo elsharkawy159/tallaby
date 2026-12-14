@@ -92,10 +92,10 @@ describe("SIDEBAR_CONFIG", () => {
     // Orders and Customers live under their store (F-145d).
     expect(groupItems("ordersGroup")).toEqual([`${S}/orders`, `${S}/orders/missed`, `${S}/orders/pending-carts`, `${S}/orders/delivery`, `${S}/orders/riders`]);
     expect(groupItems("products")).toEqual([P, `${P}/categories`, `${P}/brands`, `${P}/inventory`]);
-    // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements stay account-wide.
+    // Reviews, subscribers, coupons, marketing and reports followed in F-145d part 2; statements were merged into Reports (2026-12-14).
     expect(groupItems("customersGroup")).toEqual([`${S}/customers`, `${S}/reviews`, `${S}/subscribers`]);
     expect(groupItems("marketing")).toEqual([`${S}/coupons`, `${S}/marketing/discounts`, `${S}/offers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/apps#sales`]);
-    expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial", `${S}/earnings`]);
+    expect(groupItems("insights")).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, `${S}/earnings`]);
     expect(groupItems("websiteContent")).toEqual([
       `${S}/website`,
       `${S}/editor`,
@@ -153,7 +153,7 @@ describe("SIDEBAR_CONFIG", () => {
 
   it("keeps every other page reachable", () => {
     const hrefs = allLinks(resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features: {} })).map((l) => l.href);
-    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, "/financial", `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
+    for (const href of ["/", `${S}/orders`, `${S}/orders/delivery`, `${S}/customers`, P, `${P}/categories`, `${P}/brands`, `${S}/reviews`, `${S}/coupons`, `${S}/subscribers`, `${S}/marketing/emails`, `${S}/marketing/catalog`, `${S}/insights/reports`, `${S}/insights/visits`, "/wallet", "/settings/plan", "/help", "/earn", "/roadmap"]) {
       expect(hrefs, href).toContain(href);
     }
   });
@@ -173,7 +173,7 @@ describe("SIDEBAR_CONFIG", () => {
   it("shows Tallaby Pay earnings in Insights only for a store with Tallaby Pay on", () => {
     const insights = (features: { tallabyPayEarnings?: boolean }) => groupItems("insights", resolveSidebar(SIDEBAR_CONFIG, { storeId: STORE, features }));
     expect(insights({ tallabyPayEarnings: true })).toContain(`${S}/earnings`);
-    expect(insights({})).toEqual([`${S}/insights/reports`, `${S}/insights/visits`, "/financial"]);
+    expect(insights({})).toEqual([`${S}/insights/reports`, `${S}/insights/visits`]);
   });
 
   it("names each overview page, listed once as the group's first item (owner, 2026-11-27)", () => {
@@ -204,8 +204,7 @@ describe("SIDEBAR_CONFIG", () => {
       "dashboard",
       "ordersGroup",
       "products",
-      // Customers and Marketing are all store pages since F-145d: nothing to list without a store.
-      "insights",
+      // Customers, Marketing and Insights are all store pages (F-145d; statements merged into Reports, 2026-12-14): nothing to list without a store.
       "|",
       "wallet",
       "planUsage",
@@ -216,7 +215,6 @@ describe("SIDEBAR_CONFIG", () => {
     expect(groupItems("products", entries)).toEqual(["/products"]);
     // With no store, Orders keeps its landing page (/orders sends the seller to My stores).
     expect(groupItems("ordersGroup", entries)).toEqual(["/orders"]);
-    expect(groupItems("insights", entries)).toEqual(["/financial"]);
   });
 
   it("badges only what needs acting on: orders to prepare (amber), deliveries and new form entries (grey)", () => {

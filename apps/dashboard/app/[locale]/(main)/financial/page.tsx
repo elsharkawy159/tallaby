@@ -1,23 +1,16 @@
-import { Suspense } from "react";
-import { OrdersLocked } from "@/components/orders/orders-locked";
-import { currentOrderLock } from "@/lib/auth/require-seller.server";
-import { FinancialSection } from "./financial.data";
-import { FinancialSkeleton } from "./financial.skeleton";
+import { redirectStorelessPath } from "@/lib/navigation/storeless-redirect.server";
 
-export const instant = true;
+// Redirect page: reads the session and the URL and answers with a real HTTP redirect, which a streamed boundary would turn into a client-side one.
+export const instant = false;
 
-/** Account statements. The store wallet has its own page at /wallet. */
-export default function FinancialPage() {
-  return (
-    <Suspense fallback={<FinancialSkeleton />}>
-      <FinancialContent />
-    </Suspense>
-  );
-}
+type Query = Record<string, string | string[] | undefined>;
 
-async function FinancialContent() {
-  // Sales totals wait for activation like the orders behind them (ROADMAP.md F-68).
-  const lock = await currentOrderLock();
-  if (lock.ordersLocked) return <OrdersLocked lock={lock} />;
-  return <FinancialSection />;
+/**
+ * Account statements was merged into the store's Insights › Reports (owner, 2026-12-14):
+ * `/financial` → `/stores/<selected store>/insights/reports`, query kept. Sales by payment
+ * method moved there; the wallet is on /wallet and its ledger on /wallet/transactions.
+ * No store yet: My stores. `/financial/top-up` keeps its own redirect page (old Kashier returns).
+ */
+export default async function LegacyFinancialPage({ searchParams }: { searchParams: Promise<Query> }) {
+  return redirectStorelessPath(["financial"], await searchParams);
 }

@@ -82,7 +82,8 @@ export function MoreSheet({
   return (
     <Modal open={open} onOpenChange={onOpenChange} title={t("bottomNav.moreTitle")} width={560} className="max-h-[85dvh] overflow-y-auto">
       <nav aria-label={t("bottomNav.moreTitle")} className="flex flex-col gap-4">
-        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 max-[360px]:grid-cols-1">
+        {/* Empty for a seller with no store (every section is a store page): hidden, so no extra gap. */}
+        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 empty:hidden max-[360px]:grid-cols-1">
           {sections.map((entry) => {
             const Icon = entry.icon;
             const label = t(`nav.${entry.key}`);

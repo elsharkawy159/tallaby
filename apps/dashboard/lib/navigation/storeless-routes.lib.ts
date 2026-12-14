@@ -17,7 +17,8 @@
  *   `/settings`).
  * - an account address whose page moved under the store (`MOVED_STORE_PAGES`,
  *   F-145d: `/orders/customers` → `/stores/<id>/customers`, `/reports` →
- *   `/stores/<id>/insights/reports`); its old page is a
+ *   `/stores/<id>/insights/reports`, and `/financial` too since Account statements
+ *   was merged into Reports, 2026-12-14); its old page is a
  *   redirect page that keeps the query (`/orders?order=<id>` from emails, push
  *   and the bell keeps opening the order).
  * `/products/…` and `/welcome` have their own redirect pages (`/welcome`, like
@@ -92,9 +93,17 @@ export const MOVED_STORE_PAGES = {
   "marketing/subscribers": "subscribers",
   reviews: "reviews",
   reports: "insights/reports",
+  // Account statements was merged into Reports (owner, 2026-12-14): the old address opens it too.
+  financial: "insights/reports",
 } as const satisfies Record<string, string>;
 
 export type MovedStorePage = keyof typeof MOVED_STORE_PAGES;
+
+/**
+ * Old addresses that only redirect: a store page reached by several old addresses copies
+ * as its canonical one, never as these (`insights/reports` copies as `/reports`).
+ */
+const ALIAS_ONLY_PAGES: ReadonlySet<string> = new Set<MovedStorePage>(["financial"]);
 
 /** The store-relative segments of a moved account page, or null. */
 function movedStoreSegments(pathSegments: readonly string[]): string[] | null {
@@ -106,7 +115,7 @@ function movedStoreSegments(pathSegments: readonly string[]): string[] | null {
 
 /** The old account address of a store-relative path that moved (`customers` → `orders/customers`), or null. */
 function movedAccountPath(storeRelative: string): string | null {
-  for (const [from, to] of Object.entries(MOVED_STORE_PAGES)) if (to === storeRelative) return from;
+  for (const [from, to] of Object.entries(MOVED_STORE_PAGES)) if (to === storeRelative && !ALIAS_ONLY_PAGES.has(from)) return from;
   return null;
 }
 

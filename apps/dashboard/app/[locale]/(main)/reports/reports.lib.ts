@@ -195,6 +195,54 @@ export function sourceRows(raw: { source: string; orders: unknown; revenuePiastr
 }
 
 // ---------------------------------------------------------------------------
+// Sales by payment method (moved from the removed /financial page, 2026-12-14)
+// ---------------------------------------------------------------------------
+
+/** Folds the checkout's payment-method spellings into one key per method. */
+export function normalizePaymentMethod(method: string | null | undefined): string {
+  // The orders column default is the mistyped `'cash` (older rows have it), so a stray quote never reaches the screen.
+  const value = (method ?? "").replace(/'/g, "").trim().toLowerCase();
+  if (!value || value === "cash" || value === "cod" || value === "cash_on_delivery") return "cod";
+  // Split checkouts are stored as `wallet_<method>`; the wallet paid first.
+  if (value.startsWith("wallet")) return "wallet";
+  return value;
+}
+
+export type PaymentMethodRawRow = { method: string | null; orders: number; revenuePiastres: number };
+
+export type PaymentMethodRow = {
+  /** Normalized method key (`cod`, `wallet`, `instapay`, …). */
+  key: string;
+  orders: number;
+  revenuePiastres: number;
+  /** Share of the period's revenue, 0..1; null when the period has no revenue. */
+  share: number | null;
+};
+
+/**
+ * Merges raw `orders.payment_method` groups by normalized method, largest
+ * revenue first (then most orders, then key). Rows with no orders and no
+ * money are dropped, so no sales gives an empty list.
+ */
+export function paymentMethodRows(raw: { method: string | null; orders: unknown; revenuePiastres: unknown }[]): PaymentMethodRow[] {
+  const byMethod = new Map<string, { orders: number; revenuePiastres: number }>();
+  for (const r of raw) {
+    const orders = toInt(r.orders);
+    const revenuePiastres = toInt(r.revenuePiastres);
+    if (orders === 0 && revenuePiastres === 0) continue;
+    const key = normalizePaymentMethod(r.method);
+    const acc = byMethod.get(key) ?? { orders: 0, revenuePiastres: 0 };
+    acc.orders += orders;
+    acc.revenuePiastres += revenuePiastres;
+    byMethod.set(key, acc);
+  }
+  const total = [...byMethod.values()].reduce((sum, r) => sum + r.revenuePiastres, 0);
+  return [...byMethod.entries()]
+    .map(([key, r]) => ({ key, ...r, share: rate(r.revenuePiastres, total) }))
+    .sort((a, b) => b.revenuePiastres - a.revenuePiastres || b.orders - a.orders || a.key.localeCompare(b.key));
+}
+
+// ---------------------------------------------------------------------------
 // Funnel
 // ---------------------------------------------------------------------------
 

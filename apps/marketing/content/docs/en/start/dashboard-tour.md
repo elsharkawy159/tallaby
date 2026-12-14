@@ -30,7 +30,7 @@ The top part is about your store:
 | **Products** | All products, categories, brands and inventory |
 | **Customers** | Customers, reviews and questions, and newsletter subscribers |
 | **Marketing** | Coupons, automatic discounts, offers, email campaigns, the shareable catalog and **Sales apps** (the App Center's marketing apps) |
-| **Insights** | Reports, store visits and statements |
+| **Insights** | Reports and store visits |
 | **Online store** | Your website: design, themes, brand and style, header and footer, blog, forms and media |
 | **Apps** | Apps you can add to your store |
 | **Store settings** | Payments, checkout, delivery prices, domain and the rest of your store's settings. **Delete account** is the last item |
@@ -41,9 +41,9 @@ If you have more than one store, switch between them at the top of the menu. Pag
 
 ## Insights
 
-- **Reports**: one store's sales by source, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
+- **Reports**: one store's sales by source and by payment method, refused orders by area, and its best and weakest products, for 7, 30 or 90 days.
 - **Store visits**: how many people visited your store's website.
-- **Statements**: this month's sales, earnings and payouts, and your wallet's latest activity.
+- Your wallet balance is on **Wallet**, and its full history on **Wallet activity**.
 
 ## Search and notifications
 

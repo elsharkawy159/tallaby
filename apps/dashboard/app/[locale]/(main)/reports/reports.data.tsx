@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
-import { Ban, PackageX, Percent, ReceiptText, ShoppingBag, Trophy, Truck, Wallet } from "lucide-react";
+import { Ban, CreditCard, PackageX, Percent, ReceiptText, ShoppingBag, Trophy, Truck, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatNumber } from "@/lib/i18n/format";
 import { isAccessError, requireOrdersStore } from "@/lib/auth/require-seller.server";
@@ -8,7 +8,8 @@ import { getHomeTraffic } from "@/lib/analytics/home-traffic.server";
 import { isStoreViewsConfigured } from "@/lib/analytics/store-views.server";
 import { LEAD_RETENTION_DAYS } from "@workspace/lib/checkout-leads";
 import { EmptyState, HeaderLink, HomeCard, HomeCardHeader, ProductThumb } from "../_components/home-ui";
-import { KpiCard, KpiGrid, Note as SellerNote, ResponsiveTable } from "@/components/seller-ui";
+import { IconTile, KpiCard, KpiGrid, Note as SellerNote, ResponsiveTable } from "@/components/seller-ui";
+import { humanizeStatus } from "@/lib/i18n/status";
 import type { LucideIcon } from "lucide-react";
 import { getStoreReport } from "./reports.server";
 import { MoneyText } from "@/components/money";
@@ -19,10 +20,12 @@ import {
   funnelSteps,
   governorateRows,
   outcomeRates,
+  paymentMethodRows,
   reportPeriod,
   sourceRows,
   sumOutcomes,
   worstProducts,
+  type PaymentMethodRow,
   type ReportProduct,
   type ReportRange,
 } from "./reports.lib";
@@ -72,6 +75,7 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
     delivered: totals.delivered,
   });
   const worst = worstProducts(report.worstCandidates, report.best);
+  const methods = paymentMethodRows(report.paymentMethods);
 
   const money = (piastres: number) => formatNumber(piastres / 100, locale, { maximumFractionDigits: 0 });
   const pct = (value: number | null) =>
@@ -122,6 +126,8 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
           </div>
         </HomeCard>
       </div>
+
+      <PaymentMethodsCard rows={methods} money={money} pct={pct} unit={unit} t={t} />
 
       <HomeCard aria-labelledby="gov-title" className="pb-5">
         <HomeCardHeader id="gov-title" title={t("governorates.title")} description={t("governorates.description")} />
@@ -180,6 +186,56 @@ export async function StoreReportData({ storeId, range }: { storeId: string; ran
 
 function Note({ children }: { children: React.ReactNode }) {
   return <SellerNote className="mx-5 mt-4 max-[600px]:mx-4">{children}</SellerNote>;
+}
+
+/** Sales by payment method (moved from the removed /financial page, 2026-12-14): this store, range and currency. */
+function PaymentMethodsCard({
+  rows,
+  money,
+  pct,
+  unit,
+  t,
+}: {
+  rows: PaymentMethodRow[];
+  money: (piastres: number) => string;
+  pct: (value: number | null) => string;
+  unit: React.ReactNode;
+  t: Awaited<ReturnType<typeof getTranslations<"reports">>>;
+}) {
+  const label = (key: string) => (t.has(`paymentMethods.methods.${key}`) ? t(`paymentMethods.methods.${key}` as "paymentMethods.methods.cod") : humanizeStatus(key));
+  return (
+    <HomeCard aria-labelledby="payment-methods-title" className="pb-5">
+      <HomeCardHeader id="payment-methods-title" title={t("paymentMethods.title")} description={t("paymentMethods.description")} />
+      {rows.length === 0 ? (
+        <EmptyState icon={CreditCard} title={t("paymentMethods.empty")} />
+      ) : (
+        <ul className="grid gap-x-7 gap-y-3.5 px-5 pt-4 max-[600px]:px-4 min-[860px]:grid-cols-2">
+          {rows.map((row) => (
+            <li key={row.key} className="min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <IconTile icon={CreditCard} tone="neutral" />
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-bold text-(--s-text)">{label(row.key)}</p>
+                    <p className="text-xs text-(--s-subtle)">{t("paymentMethods.orders", { count: row.orders })}</p>
+                  </div>
+                </div>
+                <div className="shrink-0 text-end">
+                  <p className="font-montserrat text-[13.5px] font-bold text-(--s-ink) tabular-nums">
+                    {money(row.revenuePiastres)} {unit}
+                  </p>
+                  <p className="text-xs text-(--s-subtle)">{t("paymentMethods.share", { value: pct(row.share) })}</p>
+                </div>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--s-fill)" aria-hidden>
+                <div className="h-full rounded-full bg-(--s-primary)" style={{ width: `${Math.max((row.share ?? 0) * 100, 1)}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </HomeCard>
+  );
 }
 
 function ProductsCard({

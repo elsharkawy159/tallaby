@@ -69,8 +69,8 @@ export const DOCS_LINKS: Readonly<Record<string, DocsPath>> = {
   "/settings/plan": "/payments/plans",
 
   // Insights (sidebar since F-145b). Reports and Visits are under the store since F-145d (listed
-  // first); the old addresses are kept while their redirect pages exist. Statements stay an
-  // account page (every store's sales, payouts).
+  // first); the old addresses are kept while their redirect pages exist. `/financial` (Account
+  // statements) was merged into Reports (2026-12-14) and is a redirect page too.
   "/stores/[storeId]/insights/reports": "/start/dashboard-tour#insights",
   "/stores/[storeId]/insights/visits": "/start/dashboard-tour#insights",
   "/financial": "/start/dashboard-tour#insights",

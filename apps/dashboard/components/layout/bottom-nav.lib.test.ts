@@ -101,7 +101,7 @@ describe("moreSheetEntries", () => {
 
   it("follows the seller's features and store, like the sidebar", () => {
     expect(moreSheetEntries("s1", {}).sections.map((e) => e.key)).not.toContain("websiteContent");
-    // Customers and Marketing are store pages since F-145d; Insights keeps the account statements.
-    expect(moreSheetEntries(null, { storeBuilder: true }).sections.map((e) => e.key)).toEqual(["insights"]);
+    // Customers, Marketing and Insights are all store pages (F-145d; statements merged into Reports, 2026-12-14).
+    expect(moreSheetEntries(null, { storeBuilder: true }).sections.map((e) => e.key)).toEqual([]);
   });
 });

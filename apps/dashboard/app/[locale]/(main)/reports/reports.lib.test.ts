@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import en from "../../../../messages/en.json";
+import ar from "../../../../messages/ar.json";
 import {
   averageOrderPiastres,
   funnelSteps,
   governorateRows,
+  normalizePaymentMethod,
   outcomeRates,
   parseReportRange,
+  paymentMethodRows,
   rate,
   reportPeriod,
   sourceRows,
@@ -153,5 +157,52 @@ describe("products", () => {
   it("averages order value in whole piastres", () => {
     expect(averageOrderPiastres(10_001, 3)).toBe(3334);
     expect(averageOrderPiastres(500, 0)).toBeNull();
+  });
+});
+
+describe("payment methods", () => {
+  it("normalizes the checkout's spellings", () => {
+    expect(normalizePaymentMethod("cash")).toBe("cod");
+    expect(normalizePaymentMethod("'cash")).toBe("cod");
+    expect(normalizePaymentMethod(null)).toBe("cod");
+    expect(normalizePaymentMethod(" COD ")).toBe("cod");
+    expect(normalizePaymentMethod("wallet")).toBe("wallet");
+    expect(normalizePaymentMethod("wallet_vodafone_cash")).toBe("wallet");
+    expect(normalizePaymentMethod("vodafone_cash")).toBe("vodafone_cash");
+  });
+
+  it("folds rows by method, largest revenue first, with integer shares of revenue", () => {
+    const rows = paymentMethodRows([
+      { method: "cash", orders: 2, revenuePiastres: 10_000 },
+      { method: "'cash", orders: 1, revenuePiastres: 5_000 },
+      { method: "instapay", orders: 3, revenuePiastres: 45_000 },
+      { method: "wallet_instapay", orders: 1, revenuePiastres: "2500" },
+      { method: "card", orders: 0, revenuePiastres: 0 },
+    ]);
+    expect(rows.map((r) => [r.key, r.orders, r.revenuePiastres])).toEqual([
+      ["instapay", 3, 45_000],
+      ["cod", 3, 15_000],
+      ["wallet", 1, 2_500],
+    ]);
+    expect(rows[0]!.share).toBeCloseTo(45_000 / 62_500);
+    expect(rows.reduce((sum, r) => sum + (r.share ?? 0), 0)).toBeCloseTo(1);
+  });
+
+  it("breaks ties by orders, then key, and gives no rows without sales", () => {
+    const rows = paymentMethodRows([
+      { method: "instapay", orders: 1, revenuePiastres: 100 },
+      { method: "bank_transfer", orders: 1, revenuePiastres: 100 },
+      { method: "card", orders: 2, revenuePiastres: 100 },
+    ]);
+    expect(rows.map((r) => r.key)).toEqual(["card", "bank_transfer", "instapay"]);
+    expect(paymentMethodRows([])).toEqual([]);
+    // Orders with no money still show, with no share.
+    expect(paymentMethodRows([{ method: "cod", orders: 1, revenuePiastres: 0 }])).toEqual([{ key: "cod", orders: 1, revenuePiastres: 0, share: null }]);
+  });
+
+  it("has every payment-method string in both locales", () => {
+    const keys = (o: object): string[] =>
+      Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v).map((s) => `${k}.${s}`) : [k]));
+    expect(keys(ar.reports.paymentMethods).sort()).toEqual(keys(en.reports.paymentMethods).sort());
   });
 });

@@ -2265,6 +2265,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-13 | "let's analyze our seller's dashboard pages links places and seller's experience and the pages mapping and work on Improve the UX and seller flow of the dashboard"; then "can you do the fixes? also, on products pages the categories dropdown has only 3 categories, should show all seller's products categories" | F-145 (`docs/dashboard-ux-map.md`) | **Approved** 2026-12-13 ("approved what you recommend … do the recommendations"); **Analysis done** 2026-12-13 (pages map, recommendations, decisions D1–D8 waiting for the owner); bug fixes B1–B8 and the products category filter **built** 2026-12-13 (§7), not deployed; no changelog (fixes) |
 | 2026-12-13 | "can you continue implementing the plan please, add more apps, improve the experience, best SEO" (apps.tallaby.com and the dashboard App Center) | F-124 (f–h) | **Built** 2026-12-13 (`8ebabd91`, `19861354`, `78ceec5c`, `1c5ba61c`), not deployed; go-live F-124d waits for the owner |
 | 2026-12-13 | "improve the multi language app for storefront so seller can add any language and translate the content to that language with AI, and make a page on settings called Translations text for example for the languages translations to be like showing the whole storefront content in languages and can edit any text from any language" | F-144 | **Approved** 2026-12-13: any language, Free 2 / Pro unlimited, AI points by size, core first (spec `docs/superpowers/specs/2026-12-13-store-translations-design.md`) |
+| 2026-12-14 | "insights/reports page and /financial page are very similar, please make them just one page and remove the other one." | F-145 (follow-up) | **Built** 2026-12-14 (§7): `/financial` merged into Insights › Reports (sales by payment method moved there), `/financial` now redirects; not deployed; no changelog until it ships |
 
 ---
 
@@ -2877,6 +2878,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
+
+### 2026-12-14 — /financial merged into Insights › Reports (owner request; no migration; not deployed)
+
+- **Kept:** the store page Insights › Reports (`stores/[storeId]/insights/reports`, built from `app/[locale]/(main)/reports/`). **Removed:** the account page `/financial` ("Account statements" / «كشوف الحساب»). Everything it showed already lives elsewhere (revenue, orders and sales by source in Reports, the balance on `/wallet`, the ledger on `/wallet/transactions`, Tallaby Pay payouts on `/stores/<id>/earnings`) except sales by payment method, which moved.
+- **Reports › Sales by payment method:** new full-width card under the funnel and sources row. `paymentMethods()` in `reports.server.ts` reads only this store's orders (`o.store_id = storeId`, joined to `stores` on the session seller), same filters as `sources()` (seller's order items, period start, no cancelled/refunded/returned or refunded lines, the store's currency, no test orders), grouped by `orders.payment_method`; cache name bumped to `dashboard:store-report:v3`. `normalizePaymentMethod` and the new pure `paymentMethodRows` (fold by method, integer piastres, share of revenue, largest first) live in `reports.lib.ts` with tests; labels moved to `reports.paymentMethods.*`. Revenue is the line total, like the rest of Reports (the old card summed `seller_earning` per month/all time).
+- **`/financial`** is now a redirect page (`instant = false`) to the selected store's Insights › Reports, query kept (`financial: "insights/reports"` in `MOVED_STORE_PAGES`; `ALIAS_ONLY_PAGES` keeps "copy link" on Reports as `/reports`). No store: My stores. `/financial/top-up` (old Kashier returns) is unchanged.
+- **Deleted:** `financial.{chunks,data,skeleton,lib}.tsx/ts`, `financial.lib.test.ts`, `sales-sources.client.tsx`, and `apps/dashboard/actions/payouts.ts` (only /financial used it). `sales-lock.test.ts` moved to `reports/` (Reports cases kept).
+- **Navigation:** the `accountStatements` sidebar item, its command-palette entry and `nav.accountStatements` are gone, as is the `financial` message namespace (ar/en). With no store the Insights group is now empty and hidden (the phone's More sheet hides its empty grid too). The home's Sales KPI and the sales chart's button ("Reports" / «التقارير», was "Statement") open the store's Reports.
+- **Docs:** `start/dashboard-tour` (ar/en) updated, docs bundle regenerated; `/financial` stays in `docs-links.ts` as a redirect page, like `/reports`.
 
 ### 2026-12-14 — F-141 "Get the app" setup step removed (owner request; no migration; not deployed; no changelog)
 

@@ -166,8 +166,6 @@ export const SIDEBAR_CONFIG: NavEntry[] = [
     items: [
       { key: "reports", href: "/stores/[storeId]/insights/reports", status: "live" },
       { key: "storeAnalytics", href: "/stores/[storeId]/insights/visits", status: "live" },
-      // Account-wide (wallet, payouts, sales of every store), so it stays an account page (F-145d).
-      { key: "accountStatements", href: "/financial", status: "live" },
       // The selected store's Tallaby Pay earnings (F-100f): only while the store has Tallaby Pay on.
       { key: "tallabyPayEarnings", href: "/stores/[storeId]/earnings", status: "live", feature: "tallabyPayEarnings" },
     ],

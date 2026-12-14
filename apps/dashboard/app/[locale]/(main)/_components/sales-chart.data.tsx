@@ -7,13 +7,16 @@ import { MoneyLines, MoneyText } from "@/components/money";
 import { getHomeSnapshot, getSalesOverview } from "./home.queries";
 import type { HomeChannel, HomeRange } from "./home.shared";
 import { SalesChart } from "./sales-chart.client";
+import { homeAccountHref } from "./home-links.server";
 
 export async function SalesChartData({ range, channel = "all" }: { range: HomeRange; channel?: HomeChannel }) {
-  const [sales, snapshot, t, locale] = await Promise.all([
+  const [sales, snapshot, t, locale, reportsHref] = await Promise.all([
     getSalesOverview(range, channel),
     getHomeSnapshot(),
     getTranslations("home.chart"),
     getLocale(),
+    // That store's Insights › Reports; with no store, /reports sends the seller to My stores.
+    homeAccountHref("/reports", channel),
   ]);
 
   return (
@@ -24,9 +27,9 @@ export async function SalesChartData({ range, channel = "all" }: { range: HomeRa
         description={t("lastDays", { count: range })}
         action={
           <SellerButton asChild variant="mini" size="xs">
-            <Link href="/financial">
+            <Link href={reportsHref}>
               <FileText aria-hidden />
-              {t("statement")}
+              {t("reports")}
             </Link>
           </SellerButton>
         }

@@ -452,7 +452,6 @@
     "orders": "Orders",
     "reviews": "Reviews & questions",
     "promotions": "Promotions",
-    "accountStatements": "Statements",
     "coupons": "Coupons",
     "settings": "Business & account",
     "fulfillment": "Fulfillment setup",
@@ -754,6 +753,25 @@
       "manual": "Manual orders",
       "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
       "currency": "EGP"
+    },
+    "paymentMethods": {
+      "title": "Sales by payment method",
+      "description": "How customers paid for this store's sales in this period",
+      "empty": "No sales in this period",
+      "orders": "{count, plural, one {# order} other {# orders}}",
+      "share": "{value} of sales",
+      "methods": {
+        "cod": "Cash on delivery",
+        "wallet": "Wallet",
+        "card": "Card",
+        "credit_card": "Credit card",
+        "instapay": "InstaPay",
+        "vodafone_cash": "Vodafone Cash",
+        "e_cash": "e& Cash",
+        "orange_cash": "Orange Cash",
+        "we_pay": "WE Pay",
+        "bank_transfer": "Bank transfer"
+      }
     },
     "governorates": {
       "title": "Refusals and cancellations by governorate",
@@ -1423,7 +1441,7 @@
     "chart": {
       "title": "Sales",
       "lastDays": "Last {count} days",
-      "statement": "Statement",
+      "reports": "Reports",
       "revenue": "Revenue",
       "orders": "Orders",
       "currency": "EGP",
@@ -3798,71 +3816,6 @@
       "submit": "Submit",
       "cancel": "Cancel"
     }
-  },
-  "financial": {
-    "title": "Financial Dashboard",
-    "subtitle": "Track your earnings and financial performance",
-    "thisMonthSales": "This Month Sales",
-    "vsLastMonth": "{value} vs last month",
-    "vsLastMonthLabel": "vs last month",
-    "totalPaidOut": "Total Paid Out",
-    "payoutCount": "{count, plural, one {# payout} other {# payouts}}",
-    "pendingEarnings": "Pending Earnings",
-    "deliveredItems": "{count, plural, one {# delivered item} other {# delivered items}}",
-    "walletBalance": "Wallet",
-    "availableBalance": "Available balance",
-    "recentActivity": "Recent Wallet Activity",
-    "recentPayouts": "Recent Payouts",
-    "noTransactions": "No transactions yet",
-    "noPayouts": "No payouts yet",
-    "columns": {
-      "type": "Type",
-      "order": "Order",
-      "amount": "Amount",
-      "date": "Date",
-      "status": "Status",
-      "method": "Method"
-    },
-    "methods": {
-      "bank_transfer": "Bank transfer",
-      "wallet": "Wallet",
-      "cash": "Cash",
-      "instapay": "InstaPay",
-      "vodafone_cash": "Vodafone Cash"
-    },
-    "sources": {
-      "title": "Where your sales came from",
-      "subtitle": "Your earnings by sales channel and by how customers paid",
-      "periodLabel": "Period",
-      "period": {
-        "month": "This month",
-        "allTime": "All time"
-      },
-      "total": "<strong>{amount}</strong> from {count, plural, one {# order} other {# orders}}",
-      "byChannel": "By sales channel",
-      "byPaymentMethod": "By payment method",
-      "marketplace": "tallaby.com",
-      "marketplaceHint": "Orders not tied to one of your stores",
-      "storeHint": "Your website",
-      "unknownStore": "Removed store",
-      "orders": "{count, plural, one {# order} other {# orders}}",
-      "share": "{value}% of sales",
-      "empty": "No sales yet",
-      "emptyMonth": "No sales this month yet",
-      "methods": {
-        "cod": "Cash on delivery",
-        "wallet": "Wallet",
-        "card": "Card",
-        "credit_card": "Credit card",
-        "instapay": "InstaPay",
-        "vodafone_cash": "Vodafone Cash",
-        "e_cash": "e& Cash",
-        "orange_cash": "Orange Cash",
-        "we_pay": "WE Pay",
-        "bank_transfer": "Bank transfer"
-      }
-    },
-    "viewStoreWallet": "View wallet and top up"
   },
   "coupons": {
     "title": "Coupons",

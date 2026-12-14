@@ -11,6 +11,7 @@ import {
   REPORT_TTL_SECONDS,
   toInt,
   type GovernorateRawRow,
+  type PaymentMethodRawRow,
   type ReportProduct,
 } from "./reports.lib";
 
@@ -41,6 +42,8 @@ export type StoreReportData = {
   governorates: GovernorateRawRow[];
   /** The seller's sales in the period by where the order came from. */
   sources: { source: string; orders: number; revenuePiastres: number }[];
+  /** This store's sales in the period by the raw `orders.payment_method` (folded by paymentMethodRows()). */
+  paymentMethods: PaymentMethodRawRow[];
   /** Store checkouts that got an address but no order (store_checkout_leads, F-03). */
   abandonedCheckouts: number;
   best: ReportProduct[];
@@ -114,6 +117,31 @@ async function sources(sellerId: string, storeId: string, start: string, currenc
   }));
 }
 
+async function paymentMethods(sellerId: string, storeId: string, start: string, currency: string): Promise<PaymentMethodRawRow[]> {
+  // The same sales as sources(), but only this store's orders (its row joined on the seller, CLAUDE.md rule 5).
+  const result = await db.execute(sql`
+    SELECT o.payment_method AS method,
+           count(DISTINCT oi.order_id)::int AS orders,
+           coalesce(sum((oi.total * 100)::bigint), 0)::text AS revenue_piastres
+      FROM order_items oi
+      JOIN orders o ON o.id = oi.order_id
+      JOIN stores st ON st.id = o.store_id AND st.seller_id = ${sellerId}
+     WHERE o.store_id = ${storeId}::uuid
+       AND oi.seller_id = ${sellerId}
+       AND oi.created_at >= ${start}::timestamptz
+       AND oi.status NOT IN ${NON_REVENUE}
+       AND coalesce(oi.is_refunded, false) = false
+       AND coalesce(o.currency, 'EGP') = ${currency}
+       AND NOT o.is_test
+     GROUP BY o.payment_method
+  `);
+  return rowsOf(result).map((r) => ({
+    method: r.method == null ? null : String(r.method),
+    orders: toInt(r.orders),
+    revenuePiastres: toInt(r.revenue_piastres),
+  }));
+}
+
 async function abandonedCheckouts(sellerId: string, storeId: string, start: string): Promise<number> {
   const result = await db.execute(sql`
     SELECT count(*)::int AS n
@@ -159,18 +187,20 @@ async function loadStoreReport(
   currency: string,
   catalogSplit: boolean,
 ): Promise<StoreReportData> {
-  const [govs, srcs, abandoned, best, worst] = await Promise.all([
+  const [govs, srcs, methods, abandoned, best, worst] = await Promise.all([
     governorates(sellerId, storeId, start),
     sources(sellerId, storeId, start, currency),
+    paymentMethods(sellerId, storeId, start, currency),
     abandonedCheckouts(sellerId, storeId, start),
     loadBestSellers({ sellerId, storeId, start: sql`${start}::timestamptz`, currency }, locale, REPORT_PRODUCTS_MAX).then((rows) => rows.map(toProduct)),
     worstCandidates(sellerId, storeId, start, locale, currency, catalogSplit),
   ]);
-  return { governorates: govs, sources: srcs, abandonedCheckouts: abandoned, best, worstCandidates: worst };
+  return { governorates: govs, sources: srcs, paymentMethods: methods, abandonedCheckouts: abandoned, best, worstCandidates: worst };
 }
 
 const getCachedStoreReport = createCachedQuery({
-  name: "dashboard:store-report:v2",
+  // v3: the cached shape gained paymentMethods.
+  name: "dashboard:store-report:v3",
   ttl: REPORT_TTL_SECONDS,
   // The switch is part of the key: flipping it never serves a report built on the other rule.
   tags: (sellerId: string, storeId: string, _start: string, _locale: string, _currency: string, _catalogSplit: boolean) => [
