@@ -1,5 +1,7 @@
 import { loadOrderLock, loadSeller, requireSeller } from "@/lib/auth/require-seller.server";
 import { isProActive } from "@workspace/lib/billing";
+import { cookies } from "next/headers";
+import { UPGRADE_CARD_COOKIE } from "./upgrade-card.lib";
 import { getSessionUser } from "@/lib/auth/session.server";
 import { isSupportAccount } from "@/lib/auth/support-accounts.lib";
 import { getSellerStores } from "@/lib/stores/current-store.server";
@@ -21,7 +23,7 @@ export async function SidebarData() {
   // The lock and the Tallaby Pay read start as soon as their inputs resolve, alongside the rest.
   const sellerRead = requireSeller();
   const storesRead = getSellerStores();
-  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account, sellerRow] = await Promise.all([
+  const [seller, counts, { stores, selected, maxStores }, user, lock, tallabyPayEarnings, storeLink, selfDelivery, account, sellerRow, cookieStore] = await Promise.all([
     sellerRead,
     getSidebarCounts(),
     storesRead,
@@ -40,7 +42,10 @@ export async function SidebarData() {
     sellerRead.then((s) => loadAccountNav(s.sellerId)),
     // "Upgrade to Pro" shows only on Free: the plan dates come from the seller row requireSeller already read (per-request memo).
     sellerRead.then((s) => loadSeller(s.userId)),
+    // The seller hid the card with its X: gone for 2 weeks (upgrade-card.lib.ts).
+    cookies(),
   ]);
+  const upgradeHidden = cookieStore.get(UPGRADE_CARD_COOKIE)?.value === "1";
   const ordersLocked = lock.ordersLocked;
   // In dollars ("$5"), like the orders-lock banner (owner, 2026-11-18).
   const minTopUp = ordersLocked
@@ -73,7 +78,7 @@ export async function SidebarData() {
       supportTools={isSupportAccount(user?.email)}
       // The drawer's Store settings panel lists Phone alerts only while push is set up, like the settings menu.
       phoneAlerts={getVapidPublicKey() !== null}
-      showUpgrade={sellerRow ? !isProActive(sellerRow) : false}
+      showUpgrade={!upgradeHidden && (sellerRow ? !isProActive(sellerRow) : false)}
       features={{ storeBuilder: storeBuilderEnabled(seller.sellerId), tallabyPayEarnings, selfDelivery }}
     />
   );

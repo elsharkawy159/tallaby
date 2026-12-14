@@ -577,6 +577,7 @@
     "upgradeTitle": "Upgrade to Pro",
     "upgradeLine": "No order fee, 20× the AI credits and up to 10 stores.",
     "upgradeCta": "Compare plans",
+    "upgradeHide": "Hide for 2 weeks",
     "trialDaysLeft": "{days, plural, one {# day left} other {# days left}}"
   },
   "errorPages": {

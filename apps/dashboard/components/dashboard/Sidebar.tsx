@@ -53,6 +53,7 @@ import { useDrawerSwipe } from "./use-drawer-swipe.client";
 import { storeIdFromPath } from "@/lib/navigation/storeless-routes.lib";
 import { isStoreSettingsPath } from "@/app/[locale]/(main)/stores/[storeId]/settings/store-settings-menu.lib";
 import { SettingsDrawerPanel } from "./settings-drawer-panel.client";
+import { hideUpgradeCard } from "./upgrade-card.lib";
 
 interface SidebarProps {
   /** No first top-up yet: Orders shows a warning (F-68). */
@@ -118,6 +119,7 @@ export const Sidebar = ({
   const t = useTranslations();
   const { isCollapsed, toggleCollapse, isMobileOpen, setMobileOpen } =
     useSidebarStore();
+  const [upgradeHidden, setUpgradeHidden] = useState(false);
   const pathname = usePathname();
   const closeMobile = () => setMobileOpen(false);
   const drawerRef = useRef<HTMLElement>(null);
@@ -178,7 +180,12 @@ export const Sidebar = ({
     stores,
     selectedStoreId: currentStoreId,
     maxStores,
-    showUpgrade,
+    // Hidden at once in both the desktop sidebar and the phone drawer; the cookie keeps it gone 2 weeks.
+    showUpgrade: showUpgrade && !upgradeHidden,
+    onHideUpgrade: () => {
+      hideUpgradeCard();
+      setUpgradeHidden(true);
+    },
   };
 
   return (
@@ -312,6 +319,7 @@ interface SidebarContentProps {
   selectedStoreId: string | null;
   maxStores: number;
   showUpgrade: boolean;
+  onHideUpgrade: () => void;
   isCollapsed: boolean;
   /** Only the phone drawer: Store settings opens its pages as a second panel. */
   drawer?: DrawerNav;
@@ -326,6 +334,7 @@ const SidebarContent = ({
   selectedStoreId,
   maxStores,
   showUpgrade,
+  onHideUpgrade,
   isCollapsed,
   drawer,
 }: SidebarContentProps) => {
@@ -599,7 +608,7 @@ const SidebarContent = ({
           still link to it). */}
       {showUpgrade && (
         <div className={cn("shrink-0", isCollapsed ? "p-3" : "px-3.5 pb-3.5 pt-2")}>
-          <UpgradeCard isCollapsed={isCollapsed} />
+          <UpgradeCard isCollapsed={isCollapsed} onHide={onHideUpgrade} />
         </div>
       )}
     </div>
@@ -612,8 +621,11 @@ const PRO_GRADIENT =
 const PRO_FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-frame)";
 
-/** "Upgrade to Pro" at the bottom of the sidebar for a seller on Free (owner, 2026-12-14). */
-function UpgradeCard({ isCollapsed }: { isCollapsed: boolean }) {
+/**
+ * "Upgrade to Pro" at the bottom of the sidebar for a seller on Free (owner,
+ * 2026-12-14). Its X hides it for 2 weeks; the collapsed tile has no room for one.
+ */
+function UpgradeCard({ isCollapsed, onHide }: { isCollapsed: boolean; onHide: () => void }) {
   const t = useTranslations("nav");
 
   if (isCollapsed) {
@@ -635,36 +647,52 @@ function UpgradeCard({ isCollapsed }: { isCollapsed: boolean }) {
   }
 
   return (
-    <Link
-      href="/settings/plan"
-      className={cn(
-        "group relative block overflow-hidden rounded-[18px] p-3.5 text-white no-underline ring-1 ring-white/12 transition-shadow duration-200 hover:shadow-[0_12px_32px_-10px_rgb(42_142_163/0.75)]",
-        PRO_GRADIENT,
-        PRO_FOCUS,
-      )}
-    >
-      {/* A soft light in the top corner and a faint sheen along the top edge. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -end-12 -top-14 size-40 rounded-full bg-[radial-gradient(circle,rgb(134_230_214/0.42),transparent_66%)]"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-white/45 to-transparent"
-      />
-      <span className="relative flex items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-white/14 ring-1 ring-white/25">
-          <Gem aria-hidden className="size-4" />
+    <div className="relative">
+      <Link
+        href="/settings/plan"
+        className={cn(
+          "group relative block overflow-hidden rounded-[18px] p-3.5 text-white no-underline ring-1 ring-white/12 transition-shadow duration-200 hover:shadow-[0_12px_32px_-10px_rgb(42_142_163/0.75)]",
+          PRO_GRADIENT,
+          PRO_FOCUS,
+        )}
+      >
+        {/* A soft light in the top corner and a faint sheen along the top edge. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -end-12 -top-14 size-40 rounded-full bg-[radial-gradient(circle,rgb(134_230_214/0.42),transparent_66%)]"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-4 top-0 h-px bg-linear-to-r from-transparent via-white/45 to-transparent"
+        />
+        {/* pe-7 keeps the title clear of the X. */}
+        <span className="relative flex items-center gap-2.5 pe-7">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-white/14 ring-1 ring-white/25">
+            <Gem aria-hidden className="size-4" />
+          </span>
+          <span className="text-[14px] font-bold leading-tight">{t("upgradeTitle")}</span>
         </span>
-        <span className="text-[14px] font-bold leading-tight">{t("upgradeTitle")}</span>
-      </span>
-      <span className="relative mt-2.5 block text-[12px] leading-relaxed text-white/78">
-        {t("upgradeLine")}
-      </span>
-      <span className="relative mt-3 flex h-9 items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-(--tallaby-teal-900) shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px">
-        {t("upgradeCta")}
-      </span>
-    </Link>
+        <span className="relative mt-2.5 block text-[12px] leading-relaxed text-white/78">
+          {t("upgradeLine")}
+        </span>
+        <span className="relative mt-3 flex h-9 items-center justify-center rounded-full bg-white text-[12.5px] font-bold text-(--tallaby-teal-900) shadow-[0_2px_8px_rgb(0_0_0/0.18)] transition-transform duration-200 motion-safe:group-hover:-translate-y-px">
+          {t("upgradeCta")}
+        </span>
+      </Link>
+      {/* Beside the link, not inside it (no button in a link); it sits over the card's top corner. */}
+      <button
+        type="button"
+        onClick={onHide}
+        aria-label={t("upgradeHide")}
+        title={t("upgradeHide")}
+        className={cn(
+          "absolute end-2 top-2 grid size-7 cursor-pointer place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/15 hover:text-white",
+          PRO_FOCUS,
+        )}
+      >
+        <X aria-hidden className="size-4" />
+      </button>
+    </div>
   );
 }
 
