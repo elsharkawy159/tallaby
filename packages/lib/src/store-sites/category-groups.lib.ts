@@ -17,6 +17,8 @@ export type StoreCategoryGroup = {
   sourceCategoryId: string | null;
   name: string | null;
   nameAr: string | null;
+  /** The seller category's names in store languages other than Arabic and English (0210, F-144a); absent for a Tallaby root group. */
+  translations?: Record<string, string> | null;
   /** Its products, plus those of every category inside it. */
   productCount: number;
   /** The Tallaby categories (`products.category_id`) of the products in it (and in its sub-categories). */
@@ -55,7 +57,7 @@ export type CategoryGroupRow = Omit<StoreCategoryGroup, "parentKey" | "childKeys
 };
 
 /** One seller category of the store, with or without products (read only when a row has a parent). */
-export type CategoryNodeRow = Pick<CategoryGroupRow, "parentId" | "sourceCategoryId" | "name" | "nameAr" | "position" | "createdAt"> & {
+export type CategoryNodeRow = Pick<CategoryGroupRow, "parentId" | "sourceCategoryId" | "name" | "nameAr" | "translations" | "position" | "createdAt"> & {
   id: string;
   image: string | null;
 };
@@ -89,6 +91,7 @@ function strip(item: CategoryGroupRow, parentKey: string | null, childKeys: stri
     sourceCategoryId: item.sourceCategoryId,
     name: item.name,
     nameAr: item.nameAr,
+    ...(item.translations && { translations: item.translations }),
     productCount: item.productCount,
     categoryIds: item.categoryIds,
     productIds: item.productIds,
@@ -125,6 +128,7 @@ export function shapeStoreCategoryGroups(rows: readonly CategoryGroupRow[], node
         sourceCategoryId: node.sourceCategoryId,
         name: node.name,
         nameAr: node.nameAr,
+        ...(node.translations && { translations: node.translations }),
         productCount: 0,
         categoryIds: [],
         productIds: [],
