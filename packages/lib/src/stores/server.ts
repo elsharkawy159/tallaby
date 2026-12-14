@@ -49,7 +49,7 @@ import { DEFAULT_CURRENCY, parseStoreCurrency } from "../utils/formatPrice";
 import { emptyHomeContent } from "@workspace/store-sections/templates";
 import { seedStarterSite } from "./starter-site.server";
 import { rebaseStoreDraftsLocale } from "../store-sites/site-locale.server";
-import { requestStorefrontUiLanguages } from "../i18n/storefront-ui.server";
+import { requestStorefrontUiLanguages } from "../i18n/storefront-ui-requests.server";
 import { toShippingZone, type StoreShippingZone } from "./shipping-context.server";
 import { canCreateStore } from "../plans";
 import { isProActive } from "../billing/billing.lib";
