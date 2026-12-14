@@ -420,7 +420,15 @@ export const storeTools = [
     scope: "store.read",
     write: false,
     annotations: READ,
-    run: async ({ storeId }, actor) => ({ data: compact((await runSkill(actor, storeId, "get_design_system", {})).data) }),
+    run: async ({ storeId }, actor) => {
+      // The skill also returns spacing, product stage and motion (F-142j); the MCP contract stays colours, fonts and radius.
+      const { colors, typography, borderRadius } = (await runSkill(actor, storeId, "get_design_system", {})).data as {
+        colors: Record<string, unknown>;
+        typography: Record<string, unknown>;
+        borderRadius?: unknown;
+      };
+      return { data: compact({ colors, typography, borderRadius }) };
+    },
   }),
 
   defineTool({
