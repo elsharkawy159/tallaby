@@ -2,6 +2,8 @@
   "nav": {
     "features": "Features",
     "faq": "FAQ",
+    "themeStore": "Theme Store",
+    "appStore": "App Store",
     "cta": "Create your free store",
     "ctaMobile": "Create your free store",
     "login": "Log in",

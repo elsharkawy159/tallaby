@@ -3,14 +3,14 @@
 import * as React from "react";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@workspace/ui/lib/utils";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LOGIN_URL } from "@/lib/marketing/site.lib";
 import { SignupTrigger } from "@/components/marketing/signup/signup-trigger.client";
 import { Container } from "./layout-primitives";
 import { LocaleSwitch } from "./locale-switch.client";
-import { NAV_ITEMS, activeNavKey } from "./nav.lib";
+import { NAV_ITEMS, activeNavKey, navHref } from "./nav.lib";
 import { PageLink } from "./page-link";
 import { ProductMenuDesktop, ProductMenuMobile } from "./product-menu.client";
 
@@ -23,6 +23,7 @@ const MENU_ID = "site-mobile-menu";
  */
 export function SiteHeader() {
   const t = useTranslations("nav");
+  const locale = useLocale();
   const pathname = usePathname();
   const active = activeNavKey(pathname);
   const [scrolled, setScrolled] = React.useState(false);
@@ -67,7 +68,7 @@ export function SiteHeader() {
             ) : (
               <PageLink
                 key={item.key}
-                href={item.href}
+                href={navHref(item, locale)}
                 aria-current={active === item.key ? "page" : undefined}
                 className="rounded-[10px] px-3 py-2 text-[14.5px] font-semibold whitespace-nowrap text-ink-600 hover:bg-tint hover:text-ink-900 hover:no-underline aria-[current=page]:bg-tint aria-[current=page]:text-ink-900"
               >
@@ -110,7 +111,7 @@ export function SiteHeader() {
             item.key === "features" ? (
               <ProductMenuMobile key={item.key} label={t(item.key)} onNavigate={() => setMenuOpen(false)} />
             ) : (
-              <PageLink key={item.key} href={item.href} aria-current={active === item.key ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+              <PageLink key={item.key} href={navHref(item, locale)} aria-current={active === item.key ? "page" : undefined} onClick={() => setMenuOpen(false)}>
                 {t(item.key)}
               </PageLink>
             ),
