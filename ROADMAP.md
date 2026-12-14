@@ -1721,7 +1721,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** a seller adds any language to a store, translates the whole storefront into it with AI (cost shown first, paid in AI points by size), and sees and edits every storefront text in every language on Store settings › Translations. Free: 2 languages per store; Pro: unlimited. Storefront buttons and messages in a new language are platform text, translated once by AI and shared.
 **Design:** [`docs/superpowers/specs/2026-12-13-store-translations-design.md`](docs/superpowers/specs/2026-12-13-store-translations-design.md).
-**Status:** [In progress] 2026-12-13: F-144a built, not deployed (migration 0210 not applied anywhere; switch `store_languages_any` off, so sellers see nothing yet; no changelog until F-144b/c). Owner chose: any language, Free 2 / Pro unlimited, AI points by size, core first. Plan: `docs/superpowers/plans/2026-12-13-f144a-languages-foundation.md`.
+**Status:** [In progress] 2026-12-13: F-144a built; deployed 2026-12-14 (migration 0210 applied on production 2026-12-14; switch `store_languages_any` off, so sellers see nothing yet; no changelog until F-144b/c). Owner chose: any language, Free 2 / Pro unlimited, AI points by size, core first. Plan: `docs/superpowers/plans/2026-12-13-f144a-languages-foundation.md`.
 
 - **F-144a · P1 · deps: —** Language registry (any ISO 639-1), widened DB checks and zod, plan limit, storefront routing, direction, hreflang, sitemap and fallback for N languages; shared storefront UI words per language.
 - **F-144b · P1 · deps: F-144a** Translation providers and Store settings › Translations (manual editing), Languages card, docs.
@@ -2878,6 +2878,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-145i Release: changelog on go-live
 
 ## 7. Log
+
+### 2026-12-14 — Migrations 0209, 0210, 0211 applied on production; main pushed live (owner: "merge everything to live, and ensure to update supabase migrations too")
+
+- **Applied on production** in one transaction with `lock_timeout = 3s`, after a rolled-back dry run (staging not reachable): 0209 `ai_usage_logs_seller_created_idx` (plain CREATE INDEX; 1.7k rows), 0210 store languages (format checks on `stores_default_locale_check` and `product_translations_locale_check`, `translations` jsonb on `seller_product_categories`/`seller_product_brands`, `storefront_ui_translations` and `storefront_ui_languages` with RLS on, no policies), 0211 `notify_seller_low_stock` writes `storeId`. Verified after commit; no lock waiters.
+- **Incident during the first dry run:** it had no lock timeout and queued behind a read-only Souq query (`WITH souq_eligible …`) stuck 13+ minutes in ClientRead on a Supavisor connection, holding AccessShare on `stores` and `product_translations`; for about a minute storefront queries on `stores` queued behind the dry run. Both backends were terminated (read-only, no writes lost) and traffic resumed at once. Lesson: production DDL always runs with `SET LOCAL lock_timeout`; the stuck Souq query is worth a look (a hung client read holding locks).
+- **Pre-push checks:** typecheck clean except the 16 old ecommerce `profile.chunks.tsx` errors; tests run one package at a time: everything passes except the known F-143 template-registry tests (dashboard `templates.lib`, store-editor `template-shortlist.niche`) and one timeout (`fill-translations`). One real regression was found and fixed before the push: the MCP `get_design_system` tool failed its output schema since F-142j widened the skill reply; it now returns only colours, typography and radius as its contract says. Lint still fails in ui/admin/dashboard/shipping on old React-compiler rules (not a build gate).
+- **Then:** `main` pushed to origin (127 commits) for the Coolify deploy. F-144a stays behind `store_languages_any` (off). The F-145 changelog entry (owed at go-live) is still to be written with the changelog-entry skill.
 
 ### 2026-12-14 — /financial merged into Insights › Reports (owner request; no migration; not deployed)
 
