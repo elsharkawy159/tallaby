@@ -2898,7 +2898,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146c Settings-only editing of Liquid sections — 2026-12-15 (155aa44b), not deployed
 - [x] F-146d Click to input, Switch look — 2026-12-15 (032c5c14), not deployed; scroll-and-focus needs a manual check
 - [x] F-146e AI chat settings ops — 2026-12-15 (be85a279), not deployed; live cost measurement still to do
-- [ ] F-146f Library categories on the kit — started 2026-12-15: pilot done (hero cc2e75c5; products, testimonials 3bf227f0); owner waived the pilot stop ("keep working ... I confirm on everything")
+- [ ] F-146f Library categories on the kit — 2026-12-15: every category but popups done (cc2e75c5 … ec6ff048), reports in docs/plans/liquid-library; popups need a renderer popup contract (in progress); owner waived the pilot stop
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [ ] F-146h Templates on the library
 - [ ] F-146i Release
