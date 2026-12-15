@@ -70,7 +70,7 @@ function setup(liquid: boolean) {
 
 const categoryOrder = (html: string, ids: readonly string[]) =>
   LIBRARY_CATEGORIES.filter((c) => ids.includes(c.id))
-    .map((c) => ({ name: c.name.en, at: html.indexOf(`>${c.name.en}<`) }))
+    .map((c) => ({ name: c.name.en, at: html.indexOf(`>${c.name.en.replaceAll("&", "&amp;")}<`) }))
     .filter((c) => c.at >= 0);
 
 describe("Add › Sections", () => {
@@ -84,7 +84,7 @@ describe("Add › Sections", () => {
     expect(shown.map((c) => c.name)).toEqual(LIBRARY_CATEGORIES.filter((c) => used.includes(c.id)).map((c) => c.name.en));
     expect(shown.map((c) => c.at)).toEqual([...shown.map((c) => c.at)].sort((a, b) => a - b));
     const unused = LIBRARY_CATEGORIES.filter((c) => !used.includes(c.id));
-    for (const c of unused) expect(html).not.toContain(`>${c.name.en}<`);
+    for (const c of unused) expect(html).not.toContain(`>${c.name.en.replaceAll("&", "&amp;")}<`);
     // The first category is open: its cards are Liquid entries (drag payload by entry id), never tree presets.
     const first = cards.filter((c) => c.category === cards[0]!.category);
     for (const card of first) expect(html).toContain(`data-entry-id="${card.id}"`);
