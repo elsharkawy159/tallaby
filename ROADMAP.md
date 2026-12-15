@@ -2896,7 +2896,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146a Liquid library model, rule 17 — 2026-12-15 (ea0e46bc), not deployed
 - [x] F-146b liquid_library switch and Add panel — 2026-12-15 (c1d63b32), not deployed; switch off
 - [x] F-146c Settings-only editing of Liquid sections — 2026-12-15 (155aa44b), not deployed
-- [ ] F-146d Click to input, Switch look
+- [x] F-146d Click to input, Switch look — 2026-12-15 (032c5c14), not deployed; scroll-and-focus needs a manual check
 - [x] F-146e AI chat settings ops — 2026-12-15 (be85a279), not deployed; live cost measurement still to do
 - [ ] F-146f Library categories on the kit — started 2026-12-15: pilot done (hero cc2e75c5; products, testimonials 3bf227f0); owner waived the pilot stop ("keep working ... I confirm on everything")
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
