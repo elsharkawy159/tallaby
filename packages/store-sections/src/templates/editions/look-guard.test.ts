@@ -29,9 +29,10 @@ const GUARDED: readonly string[] = [...new Set([...guardedLooks(editionReadyLook
 
 describe("which looks are guarded", () => {
   it("guards the converted tree looks and never asks a Liquid theme for a fixture", () => {
-    // `vella` is a converted tree look; `fashion-luxe` is a Liquid theme since plan task 8 (its tree fixture is gone).
-    const vella = getCodeTemplate("vella")!;
-    expect(guardedLooks([vella, FIXTURE_THEME, getCodeTemplate("fashion-luxe")!])).toEqual(["vella"]);
+    // Any converted tree look still guarded (the first, whichever is left as the batches turn looks into Liquid themes);
+    // `fashion-luxe` is a Liquid theme since plan task 8 (its tree fixture is gone).
+    const tree = getCodeTemplate(GUARDED.find((key) => key !== process.env.LOOK_FIXTURE)!)!;
+    expect(guardedLooks([tree, FIXTURE_THEME, getCodeTemplate("fashion-luxe")!])).toEqual([tree.key]);
     expect(readFixture(FIXTURE_THEME)).toBeNull();
   });
 });

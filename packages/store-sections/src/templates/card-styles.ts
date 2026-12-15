@@ -41,7 +41,8 @@ export const TEMPLATE_CARD_STYLES: Readonly<Record<string, CardStyleId>> = {
   "electronics-luxe": "editorial",
   // fashion
   streetwear: "framed",
-  kasr: "editorial",
+  // kasr moved to shoes & bags with its Liquid theme (2026-12-15), beside ghorza (editorial): classic, as its style is luxe and classic.
+  kasr: "classic",
   zay: "quiet",
   sitara: "outline",
   "fashion-luxe": "editorial",

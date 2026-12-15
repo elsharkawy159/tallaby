@@ -135,13 +135,13 @@ describe("category rows fit the pack's catalog", () => {
   it("keeps each look's own limits in its own build", () => {
     const own = (key: string) => rowLimits(templateOf(key).config()).map(([, limit]) => limit);
     expect(own(TREE_LOOK_KEY)).toEqual([4, 4]);
-    expect(own("vella")).toEqual([4, 8, 4, 4]);
     // `categoryRows` keeps the design's own limit.
     expect(own("jewelry-luxe")).toEqual([8, 8, 8, 8]);
   });
 
   it("a pack of 16 (4 × 4) gets rows of four on every look with category rows", () => {
-    for (const key of [TREE_LOOK_KEY, "vella", "jewelry-luxe"]) {
+    // (vella was the third, until it became a Liquid theme, F-146h.)
+    for (const key of [TREE_LOOK_KEY, "jewelry-luxe"]) {
       const limits = rowLimits(build(key, fillerPack(key, catalog(4))));
       expect(limits.length, key).toBe(key === TREE_LOOK_KEY ? 2 : 4);
       expect(limits.map(([, limit]) => limit), key).toEqual(limits.map(() => 4));
@@ -149,11 +149,6 @@ describe("category rows fit the pack's catalog", () => {
   });
 
   it("stores the fitted limit in the section's library ref too", () => {
-    const applied = applyEdition(getCodeTemplate("vella")!, fillerPack("vella", catalog(4)));
-    const row = applied.designs.find((d) => d.id === "vella-category-row-2")!;
-    expect(row.libraryRef!.patch!.lists).toEqual([{ offset: 1 }, { categoryIndex: 2, limit: 4 }]);
-    const own = getCodeTemplate("vella")!.designs.find((d) => d.id === "vella-category-row-2")!;
-    expect(own.libraryRef!.patch!.lists).toEqual([{ offset: 1 }, { categoryIndex: 2, limit: 8 }]);
     // jewelry-luxe's rows carry no limit in their patch (the design's is 8): the fitted one is added.
     const jewel = applyEdition(getCodeTemplate("jewelry-luxe")!, fillerPack("jewelry-luxe", catalog(4)));
     expect(jewel.designs.find((d) => d.id === "jewelry-luxe-category-row-3")!.libraryRef!.patch!.lists).toEqual([{ offset: 2 }, { categoryIndex: 3, limit: 4 }]);
@@ -171,15 +166,15 @@ describe("category rows fit the pack's catalog", () => {
     expect(rowLimits(build(TREE_LOOK_KEY, { ...TSHIRTS, demo: catalog(3) })).map(([, limit]) => limit)).toEqual([3, 3]);
   });
 
-  it("names every short row of a pack of 12 on vella and jewelry-luxe, and nothing else about its lists", () => {
-    for (const key of ["vella", "jewelry-luxe"]) {
+  it("names every short row of a pack of 12 on jewelry-luxe, and nothing else about its lists", () => {
+    for (const key of ["jewelry-luxe"]) {
       const problems = validateEdition(fillerPack(key, catalog(3)), templateOf(key)).filter((p) => p.includes("row") || p.includes("does not fill"));
       const rows = problems.filter((p) => /shows 4 across: it needs at least 4 for one full row$/.test(p));
       expect(rows.length, problems.join("\n")).toBe(4);
       // jewelry-luxe's spotlight shows featured products: that list is the pack's to fill, not a category row.
       expect(problems.filter((p) => !rows.includes(p)).every((p) => p.includes("products-spotlight")), problems.join("\n")).toBe(true);
     }
-    const sixteen = validateEdition(fillerPack("vella", catalog(4)), getCodeTemplate("vella")!).filter((p) => p.includes("row") || p.includes("does not fill"));
+    const sixteen = validateEdition(fillerPack("jewelry-luxe", catalog(4)), getCodeTemplate("jewelry-luxe")!).filter((p) => (p.includes("row") || p.includes("does not fill")) && !p.includes("products-spotlight"));
     expect(sixteen).toEqual([]);
   });
 
@@ -187,11 +182,11 @@ describe("category rows fit the pack's catalog", () => {
     // 8 + 4 + 4 + 4 = 20 products: the fixture's 16 and four more in its first category.
     const extra = [1, 2, 3, 4].map((n) => ({ ...TSHIRTS.demo.products[0]!, id: `demo-extra-${n}`, slug: `extra-${n}` }));
     const demo: TemplateDemo = { ...TSHIRTS.demo, products: [...TSHIRTS.demo.products, ...extra], categories: TSHIRTS.demo.categories.map((c, i) => (i === 0 ? { ...c, productCount: 8 } : c)) };
-    // vella's second row asks for 8; put the big category second.
-    const pack = { ...fillerPack("vella", demo), journey: { rows: [2, 1, 3, 4] } };
-    expect(rowLimits(build("vella", pack))).toEqual([
-      ["row 2", 4],
+    // jewelry-luxe's rows ask for 8 (its rows keep their places): the big category's row shows 8, the others 4.
+    const pack = fillerPack("jewelry-luxe", demo);
+    expect(rowLimits(build("jewelry-luxe", pack))).toEqual([
       ["row 1", 8],
+      ["row 2", 4],
       ["row 3", 4],
       ["row 4", 4],
     ]);
@@ -231,26 +226,10 @@ describe("a look builds without reviews", () => {
     // karat: the shelf is followed by the Instagram bento (not by another product section), then the category carousel (v5).
     // (The filler pack writes no story-ring labels, an optional section since the niche content kit, F-139e4.)
     expect(home("karat")).toEqual(["hero-poster", "products-shelf", "gallery-bento", "products-category-carousel"]);
-    // zay: the home page ends on the category carousel (v5), with the comparison between it and the shelf; a pack without the comparison (optional since the niche content kit, F-139e2) gets the kit's wide banner there.
-    expect(home("zay")).toEqual(["hero-collage", "categories-big-type", "products-shelf", "about-two-tone", "products-category-carousel"]);
-    const compare = fillerPack("zay");
-    const rows = { "compare-row-1": T("row 1"), "compare-row-2": T("row 2"), "compare-row-3": T("row 3") };
-    expect(build("zay", { ...compare, copy: { ...compare.copy, custom: { ...compare.copy.custom, ...rows } } }).pages.find((p) => p.isHome)!.content.sections.map((s) => s.id.replace("zay-", ""))).toEqual([
-      "hero-collage",
-      "categories-big-type",
-      "products-shelf",
-      "features-compare",
-      "products-category-carousel",
-    ]);
-    // streetwear: the about page is its header and the story.
-    const about = build("streetwear").pages.find((p) => p.slug === "about")!.content.sections.map((s) => s.id);
-    expect(about).toEqual(["streetwear-about-header", "streetwear-about-classic"]);
   });
 
   it.each([
     ["karat", "karat-testimonials-photos"],
-    ["zay", "zay-testimonials-chat"],
-    ["streetwear", "streetwear-testimonials-classic"],
     ["kabl", "kabl-testimonials-classic"],
     ["volt", "volt-testimonials-chat"],
   ])("%s builds its reviews section when the pack has reviews", (key, id) => {
@@ -261,13 +240,10 @@ describe("a look builds without reviews", () => {
     expect(json).toContain("«Quote 1»");
   });
 
-  it("karat needs all four review photos, and zay the store's reply, for the section", () => {
+  it("karat needs all four review photos for the section", () => {
     const karat = withReviews("karat");
     const { "reviews-4": _photo, ...three } = karat.photos.custom!;
     expect(sectionIds(build("karat", { ...karat, photos: { ...karat.photos, custom: three } }))).not.toContain("karat-testimonials-photos");
-    const zay = withReviews("zay");
-    const { "reviews-reply": _reply, ...noReply } = zay.copy.custom!;
-    expect(sectionIds(build("zay", { ...zay, copy: { ...zay.copy, custom: noReply } }))).not.toContain("zay-testimonials-chat");
   });
 });
 
@@ -303,20 +279,6 @@ describe("trade-fixed labels are optional slots", () => {
     const site = json("jewelry-luxe", { "shop-all": L("كل النظارات", "All frames") });
     expect(site.includes("كل القطع") || site.includes("Shop all")).toBe(false);
     expect(site.split("All frames").length - 1).toBe(3);
-  });
-
-  it("vella: custom.categories-cta and custom.footer-offers", () => {
-    const footerOf = (site: string) => JSON.stringify((JSON.parse(site) as SiteConfig).footer);
-    for (const site of [own("vella"), json("vella")]) {
-      expect(site).toContain("تسوّق الآن");
-      expect(footerOf(site)).toContain('"text":"العروض"');
-      expect(footerOf(site)).toContain("Offers");
-    }
-    const site = json("vella", { "categories-cta": L("شوف القسم", "See the range"), "footer-offers": L("كل المنتجات", "All products") });
-    expect(site.includes("تسوّق الآن")).toBe(false);
-    expect(site).toContain("See the range");
-    expect(footerOf(site).includes("العروض") || footerOf(site).includes("Offers")).toBe(false);
-    expect(footerOf(site)).toContain("All products");
   });
 
   it("karat: custom.reviews-photo-alt and custom.reviews-verified, with its reviews section", () => {

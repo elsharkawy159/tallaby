@@ -339,7 +339,9 @@ describe("header and footer options (drawChrome)", () => {
       const classic = accountLinks("tallaby-classic");
       expect(classic.length).toBeGreaterThan(0);
       expect(classic.every((node) => node.breakpointStyles?.mobile?.hidden !== true)).toBe(true);
-      expect(accountLinks("kasr").every((node) => node.breakpointStyles?.mobile?.hidden === true)).toBe(true);
+      const other = accountLinks("electronics-luxe");
+      expect(other.length).toBeGreaterThan(0);
+      expect(other.every((node) => node.breakpointStyles?.mobile?.hidden === true)).toBe(true);
     });
 
     it("is never added to a footer", () => {

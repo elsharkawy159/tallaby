@@ -63,8 +63,8 @@ describe("NICHE_TEMPLATES", () => {
     expect(CODE_TEMPLATES.filter((t) => t.key !== CLASSIC_KEY && t.category !== LANDING_CATEGORY && !served.includes(t.key)).map((t) => t.key)).toEqual([]);
     expect(CODE_TEMPLATES).toHaveLength(90);
     // A template borrowed from another industry moved to its niche's, so the niche's tab lists it.
-    // kasr keeps "fashion" (its edition-ready output is guarded byte for byte); galleries list it under shoes & bags by its row.
-    for (const row of NICHE_TEMPLATES.filter((r) => r.template !== "kasr")) {
+    // kasr moved from fashion to shoes & bags with its Liquid theme (2026-12-15): no exception left.
+    for (const row of NICHE_TEMPLATES) {
       expect(CODE_TEMPLATES.find((t) => t.key === row.template)?.category, row.template).toBe(getNiche(row.niche)?.industry);
     }
   });

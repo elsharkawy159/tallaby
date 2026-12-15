@@ -10,7 +10,8 @@ describe("themeFacts", () => {
     const counts = Object.fromEntries(
       THEME_FEATURES.map((feature) => [feature, CODE_TEMPLATES.filter((t) => themeFacts(t).features.includes(feature)).length]),
     );
-    expect(counts).toEqual({ slider: 11, video: 10, movingBar: 5, headerCategories: 7, newsletter: 21, countdown: 2, shopTheLook: 0 });
+    // The fashion batch (F-146h) took a slider (Alwan), a video (Vella), header categories (Zay) and a footer sign-up (Sitara) out of the trees.
+    expect(counts).toEqual({ slider: 10, video: 9, movingBar: 5, headerCategories: 5, newsletter: 19, countdown: 2, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {

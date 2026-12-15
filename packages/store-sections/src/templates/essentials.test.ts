@@ -52,7 +52,7 @@ describe("templateEssentials (owner, 2026-10-23)", () => {
   }
 
   it("keeps the contact form and drops the home newsletter", () => {
-    const essentials = templateEssentials(getCodeTemplate("kasr")!.config());
+    const essentials = templateEssentials(getCodeTemplate("techhub")!.config());
     const contact = essentials.pages.find((p) => p.slug === "contact")!;
     expect(contact.content.sections.some((s) => nodesOf(s).some((n) => n.type === "storeForm"))).toBe(true);
     expect(essentials.pages.find((p) => p.slug === "about")!.content.sections.every((s) => sectionCategory(s) === "page-header")).toBe(true);
@@ -143,15 +143,15 @@ describe("templateEssentials gives home category carousels the store's limit (20
 
 describe("Add › Sections in template order", () => {
   it("names the library designs a template is built from, first use first", () => {
-    const template = getCodeTemplate("kasr")!;
+    const template = getCodeTemplate("techhub")!;
     const config = template.config();
-    const keys = templateLibraryKeys(config, "kasr");
+    const keys = templateLibraryKeys(config, "techhub");
     const libraryIdOf = (id: string | null) => template.designs.find((d) => d.id === id)?.libraryId;
     const header = libraryIdOf(sourceDesignId(config.header!))!;
     const hero = libraryIdOf(sourceDesignId(config.pages.find((p) => p.isHome)!.content.sections[0]!))!;
     expect(keys[0]).toBe(header);
     expect(keys.indexOf(hero)).toBeGreaterThan(0);
-    expect(keys.some((key) => key.startsWith("kasr-"))).toBe(false);
+    expect(keys.some((key) => key.startsWith("techhub-"))).toBe(false);
   });
 
   it("lists those presets first in each category, the rest in library order", () => {

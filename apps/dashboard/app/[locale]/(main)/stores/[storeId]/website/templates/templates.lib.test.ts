@@ -29,13 +29,13 @@ const rows = [
 describe("sortNewest (owner, 2026-12-08: always the most updated first)", () => {
   it("lists the last added or updated template first, by TEMPLATE_RELEASES", () => {
     const real = [
-      { key: "vella", sortOrder: 900 },
+      { key: "techhub", sortOrder: 900 },
       { key: "no-release-row", sortOrder: 9999 },
       { key: "jouri", sortOrder: 1 },
       { key: "tallaby-classic", sortOrder: 5 },
     ];
-    // jouri 2026-12-08, Classic updated 2026-12-04, vella updated 2026-11-26; no row goes last.
-    expect(sortNewest(real).map((r) => r.key)).toEqual(["jouri", "tallaby-classic", "vella", "no-release-row"]);
+    // jouri 2026-12-08, Classic updated 2026-12-04, techhub updated 2026-11-26; no row goes last.
+    expect(sortNewest(real).map((r) => r.key)).toEqual(["jouri", "tallaby-classic", "techhub", "no-release-row"]);
   });
 
   it("breaks a tie with the newer template (a higher sortOrder)", () => {
@@ -73,9 +73,9 @@ describe("pageTemplates", () => {
   });
 
   it("orders a niche filter and a switched tab's list the most updated first too", () => {
-    const real = [{ key: "vella", category: "fashion" }, { key: "jouri", category: "fashion" }, { key: "noura", category: "fashion" }];
-    expect(pageTemplates(real, { page: 1, category: "fashion", nicheLooks: ["vella", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "vella"]);
-    expect(pageTemplates(real, { page: 1, category: "fashion", tabLooks: ["vella", "noura", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "noura", "vella"]);
+    const real = [{ key: "techhub", category: "fashion" }, { key: "jouri", category: "fashion" }, { key: "noura", category: "fashion" }];
+    expect(pageTemplates(real, { page: 1, category: "fashion", nicheLooks: ["techhub", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "techhub"]);
+    expect(pageTemplates(real, { page: 1, category: "fashion", tabLooks: ["techhub", "noura", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "noura", "techhub"]);
   });
 });
 
@@ -347,9 +347,9 @@ describe("toTemplateCardViews", () => {
     ({ key, category, sortOrder, name: { en: key }, description: {}, outline: [], palette: [], formKinds: [], pageNames: {} }) as never;
 
   it("orders the cards the most updated first (owner, 2026-12-08), then the newer template", () => {
-    // jouri 2026-12-08; volt and streetwear both updated 2026-11-26 (volt's sortOrder is higher); no release row last.
-    const views = toTemplateCardViews([card("classic", "general", 1), card("vogue", "fashion", 2), card("streetwear", "fashion", 1), card("volt", "electronics", 9), card("jouri", "fashion", 0)]);
-    expect(views.map((view) => view.key)).toEqual(["jouri", "volt", "streetwear", "vogue", "classic"]);
+    // jouri 2026-12-08; volt and arena both updated 2026-11-26 (volt's sortOrder is higher); no release row last.
+    const views = toTemplateCardViews([card("classic", "general", 1), card("vogue", "fashion", 2), card("arena", "fashion", 1), card("volt", "electronics", 9), card("jouri", "fashion", 0)]);
+    expect(views.map((view) => view.key)).toEqual(["jouri", "volt", "arena", "vogue", "classic"]);
     expect(toTemplateCardViews([card("a", "general", 1), card("b", "fashion", 2)]).map((view) => view.key)).toEqual(["b", "a"]);
   });
 });
