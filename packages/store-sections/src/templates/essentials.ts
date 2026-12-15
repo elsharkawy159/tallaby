@@ -24,7 +24,8 @@
  *   `product-perks` and `product-shipping` extras is dropped.
  * - Header and footer stay as they are.
  * - Liquid templates (ROADMAP F-130) follow the same rules: a Liquid section
- *   with a list setting lists store records, and a page's first Liquid section
+ *   with a list setting that holds a value lists store records (an empty
+ *   optional list, such as the finder's, does not), and a page's first Liquid section
  *   is its header (its copy is true for any store of the niche).
  *
  * The gallery still previews the whole template; the seller adds the rest

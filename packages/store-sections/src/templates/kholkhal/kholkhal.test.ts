@@ -13,8 +13,8 @@ import { codeSettings } from "../kit/home.test-lib";
 import { homeSection, testThemeHome } from "../theme-home.test-lib";
 import { KHOLKHAL } from "./index";
 
-// The finder lists products (`items`), so a store applying the theme keeps it too.
-testLiquidTemplate(KHOLKHAL, { homeEssentials: ["hero", "collections", "products", "finder", "products-category-carousel", "products-grid"] });
+// The finder's product list is empty (its answers are the pack's copy), so a store applying the theme leaves it out.
+testLiquidTemplate(KHOLKHAL, { homeEssentials: ["hero", "collections", "products", "products-category-carousel", "products-grid"] });
 
 testThemeHome(KHOLKHAL, {
   home: ["hero", "collections", "products", "story", "finder", "products-category-carousel", "banner", "products-grid", "newsletter"],

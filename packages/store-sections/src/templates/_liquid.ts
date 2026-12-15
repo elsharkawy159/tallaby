@@ -30,10 +30,17 @@ export const isLiquidSection = (section: SectionInstance): boolean => codeNode(s
 
 const LIST_SETTINGS = new Set(["product_list", "collection_list", "article_list"]);
 
-/** A Liquid section that lists the store's own products, categories or posts. */
+/** A list setting's value that names records: a source, or picked ids. */
+const holdsList = (value: unknown) => (Array.isArray(value) ? value.length > 0 : value != null && typeof value === "object");
+
+/**
+ * A Liquid section that lists the store's own products, categories or posts:
+ * one of its list settings holds a value. An empty optional list (the
+ * finder's `items`) lists nothing, so the section is the template's copy.
+ */
 export function liquidListsRecords(section: SectionInstance): boolean {
-  const schema = codeNode(section)?.props.schema as { settings?: { type?: unknown }[] } | undefined;
-  return Boolean(schema?.settings?.some((setting) => LIST_SETTINGS.has(String(setting.type))));
+  const props = codeNode(section)?.props as { schema?: { settings?: { id?: unknown; type?: unknown }[] }; settings?: Record<string, unknown> } | undefined;
+  return Boolean(props?.schema?.settings?.some((def) => LIST_SETTINGS.has(String(def.type)) && typeof def.id === "string" && holdsList(props.settings?.[def.id])));
 }
 
 /** A template whose home page is written in Liquid (ROADMAP F-130). */

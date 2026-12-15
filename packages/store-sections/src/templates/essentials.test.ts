@@ -12,6 +12,8 @@ import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
 import { DARRAGA_TREE, DARRAGA_TREE_KEY } from "./editions/__fixtures__/darraga-tree.fixture";
 import { KAHRABA_TREE } from "./editions/__fixtures__/kahraba-tree.fixture";
 import { isLandingCategory } from "./editions/landing-templates";
+import { kitSections } from "./kit/compose";
+import { finder } from "./kit/sections/finder";
 import { templateFormNeeds } from "./prepare";
 
 // The library keys of a template are read from the catalogue (`getTemplateDesign`); here it also finds the designs of
@@ -70,6 +72,15 @@ describe("templateEssentials (owner, 2026-10-23)", () => {
     expect(contact.content.sections.some((s) => nodesOf(s).some((n) => n.type === "storeForm"))).toBe(true);
     expect(essentials.pages.find((p) => p.slug === "about")!.content.sections.every((s) => sectionCategory(s) === "page-header")).toBe(true);
     expect(templateFormNeeds(templateEssentials(getCodeTemplate("tallaby-classic")!.config()))).not.toContain("newsletter");
+  });
+
+  it("a Liquid section lists records only when a list setting holds one: an empty optional list is the template's copy", () => {
+    const section = kitSections("t");
+    const answer = [{ type: "answer", settings: { title: "On the beach", link: "/products?search=x" } }];
+    expect(liquidListsRecords(section("finder", finder(), {}, answer))).toBe(false);
+    expect(liquidListsRecords(section("finder", finder(), { items: { source: "newest", limit: 4 } }, answer))).toBe(true);
+    expect(liquidListsRecords(section("finder", finder(), { items: ["p1"] }, answer))).toBe(true);
+    expect(liquidListsRecords(section("finder", finder(), { items: [] }, answer))).toBe(false);
   });
 });
 

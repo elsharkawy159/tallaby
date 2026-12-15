@@ -12,8 +12,8 @@ import { homeOf, localOf } from "../kit/home.test-lib";
 import { shoesBagsThemeChecks } from "../shoes-bags.test-lib";
 import { TASFYA } from "./index";
 
-// The finder has a product list setting (unused here), so a store keeps it like the product sections.
-testLiquidTemplate(TASFYA, { homeEssentials: ["hero", "collections", "products", "finder", "products-category-carousel", "products-grid"] });
+// The finder's product list is empty (its answers are the pack's copy), so a store applying the theme leaves it out.
+testLiquidTemplate(TASFYA, { homeEssentials: ["hero", "collections", "products", "products-category-carousel", "products-grid"] });
 
 const SLIPPERS_CLOGS = getEdition("slippers-clogs")!;
 shoesBagsThemeChecks(TASFYA, {

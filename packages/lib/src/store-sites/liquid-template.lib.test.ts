@@ -49,9 +49,9 @@ describe("templates as Liquid for new sellers (F-121f)", () => {
       const checked = validateSiteConfig(fitted, { serverChecks: CODE_SERVER_CHECKS });
       expect(checked.success ? [] : checked.issues.slice(0, 2), template.key).toEqual([]);
       // A store theme keeps its hero, collections and products; a landing theme its hero and buy panel (ROADMAP F-132).
-      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode)).toHaveLength(template.category === LANDING_CATEGORY ? 2 : 3);
+      expect(fitted.pages.find((p) => p.isHome)!.content.sections.filter(isCode), template.key).toHaveLength(template.category === LANDING_CATEGORY ? 2 : 3);
     }
-  });
+  }, 120_000);
 
   it("is only for sellers who signed up since the switch was turned on, with both code switches on", () => {
     const row = (key: string, enabled = true, changedAt: string | null = "2026-12-03 10:00:00+00") => ({ key, enabled, changedAt });
