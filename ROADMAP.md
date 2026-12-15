@@ -2923,10 +2923,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147b Shared section style settings — 2026-12-16 (3607eeb8), not deployed; defaults byte-identical; Classic excluded (rule 12); size guards measure a section's own code, shared addition capped
 - [x] F-147c Simpler inspector — 2026-12-16 (9fecfa05), not deployed
 - [x] F-147d Add panel search and recommendations — 2026-12-16 (524bb563), not deployed; quick insert lists Liquid entries
-- [ ] F-147e Card pictures for every look
+- [ ] F-147e Card pictures for every look — on hold (owner 2026-12-16: "disregard updating templates screenshots for now as I will do some ui improvements to templates")
 - [x] F-147f Version history — 2026-12-16 (fcdcafd5), not deployed; UI only, server restore already existed
 - [x] F-147g Pre-publish check — 2026-12-16 (81bab791), not deployed
-- [ ] F-147h On-page text editing, phone editor — on-page text 2026-12-16 (e24810e8), phone bar and tap targets (97fe5614); follow-up (2-tap add, Layers tap to edit) in progress
+- [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
 
