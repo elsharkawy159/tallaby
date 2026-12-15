@@ -10,12 +10,14 @@ import { codeLibraryTree, storedTemplateRefConfig } from "./ref-config";
 const sections = (config: SiteConfig): SectionInstance[] =>
   [config.header, config.footer, ...config.pages.flatMap((page) => page.content.sections)].filter((s): s is SectionInstance => s !== null);
 
-// A tree template built from library designs, with the `header-line` header (`zaki` was this subject until it became a Liquid theme, F-146h).
-const subject = getCodeTemplate("kahraba")!;
+// A tree template built from library designs, with the `header-line` header. It must be in the catalogue (the seed
+// conversion reads its designs from `getTemplateDesign`), so it is a tree still waiting for its batch: `zaki`, then
+// `kahraba` were this subject until they became Liquid themes (F-146h); when `fokhar` turns, move it again.
+const subject = getCodeTemplate("fokhar")!;
 const stored = (): SiteConfig => JSON.parse(templateConfigJson(subject)) as SiteConfig;
 const full = (): SiteConfig => {
   const result = validateSiteConfig(subject.config());
-  if (!result.success) throw new Error("kahraba is invalid");
+  if (!result.success) throw new Error("fokhar is invalid");
   return result.data;
 };
 
@@ -52,7 +54,7 @@ describe("templates store library sections as refs", () => {
     const built = resolveTemplateRefs(config, new Map([["header-line", { ...base, tree: edited }]]), { industry: subject.category }).config.header!;
     expect(built.libraryRef).toBeUndefined();
     expect(built.componentTree![0]!.style).toMatchObject({ paddingTop: 77 });
-    expect(texts(built.componentTree![0]!)).toContain("كهربا EV");
+    expect(texts(built.componentTree![0]!)).toContain("فخار الفسطاط");
     expect(header.id).toBe(built.id);
   });
 

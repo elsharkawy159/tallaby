@@ -7,6 +7,7 @@ import { SECTION_PRESETS } from "../library";
 import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
 import { DARRAGA_TREE, DARRAGA_TREE_KEY } from "./editions/__fixtures__/darraga-tree.fixture";
+import { KAHRABA_TREE } from "./editions/__fixtures__/kahraba-tree.fixture";
 import { isLandingCategory } from "./editions/landing-templates";
 import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
 import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
@@ -53,7 +54,8 @@ describe("templateEssentials (owner, 2026-10-23)", () => {
   }
 
   it("keeps the contact form and drops the home newsletter", () => {
-    const essentials = templateEssentials(getCodeTemplate("garage")!.config());
+    // A library-built tree template: the test-only tree of Kahraba (`garage` was this subject until it became a Liquid theme, F-146h).
+    const essentials = templateEssentials(KAHRABA_TREE.config());
     const contact = essentials.pages.find((p) => p.slug === "contact")!;
     expect(contact.content.sections.some((s) => nodesOf(s).some((n) => n.type === "storeForm"))).toBe(true);
     expect(essentials.pages.find((p) => p.slug === "about")!.content.sections.every((s) => sectionCategory(s) === "page-header")).toBe(true);
@@ -149,15 +151,17 @@ describe("templateEssentials gives home category carousels the store's limit (20
 
 describe("Add › Sections in template order", () => {
   it("names the library designs a template is built from, first use first", () => {
-    const template = getCodeTemplate("garage")!;
+    // A library-built tree template in the catalogue (its designs are read from `getTemplateDesign`): `garage` was this
+    // subject until it became a Liquid theme (F-146h); when `fokhar` turns, move it again.
+    const template = getCodeTemplate("fokhar")!;
     const config = template.config();
-    const keys = templateLibraryKeys(config, "garage");
+    const keys = templateLibraryKeys(config, "fokhar");
     const libraryIdOf = (id: string | null) => template.designs.find((d) => d.id === id)?.libraryId;
     const header = libraryIdOf(sourceDesignId(config.header!))!;
     const hero = libraryIdOf(sourceDesignId(config.pages.find((p) => p.isHome)!.content.sections[0]!))!;
     expect(keys[0]).toBe(header);
     expect(keys.indexOf(hero)).toBeGreaterThan(0);
-    expect(keys.some((key) => key.startsWith("garage-"))).toBe(false);
+    expect(keys.some((key) => key.startsWith("fokhar-"))).toBe(false);
   });
 
   it("lists those presets first in each category, the rest in library order", () => {

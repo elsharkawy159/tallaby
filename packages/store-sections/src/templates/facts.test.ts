@@ -17,7 +17,8 @@ describe("themeFacts", () => {
     // The home and kitchen batch a slider (Beity), a video (Marmar) and five footer sign-ups (Mafrash, Zarea, Tanzim, Sufra, Beity).
     // The food and sweets batch a slider (Souq), a video (Mazaq) and a footer sign-up (Halawa).
     // The kids and sports batch two sliders (Farha, Farfoosh), a moving bar (Farfoosh), header categories (Koora) and seven footer sign-ups (Bambino, Hadaya, Core, Stride, Darraga, Basecamp, Sukoon).
-    expect(counts).toEqual({ slider: 1, video: 2, movingBar: 3, headerCategories: 1, newsletter: 3, countdown: 2, shopTheLook: 0 });
+    // The pets and auto batch a moving bar and a countdown (Gheit) and a footer sign-up (Zeina).
+    expect(counts).toEqual({ slider: 1, video: 2, movingBar: 2, headerCategories: 1, newsletter: 2, countdown: 1, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {
