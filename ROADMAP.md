@@ -2900,7 +2900,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146e AI chat settings ops — 2026-12-15 (be85a279), not deployed; live cost measurement still to do
 - [x] F-146f Library categories on the kit — 2026-12-15 (cc2e75c5 … 46be37cc), not deployed; reports and dropped looks in docs/plans/liquid-library; popups via the new data-tl-popup contract; product-page sections wait for F-143h; card pictures still to shoot
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
-- [ ] F-146h Templates on the library
+- [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
 
 ## 7. Log
