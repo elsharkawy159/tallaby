@@ -237,6 +237,22 @@ export function builderTemplates(templates: readonly TemplateDefinition[] = CODE
 }
 
 /**
+ * The templates the first AI builder's shortlist offers a store of this niche
+ * (ROADMAP F-143m, the rule of the v2 shortlist's `rank`). When the niche's
+ * pack is on a template of the pool (`builderTemplates`), only what
+ * `builderOffers` allows: a Liquid theme with that pack on it, as before. When
+ * it is on none (the niche is unknown, has no pack, or its pack is on no
+ * template here), the whole pool: a Liquid theme then has no edition for the
+ * niche (`editionOnLook`) and installs with its own demo content, like a
+ * gallery install with no edition. Hand-written Liquid templates stay out.
+ */
+export function builderChoices(templates: readonly TemplateDefinition[], nicheId: unknown, editions: readonly Edition[] = EDITIONS): TemplateDefinition[] {
+  const pool = builderTemplates(templates);
+  const packOnPool = pool.some((template) => editionOnLook(template.key, nicheId, editions) !== undefined);
+  return packOnPool ? pool.filter((template) => builderOffers(template, nicheId, editions)) : pool;
+}
+
+/**
  * A Liquid theme's shop name swap for an install (`prepareTemplateForStore`
  * `shopName`): the demo shop name its copy may carry and the settings it binds
  * to a slot that names the shop (`shopNameTargets`), the only ones the swap

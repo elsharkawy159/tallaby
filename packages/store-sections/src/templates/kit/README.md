@@ -274,8 +274,10 @@ rewrites it; on a Liquid theme nothing would.
   `liquid` entry with no edition when the niche's pack is on another template of the pool (so "show 3 more" too);
   with no pack for the store it falls back to every template (F-143m, below). A Liquid theme with an edition carries
   its `editionId`, which `installTarget` installs.
-- v1 shortlist: `builderOffers(template, state.nicheId)`. A v1 build never sets `nicheId` and installs no edition,
-  so it still offers no Liquid template (unchanged).
+- v1 shortlist: `builderChoices(CODE_TEMPLATES, state.nicheId)`, the same rule as v2 (F-143m, below): with the
+  niche's pack on a template of the pool, `builderOffers` (a Liquid theme only with that pack); with none, every
+  template of `builderTemplates()`. A v1 build never sets `nicheId`, so it gets the fallback: Liquid themes install
+  with no edition (`installTarget`), with their own demo content and demo shop name (`themeShopName`).
 - **The shop name swap.** A pack's copy names its demo shop ("دانتيلا: فساتين لكل مناسبة…"); on a Liquid theme no
   site copy step rewrites it, so the install writes the store's name in its place, but **only in the settings the
   theme binds to a slot that names the shop**, `SHOP_NAME_SLOTS` (`editions/kit.ts`): `footer.line`, `about.text`,
@@ -301,7 +303,7 @@ rewrites it; on a Liquid theme nothing would.
   (Liquid themes and remaining trees alike) by the same score, so the industry's own templates lead. A Liquid theme
   offered this way has no `editionId` and installs with its own demo content, exactly like a gallery install with no
   edition (the site copy step writes nothing into it). The rule is read on the pool before the excludes, so "show 3
-  more" keeps it. Hand-written Liquid templates stay out (`builderTemplates`). v1 (`builderOffers`) is unchanged.
+  more" keeps it. Hand-written Liquid templates stay out (`builderTemplates`). v1 follows the same rule (`builderChoices`).
 - Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
   `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
 - `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree

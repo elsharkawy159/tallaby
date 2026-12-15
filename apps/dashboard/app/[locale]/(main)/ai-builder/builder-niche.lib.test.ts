@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDITIONS } from "@workspace/store-sections/templates";
+import { EDITIONS, getCodeTemplate, isLiquidTemplate, themeShopName } from "@workspace/store-sections/templates";
 import { TSHIRTS } from "../../../../../../packages/store-sections/src/templates/editions/tshirts.fixture";
 import { parseBuilderState, type BuilderFileRow, type BuilderState } from "./builder.dto";
 import { applyEditReading, applyIntakeReading, intakeWithoutModel, type IntakeReading } from "./builder-intake.lib";
@@ -176,6 +176,15 @@ describe("installTarget: a deleted template falls back to Tallaby Classic", () =
   it("installs the chosen template with its edition while it is in the catalog", () => {
     expect(installTarget({ templateKey: "fashion-luxe", nicheId: "tshirts" }, PACKS)).toEqual({ templateKey: "fashion-luxe", editionId: "tshirts" });
     expect(installTarget({ templateKey: "kasr", nicheId: null }, PACKS)).toEqual({ templateKey: "kasr" });
+  });
+
+  it("installs a Liquid theme offered with no pack for the store's niche with no edition, so with its own demo content (F-143m)", () => {
+    expect(isLiquidTemplate("fashion-luxe")).toBe(true);
+    for (const niche of [null, "no-such-niche", "skincare"]) {
+      expect(installTarget({ templateKey: "fashion-luxe", nicheId: niche }, PACKS), String(niche)).toEqual({ templateKey: "fashion-luxe" });
+    }
+    // The install's shop name swap then uses the theme's own demo shop name.
+    expect(themeShopName("fashion-luxe", null)?.demo).toEqual(getCodeTemplate("fashion-luxe")!.demo.store.name);
   });
 
   it("installs Tallaby Classic, with no edition, for a key deleted on 2026-11-12, an unknown key or none", () => {
