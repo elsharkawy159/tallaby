@@ -12,6 +12,7 @@ import { ABOUT_ENTRIES } from "./entries/about";
 import { BLOG_ENTRIES } from "./entries/blog";
 import { BRANDS_ENTRIES } from "./entries/brands";
 import { BUNDLE_ENTRIES } from "./entries/bundles";
+import { CART_ENTRIES } from "./entries/cart";
 import { CATEGORY_ENTRIES } from "./entries/categories";
 import { CONTACT_ENTRIES } from "./entries/contact";
 import { FAQ_ENTRIES } from "./entries/faq";
@@ -31,6 +32,7 @@ import { SEED_ENTRIES } from "./entries/seed";
 import { SERVICES_ENTRIES } from "./entries/services";
 import { STATISTICS_ENTRIES } from "./entries/statistics";
 import { TESTIMONIALS_ENTRIES } from "./entries/testimonials";
+import { TRACKING_ENTRIES } from "./entries/tracking";
 import { VIDEO_ENTRIES } from "./entries/video";
 import { liquidSourceTag } from "./source";
 import type { LibraryEntry, LiquidLibraryCard } from "./types";
@@ -39,7 +41,7 @@ export type { LibraryEntry, LiquidLibraryCard } from "./types";
 export { codeFileHash, kitSourceHash, liquidSourceTag, parseLiquidSource } from "./source";
 
 /** In Add panel order: category by category, then the entries of each in order. */
-export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...IMAGE_TEXT_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...BUNDLE_ENTRIES, ...FINDER_ENTRIES, ...PROMOTION_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...PAYMENT_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES, ...FAQ_ENTRIES, ...CONTACT_ENTRIES, ...ABOUT_ENTRIES]);
+export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...IMAGE_TEXT_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...BUNDLE_ENTRIES, ...FINDER_ENTRIES, ...PROMOTION_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...PAYMENT_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES, ...FAQ_ENTRIES, ...CONTACT_ENTRIES, ...ABOUT_ENTRIES, ...TRACKING_ENTRIES, ...CART_ENTRIES]);
 
 const BY_ID = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry]));
 
