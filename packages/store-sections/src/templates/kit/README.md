@@ -11,8 +11,8 @@ templates/kit/
   bind.ts         Bind, optional, firstOf and the kit's default binds (heroBinds, storyBinds, ...)
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
-                  hero-editorial, hero-slideshow, hero-mosaic, collection-grid, collection-rail, products-grid,
-                  products-rail, story, promises, steps, newsletter, about-page, contact-page, faq-page)
+                  hero-editorial, hero-slideshow, hero-mosaic, collection-grid, collection-rail, products-grid
+                  (also the rail), products-feature, products-showcase, story, promises, steps, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
                   (chrome, icons, i18n, hero-parts, slides-parts, collection-parts, product-card, product-parts)
   library/        the Liquid section library of the website editor's Add panel (see "Library")
@@ -50,8 +50,8 @@ Import it as `@workspace/store-sections/liquid-library`.
   to the same file (a test checks it), so switching between them is a settings change. Categories are the
   library's (`LibraryCategoryId`); header, footer and the about, contact and FAQ pages are not entries.
 - **Seed.** `entries/seed.ts` lists the existing kit sections. A build-time option (`story({ mediaSide })`,
-  `collectionGrid({ columns, label })`, `productsGrid({ cardStyle })`) is one
-  `kit` id per option (`story-media-start`, `products-grid-shelf`) until its category's task (F-146f) makes the
+  `collectionGrid({ columns, label })`) is one
+  `kit` id per option (`story-media-start`, `collection-grid-4`) until its category's task (F-146f) makes the
   option a runtime `select`, moves the entries to `entries/<category>.ts` and retires those `kit` ids. Seed
   presets set links only (`/products`); copy is the kit's own defaults.
 - **Photos.** No seed preset has a photo: every kit section draws well without one. A preset setting or block
@@ -427,10 +427,14 @@ Reveals are plain CSS keyframes inside `prefers-reduced-motion: no-preference`.
 
 ## Products, story, promises, newsletter
 
-`productsGrid({ cardStyle })` (`plain`, `framed`, `overlay`, `shelf`), `productsRail({ cardStyle })`, `story({ mediaSide })`,
-`promises()`, `steps()` and `newsletter()`. The product card is `snippets/product-card.ts`, a build-time partial
-(`productCard` markup, `productCardCss`) that `snippets/product-parts.ts` splices into both the grid and
-the rail, so the card is written once and no `render` tag is used.
+`productsGrid()` (also the rail: `productsRail()` is `productsGrid({ layout: "rail", count: 8 })`), `productsFeature()`,
+`productsShowcase()`, `story({ mediaSide })`, `promises()`, `steps()` and `newsletter()`. The product card is
+`snippets/product-card.ts`, a build-time partial (`productCard` markup, `productCardCss`) that every product
+section splices in, so the card is written once and no `render` tag is used. Since F-146f the card's look is a
+runtime setting (`card_style`: `plain`, `framed`, `overlay`, `shelf`, `centered`; the CSS ships every look), with
+`photo_ratio`, `show_sale`, `show_rating` and `wishlist` (all off by default); `productsGrid({ cardStyle })` still
+sets the default, but a theme passes `card_style` as a setting. Library presets: `library/entries/products.ts`,
+mapping in `docs/plans/liquid-library/products.md`.
 
 - **Card.** Photo (lazy, with `sizes`), title (two lines, then cut), price through `money`, the previous
   price in `<s>` only when `product.on_sale`, a "Sold out" mark when `product.available` is false, and
@@ -442,9 +446,15 @@ the rail, so the card is written once and no `render` tag is used.
   centred words and a filled pill button.
 - **Framed card** (plan task 10). A paper card with a hairline border; its photo reads the site's product stage like the
   shelf card (`--sf-stage-*`), falling back to the 4:5 cover frame every card has without a stage.
-- **Grid.** 2 across on a phone, 4 from 900px. The `items` `product_list` defaults to the newest 4 and
-  can be raised to 12. No products draws nothing (no empty heading).
-- **Rail.** Snap-scrolls sideways (the one `overflow-x`), 4 cards fit on a computer, default 8 products.
+- **Grid.** `layout` `grid` (2 across on a phone, `columns` from 900px, 5 and 6 from 1200px), `rail` (snap-scrolls
+  sideways, `columns` cards fit on a computer) or `grid-rail` (a rail on phones). The `items` `product_list` defaults
+  to the newest 4 and can be raised to 12. Quick links (`links`: link blocks or the categories), an eyebrow, a
+  centred heading, a shelf band, "View all" at the head or foot, the heading from the first category. No products
+  draws nothing (no empty heading).
+- **Feature.** One big product (`featured`) with four small ones (`feature`, `bento`), or one `deal`: the product's
+  own prices and `-x%`, a countdown (`store_element 'countdown'`) while `ends_at` is set; nothing without a product.
+- **Showcase.** A panel (`plain`, `shelf`, `brand`, `photo` under the hero's scrim floor, or `none`) beside cards or
+  slim rows (72px photo, name, price, cart action).
 - **Story.** Eyebrow, heading, text, button (needs text and link), photo. Every part hides on its own; with
   no photo the words are centred, with no words the photo stands alone, with neither nothing is drawn.
 - **Promises.** Four slots (`icon_n`, `title_n`, `line_n`); the fourth is empty by default. A slot with no title

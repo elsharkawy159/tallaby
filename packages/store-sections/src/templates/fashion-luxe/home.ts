@@ -47,7 +47,7 @@ export const HOME: readonly ThemeSection[] = [
   section("hero", heroEditorial(), { link: SHOP, layout: "beside" }),
   section("collections", collectionGrid({ columns: 4 }), { link: SHOP }),
   // Its items and link follow the journey (`primary` in index.ts, or the pack's).
-  section("products", productsGrid({ cardStyle: "plain" })),
+  section("products", productsGrid(), { card_style: "plain" }),
   section("story", story({ mediaSide: "start" }), { link: "/about" }),
   // The store's 3rd category, not the 2nd: a pack's banner (next) often names its 2nd (dresses: evening), and the library
   // grid below leads with the priciest pieces, which the 4th (dresses: modest maxi) would repeat. The design's own

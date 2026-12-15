@@ -64,7 +64,7 @@ describe("loaf is the bakery niche's Liquid theme", () => {
 
 describe("it is neither Hareer nor Pure in other colours", () => {
   const others = [getCodeTemplate("fashion-luxe")!, getCodeTemplate("pure")!];
-  const card = (template: TemplateDefinition) => /class="pc pc--([a-z]+)/.exec(source(homeOf(template).find((s) => localOf(template.key)(s) === "products")!))![1];
+  const card = (template: TemplateDefinition) => codeSettings(homeOf(template).find((s) => localOf(template.key)(s) === "products")!).card_style;
   const ds = (template: TemplateDefinition) => template.config().designSystem;
 
   it("uses the remaining header, footer and hero: minimal, line and full", () => {

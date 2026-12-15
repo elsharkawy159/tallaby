@@ -71,7 +71,7 @@ describe("it is not Hareer in other colours", () => {
   });
 
   it("uses another card, category list, shape and type, and another home order", () => {
-    const card = (template: TemplateDefinition, key: string) => /class="pc pc--([a-z]+)/.exec(source(homeOf(template).find((s) => localOf(key)(s) === "products")!))![1];
+    const card = (template: TemplateDefinition, key: string) => codeSettings(homeOf(template).find((s) => localOf(key)(s) === "products")!).card_style;
     expect(card(PURE, "pure")).toBe("shelf");
     expect(card(hareer, "fashion-luxe")).not.toBe("shelf");
     expect(source(homeOf(PURE)[1]!)).toContain('class="cr cr--rail"');

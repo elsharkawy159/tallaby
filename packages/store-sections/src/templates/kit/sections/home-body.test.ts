@@ -12,8 +12,7 @@ import { composeSection, kitSections, type KitSection } from "../index";
 import { productCardCss } from "../snippets/product-card";
 import { SCRIM_MIN_ALPHA } from "./hero-full";
 import { newsletter } from "./newsletter";
-import { productsGrid } from "./products-grid";
-import { productsRail } from "./products-rail";
+import { productsGrid, productsRail } from "./products-grid";
 import { promises } from "./promises";
 import { story } from "./story";
 
@@ -48,11 +47,11 @@ const PRODUCT_SECTIONS: [string, () => KitSection, string, number][] = [
   ["products-grid (plain)", () => productsGrid(), "pg", 4],
   ["products-grid (framed)", () => productsGrid({ cardStyle: "framed" }), "pg", 4],
   ["products-grid (overlay)", () => productsGrid({ cardStyle: "overlay" }), "pg", 4],
-  ["products-rail", () => productsRail(), "pr", 8],
+  ["products-rail", () => productsRail(), "pg", 8],
 ];
 
 describe.each(PRODUCT_SECTIONS)("%s", (_name, make, pre, count) => {
-  it("is well under 24 KB composed", () => expect(kb(make())).toBeLessThan(24));
+  it("is well under 32 KB composed (every card look ships, F-146f)", () => expect(kb(make())).toBeLessThan(32));
 
   it.each(BOTH)("lists products with title, price, photo and link in %s", (locale) => {
     const html = draw(make(), locale, { heading: "Fresh", button: "All", link: "/products" });
@@ -131,10 +130,11 @@ describe.each(PRODUCT_SECTIONS)("%s", (_name, make, pre, count) => {
 });
 
 describe("products grid layout", () => {
-  it("is 2 across on a phone and 4 across on a computer", () => {
+  it("is 2 across on a phone and 4 across on a computer (columns 4, the default)", () => {
     const css = productsGrid().css;
     expect(css).toContain(".pg__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));");
-    expect(css).toMatch(/@media \(min-width: 900px\) \{ \.pg__list \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \} \}/);
+    expect(css).toMatch(/@media \(min-width: 900px\) \{ \.pg__list \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
+    expect(css).not.toMatch(/\.pg--cols-4 \.pg__list/);
   });
 
   it("takes its product count from the product_list setting (limit 12 at most, 4 by default)", () => {

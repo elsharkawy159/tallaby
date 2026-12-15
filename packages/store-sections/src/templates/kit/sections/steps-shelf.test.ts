@@ -15,8 +15,7 @@ import { composeSection, kitSections, type KitSection } from "../index";
 import { productCardCss } from "../snippets/product-card";
 import { collectionRail } from "./collection-rail";
 import { heroSplit } from "./hero-split";
-import { productsGrid } from "./products-grid";
-import { productsRail } from "./products-rail";
+import { productsGrid, productsRail } from "./products-grid";
 import { steps } from "./steps";
 
 const place = kitSections("t");

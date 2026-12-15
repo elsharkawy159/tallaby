@@ -3,8 +3,8 @@
  * build-time variant (ROADMAP F-146a). Each variant is its own `kit` id until
  * its category's task (F-146f) turns the option into a runtime `select`
  * setting and moves the entries to `entries/<category>.ts`. Header, footer and
- * the about, contact and FAQ pages are not entries. The hero entries moved to
- * `hero.ts` (F-146f).
+ * the about, contact and FAQ pages are not entries. The hero and products entries moved to
+ * `hero.ts` and `products.ts` (F-146f).
  *
  * Copy is the kit sections' own defaults; presets set links only (a hero or
  * "view all" button needs a link to show). No preset has a photo yet: every
@@ -14,12 +14,9 @@ import { bi } from "../../snippets/i18n";
 import { collectionGrid } from "../../sections/collection-grid";
 import { collectionRail } from "../../sections/collection-rail";
 import { newsletter } from "../../sections/newsletter";
-import { productsGrid } from "../../sections/products-grid";
-import { productsRail } from "../../sections/products-rail";
 import { promises } from "../../sections/promises";
 import { steps } from "../../sections/steps";
 import { story } from "../../sections/story";
-import type { CardStyle } from "../../snippets/product-card";
 import { KIT_KEYWORDS, type KitKeywordsId } from "../keywords";
 import type { LibraryEntry } from "../types";
 
@@ -27,14 +24,6 @@ import type { LibraryEntry } from "../types";
 const keywords = (catalogId: KitKeywordsId): readonly string[] => KIT_KEYWORDS[catalogId];
 
 const ALL_PRODUCTS = { link: "/products" };
-
-const CARD_NAMES: Record<CardStyle, { ar: string; en: string }> = {
-  plain: bi("بطاقات بسيطة", "plain cards"),
-  framed: bi("بطاقات بإطار", "framed cards"),
-  overlay: bi("الكلام فوق الصورة", "text on the photo"),
-  shelf: bi("بطاقات على رف", "shelf cards"),
-};
-const CARD_STYLES = Object.keys(CARD_NAMES) as CardStyle[];
 
 export const SEED_ENTRIES: readonly LibraryEntry[] = [
   // Categories
@@ -56,17 +45,6 @@ export const SEED_ENTRIES: readonly LibraryEntry[] = [
     name: bi("التصنيفات في دوائر", "Categories in circles"),
     make: () => collectionRail(), settings: ALL_PRODUCTS, keywords: keywords("collection-rail"),
   },
-  // Products
-  ...CARD_STYLES.map((style): LibraryEntry => ({
-    id: `products-grid-${style}`, category: "products", kit: `products-grid-${style}`,
-    name: bi(`شبكة منتجات، ${CARD_NAMES[style].ar}`, `Product grid, ${CARD_NAMES[style].en}`),
-    make: () => productsGrid({ cardStyle: style }), settings: ALL_PRODUCTS, keywords: keywords("products-grid"),
-  })),
-  ...CARD_STYLES.map((style): LibraryEntry => ({
-    id: `products-rail-${style}`, category: "products", kit: `products-rail-${style}`,
-    name: bi(`شريط منتجات، ${CARD_NAMES[style].ar}`, `Product rail, ${CARD_NAMES[style].en}`),
-    make: () => productsRail({ cardStyle: style }), settings: ALL_PRODUCTS, keywords: keywords("products-rail"),
-  })),
   // Image with text
   {
     id: "story-media-start", category: "image-text", kit: "story-media-start",

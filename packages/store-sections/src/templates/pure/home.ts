@@ -52,7 +52,7 @@ export const HOME: readonly ThemeSection[] = [
   // Product promises: nothing here speaks of delivery, so no truck.
   section("promises", promises(), { icon_1: "box", icon_2: "heart", icon_3: "shield", icon_4: "chat" }),
   // Its items and link follow the journey (`primary` in index.ts, or the pack's).
-  section("products", productsGrid({ cardStyle: "shelf" })),
+  section("products", productsGrid(), { card_style: "shelf" }),
   section("story", story({ mediaSide: "start" }), { link: "/about" }),
   // The store's 4th category, priciest first: in the skincare pack every category holds one of the four best sellers, and
   // its 4th is the only one whose products the library grid below does not show; priciest first, the row never opens with

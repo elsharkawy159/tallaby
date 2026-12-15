@@ -42,18 +42,44 @@ const EXPECTED_ENTRIES = [
   "hero-ticket",
   "hero-video",
   "newsletter",
-  "products-grid-framed",
-  "products-grid-overlay",
-  "products-grid-plain",
-  "products-grid-shelf",
-  "products-rail-framed",
-  "products-rail-overlay",
-  "products-rail-plain",
-  "products-rail-shelf",
+  "products-bento",
+  "products-boxed",
+  "products-campaign",
+  "products-carousel",
+  "products-category-carousel",
+  "products-category-tabs",
+  "products-centered-row",
+  "products-classic",
+  "products-deal",
+  "products-feature",
+  "products-grid",
+  "products-list",
+  "products-minimal",
+  "products-panel-rail",
+  "products-rail",
+  "products-rows",
+  "products-shelf",
+  "products-spotlight",
+  "products-tabbed",
+  "products-tabs-grid",
   "promises",
   "steps",
   "story-media-end",
   "story-media-start",
+  "testimonials-bento",
+  "testimonials-carousel",
+  "testimonials-chat",
+  "testimonials-classic",
+  "testimonials-photo-cards",
+  "testimonials-photos",
+  "testimonials-products",
+  "testimonials-quote",
+  "testimonials-rating",
+  "testimonials-ruled",
+  "testimonials-spotlight",
+  "testimonials-summary",
+  "testimonials-videos",
+  "testimonials-wall",
 ];
 
 const BOTH = ["ar", "en"] as const;
@@ -203,7 +229,9 @@ describe("Liquid library", () => {
         expect(html, entry.id).not.toMatch(/<script/i);
         expect(html, entry.id).not.toMatch(/<h2[^>]*>\s*<\/h2>/);
         expect(html, entry.id).not.toMatch(/<img[^>]*src=""/);
-        if (store === "full" && /^products-/.test(entry.id)) expect(html, entry.id).toContain(NOURA.demo.products[0]!.title[locale]);
+        // Best sellers and products on sale need orders and sale prices, which the demo has not (products-library.test.ts draws them).
+        const needsSales = /"source":"(best-sellers|discounted)"/.test(JSON.stringify(entry.settings ?? {}));
+        if (store === "full" && /^products-/.test(entry.id) && !needsSales) expect(html, entry.id).toContain(NOURA.demo.products[0]!.title[locale]);
       }
     });
   }

@@ -65,7 +65,7 @@ export const HOME: readonly ThemeSection[] = [
   section("hero", heroFull(), { link: SHOP }),
   section("collections", collectionGrid({ columns: 4, label: "on" }), { link: SHOP }),
   // Its items and link follow the journey (`primary` in index.ts, or the pack's).
-  section("products", productsGrid({ cardStyle: "framed" })),
+  section("products", productsGrid(), { card_style: "framed" }),
   section("story", story({ mediaSide: "start" }), { link: SHOP }),
   // The store's 4th category, priciest first. In the bakery pack it holds none of the four best sellers, and it opens
   // with a product the library grid below does not lead with. Three across (the row rule, `validateEdition`): every
