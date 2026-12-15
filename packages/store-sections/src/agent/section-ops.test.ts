@@ -10,6 +10,7 @@ import {
   describeAppliedOp,
   findCodeNode,
   isSafeAgentHref,
+  liquidTextSettings,
   MAX_CODE_OPS_PER_TURN,
   MAX_OPS_PER_TURN,
   SECTION_OP_NAMES,
@@ -821,5 +822,30 @@ describe("add_library_section (F-146e)", () => {
     expect(applySectionOps(page(), [{ op: "add_library_section", entryId: "faq-test" }], opts({ libraryEntry, allowCode: false })).rejected.map((r) => r.code)).toEqual(["code_disabled"]);
     const header = applySectionOps({ sections: [hero("s-h")] }, [{ op: "add_library_section", entryId: "faq-test" }], opts({ libraryEntry, target: { kind: "header" } }));
     expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
+  });
+});
+
+describe("liquidTextSettings", () => {
+  const schema = {
+    name: "T",
+    settings: [
+      { id: "heading", type: "text", label: "H", default: { ar: "أهلا", en: "Hi" } },
+      { id: "size", type: "range", label: "S", min: 1, max: 9, step: 1, default: 3 },
+      { id: "body", type: "richtext", label: "B" },
+    ],
+    blocks: [{ type: "item", name: "I", settings: [{ id: "line", type: "textarea", label: "L", default: { ar: "سطر", en: "Line" } }] }],
+  };
+  const props = normalizeCodeNodeProps({ source: "<p>{{ section.settings.heading }}</p>", schema, settings: {}, blocks: [{ id: "b1", type: "item", settings: {} }] }).props;
+  const liquid = { id: "s1", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "r", type: "section", props: {}, children: [{ id: "c", type: "code", props: props as unknown as Record<string, unknown>, children: [] }] }] } as SectionInstance;
+
+  it("lists the text settings that hold a value, the section's then its blocks', as the settings ops address them", () => {
+    expect(liquidTextSettings(liquid)).toEqual([
+      { key: "heading", type: "text", value: { ar: "أهلا", en: "Hi" } },
+      { key: "line", type: "textarea", value: { ar: "سطر", en: "Line" }, blockId: "b1", blockType: "item" },
+    ]);
+  });
+
+  it("is null for a tree section", () => {
+    expect(liquidTextSettings({ id: "s2", sectionId: "custom-section", version: 1, props: {}, componentTree: [{ id: "r", type: "section", props: {}, children: [] }] } as SectionInstance)).toBeNull();
   });
 });

@@ -393,6 +393,35 @@ export function codeSectionNode(nodes: readonly ComponentNode[] | undefined): Co
   return only.length === 1 && only[0]!.type === "code" ? only[0]! : null;
 }
 
+/** One text setting of a Liquid section, addressed as the settings ops address it (a block's has its `blockId`). */
+export type LiquidTextSetting = { key: string; type: string; value: { ar: string; en: string }; blockId?: string; blockType?: string };
+
+/**
+ * The text settings (text, textarea, inline and rich text) of a Liquid
+ * section that hold a value: the section's own in schema order, then each
+ * block's in block order. What `set_section_settings` and
+ * `set_block_settings` can write. Null for a section that isn't Liquid.
+ */
+export function liquidTextSettings(section: SectionInstance): LiquidTextSetting[] | null {
+  const node = codeSectionNode(section.componentTree);
+  if (!node) return null;
+  const { schema, settings, blocks } = normalizeCodeNodeProps(node.props).props;
+  const out: LiquidTextSetting[] = [];
+  const read = (defs: readonly SettingDef[], values: Bag, block?: { id: string; type: string }) => {
+    for (const def of defs) {
+      if (!def.id || !TEXT_TYPES.has(def.type)) continue;
+      const value = values[def.id];
+      if (!isBag(value)) continue;
+      const text = (v: unknown) => (typeof v === "string" ? v : "");
+      out.push({ key: def.id, type: def.type, value: { ar: text(value.ar), en: text(value.en) }, ...(block && { blockId: block.id, blockType: block.type }) });
+    }
+  };
+  read(schema.settings, settings);
+  const blockDefs = new Map(schema.blocks.map((b) => [b.type, b.settings]));
+  for (const block of blocks) read(blockDefs.get(block.type) ?? [], block.settings, block);
+  return out;
+}
+
 const defaultCodeProps: CodePropsBuilder = (file, rest) => {
   const split = splitSectionFile(file);
   const normalized = normalizeCodeNodeProps(
