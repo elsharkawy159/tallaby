@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, CircleAlert, CircleCheck, Code, GripVertical, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -61,6 +61,10 @@ type Catalog = { products: EditorProduct[]; categories: EditorCategory[]; forms:
 export type CodeNodeEdit = (update: (node: ComponentNode) => ComponentNode, key: string) => void;
 
 const MAX_NAME_LENGTH = 80;
+
+/** The text being typed on the page for one setting (F-147h): its field shows it live. */
+type InlineDraftView = { mark: string; text: string };
+const InlineDraftContext = createContext<InlineDraftView | null>(null);
 
 /**
  * The sidebar of a selected `code` node (F-101e): its Layers name, then
@@ -183,6 +187,7 @@ export function LiquidSectionInspector({
   focusSetting,
   focusRequest,
   look,
+  inlineDraft = null,
 }: {
   /** The section's one `code` element. */
   node: ComponentNode;
@@ -201,12 +206,17 @@ export function LiquidSectionInspector({
   focusRequest?: unknown;
   /** "Switch look" (F-146d): only while the section's code still matches its library entry (`canSwitchLook`). */
   look?: LookPicker;
+  /** A text of this section being typed on the page (F-147h): its field mirrors it, and keeps the keyboard off the page. */
+  inlineDraft?: InlineDraftView | null;
 }) {
   const t = useTranslations("storeEditor.code");
   const tStyle = useTranslations("storeEditor.style");
   const [codeOpen, setCodeOpen] = useState(false);
   const mediaStore = useMemo(() => ({ storeId, readOnly }), [storeId, readOnly]);
   const box = useRef<HTMLDivElement>(null);
+  // Read when the focus lands (a frame later): typing on the page keeps its focus.
+  const typingOnPage = useRef(false);
+  typingOnPage.current = Boolean(inlineDraft);
   const focusMark = parseSettingMark(focusSetting) ? focusSetting : undefined;
   const focus = useMemo(() => {
     const parsed = parseSettingMark(focusMark);
@@ -224,6 +234,7 @@ export function LiquidSectionInspector({
         return;
       }
       field.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (typingOnPage.current) return;
       field.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, [contenteditable='true'], button")?.focus({ preventScroll: true });
     };
     frame = requestAnimationFrame(find);
@@ -231,6 +242,7 @@ export function LiquidSectionInspector({
   }, [focusMark, focusRequest]);
   return (
     <InspectorStoreProvider value={mediaStore}>
+      <InlineDraftContext.Provider value={inlineDraft}>
       <div ref={box} className="space-y-5">
         {look && look.options.length > 0 && <LookPickerField {...look} uiLocale={uiLocale} readOnly={readOnly} />}
         <CodeContent node={node} onEdit={onEdit} locale={locale} defaultLocale={defaultLocale} uiLocale={uiLocale} catalog={catalog} readOnly={readOnly} focus={focus} />
@@ -257,6 +269,7 @@ export function LiquidSectionInspector({
           </details>
         )}
       </div>
+      </InlineDraftContext.Provider>
     </InspectorStoreProvider>
   );
 }
@@ -388,6 +401,7 @@ function SettingField({
   mark?: string;
 }) {
   const t = useTranslations("storeEditor.code.content");
+  const draft = useContext(InlineDraftContext);
   const { locale, defaultLocale, uiLocale, catalog, readOnly } = target;
   if (def.type === "header") {
     return <h4 className="pt-1 text-xs font-semibold text-muted-foreground">{labelText(def.content, uiLocale)}</h4>;
@@ -446,7 +460,8 @@ function SettingField({
 
   const prop = propForSetting(def, { left: t("align.left"), center: t("align.center"), right: t("align.right") });
   if (!prop) return null;
-  const shown = localized ? asLocalized(value)[locale] : value;
+  // Typed on the page right now (F-147h): shown as it is typed, written when the typing ends.
+  const shown = localized && draft?.mark === (mark ?? settingId) ? draft.text : localized ? asLocalized(value)[locale] : value;
   const write = (next: unknown) => {
     if (localized) return onChange(settingId, withLocaleText(value, locale, typeof next === "string" ? next : ""));
     // A cleared text field (a link, a colour) falls back to the default.

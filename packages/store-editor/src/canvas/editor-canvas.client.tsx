@@ -35,6 +35,8 @@ import { CANVAS_DROP_ID, isCanvasPayload } from "../dnd/dnd.types";
 import { InvalidBadge, useEditorDnd, type AboveHeaderZone, type DropMarker } from "../dnd/editor-dnd.client";
 import { getInstance, inlineTextInfo, isImageSelection, refOf, sameRef, splitPartAttr } from "../lib/editor-selection.lib";
 import { isSectionOnly, sectionLevel, settingMarkAt } from "../lib/section-only.lib";
+import { inlineEditResult, inlineSettingOf, inlineValue, plainPaste, showsSettingValue, type InlineSetting } from "../lib/inline-setting.lib";
+import { codeSectionNode } from "@workspace/store-sections/agent";
 import type { Device, EditorStore, SectionRef, Selection } from "../state/editor.store";
 
 const DEVICE_WIDTH: Record<Device, string> = { desktop: "100%", tablet: "820px", mobile: "390px" };
@@ -204,6 +206,7 @@ export function EditorCanvas({
   onFrameKeyDown,
   translated = false,
   bottomNavPages,
+  readOnly = false,
 }: {
   ctx: RenderContext;
   sections: SectionInstance[];
@@ -224,6 +227,8 @@ export function EditorCanvas({
   translated?: boolean;
   /** The site's pages now, so the bottom bar's page items follow renames (F-74). */
   bottomNavPages?: readonly BottomNavPage[];
+  /** Nothing is typed on the page (a Liquid section's texts, F-147h). */
+  readOnly?: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -255,6 +260,12 @@ export function EditorCanvas({
   const [hover, setHover] = useState<NonNullable<Selection> | null>(null);
   // The marked text or photo under the pointer in a Liquid section (F-146d): a light outline and "Edit" show on it.
   const hoverSetting = useRef<HTMLElement | null>(null);
+  // Whether that marked text can be typed in on the page (F-147h): its chip says double-click.
+  const [hoverInline, setHoverInline] = useState(false);
+  const [typingSetting, setTypingSetting] = useState(false);
+  // The marked text being typed in, and how to end it (F-147h).
+  const editingSetting = useRef<HTMLElement | null>(null);
+  const finishSetting = useRef<((commit: boolean) => void) | null>(null);
   // The page section whose toolbar shows (the one under the pointer, kept while the pointer is on its toolbar).
   const [toolbarSection, setToolbarSection] = useState<string | null>(null);
   const onToolbar = useRef(false);
@@ -289,8 +300,144 @@ export function EditorCanvas({
   const drawnFooter = useMemo(() => drawChrome(footer, "footer", chromeOpts), [footer, chromeOpts]);
   // Remount a section after in-place editing so React owns clean DOM again.
   const [nonce, setNonce] = useState<Record<string, number>>({});
-  const latest = useRef({ sections, header, footer, onRequestImage, onFrameKeyDown, commands });
-  latest.current = { sections, header, footer, onRequestImage, onFrameKeyDown, commands };
+  const latest = useRef({ sections, header, footer, onRequestImage, onFrameKeyDown, commands, readOnly });
+  latest.current = { sections, header, footer, onRequestImage, onFrameKeyDown, commands, readOnly };
+
+  /**
+   * The plain text setting a marked element of a Liquid section shows (F-147h),
+   * when it can be typed in on the page: a leaf showing the setting's value as
+   * it is, in a store that isn't read-only. Null: the click opens its field.
+   */
+  const inlineTarget = useCallback(
+    (element: HTMLElement | null | undefined, sel: NonNullable<Selection>): { nodeId: string; setting: InlineSetting } | null => {
+      const mark = sel.focusSetting;
+      if (!element || !mark || element.children.length > 0 || element.getAttribute("data-setting") !== mark) return null;
+      const { sections: list, header: h, footer: f, readOnly: locked } = latest.current;
+      const instance = getInstance({ content: { sections: list }, header: h, footer: f }, refOf(sel));
+      const node = isSectionOnly(instance) ? codeSectionNode(instance!.componentTree) : null;
+      const { locale, defaultLocale } = store.getState();
+      const setting = inlineSettingOf(node, mark, { locale, defaultLocale, readOnly: locked });
+      return node && setting && showsSettingValue(element.textContent, setting.value) ? { nodeId: node.id, setting } : null;
+    },
+    [store],
+  );
+
+  /**
+   * Types a Liquid section's text on the page (F-147h). The element becomes
+   * editable as plain text; the sidebar's field follows the typing (the
+   * store's `inlineDraft`). Enter (Ctrl/Cmd+Enter in a multi-line text) or
+   * leaving it keeps the text, through the same section edit as the field
+   * (one undo step); Escape puts the old text back. Only `textContent` is
+   * ever read: no HTML leaves the element.
+   */
+  const startSettingInline = useCallback(
+    (element: HTMLElement, sel: NonNullable<Selection>) => {
+      if (finishSetting.current) return false;
+      const found = inlineTarget(element, sel);
+      if (!found) return false;
+      const { nodeId, setting } = found;
+      const target = element;
+      const frameDoc = target.ownerDocument;
+      const ref = refOf(sel);
+      const original = target.textContent ?? "";
+      const whiteSpace = target.style.whiteSpace;
+      // The exact stored text (Liquid may have added white space around it); a multi-line text shows its lines.
+      target.textContent = setting.value;
+      if (setting.multiline) target.style.whiteSpace = "pre-wrap";
+      try {
+        target.contentEditable = "plaintext-only";
+      } catch {
+        // Not supported here: a plain contenteditable, kept plain below (paste, drop, formatting).
+      }
+      if (target.contentEditable !== "plaintext-only") target.contentEditable = "true";
+      target.focus();
+      frameDoc.getSelection()?.selectAllChildren(target);
+      editingSetting.current = target;
+      setEditing(true);
+      setTypingSetting(true);
+      const draft = (text: string) => store.getState().setInlineDraft({ nodeId, mark: setting.mark, text });
+      draft(setting.value);
+      let dirty = false;
+      const current = () => inlineValue(target.textContent ?? "", setting);
+      const onInput = () => {
+        dirty = true;
+        draft(current());
+      };
+      // Room left for typed or pasted text, the selected text being replaced.
+      const room = (range: Range | null) => setting.maxLength - ((target.textContent ?? "").length - (range?.toString().length ?? 0));
+      const rangeIn = () => {
+        const selection = frameDoc.getSelection();
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+        return range && target.contains(range.commonAncestorContainer) ? { selection: selection!, range } : null;
+      };
+      const insertPlain = (text: string) => {
+        const at = rangeIn();
+        if (!at) return;
+        const piece = plainPaste(text, setting.multiline).slice(0, Math.max(0, room(at.range)));
+        at.range.deleteContents();
+        if (piece) {
+          const node = frameDoc.createTextNode(piece);
+          at.range.insertNode(node);
+          at.range.setStartAfter(node);
+          at.range.collapse(true);
+          at.selection.removeAllRanges();
+          at.selection.addRange(at.range);
+        }
+        onInput();
+      };
+      const onPaste = (event: ClipboardEvent) => {
+        event.preventDefault();
+        insertPlain(event.clipboardData?.getData("text/plain") ?? "");
+      };
+      const onDrop = (event: DragEvent) => event.preventDefault();
+      const onBeforeInput = (event: InputEvent) => {
+        // No formatting or dropped markup in a plain text, and never past the setting's length.
+        if (event.inputType.startsWith("format") || event.inputType === "insertFromDrop") event.preventDefault();
+        else if (event.inputType === "insertText" && event.data && event.data.length > room(rangeIn()?.range ?? null)) event.preventDefault();
+      };
+      const finish = (commit: boolean) => {
+        if (finishSetting.current !== finish) return;
+        finishSetting.current = null;
+        target.removeEventListener("keydown", onKey);
+        target.removeEventListener("blur", onBlur);
+        target.removeEventListener("input", onInput);
+        target.removeEventListener("paste", onPaste);
+        target.removeEventListener("drop", onDrop);
+        target.removeEventListener("beforeinput", onBeforeInput);
+        target.removeAttribute("contenteditable");
+        target.style.whiteSpace = whiteSpace;
+        const result = inlineEditResult({ commit, dirty, text: target.textContent ?? "" }, setting);
+        editingSetting.current = null;
+        store.getState().setInlineDraft(null);
+        setEditing(false);
+        setTypingSetting(false);
+        const kept = result !== null && latest.current.commands.commitSettingText(ref, setting.mark, result);
+        // Kept: the page shows the typed text until its new preview replaces the section's HTML.
+        if (!kept) target.textContent = original;
+      };
+      const onKey = (event: KeyboardEvent) => {
+        event.stopPropagation();
+        if (event.key === "Escape") {
+          event.preventDefault();
+          finish(false);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          if (setting.multiline && !event.ctrlKey && !event.metaKey) insertPlain("\n");
+          else finish(true);
+        }
+      };
+      const onBlur = () => finish(true);
+      finishSetting.current = finish;
+      target.addEventListener("keydown", onKey);
+      target.addEventListener("blur", onBlur);
+      target.addEventListener("input", onInput);
+      target.addEventListener("paste", onPaste);
+      target.addEventListener("drop", onDrop);
+      target.addEventListener("beforeinput", onBeforeInput);
+      return true;
+    },
+    [store, inlineTarget],
+  );
 
   const startInline = useCallback(
     (element: HTMLElement, sel: NonNullable<Selection>, multiline: boolean) => {
@@ -364,6 +511,11 @@ export function EditorCanvas({
     // editor document, mapped to its coordinates, so the editor's one DndContext carries the drag.
     let release: (() => void) | null = null;
     let suppressClick = false;
+    // The last press was a finger (a tap on the selected text types in it).
+    let lastPointer = "mouse";
+    const onPointerDown = (event: PointerEvent) => {
+      lastPointer = event.pointerType;
+    };
     const onMouseDown = (event: MouseEvent) => {
       release?.();
       const target = event.target as HTMLElement | null;
@@ -441,7 +593,12 @@ export function EditorCanvas({
         return;
       }
       const hit = hitAt(target);
-      if (hit) select(hit.selection);
+      if (!hit) return;
+      // On a touch screen, a tap on the text already selected types in it (F-147h).
+      const current = store.getState().selection;
+      const again = current && sameRef(current, hit.selection) && current.focusSetting === hit.selection.focusSetting;
+      if (lastPointer === "touch" && again && hit.setting && startSettingInline(hit.setting, hit.selection)) return;
+      select(hit.selection);
     };
     const onDoubleClick = (event: MouseEvent) => {
       const hit = hitAt(event.target as HTMLElement | null);
@@ -450,8 +607,11 @@ export function EditorCanvas({
       const { sections: list, header: h, footer: f } = latest.current;
       const instance = getInstance({ content: { sections: list }, header: h, footer: f }, refOf(hit.selection));
       select(hit.selection);
-      // A Liquid section has no text edited in place: its inputs are in the sidebar.
-      if (isSectionOnly(instance)) return;
+      // A Liquid section's plain text is typed in on the page (F-147h); anything else opens its input in the sidebar.
+      if (isSectionOnly(instance)) {
+        if (hit.setting) startSettingInline(hit.setting, hit.selection);
+        return;
+      }
       if (isImageSelection(instance, hit.selection)) {
         latest.current.onRequestImage();
         return;
@@ -464,6 +624,7 @@ export function EditorCanvas({
     };
     const onMove = (event: MouseEvent) => {
       const hit = hitAt(event.target as HTMLElement | null);
+      if ((hit?.setting ?? null) !== hoverSetting.current) setHoverInline(Boolean(hit?.setting && inlineTarget(hit.setting, hit.selection)));
       hoverSetting.current = hit?.setting ?? null;
       setHover((prev) => {
         const next = hit?.selection ?? null;
@@ -474,6 +635,7 @@ export function EditorCanvas({
     };
     const onLeave = () => {
       hoverSetting.current = null;
+      setHoverInline(false);
       setHover(null);
     };
     const onContextMenu = (event: MouseEvent) => {
@@ -485,9 +647,24 @@ export function EditorCanvas({
       setMenu({ x: o.left + event.clientX, y: o.top + event.clientY });
     };
     const onSubmit = (event: Event) => event.preventDefault();
-    const onKeyDown = (event: KeyboardEvent) => latest.current.onFrameKeyDown(event);
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Enter on a selected Liquid text types in it (F-147h).
+      const plainEnter = event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+      const sel = store.getState().selection;
+      if (plainEnter && sel?.focusSetting && !(event.target as HTMLElement | null)?.isContentEditable) {
+        const root = findSelectionElement(frameDoc, sel);
+        const marked = Array.from(root?.querySelectorAll<HTMLElement>(`[data-setting="${esc(sel.focusSetting)}"]`) ?? []);
+        const element = marked.find((el) => el.getClientRects().length > 0);
+        if (element && startSettingInline(element, sel)) {
+          event.preventDefault();
+          return;
+        }
+      }
+      latest.current.onFrameKeyDown(event);
+    };
 
     frameDoc.addEventListener("mousedown", onMouseDown, true);
+    frameDoc.addEventListener("pointerdown", onPointerDown, true);
     frameDoc.addEventListener("click", onClick, true);
     frameDoc.addEventListener("dblclick", onDoubleClick, true);
     frameDoc.addEventListener("mousemove", onMove);
@@ -500,6 +677,7 @@ export function EditorCanvas({
       observer.disconnect();
       release?.();
       frameDoc.removeEventListener("mousedown", onMouseDown, true);
+      frameDoc.removeEventListener("pointerdown", onPointerDown, true);
       frameDoc.removeEventListener("click", onClick, true);
       frameDoc.removeEventListener("dblclick", onDoubleClick, true);
       frameDoc.removeEventListener("mousemove", onMove);
@@ -508,7 +686,7 @@ export function EditorCanvas({
       frameDoc.removeEventListener("submit", onSubmit, true);
       frameDoc.removeEventListener("keydown", onKeyDown);
     };
-  }, [store, startInline]);
+  }, [store, startInline, startSettingInline, inlineTarget]);
 
   useEffect(() => {
     if (!doc) return;
@@ -531,7 +709,13 @@ export function EditorCanvas({
         const selected = boxOf(selectedElement, f, c);
         const handles = handlesOf(selection, selectedElement, f, c);
         const hovered = hover ? boxOf(findSelectionElement(doc, hover), f, c) : null;
-        const setting = hover?.focusSetting && hoverSetting.current?.isConnected ? boxOf(hoverSetting.current, f, c) : null;
+        // A text typed in on the page that a new preview replaced meanwhile: keep what was typed.
+        if (editingSetting.current && !editingSetting.current.isConnected) finishSetting.current?.(true);
+        const setting = editingSetting.current
+          ? boxOf(editingSetting.current, f, c)
+          : hover?.focusSetting && hoverSetting.current?.isConnected
+            ? boxOf(hoverSetting.current, f, c)
+            : null;
         const section = toolbarSection ? boxOf(findSelectionElement(doc, { target: "page", sectionId: toolbarSection }), f, c) : null;
         // The pressed element keeps its box while it drags (hover clears).
         const drag = pressed ? boxOf(pressedElement.current, f, c) : hovered;
@@ -693,6 +877,7 @@ export function EditorCanvas({
           boxes={boxes}
           hover={hover}
           editing={editing}
+          settingInline={typingSetting ? "editing" : hoverInline ? "hover" : null}
           dragging={Boolean(canvasDrag)}
           menu={menu}
           onCloseMenu={() => setMenu(null)}

@@ -83,6 +83,8 @@ export function EditorSidebar({
   const device = useStore(store, (s) => s.device);
   const preferredTab = useStore(store, (s) => s.inspectorTab);
   const chromeFocus = useStore(store, (s) => s.chromeFocus);
+  // A Liquid section's text being typed on the page (F-147h).
+  const inlineDraft = useStore(store, (s) => s.inlineDraft);
   // The style-only element the seller still chose Content for.
   const [contentFor, setContentFor] = useState<string | null>(null);
   const focusSelected = useStore(store, (s) => s.focusSelected);
@@ -275,6 +277,7 @@ export function EditorSidebar({
                 focusSetting={selection.focusSetting}
                 focusRequest={selection}
                 look={look}
+                inlineDraft={inlineDraft?.nodeId === liquidNode.id ? inlineDraft : null}
               />
             ) : node?.type === "code" && codeEditing ? (
               <CodeNodeInspector

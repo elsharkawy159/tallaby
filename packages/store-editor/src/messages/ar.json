@@ -118,6 +118,7 @@
       "dragItemToMove": "اسحب لنقل هذا العنصر",
       "itemTitle": "العنصر {position}",
       "editSetting": "تعديل",
+      "editSettingInline": "دبل كليك للتعديل",
       "previewProduct": {
         "label": "معاينة بالمنتج",
         "demo": "منتج تجريبي",

@@ -38,6 +38,8 @@ import {
 } from "./editor-library.lib";
 import { copyStyle, pasteStyle, readOwnStyle, setStyle, type StyleClip, type StyleTarget } from "./editor-style.lib";
 import { getInstance, imageSpotOf, partField, refOf, setImageAt, setNodeProp, withTree, writePart } from "./editor-selection.lib";
+import { inlineSettingOf, writeSettingText } from "./inline-setting.lib";
+import { isSectionOnly } from "./section-only.lib";
 import { createInstance, duplicateSection, insertSection, moveSection, newId, removeSection, updateSection } from "./editor.lib";
 import type { EditorStore, SectionRef, Selection } from "../state/editor.store";
 import { instantiateTemplatePage } from "./editor-templates.lib";
@@ -596,6 +598,25 @@ export function createEditorCommands(store: EditorStore) {
         if (!field || (field.type !== "text" && field.type !== "textarea")) return;
         state().editSection(refOf(sel), (i) => writePart(i, sel.part!, field, text.slice(0, field.maxLength ?? 5000), target));
       }
+    },
+
+    /**
+     * Writes a Liquid section's text typed on the page (F-147h): the setting a
+     * `data-setting` mark names, in the language being edited, as one undo
+     * step through the same section edit as the sidebar's field. False (and
+     * nothing written) when the mark names no plain text setting or the text
+     * is unchanged.
+     */
+    commitSettingText(ref: SectionRef, mark: string, text: string): boolean {
+      const s = state();
+      const instance = getInstance(source(), ref);
+      const node = isSectionOnly(instance) ? codeSectionNode(instance!.componentTree) : null;
+      const setting = inlineSettingOf(node, mark, { locale: s.locale, defaultLocale: s.defaultLocale, readOnly: false });
+      if (!node || !setting) return false;
+      const value = text.slice(0, setting.maxLength);
+      if (value === setting.value) return false;
+      s.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, node.id, (n) => writeSettingText(n, mark, s.locale, value))));
+      return true;
     },
 
     /**

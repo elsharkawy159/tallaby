@@ -118,6 +118,7 @@
       "dragItemToMove": "Drag to move this item",
       "itemTitle": "Item {position}",
       "editSetting": "Edit",
+      "editSettingInline": "Double-click to edit",
       "previewProduct": {
         "label": "Preview with",
         "demo": "Demo product",

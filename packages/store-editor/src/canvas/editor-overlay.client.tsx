@@ -57,6 +57,7 @@ export function EditorOverlay({
   boxes,
   hover,
   editing,
+  settingInline = null,
   dragging,
   menu,
   onCloseMenu,
@@ -77,6 +78,11 @@ export function EditorOverlay({
   boxes: CanvasBoxes;
   hover: NonNullable<Selection> | null;
   editing: boolean;
+  /**
+   * The marked text under the pointer can be typed in on the page ("hover": the chip says double-click),
+   * or is being typed in ("editing": a solid outline around it). F-147h.
+   */
+  settingInline?: "hover" | "editing" | null;
   /** A drag is on: outlines hide, the toolbar stays mounted (its handle may be the drag source). */
   dragging: boolean;
   menu: { x: number; y: number } | null;
@@ -160,8 +166,12 @@ export function EditorOverlay({
               )}
             </div>
           )}
+          {settingBox && editing && settingInline === "editing" && (
+            // A Liquid section's text being typed on the page (F-147h).
+            <div className="absolute rounded-[3px] outline-2 outline-offset-2 outline-primary" style={inFrame(settingBox, frame)} />
+          )}
           {settingBox && !editing && !dragging && (
-            // A Liquid section's text or photo: a click opens its input in the sidebar (no editing on the page).
+            // A Liquid section's text or photo: a click opens its input in the sidebar; a plain text is also typed in on the page (F-147h).
             <div className="absolute rounded-[3px] outline outline-1 -outline-offset-1 outline-primary/50" style={inFrame(settingBox, frame)}>
               <span
                 className={cn(
@@ -170,7 +180,7 @@ export function EditorOverlay({
                 )}
               >
                 <PenLine className="size-2.5" aria-hidden />
-                {t("editSetting")}
+                {t(settingInline === "hover" ? "editSettingInline" : "editSetting")}
               </span>
             </div>
           )}

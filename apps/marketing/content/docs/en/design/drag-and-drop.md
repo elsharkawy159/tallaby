@@ -2,7 +2,7 @@
 title: Edit with Drag & Drop
 description: Edit your Tallaby store's pages with no code: press any part to change it, drag it to move it, then publish.
 order: 30
-updated: 2026-12-15
+updated: 2026-12-16
 sources:
   - packages/store-editor/src/editor.client.tsx
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
@@ -30,6 +30,8 @@ A computer is easier, but it works on a phone too.
 2. Double-click to type in the text or change the photo.
 3. Change the text and link under **Content**, and size and color under **Style**.
 4. Drag it to move it.
+
+In a ready-made section, double-click a heading or short text to type in it. Press Enter to keep it, or Esc to cancel.
 
 Made a mistake? Press **Undo** or Ctrl+Z. Edit a product's name and price on the product itself.
 

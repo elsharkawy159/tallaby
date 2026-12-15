@@ -101,7 +101,15 @@ export type EditorState = {
   imagePreview: string | null;
   /** The header's phone card to open in its Content tab (a click on the canvas's burger or bottom bar; owner, F-74). */
   chromeFocus: ChromeFocus | null;
+  /**
+   * A Liquid section's text being typed on the page (F-147h): the code
+   * element, the `data-setting` mark and the text so far. The sidebar's field
+   * shows it live; it is written only when the typing ends (never saved, not in history).
+   */
+  inlineDraft: InlineDraft | null;
 };
+
+export type InlineDraft = { nodeId: string; mark: string; text: string };
 
 export type ChromeFocus = "mobileMenu" | "bottomNav";
 
@@ -139,6 +147,7 @@ export type EditorActions = {
   togglePreviewMotion: () => void;
   setSaveStatus: (status: SaveStatus) => void;
   setImagePreview: (src: string | null) => void;
+  setInlineDraft: (draft: InlineDraft | null) => void;
   markPageSaved: (pageId: string, version: number, content: PageContent) => void;
   markChromeSaved: (part: "header" | "footer", value: SectionInstance | null, version: number) => void;
   markDesignSaved: (version: number, ds: DesignSystem) => void;
@@ -221,6 +230,7 @@ export function createEditorStore(initial: Pick<EditorState, "pages" | "header" 
       lastCommit: null,
       imagePreview: null,
       chromeFocus: null,
+      inlineDraft: null,
 
       editPage: (pageId, update, coalesceKey) =>
         commit(
@@ -290,6 +300,7 @@ export function createEditorStore(initial: Pick<EditorState, "pages" | "header" 
       togglePreviewMotion: () => set((state) => ({ previewMotion: !state.previewMotion })),
       setSaveStatus: (saveStatus) => set({ saveStatus }),
       setImagePreview: (imagePreview) => set((state) => (state.imagePreview === imagePreview ? {} : { imagePreview })),
+      setInlineDraft: (inlineDraft) => set({ inlineDraft }),
 
       markPageSaved: (pageId, version, content) =>
         set((state) => {

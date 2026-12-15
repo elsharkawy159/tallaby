@@ -258,6 +258,27 @@ describe("code node inspector", () => {
       expect(html).toMatch(/truncate">A<!-- --> <span[^>]*>#<!-- -->1/);
       expect(html).toMatch(/truncate">Item<!-- --> <span[^>]*>#<!-- -->2/);
     });
+
+    it("shows the text being typed on the page in its field (F-147h)", () => {
+      const html = render(
+        withCode,
+        <LiquidSectionInspector
+          node={codeNode({ schema: GROUPED, settings: { g_title: { ar: "قديم", en: "Old" } } })}
+          onEdit={() => {}}
+          codeEditing={false}
+          locale="en"
+          defaultLocale="en"
+          uiLocale="en"
+          catalog={catalog}
+          storeId="s1"
+          readOnly={false}
+          focusSetting="g_title"
+          inlineDraft={{ mark: "g_title", text: "Typed now" }}
+        />,
+      );
+      expect(html).toMatch(/id="n1-s-g_title"[^>]*value="Typed now"/);
+      expect(html).not.toContain('value="Old"');
+    });
   });
 });
 

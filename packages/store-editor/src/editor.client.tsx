@@ -650,6 +650,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
           onFrameKeyDown={onFrameKeyDown}
           translated={new Set(initial.locales).size > 1}
           bottomNavPages={bottomNavPages}
+          readOnly={initial.readOnly}
         />
       </div>
     </main>
