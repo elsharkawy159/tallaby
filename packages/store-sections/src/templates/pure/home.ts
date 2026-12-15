@@ -47,7 +47,7 @@ export const FOOTER = footerSection("columns");
 
 export const HOME: readonly ThemeSection[] = [
   // The newest products: the skincare pack's hero button says "Shop new in".
-  section("hero", heroSplit({ mediaSide: "end" }), { link: "/products?sort=newest" }),
+  section("hero", heroSplit(), { link: "/products?sort=newest", media_side: "end" }),
   section("collections", collectionRail(), { link: SHOP }),
   // Product promises: nothing here speaks of delivery, so no truck.
   section("promises", promises(), { icon_1: "box", icon_2: "heart", icon_3: "shield", icon_4: "chat" }),

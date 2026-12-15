@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeCodeHtml } from "./sanitize-code";
 import { findBlockedConstructs } from "./blocked";
+import { CODE_CAROUSEL_ATTRS, isCodeCarouselAttr } from "./code-actions";
 
 const clean = (html: string) => sanitizeCodeHtml(html, { nodeId: "n1" });
 
@@ -186,6 +187,28 @@ describe("sanitizeCodeHtml: removed content", () => {
 
   it("drops attribute values that carry markup", () => {
     expect(clean('<img src="/a.png" alt="</style><b>" title="ok" />')).toBe('<img src="/a.png" title="ok" />');
+  });
+
+  it("keeps the carousel contract's attributes as written, with every value it allows (CODE_CAROUSEL_ATTRS)", () => {
+    const samples: Record<string, string[]> = {
+      "data-carousel": [""], "data-carousel-track": [""], "data-carousel-slide": [""], "data-carousel-bar": [""], "data-carousel-play": [""],
+      "data-carousel-dot": ["0", "1", "5", "49"], "data-carousel-go": ["-1", "1"], "data-interval": ["3000", "10000"], "data-autoplay": ["0", "1"],
+    };
+    expect(Object.keys(samples).sort()).toEqual(Object.keys(CODE_CAROUSEL_ATTRS).sort());
+    for (const [name, values] of Object.entries(samples)) {
+      for (const value of values) {
+        expect(isCodeCarouselAttr(name, value), `${name}=${value}`).toBe(true);
+        const html = value ? `<div ${name}="${value}">a</div>` : `<div ${name}>a</div>`;
+        expect(clean(html), `${name}=${value}`).toBe(html);
+      }
+    }
+    expect(isCodeCarouselAttr("data-carousel-go", "2")).toBe(false);
+    expect(isCodeCarouselAttr("data-carousel-dot", "-1")).toBe(false);
+    expect(isCodeCarouselAttr("data-autoplay", "true")).toBe(false);
+    expect(isCodeCarouselAttr("data-carousel-ready", "")).toBe(false);
+    // A whole slideshow as the kit writes it survives byte for byte.
+    const show = '<div data-carousel data-interval="6000" data-autoplay="1" role="region" aria-roledescription="carousel"><div data-carousel-track><div data-carousel-slide aria-roledescription="slide"><img data-tl-slide="image" src="/a.png" /></div></div><div data-carousel-bar><button type="button" data-carousel-dot="0" aria-current="true">1</button><button type="button" data-carousel-play aria-pressed="false">p</button><button type="button" data-carousel-go="-1">b</button><button type="button" data-carousel-go="1">n</button></div></div>';
+    expect(clean(show)).toBe(show);
   });
 
   it("drops a data-* value that is a javascript: URL", () => {

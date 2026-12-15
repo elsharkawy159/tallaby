@@ -44,7 +44,7 @@ export const HEADER = section("header", headerSection("centered"), { show_wishli
 export const FOOTER = footerSection("brand");
 
 export const HOME: readonly ThemeSection[] = [
-  section("hero", heroEditorial({ media: "beside" }), { link: SHOP }),
+  section("hero", heroEditorial(), { link: SHOP, layout: "beside" }),
   section("collections", collectionGrid({ columns: 4 }), { link: SHOP }),
   // Its items and link follow the journey (`primary` in index.ts, or the pack's).
   section("products", productsGrid({ cardStyle: "plain" })),

@@ -85,7 +85,8 @@ describe("it is not Hareer in other colours", () => {
   });
 
   it("opens with the split hero, the photo at the end of the words", () => {
-    expect(source(homeOf(PURE)[0]!)).toContain("hr--split hr--media-end");
+    expect(source(homeOf(PURE)[0]!)).toContain("hr--split hr--media-{{ s.media_side }}");
+    expect(codeSettings(homeOf(PURE)[0]!).media_side).toBe("end");
   });
 });
 

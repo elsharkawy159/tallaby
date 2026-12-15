@@ -199,7 +199,7 @@ describe("defineTheme refuses what cannot work, with a clear message", () => {
   const place = (key: string) => kitSections(key);
   const cases: [name: string, spec: () => ThemeSpec, message: string | RegExp][] = [
     ["a bind to a section it does not have", () => variant((s) => ({ ...s, bind: { ...s.bind, "banner.heading": "banner.title" } })), /bind "banner\.heading": no Liquid section "banner"/],
-    ["a bind to a setting the section does not have", () => variant((s) => ({ ...s, bind: { ...s.bind, "hero.eyebrow": "hero.eyebrow" } })), /bind "hero\.eyebrow": section "hero" has no setting "eyebrow"/],
+    ["a bind to a setting the section does not have", () => variant((s) => ({ ...s, bind: { ...s.bind, "hero.kicker": "hero.eyebrow" } })), /bind "hero\.kicker": section "hero" has no setting "kicker"/],
     ["a bind to a block type the section does not have", () => variant((s) => ({ ...s, bind: { ...s.bind, "faq.answer.0.answer": "faq.items.0.answer" } })), /bind "faq\.answer\.0\.answer": section "faq" has no block "answer"/],
     ["a photo bound to a text setting", () => variant((s) => ({ ...s, bind: { ...s.bind, "hero.heading": "photos.story" } })), /bind "hero\.heading": a photo slot needs an image_picker setting, "heading" is text/],
     ["copy bound to a photo setting", () => variant((s) => ({ ...s, bind: { ...s.bind, "hero.image": "hero.title" } })), /bind "hero\.image": "hero\.title" is copy, "image" is image_picker/],

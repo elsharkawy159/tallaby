@@ -41,6 +41,44 @@ export const CODE_SLIDE_ATTR = "data-tl-slide";
 export const CODE_SLIDE_PARTS = ["image", "heading", "paragraph", "text", "button"] as const;
 
 /**
+ * The carousel contract (F-146f): the attributes the storefront's carousel
+ * runtime (`render/carousel-runtime.client.tsx`) reads, with the values a code
+ * section may give them. A code section gets slides only through these (no
+ * script, `CLAUDE.md` rule 9): the converter's `drawCarousel`
+ * (`code/from-tree/interactive.ts`) and the kit's `hero-slideshow`
+ * (`templates/kit/snippets/slides-parts.ts`) write them. None is in the
+ * cleaner's reserved `data-*` names, so `sanitize-code.ts` keeps them as
+ * written; `sanitize-code.test.ts` and `render/carousel-code.test.ts` pin
+ * that, so a later cleaner change can't silently stop a code slideshow.
+ *
+ * - `data-carousel` (no value): the root; it also holds `data-interval` (ms
+ *   per slide) and `data-autoplay` (`1` or `0`).
+ * - `data-carousel-track` (no value): the root's direct child that scrolls;
+ *   each of its children is one slide (`data-carousel-slide`, no value).
+ * - `data-carousel-dot` (`0`, `1`, ...): jumps to that slide; the runtime sets
+ *   its `aria-current` and its `--p` progress.
+ * - `data-carousel-go` (`-1` or `1`): back or next.
+ * - `data-carousel-play` (no value): pause and play (`aria-pressed`).
+ * - `data-carousel-bar` (no value): the box of the controls.
+ * The runtime sets `data-carousel-ready` on the root once it runs (code never
+ * writes it): CSS shows the controls only then, so without it the slides are
+ * swiped.
+ */
+export const CODE_CAROUSEL_ATTRS: Readonly<Record<string, RegExp>> = {
+  "data-carousel": /^$/,
+  "data-carousel-track": /^$/,
+  "data-carousel-slide": /^$/,
+  "data-carousel-bar": /^$/,
+  "data-carousel-play": /^$/,
+  "data-carousel-dot": /^(?:0|[1-9]\d?)$/,
+  "data-carousel-go": /^-?1$/,
+  "data-interval": /^[1-9]\d{2,4}$/,
+  "data-autoplay": /^[01]$/,
+};
+
+export const isCodeCarouselAttr = (name: string, value: string): boolean => Object.hasOwn(CODE_CAROUSEL_ATTRS, name) && CODE_CAROUSEL_ATTRS[name]!.test(value);
+
+/**
  * The marks of the renderer's own photo comparison, photo dots, counting
  * numbers and steps, with the only values code may give them (F-121): they let
  * the runtimes (`photo-tools.client.ts`, `count-up.client.ts`,

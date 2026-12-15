@@ -3,19 +3,16 @@
  * build-time variant (ROADMAP F-146a). Each variant is its own `kit` id until
  * its category's task (F-146f) turns the option into a runtime `select`
  * setting and moves the entries to `entries/<category>.ts`. Header, footer and
- * the about, contact and FAQ pages are not entries.
+ * the about, contact and FAQ pages are not entries. The hero entries moved to
+ * `hero.ts` (F-146f).
  *
  * Copy is the kit sections' own defaults; presets set links only (a hero or
  * "view all" button needs a link to show). No preset has a photo yet: every
  * kit section draws well without one, and category tasks add photo slots.
  */
-import { kitEntry } from "../../../../agent/kit-catalog";
 import { bi } from "../../snippets/i18n";
 import { collectionGrid } from "../../sections/collection-grid";
 import { collectionRail } from "../../sections/collection-rail";
-import { heroEditorial } from "../../sections/hero-editorial";
-import { heroFull } from "../../sections/hero-full";
-import { heroSplit } from "../../sections/hero-split";
 import { newsletter } from "../../sections/newsletter";
 import { productsGrid } from "../../sections/products-grid";
 import { productsRail } from "../../sections/products-rail";
@@ -23,10 +20,11 @@ import { promises } from "../../sections/promises";
 import { steps } from "../../sections/steps";
 import { story } from "../../sections/story";
 import type { CardStyle } from "../../snippets/product-card";
+import { KIT_KEYWORDS, type KitKeywordsId } from "../keywords";
 import type { LibraryEntry } from "../types";
 
-/** The editor agent's keywords for a kit section (`agent/kit-catalog.ts`), so the AI and the Add panel search alike. */
-const keywords = (catalogId: string): readonly string[] => kitEntry(catalogId)?.keywords ?? [];
+/** The kit section's search words (`../keywords`), shared with the editor agent so the AI and the Add panel search alike. */
+const keywords = (catalogId: KitKeywordsId): readonly string[] => KIT_KEYWORDS[catalogId];
 
 const ALL_PRODUCTS = { link: "/products" };
 
@@ -39,32 +37,6 @@ const CARD_NAMES: Record<CardStyle, { ar: string; en: string }> = {
 const CARD_STYLES = Object.keys(CARD_NAMES) as CardStyle[];
 
 export const SEED_ENTRIES: readonly LibraryEntry[] = [
-  // Hero
-  {
-    id: "hero-split-media-start", category: "hero", kit: "hero-split-media-start",
-    name: bi("واجهة مقسومة، الصورة في البداية", "Split hero, photo first"),
-    make: () => heroSplit({ mediaSide: "start" }), settings: ALL_PRODUCTS, keywords: keywords("hero-split"),
-  },
-  {
-    id: "hero-split-media-end", category: "hero", kit: "hero-split-media-end",
-    name: bi("واجهة مقسومة، الصورة في النهاية", "Split hero, photo last"),
-    make: () => heroSplit({ mediaSide: "end" }), settings: ALL_PRODUCTS, keywords: keywords("hero-split"),
-  },
-  {
-    id: "hero-full", category: "hero", kit: "hero-full",
-    name: bi("واجهة بصورة بعرض الصفحة", "Full-width photo hero"),
-    make: () => heroFull(), settings: ALL_PRODUCTS, keywords: keywords("hero-full"),
-  },
-  {
-    id: "hero-editorial-media-below", category: "hero", kit: "hero-editorial-media-below",
-    name: bi("عنوان كبير والصورة تحته", "Big heading, photo below"),
-    make: () => heroEditorial({ media: "below" }), settings: ALL_PRODUCTS, keywords: keywords("hero-editorial"),
-  },
-  {
-    id: "hero-editorial-media-beside", category: "hero", kit: "hero-editorial-media-beside",
-    name: bi("عنوان كبير والصورة جنبه", "Big heading, photo beside"),
-    make: () => heroEditorial({ media: "beside" }), settings: ALL_PRODUCTS, keywords: keywords("hero-editorial"),
-  },
   // Categories
   ...([3, 4] as const).flatMap((columns) =>
     (["below", "on"] as const).map((label): LibraryEntry => {

@@ -8,6 +8,7 @@ import { PHOTO_SLOT_RE, resolvePhotoSlot } from "../../../designs/photo-slots";
 import type { SectionInstance, SiteLocale } from "../../../config/schema";
 import { joinSectionFile, type SectionFileParts } from "../../../code/section-file";
 import { kitSections, type KitBlock, type KitSettings } from "../compose";
+import { HERO_ENTRIES } from "./entries/hero";
 import { SEED_ENTRIES } from "./entries/seed";
 import { liquidSourceTag } from "./source";
 import type { LibraryEntry, LiquidLibraryCard } from "./types";
@@ -16,7 +17,7 @@ export type { LibraryEntry, LiquidLibraryCard } from "./types";
 export { codeFileHash, kitSourceHash, liquidSourceTag, parseLiquidSource } from "./source";
 
 /** In Add panel order: category by category, then the entries of each in order. */
-export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...SEED_ENTRIES]);
+export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...SEED_ENTRIES]);
 
 const BY_ID = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry]));
 

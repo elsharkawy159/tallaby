@@ -114,9 +114,13 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
   });
 });
 
-it("puts the split photo on the chosen side", () => {
+it("puts the split photo on the chosen side: a setting, whose default the old build option still sets", () => {
   expect(draw(heroSplit(), "en", FULL).html).toContain("hr--media-end");
   expect(draw(heroSplit({ mediaSide: "start" }), "en", FULL).html).toContain("hr--media-start");
+  expect(draw(heroSplit(), "en", { ...FULL, media_side: "start" }).html).toContain("hr--media-start");
+  // One file for both sides but the default.
+  expect(heroSplit({ mediaSide: "start" }).markup).toBe(heroSplit().markup);
+  expect(heroSplit({ mediaSide: "start" }).css).toBe(heroSplit().css);
 });
 
 it("gives the hero full a scrim over the photo and no letter-spacing on Arabic editorial type", () => {
@@ -178,11 +182,13 @@ describe.each(COLLECTIONS)("%s", (_name, make, pre) => {
   });
 });
 
-it("sets the editorial photo beside the words on a computer only when asked", () => {
-  expect(heroEditorial().markup).not.toContain("hr--beside");
-  expect(heroEditorial().css).not.toContain("hr--beside");
+it("sets the editorial photo beside the words on a computer only when asked (a setting; the old option sets its default)", () => {
+  expect(draw(heroEditorial(), "en", FULL).html).toContain("hr--editorial hr--below");
+  expect(draw(heroEditorial(), "en", FULL).html).not.toContain("hr--beside");
+  expect(draw(heroEditorial({ media: "beside" }), "en", FULL).html).toContain("hr--editorial hr--beside");
+  expect(draw(heroEditorial(), "en", { ...FULL, layout: "beside" }).html).toContain("hr--editorial hr--beside");
+  expect(heroEditorial({ media: "beside" }).markup).toBe(heroEditorial().markup);
   const beside = heroEditorial({ media: "beside" });
-  expect(beside.markup).toContain("hr--editorial hr--beside");
   // The photo spans every row at the end; the words are centred in the rows beside it.
   expect(beside.css).toMatch(/\.hr--beside \.hr__media \{[^}]*grid-row: 1 \/ -1;/);
   expect(beside.css).toMatch(/\.hr--beside \.hr__inner \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto minmax\(0, 1fr\);/);

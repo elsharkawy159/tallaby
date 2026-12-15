@@ -5,6 +5,8 @@ export { headerSection, HEADER_VARIANTS, placeChrome, type HeaderVariant } from 
 export { heroSplit } from "./sections/hero-split";
 export { heroFull } from "./sections/hero-full";
 export { heroEditorial } from "./sections/hero-editorial";
+export { heroSlideshow } from "./sections/hero-slideshow";
+export { heroMosaic } from "./sections/hero-mosaic";
 export { collectionGrid } from "./sections/collection-grid";
 export { collectionRail } from "./sections/collection-rail";
 export { productsGrid } from "./sections/products-grid";

@@ -23,11 +23,24 @@ const EXPECTED_ENTRIES = [
   "collection-grid-4",
   "collection-grid-4-label-on",
   "collection-rail",
-  "hero-editorial-media-below",
-  "hero-editorial-media-beside",
-  "hero-full",
-  "hero-split-media-end",
-  "hero-split-media-start",
+  "hero-banner",
+  "hero-bento",
+  "hero-big-word",
+  "hero-carousel",
+  "hero-carousel-images",
+  "hero-carousel-panel",
+  "hero-classic",
+  "hero-collage",
+  "hero-fullbleed",
+  "hero-halves",
+  "hero-inline",
+  "hero-poster",
+  "hero-product",
+  "hero-search",
+  "hero-split",
+  "hero-thumbs",
+  "hero-ticket",
+  "hero-video",
   "newsletter",
   "products-grid-framed",
   "products-grid-overlay",
@@ -161,7 +174,7 @@ describe("Liquid library", () => {
   });
 
   it("getLibraryEntry finds an entry by id", () => {
-    expect(getLibraryEntry("hero-full")?.id).toBe("hero-full");
+    expect(getLibraryEntry("hero-split")?.id).toBe("hero-split");
     expect(getLibraryEntry("nope")).toBeUndefined();
   });
 

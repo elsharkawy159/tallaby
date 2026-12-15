@@ -125,7 +125,9 @@ describe.each([
 
 describe("the first screen", () => {
   it("sets the editorial photo beside the headline on a computer", () => {
-    expect(String((home(FASHION_LUXE)[0]!.componentTree![0]!.children[0]!.props as { source: string }).source)).toContain("hr--editorial hr--beside");
+    const props = home(FASHION_LUXE)[0]!.componentTree![0]!.children[0]!.props as { source: string; settings: Record<string, unknown> };
+    expect(props.source).toContain("hr--editorial hr--{{ s.layout }}");
+    expect(props.settings.layout).toBe("beside");
   });
 });
 
