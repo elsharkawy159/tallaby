@@ -16,7 +16,7 @@ import {
   type RenderContext,
 } from "@workspace/store-sections/render";
 import { CarouselRuntime, MotionRuntime, PhotoToolsRuntime } from "@workspace/store-sections/client";
-import { codePageCss, renderCodeHtml } from "@workspace/store-sections/code-render";
+import { codePageCss, renderCodeNode } from "@workspace/store-sections/code-render";
 import { getLibraryEntry, libraryEntryInstance, type LibraryEntry } from "@workspace/store-sections/liquid-library";
 import {
   DEFAULT_TEMPLATE,
@@ -131,10 +131,8 @@ function buildContext(
     mode: "public",
     ...(code && {
       codeSections: { enabled: true, storeId: `dev-library:${key}`, pageType: "page" as const, passThrough: false, currency: "EGP", designSystem: site.designSystem, defaultLocale: locale },
-      renderCodeNode: (node: ComponentNode, ctx: RenderContext, scope: Parameters<typeof renderCodeHtml>[2]) => {
-        const html = renderCodeHtml(node, ctx, scope);
-        return html ? <div data-node-id={node.id} className="code-node" dangerouslySetInnerHTML={{ __html: html }} /> : null;
-      },
+      // With its store elements (the search box, a newsletter form, a countdown, a video), as a storefront draws it.
+      renderCodeNode,
     }),
     reveal,
     locale,

@@ -107,7 +107,7 @@ export const HERO_ENTRIES: readonly LibraryEntry[] = [
       button: bi("اطلب الآن", "Order now"), link: ALL,
       button2: bi("كل التفاصيل", "Full details"), link2: ALL, button2_style: "quiet",
       tag_kicker: bi("جديد", "New"), tag_title: bi("وصل حديثًا", "Just in"), tag_line: bi("متوفر الآن", "Available now"),
-      image: photo(3), image_alt: bi("صورة المنتج", "Product photo"),
+      image: photo(5), image_alt: bi("صورة المنتج", "Product photo"),
     },
     blocks: [
       { type: "highlight", settings: { value: bi("الخامة", "Material"), label: bi("اكتبها هنا", "Add it here") } },

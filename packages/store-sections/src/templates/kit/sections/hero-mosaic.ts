@@ -10,9 +10,9 @@
  *   every photo with a numbered caption (`numbered`).
  * - `bento`: tiles: the message, a tall photo, the featured product
  *   (`product`) and a note on the brand colour (`note_value`, `note_line`).
- * - `word`: a giant faint word behind the featured product's photo, then its
- *   name (the page's `h1`), price and buy button. Nothing at all without a
- *   product.
+ * - `word`: a giant faint word with the featured product's photo over its
+ *   lower part, then its name (the page's `h1`), price and buy button.
+ *   Nothing at all without a product.
  *
  * The main photo is `image`; `tile` blocks (up to 3) are the other photos.
  * Every part hides when its setting is empty.
@@ -163,8 +163,9 @@ a.hm__tile:hover .hm__cap span:last-child { text-decoration: underline; text-und
 .hm__note b { font-family: var(--sf-font-heading); font-size: clamp(22px, 2.2vw, 30px); font-weight: 800; line-height: 1.25; }
 .hm__note span { font-size: 14px; opacity: 0.86; }
 .hm--word { background: ${SHELF}; }
-.hm__stage { position: relative; display: grid; justify-items: center; padding-block: 40px 24px; }
-.hm__word { position: absolute; inset-block-start: 0; inset-inline: 0; font-family: var(--sf-font-heading); font-size: clamp(72px, 20vw, 300px); font-weight: 800; line-height: 1; text-align: center; color: var(--sf-brand); opacity: 0.12; pointer-events: none; user-select: none; }
+.hm__stage { position: relative; display: grid; justify-items: center; padding-block: 24px; }
+/* In the flow above the photo, which overlaps only its lower third: placed behind the photo, the word was covered. */
+.hm__word { position: relative; z-index: 0; display: block; inline-size: 100%; margin-block-end: -0.34em; overflow: hidden; font-family: var(--sf-font-heading); font-size: clamp(88px, 22vw, 300px); font-weight: 800; line-height: 1.1; white-space: nowrap; text-align: center; color: var(--sf-brand); opacity: 0.18; pointer-events: none; user-select: none; }
 .hm[dir="ltr"] .hm__word { letter-spacing: -0.02em; }
 .hm__frame { position: relative; z-index: 1; display: block; inline-size: min(100%, 1080px); aspect-ratio: 4 / 3; overflow: hidden; border-radius: ${RADIUS}; background: var(--sf-paper, #fff); box-shadow: 0 18px 48px rgb(0 0 0 / 0.12); }
 .hm__buy { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding-block-start: 24px; border-block-start: 1px solid var(--sf-line, color-mix(in srgb, var(--sf-ink) 16%, transparent)); }
@@ -178,8 +179,7 @@ a.hm__tile:hover .hm__cap span:last-child { text-decoration: underline; text-und
   .hm--nophoto .hm__ticket { position: relative; inset: auto; }
 }
 @media (min-width: 768px) {
-  .hm__word { inset-block-start: -0.08em; }
-  .hm__stage { padding-block: 72px 24px; }
+  .hm__stage { padding-block: 40px 24px; }
   .hm__frame { aspect-ratio: 16 / 9; }
   .hm__buy { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
   .hm__buy .hm__name { flex: 1; }

@@ -66,8 +66,9 @@ ${HERO_CSS}
 .hr--tone-shelf.hr--noimg .hr__btn2 { color: var(--sf-ink); }
 .hr--tone-shelf.hr--noimg a:focus-visible { outline-color: var(--sf-ink); }
 .hr__search { inline-size: min(100%, 42rem); margin-block-start: 8px; }
-.hr__search form > div { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 60px; padding-inline: 24px; border: 1px solid var(--sf-line, color-mix(in srgb, var(--sf-ink) 16%, transparent)); border-radius: 999px; background: var(--sf-paper, #fff); color: var(--sf-ink); box-shadow: 0 10px 28px rgb(0 0 0 / 0.08); font-size: 18px; }
-.hr__search form > div:focus-within { border-color: var(--sf-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-brand) 22%, transparent); }
+/* The box: the host search box's inner row (form > div), or the plain GET form itself where the host draws none (previews). */
+.hr__search form > div, .hr__search form[action] { display: flex; align-items: center; gap: 12px; inline-size: 100%; min-block-size: 60px; padding-inline: 24px; border: 1px solid var(--sf-line, color-mix(in srgb, var(--sf-ink) 16%, transparent)); border-radius: 999px; background: var(--sf-paper, #fff); color: var(--sf-ink); box-shadow: 0 10px 28px rgb(0 0 0 / 0.08); font-size: 18px; }
+.hr__search form > div:focus-within, .hr__search form[action]:focus-within { border-color: var(--sf-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-brand) 22%, transparent); }
 .hr__search svg { color: var(--sf-brand); }
 .hr__search form { margin: 0; }
 .hr__search input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }

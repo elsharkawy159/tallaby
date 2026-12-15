@@ -158,6 +158,17 @@ describe("hero-full", () => {
     expect(html).toContain("Type a product name");
     expect(html).toContain('role="search"');
   });
+
+  it("draws a working search form where the host has no search of its own (template and library previews)", () => {
+    const node = place("x", heroFull(), { heading: "Looking for something?", line: "", image: "", search: true, search_placeholder: "Type a product name", tone: "shelf", height: "auto" }).componentTree![0]!.children[0]!;
+    const { renderSearch: _host, ...preview } = storeContext("en", "bare");
+    const { html, css, cssIssues } = drawCode(node.props as never, preview as typeof preview & { renderSearch: undefined }, true);
+    expect(html).toMatch(/<form role="search"[^>]*action="\/products" method="get"><button type="submit"/);
+    expect(html).toContain('placeholder="Type a product name"');
+    // That form is itself the box (no inner row), so the pill reaches it too.
+    expect(cssIssues).toEqual([]);
+    expect(css).toMatch(/\.hr__search form\[action\][^{]*\{[^}]*border-radius: ?999px/);
+  });
 });
 
 describe("hero-editorial", () => {
@@ -216,6 +227,23 @@ describe("hero-mosaic", () => {
     expect(html).toContain('aria-hidden="true" data-setting="word">NEW</span>');
     expect(html).toMatch(/<h1 class="hm__name">/);
     expect(html).toMatch(/data-tl-action="add-to-cart" data-tl-product="[\w-]+"|class="button hm__btn" href=/);
+  });
+
+  it("keeps the big word in view: in the stage's flow above the photo, which overlaps only its lower part", () => {
+    const css = heroMosaic().css;
+    /** Every declaration written for exactly this selector, in any media query. */
+    const rules = (selector: string) => [...css.matchAll(new RegExp(`(?:^|[}\\s])${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]!).join(";");
+    const word = rules(".hm__word");
+    // An absolutely placed word sat behind the photo (z-index 1) and only its empty top band showed.
+    expect(word).not.toMatch(/position:\s*absolute/);
+    expect(word).toMatch(/position:\s*relative/);
+    expect(word).toMatch(/margin-block-end:\s*-0\.\d+em/);
+    // Faint, but not so faint that it disappears on the shelf colour.
+    const opacity = Number(/opacity:\s*([\d.]+)/.exec(word)?.[1]);
+    expect(opacity).toBeGreaterThanOrEqual(0.16);
+    expect(rules(".hm__frame")).toMatch(/z-index:\s*1/);
+    const { html } = draw(heroMosaic(), "ar", { layout: "word", word: "جديد", add: "اطلب الآن" });
+    expect(html.indexOf('data-setting="word"')).toBeLessThan(html.indexOf('class="hm__frame"'));
   });
 
   it("draws nothing in the word layout and no product tile in the bento layout without products", () => {

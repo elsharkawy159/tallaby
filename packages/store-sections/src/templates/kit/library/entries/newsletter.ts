@@ -53,12 +53,12 @@ export const NEWSLETTER_ENTRIES: readonly LibraryEntry[] = [
   ),
   entry(
     "newsletter-photo", ["صورة ونموذج", "Photo split"],
-    { layout: "photo", media_side: "start", tone: "page", frame: "card", form_layout: "stacked", eyebrow: bi("للمشتركين", "Members"), heading: JOIN, line: NEW_ARRIVALS, note: NO_SPAM, image: photo(3), image_alt: bi("صورة من المتجر", "A photo from the store") },
+    { layout: "photo", media_side: "start", tone: "page", frame: "card", form_layout: "stacked", eyebrow: bi("للمشتركين", "Members"), heading: JOIN, line: NEW_ARRIVALS, note: NO_SPAM, image: photo(0), image_alt: bi("صورة من المتجر", "A photo from the store") },
     words("photo", "image", "صورة"),
   ),
   entry(
     "newsletter-sticker", ["لوحة وصورة في النهاية", "Panel with a photo"],
-    { layout: "photo", media_side: "end", tone: "shelf", frame: "card", form_layout: "stacked", heading: JOIN, line: NEW_ARRIVALS, image: photo(3), image_alt: bi("صورة من المتجر", "A photo from the store") },
+    { layout: "photo", media_side: "end", tone: "shelf", frame: "card", form_layout: "stacked", heading: JOIN, line: NEW_ARRIVALS, image: photo(5), image_alt: bi("صورة من المتجر", "A photo from the store") },
     words("photo", "panel", "صورة", "لوحة"),
   ),
   entry(
@@ -66,7 +66,7 @@ export const NEWSLETTER_ENTRIES: readonly LibraryEntry[] = [
     {
       layout: "banner", tone: "page", form_layout: "stacked", eyebrow: bi("ابقَ على اطّلاع", "Stay in the loop"),
       heading: bi("اعرف المجموعة الجديدة أولًا", "Get the new collection first"), line: bi("رسالة على بريدك بأحدث المنتجات.", "An email with our newest products."),
-      note: NO_SPAM, image: photo(4), image_alt: bi("صورة من المتجر", "A photo from the store"),
+      note: NO_SPAM, image: photo(1), image_alt: bi("صورة من المتجر", "A photo from the store"),
     },
     words("banner", "photo", "background", "بانر", "صورة", "خلفية"),
   ),

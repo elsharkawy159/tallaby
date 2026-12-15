@@ -71,7 +71,7 @@ import { ProductFlags, hasProductFlags } from "./product-flags";
 import { SocialIcon } from "../social/icon";
 import { contactRowGone, storeSocialLinks, withStoreContact } from "./store-contact";
 import { PaymentLogo, storePayments } from "./store-payments";
-import { isBannerPhoto, normalizeStyle } from "./style";
+import { fallbackTabletColumns, isBannerPhoto, normalizeBreakpointStyles, normalizeStyle } from "./style";
 import { MOTION_V2_ATTR, MOTION_V2_MARK, REVEAL_CHOICES, REVEAL_MAX_STEP, isMotionV2, marqueeSeconds, splitWords, type RevealChoice, type RevealVariant } from "./motion";
 import { CountdownElement } from "./countdown";
 import { BeforeAfterElement } from "./before-after";
@@ -552,13 +552,27 @@ const MOBILE_RAIL_CLASS = {
 
 /**
  * A product list as a carousel row on every screen (`rail`, 2026-10-28): one
- * row that scrolls and snaps card by card, four cards in view on desktop,
- * three on tablets and a peeking card on phones (the widths assume the list's
- * gaps: `--rail-gap` 24px, `--rail-gap-t` 16px). Publicly, previous and next
- * arrows on tablet and desktop move it a view at a time (`CarouselRuntime`).
+ * row that scrolls and snaps card by card, the list's own `columns` in view
+ * (`--rail-cols` on desktop, `--rail-cols-t` on tablets; 4 and 3 when unset,
+ * see `railColumns`) and a peeking card on phones (the widths assume the
+ * list's gaps: `--rail-gap` 24px, `--rail-gap-t` 16px). Publicly, previous and
+ * next arrows on tablet and desktop move it a view at a time (`CarouselRuntime`).
  */
 const RAIL_CLASS =
-  "flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:shrink-0 *:snap-start lg:*:basis-[calc((100%-3*var(--rail-gap,24px))/4)] md:max-lg:*:basis-[calc((100%-2*var(--rail-gap-t,16px))/3)] max-md:-mx-4 max-md:scroll-px-4 max-md:px-4 max-md:*:basis-[min(72%,280px)]";
+  "flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:shrink-0 *:snap-start lg:*:basis-[calc((100%-(var(--rail-cols,4)-1)*var(--rail-gap,24px))/var(--rail-cols,4))] md:max-lg:*:basis-[calc((100%-(var(--rail-cols-t,3)-1)*var(--rail-gap-t,16px))/var(--rail-cols-t,3))] max-md:-mx-4 max-md:scroll-px-4 max-md:px-4 max-md:*:basis-[min(72%,280px)]";
+
+/**
+ * How many cards a rail shows at once on desktop and on tablets (ROADMAP
+ * F-143j): the list's own columns (a tablet with none keeps the grid's
+ * fallback, `fallbackTabletColumns`), never more than it has products, so a
+ * short row grows its cards to fill the row instead of leaving empty slots.
+ */
+function railColumns(node: ComponentNode, count: number): { desktop: number; tablet: number } {
+  const desktop = normalizeStyle(node.style).columns ?? 4;
+  const tablet = normalizeBreakpointStyles(node.breakpointStyles, normalizeStyle).tablet?.columns ?? fallbackTabletColumns(node.type, desktop) ?? desktop;
+  const fit = (n: number) => Math.max(1, Math.min(n, count));
+  return { desktop: fit(desktop), tablet: fit(tablet) };
+}
 const RAIL_ARROW =
   "absolute top-[34%] z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-(--sf-line) bg-(--sf-paper) text-(--sf-ink) shadow-md transition-colors hover:bg-(--sf-shelf) focus-visible:outline-2 focus-visible:outline-(--sf-brand) max-md:hidden";
 
@@ -1047,9 +1061,16 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
       }
       const carousel = props.rail === true && node.type === "productList" && !isPaginated(node);
       const rail = carousel ? RAIL_CLASS : props.mobileRail === true && !isPaginated(node) ? MOBILE_RAIL_CLASS[node.type === "categoryList" ? "categories" : "cards"] : undefined;
+      const inView = carousel ? railColumns(node, records.length) : null;
       const grid = (
         // `data-sf-rail`: the motion runtime reveals a sideways row's cards together, when the row enters view (a card off to the side never crosses the screen).
-        <div {...attrs} {...(carousel && { "data-rail": "" })} {...(rail && { "data-sf-rail": "" })} className={cn(!carousel && "grid", "min-w-0", rail)}>
+        <div
+          {...attrs}
+          {...(carousel && { "data-rail": "" })}
+          {...(rail && { "data-sf-rail": "" })}
+          {...(inView && { style: { "--rail-cols": String(inView.desktop), "--rail-cols-t": String(inView.tablet) } as CSSProperties })}
+          className={cn(!carousel && "grid", "min-w-0", rail)}
+        >
           {records.map((record, index) =>
             node.children.map((child) => (
               <ElementFragment key={`${recordKey(record)}-${child.id}`} node={child} ctx={ctx} depth={depth + 1} scope={record} reveal={reveal.children === null ? null : index} />
@@ -1057,15 +1078,17 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
           )}
         </div>
       );
-      if (carousel && ctx.mode !== "edit") {
+      if (carousel && inView && ctx.mode !== "edit") {
+        // No arrows on the screens where every card is already in view.
+        const arrowsHidden = records.length <= inView.tablet ? "md:hidden" : records.length <= inView.desktop ? "lg:hidden" : undefined;
         return (
           <div data-rail-wrap="" className="relative min-w-0">
             {grid}
-            <button type="button" data-rail-step="-1" aria-label={ctxText(ctx, "carouselPrevious")} className={cn(RAIL_ARROW, "-start-5")}>
+            <button type="button" data-rail-step="-1" aria-label={ctxText(ctx, "carouselPrevious")} className={cn(RAIL_ARROW, "-start-5", arrowsHidden)}>
               {/* Back points to the start side: right in Arabic, left in English. */}
               <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden />
             </button>
-            <button type="button" data-rail-step="1" aria-label={ctxText(ctx, "carouselNext")} className={cn(RAIL_ARROW, "-end-5")}>
+            <button type="button" data-rail-step="1" aria-label={ctxText(ctx, "carouselNext")} className={cn(RAIL_ARROW, "-end-5", arrowsHidden)}>
               <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden />
             </button>
           </div>

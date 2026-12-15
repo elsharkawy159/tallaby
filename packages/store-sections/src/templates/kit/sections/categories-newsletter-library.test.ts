@@ -10,6 +10,8 @@ import { MAX_CODE_CSS_BYTES } from "../../../code/code-node";
 import { drawCode, storeContext } from "../../../code/from-tree/store.test-lib";
 import { splitSectionFile } from "../../../code/section-file";
 import { collectCatalogQueries } from "../../../core/registry";
+import { resolvePhotoSlot } from "../../../designs/photo-slots";
+import { stockPhoto } from "../../../designs/stock-photos";
 import { storeSectionRegistry } from "../../../render";
 import { getLibraryEntry, libraryEntryInstance } from "../library";
 import { composeSection, kitSections, type KitBlock, type KitSection } from "../index";
@@ -197,6 +199,17 @@ describe("newsletter", () => {
     expect(html).toContain('data-setting="topic-1.label">New in</li>');
     expect(html).toMatch(/<p class="nl__sign"><span data-setting="signature">Warm regards,<\/span> <strong>[^<]+<\/strong><\/p>/);
     expect(draw(newsletter(), "en", { ...NL, layout: "stack", signature: "Warm regards," }).html).not.toContain("nl__sign");
+  });
+
+  it("shows no people in the entries' default photos (a store with no industry gets the general set)", () => {
+    // General stock photos that show a person (a shopper, hands holding bags, someone at a laptop): never a newsletter's default.
+    const people = [2, 3, 4, 6].map((i) => stockPhoto(undefined, i));
+    const ids = ["newsletter-photo", "newsletter-sticker", "newsletter-banner", "hero-product"];
+    for (const id of ids) {
+      const image = getLibraryEntry(id)!.settings?.image;
+      expect(typeof image, id).toBe("string");
+      expect(people, id).not.toContain(resolvePhotoSlot(image as string));
+    }
   });
 
   it("promises no offers in its defaults or entries", () => {
