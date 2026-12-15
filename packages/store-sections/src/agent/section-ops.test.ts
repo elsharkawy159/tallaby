@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance } from "../config/schema";
-import { joinSectionFile } from "../code/section-file";
+import { normalizeCodeNodeProps } from "../code/code-node";
+import { joinSectionFile, splitSectionFile } from "../code/section-file";
+import { codeFileHash } from "../templates/kit/library/source";
 import {
   codeSectionNode,
   applySectionOps,
@@ -82,7 +84,7 @@ describe("applySectionOps", () => {
   });
 
   it("lists every op name", () => {
-    expect(SECTION_OP_NAMES).toHaveLength(16);
+    expect(SECTION_OP_NAMES).toHaveLength(22);
   });
 
   describe("set_text", () => {
@@ -639,5 +641,185 @@ describe("add_kit_section", () => {
     const header = applySectionOps({ sections: [hero("s-h")] }, [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile, target: { kind: "header" } }));
     expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
     expect(applySectionOps(page(), [{ op: "add_kit_section", kit: "faq" }], opts({ kitFile, allowedOps: ["add_code_section"] })).rejected.map((r) => r.code)).toEqual(["op_not_allowed"]);
+  });
+});
+
+describe("Liquid sections: settings and blocks (F-146e)", () => {
+  const L = { ar: "ت", en: "L" };
+  const LIQUID_FILE = joinSectionFile({
+    source: `<div class="lq"><h2>{{ section.settings.title }}</h2>{% for block in section.blocks %}<p {{ block.attributes }}>{{ block.settings.q }}</p>{% endfor %}</div>`,
+    css: ".lq { padding-block: 24px; }",
+    schema: {
+      name: { ar: "قسم", en: "Section" },
+      settings: [
+        { type: "text", id: "title", label: L, default: { ar: "عنوان", en: "Title" } },
+        { type: "select", id: "layout", label: L, options: [{ value: "grid", label: L }, { value: "rail", label: L }], default: "grid" },
+        { type: "range", id: "gap", label: L, min: 0, max: 48, step: 4, default: 16 },
+        { type: "color", id: "accent", label: L },
+        { type: "image_picker", id: "photo", label: L },
+        { type: "product", id: "featured", label: L },
+      ],
+      blocks: [{ type: "item", name: L, settings: [{ type: "text", id: "q", label: L, default: { ar: "س", en: "Q" } }] }],
+      max_blocks: 3,
+    },
+  });
+
+  function liquid(id = "s-l"): SectionInstance {
+    const split = splitSectionFile(LIQUID_FILE);
+    const props = normalizeCodeNodeProps({
+      ...split,
+      settings: { title: { ar: "قديم", en: "Old" }, featured: "prod-1" },
+      blocks: [
+        { id: "b1", type: "item", settings: { q: { ar: "١", en: "1" } } },
+        { id: "b2", type: "item", settings: { q: { ar: "٢", en: "2" } } },
+      ],
+    }).props;
+    let n = 0;
+    return codeSectionInstance(props as unknown as Record<string, unknown>, { sectionId: id, codeNodeId: `${id}-code`, makeNodeId: () => `${id}-root${n++}` })!.instance;
+  }
+  const content = () => ({ sections: [hero("s-a"), liquid()] });
+  const lopts = (extra: Partial<ApplySectionOpsOptions> = {}) => opts({ target: { kind: "page", sectionId: "s-l" }, ...extra });
+  const props = (c: { sections: SectionInstance[] }) => codeSectionNode(c.sections.find((s) => s.id === "s-l")!.componentTree)!.props as { settings: Record<string, unknown>; blocks: { id: string; type: string; settings: Record<string, unknown> }[] };
+  const codes = (r: { rejected: { code: string }[] }) => r.rejected.map((x) => x.code);
+
+  it("set_section_settings applies values checked against the schema, and the editor re-applies the normalised op to the same result", () => {
+    const result = applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { layout: "rail", gap: 24, accent: "#d92d20" } }], lopts());
+    expect(result.rejected).toEqual([]);
+    expect(props(result.content).settings).toMatchObject({ layout: "rail", gap: 24, accent: "#d92d20", featured: "prod-1" });
+    expect(result.applied[0]!.codeNodeId).toBe("s-l-code");
+    const again = applySectionOps(content(), result.applied.map((a) => a.op), lopts());
+    expect(again.content).toEqual(result.content);
+  });
+
+  it("a localized value keeps the language left out", () => {
+    const en = applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { title: { en: "New" } } }], lopts());
+    expect(props(en.content).settings.title).toEqual({ ar: "قديم", en: "New" });
+    // A bare string is the store's default language.
+    const bare = applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { title: "جديد" } }], lopts());
+    expect(props(bare.content).settings.title).toEqual({ ar: "جديد", en: "Old" });
+    const block = applySectionOps(content(), [{ op: "set_block_settings", sectionId: "s-l", blockId: "b2", values: { q: { ar: "ثاني" } } }], lopts());
+    expect(props(block.content).blocks[1]!.settings.q).toEqual({ ar: "ثاني", en: "2" });
+  });
+
+  it("unknown setting id → unknown_setting, draft unchanged", () => {
+    const before = content();
+    const result = applySectionOps(before, [{ op: "set_section_settings", sectionId: "s-l", values: { title: { ar: "x" }, subtitle: "y" } }], lopts());
+    expect(codes(result)).toEqual(["unknown_setting"]);
+    expect(result.rejected[0]!.issues?.[0]?.message).toContain("title");
+    expect(result.content).toEqual(before);
+    expect(codes(applySectionOps(content(), [{ op: "set_block_settings", sectionId: "s-l", blockId: "b1", values: { title: "x" } }], lopts()))).toEqual(["unknown_setting"]);
+  });
+
+  it("select value not in options → bad_setting_value; so is a range outside its bounds, a bad colour or empty text", () => {
+    for (const values of [{ layout: "masonry" }, { gap: 100 }, { gap: "big" }, { accent: "red; background: url(x)" }, { title: {} }, { title: 5 }]) {
+      const before = content();
+      const result = applySectionOps(before, [{ op: "set_section_settings", sectionId: "s-l", values }], lopts());
+      expect(codes(result), JSON.stringify(values)).toEqual(["bad_setting_value"]);
+      expect(result.content).toEqual(before);
+    }
+    expect(applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { layout: "masonry" } }], lopts()).rejected[0]!.issues?.[0]?.message).toContain("grid, rail");
+  });
+
+  it("product and category picks stay the seller's; a new photo passes the host's check", () => {
+    expect(codes(applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { featured: "prod-2" } }], lopts()))).toEqual(["not_allowed"]);
+    const refused = applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { photo: "https://evil.example/x.jpg" } }], lopts({ allowImage: () => null }));
+    expect(codes(refused)).toEqual(["image_not_allowed"]);
+    const ok = applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { photo: "seller/a.webp" } }], lopts({ allowImage: (src) => `https://cdn.example/${src}` }));
+    expect(props(ok.content).settings.photo).toBe("https://cdn.example/seller/a.webp");
+  });
+
+  it("add_block adds a block of a listed type at a position, with server-made ids the editor reuses", () => {
+    const result = applySectionOps(content(), [{ op: "add_block", sectionId: "s-l", type: "item", settings: { q: { ar: "جديد", en: "New" } }, at: 1 }], lopts());
+    expect(result.rejected).toEqual([]);
+    const blocks = props(result.content).blocks;
+    expect(blocks.map((b) => b.id)).toEqual(["b1", (result.applied[0]!.op as { newBlockId: string }).newBlockId, "b2"]);
+    expect(blocks[1]!.settings.q).toEqual({ ar: "جديد", en: "New" });
+    expect(applySectionOps(content(), result.applied.map((a) => a.op), lopts()).content).toEqual(result.content);
+    // Left out, a block's values are its defaults.
+    const plain = applySectionOps(content(), [{ op: "add_block", sectionId: "s-l", type: "item" }], lopts());
+    expect(props(plain.content).blocks.at(-1)!.settings.q).toEqual({ ar: "س", en: "Q" });
+  });
+
+  it("add_block: an unknown type → unknown_block_type; over max_blocks → too_many_blocks, draft unchanged", () => {
+    expect(codes(applySectionOps(content(), [{ op: "add_block", sectionId: "s-l", type: "slide" }], lopts()))).toEqual(["unknown_block_type"]);
+    const result = applySectionOps(content(), [{ op: "add_block", sectionId: "s-l", type: "item" }, { op: "add_block", sectionId: "s-l", type: "item" }], lopts());
+    expect(codes(result)).toEqual(["too_many_blocks"]);
+    expect(props(result.content).blocks).toHaveLength(3);
+    expect(codes(applySectionOps(content(), [{ op: "add_block", sectionId: "s-l", type: "item", at: 3 }], lopts()))).toEqual(["invalid_op"]);
+  });
+
+  it("move_block and remove_block; an out-of-range index or an unknown block is refused", () => {
+    const moved = applySectionOps(content(), [{ op: "move_block", sectionId: "s-l", blockId: "b2", to: 0 }], lopts());
+    expect(props(moved.content).blocks.map((b) => b.id)).toEqual(["b2", "b1"]);
+    const before = content();
+    const out = applySectionOps(before, [{ op: "move_block", sectionId: "s-l", blockId: "b1", to: 2 }], lopts());
+    expect(codes(out)).toEqual(["invalid_op"]);
+    expect(out.content).toEqual(before);
+    const removed = applySectionOps(content(), [{ op: "remove_block", sectionId: "s-l", blockId: "b1" }], lopts());
+    expect(props(removed.content).blocks.map((b) => b.id)).toEqual(["b2"]);
+    expect(codes(applySectionOps(content(), [{ op: "remove_block", sectionId: "s-l", blockId: "nope" }], lopts()))).toEqual(["node_not_found"]);
+  });
+
+  it("set_text and the other element ops on a Liquid section → liquid_use_settings", () => {
+    const before = content();
+    const ops = [
+      { op: "set_text", sectionId: "s-l", nodeId: "s-l-code", prop: "text", ar: "x" },
+      { op: "set_style", sectionId: "s-l", style: { color: "#000000" } },
+      { op: "set_link", sectionId: "s-l", nodeId: "s-l-code", href: "/x" },
+      { op: "set_image", sectionId: "s-l", nodeId: "s-l-code", src: "https://x/y.jpg" },
+      { op: "remove_node", sectionId: "s-l", nodeId: "s-l-code" },
+      { op: "duplicate_node", sectionId: "s-l", nodeId: "s-l-code" },
+      { op: "hide_node", sectionId: "s-l", nodeId: "s-l-code" },
+    ];
+    const result = applySectionOps(before, ops, lopts());
+    expect(codes(result)).toEqual(Array(7).fill("liquid_use_settings"));
+    expect(result.content).toEqual(before);
+  });
+
+  it("settings ops are not code ops (they work with code sections off) and need a code section", () => {
+    expect(applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: { layout: "rail" } }], lopts({ allowCode: false })).rejected).toEqual([]);
+    expect(codes(applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-a", values: { layout: "rail" } }], opts({ target: { kind: "page" } })))).toEqual(["not_code_section"]);
+    expect(codes(applySectionOps(content(), [{ op: "set_section_settings", sectionId: "s-l", values: {} }], lopts()))).toEqual(["invalid_op"]);
+  });
+});
+
+describe("add_library_section (F-146e)", () => {
+  // A stand-in for the server's library: the FAQ file as an entry "faq-test", its tag hashing the code as stored.
+  const stored = normalizeCodeNodeProps(splitSectionFile(FAQ_FILE)).props;
+  const SOURCE = `liquid:faq-test@${codeFileHash({ source: stored.source, css: stored.css ?? "", schema: stored.schema })}`;
+  const libraryEntry = (id: string) => (id === "faq-test" ? { file: FAQ_FILE, settings: { title: { ar: "أسئلة المتجر", en: "Store FAQ" } }, blocks: [], source: SOURCE } : null);
+
+  it("inserts the entry as add_code_section with its preset and source tag; the editor re-applies it with no library", () => {
+    const { content, applied, rejected } = applySectionOps(page(), [{ op: "add_library_section", entryId: "faq-test", settings: { title: { en: "Questions" } } }], opts({ libraryEntry }));
+    expect(rejected).toEqual([]);
+    const op = applied[0]!.op as { op: string; source?: string; settings: Record<string, unknown>; blocks: unknown[] };
+    expect(op.op).toBe("add_code_section");
+    expect(op.source).toBe(SOURCE);
+    // A language left out keeps the preset's text; the preset's empty block list stays empty.
+    expect(op.settings.title).toEqual({ ar: "أسئلة المتجر", en: "Questions" });
+    expect(op.blocks).toEqual([]);
+    expect(content.sections.find((s) => s.id === applied[0]!.sectionId)!.source).toBe(SOURCE);
+    expect(applySectionOps(page(), applied.map((a) => a.op), opts()).content).toEqual(content);
+  });
+
+  it("refuses an entry that wasn't offered, and keeps a forged source tag off the section", () => {
+    expect(applySectionOps(page(), [{ op: "add_library_section", entryId: "promises" }], opts({ libraryEntry })).rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+    expect(applySectionOps(page(), [{ op: "add_library_section", entryId: "faq-test" }], opts()).rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
+    const forged = applySectionOps(page(), [{ op: "add_code_section", file: FAQ_FILE, source: "liquid:hero-full@00000000" }], opts());
+    expect(forged.rejected).toEqual([]);
+    expect(forged.content.sections.find((s) => s.id === forged.applied[0]!.sectionId)!.source).toBeUndefined();
+    expect((forged.applied[0]!.op as { source?: string }).source).toBeUndefined();
+  });
+
+  it("add_kit_section naming an offered library entry goes the library way (older chats)", () => {
+    const { applied, rejected } = applySectionOps(page(), [{ op: "add_kit_section", kit: "faq-test" }], opts({ libraryEntry }));
+    expect(rejected).toEqual([]);
+    expect((applied[0]!.op as { source?: string }).source).toBe(SOURCE);
+  });
+
+  it("is a code op: refused when code is off, and locked on the header", () => {
+    expect(applySectionOps(page(), [{ op: "add_library_section", entryId: "faq-test" }], opts({ libraryEntry, allowCode: false })).rejected.map((r) => r.code)).toEqual(["code_disabled"]);
+    const header = applySectionOps({ sections: [hero("s-h")] }, [{ op: "add_library_section", entryId: "faq-test" }], opts({ libraryEntry, target: { kind: "header" } }));
+    expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
   });
 });

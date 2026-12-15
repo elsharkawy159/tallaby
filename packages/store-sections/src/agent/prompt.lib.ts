@@ -36,9 +36,10 @@ import { MAX_CUSTOM_CSS_BYTES, type SectionInstance, type SiteLocale } from "../
 import { designSystemToTokens } from "../core/theme";
 import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
-import { kitEntry, kitPromptLine, MAX_KIT_CANDIDATES, type KitCatalogEntry } from "./kit-catalog";
+import { getLibraryEntry, type LibraryEntry } from "../templates/kit/library";
+import { libraryPromptLine, MAX_KIT_CANDIDATES } from "./kit-catalog";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
-import { CODE_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PATCH_EDITS, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
+import { CODE_OP_NAMES, LIQUID_SETTINGS_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PATCH_EDITS, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
 import { isCodeSection, promptText, serializeCodeSection, serializeOutline, serializePageSections, serializeTreeSection, type OutlineEntry } from "./serialize";
 
 export const EDITOR_AGENT_FEATURE = "editor_agent";
@@ -192,9 +193,28 @@ function filterTreeOps(allowed: ReadonlySet<SectionOpName>): string {
   return out.join("\n");
 }
 
+const LIQUID_HEAD = `A CODE SECTION is one unit: change its texts, photos, links, colours, layout and items with these ops (element ops are refused on it); prefer them to update_code_section for any value change.`;
+
+const LIQUID_OP_LINES: Partial<Record<SectionOpName, string>> = {
+  set_section_settings: `- set_section_settings {sectionId, settingsJson}: values by the listed setting ids only. Text {"ar","en"} (a language left out keeps its text); select/radio a listed option; range/number within range; a photo from "Photos you may use"; picks stay the seller's.`,
+  add_block: `- add_block {sectionId, blockType, settingsJson, to}: a block of a listed type at a 0-based position (null: the end), within the block limit.`,
+  set_block_settings: `- set_block_settings {sectionId, blockId, settingsJson}: one block's values, as above.`,
+  move_block: `- move_block {sectionId, blockId, to}: move a block to a 0-based position.`,
+  remove_block: `- remove_block {sectionId, blockId}: remove a block.`,
+};
+
+/** The code-section settings ops this variant allows, with their head line. */
+function liquidRules(allowed: ReadonlySet<SectionOpName>): string {
+  const both = allowed.has("move_block") && allowed.has("remove_block");
+  const lines = LIQUID_SETTINGS_OP_NAMES.filter((n) => allowed.has(n) && !(both && n === "remove_block")).map((n) =>
+    both && n === "move_block" ? "- move_block {sectionId, blockId, to} / remove_block {sectionId, blockId}: move a block to a 0-based position, or remove it." : LIQUID_OP_LINES[n]!,
+  );
+  return [LIQUID_HEAD, ...lines].join("\n");
+}
+
 const CODE_OP_LINES: Partial<Record<SectionOpName, string>> = {
   add_code_section: `- add_code_section {after, file, name, settingsJson, blocksJson}: add a new section after a section id of the outline, or "start" or "end" (null: right after the targeted section).`,
-  add_kit_section: `- add_kit_section {after, kit, name, settingsJson, blocksJson}: add a ready, designed section listed under "Ready sections" in the request (kit = its id, exactly); prefer it to add_code_section when one fits. "after" as for add_code_section. Fill its texts with settingsJson and blocksJson, using the listed setting ids and block types, text as {"ar","en"}.`,
+  add_library_section: `- add_library_section {after, kit, name, settingsJson, blocksJson}: add a ready, designed section listed under "Ready sections" in the request (kit = its id, exactly); prefer it to add_code_section when one fits. "after" as for add_code_section. Fill its texts with settingsJson and blocksJson, using the listed setting ids and block types, text as {"ar","en"}.`,
   update_code_section: `- update_code_section {sectionId, file, name, settingsJson, blocksJson}: change a code section. Send the WHOLE new file (or null to keep it and change only values). Keep every existing setting id and block type you still use, so the seller's values survive; settingsJson sets values (e.g. a new title), leaving the others as they are. A value-only change is file null with settingsJson; a whole file only for a big rewrite.`,
   patch_code_section: `- patch_code_section {sectionId, editsJson, name, settingsJson, blocksJson}: prefer it for a small change to the file. editsJson: [{"find","replace"}], 1–${MAX_PATCH_EDITS} edits applied in order. Copy each "find" exactly from the current file, short but unique; a missing or repeated "find" refuses the op.`,
   convert_to_code_section: `- convert_to_code_section {sectionId, file, name, settingsJson, blocksJson}: rebuild a tree section as a code section in the same place, when the seller wants a layout the elements can't make (a comparison table, a timeline, an unusual grid). Copy its texts into the new settings' defaults.`,
@@ -265,24 +285,31 @@ const cache = new Map<string, string>();
 /** The system rules for one variant. Constant per variant (cached). */
 export function buildEditorAgentSystemPrompt(variant: { allowCode: boolean; allowedOps?: readonly SectionOpName[]; kits?: boolean }): string {
   // Code ops that the variant switches off are never offered, whatever `allowedOps` says;
-  // add_kit_section only on a turn with kit candidates (`kits`), which the request text lists.
+  // add_library_section only on a turn with ready sections (`kits`), which the request text lists;
+  // add_kit_section (older chats) is never offered.
   const allowed = new Set(
     SECTION_OP_NAMES.filter(
-      (n) => (n !== "add_kit_section" || variant.kits === true) && (!variant.allowedOps || variant.allowedOps.includes(n)) && (variant.allowCode || !CODE_OP_NAMES.includes(n)),
+      (n) =>
+        n !== "add_kit_section" &&
+        (n !== "add_library_section" || variant.kits === true) &&
+        (!variant.allowedOps || variant.allowedOps.includes(n)) &&
+        (variant.allowCode || !CODE_OP_NAMES.includes(n)),
     ),
   );
-  const base = SECTION_OP_NAMES.filter((n) => n !== "add_kit_section");
+  const base = SECTION_OP_NAMES.filter((n) => n !== "add_kit_section" && n !== "add_library_section");
   const all = base.every((n) => allowed.has(n)) || (!variant.allowCode && base.every((n) => allowed.has(n) || CODE_OP_NAMES.includes(n)));
-  const kit = allowed.has("add_kit_section") ? "+kit" : "";
+  const kit = allowed.has("add_library_section") ? "+kit" : "";
   const key = all ? `${variant.allowCode ? "code" : "plain"}${kit}` : `${variant.allowCode ? "code" : "plain"}:${SECTION_OP_NAMES.filter((n) => allowed.has(n)).join(",")}`;
   let prompt = cache.get(key);
   if (!prompt) {
     const treeOps = SECTION_OP_NAMES.filter((n) => allowed.has(n) && !CODE_OP_NAMES.includes(n));
+    const elementOps = treeOps.filter((n) => !LIQUID_SETTINGS_OP_NAMES.includes(n));
     const hasCode = CODE_OP_NAMES.some((n) => allowed.has(n));
     const parts = [ROLE];
-    if (all) parts.push(TREE_OPS, variant.allowCode ? codeRules(allowed, true) : NO_CODE);
+    if (all) parts.push(TREE_OPS, liquidRules(allowed), variant.allowCode ? codeRules(allowed, true) : NO_CODE);
     else {
-      if (treeOps.length) parts.push(filterTreeOps(allowed));
+      if (elementOps.length) parts.push(filterTreeOps(allowed));
+      if (elementOps.length < treeOps.length) parts.push(liquidRules(allowed));
       if (hasCode) parts.push(codeRules(allowed, treeOps.length > 0));
       else if (!variant.allowCode && treeOps.length) parts.push(NO_CODE);
       if (!treeOps.length && !hasCode) parts.push(NO_OPS);
@@ -426,8 +453,8 @@ export function buildEditorAgentTurnText(input: EditorAgentTurnText): string {
   } else if (target.kind === "page") {
     parts.push("No section is selected: the request is about the page (add a section, or move or remove one from the outline).");
   }
-  const kits = (input.kitCandidates ?? []).map(kitEntry).filter((e): e is KitCatalogEntry => e !== null).slice(0, MAX_KIT_CANDIDATES);
-  if (kits.length) parts.push(`Ready sections for add_kit_section (kit id — what it is | setting ids | block types):\n${kits.map(kitPromptLine).join("\n")}`);
+  const kits = (input.kitCandidates ?? []).map(getLibraryEntry).filter((e): e is LibraryEntry => e !== undefined).slice(0, MAX_KIT_CANDIDATES);
+  if (kits.length) parts.push(`Ready sections for add_library_section (kit id — what it is | setting ids | block types):\n${kits.map(libraryPromptLine).join("\n")}`);
   const images = (input.images ?? []).slice(0, MAX_AGENT_IMAGES);
   if (images.length) parts.push(`Photos you may use (src | what it is):\n${images.map((i) => `- ${i.src} | ${promptText(i.label, 80)}`).join("\n")}`);
   const history = historyText(input.history);

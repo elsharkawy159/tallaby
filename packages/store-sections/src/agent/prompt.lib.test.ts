@@ -58,19 +58,35 @@ describe("editor agent system prompt", () => {
       expect(prompt).toContain("You can't add or change products, prices, orders, coupons or store settings");
     }
     // Every line is billed on every call (docs/ai.md rule 8): the plain variant was 4,937 characters before the craft rules.
-    expect(plain.length).toBeLessThan(7000);
+    // +500 for the code-section settings ops (F-146e): a value change on a code section no longer sends or rewrites its file.
+    expect(plain.length).toBeLessThan(7500);
     // +300 for patch_code_section (F-142f): its line pays for itself on the first small edit that skips a whole file.
-    expect(withCode.length).toBeLessThan(17_800);
+    // +600 for the code-section settings ops (F-146e), as above.
+    expect(withCode.length).toBeLessThan(18_400);
   });
 
-  it("offers add_kit_section only on a turn with kit candidates, and never without code", () => {
+  it("offers add_library_section only on a turn with ready sections, never without code, and never add_kit_section", () => {
     expect(withCode).not.toContain("add_kit_section");
+    expect(withCode).not.toContain("add_library_section");
     const kits = buildEditorAgentSystemPrompt({ allowCode: true, kits: true });
-    expect(kits).toMatch(/add_kit_section \{after, kit[^\n]*"Ready sections"/);
-    expect(kits.replace(/\n- add_kit_section [^\n]*/, "")).toBe(withCode);
+    expect(kits).toMatch(/add_library_section \{after, kit[^\n]*"Ready sections"/);
+    expect(kits).not.toContain("add_kit_section");
+    expect(kits.replace(/\n- add_library_section [^\n]*/, "")).toBe(withCode);
     expect(buildEditorAgentSystemPrompt({ allowCode: true, kits: true })).toBe(kits);
     expect(buildEditorAgentSystemPrompt({ allowCode: false, kits: true })).toBe(plain);
-    expect(buildEditorAgentSystemPrompt({ allowCode: true, kits: true, allowedOps: ["update_code_section", "patch_code_section"] })).not.toContain("add_kit_section");
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, kits: true, allowedOps: ["update_code_section", "patch_code_section"] })).not.toContain("add_library_section");
+  });
+
+  it("teaches the settings ops for code sections, and that element ops are refused on them", () => {
+    for (const prompt of [withCode, plain]) {
+      for (const op of ["set_section_settings", "add_block", "set_block_settings", "move_block", "remove_block"]) expect(prompt).toContain(`- ${op === "remove_block" ? "move_block" : op} {`);
+      expect(prompt).toContain("element ops are refused on it");
+    }
+    const only = buildEditorAgentSystemPrompt({ allowCode: false, allowedOps: ["set_section_settings"] });
+    expect(only).toContain("- set_section_settings {");
+    expect(only).not.toContain("- set_text {");
+    expect(only).not.toContain("add_block");
+    expect(buildEditorAgentSystemPrompt({ allowCode: true, allowedOps: ["update_code_section"] })).not.toContain("set_section_settings");
   });
 
   it("is a constant per variant (cache-friendly prefix)", () => {
@@ -319,5 +335,79 @@ describe("turn text", () => {
     expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(MAX_AGENT_HISTORY_BYTES);
     expect(text).toContain('"9 ');
     expect(text).not.toContain('"3 ');
+  });
+});
+
+describe("the prompt for a Liquid section (F-146e)", () => {
+  const liquid: SectionInstance = {
+    id: "s-l",
+    sectionId: "custom-section",
+    version: 1,
+    props: {},
+    componentTree: [
+      {
+        id: "root",
+        type: "section",
+        props: {},
+        children: [
+          {
+            id: "n-code",
+            type: "code",
+            props: {
+              apiVersion: 1,
+              source: "<h2>{{ section.settings.title }}</h2>",
+              schema: {
+                name: "X",
+                settings: [
+                  { id: "title", type: "text", label: "T" },
+                  { id: "layout", type: "select", label: "L", options: [{ value: "grid", label: "G" }, { value: "rail", label: "R" }], default: "grid" },
+                  { id: "gap", type: "range", label: "G", min: 0, max: 48, step: 4, default: 16 },
+                  { id: "featured", type: "product", label: "P" },
+                ],
+                blocks: [{ type: "item", name: "I", settings: [{ id: "q", type: "text", label: "Q" }] }],
+                max_blocks: 6,
+              },
+              settings: { title: { ar: "عنوان", en: "Title" }, featured: "prod-secret-id" },
+              blocks: [{ id: "b1", type: "item", settings: { q: { ar: "س", en: "Q" } } }],
+            },
+            children: [],
+          },
+        ],
+      },
+    ],
+  };
+  const base = { message: "make it a rail", uiLocale: "en" as const, contentLocale: "ar" as const, target: { kind: "page" as const, sectionId: "s-l" }, outline: [{ id: "s-l", name: "X", kind: "code" }], history: [], store: { name: "S", defaultLocale: "ar" as const, locales: ["ar" as const, "en" as const] } };
+
+  it("lists its settings (id, type, options, current value) and blocks, never picked ids or element lines", () => {
+    const text = buildEditorAgentTurnText({ ...base, section: liquid });
+    expect(text).toContain('- title | text | ar="عنوان" en="Title"');
+    expect(text).toContain('- layout | select: grid|rail | "grid"');
+    expect(text).toContain('- gap | range 0..48 step 4 | 16');
+    expect(text).toContain("- featured | product | (picked by the seller)");
+    expect(text).not.toContain("prod-secret-id");
+    expect(text).toContain("block types (at most 6 blocks): item (q: text)");
+    expect(text).toContain('- b1 | item | q: ar="س" en="Q"');
+    expect(text).not.toContain("- n-code code");
+  });
+
+  it("the prompt for a Liquid section lists settings ops, not node ops", () => {
+    const system = buildEditorAgentSystemPrompt({ allowCode: false });
+    const head = system.indexOf("A CODE SECTION is one unit");
+    expect(head).toBeGreaterThan(0);
+    const block = system.slice(head).split("\n\n")[0]!;
+    expect(block).toContain("set_section_settings");
+    expect(block).toContain("add_block");
+    expect(block).not.toMatch(/^- set_text /m);
+    expect(block).not.toMatch(/^- set_style /m);
+  });
+
+  it("caps the settings listing", () => {
+    const many = structuredClone(liquid);
+    const code = many.componentTree![0]!.children[0]!;
+    code.props.blocks = Array.from({ length: 50 }, (_, i) => ({ id: `b${i}`, type: "item", settings: { q: { ar: "س".repeat(200), en: "Q".repeat(200) } } }));
+    (code.props.schema as { max_blocks: number }).max_blocks = 50;
+    const values = buildEditorAgentTurnText({ ...base, section: many }).split("--- current values")[1]!;
+    expect(new TextEncoder().encode(values).length).toBeLessThanOrEqual(4 * 1024 + 200);
+    expect(values).toMatch(/more lines not shown/);
   });
 });

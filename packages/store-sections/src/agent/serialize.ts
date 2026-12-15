@@ -9,8 +9,9 @@
  * - A code section: the joined file and the current values (≤ 24 KB; a fix turn's unsaved file ≤ 24 KB too).
  */
 import type { ComponentNode, SectionInstance, SiteLocale } from "../config/schema";
-import { capUtf8, normalizeCodeNodeProps, utf8Length } from "../code/code-node";
+import { capUtf8, normalizeCodeNodeProps, utf8Length, type CodeNodeProps } from "../code/code-node";
 import { joinSectionFile } from "../code/section-file";
+import { hasValue, MAX_BLOCKS, type SettingDef } from "../code/section-schema";
 import { getElementDefinition } from "../elements/registry";
 import { normalizeStyle } from "../elements/style";
 import { codeSectionNode, imageFieldOf, MAX_CODE_PROMPT_BYTES, sectionBackgroundImage, textPropsOf } from "./section-ops";
@@ -113,12 +114,65 @@ export const UNSAVED_FILE_LINE =
  * saved file, with `UNSAVED_FILE_LINE` above it, when it is at most `MAX_CODE_PROMPT_BYTES` (the host refuses a longer
  * one; here it is ignored and the saved file is shown), so a fix costs no more than a turn on the saved file.
  */
+const MAX_VALUE_IN_PROMPT = 80;
+const PICKED_BY_SELLER = new Set(["product", "product_list", "collection", "collection_list"]);
+
+function valueText(def: SettingDef, value: unknown): string {
+  if (value === undefined) return "(empty)";
+  if (PICKED_BY_SELLER.has(def.type)) return "(picked by the seller)";
+  if (isBag(value) && (typeof value.ar === "string" || typeof value.en === "string")) {
+    return `ar=${promptText(value.ar, MAX_VALUE_IN_PROMPT)} en=${promptText(value.en, MAX_VALUE_IN_PROMPT)}`;
+  }
+  return capUtf8(JSON.stringify(value) ?? "", MAX_VALUE_IN_PROMPT * 2);
+}
+
+function kindText(def: SettingDef): string {
+  if (def.type === "select" || def.type === "radio") return `${def.type}: ${def.options.map((o) => o.value).join("|")}`;
+  if (def.type === "range") return `range ${def.min}..${def.max}${def.step ? ` step ${def.step}` : ""}${def.unit ? ` ${def.unit}` : ""}`;
+  if (def.type === "number" && (def.min != null || def.max != null)) return `number ${def.min ?? ""}..${def.max ?? ""}`;
+  return def.type;
+}
+
+/**
+ * A code (Liquid) section's settings and blocks for the settings ops
+ * (F-146e): one line per setting (`id | type and allowed values | current
+ * value`), the block types with their setting ids and the block limit, then
+ * one line per block. Picks show no ids. At most `MAX_VALUES_BYTES`.
+ */
+export function serializeLiquidSettings(props: Pick<CodeNodeProps, "schema" | "settings" | "blocks">): string {
+  const { schema } = props;
+  const lines: string[] = ["settings (id | type | current value):"];
+  for (const def of schema.settings) if (hasValue(def)) lines.push(`- ${def.id} | ${kindText(def)} | ${valueText(def, props.settings[def.id])}`);
+  if (schema.blocks.length) {
+    const max = Math.min(schema.max_blocks ?? MAX_BLOCKS, MAX_BLOCKS);
+    lines.push(`block types (at most ${max} blocks): ${schema.blocks.map((b) => `${b.type} (${b.settings.filter(hasValue).map((d) => `${d.id}: ${kindText(d)}`).join(", ")})`).join("; ")}`);
+    lines.push(`blocks (id | type | values), ${props.blocks.length} now:`);
+    const defs = new Map(schema.blocks.map((b) => [b.type, b.settings.filter(hasValue)]));
+    for (const block of props.blocks) {
+      const values = (defs.get(block.type) ?? []).map((d) => `${d.id}: ${valueText(d, block.settings[d.id])}`).join(" | ");
+      lines.push(`- ${block.id} | ${block.type}${values ? ` | ${values}` : ""}`);
+    }
+  }
+  const out: string[] = [];
+  let bytes = 0;
+  for (const line of lines) {
+    const size = utf8Length(line) + 1;
+    if (bytes + size > MAX_VALUES_BYTES - 40) {
+      out.push(`… ${lines.length - out.length} more lines not shown`);
+      break;
+    }
+    bytes += size;
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 export function serializeCodeSection(section: SectionInstance, options: { unsavedFile?: string } = {}): { text: string; truncated: boolean } {
   const node = codeSectionNode(section.componentTree);
   if (!node) return { text: serializeTreeSection(section, "ar"), truncated: false };
   const props = normalizeCodeNodeProps(node.props).props;
   const unsaved = options.unsavedFile !== undefined && utf8Length(options.unsavedFile) <= MAX_CODE_PROMPT_BYTES ? options.unsavedFile : undefined;
-  const values = capUtf8(JSON.stringify({ settings: props.settings, blocks: props.blocks }), MAX_VALUES_BYTES);
+  const values = serializeLiquidSettings(props);
   const head = `CODE SECTION ${section.id} (code element ${node.id}${props.name ? `, name ${promptText(props.name, 60)}` : ""})`;
   if (unsaved !== undefined) {
     return { text: [head, UNSAVED_FILE_LINE, unsaved, "--- current values (the seller's; keep their setting ids) ---", values].join("\n"), truncated: false };

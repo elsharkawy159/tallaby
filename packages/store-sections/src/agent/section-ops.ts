@@ -38,7 +38,17 @@ import {
 import { hasDangerousScheme, isHttpOrRelativeUrl } from "../config/url";
 import { capUtf8, normalizeCodeNodeProps, utf8Length, type CodeNodeIssue, type CodeNodeProps } from "../code/code-node";
 import { joinSectionFile, splitSectionFile } from "../code/section-file";
-import { MAX_BLOCKS, parseSectionSchema, type SettingDef } from "../code/section-schema";
+import {
+  BLOCK_ID,
+  hasValue,
+  MAX_BLOCKS,
+  MAX_SECTION_SETTINGS,
+  normalizeSettings,
+  normalizeSettingValue,
+  parseSectionSchema,
+  type SettingDef,
+} from "../code/section-schema";
+import { codeFileHash, parseLiquidSource } from "../templates/kit/library/source";
 import { getElementDefinition, type ElementDefinition } from "../elements/registry";
 import { normalizeSectionStyle, normalizeStyle, STYLE_BREAKPOINTS } from "../elements/style";
 import { cloneWithNewIds, duplicateNode, findNode, newTreeSection, removeNode, updateNode, type MakeId } from "../elements/tree";
@@ -101,6 +111,13 @@ const editsSchema = z
   .max(MAX_PATCH_EDITS)
   .refine((edits) => edits.reduce((sum, e) => sum + utf8Length(e.find) + utf8Length(e.replace), 0) <= MAX_AGENT_FILE_BYTES, "patch_too_large");
 
+const blockIdSchema = z.string().regex(BLOCK_ID);
+/** Setting values by id, for the settings ops: at least one, at most a schema's worth. */
+const settingValuesSchema = valuesSchema.refine((values) => {
+  const count = Object.keys(values).length;
+  return count >= 1 && count <= MAX_SECTION_SETTINGS;
+}, "bad_values");
+
 export const sectionOpSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("add_code_section"),
@@ -112,6 +129,12 @@ export const sectionOpSchema = z.discriminatedUnion("op", [
     newSectionId: idSchema.optional(),
     newRootId: idSchema.optional(),
     newNodeId: idSchema.optional(),
+    /**
+     * The library tag (`liquid:<entry>@<hash>`) of a section `add_library_section`
+     * made; set by the server in normalised ops only. Kept only while its hash
+     * is the stored code's (`codeFileHash`), so it can't claim other code.
+     */
+    source: z.string().max(100).optional(),
   }),
   /**
    * A new section from the shared Liquid kit (F-142g): `kit` names a kit
@@ -123,6 +146,18 @@ export const sectionOpSchema = z.discriminatedUnion("op", [
     op: z.literal("add_kit_section"),
     after: z.union([z.literal("start"), z.literal("end"), idSchema]).optional(),
     kit: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
+    ...codeFields,
+  }),
+  /**
+   * A new section from the Liquid library (F-146e): `entryId` names an entry
+   * offered this turn (the host's `libraryEntry`). Its file, preset values and
+   * `source` tag go the `add_code_section` way; the model's settings and
+   * blocks go over the preset. The normalised op IS an `add_code_section`.
+   */
+  z.object({
+    op: z.literal("add_library_section"),
+    after: z.union([z.literal("start"), z.literal("end"), idSchema]).optional(),
+    entryId: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/),
     ...codeFields,
   }),
   z.object({ op: z.literal("update_code_section"), sectionId: idSchema, file: fileSchema.optional(), ...codeFields }),
@@ -160,14 +195,40 @@ export const sectionOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("move_section"), sectionId: idSchema, to: z.number().int().min(0).max(MAX_SECTIONS_PER_PAGE - 1) }),
   z.object({ op: z.literal("remove_section"), sectionId: idSchema }),
   z.object({ op: z.literal("duplicate_section"), sectionId: idSchema }),
+  /**
+   * Liquid section ops (F-146e): a code section is edited through its schema,
+   * like the seller does in the sidebar. Every value is checked against the
+   * section's schema (ids, types, options, ranges, block types and limits).
+   * A text value is `{ ar?, en? }`: a language left out keeps its text.
+   */
+  z.object({ op: z.literal("set_section_settings"), sectionId: idSchema, values: settingValuesSchema }),
+  z.object({
+    op: z.literal("add_block"),
+    sectionId: idSchema,
+    type: z.string().max(40),
+    settings: valuesSchema.optional(),
+    /** 0-based position among the blocks (default: the end). */
+    at: z.number().int().min(0).max(MAX_BLOCKS).optional(),
+    /** Set by the server in normalised ops only, so the editor makes the same block id. */
+    newBlockId: blockIdSchema.optional(),
+  }),
+  z.object({ op: z.literal("remove_block"), sectionId: idSchema, blockId: blockIdSchema }),
+  z.object({ op: z.literal("move_block"), sectionId: idSchema, blockId: blockIdSchema, to: z.number().int().min(0).max(MAX_BLOCKS - 1) }),
+  z.object({ op: z.literal("set_block_settings"), sectionId: idSchema, blockId: blockIdSchema, values: settingValuesSchema }),
 ]);
 
 export type SectionOp = z.infer<typeof sectionOpSchema>;
 export type SectionOpName = SectionOp["op"];
 export const SECTION_OP_NAMES = sectionOpSchema.options.map((o) => o.shape.op.value) as readonly SectionOpName[];
 
-export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "update_code_section", "patch_code_section", "convert_to_code_section"];
-const SECTION_LEVEL_OPS: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "convert_to_code_section", "move_section", "remove_section", "duplicate_section"];
+export const CODE_OP_NAMES: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "add_library_section", "update_code_section", "patch_code_section", "convert_to_code_section"];
+const SECTION_LEVEL_OPS: readonly SectionOpName[] = ["add_code_section", "add_kit_section", "add_library_section", "convert_to_code_section", "move_section", "remove_section", "duplicate_section"];
+
+/** The ops that edit a Liquid (code) section through its schema settings and blocks (not code ops: no file changes). */
+export const LIQUID_SETTINGS_OP_NAMES: readonly SectionOpName[] = ["set_section_settings", "add_block", "remove_block", "move_block", "set_block_settings"];
+
+/** Element ops: refused on a Liquid section (`liquid_use_settings`), which is edited through its settings. */
+const LIQUID_REFUSED_OPS: readonly SectionOpName[] = ["set_text", "set_style", "set_link", "set_image", "remove_node", "duplicate_node", "hide_node"];
 
 /** Ops that need only the page outline, not the section's elements. */
 const OUTLINE_ONLY_OPS: readonly SectionOpName[] = ["move_section", "remove_section", "duplicate_section"];
@@ -198,6 +259,11 @@ export const SECTION_OP_REJECT_CODES = [
   "patch_no_match",
   "patch_ambiguous",
   "kit_not_found",
+  "unknown_setting",
+  "bad_setting_value",
+  "unknown_block_type",
+  "too_many_blocks",
+  "liquid_use_settings",
   "too_many_sections",
   "not_allowed",
   "invalid_result",
@@ -256,6 +322,13 @@ export type ApplySectionOpsOptions = {
    * the kit); without it every `add_kit_section` is refused.
    */
   kitFile?: (kit: string) => string | null;
+  /**
+   * `add_library_section` (and `add_kit_section` naming a library entry): the
+   * entry's file, preset settings and blocks and `source` tag when the entry
+   * was offered this turn, else null (refused as `kit_not_found`). Server only
+   * (it composes the kit); without it every `add_library_section` is refused.
+   */
+  libraryEntry?: (entryId: string) => { file: string; settings: Record<string, unknown>; blocks: readonly unknown[]; source: string } | null;
   /**
    * A page-scope turn: the sections the model was shown in full. An element
    * or code op on any other section is refused as `outside_target` (the
@@ -439,6 +512,61 @@ function mergeBlocks(
   });
 }
 
+const TEXT_TYPES = new Set(["text", "textarea", "inline_richtext", "richtext"]);
+
+/** The string values of a localized value the model sent (`{ ar?, en? }`), control characters dropped. */
+function stringsOf(value: Bag): Bag {
+  return Object.fromEntries(Object.entries(value).filter(([key, v]) => key !== "__proto__" && typeof v === "string").map(([key, v]) => [key, (v as string).replace(CONTROL_CHARS, "")]));
+}
+
+type ValuesResult = { ok: true; next: Bag; changed: Bag } | { ok: false; code: SectionOpRejectCode; issues: AgentIssue[] };
+
+/**
+ * The model's values for `defs` over `base`, each checked against its setting:
+ * an id the schema doesn't have is `unknown_setting`; a value of the wrong
+ * type, an option the setting doesn't list, a number outside its range or a
+ * colour that isn't one is `bad_setting_value`; a product or category pick is
+ * the seller's (`not_allowed`). A text value is `{ ar?, en? }` (a bare string
+ * is the store's default language) merged over the current text, so a
+ * language left out keeps its text. `changed` holds the cleaned values sent,
+ * so applying them again gives the same result.
+ */
+function applySettingValues(defs: readonly SettingDef[], base: Bag, values: Bag, defaultLocale: SiteLocale, allowImage?: (src: string) => string | null): ValuesResult {
+  const next: Bag = { ...base };
+  const changed: Bag = {};
+  const fail = (code: SectionOpRejectCode, message: string): ValuesResult => ({ ok: false, code, issues: [{ code, message }] });
+  const known = defs.filter(hasValue);
+  for (const [key, raw] of Object.entries(values)) {
+    const def = key === "__proto__" ? undefined : known.find((d) => d.id === key);
+    if (!def) return fail("unknown_setting", `"${key}" is not a setting here; use one of: ${known.map((d) => d.id).join(", ") || "none"}`);
+    if (PICK_TYPES.has(def.type)) return fail("not_allowed", `"${key}" is picked by the seller in the sidebar`);
+    let value: unknown = raw;
+    if (TEXT_TYPES.has(def.type)) {
+      const current = isBag(base[key]) ? (base[key] as Bag) : {};
+      if (typeof raw === "string") value = { ...current, [defaultLocale]: raw.replace(CONTROL_CHARS, "") };
+      else if (isBag(raw) && Object.keys(stringsOf(raw)).length) value = { ...current, ...stringsOf(raw) };
+      else return fail("bad_setting_value", `"${key}" takes text as {"ar","en"}`);
+    }
+    if ((def.type === "number" || def.type === "range") && typeof raw === "number" && ((def.min != null && raw < def.min) || (def.max != null && raw > def.max))) {
+      return fail("bad_setting_value", `"${key}" must be between ${def.min ?? "-∞"} and ${def.max ?? "∞"}`);
+    }
+    let clean = normalizeSettingValue(def, value);
+    // A new photo passes the host's check, as for set_image; the section's own photo is always fine.
+    if (def.type === "image_picker" && typeof clean === "string" && clean !== base[key] && allowImage) {
+      const allowed = allowImage(clean);
+      if (!allowed || !isSafeImageSrc(allowed)) return fail("image_not_allowed", `"${key}": use a photo listed under "Photos you may use"`);
+      clean = allowed;
+    }
+    if (clean === undefined) {
+      const hint = def.type === "select" || def.type === "radio" ? `; use one of: ${def.options.map((o) => o.value).join(", ")}` : "";
+      return fail("bad_setting_value", `"${key}" can't be ${capUtf8(JSON.stringify(raw) ?? String(raw), 80)} (a ${def.type} setting${hint})`);
+    }
+    next[key] = clean;
+    changed[key] = clean;
+  }
+  return { ok: true, next, changed };
+}
+
 function schemaOfFile(file: string) {
   const { schema } = parseSectionSchema(splitSectionFile(file).schema);
   return { settings: schema.settings, blocks: new Map(schema.blocks.map((b) => [b.type, b.settings])), schema };
@@ -530,6 +658,17 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     if (chrome && SECTION_LEVEL_OPS.includes(op.op)) return reject("chrome_locked");
 
     if (op.op === "add_code_section") return addCodeSection(op);
+    if (op.op === "add_library_section" || op.op === "add_kit_section") {
+      // A library entry offered this turn; an older chat's add_kit_section naming one goes the same way.
+      let entry: ReturnType<NonNullable<ApplySectionOpsOptions["libraryEntry"]>> = null;
+      try {
+        entry = opts.libraryEntry?.(op.op === "add_library_section" ? op.entryId : op.kit) ?? null;
+      } catch {
+        entry = null;
+      }
+      if (entry) return addLibrarySection(op, entry);
+      if (op.op === "add_library_section") return reject("kit_not_found");
+    }
     if (op.op === "add_kit_section") {
       let file: string | null = null;
       try {
@@ -548,8 +687,16 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     if (opts.editableSectionIds && !opts.editableSectionIds.has(op.sectionId) && !OUTLINE_ONLY_OPS.includes(op.op)) return reject("outside_target");
     const section = sections[index]!;
     const replace = (next: SectionInstance) => sections.map((s, i) => (i === index ? next : s));
+    // A Liquid section is one unit: its texts, photos, links and look are settings (F-146e).
+    if (LIQUID_REFUSED_OPS.includes(op.op) && codeSectionNode(section.componentTree)) return reject("liquid_use_settings");
 
     switch (op.op) {
+      case "set_section_settings":
+      case "add_block":
+      case "remove_block":
+      case "move_block":
+      case "set_block_settings":
+        return liquidSettingsOp(op, section, replace);
       case "update_code_section":
         return updateCodeSection(op, section, replace);
       case "patch_code_section":
@@ -622,8 +769,11 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
     const codeNodeId = freshId("node", op.newNodeId, (id) => id === rootId || nodeTaken(id));
     const made = codeSectionInstance(built.props, { sectionId, codeNodeId, makeNodeId: () => rootId });
     if (!made) return reject("not_allowed");
+    // A library tag is kept only when it names the code stored here.
+    const tag = parseLiquidSource(op.source);
+    const source = tag && tag.hash === codeFileHash({ source: built.props.source, css: built.props.css ?? "", schema: built.props.schema }) ? op.source : undefined;
     const next = [...sections];
-    next.splice(at, 0, made.instance);
+    next.splice(at, 0, source ? { ...made.instance, source } : made.instance);
     const normalized: SectionOp = {
       op: "add_code_section",
       after: at === 0 ? "start" : (next[at - 1]?.id ?? "end"),
@@ -631,8 +781,101 @@ export function applySectionOps<T extends { sections: SectionInstance[] }>(
       newSectionId: sectionId,
       newRootId: rootId,
       newNodeId: codeNodeId,
+      ...(source && { source }),
     };
     return { ok: true, sections: next, op: normalized, sectionId, codeNodeId };
+  }
+
+  function addLibrarySection(
+    op: Extract<SectionOp, { op: "add_library_section" | "add_kit_section" }>,
+    entry: NonNullable<ReturnType<NonNullable<ApplySectionOpsOptions["libraryEntry"]>>>,
+  ): Step {
+    const defs = schemaOfFile(entry.file);
+    // The model's texts go over the preset's (or the setting's default); a language it leaves out keeps that text.
+    const settings: Bag = normalizeSettings(defs.settings, entry.settings);
+    for (const [key, value] of Object.entries(op.settings ?? {})) {
+      if (key === "__proto__") continue;
+      const def = defs.settings.find((d) => d.id === key);
+      settings[key] = def && TEXT_TYPES.has(def.type) && isBag(value) && isBag(settings[key]) ? { ...(settings[key] as Bag), ...stringsOf(value) } : value;
+    }
+    return addCodeSection({
+      op: "add_code_section",
+      ...(op.after && { after: op.after }),
+      file: entry.file,
+      settings,
+      blocks: (op.blocks ?? entry.blocks) as StoredBlock[],
+      ...(op.name !== undefined && { name: op.name }),
+      source: entry.source,
+    });
+  }
+
+  function liquidSettingsOp(
+    op: Extract<SectionOp, { op: "set_section_settings" | "add_block" | "remove_block" | "move_block" | "set_block_settings" }>,
+    section: SectionInstance,
+    replace: (s: SectionInstance) => SectionInstance[],
+  ): Step {
+    const node = codeSectionNode(section.componentTree);
+    if (!node) return reject("not_code_section");
+    const current = normalizeCodeNodeProps(node.props).props;
+    const schema = current.schema;
+    const blocks = current.blocks;
+    const rebuild = (next: { settings?: Bag; blocks?: StoredBlock[] }, normalized: SectionOp): Step => {
+      const file = joinSectionFile({ source: current.source, css: current.css ?? "", schema });
+      const built = codeProps(file, { name: current.name, settings: next.settings ?? current.settings, blocks: next.blocks ?? blocks });
+      if (built.issues.length) return reject("invalid_code", issuesOf(built.issues));
+      const tree = updateNode(section.componentTree ?? [], node.id, (n) => ({ ...n, props: built.props as unknown as Bag }));
+      return { ok: true, sections: replace({ ...section, componentTree: tree }), op: normalized, sectionId: section.id, codeNodeId: node.id };
+    };
+    const blockAt = (blockId: string) => blocks.findIndex((b) => b.id === blockId);
+    const blockDef = (type: string) => schema.blocks.find((b) => b.type === type);
+
+    switch (op.op) {
+      case "set_section_settings": {
+        const result = applySettingValues(schema.settings, current.settings, op.values, opts.defaultLocale, opts.allowImage);
+        if (!result.ok) return reject(result.code, result.issues);
+        return rebuild({ settings: result.next }, { op: "set_section_settings", sectionId: section.id, values: result.changed });
+      }
+      case "add_block": {
+        const def = blockDef(op.type);
+        if (!def) return reject("unknown_block_type", [{ code: "unknown_block_type", message: `"${op.type}" is not a block type of this section; use one of: ${schema.blocks.map((b) => b.type).join(", ") || "none"}` }]);
+        const max = Math.min(schema.max_blocks ?? MAX_BLOCKS, MAX_BLOCKS);
+        if (blocks.length >= max) return reject("too_many_blocks", [{ code: "too_many_blocks", message: `This section holds at most ${max} blocks` }]);
+        const at = op.at ?? blocks.length;
+        if (at > blocks.length) return reject("invalid_op");
+        const result = applySettingValues(def.settings, normalizeSettings(def.settings, {}), op.settings ?? {}, opts.defaultLocale, opts.allowImage);
+        if (!result.ok) return reject(result.code, result.issues);
+        const taken = (id: string) => blocks.some((b) => b.id === id);
+        let blockId = op.newBlockId && !taken(op.newBlockId) ? op.newBlockId : makeId("node");
+        while (taken(blockId) || !BLOCK_ID.test(blockId)) blockId = makeId("node");
+        const next = [...blocks];
+        next.splice(at, 0, { id: blockId, type: def.type, settings: result.next });
+        return rebuild({ blocks: next }, { op: "add_block", sectionId: section.id, type: def.type, settings: result.changed, at, newBlockId: blockId });
+      }
+      case "remove_block": {
+        const i = blockAt(op.blockId);
+        if (i < 0) return reject("node_not_found");
+        return rebuild({ blocks: blocks.filter((_, j) => j !== i) }, op);
+      }
+      case "move_block": {
+        const i = blockAt(op.blockId);
+        if (i < 0) return reject("node_not_found");
+        if (op.to >= blocks.length) return reject("invalid_op");
+        const next = blocks.filter((_, j) => j !== i);
+        next.splice(op.to, 0, blocks[i]!);
+        return rebuild({ blocks: next }, op);
+      }
+      case "set_block_settings": {
+        const i = blockAt(op.blockId);
+        if (i < 0) return reject("node_not_found");
+        const block = blocks[i]!;
+        const def = blockDef(block.type);
+        if (!def) return reject("unknown_block_type");
+        const result = applySettingValues(def.settings, block.settings, op.values, opts.defaultLocale, opts.allowImage);
+        if (!result.ok) return reject(result.code, result.issues);
+        const next = blocks.map((b, j) => (j === i ? { ...b, settings: result.next } : b));
+        return rebuild({ blocks: next }, { op: "set_block_settings", sectionId: section.id, blockId: block.id, values: result.changed });
+      }
+    }
   }
 
   function updateCodeSection(
@@ -870,6 +1113,7 @@ function codeOpValues(props: CodeNodeProps) {
 const SUMMARY: Record<SectionOpName, { ar: string; en: string }> = {
   add_code_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
   add_kit_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
+  add_library_section: { ar: "أضفت قسمًا جديدًا", en: "Added a new section" },
   update_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
   patch_code_section: { ar: "عدّلت كود القسم", en: "Updated the section's code" },
   convert_to_code_section: { ar: "حوّلت القسم إلى قسم بالكود", en: "Rebuilt the section as a code section" },
@@ -884,6 +1128,11 @@ const SUMMARY: Record<SectionOpName, { ar: string; en: string }> = {
   move_section: { ar: "نقلت القسم", en: "Moved the section" },
   remove_section: { ar: "حذفت القسم", en: "Removed the section" },
   duplicate_section: { ar: "كرّرت القسم", en: "Duplicated the section" },
+  set_section_settings: { ar: "غيّرت إعدادات القسم", en: "Changed the section's settings" },
+  add_block: { ar: "أضفت عنصرًا للقسم", en: "Added an item to the section" },
+  remove_block: { ar: "حذفت عنصرًا من القسم", en: "Removed an item from the section" },
+  move_block: { ar: "غيّرت ترتيب العناصر", en: "Reordered the items" },
+  set_block_settings: { ar: "عدّلت عنصرًا في القسم", en: "Changed an item in the section" },
 };
 
 const DEVICE_NAMES: Record<AgentDevice, { ar: string; en: string }> = {

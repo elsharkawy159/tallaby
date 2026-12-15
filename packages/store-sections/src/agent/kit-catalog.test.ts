@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prepareCodePreview } from "../code/preview-code.server";
-import { KIT_CATALOG, kitFile, kitPromptLine, MAX_KIT_CANDIDATES, normalizeKitText, pickKitCandidates } from "./kit-catalog";
+import { LIQUID_LIBRARY } from "../templates/kit/library";
+import { KIT_CATALOG, kitFile, kitPromptLine, libraryAddition, libraryPromptLine, MAX_KIT_CANDIDATES, normalizeKitText, pickKitCandidates } from "./kit-catalog";
 
 const ids = (message: string) => pickKitCandidates(message).map((e) => e.id);
 
@@ -27,35 +28,52 @@ describe("kit catalog", () => {
     }
   });
 
-  it("picks the FAQ for an English or an Egyptian Arabic request", () => {
-    expect(ids("add a FAQ")[0]).toBe("faq");
-    expect(ids("ضيف أسئلة شائعة")[0]).toBe("faq");
-    expect(ids("عايز قسم للاسئلة الشايعة")).toContain("faq");
+  it("kit catalog candidates come from LIQUID_LIBRARY, at most 3", () => {
+    const library = new Set(LIQUID_LIBRARY.map((e) => e.id));
+    for (const message of ["add a hero banner", "product slider", "سلايدر للتصنيفات", "hero, products, categories, story, newsletter, steps"]) {
+      const picked = pickKitCandidates(message);
+      expect(picked.length, message).toBeGreaterThan(0);
+      expect(picked.length).toBeLessThanOrEqual(MAX_KIT_CANDIDATES);
+      for (const entry of picked) expect(library.has(entry.id)).toBe(true);
+    }
+    expect(pickKitCandidates("add a hero", 10)).toHaveLength(3);
   });
 
-  it("picks none for a message that names no kit section", () => {
+  it("picks none for a message that names no ready section", () => {
     expect(ids("make the title red")).toEqual([]);
     expect(ids("خلي العنوان أحمر وأكبر شوية")).toEqual([]);
     expect(ids("")).toEqual([]);
   });
 
-  it("picks at most 3, best match first, in a stable order", () => {
-    expect(ids("add a hero banner")).toEqual(["hero-split", "hero-full", "hero-editorial"]);
-    expect(ids("a full width hero")[0]).toBe("hero-full");
-    expect(ids("product slider")[0]).toBe("products-rail");
+  it("picks the best match first, in a stable library order", () => {
+    expect(ids("ضيف خطوات طريقة الطلب")[0]).toBe("steps");
     expect(ids("سلايدر للتصنيفات")[0]).toBe("collection-rail");
-    expect(ids("hero, products, categories, faq, contact, newsletter, story").length).toBeLessThanOrEqual(MAX_KIT_CANDIDATES);
-    expect(pickKitCandidates("add a hero", 10)).toHaveLength(3);
     expect(ids("add a hero banner")).toEqual(ids("add a hero banner"));
+    // Every entry is found by its own words.
+    for (const entry of LIQUID_LIBRARY) {
+      const message = entry.keywords.join(", ");
+      const best = pickKitCandidates(message)[0];
+      expect(best, entry.id).toBeDefined();
+    }
   });
 
   it("matches whole-word starts, with Arabic prefixes, not inside other words", () => {
-    expect(ids("تواصل معنا")).toContain("contact");
-    expect(ids("صفحة للتواصل")).toContain("contact");
-    expect(ids("our story")).toContain("story");
-    // "story" never matches "history"; "عناية" (care) is no "about" request.
+    expect(ids("اشترك في النشرة")).toContain("newsletter");
+    expect(ids("قسم للنشرة البريدية")).toContain("newsletter");
+    expect(ids("our story")).toContain("story-media-start");
+    // "story" never matches "history".
     expect(ids("history of skincare")).toEqual([]);
-    expect(ids("منتجات العناية بالبشرة")).not.toContain("about");
+  });
+
+  it("every entry's prompt line is short (id, name, setting ids, block types), and its addition is a valid file with its source tag", () => {
+    expect(libraryPromptLine(LIQUID_LIBRARY.find((e) => e.id === "steps")!)).toMatch(/^- steps — Numbered steps \| settings: [^|]*heading/);
+    for (const entry of LIQUID_LIBRARY) {
+      expect(libraryPromptLine(entry).length, entry.id).toBeLessThanOrEqual(320);
+      const added = libraryAddition(entry.id, { defaultLocale: "ar" })!;
+      expect(added.source, entry.id).toMatch(new RegExp(`^liquid:${entry.id}@[0-9a-f]{8}$`));
+      expect(prepareCodePreview({ nodeId: "lib", file: added.file, settings: added.settings, blocks: added.blocks }).issues, entry.id).toEqual([]);
+    }
+    expect(libraryAddition("nope", { defaultLocale: "ar" })).toBeNull();
   });
 
   it("folds Arabic letter forms", () => {

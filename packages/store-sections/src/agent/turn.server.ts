@@ -14,7 +14,7 @@ import { CODE_SERVER_CHECKS } from "../code/code-node.server";
 import { prepareCodePreview } from "../code/preview-code.server";
 import { joinSectionFile } from "../code/section-file";
 import type { CodeNodeProps } from "../code/code-node";
-import { kitFile, pickKitCandidates } from "./kit-catalog";
+import { kitEntry, kitFile, libraryAddition, pickKitCandidates } from "./kit-catalog";
 import { cleanAgentReply, cleanAgentSuggestions, toSectionOpCandidate, type EditorAgentModelOutput } from "./model-output";
 import { buildEditorAgentSystemPrompt, buildEditorAgentTurnText, isPageScopeTurn, type EditorAgentTurnText } from "./prompt.lib";
 import { serializePageSections } from "./serialize";
@@ -53,6 +53,8 @@ export type EditorAgentTurnRequest = Omit<EditorAgentTurnText, "previousIssues" 
    * for that colour). A throw, or no answer within `LOOK_CHECK_TIMEOUT_MS`, counts as no issues.
    */
   checkRendered?: (nodes: EditorAgentCodeNode[]) => Promise<AgentIssue[]>;
+  /** The store's industry, for the photo slots of a library entry `add_library_section` inserts (optional). */
+  industry?: string;
 };
 
 export type EditorAgentCodeNode = { nodeId: string; opIndex: number; file: string; props: CodeNodeProps };
@@ -204,9 +206,10 @@ function codeNodesOf(result: Attempt["result"]): EditorAgentCodeNode[] {
 
 /** Runs one turn. Throws only when the first model call fails (the host reports it); a failed retry keeps the first answer. */
 export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { callModel: EditorAgentModelCall }): Promise<EditorAgentTurnResult> {
-  // Kit sections (F-142g): picked by code from the message, at most 3, only on a page turn that may add code sections.
+  // Ready sections (F-142g, F-146e): library entries picked by code from the message, at most 3, only on a page turn that may add code sections.
   // A host's own list is never taken: only the ids picked here are offered and accepted.
-  const kitsAllowed = input.allowCode && input.target.kind === "page" && (!input.allowedOps || input.allowedOps.includes("add_kit_section"));
+  const kitsAllowed =
+    input.allowCode && input.target.kind === "page" && (!input.allowedOps || input.allowedOps.includes("add_library_section") || input.allowedOps.includes("add_kit_section"));
   const kitCandidates = kitsAllowed ? pickKitCandidates(input.message).map((entry) => entry.id) : [];
   const req: EditorAgentTurnRequest = { ...input, kitCandidates };
   const system = buildEditorAgentSystemPrompt({ allowCode: req.allowCode, ...(req.allowedOps && { allowedOps: req.allowedOps }), kits: kitCandidates.length > 0 });
@@ -225,7 +228,9 @@ export async function runEditorAgentTurn(input: EditorAgentTurnRequest, deps: { 
     ...(req.makeId && { makeId: req.makeId }),
     // The server never takes a photo it can't vouch for: without the host's check only the section's own photos.
     allowImage: req.allowImage ?? (() => null),
-    kitFile: (kit) => (kitCandidates.includes(kit) ? kitFile(kit) : null),
+    libraryEntry: (entryId) => (kitCandidates.includes(entryId) ? libraryAddition(entryId, { defaultLocale: req.store.defaultLocale, ...(req.industry && { industry: req.industry }) }) : null),
+    // add_kit_section (older chats): only an offered id, and one that names a library entry goes the library way above.
+    kitFile: (kit) => (kitCandidates.includes(kit) && kitEntry(kit) ? kitFile(kit) : null),
   };
   const attempt = (output: EditorAgentModelOutput): Attempt => ({
     output,

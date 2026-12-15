@@ -5,7 +5,7 @@ import type { EditorAgentModelOp, EditorAgentModelOutput } from "./model-output"
 import { cleanAgentReply, cleanAgentSuggestions, editorAgentModelOutputSchema, editorAgentModelOutputWithSuggestionsSchema, toSectionOpCandidate } from "./model-output";
 import { applySectionOps, MAX_OPS_PER_TURN, MAX_PAGE_OPS_PER_TURN, maxOpsFor } from "./section-ops";
 import { MAX_PAGE_PROMPT_BYTES } from "./serialize";
-import { kitFile } from "./kit-catalog";
+import { libraryAddition } from "./kit-catalog";
 import { lookChecks } from "./look-checks";
 import { buildAgentContent, LOOK_CHECK_TIMEOUT_MS, runEditorAgentTurn, type EditorAgentCodeNode, type EditorAgentTurnRequest } from "./turn.server";
 
@@ -563,33 +563,33 @@ describe("model output", () => {
   });
 });
 
-describe("runEditorAgentTurn: kit sections (F-142g)", () => {
+describe("runEditorAgentTurn: ready sections from the Liquid library (F-142g, F-146e)", () => {
   type Call = { system: string; text: string };
-  const kitRow = (kit: string, extra: Partial<EditorAgentModelOp> = {}) => row({ op: "add_kit_section", kit, ...extra });
-  const QUESTIONS = JSON.stringify([{ type: "question", settings: { question: { ar: "التوصيل كام يوم؟", en: "How long is delivery?" }, answer: { ar: "من يومين لخمسة.", en: "Two to five days." } } }]);
+  const libRow = (kit: string, extra: Partial<EditorAgentModelOp> = {}) => row({ op: "add_library_section", kit, ...extra });
 
-  it("offers the picked kit sections and adds one as a valid code section; the editor gets add_code_section with the kit file", async () => {
-    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq", { blocksJson: QUESTIONS })]));
-    const result = await runEditorAgentTurn(request({ message: "add a FAQ" }), { callModel });
+  it("offers the picked library entries and adds one as a valid code section; the editor gets add_code_section with the entry's file and source", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([libRow("steps", { settingsJson: '{"heading":{"en":"How to order"}}' })]));
+    const result = await runEditorAgentTurn(request({ message: "add the steps of how to order" }), { callModel });
     const { system, text } = callModel.mock.calls[0]![0];
-    expect(system).toContain("add_kit_section {after, kit");
-    expect(text).toContain("Ready sections for add_kit_section");
-    expect(text).toMatch(/^- faq — FAQ: /m);
+    expect(system).toContain("add_library_section {after, kit");
+    expect(system).not.toContain("add_kit_section");
+    expect(text).toContain("Ready sections for add_library_section");
+    expect(text).toMatch(/^- steps — Numbered steps/m);
     expect(result.rejected).toEqual([]);
-    expect(result.ops).toHaveLength(1);
-    const op = result.ops[0] as { op: string; file: string; blocks: { type: string }[]; newSectionId: string };
+    const op = result.ops[0] as { op: string; file: string; settings: Record<string, unknown>; newSectionId: string; source?: string };
     expect(op.op).toBe("add_code_section");
-    // The kit file as the stored element joins it back (the schema JSON normalised).
-    const kit = splitSectionFile(kitFile("faq"));
+    const entry = splitSectionFile(libraryAddition("steps", { defaultLocale: "ar" })!.file);
     const sent = splitSectionFile(op.file);
-    expect(sent.source).toBe(kit.source);
-    expect(sent.css).toBe(kit.css);
-    expect(sent.issues).toEqual([]);
-    expect(op.blocks.map((b) => b.type)).toEqual(["question"]);
+    expect(sent.source).toBe(entry.source);
+    expect(sent.css).toBe(entry.css);
+    expect(op.source).toBe(libraryAddition("steps", { defaultLocale: "ar" })!.source);
+    // A language left out keeps the setting's own text.
+    expect(op.settings).toMatchObject({ heading: { ar: "خطوة بخطوة", en: "How to order" } });
     expect(result.codeNodes).toHaveLength(1);
     expect(result.content.sections.map((s) => s.id)).toEqual(["s-hero", op.newSectionId, "s-2"]);
+    expect(result.content.sections[1]!.source).toBe(op.source);
     expect(result.summary).toEqual(["Added a new section"]);
-    // The browser re-applies the normalised op with no kit support and gets the same page.
+    // The browser re-applies the normalised op with no library and gets the same page.
     const again = applySectionOps(request().content, result.ops, { target: result.target, defaultLocale: "ar", allowCode: true });
     expect(again.rejected).toEqual([]);
     expect(again.content).toEqual(result.content);
@@ -597,57 +597,111 @@ describe("runEditorAgentTurn: kit sections (F-142g)", () => {
 
   it("picks from an Egyptian Arabic request too", async () => {
     const callModel = vi.fn(async (_args: Call) => answer([]));
-    await runEditorAgentTurn(request({ message: "ضيف أسئلة شائعة تحت الواجهة" }), { callModel });
-    expect(callModel.mock.calls[0]![0].text).toMatch(/^- faq — /m);
+    await runEditorAgentTurn(request({ message: "ضيف سلايدر للتصنيفات" }), { callModel });
+    expect(callModel.mock.calls[0]![0].text).toMatch(/^- collection-rail — /m);
   });
 
-  it("refuses a kit id the model invents, or one not offered this turn (kit_not_found)", async () => {
-    const callModel = vi.fn(async (_args: Call) => answer([kitRow("pricing-table"), kitRow("hero-split")]));
-    const result = await runEditorAgentTurn(request({ message: "add a FAQ" }), { callModel });
+  it("refuses an entry id the model invents, or one not offered this turn (kit_not_found)", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([libRow("pricing-table"), libRow("promises")]));
+    const result = await runEditorAgentTurn(request({ message: "add the steps of how to order" }), { callModel });
     expect(result.rejected.map((r) => r.code)).toEqual(["kit_not_found", "kit_not_found"]);
     expect(result.applied).toEqual([]);
     expect(callModel).toHaveBeenCalledTimes(1);
   });
 
-  it("offers no kit op for a message that names none, and ignores a host's own list", async () => {
-    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq")]));
-    const result = await runEditorAgentTurn(request({ message: "make the title red", kitCandidates: ["faq"] }), { callModel });
+  it("an older chat's add_kit_section naming an offered entry still works", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([row({ op: "add_kit_section", kit: "steps" })]));
+    const result = await runEditorAgentTurn(request({ message: "add the steps of how to order" }), { callModel });
+    expect(result.rejected).toEqual([]);
+    expect((result.ops[0] as { source?: string }).source).toMatch(/^liquid:steps@/);
+  });
+
+  it("offers no ready section for a message that names none, and ignores a host's own list", async () => {
+    const callModel = vi.fn(async (_args: Call) => answer([libRow("steps")]));
+    const result = await runEditorAgentTurn(request({ message: "make the title red", kitCandidates: ["steps"] }), { callModel });
     const { system, text } = callModel.mock.calls[0]![0];
-    expect(system).not.toContain("add_kit_section");
+    expect(system).not.toContain("add_library_section");
     expect(text).not.toContain("Ready sections");
     expect(result.rejected.map((r) => r.code)).toEqual(["kit_not_found"]);
   });
 
-  it("shows at most 3 kit lines, however many the message names", async () => {
+  it("shows at most 3 ready sections, however many the message names", async () => {
     const callModel = vi.fn(async (_args: Call) => answer([]));
-    await runEditorAgentTurn(request({ message: "add a hero, products slider, categories grid, FAQ, contact us, newsletter and our story" }), { callModel });
+    await runEditorAgentTurn(request({ message: "add a hero, products slider, categories grid, steps, newsletter and our story" }), { callModel });
     const text = callModel.mock.calls[0]![0].text;
-    const block = text.split("Ready sections for add_kit_section")[1]!.split("\n\n")[0]!;
+    const block = text.split("Ready sections for add_library_section")[1]!.split("\n\n")[0]!;
     expect(block.split("\n").filter((l) => l.startsWith("- ")).length).toBe(3);
   });
 
   it("offers none when code is off, on a header turn, or when allowedOps leaves the op out (the Code Editor's list)", async () => {
     for (const extra of [{ allowCode: false }, { allowedOps: ["update_code_section", "patch_code_section"] as const }]) {
       const callModel = vi.fn(async (_args: Call) => answer([]));
-      await runEditorAgentTurn(request({ message: "add a FAQ", ...extra, allowedOps: extra.allowedOps ? [...extra.allowedOps] : undefined }), { callModel });
-      expect(callModel.mock.calls[0]![0].system).not.toContain("add_kit_section");
+      await runEditorAgentTurn(request({ message: "add a hero", ...extra, allowedOps: extra.allowedOps ? [...extra.allowedOps] : undefined }), { callModel });
+      expect(callModel.mock.calls[0]![0].system).not.toContain("add_library_section");
       expect(callModel.mock.calls[0]![0].text).not.toContain("Ready sections");
     }
-    const callModel = vi.fn(async (_args: Call) => answer([kitRow("faq")]));
+    const callModel = vi.fn(async (_args: Call) => answer([libRow("steps")]));
     const header = await runEditorAgentTurn(
-      request({ message: "add a FAQ", target: { kind: "header" }, section: hero, content: buildAgentContent({ target: { kind: "header" }, section: hero, outlineIds: [] })! }),
+      request({ message: "add a hero", target: { kind: "header" }, section: hero, content: buildAgentContent({ target: { kind: "header" }, section: hero, outlineIds: [] })! }),
       { callModel },
     );
     expect(callModel.mock.calls[0]![0].text).not.toContain("Ready sections");
     expect(header.rejected.map((r) => r.code)).toEqual(["chrome_locked"]);
   });
 
-  it("toSectionOpCandidate maps a kit row", () => {
-    expect(toSectionOpCandidate(row({ op: "add_kit_section", kit: "faq", after: "end", file: "ignored", settingsJson: '{"heading":{"ar":"أ","en":"A"}}' }))).toEqual({
-      op: "add_kit_section",
+  it("toSectionOpCandidate maps library and settings rows", () => {
+    expect(toSectionOpCandidate(row({ op: "add_library_section", kit: "hero-full", after: "end", file: "ignored", settingsJson: '{"heading":{"ar":"أ","en":"A"}}' }))).toEqual({
+      op: "add_library_section",
       after: "end",
-      kit: "faq",
+      entryId: "hero-full",
       settings: { heading: { ar: "أ", en: "A" } },
     });
+    expect(toSectionOpCandidate(row({ op: "add_kit_section", kit: "faq" }))).toEqual({ op: "add_kit_section", kit: "faq" });
+    expect(toSectionOpCandidate(row({ op: "set_section_settings", sectionId: "s-1", settingsJson: '{"layout":"rail"}' }))).toEqual({ op: "set_section_settings", sectionId: "s-1", values: { layout: "rail" } });
+    expect(toSectionOpCandidate(row({ op: "add_block", sectionId: "s-1", blockType: "item", to: 2, settingsJson: '{"q":{"en":"Q"}}' }))).toEqual({ op: "add_block", sectionId: "s-1", type: "item", at: 2, settings: { q: { en: "Q" } } });
+    expect(toSectionOpCandidate(row({ op: "move_block", sectionId: "s-1", blockId: "b1", to: 0 }))).toEqual({ op: "move_block", sectionId: "s-1", blockId: "b1", to: 0 });
+    expect(toSectionOpCandidate(row({ op: "remove_block", sectionId: "s-1", blockId: "b1" }))).toEqual({ op: "remove_block", sectionId: "s-1", blockId: "b1" });
+    expect(toSectionOpCandidate(row({ op: "set_block_settings", sectionId: "s-1", blockId: "b1", settingsJson: '{"q":"x"}' }))).toEqual({ op: "set_block_settings", sectionId: "s-1", blockId: "b1", values: { q: "x" } });
+  });
+});
+
+describe("runEditorAgentTurn: a targeted Liquid section (F-146e)", () => {
+  type Call = { system: string; text: string };
+  const liquid = (): SectionInstance => {
+    const added = libraryAddition("promises", { defaultLocale: "ar" })!;
+    const made = applySectionOps({ sections: [] }, [{ op: "add_code_section", file: added.file, settings: added.settings, source: added.source }], {
+      target: { kind: "page" },
+      defaultLocale: "ar",
+      allowCode: true,
+      makeId: (kind) => (kind === "section" ? "s-l" : `n-l${++seq}`),
+    });
+    return made.content.sections[0]!;
+  };
+
+  it("lists the section's settings and applies settings ops with the server checks, even with code sections off", async () => {
+    const section = liquid();
+    const callModel = vi.fn(async (_args: Call) =>
+      answer([
+        row({ op: "set_section_settings", sectionId: "s-l", settingsJson: '{"title_1":{"en":"Free delivery"}}' }),
+        row({ op: "set_section_settings", sectionId: "s-l", settingsJson: '{"icon_1":"not-an-icon"}' }),
+        row({ op: "set_text", sectionId: "s-l", nodeId: section.componentTree![0]!.children[0]!.id, prop: "text", ar: "x" }),
+      ]),
+    );
+    const result = await runEditorAgentTurn(
+      request({ message: "change the first promise", allowCode: false, target: { kind: "page", sectionId: "s-l" }, section, outline: [{ id: "s-l", name: "Promises", kind: "code" }], content: buildAgentContent({ target: { kind: "page", sectionId: "s-l" }, section, outlineIds: ["s-l"] })! }),
+      { callModel },
+    );
+    const { text } = callModel.mock.calls[0]![0];
+    expect(text).toMatch(/^- title_1 \| text \| ar=/m);
+    expect(text).toMatch(/^- icon_1 \| select: /m);
+    expect(result.rejected.map((r) => r.code)).toEqual(["bad_setting_value", "liquid_use_settings"]);
+    expect(result.ops).toHaveLength(1);
+    const node = result.content.sections[0]!.componentTree![0]!.children[0]!;
+    const title = (node.props.settings as Record<string, { ar: string; en: string }>).title_1!;
+    expect(title.en).toBe("Free delivery");
+    expect(title.ar).not.toBe("");
+    // The library tag survives a settings change (the code is the same).
+    expect(result.content.sections[0]!.source).toBe(section.source);
+    expect(callModel).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,10 +18,10 @@ const text = (describe: string) => z.string().nullable().describe(describe);
 
 export const editorAgentModelOpSchema = z.object({
   op: z.enum(SECTION_OP_NAMES as [SectionOpName, ...SectionOpName[]]),
-  sectionId: text("The id of an existing section this op changes. Null only for add_code_section and add_kit_section."),
+  sectionId: text("The id of an existing section this op changes. Null only for add_code_section and add_library_section."),
   nodeId: text("The id of an existing element of that section, for element ops. Else null."),
-  after: text('add_code_section, add_kit_section: insert after this section id, or "start" or "end". Else null.'),
-  to: z.number().int().nullable().describe("move_section: the new 0-based position. Else null."),
+  after: text('add_code_section, add_library_section: insert after this section id, or "start" or "end". Else null.'),
+  to: z.number().int().nullable().describe("move_section, move_block: the new 0-based position; add_block: where (null: at the end). Else null."),
   file: text("Code ops: the whole section file (HTML + Liquid, {% stylesheet %}, {% schema %}). Else null."),
   name: text("Code ops: a short section name. Else null."),
   prop: text("set_text: the text prop of the element (as listed). Else null."),
@@ -33,10 +33,13 @@ export const editorAgentModelOpSchema = z.object({
   styleJson: text('set_style: a JSON object of style keys, e.g. {"fontSize":"4xl","color":"#d92d20"}. Else null.'),
   css: text("set_custom_css: the CSS. Else null."),
   href: text("set_link: the link. Else null."),
-  settingsJson: text("Code ops: a JSON object of setting values by setting id. Else null."),
+  settingsJson: text('Code ops, set_section_settings, add_block, set_block_settings: a JSON object of setting values by setting id, text as {"ar","en"}. Else null.'),
   blocksJson: text('Code ops: a JSON array of blocks, [{"type":"…","settings":{…}}]. Else null.'),
   editsJson: text('patch_code_section: a JSON array of edits, [{"find":"exact text of the current file","replace":"new text"}]. Else null.'),
-  kit: text("add_kit_section: the id of a ready section, exactly as listed. Else null."),
+  kit: text("add_library_section: the id of a ready section, exactly as listed. Else null."),
+  // Optional so older rows and hosts' rows without them stay valid.
+  blockId: z.string().nullable().optional().describe("remove_block, move_block, set_block_settings: the id of an existing block of that section. Else null."),
+  blockType: z.string().nullable().optional().describe("add_block: the block type, exactly as listed. Else null."),
 });
 export type EditorAgentModelOp = z.infer<typeof editorAgentModelOpSchema>;
 
@@ -91,11 +94,30 @@ export function toSectionOpCandidate(row: EditorAgentModelOp): unknown {
     }
     return out;
   };
+  const rename = (out: Record<string, unknown>, from: string, to: string) => {
+    if (!(from in out)) return out;
+    const { [from]: value, ...rest } = out;
+    return { ...rest, [to]: value };
+  };
   switch (row.op) {
     case "add_code_section":
       return pick("after", "file", "settings", "blocks", "name");
     case "add_kit_section":
       return pick("after", "kit", "settings", "blocks", "name");
+    case "add_library_section": {
+      const { kit, ...rest } = pick("after", "kit", "settings", "blocks", "name");
+      return { ...rest, ...(kit !== undefined && { entryId: kit }) };
+    }
+    case "set_section_settings":
+      return rename(pick("sectionId", "settings"), "settings", "values");
+    case "add_block":
+      return rename(rename(pick("sectionId", "blockType", "settings", "to"), "blockType", "type"), "to", "at");
+    case "remove_block":
+      return pick("sectionId", "blockId");
+    case "move_block":
+      return pick("sectionId", "blockId", "to");
+    case "set_block_settings":
+      return rename(pick("sectionId", "blockId", "settings"), "settings", "values");
     case "update_code_section":
       return pick("sectionId", "file", "settings", "blocks", "name");
     case "patch_code_section":
