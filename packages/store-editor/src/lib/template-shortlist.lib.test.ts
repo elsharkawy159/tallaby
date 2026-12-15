@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "@workspace/store-sections/templates";
+import { builderTemplates, CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "@workspace/store-sections/templates";
 import { colorPenalty, fitPenalty, nextTemplates, rankTemplates, scoreTemplates, SHORTLIST_WEIGHTS, stylesFromWords, type ShortlistTemplate, type TemplateShortlistInput } from "./template-shortlist.lib";
 
 const t = (key: string, category: string, style: ShortlistTemplate["style"], extra: Partial<ShortlistTemplate> = {}): ShortlistTemplate => ({
@@ -204,28 +204,67 @@ describe("with the real catalog", { timeout: 30_000 }, () => {
     for (const p of picks) expect(["pets", "home", "food", "kids", "general"]).toContain(getCodeTemplate(p.key)!.category);
   });
 
-  it("suggests a Liquid theme only with the store niche's pack on it (the builder fills it through the pack), and with that edition", () => {
+  it("with the store niche's pack on a template, suggests a Liquid theme only with that pack, and with that edition", () => {
     // fashion-luxe takes the dresses pack; here it stands in for a Liquid theme that does.
-    const pool = [t("fashion-luxe", "fashion", ["luxe"], { liquid: true }), t("tree", "fashion", ["bold"])];
+    const pool = [t("fashion-luxe", "fashion", ["luxe"], { liquid: true }), t("fashion-bold", "fashion", ["bold"], { liquid: true }), t("tree", "fashion", ["warm"])];
     const input = { industryId: "fashion", styleWords: [], productCount: 10, categoryCount: 4, seed: "x", templates: pool };
     const withPack = rankTemplates({ ...input, nicheId: "dresses" });
-    expect(withPack.map((entry) => entry.key).sort()).toEqual(["fashion-luxe", "tree"]);
+    const offered = withPack.map((entry) => entry.key);
+    expect(offered).toContain("fashion-luxe");
+    expect(offered).toContain("tree");
     expect(withPack.find((entry) => entry.key === "fashion-luxe")!.editionId).toBe("dresses");
+    // A Liquid theme in the list always carries the pack; one without it stays out.
+    for (const entry of withPack) if (pool.find((p) => p.key === entry.key)!.liquid) expect(entry.editionId, entry.key).toBe("dresses");
+    // "Show 3 more" keeps the rule once the look with the pack was shown.
+    for (const entry of nextTemplates({ ...input, nicheId: "dresses" }, ["fashion-luxe"])) expect(Boolean(pool.find((p) => p.key === entry.key)!.liquid) && !entry.editionId, entry.key).toBe(false);
+  });
+
+  it("with no pack for the store (unknown niche, no pack, pack on no template), falls back to every template of the pool, Liquid themes with their own content (F-143m)", () => {
+    const pool = [t("theme-luxe", "fashion", ["luxe"], { liquid: true }), t("theme-bold", "fashion", ["bold"], { liquid: true }), t("tree-warm", "fashion", ["warm"]), t("food-tree", "food", ["warm"])];
+    const input = { industryId: "fashion", styleWords: ["فخم"], productCount: 10, categoryCount: 4, seed: "x", templates: pool };
     for (const nicheId of [null, undefined, "skincare", "no-such-niche"]) {
-      expect(rankTemplates({ ...input, nicheId }).map((entry) => entry.key), String(nicheId)).toEqual(["tree"]);
-      expect(nextTemplates({ ...input, nicheId }, []).map((entry) => entry.key), String(nicheId)).toEqual(["tree"]);
+      const ranked = rankTemplates({ ...input, nicheId });
+      // Both kinds, by the same ranking: the industry first, the wanted style leading it.
+      expect(ranked.map((entry) => entry.key).sort(), String(nicheId)).toEqual(["food-tree", "theme-bold", "theme-luxe", "tree-warm"]);
+      expect(ranked[0]!.key).toBe("theme-luxe");
+      expect(ranked.at(-1)!.key).toBe("food-tree");
+      for (const entry of ranked) {
+        expect("editionId" in entry, entry.key).toBe(false);
+        expect(entry.score).toBe(entry.parts.industry + entry.parts.style + entry.parts.fit + entry.parts.color + entry.parts.niche);
+      }
+      expect(nextTemplates({ ...input, nicheId }, ["theme-luxe"]).map((entry) => entry.key).sort()).toEqual(["food-tree", "theme-bold", "tree-warm"]);
+    }
+  });
+
+  it("falls back to an all-Liquid industry's themes when the niche is unknown (F-143m)", () => {
+    const themes = builderTemplates().filter((template) => isLiquidTemplate(template.key));
+    const industry = [...new Set(themes.map((template) => template.category))].find(
+      (category) => themes.filter((template) => template.category === category).length >= 3 && !builderTemplates().some((template) => template.category === category && !isLiquidTemplate(template.key)),
+    );
+    if (!industry) return; // Every industry still has a tree template.
+    const picks = scoreTemplates({ industryId: industry, styleWords: [], productCount: 30, categoryCount: 6, seed: "store-3", nicheId: null });
+    expect(picks).toHaveLength(3);
+    for (const pick of picks) {
+      expect(getCodeTemplate(pick.key)!.category, pick.key).toBe(industry);
+      expect(isLiquidTemplate(pick.key), pick.key).toBe(true);
+      expect(pick.editionId, pick.key).toBeUndefined();
     }
   });
 
   it("never suggests a hand-written Liquid template, even for its own niche (it takes no packs)", () => {
     const liquid = CODE_TEMPLATES.map((t) => t.key).filter(isLiquidTemplate);
     expect(liquid).toEqual(expect.arrayContaining(["yasmin", "noura", "dafa", "mihna"]));
-    const ranked = rankTemplates({ industryId: "handmade", nicheId: "flowers-bouquets", styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);
-    expect(ranked.filter((key) => liquid.includes(key))).toEqual([]);
+    const themes = new Set(builderTemplates().map((template) => template.key));
+    const handWritten = liquid.filter((key) => !themes.has(key));
+    expect(handWritten).toEqual(expect.arrayContaining(["yasmin", "noura", "dafa", "mihna"]));
+    for (const nicheId of ["flowers-bouquets", null]) {
+      const ranked = rankTemplates({ industryId: "handmade", nicheId, styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);
+      expect(ranked.filter((key) => handWritten.includes(key)), String(nicheId)).toEqual([]);
+    }
   });
 
   it("show more walks every template once", () => {
-    const offered = CODE_TEMPLATES.filter((t) => !isLiquidTemplate(t.key));
+    const offered = builderTemplates();
     const input: TemplateShortlistInput = { industryId: "electronics", styleWords: ["modern"], productCount: 8, categoryCount: 3, seed: "x" };
     const seen: string[] = [];
     for (let i = 0; i < 60 && seen.length < offered.length; i++) seen.push(...nextTemplates(input, seen).map((p) => p.key));

@@ -271,8 +271,9 @@ rewrites it; on a Liquid theme nothing would.
   and stay out. `builderTemplates()` is the pool before the niche is known (tree templates + edition-ready
   Liquid themes).
 - v2 shortlist: the default pool is `builderTemplates()`, a Liquid theme is marked `liquid`, and `rank` drops a
-  `liquid` entry with no edition for the store's niche (so "show 3 more" too). A suggested Liquid theme always
-  carries its `editionId`, which `installTarget` installs.
+  `liquid` entry with no edition when the niche's pack is on another template of the pool (so "show 3 more" too);
+  with no pack for the store it falls back to every template (F-143m, below). A Liquid theme with an edition carries
+  its `editionId`, which `installTarget` installs.
 - v1 shortlist: `builderOffers(template, state.nicheId)`. A v1 build never sets `nicheId` and installs no edition,
   so it still offers no Liquid template (unchanged).
 - **The shop name swap.** A pack's copy names its demo shop ("دانتيلا: فساتين لكل مناسبة…"); on a Liquid theme no
@@ -293,10 +294,14 @@ rewrites it; on a Liquid theme nothing would.
   would stay in the store (the swap does not reach it). The test names the pack, slot and word. Its `KNOWN` list
   (18 packs, 59 entries when it was written) is informational: those uses are words or brand leaks for the pack
   authors to review; it only shrinks (a test fails while an entry no longer matches) and is never added to.
-- **OPEN BLOCKER (must be settled before the tree templates are removed).** The builder offers a Liquid theme only
-  with the store niche's pack on it. Once every template is Liquid, a store whose niche is unknown, or whose niche
-  has no pack, gets **no** builder suggestions. Options for the owner: offer a niche's own theme with its own
-  content, fall back to the industry's themes with their own content, or require a pack for every niche first.
+- **Builder fallback (ROADMAP F-143m, decided 2026-12-15).** v2 shortlist (`rank` in `template-shortlist.lib.ts`):
+  when the store niche's pack is on a template of the pool (`editionOnLook`, approved or F-139 industry look), a
+  Liquid theme is offered only with that pack, as before. When it is on none (the niche is unknown, has no pack, or
+  its pack is on no template of the pool), the list falls back to every template of the pool whatever its kind
+  (Liquid themes and remaining trees alike) by the same score, so the industry's own templates lead. A Liquid theme
+  offered this way has no `editionId` and installs with its own demo content, exactly like a gallery install with no
+  edition (the site copy step writes nothing into it). The rule is read on the pool before the excludes, so "show 3
+  more" keeps it. Hand-written Liquid templates stay out (`builderTemplates`). v1 (`builderOffers`) is unchanged.
 - Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
   `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
 - `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree

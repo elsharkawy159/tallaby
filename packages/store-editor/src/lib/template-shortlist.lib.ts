@@ -22,10 +22,14 @@
  * and it is allowed, is ranked first whatever its score, so it is always the
  * first suggestion. The rest keep their order.
  *
- * Liquid themes (plan task 7): the builder fills one only through the store
- * niche's pack, so a Liquid theme (`liquid`) is offered only with that
- * niche's edition on it, and the hand-written Liquid templates, which take no
- * packs, never (`builderTemplates`, `builderOffers`).
+ * Liquid themes (plan task 7, ROADMAP F-143m): when the store niche's pack is
+ * on a template of the pool, a Liquid theme (`liquid`) is offered only with
+ * that edition on it (the pack fills it). When it is on none (the niche is
+ * unknown, has no pack, or its pack is on no template here), the list falls
+ * back to every template of the pool whatever its kind, by the same score; a
+ * Liquid theme then carries no `editionId` and installs with its own demo
+ * content. The hand-written Liquid templates, which take no packs, are never
+ * in the pool (`builderTemplates`).
  */
 import {
   colorContrastRatio,
@@ -221,13 +225,22 @@ export function rankTemplates(input: TemplateShortlistInput): ScoredTemplate[] {
 function rank(input: TemplateShortlistInput): Ranked[] {
   const wanted = [...new Set([...(input.styles ?? []), ...stylesFromWords(input.styleWords)])];
   const excluded = new Set(input.exclude ?? []);
-  const ranked = (input.templates ?? defaultTemplates())
-    .filter((template) => !excluded.has(template.key) && template.style.length > 0)
-    .flatMap((template): Ranked[] => {
-      // Only a pack approved on this template counts (an unknown niche id finds none).
+  const pool = (input.templates ?? defaultTemplates()).filter((template) => template.style.length > 0);
+  // Only a pack approved on this template counts (an unknown niche id finds none).
+  const editionOf = new Map(
+    pool.flatMap((template) => {
       const edition = input.nicheId ? editionOnLook(template.key, input.nicheId, input.editions) : undefined;
-      // A Liquid theme is filled only through the pack: with none, the builder could not fill it.
-      if (template.liquid && !edition) return [];
+      return edition ? [[template.key, edition] as const] : [];
+    }),
+  );
+  // F-143m: with the niche's pack on a template of the pool (read before the excludes, so "show 3 more" keeps the
+  // rule), a Liquid theme is offered only with that pack; with none, the industry's templates of every kind count.
+  const packOnly = editionOf.size > 0;
+  const ranked = pool
+    .filter((template) => !excluded.has(template.key))
+    .flatMap((template): Ranked[] => {
+      const edition = editionOf.get(template.key);
+      if (template.liquid && !edition && packOnly) return [];
       const parts = {
         industry: industryScore(template.category, input.industryId),
         style: styleScore(template.style, wanted),
