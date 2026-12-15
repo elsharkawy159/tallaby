@@ -2919,16 +2919,22 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
-- [ ] F-147a Link picker
-- [ ] F-147b Shared section style settings
-- [ ] F-147c Simpler inspector
-- [ ] F-147d Add panel search and recommendations
+- [x] F-147a Link picker — 2026-12-16 (7de0c384), not deployed; Liquid url settings offer no phone/email (schema keeps http and store paths)
+- [x] F-147b Shared section style settings — 2026-12-16 (3607eeb8), not deployed; defaults byte-identical; Classic excluded (rule 12); size guards measure a section's own code, shared addition capped
+- [x] F-147c Simpler inspector — 2026-12-16 (9fecfa05), not deployed
+- [x] F-147d Add panel search and recommendations — 2026-12-16 (524bb563), not deployed; quick insert lists Liquid entries
 - [ ] F-147e Card pictures for every look
-- [ ] F-147f Version history
-- [ ] F-147g Pre-publish check
-- [ ] F-147h On-page text editing, phone editor
+- [x] F-147f Version history — 2026-12-16 (fcdcafd5), not deployed; UI only, server restore already existed
+- [x] F-147g Pre-publish check — 2026-12-16 (81bab791), not deployed
+- [ ] F-147h On-page text editing, phone editor — on-page text 2026-12-16 (e24810e8), phone bar and tap targets (97fe5614); follow-up (2-tap add, Layers tap to edit) in progress
 
 ## 7. Log
+
+### 2026-12-16 — F-147 Website editor UX upgrade (owner: "start and keep going, do the recommendations"; "Ensure that editing website from mobile is so much easy and simple"; not deployed)
+
+- **Built (on `main`, nothing pushed, no migration):** link picker (F-147a); shared section background/space/width settings on every kit body section (F-147b; defaults render byte-identical HTML, dark passes contrast on every Liquid theme, Classic excluded per rule 12); grouped settings panel with folded groups, empty block states and block rows titled by their text (F-147c); Add panel search with Arabic folding, "Recommended for your store" by industry, Liquid quick insert at the "+" (F-147d); version history dialog restoring a published version into the drafts (F-147f); pre-publish check (F-147g); double-click text editing on the page and a phone action bar (Edit, Ask AI, Up, Down, Hide, Delete) with 40px targets and 16px fields (F-147h).
+- **Docs:** publish-and-restore and drag-and-drop pages updated, bundle regenerated. No changelog until it ships.
+- **Lead decisions:** Liquid buttons offer no phone/email links (schema rule kept); kit size guards now measure each section's own code with a separate cap on the shared style addition (hard file caps unchanged); store languages beyond ar/en: inline edit follows the sidebar's existing write path.
 
 ### 2026-12-15 — F-146 Liquid-only website editor (owner: "make all sections on website editor to be in liquid", "make it like shopify", "keep working … I confirm on everything you do"; not deployed)
 
