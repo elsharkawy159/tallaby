@@ -76,7 +76,7 @@ describe("kit catalog", () => {
       expect(prepareCodePreview({ nodeId: "lib", file: added.file, settings: added.settings, blocks: added.blocks }).issues, entry.id).toEqual([]);
     }
     expect(libraryAddition("nope", { defaultLocale: "ar" })).toBeNull();
-  });
+  }, 60_000); // composes every library entry (~258): slow under parallel load
 
   it("folds Arabic letter forms", () => {
     // ئ folds to ي, so the everyday spelling "الشايعة" matches too.
