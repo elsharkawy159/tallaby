@@ -104,7 +104,13 @@ describe("with nothing to add", () => {
       { nicheId: "tshirts", editions: [] },
       // A pack whose look is not in the pool, and one on a template that takes no editions.
       { nicheId: "tshirts", editions: PACKS, templates: POOL.filter((template) => template.key !== "fashion-luxe") },
-      { nicheId: "tshirts", editions: [{ ...TSHIRTS, looks: ["f-bold", "tallaby-classic"] }] },
+      // `fashion-luxe` stays out of this pool too: since F-139 a pack applies to every edition-ready look of
+      // its industry that it fills (`isIndustryLook`), so leaving it out of `looks` alone still puts the pack on it.
+      {
+        nicheId: "tshirts",
+        editions: [{ ...TSHIRTS, looks: ["f-bold", "tallaby-classic"] }],
+        templates: POOL.filter((template) => template.key !== "fashion-luxe"),
+      },
     ];
     for (const over of cases) {
       const ranked = rankTemplates(base(over));
