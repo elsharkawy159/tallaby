@@ -20,7 +20,8 @@ function draw(section: KitSection, locale: "ar" | "en", settings: Record<string,
   const node = place("x", section, settings).componentTree![0]!.children[0]!;
   return drawCode(node.props as never, storeContext(locale, "bare"), empty);
 }
-const kb = (section: KitSection) => Buffer.byteLength(composeSection(section), "utf8") / 1024;
+// The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+const kb = (section: KitSection) => Buffer.byteLength(composeSection(section, { sectionStyle: false }), "utf8") / 1024;
 
 const HEROES: [string, () => KitSection, string][] = [
   ["hero-split (media end)", () => heroSplit(), "hr--split"],

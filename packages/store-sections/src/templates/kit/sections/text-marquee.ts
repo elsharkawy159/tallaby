@@ -55,6 +55,8 @@ const CSS = `
 
 export function textMarquee(): KitSection {
   return {
+    // The words run the full width already: space only.
+    style: { space: ".mq__viewport", width: false },
     markup: MARKUP,
     css: CSS,
     schema: {

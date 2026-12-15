@@ -38,7 +38,8 @@ import { CLASSIC_PHOTOS } from "./photos";
 import { classicPolicy } from "./sections/policy";
 
 const KEY = "tallaby-classic";
-const section = kitSections(KEY);
+// No shared section style: Classic keeps its captured v11 source byte for byte (CLAUDE.md rule 12).
+const section = kitSections(KEY, { sectionStyle: false });
 
 /** The local ids (after `tallaby-classic-`) of the Liquid sections a niche pack writes into (`./niche-content.ts`). */
 export const CLASSIC_LIQUID_IDS = {

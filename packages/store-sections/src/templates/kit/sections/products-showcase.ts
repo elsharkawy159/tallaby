@@ -122,6 +122,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 
 export function productsShowcase(): KitSection {
   return {
+    style: { space: ".ps__inner", width: ".ps__inner" },
     markup: MARKUP,
     css: CSS,
     schema: {

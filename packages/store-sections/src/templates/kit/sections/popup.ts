@@ -151,6 +151,7 @@ const CSS = `${BASE_CSS}
 
 export function popup(): KitSection {
   return {
+    style: false,
     markup: MARKUP,
     css: CSS,
     schema: { name: bi("نافذة منبثقة", "Popup"), settings: SETTINGS },

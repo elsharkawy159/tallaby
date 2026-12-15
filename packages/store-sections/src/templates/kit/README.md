@@ -88,6 +88,19 @@ Import it as `@workspace/store-sections/liquid-library`.
   valid schema whose ids cover the preset; labels and text defaults in Arabic and English; the source tag;
   renders on an empty and a full store in both languages with no `<script>`, empty heading or empty `src`.
 
+## Section style (background, space, width)
+
+`composeSection` adds three settings under a "Section style" header to every body section
+(`section-style.ts`): `section_tone` (`default` | `alt` | `dark`), `section_space` (`default` | `none` |
+`small` | `medium` | `large`) and `section_width` (`default` | `boxed` | `full`). At their defaults the
+section draws byte for byte what it drew before; otherwise its markup is wrapped in `<div class="sx …">`
+whose scoped CSS re-points the `--sf-*` tokens (dark: ink background, paper text, a light brand tint) and
+sets the content container's padding and width. Space and width act on `.wrap`; a section whose
+container is elsewhere sets `style` on its `KitSection` (`collection-grid`, `products-showcase`,
+`text-marquee`), heroes take the background only, and the header, footer and popups set `style: false`.
+Tallaby Classic composes with `kitSections(key, { sectionStyle: false })` to keep its captured v11 build.
+Never add a section-level setting with these ids. `section-style.test.ts` guards it.
+
 ## Sharing is build-time only
 
 The renderer blocks `include`, `render`, `section` and `sections`, and caps a

@@ -37,7 +37,7 @@ import { designSystemToTokens } from "../core/theme";
 import { PRODUCT_SORTS } from "../core/types";
 import { COLOR_TOKEN_VARS, FONT_SIZES, DISPLAY_SIZES, FONT_WEIGHTS, GRADIENTS, STYLE_KEYS } from "../elements/style";
 import { getLibraryEntry, type LibraryEntry } from "../templates/kit/library";
-import { libraryPromptLine, MAX_KIT_CANDIDATES } from "./kit-catalog";
+import { libraryPromptLine, MAX_KIT_CANDIDATES, SECTION_STYLE_PROMPT } from "./kit-catalog";
 import { MAX_AGENT_REPLY_LENGTH } from "./model-output";
 import { CODE_OP_NAMES, LIQUID_SETTINGS_OP_NAMES, MAX_CODE_OPS_PER_TURN, MAX_OPS_PER_TURN, MAX_PATCH_EDITS, MAX_PAGE_OPS_PER_TURN, SECTION_OP_NAMES, type AgentTarget, type SectionOpName } from "./section-ops";
 import { isCodeSection, promptText, serializeCodeSection, serializeOutline, serializePageSections, serializeTreeSection, type OutlineEntry } from "./serialize";
@@ -454,7 +454,7 @@ export function buildEditorAgentTurnText(input: EditorAgentTurnText): string {
     parts.push("No section is selected: the request is about the page (add a section, or move or remove one from the outline).");
   }
   const kits = (input.kitCandidates ?? []).map(getLibraryEntry).filter((e): e is LibraryEntry => e !== undefined).slice(0, MAX_KIT_CANDIDATES);
-  if (kits.length) parts.push(`Ready sections for add_library_section (kit id — what it is | setting ids | block types):\n${kits.map(libraryPromptLine).join("\n")}`);
+  if (kits.length) parts.push(`Ready sections for add_library_section (kit id — what it is | setting ids | block types):\n${kits.map(libraryPromptLine).join("\n")}\n${SECTION_STYLE_PROMPT}`);
   const images = (input.images ?? []).slice(0, MAX_AGENT_IMAGES);
   if (images.length) parts.push(`Photos you may use (src | what it is):\n${images.map((i) => `- ${i.src} | ${promptText(i.label, 80)}`).join("\n")}`);
   const history = historyText(input.history);

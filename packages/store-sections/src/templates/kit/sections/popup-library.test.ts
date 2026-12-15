@@ -57,7 +57,8 @@ const cleared = Object.fromEntries(
 
 describe("popup", () => {
   it("composes within the limits", () => {
-    const file = composeSection(popup());
+    // The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+    const file = composeSection(popup(), { sectionStyle: false });
     expect(Buffer.byteLength(file, "utf8") / 1024).toBeLessThan(40);
     expect(Buffer.byteLength(splitSectionFile(file).css, "utf8")).toBeLessThan(MAX_CODE_CSS_BYTES * 0.75);
   });

@@ -71,6 +71,8 @@ describe("kit catalog", () => {
     expect(libraryPromptLine(LIQUID_LIBRARY.find((e) => e.id === "steps")!)).toMatch(/^- steps — Numbered steps \| settings: [^|]*heading/);
     for (const entry of LIQUID_LIBRARY) {
       expect(libraryPromptLine(entry).length, entry.id).toBeLessThanOrEqual(320);
+      // The shared style settings are named once in the prompt (SECTION_STYLE_PROMPT), not on each line.
+      expect(libraryPromptLine(entry), entry.id).not.toMatch(/section_(tone|space|width)/);
       const added = libraryAddition(entry.id, { defaultLocale: "ar" })!;
       expect(added.source, entry.id).toMatch(new RegExp(`^liquid:${entry.id}@[0-9a-f]{8}$`));
       expect(prepareCodePreview({ nodeId: "lib", file: added.file, settings: added.settings, blocks: added.blocks }).issues, entry.id).toEqual([]);

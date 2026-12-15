@@ -34,6 +34,7 @@ import { parseSectionSchema, type SectionSchema, type StoredBlock } from "../cod
 import type { SiteLocale } from "../config/schema";
 import { LIQUID_LIBRARY, libraryEntryInstance, getLibraryEntry, type LibraryEntry } from "../templates/kit/library";
 import { KIT_KEYWORDS } from "../templates/kit/library/keywords";
+import { SECTION_STYLE_IDS } from "../templates/kit/section-style";
 import { normalizeKitText, wordStartPattern } from "./kit-text";
 
 export type KitCatalogEntry = { id: string; purpose: { ar: string; en: string }; keywords: readonly string[]; make: () => KitSection };
@@ -175,7 +176,12 @@ export function kitFile(id: string): string {
 
 const MAX_KIT_LINE_LENGTH = 320;
 const NO_ID_TYPES = new Set(["header", "paragraph"]);
+/** Every body section has the shared style settings; the prompt names them once (`SECTION_STYLE_PROMPT`), not on each line. */
+const SHARED_IDS = new Set<string>(SECTION_STYLE_IDS);
 
+/** One prompt line on the shared style settings every ready section has (`templates/kit/section-style.ts`). */
+export const SECTION_STYLE_PROMPT =
+  "Every ready section except heroes and popups also has section_tone (default | alt: soft surface | dark: inverted), section_space (default | none | small | medium | large: top and bottom space) and section_width (default | boxed | full); heroes have section_tone only. Leave them at default unless the seller asks.";
 
 /**
  * One prompt line: `id — purpose`, then the setting ids and block types the
@@ -185,7 +191,7 @@ export function kitPromptLine(entry: KitCatalogEntry): string {
   let tail = "";
   try {
     const { schema } = parseSectionSchema(splitSectionFile(kitFile(entry.id)).schema);
-    const ids = (defs: readonly { id?: string; type: string }[]) => defs.filter((d) => d.id && !NO_ID_TYPES.has(d.type)).map((d) => d.id).join(", ");
+    const ids = (defs: readonly { id?: string; type: string }[]) => defs.filter((d) => d.id && !NO_ID_TYPES.has(d.type) && !SHARED_IDS.has(d.id)).map((d) => d.id).join(", ");
     const settings = ids(schema.settings);
     const blocks = schema.blocks.map((b) => `${b.type} (${ids(b.settings)})`).join("; ");
     tail = `${settings ? ` | settings: ${settings}` : ""}${blocks ? ` | blocks: ${blocks}` : ""}`;
@@ -243,7 +249,7 @@ export function libraryPromptLine(entry: LibraryEntry): string {
   const schema = librarySchema(entry.id);
   let tail = "";
   if (schema) {
-    const ids = (defs: readonly { id?: string; type: string }[]) => defs.filter((d) => d.id && !NO_ID_TYPES.has(d.type)).map((d) => d.id).join(", ");
+    const ids = (defs: readonly { id?: string; type: string }[]) => defs.filter((d) => d.id && !NO_ID_TYPES.has(d.type) && !SHARED_IDS.has(d.id)).map((d) => d.id).join(", ");
     const settings = ids(schema.settings);
     const blocks = schema.blocks.map((b) => `${b.type} (${ids(b.settings)})`).join("; ");
     tail = `${settings ? ` | settings: ${settings}` : ""}${blocks ? ` | blocks: ${blocks}` : ""}`;

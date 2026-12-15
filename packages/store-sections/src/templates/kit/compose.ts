@@ -11,16 +11,39 @@ import { normalizeBlocks } from "../../code/section-schema";
 import { joinSectionFile, splitSectionFile } from "../../code/section-file";
 import type { SectionInstance } from "../../config/schema";
 import { liquidSection } from "../_liquid";
+import { sectionStyleParts, type SectionStyleSpec } from "./section-style";
 
 /** The JSON of a `{% schema %}` block; `code/section-schema.ts` validates it. */
 export type SectionSchemaInput = { name: string | { ar: string; en: string }; settings?: unknown[]; blocks?: unknown[]; [key: string]: unknown };
 
-export type KitSection = { markup: string; css: string; schema: SectionSchemaInput };
+/**
+ * `style` says where the shared section style settings (background, space,
+ * width; `./section-style.ts`) act: omitted for a body section whose content
+ * sits in one `.wrap`, a `SectionStyleSpec` when it lives elsewhere, `false`
+ * for the header, the footer and popups (no style settings).
+ */
+export type KitSection = { markup: string; css: string; schema: SectionSchemaInput; style?: SectionStyleSpec | false };
+
+/** `sectionStyle: false` composes without the shared style settings (Tallaby Classic's captured v11 build, `CLAUDE.md` rule 12). */
+export type ComposeOptions = { sectionStyle?: boolean };
+
+/** The section with the shared style settings, wrapper and CSS added (`./section-style.ts`); unchanged when it takes none. */
+export function withSectionStyle(section: KitSection): KitSection {
+  const parts = sectionStyleParts(section.style, section.markup);
+  if (!parts) return section;
+  return {
+    ...section,
+    markup: `${parts.prefix}${section.markup}${parts.suffix}`,
+    css: `${section.css}\n${parts.css}`,
+    schema: { ...section.schema, settings: [...(section.schema.settings ?? []), ...parts.settings] },
+  };
+}
 
 /** Tags the renderer refuses, caught here so the author sees it at build time. */
 const BLOCKED_TAG = /\{%-?\s*(include|render|section|sections|layout|content_for|javascript|form|paginate)\b/;
 
-export function composeSection(section: KitSection): string {
+export function composeSection(input: KitSection, options: ComposeOptions = {}): string {
+  const section = options.sectionStyle === false ? input : withSectionStyle(input);
   const blockedTag = BLOCKED_TAG.exec(section.markup);
   if (blockedTag) throw new Error(`Kit section uses the blocked {% ${blockedTag[1]} %} tag.`);
 
@@ -46,10 +69,10 @@ export const kitBlockId = (type: string, n: number): string => `${type}-${n + 1}
  * `kitSections("noura")("hero", section, { heading })` gives the section instance `noura-hero`;
  * `blocks` are its blocks (FAQ questions, header links), with stable ids.
  */
-export function kitSections(key: string): (id: string, section: KitSection, settings?: KitSettings, blocks?: readonly KitBlock[]) => SectionInstance {
+export function kitSections(key: string, options: ComposeOptions = {}): (id: string, section: KitSection, settings?: KitSettings, blocks?: readonly KitBlock[]) => SectionInstance {
   const place = liquidSection(key);
   return (id, section, settings = {}, blocks = []) => {
-    const instance = place(id, composeSection(section), settings);
+    const instance = place(id, composeSection(section, options), settings);
     if (blocks.length) {
       const props = instance.componentTree![0]!.children[0]!.props as CodeNodeProps;
       const seen = new Map<string, number>();

@@ -147,7 +147,7 @@ const SCHEMA = (variant: HeaderVariant) => ({
 });
 
 export function headerSection(variant: HeaderVariant): KitSection {
-  return { markup: MARKUP(variant), css: CSS(variant), schema: SCHEMA(variant) };
+  return { markup: MARKUP(variant), css: CSS(variant), schema: SCHEMA(variant), style: false };
 }
 
 /**

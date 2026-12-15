@@ -91,6 +91,8 @@ const VARIANT = `split hr--media-{{ s.media_side }} hr--frame-{{ s.frame }} hr--
 export function heroSplit(opts: { mediaSide?: "start" | "end" } = {}): KitSection {
   const side = opts.mediaSide === "start" ? "start" : "end";
   return {
+    // A hero keeps its own height: it takes the background only.
+    style: { space: false, width: false },
     markup: heroMarkup(VARIANT, { media: heroPicture("(min-width: 768px) 50vw, 100vw") + TAG, text: heroText(FACTS) }),
     css: CSS,
     schema: {

@@ -39,7 +39,8 @@ function drawElements(make: KitSection, locale: "ar" | "en", settings: Record<st
   return drawCode(node.props as never, storeContext(locale, "bare")).html;
 }
 
-const kb = (make: KitSection) => Buffer.byteLength(composeSection(make), "utf8") / 1024;
+// The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+const kb = (make: KitSection) => Buffer.byteLength(composeSection(make, { sectionStyle: false }), "utf8") / 1024;
 const BOTH = ["ar", "en"] as const;
 const COUNT = (html: string, needle: string) => html.split(needle).length - 1;
 

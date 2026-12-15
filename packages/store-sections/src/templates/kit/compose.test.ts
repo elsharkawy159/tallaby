@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { splitSectionFile } from "../../code/section-file";
 import { BASE_CSS, composeSection, kitSections, type KitSection } from "./index";
 
+// `style: false`: these tests read the file as written; the shared style settings have their own test (`section-style.test.ts`).
 const tiny: KitSection = {
+  style: false,
   markup: `<p class="k">{{ section.settings.text }}</p>`,
   css: `.k { color: var(--sf-ink); }`,
   schema: { name: "Tiny", settings: [{ id: "text", type: "text", label: "Text", default: "Hi" }] },

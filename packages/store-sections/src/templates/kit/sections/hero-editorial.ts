@@ -142,6 +142,8 @@ ${POSTER}
 export function heroEditorial(opts: { media?: "below" | "beside" } = {}): KitSection {
   const layout = opts.media === "beside" ? "beside" : "below";
   return {
+    // A hero keeps its own height: it takes the background only.
+    style: { space: false, width: false },
     markup: MARKUP,
     css: CSS,
     schema: {

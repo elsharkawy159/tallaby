@@ -30,7 +30,8 @@ function draw(make: KitSection, locale: "ar" | "en", settings: Record<string, st
 const cssIssues = (make: KitSection, settings: Record<string, string> = {}) =>
   drawCode(place("x", make, settings).componentTree![0]!.children[0]!.props as never, storeContext("en", "bare")).cssIssues;
 const COUNT = (html: string, needle: string) => html.split(needle).length - 1;
-const kb = (make: KitSection) => Buffer.byteLength(composeSection(make), "utf8") / 1024;
+// The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+const kb = (make: KitSection) => Buffer.byteLength(composeSection(make, { sectionStyle: false }), "utf8") / 1024;
 const LOGICAL = /(?<![\w-])(margin|padding)-(left|right)|(?<![\w-])(left|right):|text-align:\s*(left|right)|(?<![\w-])float:|text-transform|letter-spacing|(?<![\w-])width:|(?<![\w-])height:/;
 
 describe("steps", () => {

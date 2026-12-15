@@ -204,6 +204,8 @@ a.hm__tile:hover .hm__cap span:last-child { text-decoration: underline; text-und
 
 export function heroMosaic(): KitSection {
   return {
+    // A hero keeps its own height: it takes the background only.
+    style: { space: false, width: false },
     markup: MARKUP,
     css: CSS,
     schema: {

@@ -74,7 +74,8 @@ const cleared = (section: KitSection): Record<string, unknown> =>
 
 describe.each([["order-help", orderHelp, "oh"], ["cart", cart, "ct"]] as const)("%s", (_name, make, pre) => {
   it("composes within the limits", () => {
-    const file = composeSection(make());
+    // The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+    const file = composeSection(make(), { sectionStyle: false });
     expect(Buffer.byteLength(file, "utf8") / 1024).toBeLessThan(40);
     expect(Buffer.byteLength(splitSectionFile(file).css, "utf8")).toBeLessThan(MAX_CODE_CSS_BYTES * 0.75);
   });

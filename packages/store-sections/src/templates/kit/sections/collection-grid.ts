@@ -255,6 +255,8 @@ export function collectionGrid(opts: { columns?: number; label?: CollectionLabel
   const fill = opts.fillRows ?? true;
   const columns = opts.columns && opts.columns >= 2 && opts.columns <= 8 ? Math.round(opts.columns) : 3;
   return {
+    // The heading block (`.wrap.cg__top`) holds the top space, the list the bottom.
+    style: { space: { start: ".cg__top", end: ".cg__list" }, width: ".cg__top, .cg__list, .cg__body" },
     markup: markup(fill),
     css: fill ? FILLED_CSS : CSS,
     schema: {

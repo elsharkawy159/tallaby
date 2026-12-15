@@ -9,7 +9,8 @@ import { faqPage } from "./faq-page";
 
 const place = kitSections("t");
 const BOTH = ["ar", "en"] as const;
-const kb = (make: KitSection) => Buffer.byteLength(composeSection(make), "utf8") / 1024;
+// The section's own code: the shared style settings (section-style.ts) are capped once in section-style.test.ts.
+const kb = (make: KitSection) => Buffer.byteLength(composeSection(make, { sectionStyle: false }), "utf8") / 1024;
 const LONG_AR = "كيف أتتبع طلبي بعد أن أكمل عملية الشراء وهل يمكنني تغيير العنوان بعد تأكيد الطلب مع شركة الشحن في أي وقت";
 
 type Block = { type: string; settings: Record<string, unknown> };

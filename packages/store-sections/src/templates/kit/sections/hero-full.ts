@@ -115,6 +115,8 @@ ${HERO_BUTTONS}
 
 export function heroFull(): KitSection {
   return {
+    // A hero keeps its own height: it takes the background only.
+    style: { space: false, width: false },
     markup: MARKUP,
     css: CSS,
     schema: {
