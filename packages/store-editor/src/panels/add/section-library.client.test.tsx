@@ -46,7 +46,7 @@ const PREVIEW = {
   counts: {},
 } as unknown as SectionPreviewHost;
 
-function setup(liquid: boolean) {
+function setup(liquid: boolean, compact = false) {
   const store = createEditorStore({
     pages: [{ id: "p1", slug: "", isHome: true, name: { en: "Home" }, seo: {}, showInNav: true, content: { sections: [TREE_SECTION] }, version: 1 }],
     header: null,
@@ -62,7 +62,7 @@ function setup(liquid: boolean) {
   const html = renderToString(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Africa/Cairo">
       <EditorAdapterProvider adapter={adapter}>
-        <SectionLibrary store={store} commands={createEditorCommands(store)} uiLocale="en" preview={PREVIEW} />
+        <SectionLibrary store={store} commands={createEditorCommands(store)} uiLocale="en" preview={PREVIEW} compact={compact} />
       </EditorAdapterProvider>
     </NextIntlClientProvider>,
   );
@@ -123,6 +123,26 @@ describe("Add › Sections", () => {
     expect(html).toContain("Recommended for your store");
     expect(html).toContain('data-entry-id="finder-matrix"');
     expect(html).not.toContain('data-entry-id="hero-carousel"');
+  });
+
+  it("on a phone, shows the recommended list open, two a row, with every category folded under it (F-147h)", () => {
+    const { html } = setup(true, true);
+    expect(html).toContain("data-recommended-phone");
+    expect(html).toContain("grid grid-cols-2");
+    // Not a folding group: no toggle for it, and the categories under it start folded.
+    expect(html).not.toContain("aria-controls=\"library-recommended\"");
+    expect(html.indexOf("Good places to start")).toBeLessThan(html.indexOf("aria-expanded"));
+    expect(html.match(/data-entry-id=/g)).toHaveLength(STARTER_ENTRIES.length);
+    expect(html).not.toContain("aria-expanded=\"true\"");
+    // No hover on a phone: the Add badge always shows on the cards.
+    expect(html).not.toContain("opacity-0 group-hover/card:opacity-100");
+  });
+
+  it("on a phone without the Liquid library, opens the first section category so a card is one tap away", () => {
+    const desktop = setup(false).html;
+    expect(desktop).not.toContain("aria-expanded=\"true\"");
+    const phone = setup(false, true).html;
+    expect(phone.match(/aria-expanded="true"/g)).toHaveLength(1);
   });
 
   it("without it, lists SECTION_PRESETS as today", () => {

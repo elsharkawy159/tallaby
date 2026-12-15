@@ -36,9 +36,21 @@ function sectionIcon(sectionId: string) {
  * Rows are sortable by their grip (mouse, touch, or keyboard: Space, arrows,
  * Space): sections among the page sections, elements among their siblings
  * only. Moving an element into another container is done on the canvas,
- * where the drop is checked against the element rules.
+ * where the drop is checked against the element rules. `onPicked` (phones,
+ * F-147h) runs after a tap on a section, header or footer row selects it, so
+ * the editor can open its settings at once; the row buttons never call it.
  */
-export function LayersPanel({ store, commands, uiLocale }: { store: EditorStore; commands: EditorCommands; uiLocale: string }) {
+export function LayersPanel({
+  store,
+  commands,
+  uiLocale,
+  onPicked,
+}: {
+  store: EditorStore;
+  commands: EditorCommands;
+  uiLocale: string;
+  onPicked?: () => void;
+}) {
   const t = useTranslations("storeEditor.layers");
   const tTopBar = useTranslations("storeEditor.topBar");
   const pages = useStore(store, (s) => s.pages);
@@ -102,7 +114,10 @@ export function LayersPanel({ store, commands, uiLocale }: { store: EditorStore;
           expandable={rows.length > 0}
           expanded={open}
           onToggle={() => toggle(`chrome:${part}`)}
-          onSelect={() => store.getState().select({ target: part })}
+          onSelect={() => {
+            store.getState().select({ target: part });
+            onPicked?.();
+          }}
         />
         {open &&
           rows.map((node) => {
@@ -166,7 +181,10 @@ export function LayersPanel({ store, commands, uiLocale }: { store: EditorStore;
                 expandable={tree.length > 0}
                 expanded={open}
                 onToggle={() => toggle(instance.id)}
-                onSelect={() => store.getState().select(sectionSel)}
+                onSelect={() => {
+                  store.getState().select(sectionSel);
+                  onPicked?.();
+                }}
                 actions={
                   <>
                     <RowAction label={t("moveUp")} disabled={index === 0} onClick={() => run(sectionSel, () => commands.move(-1))}>

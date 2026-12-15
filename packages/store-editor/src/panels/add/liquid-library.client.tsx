@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDraggable } from "@dnd-kit/core";
 import { toast } from "sonner";
-import { Loader2, Plus, Search, Sparkles, X } from "lucide-react";
+import { BadgeCheck, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import { useStore } from "zustand";
 import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
 import { LIBRARY_CATEGORIES } from "@workspace/store-sections/render";
@@ -36,7 +36,9 @@ const pick = (value: { ar?: string; en?: string }, locale: string) => (locale ==
  * exists. Click adds it after the selected section (or at the end), drag
  * places it where it is dropped; either way the host builds it on the server
  * and the new section is selected. Old tree sections already on the page are
- * not touched.
+ * not touched. On a phone (`compact`, F-147h) the recommended list is always
+ * open, two cards a row, with every category folded under it, so adding a
+ * section takes the Add button and one tap on a card.
  */
 export function LiquidLibrary({
   store,
@@ -44,12 +46,15 @@ export function LiquidLibrary({
   build,
   commands,
   uiLocale,
+  compact = false,
 }: {
   store: EditorStore;
   cards: readonly EditorLibraryCard[];
   build: NonNullable<EditorAdapter["buildLibrarySection"]>;
   commands: EditorCommands;
   uiLocale: string;
+  /** Phones and small tablets (the Add sheet). */
+  compact?: boolean;
 }) {
   const t = useTranslations("storeEditor.add.library");
   const tErrors = useTranslations("storeEditor.errors");
@@ -79,6 +84,14 @@ export function LiquidLibrary({
     }
   };
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+  const recommendedTitle = t(recommended.industryMatched ? "recommended" : "starter");
+  const recommendedList = (
+    <ul className={compact ? "grid grid-cols-2 gap-x-3 gap-y-4" : "space-y-4"} data-recommended>
+      {recommended.cards.map((card) => (
+        <LiquidCard key={card.id} card={card} icon={iconOf(card)} uiLocale={uiLocale} busy={busy === card.id} compact={compact} onAdd={() => void add(card)} />
+      ))}
+    </ul>
+  );
   const askAi = () => agentChatOf(store).setOpen(true);
 
   return (
@@ -119,18 +132,25 @@ export function LiquidLibrary({
       <div className="min-h-0 flex-1 overflow-y-auto px-3" data-liquid-library>
         <MyBlocks query={query} onInsert={commands.insertBlock} />
         {!searching && recommended.cards.length > 0 && (
-          <CategoryGroup
-            category={{ id: RECOMMENDED, icon: "badge-check", name: { ar: t(recommended.industryMatched ? "recommended" : "starter"), en: t(recommended.industryMatched ? "recommended" : "starter") } }}
-            uiLocale={uiLocale}
-            open={open === RECOMMENDED}
-            onToggle={() => toggle(RECOMMENDED)}
-          >
-            <ul className="space-y-4" data-recommended>
-              {recommended.cards.map((card) => (
-                <LiquidCard key={card.id} card={card} icon={iconOf(card)} uiLocale={uiLocale} busy={busy === card.id} onAdd={() => void add(card)} />
-              ))}
-            </ul>
-          </CategoryGroup>
+          compact ? (
+            // Phones (F-147h): always open, two a row, never folded by opening a category.
+            <section className="border-b pb-4" data-recommended-phone>
+              <h3 className="flex items-center gap-2.5 py-3 text-sm font-medium text-foreground/90">
+                <BadgeCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                {recommendedTitle}
+              </h3>
+              {recommendedList}
+            </section>
+          ) : (
+            <CategoryGroup
+              category={{ id: RECOMMENDED, icon: "badge-check", name: { ar: recommendedTitle, en: recommendedTitle } }}
+              uiLocale={uiLocale}
+              open={open === RECOMMENDED}
+              onToggle={() => toggle(RECOMMENDED)}
+            >
+              {recommendedList}
+            </CategoryGroup>
+          )
         )}
         {groups.length === 0 ? (
           ownBlocks.length > 0 ? null : (
@@ -161,7 +181,7 @@ export function LiquidLibrary({
             >
               <ul className="space-y-4">
                 {inCategory.map((card) => (
-                  <LiquidCard key={card.id} card={card} icon={category.icon} uiLocale={uiLocale} busy={busy === card.id} onAdd={() => void add(card)} />
+                  <LiquidCard key={card.id} card={card} icon={category.icon} uiLocale={uiLocale} busy={busy === card.id} compact={compact} onAdd={() => void add(card)} />
                 ))}
               </ul>
             </CategoryGroup>
@@ -176,7 +196,22 @@ export function LiquidLibrary({
 const RECOMMENDED = "recommended";
 
 /** One entry: its picture (or a placeholder), its name; click adds it, drag places it. */
-function LiquidCard({ card, icon, uiLocale, busy, onAdd }: { card: LiquidLibraryCard; icon: string; uiLocale: string; busy: boolean; onAdd: () => void }) {
+function LiquidCard({
+  card,
+  icon,
+  uiLocale,
+  busy,
+  compact = false,
+  onAdd,
+}: {
+  card: LiquidLibraryCard;
+  icon: string;
+  uiLocale: string;
+  busy: boolean;
+  /** Phones: there is no hover, so the Add badge always shows (a tap adds). */
+  compact?: boolean;
+  onAdd: () => void;
+}) {
   const t = useTranslations("storeEditor.add");
   const label = pick(card.name, uiLocale);
   const data = useDragData({ kind: "library", entryId: card.id }, label);
@@ -208,7 +243,7 @@ function LiquidCard({ card, icon, uiLocale, busy, onAdd }: { card: LiquidLibrary
           <span
             className={cn(
               "pointer-events-none absolute inset-x-2 bottom-2 flex justify-center transition-opacity motion-reduce:transition-none",
-              !busy && "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100",
+              !busy && !compact && "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100",
             )}
           >
             <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-sm">

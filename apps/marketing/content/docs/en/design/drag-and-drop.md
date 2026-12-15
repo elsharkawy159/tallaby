@@ -9,6 +9,8 @@ sources:
   - packages/store-editor/src/shell/editor-topbar.client.tsx
   - packages/store-editor/src/shell/editor-rail.client.tsx
   - packages/store-editor/src/shell/phone-action-bar.client.tsx
+  - packages/store-editor/src/panels/add/liquid-library.client.tsx
+  - packages/store-editor/src/panels/layers-panel.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
 ---
@@ -41,7 +43,10 @@ Made a mistake? Press **Undo** or Ctrl+Z. Edit a product's name and price on the
 1. Tap a section. A bar shows its name and big buttons.
 2. Press **Edit** to change its text, photo or link.
 3. Press **Up** or **Down** to move it, **Hide** to hide it, or **Delete** to remove it.
-4. Press **Ask AI** to ask for a change, or **+** at the bottom to add a section.
+4. Press **Add below** to add a section under it. Tap a section in the list to add it.
+5. Press **Ask AI** to ask for a change.
+
+The **+** at the bottom opens the same list. In **Layers**, tap a section to open its settings.
 
 ## The tools
 

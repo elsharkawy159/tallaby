@@ -261,6 +261,8 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       addElement: closeAfter(commands.addElement),
       addPreset: closeAfter(commands.addPreset),
       addLibraryPreset: closeAfter(commands.addLibraryPreset),
+      // A Liquid library card (F-147h): the sheet closes once the built section is on the page.
+      addLibrarySection: closeAfter(commands.addLibrarySection),
       addFormSection: closeAfter(commands.addFormSection),
       addCodeSection: closeAfter(commands.addCodeSection),
       insertBlock: closeAfter(commands.insertBlock),
@@ -556,6 +558,23 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }
   };
 
+  // Phones (F-147h): a section picked in Layers opens its settings at once (one tap to edit).
+  const editPicked = () => {
+    setPanelOpen(false);
+    setInspectorOpen(true);
+  };
+  // Phones (F-147h): the action bar's "Add section below" opens Add › Sections; a card added from
+  // there goes right after the selected section (the panel inserts after the selection).
+  const addBelow =
+    railEnabled("add", capabilities) && !initial.readOnly
+      ? () => {
+          store.getState().setRail("add");
+          store.getState().setAddTab("sections");
+          setInspectorOpen(false);
+          setPanelOpen(true);
+        }
+      : undefined;
+
   const panelBody = (
     <>
       {rail === "add" && (
@@ -587,7 +606,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
           preview={{ ctx: baseCtx, catalog, posts: catalog.posts, designSystem, defaultLocale, fontClassName: initial.fontClassName, counts }}
         />
       )}
-      {rail === "layers" && <LayersPanel store={store} commands={panelCommands} uiLocale={uiLocale} />}
+      {rail === "layers" && <LayersPanel store={store} commands={panelCommands} uiLocale={uiLocale} onPicked={compact ? editPicked : undefined} />}
       {rail === "media" && (
         <MediaPanel store={store} storeId={initial.storeId} readOnly={initial.readOnly} category={initial.category} uiLocale={uiLocale} commands={panelCommands} />
       )}
@@ -814,7 +833,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
           </EditorSheet>
         )}
         {compact && hasSelection && !inspectorOpen && !panelSheetOpen && (
-          <PhoneActionBar store={store} commands={commands} uiLocale={uiLocale} readOnly={initial.readOnly} onEdit={() => setInspectorOpen(true)} />
+          <PhoneActionBar store={store} commands={commands} uiLocale={uiLocale} readOnly={initial.readOnly} onEdit={() => setInspectorOpen(true)} onAddBelow={addBelow} />
         )}
         </>
         )}

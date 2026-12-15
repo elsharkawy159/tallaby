@@ -446,7 +446,9 @@
       "delete": "Delete",
       "deleteLabel": "Delete section",
       "deleted": "Section deleted",
-      "undo": "Undo"
+      "undo": "Undo",
+      "addBelow": "Add below",
+      "addBelowLabel": "Add a section below this one"
     },
     "sidebar": {
       "label": "Properties",

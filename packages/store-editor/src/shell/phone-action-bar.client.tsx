@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Eye, EyeOff, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { cn } from "@workspace/ui/lib/utils";
@@ -18,7 +18,9 @@ import type { EditorStore } from "../state/editor.store";
  * It names the section that was tapped and gives big labelled buttons, no
  * hover and no drag: Edit (the inspector sheet), Ask AI, and for a page
  * section Move up, Move down, Hide and Delete, which act on the whole
- * section even when one of its elements was tapped.
+ * section even when one of its elements was tapped. "Add section below"
+ * (`onAddBelow`) opens Add › Sections for a page section, and what is added
+ * there lands right after it.
  */
 export function PhoneActionBar({
   store,
@@ -26,12 +28,15 @@ export function PhoneActionBar({
   uiLocale,
   readOnly,
   onEdit,
+  onAddBelow,
 }: {
   store: EditorStore;
   commands: EditorCommands;
   uiLocale: string;
   readOnly: boolean;
   onEdit: () => void;
+  /** Opens the Add sheet; absent when this editor cannot add sections. */
+  onAddBelow?: () => void;
 }) {
   const t = useTranslations("storeEditor.phoneBar");
   const agent = useEditorAdapter().agent;
@@ -53,10 +58,23 @@ export function PhoneActionBar({
       aria-label={t("label", { name: title })}
       className="fixed inset-x-2.5 bottom-[calc(72px+env(safe-area-inset-bottom))] z-41 flex flex-col gap-1 rounded-[20px] bg-(--tallaby-teal-900) p-1.5 shadow-(--s-shadow-bar) md:bottom-4"
     >
-      <span className="min-w-0 px-2.5 pt-1 leading-tight">
-        <span className="block truncate text-[13px] font-bold text-white">{title}</span>
-        {detail && <span className="block truncate text-[11px] font-medium text-(--tallaby-teal-300)">{t("tapped", { name: detail })}</span>}
-      </span>
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="min-w-0 flex-1 px-2.5 pt-1 leading-tight">
+          <span className="block truncate text-[13px] font-bold text-white">{title}</span>
+          {detail && <span className="block truncate text-[11px] font-medium text-(--tallaby-teal-300)">{t("tapped", { name: detail })}</span>}
+        </span>
+        {structure && onAddBelow && (
+          <button
+            type="button"
+            title={t("addBelowLabel")}
+            onClick={() => onSection(onAddBelow)}
+            className="flex h-10 shrink-0 items-center gap-1 rounded-xl bg-white/12 px-3 text-[12px] font-bold text-white active:bg-white/20"
+          >
+            <Plus className="size-4" aria-hidden />
+            {t("addBelow")}
+          </button>
+        )}
+      </div>
       <div className="flex items-stretch gap-1">
         <Tool label={t("edit")} onClick={onEdit} primary>
           <SlidersHorizontal className="size-[19px]" aria-hidden />

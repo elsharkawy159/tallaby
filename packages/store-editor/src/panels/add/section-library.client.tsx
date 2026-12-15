@@ -33,6 +33,7 @@ import { offeredPresets, offersProductParts } from "../../lib/editor-pages.lib";
 import { getInstance, refOf } from "../../lib/editor-selection.lib";
 import { resolveCanvasCatalog, resolveCanvasContent } from "../../lib/editor.lib";
 import type { EditorStore } from "../../state/editor.store";
+import { useIsBelowLg } from "../../state/use-media-query.client";
 import { useCodeBlocks } from "../../blocks/code-blocks.client";
 import { MyBlocks, matchingBlocks } from "../../blocks/my-blocks.client";
 import type { SectionPreviewHost } from "./add-panel.client";
@@ -41,7 +42,14 @@ import { LiquidLibrary } from "./liquid-library.client";
 
 const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
 
-type SectionLibraryProps = { store: EditorStore; commands: EditorCommands; uiLocale: string; preview: SectionPreviewHost };
+type SectionLibraryProps = {
+  store: EditorStore;
+  commands: EditorCommands;
+  uiLocale: string;
+  preview: SectionPreviewHost;
+  /** The phone layout (F-147h); follows the screen width when not given. */
+  compact?: boolean;
+};
 
 /**
  * Add › Sections. With the Liquid library on (F-146b: the host sent its cards
@@ -51,8 +59,10 @@ type SectionLibraryProps = { store: EditorStore; commands: EditorCommands; uiLoc
 export function SectionLibrary(props: SectionLibraryProps) {
   const cards = useStore(props.store, (s) => s.liquidLibrary);
   const build = useEditorAdapter().buildLibrarySection;
-  if (cards && build) return <LiquidLibrary store={props.store} cards={cards} build={build} commands={props.commands} uiLocale={props.uiLocale} />;
-  return <PresetLibrary {...props} />;
+  const belowLg = useIsBelowLg();
+  const compact = props.compact ?? belowLg;
+  if (cards && build) return <LiquidLibrary store={props.store} cards={cards} build={build} commands={props.commands} uiLocale={props.uiLocale} compact={compact} />;
+  return <PresetLibrary {...props} compact={compact} />;
 }
 
 /**
@@ -69,16 +79,16 @@ function PresetLibrary({
   commands,
   uiLocale,
   preview,
+  compact = false,
 }: {
   store: EditorStore;
   commands: EditorCommands;
   uiLocale: string;
   preview: SectionPreviewHost;
+  compact?: boolean;
 }) {
   const t = useTranslations("storeEditor.add.library");
   const tAdd = useTranslations("storeEditor.add");
-  // One category open at a time (Hero first), so the list stays short.
-  const [open, setOpen] = useState<LibraryCategoryId | null>(null);
   const [query, setQuery] = useState("");
   const [zoom, setZoom] = useState<SectionPreset | null>(null);
   const setWide = useStore(store, (s) => s.setLibraryWide);
@@ -94,6 +104,11 @@ function PresetLibrary({
   const presets = useMemo(
     () => offeredPresets(keepsChrome ? allPresets : allPresets.filter((p) => !presetChromePart(p)), productParts),
     [allPresets, keepsChrome, productParts],
+  );
+  // One category open at a time, so the list stays short. On a phone the first page section category
+  // starts open, so a section is one tap away once the Add sheet opens (F-147h).
+  const [open, setOpen] = useState<LibraryCategoryId | null>(() =>
+    compact ? (LIBRARY_CATEGORIES.find((c) => presets.some((p) => p.category === c.id && !presetChromePart(p)))?.id ?? null) : null,
   );
   const selection = useStore(store, (s) => s.selection);
   const selectedInstance = useStore(store, (s) => {
@@ -375,7 +390,7 @@ function PresetCard({
           <span
             className={cn(
               "pointer-events-none absolute inset-x-2 bottom-2 flex justify-center transition-opacity motion-reduce:transition-none",
-              !headerCard && "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100",
+              !headerCard && "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 max-lg:opacity-100",
             )}
           >
             <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-sm">
@@ -398,7 +413,8 @@ function PresetCard({
         onClick={onZoom}
         aria-label={`${t("library.preview")}: ${label}`}
         title={t("library.preview")}
-        className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-md border bg-background/95 opacity-0 shadow-sm transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // Touch screens have no hover: the preview stays a small button in the corner, and a tap on the card adds it (F-147h).
+        className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-md border bg-background/95 opacity-0 shadow-sm transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:size-9 max-lg:opacity-100"
       >
         <ZoomIn className="size-3.5" aria-hidden />
       </button>

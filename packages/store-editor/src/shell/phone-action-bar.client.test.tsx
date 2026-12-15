@@ -95,6 +95,22 @@ describe("phoneBarInfo (F-147h)", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("adds below the tapped section: the section is selected, so the Add panel inserts right after it", () => {
+    const store = editor();
+    const commands = createEditorCommands(store);
+    store.getState().select({ target: "page", sectionId: "a", nodeId: "text-a" });
+    const open = vi.fn();
+    runOnSection(store, open);
+    expect(open).toHaveBeenCalledOnce();
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: "a" });
+    // What the Add sheet does with a picked card (no drop place): right after the selected section.
+    expect(commands.addLibrarySection(section("new"))).toBe(true);
+    const ids = store.getState().pages[0]!.content.sections.map((s) => s.id);
+    const added = store.getState().selection;
+    expect(ids).toHaveLength(4);
+    expect(added?.target === "page" && ids.indexOf(added.sectionId)).toBe(1);
+  });
+
   it("reports a hidden section", () => {
     const store = editor();
     const commands = createEditorCommands(store);
@@ -105,11 +121,27 @@ describe("phoneBarInfo (F-147h)", () => {
 });
 
 describe("phone action bar (F-147h)", () => {
-  const bar = (store = editor(), readOnly = false, adapter?: EditorAdapter, locale: "en" | "ar" = "en") => {
+  const bar = (store = editor(), readOnly = false, adapter?: EditorAdapter, locale: "en" | "ar" = "en", onAddBelow?: () => void) => {
     // Server rendering reads the initial state; this one starts from the selection set above.
     store.getInitialState = store.getState;
-    return render(<PhoneActionBar store={store} commands={createEditorCommands(store)} uiLocale={locale} readOnly={readOnly} onEdit={() => {}} />, adapter, locale);
+    return render(
+      <PhoneActionBar store={store} commands={createEditorCommands(store)} uiLocale={locale} readOnly={readOnly} onEdit={() => {}} onAddBelow={onAddBelow} />,
+      adapter,
+      locale,
+    );
   };
+
+  it("offers Add below for a page section when the editor can add sections", () => {
+    const store = editor();
+    store.getState().select({ target: "page", sectionId: "b", nodeId: "text-b" });
+    expect(bar(store, false, withAgent, "en", () => {})).toContain("title=\"Add a section below this one\"");
+    expect(bar(store, false, withAgent, "ar", () => {})).toContain(">قسم تحته</button>");
+    // No Add sheet in this editor, a read-only editor, or the header: no button.
+    expect(bar(store)).not.toContain("Add a section below");
+    expect(bar(store, true, withAgent, "en", () => {})).not.toContain("Add a section below");
+    store.getState().select({ target: "header" });
+    expect(bar(store, false, withAgent, "en", () => {})).not.toContain("Add a section below");
+  });
 
   it("shows big labelled section buttons, Move up off for the first section", () => {
     const store = editor();

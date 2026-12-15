@@ -9,6 +9,8 @@ sources:
   - packages/store-editor/src/shell/editor-topbar.client.tsx
   - packages/store-editor/src/shell/editor-rail.client.tsx
   - packages/store-editor/src/shell/phone-action-bar.client.tsx
+  - packages/store-editor/src/panels/add/liquid-library.client.tsx
+  - packages/store-editor/src/panels/layers-panel.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
 ---
@@ -41,7 +43,10 @@ sources:
 1. اضغط قسمًا. يظهر شريط باسمه وأزرار كبيرة.
 2. اضغط **تعديل** لتغيّر نصه أو صورته أو رابطه.
 3. اضغط **لأعلى** أو **لأسفل** لتنقله، أو **إخفاء** لتخفيه، أو **حذف** لتحذفه.
-4. اضغط **اسأل AI** لتطلب تغييرًا، أو **+** في الأسفل لتضيف قسمًا.
+4. اضغط **قسم تحته** لتضيف قسمًا تحته. اضغط قسمًا من القائمة ليُضاف.
+5. اضغط **اسأل AI** لتطلب تغييرًا.
+
+زر **+** في الأسفل يفتح القائمة نفسها. وفي **الطبقات**، اضغط قسمًا لتفتح إعداداته.
 
 ## الأدوات
 

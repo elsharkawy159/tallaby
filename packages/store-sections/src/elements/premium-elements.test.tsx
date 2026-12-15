@@ -97,6 +97,9 @@ describe("marquee element", () => {
     const html = render(tree(20), { mode: "edit" });
     expect(html).not.toContain("data-marquee-track");
     expect(html.match(/>One</g)).toHaveLength(1);
+    // One row that never wraps (a phone canvas used to stack the messages, F-147h), clipped like the strip.
+    expect(html).toContain("flex-nowrap overflow-x-clip");
+    expect(html).not.toContain("flex-wrap");
   });
 
   it("only moves without reduced motion and stops with Animations off", () => {

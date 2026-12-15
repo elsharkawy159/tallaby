@@ -446,7 +446,9 @@
       "delete": "حذف",
       "deleteLabel": "حذف القسم",
       "deleted": "تم حذف القسم",
-      "undo": "تراجع"
+      "undo": "تراجع",
+      "addBelow": "قسم تحته",
+      "addBelowLabel": "أضف قسمًا تحت هذا القسم"
     },
     "sidebar": {
       "label": "الخصائص",

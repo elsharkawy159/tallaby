@@ -894,11 +894,13 @@ function renderNode(node: ComponentNode, ctx: RenderContext, depth: number, scop
     case "slide":
       return <SlideElement attrs={attrs}>{kids()}</SlideElement>;
     case "marquee": {
-      // The editor shows one still row (selection outlines must not move). Publicly two copies of the row
-      // loop (`MOTION_CSS`); the second is hidden from assistive tech and focus.
+      // The editor shows one still row (selection outlines must not move), clipped like the moving strip:
+      // it never wraps, so a narrow canvas (a phone) does not stack the messages (F-147h). Its items keep
+      // their own width, as in the storefront's row. Publicly two copies of the row loop (`MOTION_CSS`);
+      // the second is hidden from assistive tech and focus.
       if (ctx.mode === "edit") {
         return (
-          <div {...attrs} className="flex min-w-0 flex-row flex-wrap">
+          <div {...attrs} className="flex min-w-0 flex-row flex-nowrap overflow-x-clip [&>*]:shrink-0">
             {kids()}
           </div>
         );
