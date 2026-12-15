@@ -23,7 +23,7 @@ describe("TEMPLATE_RELEASES", () => {
   });
 
   it("gives the latest of the two days", () => {
-    expect(templateReleasedAt("tallaby-classic")).toBe("2026-12-04");
+    expect(templateReleasedAt("tallaby-classic")).toBe("2026-12-15");
     expect(templateReleasedAt("khodra")).toBe("2026-12-05");
     expect(templateReleasedAt("no-such-template")).toBeNull();
   });

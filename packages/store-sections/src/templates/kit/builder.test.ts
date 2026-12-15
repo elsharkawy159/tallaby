@@ -18,6 +18,7 @@ import { templateEssentials } from "../essentials";
 import { prepareTemplateForStore, type ShopNameSwap } from "../prepare";
 import { shopNameTargets } from "./theme";
 import { FIXTURE_CONTENT, FIXTURE_KEY, FIXTURE_THEME } from "./__fixtures__/theme.fixture";
+import { CLASSIC_TREE } from "../editions/__fixtures__/classic-tree.fixture";
 
 const onFixture = (pack: Edition): Edition => ({ ...pack, looks: [FIXTURE_KEY, ...pack.looks] });
 const PACKS: readonly Edition[] = [onFixture(DRESSES)];
@@ -26,16 +27,19 @@ const lookup = (key: string) => (key === FIXTURE_KEY ? FIXTURE_THEME : CODE_TEMP
 /** The hand-written Liquid templates: Liquid, and no edition-ready look (a kit theme such as `fashion-luxe` takes packs). */
 /**
  * An edition-ready tree look of the catalogue (the first left); since the food batch (F-146h, 2026-12-15) every
- * edition-ready look is a Liquid theme, so then any other tree template.
+ * edition-ready look is a Liquid theme, so then any other tree template; once none is left (Tallaby Classic, v11, was
+ * the last), the test-only tree of Classic v10 under its own key (it is never registered).
  */
 const TREE_LOOK = () =>
   CODE_TEMPLATES.find((template) => isEditionReady(template.key) && !isLiquidTemplate(template.key)) ??
-  CODE_TEMPLATES.find((template) => template !== DEFAULT_TEMPLATE && !isLiquidTemplate(template.key))!;
+  CODE_TEMPLATES.find((template) => template !== DEFAULT_TEMPLATE && !isLiquidTemplate(template.key)) ??
+  { ...CLASSIC_TREE, key: "classic-tree" };
 const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key) && !isEditionReady(template.key));
 
 describe("which templates the AI store builder may offer", () => {
   it("offers every tree template, with or without a niche", () => {
-    for (const niche of [null, "dresses", "no-such-niche"]) expect(builderOffers(DEFAULT_TEMPLATE, niche)).toBe(true);
+    // Tallaby Classic v10, the test-only tree fixture (Classic itself is Liquid since v11).
+    for (const niche of [null, "dresses", "no-such-niche"]) expect(builderOffers(CLASSIC_TREE, niche)).toBe(true);
     // An edition-ready tree look, whichever is left as the batches turn looks into Liquid themes (`fashion-luxe` and `vella` were ones).
     const tree = TREE_LOOK();
     expect(isLiquidTemplate(tree.key)).toBe(false);
@@ -60,7 +64,9 @@ describe("which templates the AI store builder may offer", () => {
   it("chooses from every tree template and every Liquid theme that takes packs", () => {
     const pool = builderTemplates([...CODE_TEMPLATES, FIXTURE_THEME]);
     expect(pool).toContain(FIXTURE_THEME);
-    expect(pool).toContain(DEFAULT_TEMPLATE);
+    // Tallaby Classic is Liquid since v11 and takes no packs: like every hand-written Liquid template, the builder could not fill it.
+    expect(NATIVE_LIQUID).toContain(DEFAULT_TEMPLATE);
+    expect(pool).not.toContain(DEFAULT_TEMPLATE);
     for (const template of NATIVE_LIQUID) expect(pool).not.toContain(template);
     expect(pool).toHaveLength(CODE_TEMPLATES.length - NATIVE_LIQUID.length + 1);
   });

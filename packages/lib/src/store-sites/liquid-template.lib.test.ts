@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateSiteConfig, type PageContent } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { CODE_TEMPLATES, LANDING_CATEGORY, isLiquidTemplate, prepareTemplateForStore, templateEssentials } from "@workspace/store-sections/templates";
+import { CODE_TEMPLATES, DEFAULT_TEMPLATE, LANDING_CATEGORY, isLiquidTemplate, prepareTemplateForStore, templateEssentials, templateStarter } from "@workspace/store-sections/templates";
 import { findHeroBanners } from "@workspace/store-sections/hero-banners";
 import { isNotHeroDesign } from "@workspace/store-sections/render";
 import { codeSectionNode } from "@workspace/store-sections/agent";
@@ -64,6 +64,16 @@ describe("templates as Liquid for new sellers (F-121f)", () => {
       expect(startsWithLiquid(all.filter((r) => r.key !== off), "2026-12-04 00:00:00+00")).toBe(false);
     }
     expect(startsWithLiquid([row("code_sections"), row("code_blocks"), row("liquid_templates", true, null)], "2026-12-04 00:00:00+00")).toBe(false);
+  });
+
+  it("never converts a section that is Liquid already (Tallaby Classic v11): the same object stays", () => {
+    const home = templateStarter(DEFAULT_TEMPLATE.config()).pages.find((p) => p.isHome)!.content;
+    const liquid = home.sections.filter(isCode);
+    expect(liquid.map((s) => s.id)).toEqual(["tallaby-classic-hero", "tallaby-classic-collections", "tallaby-classic-products", "tallaby-classic-newsletter"]);
+    const after = pageAsLiquid(home, options(true));
+    for (const section of liquid) expect(after.sections.find((s) => s.id === section.id)).toBe(section);
+    // The tree category carousel still becomes code; the paged grid stays a tree.
+    expect(after.sections.filter(isCode).length).toBe(liquid.length + 1);
   });
 
   it("leaves a section it can't convert as it is", () => {

@@ -167,7 +167,9 @@ describe("files of a draft", () => {
 
 describe("problems in a file", () => {
   const draft = template("tallaby-classic");
-  const file = siteFiles(draft).find((f) => f.id.startsWith("page:"))!;
+  // A tree section's file (Tallaby Classic's page sections are Liquid since v11; its home keeps two library product lists as trees).
+  const file = siteFiles(draft).find((f) => f.id.startsWith("page:") && f.kind === "json")!;
+  const fileSection = draft.pages.flatMap((p) => p.content.sections.map((s) => [pageFileId(p.id, s.id), s.id] as const)).find(([id]) => id === file.id)![1];
 
   it("places a JSON error at its line and column", () => {
     expect(applyFile(draft, "theme", '{\n  "colors": {\n    "primary": #fff\n  }\n}')).toEqual({
@@ -191,7 +193,8 @@ describe("problems in a file", () => {
 
   it("keeps the section's id whatever the text says", () => {
     const result = applyFile(draft, file.id, JSON.stringify({ ...JSON.parse(file.text), id: "stolen" }));
-    expect(result.success && result.change.type === "page" && result.change.content.sections[0]!.id).toBe(draft.pages[0]!.content.sections[0]!.id);
+    expect(result.success && result.change.type === "page" && result.change.content.sections.some((s) => s.id === fileSection)).toBe(true);
+    expect(result.success && result.change.type === "page" && result.change.content.sections.some((s) => s.id === "stolen")).toBe(false);
   });
 
   it("places code problems in the file, not in the stored template or stylesheet", () => {
@@ -320,7 +323,9 @@ describe("the values of a code file's fields", () => {
     }
   });
   it("are only a code file's", () => {
-    for (const id of ["theme", "footer", pageFileId("page-0", draft.pages[0]!.content.sections[0]!.id), pageFileId("page-0", "gone"), blockFileId("gone"), "x"]) {
+    // A tree section of the home: Tallaby Classic's best sellers (its Liquid sections are code files).
+    const treeSection = draft.pages[0]!.content.sections.find((s) => s.componentTree?.[0]?.children[0]?.type !== "code")!;
+    for (const id of ["theme", "footer", pageFileId("page-0", treeSection.id), pageFileId("page-0", "gone"), blockFileId("gone"), "x"]) {
       expect(applyCodeValues(draft, id, values), id).toBeNull();
     }
   });

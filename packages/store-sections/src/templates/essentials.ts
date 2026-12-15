@@ -16,7 +16,8 @@
  *   store with no such category or no products in it gets no row (the
  *   catalog returns none and the renderer hides the section).
  * - Other pages: their page header and every section with store records or a
- *   store form (a contact page keeps its form).
+ *   store form (a contact page keeps its form; a Liquid section's `form`
+ *   setting counts when it holds one).
  * - The product page (`kind: "product"`): every section with a product element
  *   (gallery, buy box, content, reviews, ...) or a record list (related products),
  *   because the page is useless without them; template copy such as the
@@ -78,7 +79,16 @@ function hasNode(nodes: readonly ComponentNode[] | undefined, match: (node: Comp
 }
 
 const listsRecords = (section: SectionInstance) => hasNode(section.componentTree, (node) => RECORD_LISTS.has(node.type)) || liquidListsRecords(section);
-const hasForm = (section: SectionInstance) => hasNode(section.componentTree, (node) => node.type === "storeForm");
+/** A store form: a `storeForm` element, or a Liquid section whose `form` setting holds one (Tallaby Classic's contact section). */
+const hasForm = (section: SectionInstance) =>
+  hasNode(section.componentTree, (node) => node.type === "storeForm") ||
+  (isLiquidSection(section) && hasNode(section.componentTree, (node) => node.type === "code" && codeFormSet(node)));
+
+/** A code element with a `form` setting that holds a value (a form kind or the store's form id). */
+function codeFormSet(node: ComponentNode): boolean {
+  const props = node.props as { schema?: { settings?: { id?: unknown; type?: unknown }[] }; settings?: Record<string, unknown> };
+  return (props.schema?.settings ?? []).some((def) => def.type === "form" && typeof def.id === "string" && typeof props.settings?.[def.id] === "string" && props.settings[def.id] !== "");
+}
 
 const isProductList = (node: ComponentNode) => node.type === "productList";
 

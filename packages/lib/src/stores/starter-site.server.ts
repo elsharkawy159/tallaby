@@ -30,12 +30,13 @@
  */
 import { logServerError } from "@workspace/db/log";
 import { and, eq, isNull, sql, storeDesignSystems, storePages, stores, templateInstalls, type db } from "@workspace/db";
-import { validateSiteConfig, type SiteConfig } from "@workspace/store-sections";
+import type { SiteConfig } from "@workspace/store-sections";
 import { designSystemColumns } from "../store-sites/design-system.lib";
-import { DEFAULT_TEMPLATE, getCodeTemplate, prepareTemplateForStore, templateFormNeeds, templateMeta, templateStarter, type TemplateMeta } from "@workspace/store-sections/templates";
+import { DEFAULT_TEMPLATE, getCodeTemplate, templateFormNeeds, templateMeta, templateStarter, type TemplateMeta } from "@workspace/store-sections/templates";
 import { loadDefaultTemplate } from "../store-sites/template-rows.server";
 import { createStoreForm } from "../store-forms/server";
 import { starterFormInput } from "../store-forms/starter-forms.lib";
+import { fitStarterSite, starterLocale } from "./starter-site.lib";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Queryable = Tx | typeof db;
@@ -81,7 +82,7 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
     .returning({ id: storePages.id });
   if (!claimed) return false;
 
-  const locale = store.defaultLocale === "en" ? "en" : "ar";
+  const locale = starterLocale(store.defaultLocale);
   const formIds: Record<string, string> = {};
   for (const kind of templateFormNeeds(config)) {
     const input = starterFormInput(kind, locale);
@@ -89,9 +90,8 @@ export async function seedStarterSite(q: Queryable, store: StarterStore, withDes
     const created = await createStoreForm(store.sellerId, store.id, input, q);
     if (created.success) formIds[kind] = created.data.id;
   }
-  const fitted = validateSiteConfig(prepareTemplateForStore(config, { defaultLocale: locale, storeName: store.name, formIds }));
-  if (!fitted.success) throw new Error(`Default template ${template.key} is invalid`);
-  const site = fitted.data;
+  const site = fitStarterSite(config, store, formIds);
+  if (!site) throw new Error(`Default template ${template.key} is invalid`);
 
   if (withDesignSystem) {
     await q

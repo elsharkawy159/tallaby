@@ -9,11 +9,13 @@
  * (Website › Design › Store banner), the header and the footer (their options,
  * and the pages where code never runs: cart, checkout, account) and the
  * product page. So does any section that can't look the same: the home page's
- * main product grid, which has page numbers. Pure.
+ * main product grid, which has page numbers. A section that is Liquid already
+ * (a Liquid template's, Tallaby Classic's since v11) is kept as it is. Pure.
  */
 import type { PageContent, SectionInstance } from "@workspace/store-sections";
 import { treeToCode } from "@workspace/store-sections/code-from-tree";
 import { findHeroBanners } from "@workspace/store-sections/hero-banners";
+import { isLiquidSection } from "@workspace/store-sections/templates";
 import { codeSection, type MakeId } from "./blocks.lib";
 
 /** Code a page's template may bring (`MAX_PAGE_CODE_BYTES` is 400 KB): the rest is the seller's to add. */
@@ -52,7 +54,8 @@ export function pageAsLiquid(content: PageContent, options: Options): PageConten
   let left = MAX_TEMPLATE_CODE_BYTES;
   let changed = false;
   const sections = content.sections.map((section, index) => {
-    if (section.id === hero) return section;
+    // A section already in Liquid (a Liquid template, Tallaby Classic since v11) stays as it is: never converted twice.
+    if (section.id === hero || isLiquidSection(section)) return section;
     const code = asCode(section, index === 0, options);
     if (!code || code.bytes > left) return section;
     left -= code.bytes;

@@ -3,7 +3,8 @@
  * with the version rules of `blocks.server.ts` and the same file functions and
  * server checks. `host.edit` is "someone else" saving from another tab.
  */
-import { CODE_TEMPLATES, type PageContent, type SectionInstance } from "@workspace/store-sections";
+import { readFileSync } from "node:fs";
+import { CODE_TEMPLATES, type PageContent, type SectionInstance, type SiteConfig } from "@workspace/store-sections";
 import { codeNodeFromFile } from "@workspace/store-sections/code-server";
 import { CLASSIC_TOKENS } from "@workspace/store-sections/render";
 import { chromeWithCode, codeSection, findCodeCard, replaceCards, type CodeProps } from "@workspace/lib/store-sites/blocks";
@@ -27,9 +28,16 @@ const PROMO: CodeProps = {
 let made = 0;
 const makeId = () => `n-t${++made}`;
 
-/** A store on the default template: home with its sections and one code section, an empty page and a saved block. */
-export function templateDraft(templateKey = "tallaby-classic"): SiteDraft {
-  const config = CODE_TEMPLATES.find((t) => t.key === templateKey)!.config();
+/**
+ * Tallaby Classic v10's element-tree build (Classic's page sections are Liquid since v11): the tests read a home
+ * of Drag & Drop sections. It is the output guarded byte for byte by `classic/niche-content.test.ts`.
+ */
+const classicTreeConfig = (): SiteConfig =>
+  (JSON.parse(readFileSync(new URL("../../../store-sections/src/templates/classic/__fixtures__/tallaby-classic.v10.json", import.meta.url), "utf8")) as { config: SiteConfig }).config;
+
+/** A store on the default template (by default Classic v10's trees): home with its sections and one code section, an empty page and a saved block. */
+export function templateDraft(templateKey?: string): SiteDraft {
+  const config = templateKey ? CODE_TEMPLATES.find((t) => t.key === templateKey)!.config() : classicTreeConfig();
   const home = config.pages.find((p) => p.isHome)!;
   const promo: SectionInstance = { ...codeSection(PROMO, makeId), id: "s-promo" };
   return {

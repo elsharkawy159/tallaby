@@ -7,23 +7,26 @@
  * copy and photos that name the trade are swapped, in place.
  *
  * It works on Classic's built config (before `templateStarter` and
- * `prepareTemplateForStore`), finding each node by its section id and its
- * role (or, for the one node with neither, Classic's own text), never by
- * position in a tree. A node it expects but cannot find throws, so a Classic
- * change that breaks a slot fails the tests instead of silently keeping the
- * generic copy; the server catches it and seeds plain Classic.
+ * `prepareTemplateForStore`). Since v11 the home and page sections are Liquid
+ * (`./liquid.ts`): it writes the pack's values into their settings, finding
+ * each section by its id and each slide by its block id; the header and the
+ * footer are still element trees, found by role (or, for the one node with
+ * neither, Classic's own text). A section, setting or node it expects but
+ * cannot find throws, so a Classic change that breaks a slot fails the tests
+ * instead of silently keeping the generic copy; the server catches it and
+ * seeds plain Classic.
  *
  * Without a pack Classic is untouched: nothing calls this, and
  * `niche-content.test.ts` checks Classic still builds its captured output.
  *
- * What is swapped (pack field → Classic element):
+ * What is swapped (pack field → Classic setting or element):
  * - hero slide 1: `photos.hero.wide`, `hero.alt`, `hero.eyebrow`,
  *   `hero.title`, `hero.cta`, and the store description as its line (a
  *   pack's `hero.line` is sometimes written for a search or finder hero);
  * - hero slide 2: `photos.story` with `story.alt` (its copy, "New arrivals
  *   are here", stays); slide 3: `photos.hero.tall` with `hero.alt` (its
  *   copy, "Our customers' favourites", stays);
- * - the categories title: `categories.title`;
+ * - the categories heading: `categories.title`;
  * - the header's search placeholder: `labels.search`, when the pack has one;
  * - the footer tagline: the demo store's description (a pack's
  *   `footer.line` often names its demo store);
@@ -35,16 +38,23 @@
  * Pure: no database, no React. Only the pack's type is imported, so the
  * catalog never imports the packs through Classic.
  */
-import type { SiteConfig } from "../../config/schema";
+import type { CodeNodeProps } from "../../code/code-node";
+import { normalizeSettingValue, type SettingDef } from "../../code/section-schema";
+import type { SectionInstance, SiteConfig } from "../../config/schema";
 import type { Localized } from "../../core/types";
 import type { Edition } from "../editions/types";
 import type { TemplateDefinition } from "../types";
+import { CLASSIC_LIQUID_IDS, classicLiquidId } from "./liquid";
 
 type Node = { type: string; props?: Record<string, unknown>; children?: Node[] };
-type Section = { id: string; componentTree?: Node[] };
+type TreeSection = { id: string; componentTree?: Node[] };
 
 /** Classic's own text of the header's search box (`chrome.ts`). */
 const SEARCH_TEXT = "ابحث عن منتج";
+
+const fail = (what: string): never => {
+  throw new Error(`Classic niche content: ${what}`);
+};
 
 function nodesOf(root: readonly Node[] | undefined, match: (node: Node) => boolean, out: Node[] = []): Node[] {
   for (const node of root ?? []) {
@@ -56,13 +66,13 @@ function nodesOf(root: readonly Node[] | undefined, match: (node: Node) => boole
 
 function one(root: readonly Node[] | undefined, match: (node: Node) => boolean, what: string): Node {
   const found = nodesOf(root, match);
-  if (found.length !== 1) throw new Error(`Classic niche content: expected one ${what}, found ${found.length}`);
+  if (found.length !== 1) fail(`expected one ${what}, found ${found.length}`);
   return found[0]!;
 }
 
 const byRole = (role: string) => (node: Node) => node.props?.role === role;
 
-/** Writes a localized value into a node prop: Arabic in the prop (Classic's base language), English in `translations.en`. */
+/** Writes a localized value into a tree node prop: Arabic in the prop (Classic's base language), English in `translations.en`. */
 function put(node: Node, key: string, value: Localized): void {
   const props = (node.props ??= {});
   props[key] = value.ar;
@@ -70,10 +80,23 @@ function put(node: Node, key: string, value: Localized): void {
   translations.en = { ...translations.en, [key]: value.en };
 }
 
-function sectionOf(sections: readonly Section[], id: string): Section {
-  const section = sections.find((s) => s.id === id);
-  if (!section) throw new Error(`Classic niche content: no section ${id}`);
-  return section;
+/** The code element's props of a Liquid section of a page, by its local id (`./liquid.ts`). */
+function codeOf(sections: readonly SectionInstance[], local: string): CodeNodeProps {
+  const id = classicLiquidId(local);
+  const section = sections.find((s) => s.id === id) ?? fail(`no section ${id}`);
+  const node = section.componentTree?.[0]?.children[0];
+  if (node?.type !== "code") fail(`section ${id} is not a Liquid section`);
+  return node!.props as CodeNodeProps;
+}
+
+/** Writes `value` into a setting of a section (or of one of its blocks), cleaned as the schema says; refuses a value the setting does not take. */
+function write(props: CodeNodeProps, setting: string, value: unknown, block?: string): void {
+  const target = block ? (props.blocks.find((b) => b.id === block) ?? fail(`no block ${block}`)) : undefined;
+  const defs: readonly SettingDef[] = target ? (props.schema.blocks.find((b) => b.type === target.type)?.settings ?? []) : props.schema.settings;
+  const def = defs.find((d) => "id" in d && d.id === setting) ?? fail(`no setting ${block ? `${block}.` : ""}${setting}`);
+  const clean = normalizeSettingValue(def, value);
+  if (clean === undefined) fail(`${JSON.stringify(value)?.slice(0, 60)} does not fit ${setting}`);
+  (target ? target.settings : props.settings)[setting] = clean;
 }
 
 /**
@@ -85,44 +108,41 @@ export function classicConfigWithEdition(config: SiteConfig, edition: Edition): 
   const { copy, photos } = edition;
   const home = site.pages.find((p) => p.isHome);
   const about = site.pages.find((p) => p.slug === "about");
-  if (!home || !about) throw new Error("Classic niche content: no home or about page");
-  const homeSections = home.content.sections as unknown as Section[];
+  if (!home || !about) fail("no home or about page");
+  const homeSections = home!.content.sections;
 
   // The banner carousel: slide 1 is the pack's hero, slides 2 and 3 keep their generic copy with the pack's photos.
-  const hero = sectionOf(homeSections, "tallaby-classic-hero-carousel");
-  const slides = nodesOf(hero.componentTree, (n) => n.type === "slide");
-  if (slides.length !== 3) throw new Error(`Classic niche content: expected three hero slides, found ${slides.length}`);
+  const hero = codeOf(homeSections, CLASSIC_LIQUID_IDS.hero);
+  const slides = hero.blocks.filter((b) => b.type === "slide");
+  if (slides.length !== 3) fail(`expected three hero slides, found ${slides.length}`);
   const slidePhotos: readonly { src: string; alt: Localized }[] = [
     { src: photos.hero.wide, alt: copy.hero.alt },
     { src: photos.story, alt: copy.story.alt },
     { src: photos.hero.tall, alt: copy.hero.alt },
   ];
   slides.forEach((slide, i) => {
-    const image = one(slide.children, byRole("image"), `image in hero slide ${i + 1}`);
-    image.props!.src = slidePhotos[i]!.src;
-    put(image, "alt", slidePhotos[i]!.alt);
+    write(hero, "image", slidePhotos[i]!.src, slide.id);
+    write(hero, "image_alt", slidePhotos[i]!.alt, slide.id);
   });
-  const first = slides[0]!.children;
-  put(one(first, byRole("eyebrow"), "hero eyebrow"), "text", copy.hero.eyebrow);
-  put(one(first, byRole("title"), "hero title"), "text", copy.hero.title);
-  put(one(first, byRole("subtitle"), "hero line"), "text", edition.demo.store.description);
-  put(one(first, byRole("cta"), "hero button"), "label", copy.hero.cta);
+  const first = slides[0]!.id;
+  write(hero, "eyebrow", copy.hero.eyebrow, first);
+  write(hero, "heading", copy.hero.title, first);
+  write(hero, "line", edition.demo.store.description, first);
+  write(hero, "button", copy.hero.cta, first);
 
-  const categories = sectionOf(homeSections, "tallaby-classic-categories-photo-tiles");
-  put(one(categories.componentTree, byRole("title"), "categories title"), "text", copy.categories.title);
+  write(codeOf(homeSections, CLASSIC_LIQUID_IDS.categories), "heading", copy.categories.title);
 
   if (copy.labels?.search && site.header) {
-    const header = site.header as unknown as Section;
+    const header = site.header as unknown as TreeSection;
     put(one(header.componentTree, (n) => n.type === "text" && n.props?.text === SEARCH_TEXT, "header search text"), "text", copy.labels.search);
   }
 
   if (site.footer) {
-    const footer = site.footer as unknown as Section;
+    const footer = site.footer as unknown as TreeSection;
     put(one(footer.componentTree, byRole("tagline"), "footer tagline"), "text", edition.demo.store.description);
   }
 
-  const aboutHeader = sectionOf(about.content.sections as unknown as Section[], "tallaby-about-header");
-  put(one(aboutHeader.componentTree, byRole("subtitle"), "about line"), "text", copy.about.line);
+  write(codeOf(about!.content.sections, CLASSIC_LIQUID_IDS.aboutHeader), "line", copy.about.line);
 
   return site;
 }

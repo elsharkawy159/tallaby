@@ -2,21 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TEMPLATE, getEdition } from "@workspace/store-sections/templates";
 import { codeTemplateConfig, loadDefaultTemplate } from "./template-rows.server";
 
-/** The first hero slide's title, in Arabic and English. */
+/** The first hero slide's title, in Arabic and English (Classic's hero is a Liquid slideshow since v11). */
 function heroTitle(config: NonNullable<ReturnType<typeof codeTemplateConfig>>) {
-  type Node = { type: string; props?: Record<string, unknown>; children?: Node[] };
   const home = config.pages.find((p) => p.isHome)!;
-  const hero = home.content.sections.find((s) => s.id === "tallaby-classic-hero-carousel") as unknown as { componentTree: Node[] };
-  const find = (nodes: Node[]): Node | undefined => {
-    for (const node of nodes) {
-      if (node.type === "heading" && node.props?.role === "title") return node;
-      const found = find(node.children ?? []);
-      if (found) return found;
-    }
-    return undefined;
-  };
-  const title = find(hero.componentTree)!;
-  return { ar: title.props!.text, en: (title.props!.translations as { en: { text: string } }).en.text };
+  const hero = home.content.sections.find((s) => s.id === "tallaby-classic-hero")!;
+  const code = hero.componentTree![0]!.children[0]!.props as { blocks: { type: string; settings: Record<string, unknown> }[] };
+  return code.blocks.find((b) => b.type === "slide")!.settings.heading;
 }
 
 describe("loadDefaultTemplate with a niche (ROADMAP F-139)", () => {

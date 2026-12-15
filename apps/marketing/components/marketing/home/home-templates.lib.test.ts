@@ -59,6 +59,7 @@ describe("latestHomeTemplates (owner, 2026-12-08: the most updated first)", () =
   it("shows the last added or updated templates first, at most HOME_TEMPLATE_COUNT", () => {
     const entry = (id: string, sortOrder: number) => ({ id, category: "fa", sortOrder, shot: null }) as unknown as GalleryEntry;
     const picked = latestHomeTemplates([entry("vella", 900), entry("no-release-row", 9999), entry("jouri", 1), entry("tallaby-classic", 5)], 3);
-    expect(picked.map((item) => item.id)).toEqual(["jouri", "tallaby-classic", "vella"]);
+    // Vella and Tallaby Classic (v11) both shipped on 2026-12-15, Jouri on 2026-12-08.
+    expect(picked.map((item) => item.id)).toEqual(["vella", "tallaby-classic", "jouri"]);
   });
 });

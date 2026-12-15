@@ -17,7 +17,7 @@ export type TemplateRelease = {
 };
 
 export const TEMPLATE_RELEASES: Readonly<Record<string, TemplateRelease>> = {
-  "tallaby-classic": { version: 10, added: "2026-10-19", updated: "2026-12-04" },
+  "tallaby-classic": { version: 11, added: "2026-10-19", updated: "2026-12-15" },
   "streetwear": { version: 8, added: "2026-10-20", updated: "2026-12-15" },
   "kasr": { version: 8, added: "2026-10-20", updated: "2026-12-15" },
   "techhub": { version: 6, added: "2026-10-20", updated: "2026-12-15" },

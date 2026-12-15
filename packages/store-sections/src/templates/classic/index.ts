@@ -46,6 +46,18 @@
  * designs. The home designs of v3 to v7 stay in `CLASSIC_DESIGNS` for the
  * stores that hold them.
  *
+ * v11 (owner, 2026-12-15: "all templates and sections should be in liquid";
+ * ROADMAP F-143l / F-146h): the home and content page sections are Liquid,
+ * a faithful copy of v10 (`./liquid.ts`; spec 2026-12-13 §8). The header,
+ * the footer, the product page and the home's two library product lists
+ * (`products-grid`, `products-category-carousel`) stay element trees, as in
+ * v10, so the seller's Header & footer page keeps working (F-143i). Classic
+ * is not a `defineTheme` theme: that would make its chrome Liquid and
+ * register it as an edition-ready look; niche packs still reach it through
+ * `./niche-content.ts` (F-139). v10's tree build is kept for tests in
+ * `../editions/__fixtures__/classic-tree.fixture.ts`; its designs stay in
+ * `CLASSIC_DESIGNS` for the stores that hold them.
+ *
  * Product stage: square, `cover` (see `PRODUCT_STAGE`).
  *
  * Photos (Pexels, checked 2026-11-11; no people, no logos; products are
@@ -56,14 +68,25 @@
  * its right side). Tried and dropped for the hero: 3735219 (handwritten
  * Cyrillic price tags) and 16289469 (a framed drawing of a face).
  */
-import { SITE_CONFIG_VERSION, type SiteConfig, type SitePage } from "../../config/schema";
+import { SITE_CONFIG_VERSION, type SectionInstance, type SiteConfig, type SitePage } from "../../config/schema";
 import { instantiateDesign, type Design } from "../../designs/builder";
 import { PRODUCT_PAGE_NAME, productSitePage } from "../_product-page";
 import type { TemplateDefinition } from "../types";
 import { classicFooter, classicHeader } from "./chrome";
 import { CLASSIC_DEMO } from "./demo";
 import { CLASSIC_LEGACY_HOME, classicOffers } from "./home";
-import { CLASSIC_HOME, classicHomeFaq, classicHomePromises, classicHomeStory } from "./home-library";
+import { CLASSIC_HOME, classicHomeBestSellers, classicHomeCategoryCarousel, classicHomeFaq, classicHomePromises, classicHomeStory } from "./home-library";
+import {
+  classicAboutSections,
+  classicCategoriesSection,
+  classicContactSections,
+  classicFaqSections,
+  classicHeroSection,
+  classicNewArrivalsSection,
+  classicNewsletterSection,
+  classicPrivacySections,
+  classicTermsSections,
+} from "./liquid";
 import {
   classicAboutHeader,
   classicAboutStats,
@@ -95,13 +118,14 @@ const PRODUCT_STAGE = { ratio: "1:1", fit: "cover" } as const;
 /** A design as a template section: its id doubles as the instance id, so a re-apply keeps matching sections. */
 const section = (design: Design) => instantiateDesign(design, { id: design.id, defaultLocale: "ar" });
 
-const page = (slug: string, name: string, designs: readonly Design[], seo: SitePage["seo"] = {}, o: { isHome?: boolean; showInNav?: boolean } = {}): SitePage => ({
+/** A page of Liquid sections and library designs (placed as tree sections), in order. */
+const page = (slug: string, name: string, items: readonly (SectionInstance | Design)[], seo: SitePage["seo"] = {}, o: { isHome?: boolean; showInNav?: boolean } = {}): SitePage => ({
   slug,
   isHome: o.isHome ?? false,
   name,
   showInNav: o.showInNav ?? true,
   seo,
-  content: { sections: designs.map(section) },
+  content: { sections: items.map((item) => ("tree" in item ? section(item) : item)) },
 });
 
 export function classicConfig(): SiteConfig {
@@ -124,21 +148,28 @@ export function classicConfig(): SiteConfig {
     footer: section(classicFooter),
     settings: { defaultLocale: "ar", locales: ["ar", "en"] },
     pages: [
-      page("home", "الرئيسية", CLASSIC_HOME, {}, { isHome: true }),
-      page("about", "من نحن", [classicAboutHeader, classicAboutText], {
+      // v10's order (docs/template-rules.md §2): hero, categories, best sellers, new arrivals, the first category, the newsletter.
+      page(
+        "home",
+        "الرئيسية",
+        [classicHeroSection(), classicCategoriesSection(), classicHomeBestSellers, classicNewArrivalsSection(), classicHomeCategoryCarousel, classicNewsletterSection()],
+        {},
+        { isHome: true },
+      ),
+      page("about", "من نحن", classicAboutSections(), {
         title: "من نحن",
         description: "تعرّف على متجرنا ومنتجاتنا.",
       }, { showInNav: false }),
-      page("contact", "تواصل معنا", [classicContactHeader, classicContact], {
+      page("contact", "تواصل معنا", classicContactSections(), {
         title: "تواصل معنا",
         description: "تواصل معنا لأي سؤال عن منتج أو طلب.",
       }),
-      page("faq", "الأسئلة الشائعة", [classicFaqHeader, classicFaq], {
+      page("faq", "الأسئلة الشائعة", classicFaqSections(), {
         title: "الأسئلة الشائعة",
         description: "إجابات سريعة عن الطلبات والتوصيل والاسترجاع والدفع.",
       }),
-      page("privacy", "سياسة الخصوصية", [classicPrivacyHeader, classicPrivacy], { title: "سياسة الخصوصية" }, { showInNav: false }),
-      page("terms", "الشروط والأحكام", [classicTermsHeader, classicTerms], { title: "الشروط والأحكام" }, { showInNav: false }),
+      page("privacy", "سياسة الخصوصية", classicPrivacySections(), { title: "سياسة الخصوصية" }, { showInNav: false }),
+      page("terms", "الشروط والأحكام", classicTermsSections(), { title: "الشروط والأحكام" }, { showInNav: false }),
       productSitePage(CLASSIC_PRODUCT),
     ],
   };
@@ -176,7 +207,7 @@ export const CLASSIC_DESIGNS: readonly Design[] = [
 
 export const CLASSIC: TemplateDefinition = {
   key: CLASSIC_KEY,
-  version: 10,
+  version: 11,
   isDefault: true,
   folder: "classic",
   name: { ar: "طلبي الكلاسيكي", en: "Tallaby Classic" },
@@ -187,7 +218,7 @@ export const CLASSIC: TemplateDefinition = {
   category: "general",
   style: ["classic", "minimal"],
   sortOrder: 0,
-  changelog: "Tallaby Classic v10: a simpler home, a short About page, and no made-up address or hours on Contact",
+  changelog: "Tallaby Classic v11: the home and page sections in Liquid, looking as in v10; the header, footer and product page stay as they were",
   palette: ["#f7f6f2", "#eef3f3", "#fdad28", "#145163"],
   config: classicConfig,
   pageNames: {
