@@ -45,8 +45,13 @@ describe("tone and needs", () => {
   });
 
   it("reads dark homes as dark", () => {
-    // arcade and nour were deleted on 2026-11-12 (one template per niche); arena is the dark home left.
-    expect(templateTone(getCodeTemplate("arena")!)).toBe("dark");
+    // arcade and nour were deleted on 2026-11-12 (one template per niche), and arena, the last dark home, became a light
+    // Liquid theme (F-146h: the Liquid contrast rule wants white on the brand colour and the brand colour on the page): a
+    // dark copy of Classic's config stands in.
+    const classic = getCodeTemplate("tallaby-classic")!;
+    const site = classic.config();
+    const dark = { ...classic, config: () => ({ ...site, designSystem: { ...site.designSystem, colors: { ...site.designSystem.colors, background: "#0f1117" } } }) };
+    expect(templateTone(dark)).toBe("dark");
     expect(templateTone(getCodeTemplate("tallaby-classic")!)).toBe("light");
   });
 

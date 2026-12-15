@@ -21,7 +21,7 @@ import {
 } from "./header";
 import { sanitizeSiteConfig } from "./sanitize";
 import type { SectionInstance, SiteConfig } from "./schema";
-import { CODE_TEMPLATES } from "../templates/catalog";
+import { CODE_TEMPLATES, isLiquidTemplate } from "../templates/catalog";
 
 /**
  * The templates whose header and footer are trees. A kit theme's chrome is one Liquid code part
@@ -339,7 +339,9 @@ describe("header and footer options (drawChrome)", () => {
       const classic = accountLinks("tallaby-classic");
       expect(classic.length).toBeGreaterThan(0);
       expect(classic.every((node) => node.breakpointStyles?.mobile?.hidden !== true)).toBe(true);
-      const other = accountLinks("electronics-luxe");
+      // A tree header of another template, the first left as the batches turn templates into Liquid themes (F-146h).
+      const tree = CODE_TEMPLATES.find((t) => t.key !== "tallaby-classic" && !isLiquidTemplate(t.key) && accountLinks(t.key).length > 0)!;
+      const other = accountLinks(tree.key);
       expect(other.length).toBeGreaterThan(0);
       expect(other.every((node) => node.breakpointStyles?.mobile?.hidden === true)).toBe(true);
     });

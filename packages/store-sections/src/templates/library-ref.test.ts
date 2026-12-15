@@ -10,11 +10,12 @@ import { codeLibraryTree, storedTemplateRefConfig } from "./ref-config";
 const sections = (config: SiteConfig): SectionInstance[] =>
   [config.header, config.footer, ...config.pages.flatMap((page) => page.content.sections)].filter((s): s is SectionInstance => s !== null);
 
-const zaki = getCodeTemplate("zaki")!;
-const stored = (): SiteConfig => JSON.parse(templateConfigJson(zaki)) as SiteConfig;
+// A tree template built from library designs, with the `header-line` header (`zaki` was this subject until it became a Liquid theme, F-146h).
+const subject = getCodeTemplate("kahraba")!;
+const stored = (): SiteConfig => JSON.parse(templateConfigJson(subject)) as SiteConfig;
 const full = (): SiteConfig => {
-  const result = validateSiteConfig(zaki.config());
-  if (!result.success) throw new Error("zaki is invalid");
+  const result = validateSiteConfig(subject.config());
+  if (!result.success) throw new Error("kahraba is invalid");
   return result.data;
 };
 
@@ -48,10 +49,10 @@ describe("templates store library sections as refs", () => {
     const header = config.header!;
     const base = codeLibraryTree("header-line")!;
     const edited: NodeTemplate = { ...base.tree, style: { ...base.tree.style, paddingTop: 77 } };
-    const built = resolveTemplateRefs(config, new Map([["header-line", { ...base, tree: edited }]]), { industry: zaki.category }).config.header!;
+    const built = resolveTemplateRefs(config, new Map([["header-line", { ...base, tree: edited }]]), { industry: subject.category }).config.header!;
     expect(built.libraryRef).toBeUndefined();
     expect(built.componentTree![0]!.style).toMatchObject({ paddingTop: 77 });
-    expect(texts(built.componentTree![0]!)).toContain("بيت زكي");
+    expect(texts(built.componentTree![0]!)).toContain("كهربا EV");
     expect(header.id).toBe(built.id);
   });
 
@@ -73,7 +74,7 @@ describe("templates store library sections as refs", () => {
 
   it("keeps refs for the Template Studio and stores unchanged sections as refs again, edited ones as trees", () => {
     const trees = new Map<string, LibraryTreeRow>();
-    const opened = sanitizeSiteConfig(resolveTemplateRefs(stored(), trees, { fallback: codeLibraryTree, keepRefs: true, industry: zaki.category }).config);
+    const opened = sanitizeSiteConfig(resolveTemplateRefs(stored(), trees, { fallback: codeLibraryTree, keepRefs: true, industry: subject.category }).config);
     expect(opened.header!.libraryRef).toBeDefined();
     expect(opened.header!.componentTree).toBeDefined();
 
@@ -82,7 +83,7 @@ describe("templates store library sections as refs", () => {
     const saved = compactTemplateConfig(
       { ...opened, pages: [{ ...opened.pages[0]!, content: { ...opened.pages[0]!.content, sections: [editedFirst, ...home.slice(1)] } }, ...opened.pages.slice(1)] },
       trees,
-      { fallback: codeLibraryTree, normalize: sanitizeSiteConfig, industry: zaki.category },
+      { fallback: codeLibraryTree, normalize: sanitizeSiteConfig, industry: subject.category },
     );
     expect(saved.header!.componentTree).toBeUndefined();
     expect(saved.header!.libraryRef).toBeDefined();
@@ -102,12 +103,12 @@ describe("templates store library sections as refs", () => {
   it("converts a stored (sanitized, inline) seed: only exact seed copies become refs", () => {
     const seed = full();
     const touched = { ...seed, footer: { ...seed.footer!, componentTree: [{ ...seed.footer!.componentTree![0]!, style: { paddingTop: 3 } }] } };
-    const converted = storedTemplateRefConfig(touched, { industry: zaki.category, normalize: sanitizeSiteConfig });
+    const converted = storedTemplateRefConfig(touched, { industry: subject.category, normalize: sanitizeSiteConfig });
     expect(converted.header!.libraryRef?.key).toBe("header-line");
     expect(converted.header!.componentTree).toBeUndefined();
     expect(converted.footer!.libraryRef).toBeUndefined();
     expect(converted.footer!.componentTree).toBeDefined();
-    const rebuilt = sanitizeSiteConfig(resolveTemplateRefs(converted, new Map(), { fallback: codeLibraryTree, industry: zaki.category }).config);
+    const rebuilt = sanitizeSiteConfig(resolveTemplateRefs(converted, new Map(), { fallback: codeLibraryTree, industry: subject.category }).config);
     expect(sameJson(rebuilt, sanitizeSiteConfig(touched))).toBe(true);
     expect(sameJson(rebuilt, sanitizeSiteConfig(seed))).toBe(false);
   });
