@@ -8,7 +8,10 @@
  * - `layout`: `grid`, `rail` (sideways on every screen; snaps, the next card
  *   peeks, no JavaScript) or `grid-rail` (a rail on phones, a grid from 768px).
  * - `columns`: 2–6 across on a computer (5 and 6 from 1200px, 4 before);
- *   always 2 on a phone; on the rail, how many fit before it scrolls.
+ *   always 2 on a phone; on the rail, how many fit before it scrolls. A
+ *   store with fewer products than that (two at least) shows them that many
+ *   across from 900px, so a short row grows instead of leaving empty slots
+ *   (`pg--fit-N`, 2026-12-15, as F-143j did for the tree rails).
  * - `align`: the heading at the `start` or `center`; `tone`: the page colour
  *   or a `shelf` band; `eyebrow`: a small line over the heading.
  * - `all_position`: "View all" at the end of the heading (`head`) or as an
@@ -71,9 +74,17 @@ ${productsCss("pg")}
 .pg__more:hover { background: var(--sf-ink); color: var(--sf-paper, #fff); }
 ${productCardCss()}`;
 
+/**
+ * Appended after `CSS`: fewer products than `columns` (`pg--fit-N`, N ≥ 2) show N
+ * across, or 4 at most below 1200px like every grid here.
+ */
+const FIT_CSS = `
+@media (min-width: 900px) { ${[2, 3].map((n) => `.pg--fit-${n} .pg__list { ${cols(n)} } .pg--rail.pg--fit-${n} .pg__item { ${railWidth(n)} }`).join(" ")} }
+@media (min-width: 1200px) { ${[4, 5].map((n) => `.pg--fit-${n} .pg__list { ${cols(n)} } .pg--rail.pg--fit-${n} .pg__item { ${railWidth(n)} }`).join(" ")} }`;
+
 const LINK_OK = `b.type == "link" and b.settings.label != blank and b.settings.url != blank`;
 
-const MARKUP = `{%- assign s = section.settings -%}
+const markup = (fit: boolean) => `{%- assign s = section.settings -%}
 {%- if s.items.size > 0 -%}
 {%- assign pg_title = s.heading -%}{%- assign pg_url = s.link -%}
 {%- if s.title_from == "category" -%}{%- for c in s.categories limit: 1 -%}{%- assign pg_title = c.title -%}{%- assign pg_url = c.url -%}{%- endfor -%}{%- endif -%}
@@ -82,7 +93,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- assign n_links = 0 -%}
 {%- if s.links == "blocks" -%}{%- for b in section.blocks -%}{%- if ${LINK_OK} -%}{%- assign n_links = n_links | plus: 1 -%}{%- endif -%}{%- endfor -%}
 {%- elsif s.links == "categories" -%}{%- assign n_links = s.categories.size -%}{%- endif -%}
-<section class="pg pg--{{ s.layout }} pg--cols-{{ s.columns }} pg--align-{{ s.align }} pg--tone-{{ s.tone }}{% if all_foot %} pg--foot{% endif %}" dir="{{ shop.dir }}">
+${fit ? `{%- assign pg_n = s.items.size -%}{%- assign pg_cols = s.columns | plus: 0 -%}
+` : ""}<section class="pg pg--{{ s.layout }} pg--cols-{{ s.columns }} pg--align-{{ s.align }} pg--tone-{{ s.tone }}{% if all_foot %} pg--foot{% endif %}${fit ? `{% if pg_n > 1 and pg_n < pg_cols %} pg--fit-{{ pg_n }}{% endif %}` : ""}" dir="{{ shop.dir }}">
 <div class="wrap pg__wrap">
 {%- if s.eyebrow != blank -%}<p class="pg__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
 {%- if pg_title != blank or all_head -%}<div class="pg__head">{%- if pg_title != blank -%}<h2 class="pg__title"{% if s.title_from != "category" %} data-setting="heading"{% endif %}>{{ pg_title }}</h2>{%- endif -%}{%- if all_head -%}<a class="link pg__all" href="{{ pg_url }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
@@ -105,12 +117,16 @@ const MARKUP = `{%- assign s = section.settings -%}
  * `cardStyle`, `layout` and `count` (products shown by default) set the
  * defaults of `card_style`, `layout` and `items`, so a theme's call site still
  * works; a theme sets them as settings instead (one composed file).
+ * `fitShortRows: false` keeps the source from before short rows grew
+ * (2026-12-15), byte for byte: Tallaby Classic's captured v11 build holds it
+ * (CLAUDE.md rule 12).
  */
-export function productsGrid(opts: { cardStyle?: CardStyle; layout?: ProductsLayout; count?: number } = {}): KitSection {
+export function productsGrid(opts: { cardStyle?: CardStyle; layout?: ProductsLayout; count?: number; fitShortRows?: boolean } = {}): KitSection {
+  const fit = opts.fitShortRows ?? true;
   const layout: ProductsLayout = opts.layout === "rail" || opts.layout === "grid-rail" ? opts.layout : "grid";
   return {
-    markup: MARKUP,
-    css: CSS,
+    markup: markup(fit),
+    css: fit ? CSS + FIT_CSS : CSS,
     schema: {
       name: bi("شبكة المنتجات", "Product grid"),
       settings: [

@@ -229,7 +229,7 @@ describe("hero-mosaic", () => {
     expect(html).toMatch(/data-tl-action="add-to-cart" data-tl-product="[\w-]+"|class="button hm__btn" href=/);
   });
 
-  it("keeps the big word in view: in the stage's flow above the photo, which overlaps only its lower part", () => {
+  it("keeps the big word in view: in the stage's flow, stacked above the photo with no overlap", () => {
     const css = heroMosaic().css;
     /** Every declaration written for exactly this selector, in any media query. */
     const rules = (selector: string) => [...css.matchAll(new RegExp(`(?:^|[}\\s])${selector.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]!).join(";");
@@ -237,10 +237,12 @@ describe("hero-mosaic", () => {
     // An absolutely placed word sat behind the photo (z-index 1) and only its empty top band showed.
     expect(word).not.toMatch(/position:\s*absolute/);
     expect(word).toMatch(/position:\s*relative/);
-    expect(word).toMatch(/margin-block-end:\s*-0\.\d+em/);
-    // Faint, but not so faint that it disappears on the shelf colour.
+    // Overlapped by a third of its height, the word was still mostly hidden (2026-12-15 card re-shoot: Arabic letters sit low in the line).
+    expect(word).toMatch(/margin-block-end:\s*0;/);
+    expect(word).not.toMatch(/margin-block-end:\s*-/);
+    // Faint, but readable on the shelf colour.
     const opacity = Number(/opacity:\s*([\d.]+)/.exec(word)?.[1]);
-    expect(opacity).toBeGreaterThanOrEqual(0.16);
+    expect(opacity).toBeGreaterThanOrEqual(0.24);
     expect(rules(".hm__frame")).toMatch(/z-index:\s*1/);
     const { html } = draw(heroMosaic(), "ar", { layout: "word", word: "جديد", add: "اطلب الآن" });
     expect(html.indexOf('data-setting="word"')).toBeLessThan(html.indexOf('class="hm__frame"'));

@@ -7,6 +7,9 @@
  * no new photo. Hero: the elephant blanket (4887085), as before; story: the
  * nursery corner (4964285); about: the basket of soft toys (7055945).
  *
+ * Pexels 41165 (cloth nappies) was taken down (404 on 2026-12-15), so the
+ * nappies category and its one product went with it; no new stock photo.
+ *
  * Gone with the tree look: the "order in 4 steps" (it promised a call to
  * confirm and delivery to the door) and the parents' quotes (no invented
  * reviews).
@@ -23,7 +26,6 @@ const PHOTOS = {
   elephantBlanket: pexels(4887085, 900),
   elephantBlanketWide: pexels(4887085, 1600),
   knits: pexels(28259752, 900),
-  diapers: pexels(41165, 900),
   stackerGrey: pexels(9271758, 900),
   maracas: pexels(9271755, 900),
   stackBoard: pexels(6692962, 900),
@@ -115,14 +117,12 @@ export const DEMO = demoStore({
     ["toys", "أول ألعاب", "First toys", PHOTOS.stackerGrey],
     ["gifts", "علب الهدايا", "Gift boxes", PHOTOS.plushBasket],
     ["blankets", "بطاطين", "Blankets", PHOTOS.elephantBlanket],
-    ["nappies", "حفاضات", "Nappies", PHOTOS.diapers],
     ["music", "ألعاب موسيقية", "Musical toys", PHOTOS.maracas],
     ["nursery", "غرفة الطفل", "Nursery", PHOTOS.nursery],
   ],
   products: [
     ["elephant-blanket", "blankets", "بطانية الأفيال", "Elephant Blanket", PHOTOS.elephantBlanket, 590, { isFeatured: true, rating: 4.9, sold90: 320 }],
     ["knit-set", "clothes", "طقم تريكو قطن", "Cotton Knit Set", PHOTOS.knits, 690, { sold90: 120 }],
-    ["cloth-diapers", "nappies", "حفاضات قماش", "Cloth Nappies, 6", PHOTOS.diapers, 450, { sold90: 80 }],
     ["stacking-rings", "toys", "حلقات التركيب", "Stacking Rings", PHOTOS.stackerGrey, 260, { rating: 4.8, sold90: 198 }],
     ["wooden-maracas", "music", "شخاليل خشب", "Wooden Maracas", PHOTOS.maracas, 220, { sold90: 66 }],
     ["shape-sorter", "play", "لعبة الأشكال", "Shape Sorter", PHOTOS.sorter, 320, { sold90: 54 }],

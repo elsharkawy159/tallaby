@@ -8,7 +8,8 @@
  *   (tinted cards, centred), `columns` (open centred columns), `ruled`
  *   (hairline cells), `side` (the heading in a start column, the points
  *   beside it), `band` (one line of titles on a coloured band), `bento` (the
- *   heading and button in a brand tile among the points), `steps` (numbered
+ *   heading and button in a brand tile among the points; the last point widens
+ *   so every row is full, for any number of points), `steps` (numbered
  *   circles), `orbit` (a round photo between two columns of points) or
  *   `photo` (a photo beside the heading and a list). Without a photo, `orbit`
  *   and `photo` fall back to a plain list.
@@ -71,6 +72,16 @@ const HEAD = `{%- if has_head -%}<header class="ft__head">${HEAD_TEXT}</header>{
 
 const BUTTON = `{%- if has_btn -%}<p class="ft__more"><a class="button ft__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;
 
+/**
+ * The bento's last point takes what its row has left: `--ft-f2` columns of 2
+ * (from 700px, the brand tile on a row of its own) and `--ft-f3` of 3 (from
+ * 900px: the tile takes two, the point after it one, then 1 + 2, then rows of
+ * three). Reads `n` (points drawn) and `has_head`/`has_btn` (the tile).
+ */
+const BENTO_FILL = `{%- assign f2 = 1 -%}{%- assign f3 = 1 -%}{%- assign m = n | modulo: 2 -%}{%- if m == 1 -%}{%- assign f2 = 2 -%}{%- endif -%}
+{%- if has_head or has_btn -%}{%- if n == 2 -%}{%- assign f3 = 3 -%}{%- elsif n > 3 -%}{%- assign m = n | minus: 3 | modulo: 3 -%}{%- if m > 0 -%}{%- assign f3 = 4 | minus: m -%}{%- endif -%}{%- endif -%}
+{%- else -%}{%- assign m = n | modulo: 3 -%}{%- if m > 0 -%}{%- assign f3 = 4 | minus: m -%}{%- endif -%}{%- endif -%}`;
+
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign n = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
 {%- if n > 0 -%}
@@ -83,7 +94,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.layout == "photo" and has_img -%}<div class="ft__media">${IMG("(min-width: 900px) 45vw, 100vw")}</div>{%- endif -%}
 <div class="ft__main">
 {%- if s.layout == "bento" -%}
-<ul class="ft__list">{%- if has_head or has_btn -%}<li class="ft__tile">${HEAD_TEXT}${BUTTON}</li>{%- endif -%}${ITEMS}</ul>
+${BENTO_FILL}<ul class="ft__list" style="--ft-f2: {{ f2 }}; --ft-f3: {{ f3 }}">{%- if has_head or has_btn -%}<li class="ft__tile">${HEAD_TEXT}${BUTTON}</li>{%- endif -%}${ITEMS}</ul>
 {%- else -%}
 ${HEAD}<ul class="ft__list"{% if orbit %} style="--ft-half: {{ half }}"{% endif %}>${ITEMS}</ul>${BUTTON}
 {%- endif -%}
@@ -200,6 +211,7 @@ const CSS = `${BASE_CSS}
   .ft--columns .ft__list, .ft--side .ft__list, .ft--steps .ft__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ft--bento .ft__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ft--bento .ft__tile { grid-column: 1 / -1; }
+  .ft--bento .ft__item:last-child { grid-column: span var(--ft-f2, 1); }
 }
 @media (min-width: 900px) {
   .ft--side .ft__main { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; gap: clamp(32px, 5vw, 72px); }
@@ -207,6 +219,7 @@ const CSS = `${BASE_CSS}
   .ft--side .ft__more { grid-column: 2; }
   .ft--bento .ft__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ft--bento .ft__tile { grid-column: span 2; min-block-size: 300px; }
+  .ft--bento .ft__item:last-child { grid-column: span var(--ft-f3, 1); }
   .ft--bento .ft__tile ~ .ft__item:nth-child(4) { grid-column: span 2; }
   .ft--orbit.ft--img .ft__list { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: repeat(var(--ft-half, 2), auto); grid-auto-flow: column; align-items: center; gap: 48px clamp(24px, 3vw, 48px); }
   .ft--orbit .ft__circle { grid-column: 2; grid-row: 1 / span var(--ft-half, 2); order: 0; }

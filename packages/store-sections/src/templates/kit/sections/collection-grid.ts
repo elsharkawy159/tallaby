@@ -7,11 +7,14 @@
  * - `layout`: `grid` (2 across on a phone), `rail` (swipes sideways on a
  *   phone, each tile snapping to the start edge; one centred row from 700px,
  *   wrapping only when there are too many), `grid-rail` (swipes on a phone,
- *   a grid from 700px), `bento` (the first tile two by two) or `panels`
+ *   a grid from 700px), `bento` (the first tile two by two; the last tile
+ *   widens so every row is full, for any number of categories) or `panels`
  *   (tinted panels, name and link at the start, photo at the end; two per
  *   row in uneven widths, stacked on a phone).
- * - `columns`: 2–8 across on a computer. A grid never leaves one tile alone
- *   on a row: 4 stays 2 across until 1000px, 5 and 6 go 3 then all.
+ * - `columns`: 2–8 across on a computer (4 stays 2 across until 1000px, 5
+ *   and 6 go 3 then all). A grid never ends on a short row: its last tile
+ *   widens to fill the row, and round tiles centre the short row instead
+ *   (2026-12-15).
  * - `shape`: `tall` (4:5), `portrait`, `square`, `landscape`, `circle` or
  *   `ring` (a circle in a hairline ring that turns brand on hover). Round
  *   tiles centre their names and go 3 across on a phone.
@@ -119,18 +122,121 @@ ${STEPS.map(([n, tablet, wide]) => `@media (min-width: 700px) { ${within(`.cg--c
 }
 @media (prefers-reduced-motion: reduce) { .cg__frame img { transition: none; } .cg__tile:hover img { transform: none; } .cg--shape-ring .cg__frame { transition: none; } }`;
 
-const MARKUP = `{%- assign s = section.settings -%}
+/**
+ * The spans of a grid, a grid-rail or a bento at each width (phone, from
+ * 700px, a computer), as custom properties on the section: `--cg-c?` columns,
+ * `--cg-f?` columns of the last tile, `--cg-b?`/`--cg-r?` columns and rows of
+ * a bento's first tile (`?` is `p`, `t` or `w`). The last tile takes what its
+ * row has left, so no cell stays empty: a grid's short last row ends in one
+ * wider tile; a bento of one category takes the whole row, and a bento a few
+ * short of a second row beside its first tile keeps that tile one row tall.
+ */
+const FILL_VARS = `{%- liquid
+assign g_n = s.categories.size
+assign g_k = g_n | minus: 1
+assign g_q = s.columns | plus: 0
+assign g_o = false
+if s.layout == "bento"
+assign g_o = true
+endif
+-%}{%- for g_w in (1..3) -%}{%- liquid
+assign g_r = 2
+if g_w == 1
+assign g_r = 1
+assign g_c = 2
+if round
+if g_o or g_q != 2
+assign g_c = 3
+endif
+endif
+elsif g_w == 2
+assign g_c = 2
+if g_q > 6
+assign g_c = 4
+elsif g_q > 2 and g_q != 4
+assign g_c = 3
+endif
+else
+assign g_c = g_q
+endif
+assign g_b = 2
+assign g_f = 1
+if g_o
+assign g_s = g_c | minus: 2
+if g_k == 0
+assign g_b = g_c
+assign g_r = 1
+else
+if g_r == 2 and g_k <= g_s
+assign g_r = 1
+endif
+assign g_d = g_s | times: g_r
+if g_k <= g_d
+assign g_m = g_k | modulo: g_s
+if g_m > 0
+assign g_f = g_s | minus: g_m | plus: 1
+endif
+else
+assign g_m = g_k | minus: g_d | modulo: g_c
+if g_m > 0
+assign g_f = g_c | minus: g_m | plus: 1
+endif
+endif
+endif
+else
+assign g_m = g_n | modulo: g_c
+if g_m > 0
+assign g_f = g_c | minus: g_m | plus: 1
+endif
+endif
+assign g_x = "ptw" | slice: forloop.index0
+-%}{%- capture bn_style -%}{{bn_style}}--cg-c{{g_x}}:{{g_c}};--cg-b{{g_x}}:{{g_b}};--cg-r{{g_x}}:{{g_r}};--cg-f{{g_x}}:{{g_f}};{%- endcapture -%}{%- endfor -%}`;
+
+const ROUND_ROW = "display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--cg-gap);";
+const ROUND_ITEM = "flex: 0 0 calc((100% - (var(--cg-c) - 1) * var(--cg-gap)) / var(--cg-c)); min-inline-size: 0;";
+/** Computer widths of the steps: [min-width, columns values]. */
+const WIDE = [...new Set(STEPS.map(([, , wide]) => wide))].map((wide) => [wide, STEPS.filter((st) => st[2] === wide).map(([n]) => n)] as const);
+
+/**
+ * Appended after `CSS`: the spans of `FILL_VARS`, picked per width into
+ * `--cg-c`, `--cg-b`, `--cg-r` and `--cg-f`. The last tile (`cg__item--fill`)
+ * widens, its photo filling the row's height; round tiles keep their size and
+ * centre the short row instead.
+ */
+const FILL_CSS = `
+.cg { --cg-gap: clamp(10px, 1.6vw, 24px); --cg-c: var(--cg-cp); --cg-b: var(--cg-bp); --cg-r: 1; --cg-f: var(--cg-fp); }
+@media (min-width: 700px) { .cg { --cg-c: var(--cg-ct); --cg-b: var(--cg-bt); --cg-r: var(--cg-rt); --cg-f: var(--cg-ft); } }
+${WIDE.map(([wide, ns]) => `@media (min-width: ${wide}px) { ${ns.map((n) => `.cg--cols-${n}`).join(", ")} { --cg-c: var(--cg-cw); --cg-b: var(--cg-bw); --cg-r: var(--cg-rw); --cg-f: var(--cg-fw); } }`).join("\n")}
+.cg__item--fill { grid-column: span var(--cg-f); }
+.cg--bento .cg__item:first-child { grid-column: span var(--cg-b, 2); grid-row: span var(--cg-r, 1); }
+.cg:not(.cg--round) .cg__item--fill .cg__tile { display: flex; flex-direction: column; block-size: 100%; }
+.cg:not(.cg--round) .cg__item--fill .cg__frame { flex: 1 1 auto; aspect-ratio: auto; min-block-size: clamp(160px, 22vw, 280px); }
+.cg--grid.cg--round .cg__list { ${ROUND_ROW} }
+.cg--grid.cg--round .cg__item { ${ROUND_ITEM} }
+@media (min-width: 700px) { .cg--grid-rail.cg--round .cg__list { ${ROUND_ROW} } .cg--grid-rail.cg--round .cg__item { ${ROUND_ITEM} inline-size: auto; } }`;
+
+/**
+ * `CSS` with the rules `FILL_CSS` replaces left out (the bento's fixed spans,
+ * the round grid's phone columns), then `FILL_CSS`.
+ */
+const FILLED_CSS = [".cg--bento .cg__item:first-child { grid-column: span 2; }\n", "  .cg--bento .cg__item:first-child { grid-row: span 2; }\n", ".cg--grid.cg--round:not(.cg--cols-2) .cg__list, "].reduce((css, rule) => {
+  if (!css.includes(rule)) throw new Error(`collection-grid: ${rule.trim()} is gone`);
+  return css.replace(rule, "");
+}, CSS) + FILL_CSS;
+
+const markup = (fill: boolean) => `{%- assign s = section.settings -%}
 {%- if s.categories.size > 0 -%}
 {%- assign round = false -%}{%- if s.shape == "circle" or s.shape == "ring" -%}{%- assign round = true -%}{%- endif -%}
 {%- assign arrow = false -%}{%- if s.label == "row" and s.show_count != true -%}{%- assign arrow = true -%}{%- endif -%}
-<section class="cg cg--{{ s.layout }} cg--cols-{{ s.columns }} cg--shape-{{ s.shape }} cg--label-{{ s.label }} cg--align-{{ s.align }} cg--tone-{{ s.tone }} cg--head-{{ s.head }}{% if round %} cg--round{% endif %}" dir="{{ shop.dir }}">
+${fill ? `{%- assign bn_style = "" -%}{%- if s.layout == "bento" or s.layout == "grid" or s.layout == "grid-rail" -%}${FILL_VARS}{%- endif -%}
+` : ""}<section class="cg cg--{{ s.layout }} cg--cols-{{ s.columns }} cg--shape-{{ s.shape }} cg--label-{{ s.label }} cg--align-{{ s.align }} cg--tone-{{ s.tone }} cg--head-{{ s.head }}{% if round %} cg--round{% endif %}"${fill ? `{% if bn_style != "" %} style="{{ bn_style }}"{% endif %}` : ""} dir="{{ shop.dir }}">
 <div class="cg__body">
 <div class="wrap cg__top">
 ${collectionHead("cg")}
 </div>
 <ul class="cg__list">
 {%- for c in s.categories -%}
-<li class="cg__item"><a class="cg__tile" href="{{ c.url }}"><span class="cg__frame">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="{% if s.layout == 'rail' %}(min-width: 700px) 200px, 30vw{% else %}(min-width: 1000px) {{ 100 | divided_by: s.columns }}vw, 50vw{% endif %}">{%- endif -%}{%- if s.numbers -%}<span class="cg__num" dir="ltr">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>{%- endif -%}</span><span class="cg__copy"><span class="cg__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cg")}{%- endif -%}{%- if arrow -%}<span class="cg__arrow">${COLLECTION_ARROW}</span>{%- endif -%}{%- if s.cta != blank -%}<span class="cg__cta" data-setting="cta">{{ s.cta }}</span>{%- endif -%}</span></a></li>
+<li class="cg__item${fill ? `{% if forloop.last and bn_style != "" %}{% unless g_o and forloop.first %} cg__item--fill{% endunless %}{% endif %}` : ""}"><a class="cg__tile" href="{{ c.url }}"><span class="cg__frame">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="{% if s.layout == 'rail' %}(min-width: 700px) 200px, 30vw{% else %}(min-width: 1000px) {{ 100 | divided_by: s.columns }}vw, 50vw{% endif %}">{%- endif -%}{%- if s.numbers -%}<span class="cg__num" dir="ltr">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>{%- endif -%}</span><span class="cg__copy"><span class="cg__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cg")}{%- endif -%}{%- if arrow -%}<span class="cg__arrow">${COLLECTION_ARROW}</span>{%- endif -%}{%- if s.cta != blank -%}<span class="cg__cta" data-setting="cta">{{ s.cta }}</span>{%- endif -%}</span></a></li>
 {%- endfor -%}
 </ul>
 </div>
@@ -140,13 +246,17 @@ ${collectionHead("cg")}
 /**
  * `columns`, `label`, `layout`, `shape` and `count` (categories shown by
  * default) set the defaults of the settings, so a theme's call site still
- * draws as before (one composed file per set of defaults).
+ * draws as before (one composed file per set of defaults). `fillRows: false`
+ * keeps the source from before grids and bentos filled their rows (2026-12-15), byte
+ * for byte: Tallaby Classic's captured v11 build holds it (CLAUDE.md rule 12;
+ * its four categories fill one row of four, so it looks the same either way).
  */
-export function collectionGrid(opts: { columns?: number; label?: CollectionLabel; layout?: CollectionLayout; shape?: CollectionShape; count?: number } = {}): KitSection {
+export function collectionGrid(opts: { columns?: number; label?: CollectionLabel; layout?: CollectionLayout; shape?: CollectionShape; count?: number; fillRows?: boolean } = {}): KitSection {
+  const fill = opts.fillRows ?? true;
   const columns = opts.columns && opts.columns >= 2 && opts.columns <= 8 ? Math.round(opts.columns) : 3;
   return {
-    markup: MARKUP,
-    css: CSS,
+    markup: markup(fill),
+    css: fill ? FILLED_CSS : CSS,
     schema: {
       name: bi("الأقسام", "Categories"),
       settings: [

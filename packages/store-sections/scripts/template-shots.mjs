@@ -178,8 +178,10 @@ const STILL_CSS = `*,*::before,*::after{animation-duration:0s!important;animatio
 /** Scrolls the page through so lazy images load and reveal-on-scroll sections show, then waits for images and fonts. */
 async function settle(page, maxCssHeight) {
   await page.addStyleTag({ content: STILL_CSS });
-  await page.evaluate(async (limit) => {
+  const missing = await page.evaluate(async (limit) => {
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const waitFor = (img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r), setTimeout(r, 15000))));
+    const unloaded = () => [...document.images].filter((img) => img.currentSrc && (!img.complete || img.naturalWidth === 0));
     const step = Math.max(300, Math.floor(innerHeight * 0.8));
     for (let y = 0; y < Math.min(document.documentElement.scrollHeight, limit + innerHeight); y += step) {
       scrollTo(0, y);
@@ -192,9 +194,22 @@ async function settle(page, maxCssHeight) {
     for (const el of document.body.querySelectorAll("*"))
       if (getComputedStyle(el).position === "fixed" && el.getBoundingClientRect().top > 120) el.style.setProperty("display", "none", "important");
     for (const img of document.images) img.loading = "eager";
-    await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => ((img.onload = r), (img.onerror = r), setTimeout(r, 15000))))));
+    await Promise.all([...document.images].map(waitFor));
+    // Under load a slow image can miss the wait and show as an empty box in the shot (2026-12-15:
+    // bambino's and gifts-warm's Arabic cards). Ask again twice, then report what is still missing.
+    for (let round = 0; round < 2 && unloaded().length; round++) {
+      for (const img of unloaded()) {
+        const src = img.getAttribute("src");
+        img.removeAttribute("src");
+        if (src) img.setAttribute("src", src);
+      }
+      await Promise.all(unloaded().map(waitFor));
+    }
     await document.fonts.ready;
+    return unloaded().map((img) => img.currentSrc || img.getAttribute("src"));
   }, maxCssHeight);
+  // A broken photo (a removed stock photo, a wrong slot) must not slip into a card unnoticed.
+  for (const src of missing) console.warn(`  ! image did not load: ${src}`);
   await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(600);
 }

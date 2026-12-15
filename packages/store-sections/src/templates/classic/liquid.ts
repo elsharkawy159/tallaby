@@ -92,9 +92,9 @@ export const classicHeroSection = (): SectionInstance =>
     }),
   ]);
 
-/** v10's `categories-photo-tiles`: four portrait photo tiles with the name and count on a fade (library entry `categories-photo-tiles`). */
+/** v10's `categories-photo-tiles`: four portrait photo tiles with the name and count on a fade (library entry `categories-photo-tiles`). `fillRows: false` keeps v11's captured source byte for byte. */
 export const classicCategoriesSection = (): SectionInstance =>
-  section(CLASSIC_LIQUID_IDS.categories, collectionGrid(), {
+  section(CLASSIC_LIQUID_IDS.categories, collectionGrid({ fillRows: false }), {
     layout: "grid",
     columns: 4,
     shape: "portrait",
@@ -104,9 +104,9 @@ export const classicCategoriesSection = (): SectionInstance =>
     heading: L("تسوّق حسب القسم", "Shop by category"),
   });
 
-/** v10's `products-rail` as new arrivals: the four newest on the tinted band, a rail on phones (library entry `products-rail`). */
+/** v10's `products-rail` as new arrivals: the four newest on the tinted band, a rail on phones (library entry `products-rail`). `fitShortRows: false` keeps v11's captured source byte for byte. */
 export const classicNewArrivalsSection = (): SectionInstance =>
-  section(CLASSIC_LIQUID_IDS.newArrivals, productsGrid(), {
+  section(CLASSIC_LIQUID_IDS.newArrivals, productsGrid({ fitShortRows: false }), {
     layout: "grid-rail",
     columns: 4,
     tone: "shelf",

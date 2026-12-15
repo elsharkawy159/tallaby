@@ -12,7 +12,8 @@
  *   `ruled` (hairline cells), `bubbles` (round bubbles of three sizes in a
  *   wave) or `az` (an index: `letter` blocks open a group and are listed as
  *   chips that jump to it). `letter` blocks are skipped in every other layout.
- * - `columns`: brands per row on large screens. `logos`: `muted` (grey until
+ * - `columns`: brands per row on large screens; fewer brands than that (two
+ *   at least) share the row, so no empty slot is left (2026-12-15). `logos`: `muted` (grey until
  *   hover) or `color`. `tone`: `page`, `shelf` or `brand`. `align`: the head.
  */
 import type { KitSection } from "../compose";
@@ -51,7 +52,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- assign n = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
 {%- if n > 0 -%}
 {%- assign has_btn = false -%}{%- if s.button != blank and s.link != blank -%}{%- assign has_btn = true -%}{%- endif -%}
-<section class="bd bd--{{ s.layout }} bd--c{{ s.columns }} bd--logos-{{ s.logos }} bd--tone-{{ s.tone }} bd--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("العلامات التجارية", "Brands")}">
+{%- assign bd_c = s.columns | plus: 0 -%}{%- if n > 1 and n < bd_c -%}{%- assign bd_c = n -%}{%- endif -%}
+<section class="bd bd--{{ s.layout }} bd--c{{ bd_c }} bd--logos-{{ s.logos }} bd--tone-{{ s.tone }} bd--align-{{ s.align }}" dir="{{ shop.dir }}" aria-label="${tr("العلامات التجارية", "Brands")}">
 <div class="wrap bd__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank or has_btn -%}<header class="bd__head"><div class="bd__titles">
 {%- if s.eyebrow != blank -%}<p class="bd__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
