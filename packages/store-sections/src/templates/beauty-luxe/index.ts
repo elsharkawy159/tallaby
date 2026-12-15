@@ -1,293 +1,45 @@
 /**
- * Beauty Luxe (2026-10-28, beauty niche, premium / minimal): porcelain
- * paper, aubergine ink and a nude taupe, El Messiri headings over Noto Sans
- * Arabic, near-square 2px corners and a 1400px container. A calm, clinical
- * home like a skincare atelier: the announcement header, a background video
- * of blank white bottles, a ruled category index with thumbnails, a
- * minimal grid of the best sellers (v2), the spa story over a
- * full-bleed photo, four category rows with tall portrait cards, a
- * skin-concerns newsletter and the light centred footer. Built from section
- * library designs (`fromLibrary`).
+ * Safa (`beauty-luxe`): the medical devices niche row's template (health),
+ * rebuilt as a Liquid theme on the kit (ROADMAP F-146h, spec
+ * `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`). Same
+ * key as the tree look it replaces, so existing installs keep resolving;
+ * stores keep their own copies (no store's site changes).
  *
- * Photos and video: Pexels, each checked by eye on a contact sheet
- * (2026-10-28): white and marble product still lifes only, no people, no
- * hands, no brand labels, none used twice, none shared with another
- * template. Video 4214999 (blank white toiletry bottles, 14s).
+ * Tokens and the design concept: theme.ts. Home, pages and binds: home.ts.
+ * Demo store and own copy: demo.ts (the tree look's skincare catalog: its
+ * niche has no pack yet, `NICHE_TEMPLATES` row `own`). It takes niche packs
+ * through its binds. No React here.
  */
-import { getDesign, type Design } from "../../designs";
 import { L } from "../../designs/_kit";
-import { categoryRows } from "../_category-rows";
-import { fromLibrary, type LibraryPatch } from "../_library";
-import { aboutStory, contactPage, faqPage, pageHeader } from "../_pages";
-import { demoStore, handle, libraryTemplate, pexels, pexelsVideo, pexelsVideoPoster, phone } from "../library-template";
+import { defineTheme } from "../kit/theme";
+import { CONTENT, DEMO } from "./demo";
+import { BIND, FOOTER, HEADER, HOME, NEUTRAL, PAGES } from "./home";
+import { BEAUTY_LUXE_KEY, THEME } from "./theme";
 
-export const BEAUTY_LUXE_KEY = "beauty-luxe";
+export { BEAUTY_LUXE_KEY };
 
-const lib = (id: string, patch: LibraryPatch = {}): Design => fromLibrary(BEAUTY_LUXE_KEY, getDesign(id)!, { corners: 2, ...patch });
-
-const SHOP = "/products";
-const NEW = "/products?sort=newest";
-const BEST = "/products?sort=popularity";
-
-const P = (id: number) => pexels(id, 800);
-const PHOTOS = {
-  heroVideo: pexelsVideo(4214999, "4214999-hd_1920_1080_25fps.mp4"),
-  heroPoster: pexelsVideoPoster(4214999),
-  spa: pexels(4735904, 1200),
-  aboutPage: pexels(6724353, 1200),
-  // Category thumbnails.
-  catSerums: pexels(8101148, 1200),
-  catMoisturizers: pexels(7670694, 1200),
-  catMakeup: pexels(7256120, 1200),
-  catHair: pexels(15694719, 1200),
-  catCleansers: pexels(8015780, 1200),
-  catBody: pexels(16263603, 1200),
-  catTools: pexels(6963151, 1200),
-  catSets: pexels(7691108, 1200),
-};
-
-const NAME = L("صفا", "Safa");
-
-const header = lib("header-announcement", {
-  text: {
-    "تشكيلة الموسم الجديد وصلت": L("منتجات العناية بالبشرة والشعر", "Skin and hair care products"),
-    "الدفع عند الاستلام": L("تفاصيل واضحة لكل منتج", "Clear details for every product"),
-    "م": L("ص", "S"),
-    "اسم متجرك": NAME,
-    "المتجر": L("كل المنتجات", "Shop all"),
-    "العروض": L("وصل حديثًا", "New in"),
-    "المدونة": L("تتبّع طلبك", "Track order"),
-    "من نحن": L("عن صفا", "About Safa"),
-  },
-  links: { "/products": [undefined, NEW, undefined, undefined, NEW], "/blog": "/profile/orders" },
-});
-
-const footer = lib("footer-centered-light", {
-  text: {
-    "اسم متجرك": NAME,
-    "قطع مختارة بعناية لكل يوم.": L(
-      `منتجات العناية بالبشرة والشعر والجسم. ١٤ شارع البرازيل، الزمالك، القاهرة · ${phone("٠١٢٨ ٣٤٥ ٩٠٦٢")} · ${handle("hello@safa.eg")}`,
-      "Skin, hair and body care. 14 Brazil St, Zamalek, Cairo · +20 128 345 9062 · hello@safa.eg",
-    ),
-    "المتجر": L("كل المنتجات", "Shop all"),
-    "من نحن": L("عن صفا", "About Safa"),
-    "© ٢٠٢٦ اسم متجرك. كل الحقوق محفوظة.": L("© ٢٠٢٦ صفا. كل الحقوق محفوظة.", "© 2026 Safa. All rights reserved."),
-  },
-  links: { "https://wa.me/": "https://wa.me/201283459062" },
-});
-
-const home: Design[] = [
-  lib("hero-video", {
-    photo: [PHOTOS.heroPoster],
-    nodes: { "الفيديو": { props: { url: PHOTOS.heroVideo } }, "التعتيم": { style: { opacity: 45 } } },
-    text: {
-      "فيديو الواجهة": L("زجاجات عناية بيضاء على سطح أبيض", "White skincare bottles on a white surface"),
-      "المجموعة الجديدة": L("روتين صفا الجديد", "The new Safa ritual"),
-      "تصميم هادئ لكل يوم": L("سيرومات وكريمات وغسول", "Serums, creams and cleansers"),
-      "قطع مختارة بعناية لكل يوم.": L(
-        "سيرومات وكريمات بمكونات واضحة مكتوبة على كل عبوة.",
-        "Serums and creams with clear ingredients on every pack.",
-      ),
-      "تسوّق الآن": L("تسوّق الآن", "Shop now"),
-      "اكتشف الجديد": L("وصل حديثًا", "New in"),
-    },
-    links: { "/products": SHOP, "/products?sort=newest": NEW },
-  }),
-  lib("categories-ruled", {
-    text: {
-      "الأقسام": L("الفهرس", "The index"),
-      "تسوق بالقسم": L("كل خطوة في روتينك", "Every step of your ritual"),
-      "منتج": L("منتج", "products"),
-    },
-  }),
-  // v2 (2026-11-16, owner): a real products grid replaces the spotlight (a photo and three cards); the home stays at nine sections.
-  lib("products-minimal", {
-    text: { "الأكثر طلباً": L("الأكثر طلبًا", "Best sellers") },
-    lists: [{ source: "best-sellers", limit: 8 }],
-    // Four across, so the eight products fill two rows.
-    nodes: { المنتجات: { style: { columns: 4 } } },
-  }),
-  lib("about-fullbleed", {
-    photo: [undefined, undefined, PHOTOS.spa],
-    text: {
-      "صورة القصة": L("زجاجة كريم وعلبة على رخام أبيض", "A cream bottle and jar on white marble"),
-      "حكايتنا": L("حكايتنا", "Our story"),
-      "تفاصيل صغيرة تصنع الفرق": L("مكونات واضحة لكل منتج", "Clear ingredients for every product"),
-      "بدأنا بفكرة بسيطة: منتجات نحب استخدامها بأنفسنا، بجودة جيدة وسعر عادل. نختار كل قطعة بعناية ونعرض تفاصيلها بوضوح.": L(
-        "نختار منتجات العناية بالبشرة والشعر بعناية، ونعرض مكونات كل منتج وطريقة استخدامه بوضوح.",
-        "We choose skin and hair care with care, and show each product's ingredients and use clearly.",
-      ),
-      "اعرف أكثر": L("تعرّف علينا", "About us"),
-    },
-  }),
-  ...categoryRows(lib, {
-    viewAll: L("عرض الكل", "View all"),
-    muted: [2, 4],
-    nodes: { "صورة البطاقة": { style: { aspectRatio: "portrait" } } },
-  }),
-  lib("newsletter-interests", {
-    text: {
-      "ما الذي يهمك؟": L("ما نوع بشرتك؟", "What is your skin type?"),
-      "سنرسل إليك ما يهمك فقط.": L(
-        "اختر نوع بشرتك ليصلك جديد المنتجات المناسبة له.",
-        "Pick your skin type to get new products that suit it.",
-      ),
-      "وصل حديثًا": L("وصل حديثًا", "New in"),
-      "العروض": L("بشرة جافة", "Dry skin"),
-      "هدايا": L("بشرة دهنية", "Oily skin"),
-      "نصائح": L("روتين ونصائح", "Routines and tips"),
-    },
-  }),
-];
-
-const about: Design[] = [
-  pageHeader(lib, "about-header", L("عن صفا", "About Safa"), L("منتجات العناية بالبشرة والشعر والجسم.", "Skin, hair and body care products.")),
-  aboutStory(lib, {
-    photo: PHOTOS.aboutPage,
-    alt: L("برطمانات كريم وناشر عطر على رخام أبيض", "Cream jars and a reed diffuser on white marble"),
-    eyebrow: L("منتجاتنا", "Our products"),
-    title: L("مكونات واضحة على كل عبوة", "Clear ingredients on every pack"),
-    text: L(
-      "نعرض المكونات وطريقة الاستخدام ونوع البشرة المناسب لكل منتج.",
-      "We list the ingredients, how to use it and the right skin type for every product.",
-    ),
-    more: L("تواصل معنا لأي سؤال عن منتجاتنا.", "Contact us with any question about our products."),
-    button: L("تسوّق الأكثر طلبًا", "Shop best sellers"),
-    href: BEST,
-  }),
-];
-
-const DEMO = demoStore({
-  name: NAME,
-  description: L("منتجات العناية بالبشرة والشعر والجسم.", "Skin, hair and body care."),
-  categories: [
-    ["serums", "السيرومات", "Serums", PHOTOS.catSerums],
-    ["moisturizers", "المرطبات", "Moisturizers", PHOTOS.catMoisturizers],
-    ["makeup", "المكياج", "Makeup", PHOTOS.catMakeup],
-    ["hair-care", "العناية بالشعر", "Hair care", PHOTOS.catHair],
-    ["cleansers", "الغسول", "Cleansers", PHOTOS.catCleansers],
-    ["body-care", "العناية بالجسم", "Body care", PHOTOS.catBody],
-    ["tools", "أدوات العناية", "Tools", PHOTOS.catTools],
-    ["sets", "أطقم السفر", "Travel sets", PHOTOS.catSets],
-  ],
-  products: [
-    // Serums
-    ["vitamin-c-glow-serum", "serums", "سيروم فيتامين سي للنضارة", "Vitamin C Glow Serum", P(35899861), 1150, { isFeatured: true, rating: 4.9, sold90: 132 }],
-    ["hydra-plump-serum", "serums", "سيروم هيالورونيك للترطيب", "Hyaluronic Plump Serum", P(8101529), 890, { rating: 4.8, sold90: 98 }],
-    ["hydrating-essence", "serums", "خلاصة الترطيب العميق", "Deep Hydration Essence", P(15369086), 890, { compareAtPrice: 1100, rating: 4.7, sold90: 64 }],
-    ["daily-serum-trio", "serums", "ثلاثي السيروم اليومي", "Daily Serum Trio", P(8101511), 2350, { rating: 4.8, sold90: 41 }],
-    ["pure-squalane-drops", "serums", "قطرات سكوالين نقي", "Pure Squalane Drops", P(6914588), 780, { isFeatured: true, rating: 4.8, sold90: 37 }],
-    ["peptide-firming-serum", "serums", "سيروم ببتيد لشد البشرة", "Peptide Firming Serum", P(8101673), 1350, { rating: 4.7, sold90: 29 }],
-    ["golden-face-oil", "serums", "زيت الوجه الذهبي", "Golden Face Oil", P(6800936), 980, { rating: 5, sold90: 22 }],
-    ["amber-niacinamide-serum", "serums", "سيروم نياسيناميد ١٠٪", "10% Niacinamide Serum", P(30229021), 720, { rating: 4.5, sold90: 55, inStock: false }],
-    // Moisturizers
-    ["rose-whipped-cream", "moisturizers", "كريم الورد المخفوق", "Rose Whipped Cream", P(4857800), 620, { isFeatured: true, rating: 4.8, sold90: 117 }],
-    ["soft-cloud-cream", "moisturizers", "كريم السحابة الناعم", "Soft Cloud Cream", P(7691166), 780, { rating: 4.7, sold90: 73 }],
-    ["rich-night-cream", "moisturizers", "كريم ليلي مغذي", "Rich Night Cream", P(18350286), 940, { rating: 4.8, sold90: 51 }],
-    ["silk-barrier-cream", "moisturizers", "كريم الحرير للحاجز", "Silk Barrier Cream", P(19644201), 860, { compareAtPrice: 990, rating: 4.6, sold90: 44 }],
-    ["velvet-cream-jar", "moisturizers", "الكريم المخملي", "Velvet Cream", P(18350885), 1050, { rating: 4.9, sold90: 26 }],
-    ["eye-cream-trio", "moisturizers", "ثلاثي كريم العين", "Eye Cream Trio", P(36437998), 1450, { rating: 4.7, sold90: 19 }],
-    ["botanical-day-cream", "moisturizers", "كريم نهاري بالأعشاب", "Botanical Day Cream", P(8490112), 690, { rating: 4.5, sold90: 31 }],
-    ["hydrating-cream-tube", "moisturizers", "كريم ترطيب أنبوبة", "Hydrating Cream Tube", P(8015900), 480, { rating: 4.6, sold90: 58 }],
-    // Makeup
-    ["foundation-concealer-duo", "makeup", "ثنائي كريم أساس وكونسيلر", "Foundation and Concealer Duo", P(7256092), 890, { rating: 4.7, sold90: 66 }],
-    ["serum-foundation-sponge", "makeup", "كريم أساس سيروم مع إسفنجة", "Serum Foundation with Sponge", P(7256108), 760, { rating: 4.8, sold90: 49 }],
-    ["soft-blush-brush", "makeup", "بلاشر ناعم مع فرشة", "Soft Blush with Brush", P(7256086), 520, { compareAtPrice: 590, rating: 4.6, sold90: 52 }],
-    ["radiance-powder", "makeup", "بودرة مضغوطة للإشراق", "Radiance Pressed Powder", P(7256133), 450, { rating: 4.7, sold90: 38 }],
-    ["satin-lipstick-trio", "makeup", "ثلاثي روج ساتان", "Satin Lipstick Trio", P(7256093), 690, { isFeatured: true, rating: 4.9, sold90: 84 }],
-    ["rouge-lipstick-line", "makeup", "مجموعة روج أحمر وفوشيا", "Rouge Lipstick Set", P(7810602), 1180, { rating: 4.6, sold90: 21 }],
-    ["rosewood-satin-lipstick", "makeup", "روج ساتان روزوود", "Rosewood Satin Lipstick", P(15843878), 290, { rating: 4.8, sold90: 47 }],
-    ["classic-red-lipstick", "makeup", "روج أحمر كلاسيك", "Classic Red Lipstick", P(15545362), 290, { rating: 4.5, sold90: 33 }],
-    // Hair care
-    ["silk-shampoo", "hair-care", "شامبو الحرير", "Silk Shampoo", P(8054407), 420, { rating: 4.7, sold90: 61 }],
-    ["travel-conditioner-set", "hair-care", "طقم بلسم للسفر", "Travel Conditioner Set", P(8015465), 340, { rating: 4.5, sold90: 24 }],
-    ["travel-shampoo-tube", "hair-care", "شامبو أنبوبة للسفر", "Travel Shampoo Tube", P(8533266), 220, { rating: 4.4, sold90: 18 }],
-    ["leave-in-hair-mist", "hair-care", "بخاخ للشعر دون شطف", "Leave-in Hair Mist", P(8167156), 380, { rating: 4.8, sold90: 45 }],
-    ["scalp-mist-duo", "hair-care", "ثنائي بخاخ فروة الرأس", "Scalp Mist Duo", P(8166777), 560, { rating: 4.6, sold90: 22 }],
-    ["shampoo-conditioner-pumps", "hair-care", "شامبو وبلسم بمضخة", "Shampoo and Conditioner Pumps", P(11753640), 690, { compareAtPrice: 780, rating: 4.7, sold90: 39 }],
-    ["travel-shampoo-bottles", "hair-care", "عبوات شامبو للسفر", "Travel Shampoo Bottles", P(8015461), 260, { rating: 4.8, sold90: 16 }],
-    ["nourishing-hair-wash", "hair-care", "غسول شعر مغذي", "Nourishing Hair Wash", P(8167172), 450, { rating: 4.6, sold90: 28 }],
-    // Cleansers
-    ["gel-cleanser", "cleansers", "غسول جل للبشرة", "Gel Cleanser", P(7814939), 390, { rating: 4.8, sold90: 88 }],
-    ["foam-cleanser-pair", "cleansers", "ثنائي غسول رغوي", "Foam Cleanser Pair", P(7303922), 560, { rating: 4.6, sold90: 54 }],
-    ["milk-cleanser-pair", "cleansers", "غسول حليبي للبشرة الحساسة", "Milk Cleanser", P(8015790), 420, { rating: 4.7, sold90: 31 }],
-    ["cleanser-cream-duo", "cleansers", "ثنائي غسول وكريم", "Cleanser and Cream Duo", P(12024942), 690, { rating: 4.5, sold90: 19 }],
-    // Body care
-    ["tulip-white-soap", "body-care", "صابون أبيض بالتوليب", "White Tulip Soap", P(16263605), 160, { rating: 4.7, sold90: 42 }],
-    ["rose-bath-salts", "body-care", "ملح حمّام بالورد", "Rose Bath Salts", P(6724380), 290, { rating: 4.8, sold90: 25 }],
-    ["mineral-soap-bar", "body-care", "صابونة معادن", "Mineral Soap Bar", P(6690844), 140, { rating: 4.5, sold90: 33 }],
-    ["bath-salt-tubes", "body-care", "أنابيب ملح الحمّام", "Bath Salt Tubes", P(6621449), 340, { isFeatured: true, rating: 4.6, sold90: 17 }],
-    // Tools
-    ["rose-quartz-roller-set", "tools", "رولر وجوا شا كوارتز وردي", "Rose Quartz Roller and Gua Sha", P(6963143), 650, { rating: 4.8, sold90: 36 }],
-    ["white-jade-gua-sha", "tools", "طقم جوا شا يشم أبيض", "White Jade Gua Sha Set", P(5928037), 590, { rating: 4.7, sold90: 21 }],
-    ["pink-roller-pouch", "tools", "رولر وردي بحقيبة كتان", "Pink Roller with Pouch", P(8015883), 480, { rating: 4.6, sold90: 14 }],
-    ["green-jade-set", "tools", "طقم رولر وجوا شا يشم أخضر", "Green Jade Roller Set", P(22481971), 720, { rating: 4.9, sold90: 27 }],
-    // Travel sets
-    ["silicone-travel-trio", "sets", "ثلاثي عبوات سفر سيليكون", "Silicone Travel Trio", P(6690238), 260, { rating: 4.6, sold90: 34 }],
-    ["pump-and-box-set", "sets", "طقم عبوات بمضخة وعلبة", "Pump Bottle and Box Set", P(8015796), 340, { rating: 4.5, sold90: 12 }],
-  ],
-});
-
-export const BEAUTY_LUXE = libraryTemplate({
+export const BEAUTY_LUXE = defineTheme({
+  ...THEME,
   key: BEAUTY_LUXE_KEY,
-  version: 3,
-  changelog: "Safa v2: a products grid on the home",
+  // v4 (2026-12-15): a Liquid theme on the kit; v3 was the element-tree look.
+  version: 4,
   name: L("صفا", "Safa"),
   description: L(
-    "عناية بالبشرة بهدوء: فيديو زجاجات بيضاء، فهرس أقسام وأربعة صفوف ببطاقات طولية. لعلامات العناية بالبشرة الراقية.",
-    "Quiet, clinical skincare: a white-bottle video, a ruled category index and four rows of tall cards. For premium skincare brands.",
+    "عناية بالبشرة بهدوء: صورة زجاجات بيضاء في إطار داكن، فهرس أقسام مسطّر، بطاقات طولية ونشرة حسب نوع البشرة.",
+    "Quiet, clinical skincare: white bottles in a dark frame, a ruled category index, tall cards and a sign-up by skin type.",
   ),
   category: "health",
   style: ["luxe", "minimal"],
   sortOrder: 1320,
-  palette: ["#fbfaf8", "#f1eee9", "#2a2527", "#a8876b"],
-  colors: {
-    primary: "#2a2527",
-    secondary: "#f1eee9",
-    background: "#ffffff",
-    foreground: "#1f1b1c",
-    muted: "#6b6460",
-    border: "#e3ded7",
-    accent: "#8a6a50",
-  },
-  fonts: { heading: "El Messiri", body: "Noto Sans Arabic" },
-  radius: 2,
-  containerMaxWidth: 1400,
-  header,
-  footer,
-  pages: [
-    { slug: "home", name: L("الرئيسية", "Home"), sections: home },
-    { slug: "about", name: L("عن صفا", "About"), seo: { title: L("عن صفا", "About Safa") }, sections: about },
-    {
-      slug: "contact",
-      name: L("تواصل", "Contact"),
-      seo: { title: L("تواصل", "Contact") },
-      sections: contactPage(lib, {
-        title: L("تواصل معنا", "Contact us"),
-        text: L("تواصل معنا لأي سؤال عن منتجاتنا.", "Contact us with any question about our products."),
-        heading: L("أرسل سؤالك", "Send your question"),
-      }),
-    },
-    {
-      slug: "faq",
-      name: L("الأسئلة الشائعة", "FAQ"),
-      seo: { title: L("الأسئلة الشائعة", "FAQ") },
-      sections: faqPage(lib, {
-        text: L("المكونات والاستخدام والطلب.", "Ingredients, use and ordering."),
-        question: L("المنتجات مناسبة للبشرة الحساسة؟", "Are the products suitable for sensitive skin?"),
-        answer: L(
-          "المكونات مذكورة في وصف كل منتج. لأي سؤال عن حساسية معينة، تواصل معنا.",
-          "Each product lists its ingredients. For a specific allergy, contact us.",
-        ),
-      }),
-    },
-  ],
+  changelog: "Safa v4: rebuilt as a Liquid theme on the shared kit.",
+  header: HEADER,
+  footer: FOOTER,
+  home: HOME,
+  pages: PAGES,
   demo: DEMO,
-  productPage: {
-    thumbs: "bottom",
-    surface: "flat",
-    band: "paper",
-    extras: ["product-perks"],
-    copy: { reviews: L("آراء العملاء", "What our customers say"), related: L("يكمّل روتينك", "Completes your ritual") },
-  },
+  content: CONTENT,
+  bind: BIND,
+  neutral: NEUTRAL,
+  // The main grid shows best sellers, as the tree look did.
+  primary: "best-sellers",
 });

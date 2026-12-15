@@ -14,6 +14,7 @@ import { pexels } from "../library-template";
 import type { TemplateDemo } from "../types";
 import { applyEdition, categoryListFit, lookSlots } from "./apply";
 import { editionReadyLooks } from "./index";
+import { BOMBI_TREE, BOMBI_TREE_KEY } from "./__fixtures__/bombi-tree.fixture";
 import { TREE_LOOK, TREE_LOOK_KEY } from "./__fixtures__/hareer-tree.fixture";
 import { TSHIRTS } from "./tshirts.fixture";
 import type { Edition, EditionCopy } from "./types";
@@ -67,12 +68,13 @@ function fillerPack(look: string, demo: TemplateDemo = TSHIRTS.demo): Edition {
 
 /**
  * A tree look with four category rows of eight (`categoryRows`). It was `jewelry-luxe` until that became a Liquid theme
- * (F-146h, the accessories batch): any tree look built with `categoryRows` serves.
+ * (F-146h, the accessories batch), then `beauty-luxe` and `beauty-bold` until the beauty and health batch made them Liquid
+ * themes: none is left in the catalogue, so it is Bombi's tree look as a fixture (never registered).
  */
-const ROWS_LOOK = "beauty-bold";
+const ROWS_LOOK = BOMBI_TREE_KEY;
 
 /** A look by key: a catalogue template, or the tree look Hareer was before it became a Liquid theme (`TREE_LOOK`, never registered). */
-const templateOf = (key: string) => (key === TREE_LOOK_KEY ? TREE_LOOK : getCodeTemplate(key)!);
+const templateOf = (key: string) => (key === TREE_LOOK_KEY ? TREE_LOOK : key === BOMBI_TREE_KEY ? BOMBI_TREE : getCodeTemplate(key)!);
 const build = (look: string, pack: Edition = fillerPack(look)) => applyEdition(templateOf(look), pack).config();
 const sections = (config: SiteConfig) => [config.header, config.footer, ...config.pages.flatMap((p) => p.content.sections)].filter((s) => s != null);
 const sectionIds = (config: SiteConfig) => sections(config).map((s) => s.id);
@@ -156,7 +158,7 @@ describe("category rows fit the pack's catalog", () => {
 
   it("stores the fitted limit in the section's library ref too", () => {
     // `categoryRows` rows carry no limit in their patch (the design's is 8): the fitted one is added.
-    const rows = applyEdition(getCodeTemplate(ROWS_LOOK)!, fillerPack(ROWS_LOOK, catalog(4)));
+    const rows = applyEdition(templateOf(ROWS_LOOK), fillerPack(ROWS_LOOK, catalog(4)));
     expect(rows.designs.find((d) => d.id === `${ROWS_LOOK}-category-row-3`)!.libraryRef!.patch!.lists).toEqual([{ offset: 2 }, { categoryIndex: 3, limit: 4 }]);
   });
 
@@ -180,7 +182,7 @@ describe("category rows fit the pack's catalog", () => {
       // A spotlight shows featured products: that list is the pack's to fill, not a category row.
       expect(problems.filter((p) => !rows.includes(p)).every((p) => p.includes("products-spotlight")), problems.join("\n")).toBe(true);
     }
-    const sixteen = validateEdition(fillerPack(ROWS_LOOK, catalog(4)), getCodeTemplate(ROWS_LOOK)!).filter((p) => (p.includes("row") || p.includes("does not fill")) && !p.includes("products-spotlight"));
+    const sixteen = validateEdition(fillerPack(ROWS_LOOK, catalog(4)), templateOf(ROWS_LOOK)).filter((p) => (p.includes("row") || p.includes("does not fill")) && !p.includes("products-spotlight"));
     expect(sixteen).toEqual([]);
   });
 

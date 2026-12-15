@@ -13,7 +13,8 @@ describe("themeFacts", () => {
     // The fashion batch (F-146h) took a slider (Alwan), a video (Vella), header categories (Zay) and a footer sign-up (Sitara) out of the trees;
     // the accessories batch a slider (Kholkhal), a video (Masa) and header categories.
     // The electronics and mobile accessories batch two sliders (Wasla, Shasha), two videos (Arena, Electronics Luxe), header categories (Volt, Arena) and two footer sign-ups (Zaki, Saa).
-    expect(counts).toEqual({ slider: 7, video: 6, movingBar: 5, headerCategories: 2, newsletter: 17, countdown: 2, shopTheLook: 0 });
+    // The beauty and health batch two sliders (Bombi, Ward), two videos (Shaza, Safa), a moving bar (Bombi) and a footer sign-up (Sage).
+    expect(counts).toEqual({ slider: 5, video: 4, movingBar: 4, headerCategories: 2, newsletter: 16, countdown: 2, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {
