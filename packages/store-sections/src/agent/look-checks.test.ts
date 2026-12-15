@@ -115,7 +115,9 @@ describe("the kit passes its own look checks", () => {
         const blocks = schema.blocks.map((b, i) => ({ id: `b${i}`, type: b.type, settings: filled(b.settings) }));
         const full = draw(file, locale, filled(schema.settings), blocks);
         // Not vacuous: a section with a photo setting draws the photo when it's filled.
-        if (schema.settings.some((d) => d.type === "image_picker")) expect(full.html).toContain("xyz.supabase.co/storage/v1/object/public/sellers/seller/a/photo.jpg");
+        // A section bound to a store form draws nothing here (the preview has no store forms); its photo is tested with a form in its own tests.
+        const needsForm = schema.settings.some((d) => d.type === "form");
+        if (!needsForm && schema.settings.some((d) => d.type === "image_picker")) expect(full.html).toContain("xyz.supabase.co/storage/v1/object/public/sellers/seller/a/photo.jpg");
         for (const rendered of [draw(file, locale, {}, blocks), full]) {
           expect(rendered.issues).toEqual([]);
           expect(lookChecks({ html: rendered.html, css: rendered.css, hasTree: Boolean(rendered.tree), file, imageHosts: ["xyz.supabase.co"] })).toEqual([]);

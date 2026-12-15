@@ -3,17 +3,14 @@
  * build-time variant (ROADMAP F-146a). Each variant is its own `kit` id until
  * its category's task (F-146f) turns the option into a runtime `select`
  * setting and moves the entries to `entries/<category>.ts`. Header, footer and
- * the about, contact and FAQ pages are not entries. The hero, products and features entries moved to
- * `hero.ts`, `products.ts` and `features.ts` (F-146f).
+ * the about, contact and FAQ pages are not entries. The hero, products, features, categories and newsletter
+ * entries moved to `hero.ts`, `products.ts`, `features.ts`, `categories.ts` and `newsletter.ts` (F-146f).
  *
  * Copy is the kit sections' own defaults; presets set links only (a hero or
  * "view all" button needs a link to show). No preset has a photo yet: every
  * kit section draws well without one, and category tasks add photo slots.
  */
 import { bi } from "../../snippets/i18n";
-import { collectionGrid } from "../../sections/collection-grid";
-import { collectionRail } from "../../sections/collection-rail";
-import { newsletter } from "../../sections/newsletter";
 import { story } from "../../sections/story";
 import { KIT_KEYWORDS, type KitKeywordsId } from "../keywords";
 import type { LibraryEntry } from "../types";
@@ -21,28 +18,7 @@ import type { LibraryEntry } from "../types";
 /** The kit section's search words (`../keywords`), shared with the editor agent so the AI and the Add panel search alike. */
 const keywords = (catalogId: KitKeywordsId): readonly string[] => KIT_KEYWORDS[catalogId];
 
-const ALL_PRODUCTS = { link: "/products" };
-
 export const SEED_ENTRIES: readonly LibraryEntry[] = [
-  // Categories
-  ...([3, 4] as const).flatMap((columns) =>
-    (["below", "on"] as const).map((label): LibraryEntry => {
-      const id = `collection-grid-${columns}${label === "on" ? "-label-on" : ""}`;
-      return {
-        id, category: "categories", kit: id,
-        name: bi(
-          `التصنيفات: ${columns === 3 ? "3" : "4"} في الصف، الاسم ${label === "on" ? "على الصورة" : "تحت الصورة"}`,
-          `Categories: ${columns} across, name ${label === "on" ? "on the photo" : "under the photo"}`,
-        ),
-        make: () => collectionGrid({ columns, label }), settings: ALL_PRODUCTS, keywords: keywords("collection-grid"),
-      };
-    }),
-  ),
-  {
-    id: "collection-rail", category: "categories", kit: "collection-rail",
-    name: bi("التصنيفات في دوائر", "Categories in circles"),
-    make: () => collectionRail(), settings: ALL_PRODUCTS, keywords: keywords("collection-rail"),
-  },
   // Image with text
   {
     id: "story-media-start", category: "image-text", kit: "story-media-start",
@@ -53,11 +29,5 @@ export const SEED_ENTRIES: readonly LibraryEntry[] = [
     id: "story-media-end", category: "image-text", kit: "story-media-end",
     name: bi("صورة وكلام، الصورة في النهاية", "Photo and text, photo last"),
     make: () => story({ mediaSide: "end" }), keywords: keywords("story"),
-  },
-  // Newsletter (the seller picks the form; with none set the section hides)
-  {
-    id: "newsletter", category: "newsletter", kit: "newsletter",
-    name: bi("النشرة البريدية", "Newsletter"),
-    make: () => newsletter(), keywords: keywords("newsletter"),
   },
 ];

@@ -131,7 +131,7 @@ it("gives the hero full a scrim over the photo and no letter-spacing on Arabic e
 const COLLECTIONS: [string, () => KitSection, string][] = [
   ["collection-grid (3)", () => collectionGrid(), "cg"],
   ["collection-grid (4)", () => collectionGrid({ columns: 4 }), "cg"],
-  ["collection-rail", () => collectionRail(), "cr"],
+  ["collection-rail", () => collectionRail(), "cg"], // the grid with `layout: rail` since F-146f
 ];
 
 describe.each(COLLECTIONS)("%s", (_name, make, pre) => {
@@ -194,16 +194,20 @@ it("sets the editorial photo beside the words on a computer only when asked (a s
   expect(beside.css).toMatch(/\.hr--beside \.hr__inner \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto minmax\(0, 1fr\);/);
 });
 
+// Columns are a setting since F-146f: the class picks the rules, one stylesheet for all.
 it("never leaves an orphan tile in a 4-across grid: 2 across, then 4", () => {
-  expect(collectionGrid({ columns: 4 }).css).not.toContain("repeat(3");
-  expect(collectionGrid().css).toContain("repeat(3");
+  const css = collectionGrid().css;
+  expect(css).not.toMatch(/\.cg--cols-4 \.cg__list[^{]*\{ grid-template-columns: repeat\(3/);
+  expect(css).toMatch(/\(min-width: 700px\) \{ \.cg--grid\.cg--cols-3 \.cg__list[^{]*\{ grid-template-columns: repeat\(3/);
 });
 
 it("makes the grid 4 across only when asked and the rail snap-scrolls", () => {
-  expect(collectionGrid().css).not.toContain("repeat(4");
-  expect(collectionGrid({ columns: 4 }).css).toContain("repeat(4");
-  expect(collectionGrid({ columns: 4 }).css).toContain("repeat(2, minmax(0, 1fr))");
+  expect(draw(collectionGrid(), "en").html).toContain("cg--cols-3");
+  expect(draw(collectionGrid({ columns: 4 }), "en").html).toContain("cg--cols-4");
+  expect(collectionGrid().css).toMatch(/\(min-width: 1000px\) \{ \.cg--grid\.cg--cols-4 \.cg__list[^{]*\{ grid-template-columns: repeat\(4/);
+  expect(collectionGrid().css).toContain(".cg__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));");
   expect(collectionRail().css).toContain("scroll-snap-type: x mandatory");
+  expect(draw(collectionRail(), "en").html).toContain("cg--rail");
 });
 
 it("uses only logical properties for position and spacing", () => {

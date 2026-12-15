@@ -77,13 +77,15 @@ describe("it is neither Hareer nor Pure in other colours", () => {
     expect(card(LOAF)).toBe("framed");
     for (const other of others) {
       expect(card(other), other.key).not.toBe("framed");
-      expect(source(homeOf(other)[1]!), other.key).not.toContain("cg--label-on");
+      // The category tiles' look is a setting since F-146f.
+      expect(codeSettings(homeOf(other)[1]!).label, other.key).not.toBe("on");
       expect(ds(LOAF).spacing.borderRadius, other.key).not.toBe(ds(other).spacing.borderRadius);
       expect(ds(LOAF).typography.headingFont, other.key).not.toBe(ds(other).typography.headingFont);
       expect(ds(LOAF).colors.primary, other.key).not.toBe(ds(other).colors.primary);
       expect(homeOf(LOAF).map(local), other.key).not.toEqual(homeOf(other).map(localOf(other.key)));
     }
-    expect(source(homeOf(LOAF)[1]!)).toContain("cg--label-on");
+    expect(codeSettings(homeOf(LOAF)[1]!).label).toBe("on");
+    expect(source(homeOf(LOAF)[1]!)).toContain("cg--label-{{ s.label }}");
     expect(ds(LOAF).spacing.borderRadius).toBeGreaterThanOrEqual(24);
   });
 

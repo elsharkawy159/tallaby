@@ -11,7 +11,7 @@ templates/kit/
   bind.ts         Bind, optional, firstOf and the kit's default binds (heroBinds, storyBinds, ...)
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
-                  hero-editorial, hero-slideshow, hero-mosaic, collection-grid, collection-rail, products-grid
+                  hero-editorial, hero-slideshow, hero-mosaic, collection-grid (also the rail), collection-list, products-grid
                   (also the rail), products-feature, products-showcase, story, promises, steps, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
                   (chrome, icons, i18n, hero-parts, slides-parts, collection-parts, product-card, product-parts)
@@ -384,7 +384,11 @@ photo under a dark scrim, or oversized type with a small framed photo (`media: "
 default: under the heading; `"beside"`: beside the whole text column from 768px, so the first screen
 holds heading, line, button and photo). `collectionGrid({ columns: 4 })` is 2 across until 1000px,
 then 4 (never 3 + 1); `label: "on"` (plan task 10) sets each name on a paper tag over the bottom of its photo
-instead of under it (rounded with the theme's corners, wrapping inside the tile), the default `below` is unchanged. `themeKitParts(key)` names a theme's header, footer and hero variants for the
+instead of under it (rounded with the theme's corners, wrapping inside the tile), the default `below` is unchanged.
+Since F-146f these are runtime settings of one composed file (`layout`, `columns`, `shape`, `label`, `align`, `tone`,
+`head`, `cta`, `show_count`, `numbers`; `docs/plans/liquid-library/categories.md`): the options set their defaults,
+and `collectionRail()` is `collectionGrid({ layout: "rail", shape: "circle", count: 8 })`. `collectionList()` lists
+the categories as ruled rows (`style`: `rows`, `index`, `big`; `lead`: the first one's photo or a big tile). `themeKitParts(key)` names a theme's header, footer and hero variants for the
 niche distinctness check (`niche-templates.test.ts`).
 
 Settings (all optional): `heading`, `line`, `button`, `link`, `image`, `image_tall` (phone crop, served
@@ -464,6 +468,11 @@ mapping in `docs/plans/liquid-library/products.md`.
   only for content that is a sequence (a routine, how to order). A step with no title and no line is skipped, none at all
   draws nothing. 1 across on a phone, 2 from 600px, 4 from 1000px; it sits on a `--sf-shelf` band. `stepsBinds()` binds
   the kit's `features` slots; the photo is the theme's to bind (Pure: `optional("photos.banner")`).
+- **Newsletter.** The store's form (`form`, hidden without a usable one), with runtime settings since F-146f:
+  `layout` (`stack`, today's centred column; `split`, `strip`, `big`, `photo`, `banner`, `letter`), `tone` (`tint`
+  default, `brand`, `shelf`, `page`), `frame` (`band` default, `card`, `ruled`), `media_side`, `form_layout`, `icon`,
+  `eyebrow`, `note`, `signature` (the letter's sign-off; the store's name follows), `image` and `topic` blocks. Presets:
+  `library/entries/newsletter.ts`, mapping in `docs/plans/liquid-library/newsletter.md`; no preset promises an offer.
 - **Newsletter.** `{% store_element 'form', form: s.form, layout: 'inline' %}`. The `form` setting has no
   default (a `form` setting cannot have one). A theme sets it to the **kind** `newsletter`
   (`section("newsletter", file, { form: "newsletter" })`); `templateFormNeeds` then reports `newsletter`

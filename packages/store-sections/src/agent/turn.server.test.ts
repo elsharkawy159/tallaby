@@ -598,7 +598,7 @@ describe("runEditorAgentTurn: ready sections from the Liquid library (F-142g, F-
   it("picks from an Egyptian Arabic request too", async () => {
     const callModel = vi.fn(async (_args: Call) => answer([]));
     await runEditorAgentTurn(request({ message: "ضيف سلايدر للتصنيفات" }), { callModel });
-    expect(callModel.mock.calls[0]![0].text).toMatch(/^- collection-rail — /m);
+    expect(callModel.mock.calls[0]![0].text).toMatch(/^- categories-circles — /m);
   });
 
   it("refuses an entry id the model invents, or one not offered this turn (kit_not_found)", async () => {

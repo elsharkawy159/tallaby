@@ -1,34 +1,187 @@
 /**
- * Categories as a grid of tall tiles: 2 across on a phone, 3 or 4 on a
- * computer (`columns`). Quiet cards: the photo, then the name underneath.
- * The 4-across grid stays 2 across until it has room for 4 (never 3 + 1).
- * `label: "on"` sets each name on a paper tag over its photo.
+ * The store's categories as tiles under a heading: a photo and the name. It
+ * is also the kit's category rail (`collectionRail()`, round tiles): one
+ * composed file for both (F-146f). A store with no categories draws nothing.
+ *
+ * Runtime settings (F-146f; `columns` and `label` were build-time options):
+ * - `layout`: `grid` (2 across on a phone), `rail` (swipes sideways on a
+ *   phone, each tile snapping to the start edge; one centred row from 700px,
+ *   wrapping only when there are too many), `grid-rail` (swipes on a phone,
+ *   a grid from 700px), `bento` (the first tile two by two) or `panels`
+ *   (tinted panels, name and link at the start, photo at the end; two per
+ *   row in uneven widths, stacked on a phone).
+ * - `columns`: 2–8 across on a computer. A grid never leaves one tile alone
+ *   on a row: 4 stays 2 across until 1000px, 5 and 6 go 3 then all.
+ * - `shape`: `tall` (4:5), `portrait`, `square`, `landscape`, `circle` or
+ *   `ring` (a circle in a hairline ring that turns brand on hover). Round
+ *   tiles centre their names and go 3 across on a phone.
+ * - `label`: the name `below` the photo, `on` a paper tag over its foot,
+ *   white on a dark `fade`, in a `row` with the count (or an arrow) at the
+ *   end, or under the photo on a quiet `card`.
+ * - `align` (heading and names), `tone` (`page` or a `shelf` band), `head`
+ *   (`top`, or a title column at the `start` from 1000px), `eyebrow`.
+ * - `cta` (a small "Shop now" under each name, a button on panels),
+ *   `show_count` (the category's own product count), `numbers` (01, 02…).
+ * No JavaScript.
  */
 import type { KitSection } from "../compose";
 import { BASE_CSS } from "../styles/base";
-import { collectionCss, collectionMarkup, collectionSettings } from "../snippets/collection-parts";
+import { choice } from "../snippets/hero-parts";
+import { COLLECTION_ARROW, collectionCount, collectionCss, collectionEyebrowSetting, collectionHead, collectionSettings } from "../snippets/collection-parts";
 import { bi } from "../snippets/i18n";
+import { SHELF_BG } from "../snippets/product-parts";
+
+export type CollectionLayout = "grid" | "rail" | "grid-rail" | "bento" | "panels";
+export type CollectionShape = "tall" | "portrait" | "square" | "landscape" | "circle" | "ring";
+export type CollectionLabel = "below" | "on" | "fade" | "row" | "card";
+
+const PAD = "clamp(20px, 4vw, 64px)";
+const BLOCK_PAD = "clamp(36px, 4.5vw, 72px)";
+const cols = (n: number) => `grid-template-columns: repeat(${n}, minmax(0, 1fr));`;
+/** Columns at 700px (tablet) and from `wide` px (computer), per `columns`: no row of one. */
+const STEPS: [n: number, tablet: number, wide: number][] = [[3, 3, 1000], [4, 2, 1000], [5, 3, 1000], [6, 3, 1000], [7, 4, 1100], [8, 4, 1100]];
+const GRIDS = ".cg--grid, .cg--grid-rail, .cg--bento";
+const within = (sel: string) => GRIDS.split(", ").map((g) => `${g}${sel}`).join(", ");
+
+const CSS = `${BASE_CSS}
+${collectionCss("cg")}
+.cg--tone-shelf { background: ${SHELF_BG}; }
+.cg__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 28px) clamp(10px, 1.6vw, 24px); max-inline-size: var(--sf-max-width); margin-inline: auto; padding-inline: ${PAD}; padding-block: clamp(20px, 3vw, 36px) ${BLOCK_PAD}; }
+${STEPS.map(([n, tablet, wide]) => `@media (min-width: 700px) { ${within(`.cg--cols-${n} .cg__list`)} { ${cols(tablet)} } }
+@media (min-width: ${wide}px) { ${within(`.cg--cols-${n} .cg__list`)} { ${cols(n)} } }`).join("\n")}
+@media (max-width: 699px) { .cg--grid.cg--round:not(.cg--cols-2) .cg__list, .cg--bento.cg--round .cg__list { ${cols(3)} } }
+.cg__tile { display: block; position: relative; color: inherit; text-decoration: none; }
+.cg__frame { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 5; border-radius: var(--sf-radius); background: color-mix(in srgb, var(--sf-ink) 7%, transparent); }
+.cg__frame img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.cg__tile:hover img { transform: scale(1.04); }
+.cg--shape-portrait .cg__frame { aspect-ratio: 3 / 4; }
+.cg--shape-square .cg__frame { aspect-ratio: 1; }
+.cg--shape-landscape .cg__frame { aspect-ratio: 4 / 3; }
+.cg--round .cg__frame { aspect-ratio: 1; border-radius: 50%; }
+.cg--shape-ring .cg__frame { padding: 5px; border: 1px solid color-mix(in srgb, var(--sf-ink) 18%, transparent); background: transparent; transition: border-color 0.2s ease; }
+.cg--shape-ring .cg__frame img { border-radius: 50%; background: color-mix(in srgb, var(--sf-ink) 7%, transparent); }
+.cg--shape-ring .cg__tile:hover .cg__frame { border-color: var(--sf-brand); }
+.cg__copy { display: block; margin-block-start: 10px; }
+.cg__name { display: block; font-family: var(--sf-font-heading); font-size: clamp(15px, 1.5vw, 20px); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.cg__tile:hover .cg__name { text-decoration: underline; text-underline-offset: 0.22em; }
+.cg__cta { display: inline-block; margin-block-start: 6px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 0.22em; }
+.cg__arrow { flex: 0 0 auto; color: var(--sf-brand); }
+.cg__num { position: absolute; inset-block-start: 12px; inset-inline-start: 12px; padding-block: 2px; padding-inline: 10px; border-radius: 999px; background: var(--sf-paper, #fff); color: var(--sf-ink); font-size: 13px; font-weight: 700; line-height: 1.6; }
+.cg--round .cg__copy, .cg--align-center .cg__copy { text-align: center; }
+.cg--align-center .cg__head { flex-direction: column; align-items: center; text-align: center; }
+.cg--align-center .cg__eyebrow, .cg--align-center .cg__line { margin-inline: auto; text-align: center; }
+.cg--label-on .cg__copy { position: absolute; inset-inline-start: 12px; inset-block-end: 12px; max-inline-size: calc(100% - 24px); margin: 0; padding-block: 6px; padding-inline: 14px; border-radius: max(6px, calc(var(--sf-radius) * 0.6)); background: var(--sf-paper, #fff); color: var(--sf-ink); line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--sf-ink) 45%, transparent); }
+.cg--label-on .cg__name { line-height: 1.35; }
+.cg--label-fade .cg__frame::after { content: ""; position: absolute; inset-inline: 0; inset-block: 40% 0; background: linear-gradient(to bottom, rgb(10 8 6 / 0), rgb(10 8 6 / 0.7)); pointer-events: none; }
+.cg--label-fade .cg__copy { position: absolute; inset-inline: 16px; inset-block-end: 16px; margin: 0; color: #fff; }
+.cg--label-fade .cg__count { color: rgb(255 255 255 / 0.85); }
+.cg--label-row .cg__copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; text-align: start; }
+.cg--label-row .cg__name { flex: 1 1 auto; min-inline-size: 0; }
+.cg--label-card .cg__tile { overflow: hidden; border-radius: var(--sf-radius); background: ${SHELF_BG}; }
+.cg--tone-shelf.cg--label-card .cg__tile { background: var(--sf-paper, #fff); }
+.cg--label-card .cg__frame { border-radius: 0; }
+.cg--label-card .cg__copy { margin: 0; padding-block: 14px 16px; padding-inline: 16px; }
+.cg--rail .cg__list { display: flex; gap: clamp(14px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: ${PAD}; scrollbar-width: none; }
+.cg--rail .cg__list::-webkit-scrollbar, .cg--grid-rail .cg__list::-webkit-scrollbar { display: none; }
+.cg--rail .cg__item { flex: 0 0 auto; inline-size: clamp(150px, 44vw, 240px); scroll-snap-align: start; }
+.cg--rail.cg--round .cg__item { inline-size: clamp(108px, 30vw, 176px); }
+@media (min-width: 700px) {
+  .cg--rail .cg__list { flex-wrap: wrap; justify-content: center; overflow-x: visible; scroll-snap-type: none; }
+  .cg--rail .cg__item { flex: 1 1 0; min-inline-size: 104px; max-inline-size: 280px; inline-size: auto; }
+  .cg--rail.cg--round .cg__item { max-inline-size: 200px; }
+}
+@media (max-width: 699px) {
+  .cg--grid-rail .cg__list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: ${PAD}; scrollbar-width: none; }
+  .cg--grid-rail .cg__item { flex: 0 0 auto; inline-size: clamp(150px, 56vw, 240px); scroll-snap-align: start; }
+  .cg--grid-rail.cg--round .cg__item { inline-size: clamp(96px, 28vw, 140px); }
+}
+.cg--bento .cg__item:first-child { grid-column: span 2; }
+.cg--bento .cg__item:first-child .cg__frame { aspect-ratio: 16 / 10; }
+.cg--bento .cg__item:first-child .cg__name { font-size: clamp(20px, 2.4vw, 32px); }
+@media (min-width: 700px) {
+  .cg--bento .cg__item:first-child { grid-row: span 2; }
+  .cg--bento .cg__item:first-child .cg__tile { display: flex; flex-direction: column; block-size: 100%; }
+  .cg--bento .cg__item:first-child .cg__frame { flex: 1 1 auto; aspect-ratio: auto; min-block-size: 240px; }
+}
+.cg--panels .cg__list { ${cols(1)} gap: clamp(12px, 1.6vw, 20px); }
+@media (min-width: 900px) { .cg--panels .cg__list { ${cols(5)} } .cg--panels .cg__item:nth-child(4n + 1), .cg--panels .cg__item:nth-child(4n) { grid-column: span 2; } .cg--panels .cg__item:nth-child(4n + 2), .cg--panels .cg__item:nth-child(4n + 3) { grid-column: span 3; } }
+.cg--panels .cg__tile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; block-size: 100%; overflow: hidden; border-radius: var(--sf-radius); background: color-mix(in srgb, var(--sf-brand) 9%, var(--sf-paper, #fff)); }
+.cg--panels .cg__frame { order: 2; aspect-ratio: 1; border-radius: 0; }
+.cg--panels .cg__copy { margin: 0; padding-block: 20px; padding-inline: clamp(18px, 2.4vw, 32px) 0; }
+.cg--panels .cg__name { font-size: clamp(20px, 2.2vw, 30px); line-height: 1.25; }
+.cg--panels .cg__cta { margin-block-start: 14px; padding-block: 8px; padding-inline: 16px; border-radius: var(--sf-radius); background: var(--sf-ink); color: var(--sf-paper, #fff); text-decoration: none; }
+.cg--panels .cg__tile:hover .cg__cta { background: var(--sf-brand); color: var(--sf-brand-ink); }
+@media (min-width: 1000px) {
+  .cg--head-start .cg__body { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); align-items: start; max-inline-size: var(--sf-max-width); margin-inline: auto; }
+  .cg--head-start .cg__top { padding-block-end: ${BLOCK_PAD}; padding-inline-end: 0; }
+  .cg--head-start .cg__list { padding-block-start: ${BLOCK_PAD}; }
+  .cg--head-start .cg__head { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .cg__frame img { transition: none; } .cg__tile:hover img { transform: none; } .cg--shape-ring .cg__frame { transition: none; } }`;
+
+const MARKUP = `{%- assign s = section.settings -%}
+{%- if s.categories.size > 0 -%}
+{%- assign round = false -%}{%- if s.shape == "circle" or s.shape == "ring" -%}{%- assign round = true -%}{%- endif -%}
+{%- assign arrow = false -%}{%- if s.label == "row" and s.show_count != true -%}{%- assign arrow = true -%}{%- endif -%}
+<section class="cg cg--{{ s.layout }} cg--cols-{{ s.columns }} cg--shape-{{ s.shape }} cg--label-{{ s.label }} cg--align-{{ s.align }} cg--tone-{{ s.tone }} cg--head-{{ s.head }}{% if round %} cg--round{% endif %}" dir="{{ shop.dir }}">
+<div class="cg__body">
+<div class="wrap cg__top">
+${collectionHead("cg")}
+</div>
+<ul class="cg__list">
+{%- for c in s.categories -%}
+<li class="cg__item"><a class="cg__tile" href="{{ c.url }}"><span class="cg__frame">{%- if c.image -%}<img src="{{ c.image | image_url }}" alt="" loading="lazy" decoding="async" sizes="{% if s.layout == 'rail' %}(min-width: 700px) 200px, 30vw{% else %}(min-width: 1000px) {{ 100 | divided_by: s.columns }}vw, 50vw{% endif %}">{%- endif -%}{%- if s.numbers -%}<span class="cg__num" dir="ltr">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span>{%- endif -%}</span><span class="cg__copy"><span class="cg__name">{{ c.title }}</span>{%- if s.show_count -%}${collectionCount("cg")}{%- endif -%}{%- if arrow -%}<span class="cg__arrow">${COLLECTION_ARROW}</span>{%- endif -%}{%- if s.cta != blank -%}<span class="cg__cta" data-setting="cta">{{ s.cta }}</span>{%- endif -%}</span></a></li>
+{%- endfor -%}
+</ul>
+</div>
+</section>
+{%- endif -%}`;
 
 /**
- * `label: "on"` puts each name on a paper tag over the bottom of its photo
- * instead of under it (Loaf); the default, `below`, is unchanged.
+ * `columns`, `label`, `layout`, `shape` and `count` (categories shown by
+ * default) set the defaults of the settings, so a theme's call site still
+ * draws as before (one composed file per set of defaults).
  */
-const LABEL_ON = `
-.cg--label-on .cg__tile { position: relative; }
-.cg--label-on .cg__name { position: absolute; inset-inline-start: 12px; inset-block-end: 12px; max-inline-size: calc(100% - 24px); margin: 0; padding-block: 6px; padding-inline: 14px; border-radius: max(6px, calc(var(--sf-radius) * 0.6)); background: var(--sf-paper, #fff); color: var(--sf-ink); line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--sf-ink) 45%, transparent); }`;
-
-export function collectionGrid(opts: { columns?: 3 | 4; label?: "below" | "on" } = {}): KitSection {
-  const columns = opts.columns === 4 ? 4 : 3;
-  const on = opts.label === "on";
-  const css = `${BASE_CSS}
-${collectionCss("cg")}
-.cg__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2vw, 28px) clamp(10px, 1.6vw, 24px); max-inline-size: var(--sf-max-width); margin-inline: auto; padding-inline: clamp(20px, 4vw, 64px); padding-block: clamp(20px, 3vw, 36px) clamp(36px, 4.5vw, 72px); }
-.cg__frame { aspect-ratio: 4 / 5; border-radius: var(--sf-radius); }
-${columns === 3 ? "@media (min-width: 700px) { .cg__list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }" : ""}
-${columns === 4 ? "@media (min-width: 1000px) { .cg__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }" : ""}${on ? LABEL_ON : ""}`;
+export function collectionGrid(opts: { columns?: number; label?: CollectionLabel; layout?: CollectionLayout; shape?: CollectionShape; count?: number } = {}): KitSection {
+  const columns = opts.columns && opts.columns >= 2 && opts.columns <= 8 ? Math.round(opts.columns) : 3;
   return {
-    markup: collectionMarkup("cg", `cols-${columns}${on ? " cg--label-on" : ""}`, columns === 4 ? "(min-width: 1000px) 25vw, 50vw" : "(min-width: 700px) 33vw, 50vw"),
-    css,
-    schema: { name: on ? bi(`شبكة الأقسام (${columns} أعمدة، الاسم على الصورة)`, `Category grid (${columns} columns, names on photos)`) : bi(`شبكة الأقسام (${columns} أعمدة)`, `Category grid (${columns} columns)`), settings: collectionSettings(columns === 4 ? 8 : 6) },
+    markup: MARKUP,
+    css: CSS,
+    schema: {
+      name: bi("الأقسام", "Categories"),
+      settings: [
+        ...collectionSettings(opts.count ?? (columns === 4 ? 8 : 6)),
+        collectionEyebrowSetting(),
+        choice("layout", ["الترتيب", "Layout"], [
+          ["grid", "شبكة", "Grid"],
+          ["rail", "شريط يتحرك للجنب", "Sideways rail"],
+          ["grid-rail", "شبكة، وشريط على الهاتف", "Grid, a rail on phones"],
+          ["bento", "أول قسم كبير", "First one large"],
+          ["panels", "لوحات ملوّنة", "Coloured panels"],
+        ], opts.layout ?? "grid"),
+        { id: "columns", type: "range", label: bi("عدد الأقسام في الصف (على الكمبيوتر)", "Categories per row (computer)"), min: 2, max: 8, step: 1, default: columns },
+        choice("shape", ["شكل الصورة", "Photo shape"], [
+          ["tall", "طولية", "Tall"],
+          ["portrait", "طولية أكثر", "Portrait"],
+          ["square", "مربعة", "Square"],
+          ["landscape", "عرضية", "Landscape"],
+          ["circle", "دائرة", "Circle"],
+          ["ring", "دائرة بإطار", "Circle in a ring"],
+        ], opts.shape ?? "tall"),
+        choice("label", ["مكان الاسم", "Name position"], [
+          ["below", "تحت الصورة", "Under the photo"],
+          ["on", "على الصورة", "On the photo"],
+          ["fade", "على ظل غامق", "On a dark fade"],
+          ["row", "في سطر مع العدد", "In a row with the count"],
+          ["card", "في كارت", "On a card"],
+        ], opts.label ?? "below"),
+        choice("align", ["مكان العنوان", "Heading position"], [["start", "في البداية", "At the start"], ["center", "في المنتصف", "Centred"]]),
+        choice("tone", ["اللون", "Colour"], [["page", "لون الصفحة", "Page"], ["shelf", "لون هادئ", "Soft"]]),
+        choice("head", ["مكان العنوان على الكمبيوتر", "Heading on a computer"], [["top", "فوق الأقسام", "Over the categories"], ["start", "عمود في البداية", "A column at the start"]]),
+        { id: "cta", type: "text", label: bi("نص صغير تحت كل اسم", "Small link under each name"), default: bi("", "") },
+        { id: "show_count", type: "checkbox", label: bi("عدد المنتجات", "Product count"), default: false },
+        { id: "numbers", type: "checkbox", label: bi("أرقام على الصور", "Numbers on the photos"), default: false },
+      ],
+    },
   };
 }

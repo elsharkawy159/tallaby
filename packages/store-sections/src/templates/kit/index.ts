@@ -9,6 +9,7 @@ export { heroSlideshow } from "./sections/hero-slideshow";
 export { heroMosaic } from "./sections/hero-mosaic";
 export { collectionGrid } from "./sections/collection-grid";
 export { collectionRail } from "./sections/collection-rail";
+export { collectionList } from "./sections/collection-list";
 export { productsGrid, productsRail } from "./sections/products-grid";
 export { story } from "./sections/story";
 export { features } from "./sections/features";

@@ -10,10 +10,12 @@ import { joinSectionFile, type SectionFileParts } from "../../../code/section-fi
 import { kitSections, type KitBlock, type KitSettings } from "../compose";
 import { BLOG_ENTRIES } from "./entries/blog";
 import { BRANDS_ENTRIES } from "./entries/brands";
+import { CATEGORY_ENTRIES } from "./entries/categories";
 import { FEATURE_ENTRIES } from "./entries/features";
 import { GALLERY_ENTRIES } from "./entries/gallery";
 import { HERO_ENTRIES } from "./entries/hero";
 import { LOYALTY_ENTRIES } from "./entries/loyalty";
+import { NEWSLETTER_ENTRIES } from "./entries/newsletter";
 import { PAGE_HEADER_ENTRIES } from "./entries/page-header";
 import { PRODUCT_ENTRIES } from "./entries/products";
 import { RICH_TEXT_ENTRIES } from "./entries/rich-text";
@@ -29,7 +31,7 @@ export type { LibraryEntry, LiquidLibraryCard } from "./types";
 export { codeFileHash, kitSourceHash, liquidSourceTag, parseLiquidSource } from "./source";
 
 /** In Add panel order: category by category, then the entries of each in order. */
-export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...SEED_ENTRIES, ...PRODUCT_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES]);
+export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES]);
 
 const BY_ID = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry]));
 

@@ -74,8 +74,10 @@ describe("it is not Hareer in other colours", () => {
     const card = (template: TemplateDefinition, key: string) => codeSettings(homeOf(template).find((s) => localOf(key)(s) === "products")!).card_style;
     expect(card(PURE, "pure")).toBe("shelf");
     expect(card(hareer, "fashion-luxe")).not.toBe("shelf");
-    expect(source(homeOf(PURE)[1]!)).toContain('class="cr cr--rail"');
-    expect(source(homeOf(hareer)[1]!)).not.toContain('class="cr ');
+    // The category rail is the category grid's `layout: rail` with round tiles since F-146f.
+    expect(codeSettings(homeOf(PURE)[1]!)).toMatchObject({ layout: "rail", shape: "circle" });
+    expect(codeSettings(homeOf(hareer)[1]!).layout).not.toBe("rail");
+    expect(source(homeOf(PURE)[1]!)).toContain('class="cg cg--{{ s.layout }}');
     const ds = (template: TemplateDefinition) => template.config().designSystem;
     expect(ds(PURE).spacing.borderRadius).toBe(20);
     expect(ds(PURE).typography.headingFont).not.toBe(ds(hareer).typography.headingFont);

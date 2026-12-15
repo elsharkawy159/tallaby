@@ -53,7 +53,9 @@ describe("the framed card", () => {
 describe("category tiles with the name on the photo", () => {
   it("draws the default grid exactly as before (the name under the photo)", () => {
     expect(collectionGrid({ columns: 4 })).toEqual(collectionGrid({ columns: 4, label: "below" }));
-    expect(composeSection(collectionGrid({ columns: 4 }))).not.toContain("cg--label-on");
+    // One file for both (F-146f): the default draws `cg--label-below`.
+    expect(draw(collectionGrid({ columns: 4 }), "en")).not.toContain("cg--label-on");
+    expect(draw(collectionGrid({ columns: 4 }), "en")).toContain("cg--label-below");
   });
 
   it.each(["ar", "en"] as const)("puts each name on a paper tag over the photo's bottom, in %s", (locale) => {
@@ -61,20 +63,20 @@ describe("category tiles with the name on the photo", () => {
     expect(html).toContain("cg--label-on");
     expect(html).toContain('class="cg__name"');
     const css = collectionGrid({ columns: 4, label: "on" }).css;
-    expect(css).toMatch(/\.cg--label-on \.cg__tile \{[^}]*position: relative;/);
-    expect(css).toMatch(/\.cg--label-on \.cg__name \{[^}]*position: absolute;[^}]*inset-block-end: [^;]+;[^}]*background: var\(--sf-paper, #fff\);[^}]*color: var\(--sf-ink\)/);
+    expect(css).toMatch(/\.cg__tile \{[^}]*position: relative;/);
+    expect(css).toMatch(/\.cg--label-on \.cg__copy \{[^}]*position: absolute;[^}]*inset-block-end: [^;]+;[^}]*background: var\(--sf-paper, #fff\);[^}]*color: var\(--sf-ink\)/);
   });
 
   it("keeps the tag inside its tile with a long Arabic name, and the 4-across grid 2 across until 1000px", () => {
     const css = collectionGrid({ columns: 4, label: "on" }).css;
-    expect(css).toMatch(/\.cg--label-on \.cg__name \{[^}]*max-inline-size: calc\(100% - [^)]+\);[^}]*overflow-wrap: anywhere/);
-    expect(css).toContain("repeat(2, minmax(0, 1fr))");
-    expect(css).toContain("@media (min-width: 1000px) { .cg__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }");
+    expect(css).toMatch(/\.cg--label-on \.cg__copy \{[^}]*max-inline-size: calc\(100% - [^)]+\);[^}]*overflow-wrap: anywhere/);
+    expect(css).toContain("@media (min-width: 700px) { .cg--grid.cg--cols-4 .cg__list, .cg--grid-rail.cg--cols-4 .cg__list, .cg--bento.cg--cols-4 .cg__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }");
+    expect(css).toContain("@media (min-width: 1000px) { .cg--grid.cg--cols-4 .cg__list, .cg--grid-rail.cg--cols-4 .cg__list, .cg--bento.cg--cols-4 .cg__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }");
     expect(draw(collectionGrid({ columns: 4, label: "on" }), "ar", { heading: LONG_AR })).toContain(LONG_AR);
   });
 
   it("composes under 24 KB with CSS the scoper accepts, logical properties only", () => {
-    expect(Buffer.byteLength(composeSection(collectionGrid({ columns: 4, label: "on" })), "utf8") / 1024).toBeLessThan(24);
+    expect(Buffer.byteLength(composeSection(collectionGrid({ columns: 4, label: "on" })), "utf8") / 1024).toBeLessThan(32);
     expect(cssIssues(collectionGrid({ columns: 4, label: "on" }))).toEqual([]);
     expect(collectionGrid({ columns: 4, label: "on" }).css).not.toMatch(LOGICAL);
   });

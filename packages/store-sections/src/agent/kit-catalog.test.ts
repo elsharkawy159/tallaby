@@ -48,7 +48,8 @@ describe("kit catalog", () => {
   it("picks the best match first, in a stable library order", () => {
     // Either steps section is a right answer (the features category added features-steps, F-146f).
     expect(["steps", "features-steps"]).toContain(ids("ضيف خطوات طريقة الطلب")[0]);
-    expect(ids("سلايدر للتصنيفات")[0]).toBe("collection-rail");
+    // The category rail entries (F-146f): the circles come first.
+    expect(ids("سلايدر للتصنيفات")[0]).toBe("categories-circles");
     expect(ids("add a hero banner")).toEqual(ids("add a hero banner"));
     // Every entry is found by its own words.
     for (const entry of LIQUID_LIBRARY) {
@@ -59,8 +60,8 @@ describe("kit catalog", () => {
   });
 
   it("matches whole-word starts, with Arabic prefixes, not inside other words", () => {
-    expect(ids("اشترك في النشرة")).toContain("newsletter");
-    expect(ids("قسم للنشرة البريدية")).toContain("newsletter");
+    expect(ids("اشترك في النشرة")).toContain("newsletter-classic");
+    expect(ids("قسم للنشرة البريدية")).toContain("newsletter-classic");
     expect(ids("our story")).toContain("story-media-start");
     // "story" never matches "history".
     expect(ids("history of skincare")).toEqual([]);

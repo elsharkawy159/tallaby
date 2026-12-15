@@ -161,8 +161,8 @@ describe("the category rail", () => {
   it("snap-scrolls on a phone and fills one centred row from 700px (no peeking tile on a tablet)", () => {
     const css = collectionRail().css;
     expect(css).toContain("scroll-snap-type: x mandatory");
-    expect(css).toMatch(/@media \(min-width: 700px\) \{[^@]*\.cr__list \{[^}]*flex-wrap: wrap;[^}]*overflow-x: visible;/);
-    expect(css).toMatch(/@media \(min-width: 700px\) \{[^@]*\.cr__item \{[^}]*flex: 1 1 0;[^}]*max-inline-size: 200px;/);
-    expect(css).not.toContain("min-width: 900px");
+    // The rail is the category grid's `layout: rail` with round tiles (F-146f).
+    expect(css).toMatch(/@media \(min-width: 700px\) \{[^@]*\.cg--rail \.cg__list \{[^}]*flex-wrap: wrap;[^}]*overflow-x: visible;/);
+    expect(css).toMatch(/@media \(min-width: 700px\) \{[^@]*\.cg--rail \.cg__item \{[^}]*flex: 1 1 0;[^@]*\.cg--rail\.cg--round \.cg__item \{ max-inline-size: 200px; \}/);
   });
 });

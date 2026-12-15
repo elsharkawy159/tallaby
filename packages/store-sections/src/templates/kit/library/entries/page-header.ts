@@ -37,7 +37,7 @@ const LINKS = (photos: boolean): KitBlock[] => [
 /** The section's defaults spelled out. */
 const BASE: KitSettings = { layout: "plain", tone: "page", show_crumbs: true, show_count: true };
 
-const HEADER_WORDS = ["page header", "title", "breadcrumb", "عنوان الصفحة", "رأس الصفحة", "مسار"];
+const HEADER_WORDS = ["page header", "page title", "breadcrumb", "عنوان الصفحة", "رأس الصفحة", "مسار"];
 const words = (...more: string[]): readonly string[] => [...HEADER_WORDS, ...more];
 
 const entry = (id: string, name: Pair, settings: KitSettings, blocks: KitBlock[], keywords: readonly string[]): LibraryEntry => ({

@@ -113,14 +113,14 @@ describe("buildLibrarySection", () => {
 
   it("binds a newsletter entry to the store's newsletter form when it has one", async () => {
     mocks.findStoreFormIds.mockResolvedValue({ newsletter: "form-1" });
-    const result = await buildLibrarySection(STORE, { entryId: "newsletter" });
+    const result = await buildLibrarySection(STORE, { entryId: "newsletter-classic" });
     if (!result.success) throw new Error(JSON.stringify(result));
     expect((codeNode(result.data.section).props.settings as Record<string, unknown>).form).toBe("form-1");
     expect(mocks.findStoreFormIds).toHaveBeenCalledWith(STORE, ["newsletter"]);
   });
 
   it("leaves a newsletter entry as it is when the store has no newsletter form", async () => {
-    const result = await buildLibrarySection(STORE, { entryId: "newsletter" });
+    const result = await buildLibrarySection(STORE, { entryId: "newsletter-classic" });
     if (!result.success) throw new Error(JSON.stringify(result));
     expect((codeNode(result.data.section).props.settings as Record<string, unknown>).form ?? "").toBe("");
   });
