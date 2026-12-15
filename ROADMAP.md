@@ -2009,6 +2009,21 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-147h · P2** Edit text on the page; phone-friendly editor (bottom sheets).
 - (Liquid header/footer and product page stay under F-143i and F-143h.)
 
+### F-148 Premium Liquid themes and scroll motion — P1 · Owner request 2026-12-16
+
+**What:** bring the Liquid theme system and its motion to the level of the best Shopify themes: Liquid kit sections on the platform's motion engine with scroll-based effects (reveals, masks, parallax, pinned scenes, horizontal scroll, scroll-scrubbed video, page transitions), a richer Liquid engine (platform snippets, theme and nested blocks, `visible_if`, more setting types, colour schemes, a theme settings schema, every page kind as a template, a Liquid product page, section groups), a theme platform (theme library, references instead of copies, theme updates, theme check) and 3–5 flagship premium themes. Gap analysis and plan: [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md).
+**Status:** [Planned] 2026-12-16: analysis and plan only, no code. Waiting for the owner's decisions D-1 … D-8 (plan §9) and a go per phase.
+
+- **F-148a · P1** M1 Motion contract for Liquid: `data-tl-*` attributes, `--tl-progress` scroll variables, section Motion settings, motion levels, kit sections off load-time keyframes, hero visible at paint.
+- **F-148b · P1** M2 Pinned scenes, sticky stack, highlight text, page transitions (`<ViewTransition>`), add-to-cart fly, editor Play motion.
+- **F-148c · P2** M3 Lazy heavy effects (video scrub, ambient video, image sequence, tilt and magnet).
+- **F-148d · P1** L-A Engine core: platform snippets via `render`, responsive images, product options, menus, cart and recommendations objects, `visible_if`, new setting types.
+- **F-148e · P1** L-B Theme, nested and static blocks; theme settings schema and colour schemes; store custom CSS.
+- **F-148f · P1** L-C Every page kind as a template, alternate templates, Liquid product page (with F-143h), section groups and sticky header (with F-143i), web components.
+- **F-148g · P1 · owner** T-A Theme library, references instead of copies, theme check (migration; continues F-117).
+- **F-148h · P2** T-B Theme updates with migrations, ZIP import and export.
+- **F-148i · P1** P Premium theme checklist, 3–5 flagship themes, scroll-video gallery cards.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2300,6 +2315,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-14 | "insights/reports page and /financial page are very similar, please make them just one page and remove the other one." | F-145 (follow-up) | **Built** 2026-12-14 (§7): `/financial` merged into Insights › Reports (sales by payment method moved there), `/financial` now redirects; not deployed; no changelog until it ships |
 | 2026-12-15 | "make all sections on website editor to be in liquid please, use subagents if possible"; then "I don't need to make a converter, I need everything to be in Liquid please, drag/drop editor just to drag/drop the sections, but editing sections will be from inputs or AI chat"; then "okay, agreed, go ahead, make it like shopify" | F-146 | **Approved** 2026-12-15 (approach: rebuild the library as Liquid kit sections with presets; design and plan approved); then "keep working ... all templates and sections should be in liquid, Edit website with AI card on edit website method=choose, hide the UI Blocks for now as we need to make one centralized website editor that has edit with AI and drag/drop sections ... simple, clear and best UX ... keep the changes committed to main only without pushing live" (F-146g) |
 | 2026-12-15 | "analyze them and let me know if there's any gaps or chance to improve something on website editing, to be more professional and advanced, and best ux for sellers to edit easily"; then "start and keep going, do the recommendations, I will review at the end" | F-147 | **Approved** 2026-12-15 (lead's recommended order: link picker, section style settings, simpler inspector and Add panel, card pictures, then F-143i/h, version history, pre-publish check, on-page text, phone editor) |
+| 2026-12-16 | "improve the templates/themes functionality to be same as Shopify, more advanced effects and animations, looks professsional and premium, ability to make animation scroll-based, very advanced templates/themes system, take shopify themes system as reference please … all of our current and future templates will be in Liquid so we need to improve the liquid system and animations, etc … analyze and find gaps to fix and improvements for our themes/templates … don't write code now, just analyze and plan please" | F-148 | **Planned** 2026-12-16: plan [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md); waiting for owner decisions D-1 … D-8 |
 
 ---
 
@@ -2929,6 +2945,12 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-147h On-page text editing, phone editor — 2026-12-16 (e24810e8, 97fe5614, dd3eeb75), not deployed; open owner decision: Classic announcement bar stacks on phones with animations off (rule 12)
 
 ## 7. Log
+
+### 2026-12-16 — F-148 Premium Liquid themes and scroll motion (planning only)
+
+- **Plan written** after three code audits (Liquid engine and kit; motion and storefront runtime; editor, templates and roadmap): [`docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md`](docs/superpowers/specs/2026-12-16-premium-themes-and-motion-plan.md). No code, no migration.
+- **Main finding:** Liquid kit sections are cut off from the motion v2 engine (no scroll reveal, Theme › Motion ignored, load-time keyframes, hero text starts hidden, scroll-effect attributes stripped), so the Liquid templates move less than the trees they replace. Phase M1 fixes it first.
+- **Waiting for the owner:** decisions D-1 … D-8 (plan §9).
 
 ### 2026-12-16 — F-147 Website editor UX upgrade (owner: "start and keep going, do the recommendations"; "Ensure that editing website from mobile is so much easy and simple"; not deployed)
 
