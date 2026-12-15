@@ -29,6 +29,7 @@ import type { ElementType } from "@workspace/store-sections/render";
 import type { EditorCommands } from "../lib/editor-commands.lib";
 import { ELEMENT_ICONS } from "../lib/editor-icons.lib";
 import { recordUse } from "../lib/editor-palette.lib";
+import { insertLibraryEntry } from "../lib/liquid-library.lib";
 import type { EditorStore } from "../state/editor.store";
 import { useEditorAdapter } from "../adapter.client";
 import type { Line, Point, Rect } from "./canvas-geometry.lib";
@@ -144,7 +145,10 @@ export function EditorDndProvider({
   readOnly: boolean;
   children: ReactNode;
 }) {
-  const exploreApi = useEditorAdapter().explore;
+  const adapter = useEditorAdapter();
+  const exploreApi = adapter.explore;
+  const buildLibrarySection = adapter.buildLibrarySection;
+  const tErrors = useTranslations("storeEditor.errors");
   const t = useTranslations("storeEditor.dnd");
   const tExplore = useTranslations("storeEditor.explore");
   const tLibrary = useTranslations("storeEditor.add.library");
@@ -278,7 +282,7 @@ export function EditorDndProvider({
       return;
     }
     // A library section shows its preview thumbnail (same document, so a plain copy keeps its look).
-    if (kind === "section") {
+    if (kind === "section" || kind === "library") {
       const target = event.activatorEvent.target;
       const preview = target instanceof Element ? target.closest("button")?.querySelector<HTMLElement>("[data-drag-preview]") : null;
       if (preview) {
@@ -323,6 +327,15 @@ export function EditorDndProvider({
     }
   };
 
+  /** A Liquid library card dropped on the page (F-146b): the host builds it, then it goes where it was dropped. */
+  const dropLibrary = async (entryId: string, index: number) => {
+    if (readOnly || !buildLibrarySection) return;
+    // The page is fixed now: switching pages while the section builds doesn't move the drop.
+    const pageId = store.getState().activePageId;
+    const result = await insertLibraryEntry(buildLibrarySection, commands.addLibrarySection, entryId, { pageId, index });
+    if (!result.ok) toast.error(result.error === "notPlaced" ? t("targetGone") : tErrors(result.error));
+  };
+
   const onDragEnd = (event: DragEndEvent) => {
     const data = event.active.data.current as DragData | undefined;
     const payload = drag.current.payload;
@@ -355,6 +368,10 @@ export function EditorDndProvider({
     }
     if (payload.kind === "photo") {
       void dropPhoto(payload, plan);
+      return;
+    }
+    if (payload.kind === "library") {
+      if (plan.kind === "insert-section") void dropLibrary(payload.entryId, plan.index);
       return;
     }
     if (commands.applyDrop(payload, plan)) {
@@ -461,7 +478,7 @@ function DragChip({ data }: { data: DragData }) {
         const Icon = ELEMENT_ICONS[payload.elementType as ElementType];
         return Icon ? <Icon className="size-4" aria-hidden /> : null;
       })()
-    ) : payload.kind === "section" || payload.kind === "preset" ? (
+    ) : payload.kind === "section" || payload.kind === "library" || payload.kind === "preset" ? (
       <LayoutTemplate className="size-4" aria-hidden />
     ) : (
       <GripVertical className="size-4" aria-hidden />

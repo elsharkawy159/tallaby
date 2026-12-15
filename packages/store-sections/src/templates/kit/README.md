@@ -11,10 +11,10 @@ templates/kit/
   bind.ts         Bind, optional, firstOf and the kit's default binds (heroBinds, storyBinds, ...)
   styles/base.ts  BASE_CSS (reset, type scale, buttons, container)
   sections/       one file per kit section (header, footer, hero-split, hero-full,
-                  hero-editorial, collection-grid, collection-rail, products-grid,
+                  hero-editorial, hero-slideshow, hero-mosaic, collection-grid, collection-rail, products-grid,
                   products-rail, story, promises, steps, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
-                  (chrome, icons, i18n, hero-parts, collection-parts, product-card, product-parts)
+                  (chrome, icons, i18n, hero-parts, slides-parts, collection-parts, product-card, product-parts)
   library/        the Liquid section library of the website editor's Add panel (see "Library")
   __fixtures__/   theme.fixture.ts: a small complete theme for tests (never registered)
   index.ts        public API
@@ -50,7 +50,7 @@ Import it as `@workspace/store-sections/liquid-library`.
   to the same file (a test checks it), so switching between them is a settings change. Categories are the
   library's (`LibraryCategoryId`); header, footer and the about, contact and FAQ pages are not entries.
 - **Seed.** `entries/seed.ts` lists the existing kit sections. A build-time option (`story({ mediaSide })`,
-  `heroEditorial({ media })`, `collectionGrid({ columns, label })`, `productsGrid({ cardStyle })`) is one
+  `collectionGrid({ columns, label })`, `productsGrid({ cardStyle })`) is one
   `kit` id per option (`story-media-start`, `products-grid-shelf`) until its category's task (F-146f) makes the
   option a runtime `select`, moves the entries to `entries/<category>.ts` and retires those `kit` ids. Seed
   presets set links only (`/products`); copy is the kit's own defaults.
@@ -68,7 +68,20 @@ Import it as `@workspace/store-sections/liquid-library`.
   settings). `SectionInstance.source` accepts both `<design>@<version>` and this form (`config/schema.ts`).
 - **Cards.** `libraryCards()` is what the browser gets: id, category, name, kit, preset settings and a
   thumbnail path (`/liquid-library/<id>.webp` in the dashboard's `public/`), never code. The category tasks
-  shoot the pictures; until a file exists the Add panel must draw the card without it.
+  shoot the pictures; until a file exists the Add panel draws the card's category icon and name instead.
+- **Card pictures.** `packages/store-sections/scripts/liquid-library-shots.mjs` shoots each entry alone at
+  1440 and 390 px (Arabic; `--locales ar,en` adds English shots for reviews) and writes
+  `apps/dashboard/public/liquid-library/<id>.webp` (the card) and `<id>.mobile.webp`. It needs the
+  storefront app running (`pnpm --filter ecommerce dev`): it draws the entry at
+  `/dev-library/section/<entry id>` with Tallaby Classic's demo store. Run it from the repo root:
+  `PLAYWRIGHT_DIR=<installed playwright-core> node packages/store-sections/scripts/liquid-library-shots.mjs
+  [--ids a,b] [--base http://localhost:3000]` (default: every entry; `--list` prints them). Re-shoot an
+  entry whenever its look changes, in the same change.
+- **In the editor** (F-146b). With the `liquid_library` platform switch on (it needs `code_sections` and
+  `code_blocks`), Add › Sections lists these cards only, for every store. A click or a drop asks the server
+  action `buildLibrarySection` (dashboard, `editor/server/liquid-library.server.ts`) to build the entry in the
+  store's language and industry, binds the store's newsletter form when it has one, and inserts it like a
+  code section; the canvas draws it from the server.
 - **Keywords** come from the editor agent's `KIT_CATALOG` (`agent/kit-catalog.ts`) for now, so search and
   the AI read the same words.
 - **Guards** (`library.test.ts`): ids unique and pinned; every entry composes within 64 KB / 32 KB CSS with a
@@ -350,6 +363,18 @@ panel repeats only links; tools sit in `.hd__util` (a strip under the bar under
 600px, in the bar row from 600px) and `.hd__tools` (search, cart, burger).
 
 ## Hero and collections
+
+**Hero (F-146f).** Five hero kit sections, one file each, every look a runtime setting (`library/entries/hero.ts` lists
+the 18 library entries): `heroSplit` (`media_side`, `frame`, `tone`, `image_shape` fill/arch/stage, `accent_shape`,
+`tag_*`, `eyebrow_style`, `highlight` blocks), `heroFull` (`media` image/video, `align`, `height` screen/banner/auto,
+`frame`, `tone`, `search`, a countdown `strip_*`), `heroEditorial` (`layout` below/beside/inline/poster, `tone`,
+`chip` blocks), `heroSlideshow` (`slide` blocks on the carousel contract, `CODE_CAROUSEL_ATTRS` in
+`code/code-actions.ts`, markup in `snippets/slides-parts.ts`) and `heroMosaic` (`layout` ticket/collage/bento/word, `tile`
+blocks, the featured product). Every hero reads `eyebrow`, `button2`, `link2` and `button2_style` (empty by default, so a
+theme that binds none draws the markup it drew before). The old build options still set a default
+(`heroSplit({ mediaSide })`, `heroEditorial({ media })`) but no longer change the file; themes pass the setting
+(`media_side`, `layout`) in `home.ts`. A banner's height comes from the screen's width, never `aspect-ratio` with a
+minimum height (that widens the section past the screen). The renderer rejects `:has()`.
 
 `heroSplit({ mediaSide })`, `heroFull()`, `heroEditorial({ media })`, `collectionGrid({ columns })`
 and `collectionRail()` (round tiles: a snap-scrolling row on a phone, one centred row from 700px, each tile up to 200px,

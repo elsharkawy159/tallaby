@@ -179,3 +179,48 @@ describe("new elements in the store's default language", () => {
     expect(texts.filter((text) => /[؀-ۿ]/.test(text))).toEqual([]);
   });
 });
+
+describe("Liquid library sections (F-146b)", () => {
+  const built = async () => {
+    const { LIQUID_LIBRARY, libraryEntryInstance } = await import("@workspace/store-sections/liquid-library");
+    return libraryEntryInstance(LIQUID_LIBRARY[0]!, { id: "s-server", defaultLocale: "ar" });
+  };
+
+  it("inserts at the drop index and selects the new section, with new ids and its source tag", async () => {
+    const { store, commands, sections } = setup();
+    commands.addSection(storeSectionRegistry.get("custom-section")!);
+    commands.addSection(storeSectionRegistry.get("custom-section")!);
+    const section = await built();
+    expect(commands.addLibrarySection(section, { pageId: "p1", index: 1 })).toBe(true);
+    const added = sections()[1]!;
+    expect(sections()).toHaveLength(3);
+    expect(added.source).toBe(section.source);
+    expect(added.id).not.toBe(section.id);
+    expect(added.componentTree![0]!.id).not.toBe(section.componentTree![0]!.id);
+    // The code element the canvas previews from the server, as for an inserted code section.
+    expect(added.componentTree![0]!.children[0]!.type).toBe("code");
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: added.id });
+    // One undo step.
+    store.getState().undo();
+    expect(sections()).toHaveLength(2);
+  });
+
+  it("goes after the selected section, or at the end of the page, on click", async () => {
+    const { store, commands, sections } = setup();
+    commands.addSection(storeSectionRegistry.get("custom-section")!);
+    commands.addSection(storeSectionRegistry.get("custom-section")!);
+    const first = sections()[0]!.id;
+    store.getState().select({ target: "page", sectionId: first });
+    commands.addLibrarySection(await built());
+    expect(sections()[1]!.source).toMatch(/^liquid:/);
+    store.getState().select(null);
+    commands.addLibrarySection(await built());
+    expect(sections()[3]!.source).toMatch(/^liquid:/);
+  });
+
+  it("does nothing when the page is gone or full", async () => {
+    const { commands, sections } = setup();
+    expect(commands.addLibrarySection(await built(), { pageId: "gone", index: 0 })).toBe(false);
+    expect(sections()).toHaveLength(0);
+  });
+});

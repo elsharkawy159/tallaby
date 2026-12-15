@@ -33,6 +33,9 @@ export const PLATFORM_SWITCHES = [
   // Store languages other than Arabic and English (F-144a): a store can't add one until the owner turns it on with
   // F-144b's Translations page. Off until then. A missing row reads as off, so it needs no migration.
   "store_languages_any",
+  // The Liquid section library (F-146b): Edit website › Add › Sections lists only Liquid kit sections. Needs
+  // `code_sections` and `code_blocks` too. Off until the owner turns it on. A missing row reads as off, so it needs no migration.
+  "liquid_library",
 ] as const;
 
 export type PlatformSwitchKey = (typeof PLATFORM_SWITCHES)[number];

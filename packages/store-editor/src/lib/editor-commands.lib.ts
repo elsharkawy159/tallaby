@@ -320,6 +320,25 @@ export function createEditorCommands(store: EditorStore) {
       return true;
     },
 
+    /**
+     * Add › Sections with the Liquid library (F-146b): a section the host built
+     * from a library entry (`adapter.buildLibrarySection`), copied with new ids
+     * and inserted like an added code section, so the canvas draws its code
+     * element from the server. `place` pins the page and index of a drop (the
+     * build finishes later); without it, after the selected section or at the
+     * end. The new section is selected. One undo step; false when the page is
+     * gone or full.
+     */
+    addLibrarySection(section: SectionInstance, place?: { pageId: string; index: number }): boolean {
+      if (place && place.pageId !== state().activePageId) {
+        const page = state().pages.find((p) => p.id === place.pageId);
+        if (!page || page.content.sections.length >= (state().maxSections ?? MAX_SECTIONS_PER_PAGE)) return false;
+        state().editPage(page.id, (content) => insertSection(content, reId(section), place.index));
+        return true;
+      }
+      return insertSectionInstance(reId(section), place?.index);
+    },
+
     /** Paste code (F-119e): the chosen parts of a pasted page, at `at` (null = after the selection). One undo step; false when they don't fit the page. */
     insertImported(parts: readonly ImportedPart[], at: number | null = null): boolean {
       return spliceSections(at ?? insertIndex(), 0, pasted(parts));

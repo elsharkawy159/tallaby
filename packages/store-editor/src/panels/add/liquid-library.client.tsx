@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useDraggable } from "@dnd-kit/core";
+import { toast } from "sonner";
+import { Loader2, Plus, Search, X } from "lucide-react";
+import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import type { LibraryCategoryId } from "@workspace/store-sections/render";
+import { Button } from "@workspace/ui/components/button";
+import { Input } from "@workspace/ui/components/input";
+import { cn } from "@workspace/ui/lib/utils";
+import type { EditorAdapter } from "../../adapter.types";
+import { useDragData } from "../../dnd/editor-dnd.client";
+import type { EditorCommands } from "../../lib/editor-commands.lib";
+import { LIBRARY_ICONS } from "../../lib/editor-icons.lib";
+import { filterLibraryCards, groupLibraryCards, insertLibraryEntry } from "../../lib/liquid-library.lib";
+import { MyBlocks, matchingBlocks } from "../../blocks/my-blocks.client";
+import { useCodeBlocks } from "../../blocks/code-blocks.client";
+import { CategoryGroup } from "./section-library.client";
+
+const pick = (value: { ar?: string; en?: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar || value.en || "";
+
+/**
+ * Add › Sections with the Liquid library on (ROADMAP F-146b, the
+ * `liquid_library` switch): only Liquid kit sections, grouped in the library's
+ * category order, searchable by name. A card shows its picture (made by
+ * `liquid-library-shots.mjs`), or its category icon and name until one
+ * exists. Click adds it after the selected section (or at the end), drag
+ * places it where it is dropped; either way the host builds it on the server
+ * and the new section is selected. Old tree sections already on the page are
+ * not touched.
+ */
+export function LiquidLibrary({
+  cards,
+  build,
+  commands,
+  uiLocale,
+}: {
+  cards: readonly LiquidLibraryCard[];
+  build: NonNullable<EditorAdapter["buildLibrarySection"]>;
+  commands: EditorCommands;
+  uiLocale: string;
+}) {
+  const t = useTranslations("storeEditor.add.library");
+  const tErrors = useTranslations("storeEditor.errors");
+  const tDnd = useTranslations("storeEditor.dnd");
+  const [query, setQuery] = useState("");
+  const groups = useMemo(() => groupLibraryCards(filterLibraryCards(cards, query)), [cards, query]);
+  // One category open at a time, the first one to start with.
+  const [open, setOpen] = useState<LibraryCategoryId | null>(() => groupLibraryCards(cards)[0]?.category.id ?? null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const searching = query.trim() !== "";
+  const ownBlocks = matchingBlocks(useCodeBlocks().blocks?.state.items ?? [], query);
+
+  const add = async (card: LiquidLibraryCard) => {
+    // One build at a time, so a double click doesn't add the section twice.
+    if (busy) return;
+    setBusy(card.id);
+    try {
+      const result = await insertLibraryEntry(build, commands.addLibrarySection, card.id);
+      if (!result.ok) toast.error(result.error === "notPlaced" ? tDnd("limit") : tErrors(result.error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-b p-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="ps-8 pe-8" aria-label={t("search")} />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={t("clearFilters")}
+              className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-3" data-liquid-library>
+        <MyBlocks query={query} onInsert={commands.insertBlock} />
+        {groups.length === 0 ? (
+          ownBlocks.length > 0 ? null : (
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <p className="text-sm text-muted-foreground">{t("noResults")}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>
+                {t("clearFilters")}
+              </Button>
+            </div>
+          )
+        ) : (
+          groups.map(({ category, cards: inCategory }) => (
+            <CategoryGroup
+              key={category.id}
+              category={category}
+              uiLocale={uiLocale}
+              open={searching || open === category.id}
+              onToggle={() => setOpen((current) => (current === category.id ? null : category.id))}
+            >
+              <ul className="space-y-4">
+                {inCategory.map((card) => (
+                  <LiquidCard key={card.id} card={card} icon={category.icon} uiLocale={uiLocale} busy={busy === card.id} onAdd={() => void add(card)} />
+                ))}
+              </ul>
+            </CategoryGroup>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** One entry: its picture (or a placeholder), its name; click adds it, drag places it. */
+function LiquidCard({ card, icon, uiLocale, busy, onAdd }: { card: LiquidLibraryCard; icon: string; uiLocale: string; busy: boolean; onAdd: () => void }) {
+  const t = useTranslations("storeEditor.add");
+  const label = pick(card.name, uiLocale);
+  const data = useDragData({ kind: "library", entryId: card.id }, label);
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `liquid:${card.id}`, data });
+  const { onKeyDown: _keyboard, ...pointer } = listeners ?? {};
+  void _keyboard;
+  return (
+    <li className="group/card relative min-w-0">
+      <button
+        ref={setNodeRef}
+        type="button"
+        {...attributes}
+        {...pointer}
+        onClick={onAdd}
+        aria-busy={busy}
+        aria-label={`${label}. ${t("library.add")}`}
+        title={t("dragHint")}
+        data-entry-id={card.id}
+        className={cn(
+          "flex w-full cursor-grab flex-col gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:cursor-grabbing",
+          isDragging && "opacity-50",
+        )}
+      >
+        <span
+          data-drag-preview
+          className="relative block overflow-hidden rounded-md border bg-muted/30 transition-[border-color,box-shadow] group-hover/card:border-foreground/30 group-hover/card:shadow-sm"
+        >
+          <CardPicture src={card.thumbnail} icon={icon} label={label} />
+          <span
+            className={cn(
+              "pointer-events-none absolute inset-x-2 bottom-2 flex justify-center transition-opacity motion-reduce:transition-none",
+              !busy && "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100",
+            )}
+          >
+            <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background shadow-sm">
+              {busy ? <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden /> : <Plus className="size-3" aria-hidden />}
+              {busy ? t("library.adding") : t("library.add")}
+            </span>
+          </span>
+        </span>
+        <span className="block truncate px-0.5 text-center text-[13px] font-medium leading-snug">{label}</span>
+      </button>
+    </li>
+  );
+}
+
+/**
+ * The card's picture. Until it has loaded (and for good when the file is
+ * missing) a calm placeholder shows the category icon and the name, never a
+ * broken image.
+ */
+function CardPicture({ src, icon, label }: { src: string; icon: string; label: string }) {
+  const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    // A cached picture may finish before hydration and never fire onLoad.
+    const img = ref.current;
+    if (img?.complete) setState(img.naturalWidth > 0 ? "ok" : "missing");
+  }, [src]);
+  const Icon = LIBRARY_ICONS[icon] ?? LIBRARY_ICONS["layout-grid"]!;
+  return (
+    <span className="relative block aspect-[16/10] w-full">
+      {state !== "ok" && (
+        <span data-placeholder className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-muted/40 to-muted/80 px-4 text-center">
+          <Icon className="size-6 text-muted-foreground/70" aria-hidden />
+          <span className="line-clamp-2 text-xs text-muted-foreground">{label}</span>
+        </span>
+      )}
+      {state !== "missing" && (
+        // eslint-disable-next-line @next/next/no-img-element -- a static picture from the host's public folder
+        <img
+          ref={ref}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onLoad={() => setState("ok")}
+          onError={() => setState("missing")}
+          className={cn("absolute inset-0 size-full object-cover object-top transition-opacity motion-reduce:transition-none", state === "ok" ? "opacity-100" : "opacity-0")}
+        />
+      )}
+    </span>
+  );
+}

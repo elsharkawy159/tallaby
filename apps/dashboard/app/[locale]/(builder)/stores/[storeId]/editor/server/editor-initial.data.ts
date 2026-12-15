@@ -12,6 +12,7 @@ import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
+import { libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
 import { toTemplateCardViews } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.lib";
@@ -45,6 +46,8 @@ export type EditorInitialLoad = {
   codeBlocks: boolean;
   /** The editor AI agent (F-83c): shown only while its platform switch is on. */
   editorAgent: boolean;
+  /** The Liquid section library (F-146b): Add › Sections lists only Liquid entries; needs `codeSections` and `codeBlocks`. */
+  liquidLibrary: boolean;
 };
 
 /**
@@ -55,7 +58,7 @@ export type EditorInitialLoad = {
  * store has no site to edit. Never cached (drafts).
  */
 export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialLoad | null> {
-  const [editor, status, catalog, gallery, presets, customDomain, previewProduct, codeSections, editorAgent, codeBlocks] = await Promise.all([
+  const [editor, status, catalog, gallery, presets, customDomain, previewProduct, codeSections, editorAgent, codeBlocks, liquidLibrarySwitch] = await Promise.all([
     getStoreForEditor(store.sellerId, store.id),
     getStoreSiteStatus(store.sellerId, store.id),
     loadEditorSnapshot(store.sellerId, store.id),
@@ -70,7 +73,10 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     DRAG_DROP_AI_AVAILABLE && isSwitchOn("editor_agent").catch(() => false),
     // Paste code and My Blocks (F-119).
     isSwitchOn("code_blocks").catch(() => false),
+    // The Liquid section library (F-146b).
+    isSwitchOn("liquid_library").catch(() => false),
   ]);
+  const liquidLibrary = codeSections && codeBlocks && liquidLibrarySwitch;
   // The store's live address: its active custom domain, else its subdomain.
   const liveUrl = storeUrl(store.subdomain, customDomain);
   if (!editor) return null;
@@ -138,8 +144,10 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     fontClassName: storeFontVariables,
     category: { en: store.storeCategory ?? null, ar: store.storeCategoryAr ?? null },
     presets: presets && preferTemplatePresets(presets, templateKeys),
+    // Add › Sections lists only these cards (no kit code: the server builds a section from its id).
+    ...(liquidLibrary && { liquidLibrary: libraryCards() }),
     previewProduct,
   };
 
-  return { initial, codeSections, codeBlocks: codeSections && codeBlocks, editorAgent };
+  return { initial, codeSections, codeBlocks: codeSections && codeBlocks, editorAgent, liquidLibrary };
 }

@@ -136,6 +136,9 @@ export function planDrop(payload: CanvasPayload, probe: CanvasProbe | null, sour
     return full ? { kind: "invalid", reason: limit, index: at } : { kind: "insert-section", index: at };
   }
 
+  // A Liquid library entry is always a whole page section, wherever it is dropped (built by the host on drop).
+  if (payload.kind === "library") return full ? { kind: "invalid", reason: limit, index: at } : { kind: "insert-section", index: at };
+
   if (payload.kind === "move-section") {
     const from = sections.findIndex((s) => s.id === payload.instanceId);
     if (from < 0) return null;

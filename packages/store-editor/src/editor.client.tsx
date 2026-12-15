@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useStore } from "zustand";
 import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import { pageHasStockBadge } from "@workspace/store-sections/low-stock";
+import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
 import {
   CLASSIC_TOKENS,
   collectCatalogQueries,
@@ -110,6 +111,8 @@ export type EditorInitial = {
   previewProduct?: ProductDetail | null;
   /** Library section presets for Add › Sections (Task 10); the built-in library when unset. */
   presets?: SectionPreset[];
+  /** Add › Sections with the Liquid library (F-146b, the `liquid_library` switch): only these cards are listed; the host builds a section from one (`adapter.buildLibrarySection`). Unset = the switch is off. */
+  liquidLibrary?: readonly LiquidLibraryCard[];
   /** Industry id for photo slots; found from `category` when unset. */
   industry?: string;
   /** Most sections the page may hold (section editing: 1). */
@@ -157,6 +160,7 @@ function EditorRoot({ initial, assistant }: { initial: EditorInitial; assistant?
       industry: initial.industry ?? findIndustry(initial.category)?.id,
       storeName: initial.store.name,
       presets: initial.presets,
+      liquidLibrary: initial.liquidLibrary,
       maxSections: initial.maxSections,
     });
     if (clean.dropped) store.setState({ dirtyPages: clean.dirtyPages, dirtyChrome: clean.dirtyChrome, saveStatus: "unsaved" });

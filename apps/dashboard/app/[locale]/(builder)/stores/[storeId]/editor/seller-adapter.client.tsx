@@ -34,6 +34,7 @@ import {
 import { importStockPhoto, searchStockPhotos } from "./server/explore.server";
 import { previewCodeNode } from "./server/code-preview.server";
 import { importHtml, listBlocks, removeBlock, renameBlock, saveBlock } from "./server/code-blocks.server";
+import { buildLibrarySection } from "./server/liquid-library.server";
 import { editorAgentTurn } from "./server/editor-agent.server";
 import { translateSiteWithAi } from "./server/ai-translate.server";
 import { requestWelcomeGiftCheck } from "@/components/layout/welcome-gift.lib";
@@ -198,6 +199,8 @@ export function useSellerEditorAdapter(
             rename: (blockId: string, name: string) => renameBlock(storeId, blockId, name),
             remove: (blockId: string) => removeBlock(storeId, blockId),
           },
+          // The Liquid library (F-146b): the editor offers it only when the page sent its cards (the `liquid_library` switch); the action checks it too.
+          buildLibrarySection: (entryId: string) => buildLibrarySection(storeId, { entryId }),
         }),
     }),
     [storeId, merged, router, locale, needsProduct, codeSections, editorAgent, aiEditor, codeBlocks, openAgent],

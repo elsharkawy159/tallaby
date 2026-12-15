@@ -68,6 +68,17 @@ describe("section drops", () => {
     expect(result!.content.sections[1]).toMatchObject({ id: "from-preset", props: { align: "center" } });
   });
 
+  it("places a Liquid library card at the drop index, refused when the page is full (F-146b)", () => {
+    const content = page();
+    expect(planDrop({ kind: "library", entryId: "hero-full" }, probe({ sectionIndex: 2 }), src(content))).toEqual({ kind: "insert-section", index: 2 });
+    // Over a tree section or over the header: still a whole section, never elements.
+    expect(planDrop({ kind: "library", entryId: "hero-full" }, probe({ sectionIndex: 1, overSectionId: "custom", slots: [{ parentId: "stack", beforeId: null }] }), src(content))).toEqual({ kind: "insert-section", index: 1 });
+    const full = { sections: Array.from({ length: MAX_SECTIONS_PER_PAGE }, (_, i) => section(`s${i}`, "custom-section")) };
+    expect(planDrop({ kind: "library", entryId: "hero-full" }, probe(), src(full))).toMatchObject({ kind: "invalid", reason: "limit" });
+    // The section comes from the server: the drop itself writes nothing.
+    expect(apply(content, { kind: "insert-section", index: 0 }, { kind: "library", entryId: "hero-full" })).toBeNull();
+  });
+
   it("refuses removed coded sections", () => {
     const content = page();
     expect(planDrop({ kind: "section", sectionId: "hero-banner" }, probe(), src(content))).toMatchObject({ kind: "invalid", reason: "unsupported" });

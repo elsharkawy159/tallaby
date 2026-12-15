@@ -37,9 +37,23 @@ import { useCodeBlocks } from "../../blocks/code-blocks.client";
 import { MyBlocks, matchingBlocks } from "../../blocks/my-blocks.client";
 import type { SectionPreviewHost } from "./add-panel.client";
 import { SectionThumbnail } from "./section-thumbnail.client";
+import { LiquidLibrary } from "./liquid-library.client";
 
 const pick = (value: { ar: string; en: string }, locale: string) => (locale === "en" ? value.en : value.ar) || value.ar;
 
+type SectionLibraryProps = { store: EditorStore; commands: EditorCommands; uiLocale: string; preview: SectionPreviewHost };
+
+/**
+ * Add › Sections. With the Liquid library on (F-146b: the host sent its cards
+ * and can build them), only Liquid sections are listed (`LiquidLibrary`), for
+ * every store, old ones too; otherwise the preset library below, unchanged.
+ */
+export function SectionLibrary(props: SectionLibraryProps) {
+  const cards = useStore(props.store, (s) => s.liquidLibrary);
+  const build = useEditorAdapter().buildLibrarySection;
+  if (cards && build) return <LiquidLibrary cards={cards} build={build} commands={props.commands} uiLocale={props.uiLocale} />;
+  return <PresetLibrary {...props} />;
+}
 
 /**
  * Add › Sections (P4B-05): the section library as a simple accordion, one
@@ -50,7 +64,7 @@ const pick = (value: { ar: string; en: string }, locale: string) => (locale === 
  * section instance (one undo step). A header or footer design replaces the
  * store's shared one instead, by click or by drop.
  */
-export function SectionLibrary({
+function PresetLibrary({
   store,
   commands,
   uiLocale,
@@ -247,7 +261,7 @@ export function SectionLibrary({
  * One library category: a plain collapsible header (no background) with its
  * icon, name and a chevron, and its section cards underneath.
  */
-function CategoryGroup({
+export function CategoryGroup({
   category,
   uiLocale,
   open,

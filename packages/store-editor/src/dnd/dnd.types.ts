@@ -19,6 +19,8 @@ export type DragPayload =
   | { kind: "preset"; presetId: string }
   /** A new section from the Add › Sections tab (`sectionId` = library section id; `presetId` = the library layout it starts from). */
   | { kind: "section"; sectionId: string; presetId?: string }
+  /** A Liquid library entry from Add › Sections (F-146b): the host builds the section on drop, then it goes at the drop index. */
+  | { kind: "library"; entryId: string }
   /** An Explore photo: replaces an image under the pointer, or inserts an Image element. */
   | { kind: "photo"; photo: DragPhoto }
   /** An image from the store's media library (Images tab): same as a photo, already imported. */

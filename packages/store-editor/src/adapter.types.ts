@@ -16,7 +16,7 @@ import type {
   StockPhotoPage,
   StoreRevisionRow,
 } from "./editor.dto";
-import type { SiteLocale } from "@workspace/store-sections";
+import type { SectionInstance, SiteLocale } from "@workspace/store-sections";
 import type { SectionOp } from "@workspace/store-sections/agent";
 import type { ImportErrorCode, ImportNote, ImportedSection } from "@workspace/store-sections/code-import-types";
 import type { SavedBlock } from "@workspace/lib/store-sites/blocks";
@@ -238,6 +238,14 @@ export type EditorAdapter = {
     /** Paste code (F-119e): a whole HTML page to sections. Absent (the `code_blocks` switch off) = not offered anywhere. */
     importHtml?(input: CodeImportInput): Promise<EditorResult<CodeImportView>>;
   };
+
+  /**
+   * The Liquid section library (F-146b): the host composes one entry's kit
+   * section on the server (the kit code never ships to the browser), in the
+   * store's language and industry, and returns it to insert. Absent (or the
+   * `liquid_library` switch off) = Add › Sections lists the presets as before.
+   */
+  buildLibrarySection?(entryId: string): Promise<EditorResult<{ section: SectionInstance }>>;
 
   /**
    * My Blocks (F-119e): sections the seller saved to use again in this store.
