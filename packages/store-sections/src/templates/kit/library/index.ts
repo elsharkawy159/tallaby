@@ -8,9 +8,12 @@ import { PHOTO_SLOT_RE, resolvePhotoSlot } from "../../../designs/photo-slots";
 import type { SectionInstance, SiteLocale } from "../../../config/schema";
 import { joinSectionFile, type SectionFileParts } from "../../../code/section-file";
 import { kitSections, type KitBlock, type KitSettings } from "../compose";
+import { ABOUT_ENTRIES } from "./entries/about";
 import { BLOG_ENTRIES } from "./entries/blog";
 import { BRANDS_ENTRIES } from "./entries/brands";
 import { CATEGORY_ENTRIES } from "./entries/categories";
+import { CONTACT_ENTRIES } from "./entries/contact";
+import { FAQ_ENTRIES } from "./entries/faq";
 import { FEATURE_ENTRIES } from "./entries/features";
 import { GALLERY_ENTRIES } from "./entries/gallery";
 import { HERO_ENTRIES } from "./entries/hero";
@@ -31,7 +34,7 @@ export type { LibraryEntry, LiquidLibraryCard } from "./types";
 export { codeFileHash, kitSourceHash, liquidSourceTag, parseLiquidSource } from "./source";
 
 /** In Add panel order: category by category, then the entries of each in order. */
-export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES]);
+export const LIQUID_LIBRARY: readonly LibraryEntry[] = Object.freeze([...HERO_ENTRIES, ...CATEGORY_ENTRIES, ...SEED_ENTRIES, ...NEWSLETTER_ENTRIES, ...PRODUCT_ENTRIES, ...TESTIMONIALS_ENTRIES, ...FEATURE_ENTRIES, ...STATISTICS_ENTRIES, ...GALLERY_ENTRIES, ...VIDEO_ENTRIES, ...BRANDS_ENTRIES, ...RICH_TEXT_ENTRIES, ...PAGE_HEADER_ENTRIES, ...BLOG_ENTRIES, ...SERVICES_ENTRIES, ...LOYALTY_ENTRIES, ...FAQ_ENTRIES, ...CONTACT_ENTRIES, ...ABOUT_ENTRIES]);
 
 const BY_ID = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry]));
 
