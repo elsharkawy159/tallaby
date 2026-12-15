@@ -1993,6 +1993,22 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-146h · P1** Templates on the library (continues F-143k/l).
 - **F-146i · P1** Release: docs pages, `docs:bundle`, changelog when the owner turns the switch on.
 
+### F-147 Website editor UX upgrade — P1 · Owner request 2026-12-15
+
+**What:** make the central website editor (F-146) professional and easy: pick links instead of typing them, per-section background/spacing settings, a simpler settings panel, a faster Add panel, card pictures for every look, then Liquid header/footer/product page, version history, a pre-publish check, editing text on the page and a phone-friendly editor.
+
+**Status:** Approved 2026-12-15 (owner: "start and keep going, do the recommendations, I will review at the end"), building. Not deployed.
+
+- **F-147a · P1** Link picker for url settings (product, category, page, home, shop, WhatsApp, phone, email, web address).
+- **F-147b · P1** Shared section style settings on every kit body section (background tone, spacing, width); defaults keep today's look.
+- **F-147c · P1** Simpler inspector: main settings first, the rest under "More"; empty-state hints for blocks.
+- **F-147d · P1** Add panel: search (Arabic folding), "Recommended for your store", insert where the seller clicked.
+- **F-147e · P1** Card pictures for every template and library look.
+- **F-147f · P2** Version history (restore an earlier published version).
+- **F-147g · P2** Pre-publish check (empty buttons, missing photos, demo text, alt text).
+- **F-147h · P2** Edit text on the page; phone-friendly editor (bottom sheets).
+- (Liquid header/footer and product page stay under F-143i and F-143h.)
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2283,6 +2299,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-13 | "improve the multi language app for storefront so seller can add any language and translate the content to that language with AI, and make a page on settings called Translations text for example for the languages translations to be like showing the whole storefront content in languages and can edit any text from any language" | F-144 | **Approved** 2026-12-13: any language, Free 2 / Pro unlimited, AI points by size, core first (spec `docs/superpowers/specs/2026-12-13-store-translations-design.md`) |
 | 2026-12-14 | "insights/reports page and /financial page are very similar, please make them just one page and remove the other one." | F-145 (follow-up) | **Built** 2026-12-14 (§7): `/financial` merged into Insights › Reports (sales by payment method moved there), `/financial` now redirects; not deployed; no changelog until it ships |
 | 2026-12-15 | "make all sections on website editor to be in liquid please, use subagents if possible"; then "I don't need to make a converter, I need everything to be in Liquid please, drag/drop editor just to drag/drop the sections, but editing sections will be from inputs or AI chat"; then "okay, agreed, go ahead, make it like shopify" | F-146 | **Approved** 2026-12-15 (approach: rebuild the library as Liquid kit sections with presets; design and plan approved); then "keep working ... all templates and sections should be in liquid, Edit website with AI card on edit website method=choose, hide the UI Blocks for now as we need to make one centralized website editor that has edit with AI and drag/drop sections ... simple, clear and best UX ... keep the changes committed to main only without pushing live" (F-146g) |
+| 2026-12-15 | "analyze them and let me know if there's any gaps or chance to improve something on website editing, to be more professional and advanced, and best ux for sellers to edit easily"; then "start and keep going, do the recommendations, I will review at the end" | F-147 | **Approved** 2026-12-15 (lead's recommended order: link picker, section style settings, simpler inspector and Add panel, card pictures, then F-143i/h, version history, pre-publish check, on-page text, phone editor) |
 
 ---
 
@@ -2902,6 +2919,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [x] F-146h Templates on the library — 2026-12-15 (9eea514d … e0ba7997; Classic v11 ccab4d70), not deployed; every template is Liquid in its pages (chrome and product page stay trees until F-143i/F-143h); card shots still to re-take; follow-ups: Store banner for Liquid heroes, builder offering Classic
 - [ ] F-146i Release
+- [ ] F-147a Link picker
+- [ ] F-147b Shared section style settings
+- [ ] F-147c Simpler inspector
+- [ ] F-147d Add panel search and recommendations
+- [ ] F-147e Card pictures for every look
+- [ ] F-147f Version history
+- [ ] F-147g Pre-publish check
+- [ ] F-147h On-page text editing, phone editor
 
 ## 7. Log
 
