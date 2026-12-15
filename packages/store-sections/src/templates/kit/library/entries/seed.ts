@@ -3,31 +3,10 @@
  * build-time variant (ROADMAP F-146a). Each variant is its own `kit` id until
  * its category's task (F-146f) turns the option into a runtime `select`
  * setting and moves the entries to `entries/<category>.ts`. Header, footer and
- * the about, contact and FAQ pages are not entries. The hero, products, features, categories and newsletter
- * entries moved to `hero.ts`, `products.ts`, `features.ts`, `categories.ts` and `newsletter.ts` (F-146f).
- *
- * Copy is the kit sections' own defaults; presets set links only (a hero or
- * "view all" button needs a link to show). No preset has a photo yet: every
- * kit section draws well without one, and category tasks add photo slots.
+ * the about, contact and FAQ pages are not entries. The hero, products, features, categories, newsletter
+ * and image-text entries moved to `hero.ts`, `products.ts`, `features.ts`, `categories.ts`, `newsletter.ts`
+ * and `image-text.ts` (F-146f), so none is left here.
  */
-import { bi } from "../../snippets/i18n";
-import { story } from "../../sections/story";
-import { KIT_KEYWORDS, type KitKeywordsId } from "../keywords";
 import type { LibraryEntry } from "../types";
 
-/** The kit section's search words (`../keywords`), shared with the editor agent so the AI and the Add panel search alike. */
-const keywords = (catalogId: KitKeywordsId): readonly string[] => KIT_KEYWORDS[catalogId];
-
-export const SEED_ENTRIES: readonly LibraryEntry[] = [
-  // Image with text
-  {
-    id: "story-media-start", category: "image-text", kit: "story-media-start",
-    name: bi("صورة وكلام، الصورة في البداية", "Photo and text, photo first"),
-    make: () => story({ mediaSide: "start" }), keywords: keywords("story"),
-  },
-  {
-    id: "story-media-end", category: "image-text", kit: "story-media-end",
-    name: bi("صورة وكلام، الصورة في النهاية", "Photo and text, photo last"),
-    make: () => story({ mediaSide: "end" }), keywords: keywords("story"),
-  },
-];
+export const SEED_ENTRIES: readonly LibraryEntry[] = [];
