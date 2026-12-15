@@ -51,7 +51,7 @@ type SectionLibraryProps = { store: EditorStore; commands: EditorCommands; uiLoc
 export function SectionLibrary(props: SectionLibraryProps) {
   const cards = useStore(props.store, (s) => s.liquidLibrary);
   const build = useEditorAdapter().buildLibrarySection;
-  if (cards && build) return <LiquidLibrary cards={cards} build={build} commands={props.commands} uiLocale={props.uiLocale} />;
+  if (cards && build) return <LiquidLibrary store={props.store} cards={cards} build={build} commands={props.commands} uiLocale={props.uiLocale} />;
   return <PresetLibrary {...props} />;
 }
 
@@ -268,7 +268,8 @@ export function CategoryGroup({
   onToggle,
   children,
 }: {
-  category: (typeof LIBRARY_CATEGORIES)[number];
+  /** A library category, or any group drawn like one (the Liquid library's recommended list). */
+  category: { id: string; icon: string; name: { ar: string; en: string } };
   uiLocale: string;
   open: boolean;
   onToggle: () => void;

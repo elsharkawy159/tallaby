@@ -34,6 +34,7 @@ import { parseSectionSchema, type SectionSchema, type StoredBlock } from "../cod
 import type { SiteLocale } from "../config/schema";
 import { LIQUID_LIBRARY, libraryEntryInstance, getLibraryEntry, type LibraryEntry } from "../templates/kit/library";
 import { KIT_KEYWORDS } from "../templates/kit/library/keywords";
+import { normalizeKitText, wordStartPattern } from "./kit-text";
 
 export type KitCatalogEntry = { id: string; purpose: { ar: string; en: string }; keywords: readonly string[]; make: () => KitSection };
 
@@ -130,34 +131,10 @@ export const KIT_CATALOG: readonly KitCatalogEntry[] = Object.freeze([
 // Picking
 // ---------------------------------------------------------------------------
 
-/** Lowercase, Arabic letter forms folded (أ/إ/آ → ا, ة → ه, ى → ي), marks and tatweel dropped, spaces collapsed. */
-export function normalizeKitText(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/ؤ/g, "و")
-    .replace(/ئ/g, "ي")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+// One folding and word match for the AI picks and the Add panel search (`kit-text.ts`).
+export { normalizeKitText };
 
-const escapeRe = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const ARABIC = /[؀-ۿ]/;
-
-/**
- * A keyword matches at the start of a word (so "question" matches "questions").
- * An Arabic keyword may take the usual attached prefixes: و ف ب ل ك, ال, لل.
- */
-function keywordPattern(keyword: string): RegExp {
-  const kw = escapeRe(normalizeKitText(keyword));
-  const prefix = ARABIC.test(keyword) ? "(?:[وفبلك]?(?:ال)?|لل)?" : "";
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${prefix}${kw}`, "u");
-}
-
-const PATTERNS = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry.keywords.map(keywordPattern)]));
+const PATTERNS = new Map(LIQUID_LIBRARY.map((entry) => [entry.id, entry.keywords.map(wordStartPattern)]));
 
 /**
  * The library entries the message asks for, best first: an entry scores one
@@ -198,6 +175,7 @@ export function kitFile(id: string): string {
 
 const MAX_KIT_LINE_LENGTH = 320;
 const NO_ID_TYPES = new Set(["header", "paragraph"]);
+
 
 /**
  * One prompt line: `id — purpose`, then the setting ids and block types the

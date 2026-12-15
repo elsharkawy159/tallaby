@@ -3,7 +3,7 @@
 import { createStore } from "zustand/vanilla";
 import type { DesignSystem, PageContent, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import type { SectionPreset } from "@workspace/store-sections/render";
-import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import type { EditorLibraryCard } from "../lib/liquid-library.lib";
 import { MAX_HISTORY } from "../lib/editor.lib";
 import { sectionLevel } from "../lib/section-only.lib";
 
@@ -76,7 +76,7 @@ export type EditorState = {
   /** Add › Sections presets (`library_sections`, Task 10); the built-in library when unset. */
   presets?: readonly SectionPreset[];
   /** Add › Sections with the Liquid library (F-146b): its cards; unset = the switch is off (presets as before). */
-  liquidLibrary?: readonly LiquidLibraryCard[];
+  liquidLibrary?: readonly EditorLibraryCard[];
   /** Most sections the page may hold (the section editor: 1); MAX_SECTIONS_PER_PAGE when unset. */
   maxSections?: number;
   device: Device;

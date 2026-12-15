@@ -4,17 +4,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDraggable } from "@dnd-kit/core";
 import { toast } from "sonner";
-import { Loader2, Plus, Search, X } from "lucide-react";
+import { Loader2, Plus, Search, Sparkles, X } from "lucide-react";
+import { useStore } from "zustand";
 import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
-import type { LibraryCategoryId } from "@workspace/store-sections/render";
+import { LIBRARY_CATEGORIES } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
+import { useEditorAdapter } from "../../adapter.client";
 import type { EditorAdapter } from "../../adapter.types";
 import { useDragData } from "../../dnd/editor-dnd.client";
 import type { EditorCommands } from "../../lib/editor-commands.lib";
 import { LIBRARY_ICONS } from "../../lib/editor-icons.lib";
-import { filterLibraryCards, groupLibraryCards, insertLibraryEntry } from "../../lib/liquid-library.lib";
+import { agentChatOf } from "../../lib/editor-agent-chat.lib";
+import { filterLibraryCards, groupLibraryCards, insertLibraryEntry, recommendedCards, type EditorLibraryCard } from "../../lib/liquid-library.lib";
+import type { EditorStore } from "../../state/editor.store";
 import { MyBlocks, matchingBlocks } from "../../blocks/my-blocks.client";
 import { useCodeBlocks } from "../../blocks/code-blocks.client";
 import { CategoryGroup } from "./section-library.client";
@@ -24,7 +28,10 @@ const pick = (value: { ar?: string; en?: string }, locale: string) => (locale ==
 /**
  * Add › Sections with the Liquid library on (ROADMAP F-146b, the
  * `liquid_library` switch): only Liquid kit sections, grouped in the library's
- * category order, searchable by name. A card shows its picture (made by
+ * category order. Search finds a section by its name, category or keywords in
+ * Arabic or English (`filterLibraryCards`); with no search, a short
+ * "recommended" list for the store's industry comes first
+ * (`recommendedCards`). A card shows its picture (made by
  * `liquid-library-shots.mjs`), or its category icon and name until one
  * exists. Click adds it after the selected section (or at the end), drag
  * places it where it is dropped; either way the host builds it on the server
@@ -32,12 +39,14 @@ const pick = (value: { ar?: string; en?: string }, locale: string) => (locale ==
  * not touched.
  */
 export function LiquidLibrary({
+  store,
   cards,
   build,
   commands,
   uiLocale,
 }: {
-  cards: readonly LiquidLibraryCard[];
+  store: EditorStore;
+  cards: readonly EditorLibraryCard[];
   build: NonNullable<EditorAdapter["buildLibrarySection"]>;
   commands: EditorCommands;
   uiLocale: string;
@@ -45,13 +54,18 @@ export function LiquidLibrary({
   const t = useTranslations("storeEditor.add.library");
   const tErrors = useTranslations("storeEditor.errors");
   const tDnd = useTranslations("storeEditor.dnd");
+  const hasAgent = Boolean(useEditorAdapter().agent);
+  const industry = useStore(store, (s) => s.industry);
+  const pageSections = useStore(store, (s) => (s.pages.find((p) => p.id === s.activePageId) ?? s.pages[0])?.content.sections);
   const [query, setQuery] = useState("");
   const groups = useMemo(() => groupLibraryCards(filterLibraryCards(cards, query)), [cards, query]);
-  // One category open at a time, the first one to start with.
-  const [open, setOpen] = useState<LibraryCategoryId | null>(() => groupLibraryCards(cards)[0]?.category.id ?? null);
+  const recommended = useMemo(() => recommendedCards(cards, { industry, pageSections }), [cards, industry, pageSections]);
+  // One group open at a time: the recommended list to start with, else the first category.
+  const [open, setOpen] = useState<string | null>(() => (recommended.cards.length ? RECOMMENDED : (groupLibraryCards(cards)[0]?.category.id ?? null)));
   const [busy, setBusy] = useState<string | null>(null);
   const searching = query.trim() !== "";
   const ownBlocks = matchingBlocks(useCodeBlocks().blocks?.state.items ?? [], query);
+  const iconOf = (card: LiquidLibraryCard) => LIBRARY_CATEGORIES.find((c) => c.id === card.category)?.icon ?? "layout-grid";
 
   const add = async (card: LiquidLibraryCard) => {
     // One build at a time, so a double click doesn't add the section twice.
@@ -64,18 +78,36 @@ export function LiquidLibrary({
       setBusy(null);
     }
   };
+  const toggle = (id: string) => setOpen((current) => (current === id ? null : id));
+  const askAi = () => agentChatOf(store).setOpen(true);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className="ps-8 pe-8" aria-label={t("search")} />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              // Escape clears the search first; a second Escape goes on to the editor.
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuery("");
+              }
+            }}
+            placeholder={t("search")}
+            className="ps-8 pe-8 [&::-webkit-search-cancel-button]:hidden"
+            aria-label={t("search")}
+            maxLength={200}
+          />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label={t("clearFilters")}
+              aria-label={t("clearSearch")}
               className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-3.5" aria-hidden />
@@ -86,13 +118,36 @@ export function LiquidLibrary({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3" data-liquid-library>
         <MyBlocks query={query} onInsert={commands.insertBlock} />
+        {!searching && recommended.cards.length > 0 && (
+          <CategoryGroup
+            category={{ id: RECOMMENDED, icon: "badge-check", name: { ar: t(recommended.industryMatched ? "recommended" : "starter"), en: t(recommended.industryMatched ? "recommended" : "starter") } }}
+            uiLocale={uiLocale}
+            open={open === RECOMMENDED}
+            onToggle={() => toggle(RECOMMENDED)}
+          >
+            <ul className="space-y-4" data-recommended>
+              {recommended.cards.map((card) => (
+                <LiquidCard key={card.id} card={card} icon={iconOf(card)} uiLocale={uiLocale} busy={busy === card.id} onAdd={() => void add(card)} />
+              ))}
+            </ul>
+          </CategoryGroup>
+        )}
         {groups.length === 0 ? (
           ownBlocks.length > 0 ? null : (
-            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <p className="text-sm text-muted-foreground">{t("noResults")}</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>
-                {t("clearFilters")}
-              </Button>
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center" role="status">
+              <p className="text-sm text-muted-foreground">{t("noMatch")}</p>
+              {hasAgent && <p className="text-xs text-muted-foreground">{t("askAiHint")}</p>}
+              <div className="flex flex-wrap justify-center gap-2">
+                {hasAgent && (
+                  <Button type="button" variant="outline" size="sm" onClick={askAi}>
+                    <Sparkles className="size-3.5" aria-hidden />
+                    {t("askAi")}
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" size="sm" onClick={() => setQuery("")}>
+                  {t("clearSearch")}
+                </Button>
+              </div>
             </div>
           )
         ) : (
@@ -102,7 +157,7 @@ export function LiquidLibrary({
               category={category}
               uiLocale={uiLocale}
               open={searching || open === category.id}
-              onToggle={() => setOpen((current) => (current === category.id ? null : category.id))}
+              onToggle={() => toggle(category.id)}
             >
               <ul className="space-y-4">
                 {inCategory.map((card) => (
@@ -116,6 +171,9 @@ export function LiquidLibrary({
     </div>
   );
 }
+
+/** The open-group key of the recommended list (never a category id). */
+const RECOMMENDED = "recommended";
 
 /** One entry: its picture (or a placeholder), its name; click adds it, drag places it. */
 function LiquidCard({ card, icon, uiLocale, busy, onAdd }: { card: LiquidLibraryCard; icon: string; uiLocale: string; busy: boolean; onAdd: () => void }) {

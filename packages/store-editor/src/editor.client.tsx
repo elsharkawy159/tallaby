@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useStore } from "zustand";
 import type { DesignSystem, SectionInstance, SiteLocale } from "@workspace/store-sections";
 import { pageHasStockBadge } from "@workspace/store-sections/low-stock";
-import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import type { EditorLibraryCard } from "./lib/liquid-library.lib";
 import {
   CLASSIC_TOKENS,
   collectCatalogQueries,
@@ -112,7 +112,7 @@ export type EditorInitial = {
   /** Library section presets for Add › Sections (Task 10); the built-in library when unset. */
   presets?: SectionPreset[];
   /** Add › Sections with the Liquid library (F-146b, the `liquid_library` switch): only these cards are listed; the host builds a section from one (`adapter.buildLibrarySection`). Unset = the switch is off. */
-  liquidLibrary?: readonly LiquidLibraryCard[];
+  liquidLibrary?: readonly EditorLibraryCard[];
   /** Industry id for photo slots; found from `category` when unset. */
   industry?: string;
   /** Most sections the page may hold (section editing: 1). */
@@ -184,6 +184,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
   const uiLocale = useLocale();
   const pages = useStore(store, (s) => s.pages);
   const activePageId = useStore(store, (s) => s.activePageId);
+  const libraryCards = useStore(store, (s) => s.liquidLibrary);
   const header = useStore(store, (s) => s.header);
   const footer = useStore(store, (s) => s.footer);
   const designSystem = useStore(store, (s) => s.designSystem);
@@ -779,6 +780,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         commands={commands}
         uiLocale={uiLocale}
         productParts={productPage}
+        library={libraryCards && adapter.buildLibrarySection ? { cards: libraryCards, build: adapter.buildLibrarySection, pageId: activePageId } : undefined}
       />
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <MediaPicker

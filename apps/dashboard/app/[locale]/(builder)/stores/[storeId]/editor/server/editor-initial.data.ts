@@ -12,7 +12,7 @@ import type { StoreRow } from "@workspace/lib/stores/server";
 import type { EditorInitial } from "@workspace/store-editor/editor.client";
 import { findIndustry, templatesForIndustry } from "@workspace/store-editor/lib/industries.lib";
 import { designSystemSchema, preferTemplatePresets, sectionInstanceSchema, type SiteLocale } from "@workspace/store-sections";
-import { libraryCards } from "@workspace/store-sections/liquid-library";
+import { getLibraryEntry, libraryCards } from "@workspace/store-sections/liquid-library";
 import { withStoreHeroBanners } from "@workspace/store-sections/render";
 import { storeFontVariables } from "@/app/[locale]/(main)/stores/[storeId]/website/_components/store-fonts";
 import { toTemplateCardViews } from "@/app/[locale]/(main)/stores/[storeId]/website/templates/templates.lib";
@@ -144,8 +144,9 @@ export async function loadEditorInitial(store: StoreRow): Promise<EditorInitialL
     fontClassName: storeFontVariables,
     category: { en: store.storeCategory ?? null, ar: store.storeCategoryAr ?? null },
     presets: presets && preferTemplatePresets(presets, templateKeys),
-    // Add › Sections lists only these cards (no kit code: the server builds a section from its id).
-    ...(liquidLibrary && { liquidLibrary: libraryCards() }),
+    // Add › Sections lists only these cards (no kit code: the server builds a section from its id),
+    // with each entry's search words, so the panel finds what the AI finds.
+    ...(liquidLibrary && { liquidLibrary: libraryCards().map((card) => ({ ...card, keywords: getLibraryEntry(card.id)?.keywords ?? [] })) }),
     previewProduct,
   };
 

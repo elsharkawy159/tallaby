@@ -71,6 +71,10 @@
       "types": "./src/agent/section-ops.ts",
       "default": "./src/agent/section-ops.ts"
     },
+    "./kit-text": {
+      "types": "./src/agent/kit-text.ts",
+      "default": "./src/agent/kit-text.ts"
+    },
     "./agent-server": {
       "types": "./src/agent/turn.server.ts",
       "default": "./src/agent/turn.server.ts"

@@ -7,6 +7,7 @@ import { LIBRARY_CATEGORIES, SECTION_PRESETS } from "@workspace/store-sections/r
 import { EditorAdapterProvider } from "../../adapter.client";
 import type { EditorAdapter } from "../../adapter.types";
 import { createEditorCommands } from "../../lib/editor-commands.lib";
+import { STARTER_ENTRIES } from "../../lib/liquid-library.lib";
 import { createEditorStore } from "../../state/editor.store";
 import en from "../../messages/en.json";
 import type { SectionPreviewHost } from "./add-panel.client";
@@ -85,9 +86,12 @@ describe("Add › Sections", () => {
     expect(shown.map((c) => c.at)).toEqual([...shown.map((c) => c.at)].sort((a, b) => a - b));
     const unused = LIBRARY_CATEGORIES.filter((c) => !used.includes(c.id));
     for (const c of unused) expect(html).not.toContain(`>${c.name.en.replaceAll("&", "&amp;")}<`);
-    // The first category is open: its cards are Liquid entries (drag payload by entry id), never tree presets.
-    const first = cards.filter((c) => c.category === cards[0]!.category);
-    for (const card of first) expect(html).toContain(`data-entry-id="${card.id}"`);
+    // No industry: the starter list comes first and open; its cards are Liquid entries (drag payload by entry id), never tree presets.
+    expect(html).toContain("Good places to start");
+    expect(html.indexOf("Good places to start")).toBeLessThan(shown[0]!.at);
+    for (const id of STARTER_ENTRIES) expect(html).toContain(`data-entry-id="${id}"`);
+    // Categories start folded, so the list stays short.
+    expect(html.match(/data-entry-id=/g)).toHaveLength(STARTER_ENTRIES.length);
     expect(html).not.toContain("library:");
     // No picture yet: the placeholder with the name shows, never a broken image alone.
     expect(html).toContain("data-placeholder");
@@ -95,6 +99,30 @@ describe("Add › Sections", () => {
     expect(build).not.toHaveBeenCalled();
     expect(store.getState().pages[0]!.content.sections).toEqual([TREE_SECTION]);
     expect(store.getState().saveStatus).toBe("saved");
+  });
+
+  it("puts the store industry's picks first, and none of a kind the page already has", () => {
+    const store = createEditorStore({
+      pages: [{ id: "p1", slug: "", isHome: true, name: { en: "Home" }, seo: {}, showInNav: true, content: { sections: [{ ...TREE_SECTION, id: "h", source: "liquid:hero-split@0000abcd" }] }, version: 1 }],
+      header: null,
+      footer: null,
+      designSystem: { colors: {}, typography: {}, spacing: {} },
+      designVersion: 1,
+      chromeVersion: 1,
+      defaultLocale: "en",
+      industry: "electronics",
+      liquidLibrary: libraryCards(),
+    });
+    const html = renderToString(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Africa/Cairo">
+        <EditorAdapterProvider adapter={{ capabilities: CAPABILITIES, buildLibrarySection: vi.fn() } as unknown as EditorAdapter}>
+          <SectionLibrary store={store} commands={createEditorCommands(store)} uiLocale="en" preview={PREVIEW} />
+        </EditorAdapterProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("Recommended for your store");
+    expect(html).toContain('data-entry-id="finder-matrix"');
+    expect(html).not.toContain('data-entry-id="hero-carousel"');
   });
 
   it("without it, lists SECTION_PRESETS as today", () => {
