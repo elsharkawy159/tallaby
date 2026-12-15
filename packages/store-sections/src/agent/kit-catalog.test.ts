@@ -46,7 +46,8 @@ describe("kit catalog", () => {
   });
 
   it("picks the best match first, in a stable library order", () => {
-    expect(ids("ضيف خطوات طريقة الطلب")[0]).toBe("steps");
+    // Either steps section is a right answer (the features category added features-steps, F-146f).
+    expect(["steps", "features-steps"]).toContain(ids("ضيف خطوات طريقة الطلب")[0]);
     expect(ids("سلايدر للتصنيفات")[0]).toBe("collection-rail");
     expect(ids("add a hero banner")).toEqual(ids("add a hero banner"));
     // Every entry is found by its own words.
