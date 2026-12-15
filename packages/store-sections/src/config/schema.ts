@@ -262,8 +262,11 @@ export const sectionInstanceSchema = z.object({
   componentTree: z.array(componentNodeSchema).max(MAX_NODES_PER_LIST).optional(),
   slots: z.record(z.string(), slotLayoutSchema).optional(),
   savedBlockRef: z.string().max(64).optional(),
-  /** The design a tree section started from (`<design-id>@<version>`); never affects rendering. */
-  source: z.string().max(100).regex(/^[a-z0-9-]+@\d{1,4}$/).optional(),
+  /**
+   * The design a tree section started from (`<design-id>@<version>`), or the Liquid library entry a
+   * Liquid section was inserted from (`liquid:<entry-id>@<8 hex hash of the kit file>`, F-146); never affects rendering.
+   */
+  source: z.string().max(100).regex(/^(?:[a-z0-9-]+@\d{1,4}|liquid:[a-z][a-z0-9-]{1,47}@[0-9a-f]{8})$/).optional(),
   /** Template configs only: the library section this one is built from (`componentTree` then comes from the library). */
   libraryRef: libraryRefSchema.optional(),
   /** Seller CSS for the whole section, scoped to it at render (F-101b). */

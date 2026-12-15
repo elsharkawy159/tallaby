@@ -5,9 +5,11 @@ description: Source of truth for Tallaby (طلبي) storefront templates and sec
 
 # Tallaby store templates
 
-A **template** is a whole starting site (header, footer, home, about, contact, FAQ and the product page) that a seller picks in the gallery. Every section in it is an **element tree** built with `defineDesign` and inserted as a `custom-section` whose single root is a `section` node, so the seller can select, restyle and move every element (`CLAUDE.md` rule 17).
+A **template** is a whole starting site (header, footer, home, about, contact, FAQ and the product page) that a seller picks in the gallery.
 
-**Niche templates are Liquid themes (owner, 2026-12-13).** They are built on the shared kit in `packages/store-sections/src/templates/kit` (see its `README.md` and `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`): kit sections take everything through schema settings, and a template changes them by settings and tokens, never by forking. The element-tree description in this paragraph still applies to Tallaby Classic (until its conversion) and the library designs.
+**Every section is a Liquid kit section (owner, 2026-12-15, ROADMAP F-146, `CLAUDE.md` rule 17).** Every website section is a Liquid kit section (`templates/kit`, library entries in `templates/kit/library`); element trees stay only to render and edit sections stores already have and templates not yet converted (F-143l). Never add a new `defineDesign`. The Add panel's sections are **library entries**: presets (settings + blocks) of one kit section, with ids pinned in `EXPECTED_ENTRIES` (`templates/kit/library/library.test.ts`) and never renamed. See the "Library" section of `templates/kit/README.md`.
+
+**Niche templates are Liquid themes (owner, 2026-12-13).** They are built on the shared kit in `packages/store-sections/src/templates/kit` (see its `README.md` and `docs/superpowers/specs/2026-12-13-liquid-niche-templates-design.md`): kit sections take everything through schema settings, and a template changes them by settings and tokens, never by forking. Element trees (`defineDesign`, a `custom-section` whose root is a `section` node) remain only in Tallaby Classic (until its conversion) and the existing library designs, which stay to render and edit what stores already have.
 
 Code wins over every doc, this one included (`CLAUDE.md` rule 1). The numbers below were read from the code on 2026-11-15; re-count before you quote them.
 
@@ -51,6 +53,7 @@ Ready templates with no card screenshot yet: `furniture-luxe`, `mafrash`, `rokn`
 ## Never
 
 - Write a coded `SectionDefinition` + React `Component` section, custom HTML/JS nodes or a template's own animation CSS (`CLAUDE.md` rules 9, 17).
+- Add a new `defineDesign` tree design (rule 17): a new section is a kit section and its looks are library entries.
 - Change a store's own site, or a template's design "to update stores".
 - Edit a look-guard fixture to make a test pass (fix the look), or bump a look's version when converting it.
 - Use a new Pexels or other stock photo; overwrite a photo in `.editions-inbox/` or in `library-media`.

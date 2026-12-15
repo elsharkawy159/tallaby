@@ -15,6 +15,7 @@ templates/kit/
                   products-rail, story, promises, steps, newsletter, about-page, contact-page, faq-page)
   snippets/       shared markup and CSS strings that sections splice in
                   (chrome, icons, i18n, hero-parts, collection-parts, product-card, product-parts)
+  library/        the Liquid section library of the website editor's Add panel (see "Library")
   __fixtures__/   theme.fixture.ts: a small complete theme for tests (never registered)
   index.ts        public API
 ```
@@ -25,6 +26,54 @@ A kit section takes **everything** through its schema settings. A template
 changes a section with settings and tokens (`--sf-*`), never by forking it.
 If a template needs something a section can't do, add a setting to the kit
 section, with a test.
+
+## Library
+
+Every website section is a Liquid kit section (`templates/kit`, library entries in `templates/kit/library`);
+element trees stay only to render and edit sections stores already have and templates not yet converted
+(F-143l). Never add a new `defineDesign` (`CLAUDE.md` rule 17; ROADMAP F-146, spec
+`docs/superpowers/specs/2026-12-15-liquid-only-editor-design.md`).
+
+```
+library/
+  types.ts         LibraryEntry (id, category, name, kit, make, settings?, blocks?, keywords), LiquidLibraryCard
+  source.ts        kitSourceHash (FNV-1a 32-bit, 8 hex), codeFileHash, liquidSourceTag, parseLiquidSource
+  index.ts         LIQUID_LIBRARY, getLibraryEntry, libraryCards, libraryEntryInstance
+  entries/seed.ts  the kit's existing body sections, one entry per build-time variant
+  library.test.ts  the guards, and EXPECTED_ENTRIES (the pinned ids)
+```
+
+Import it as `@workspace/store-sections/liquid-library`.
+
+- **Kit section and entry.** A kit section is the code; a library entry is a preset of it (Shopify's
+  "section + presets"): the settings and blocks that make one look. Entries with the same `kit` must compose
+  to the same file (a test checks it), so switching between them is a settings change. Categories are the
+  library's (`LibraryCategoryId`); header, footer and the about, contact and FAQ pages are not entries.
+- **Seed.** `entries/seed.ts` lists the existing kit sections. A build-time option (`story({ mediaSide })`,
+  `heroEditorial({ media })`, `collectionGrid({ columns, label })`, `productsGrid({ cardStyle })`) is one
+  `kit` id per option (`story-media-start`, `products-grid-shelf`) until its category's task (F-146f) makes the
+  option a runtime `select`, moves the entries to `entries/<category>.ts` and retires those `kit` ids. Seed
+  presets set links only (`/products`); copy is the kit's own defaults.
+- **Photos.** No seed preset has a photo: every kit section draws well without one. A preset setting or block
+  setting may hold a photo slot (`stock:photo:0`, `designs/photo-slots.ts`); `libraryEntryInstance` resolves
+  it for the store's industry. The category tasks add slots where a look needs a photo.
+- **Insert.** `libraryEntryInstance(entry, { id, defaultLocale, industry })` returns one `custom-section` with a
+  full copy of the composed file (stores keep their own copies; a kit fix reaches new inserts only), the
+  preset's settings and blocks, and `source: "liquid:<entry id>@<hash>"`. `libraryRef` is never used (it is
+  template-only). Kit text settings hold both languages, so nothing is swapped for an English store.
+- **The hash.** It is `codeFileHash` of the code element as stored: `joinSectionFile` of its `source`, `css`
+  and normalized `schema`. That is not byte-for-byte `composeSection`'s output (the stored schema orders its
+  keys differently), but re-joining a stored section is stable, so the editor recomputes it from the draft and
+  offers "Switch look" only while it still matches (a seller who edited the code loses the switch, never their
+  settings). `SectionInstance.source` accepts both `<design>@<version>` and this form (`config/schema.ts`).
+- **Cards.** `libraryCards()` is what the browser gets: id, category, name, kit, preset settings and a
+  thumbnail path (`/liquid-library/<id>.webp` in the dashboard's `public/`), never code. The category tasks
+  shoot the pictures; until a file exists the Add panel must draw the card without it.
+- **Keywords** come from the editor agent's `KIT_CATALOG` (`agent/kit-catalog.ts`) for now, so search and
+  the AI read the same words.
+- **Guards** (`library.test.ts`): ids unique and pinned; every entry composes within 64 KB / 32 KB CSS with a
+  valid schema whose ids cover the preset; labels and text defaults in Arabic and English; the source tag;
+  renders on an empty and a full store in both languages with no `<script>`, empty heading or empty `src`.
 
 ## Sharing is build-time only
 
