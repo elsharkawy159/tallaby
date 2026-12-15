@@ -2893,13 +2893,13 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-145g After-save actions, help button, shorter signup — 2026-12-13 (b0dac9c9), not deployed
 - [x] F-145h Cleanup and docs sweep — 2026-12-13 (wave 4), not deployed; migration 0211 not applied
 - [ ] F-145i Release: changelog on go-live
-- [ ] F-146a Liquid library model, rule 17
-- [ ] F-146b liquid_library switch and Add panel
+- [x] F-146a Liquid library model, rule 17 — 2026-12-15 (ea0e46bc), not deployed
+- [x] F-146b liquid_library switch and Add panel — 2026-12-15 (c1d63b32), not deployed; switch off
 - [ ] F-146c Settings-only editing of Liquid sections
 - [ ] F-146d Click to input, Switch look
-- [ ] F-146e AI chat settings ops
-- [ ] F-146f Library categories on the kit
-- [ ] F-146g One central editor (AI card, UI Blocks hidden)
+- [x] F-146e AI chat settings ops — 2026-12-15 (be85a279), not deployed; live cost measurement still to do
+- [ ] F-146f Library categories on the kit — started 2026-12-15: hero done (cc2e75c5)
+- [x] F-146g One central editor (AI card, UI Blocks hidden) — 2026-12-15 (4993bbe2), not deployed
 - [ ] F-146h Templates on the library
 - [ ] F-146i Release
 
