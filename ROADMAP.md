@@ -1997,7 +1997,7 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 
 **What:** make the central website editor (F-146) professional and easy: pick links instead of typing them, per-section background/spacing settings, a simpler settings panel, a faster Add panel, card pictures for every look, then Liquid header/footer/product page, version history, a pre-publish check, editing text on the page and a phone-friendly editor.
 
-**Status:** Approved 2026-12-15 (owner: "start and keep going, do the recommendations, I will review at the end"), building. Not deployed.
+**Status:** [Live] 2026-12-16 (F-147a–d, f–h; F-147e on hold; the Liquid library and AI chat stay behind their switches).
 
 - **F-147a · P1** Link picker for url settings (product, category, page, home, shop, WhatsApp, phone, email, web address).
 - **F-147b · P1** Shared section style settings on every kit body section (background tone, spacing, width); defaults keep today's look.

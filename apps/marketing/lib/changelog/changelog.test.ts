@@ -47,7 +47,9 @@ describe("changelog content", () => {
         expect(entry.slug, entry.slug).toMatch(CHANGELOG_SLUG_RE);
         expect([...entry.summary].length, entry.slug).toBeLessThanOrEqual(CHANGELOG_SUMMARY_MAX);
         expect(entry.body.match(/^## /gm)?.length ?? 0, `${locale}/${entry.slug}`).toBeGreaterThanOrEqual(2);
-        expect(entry.date <= new Date().toISOString().slice(0, 10), `${entry.slug} is dated in the future`).toBe(true);
+        // `date` is the Cairo day it went live, so compare with today in Cairo, not UTC.
+        const todayCairo = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+        expect(entry.date <= todayCairo, `${entry.slug} is dated in the future`).toBe(true);
       }
     }
   });
