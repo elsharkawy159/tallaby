@@ -18,7 +18,9 @@ describe("themeFacts", () => {
     // The food and sweets batch a slider (Souq), a video (Mazaq) and a footer sign-up (Halawa).
     // The kids and sports batch two sliders (Farha, Farfoosh), a moving bar (Farfoosh), header categories (Koora) and seven footer sign-ups (Bambino, Hadaya, Core, Stride, Darraga, Basecamp, Sukoon).
     // The pets and auto batch a moving bar and a countdown (Gheit) and a footer sign-up (Zeina).
-    expect(counts).toEqual({ slider: 1, video: 2, movingBar: 2, headerCategories: 1, newsletter: 2, countdown: 1, shopTheLook: 0 });
+    // Tallaby Classic v11 its hero slider (its page sections are Liquid; its header, with the moving bar, stays a tree).
+    // The handmade and books batch two videos (Wahag, Toot), header categories (Doodle), two footer sign-ups (Hekaya, Fokhar) and a countdown (Sabat).
+    expect(counts).toEqual({ slider: 0, video: 0, movingBar: 2, headerCategories: 0, newsletter: 0, countdown: 0, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {

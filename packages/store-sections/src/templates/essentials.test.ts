@@ -1,17 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ComponentNode, SectionInstance, SiteConfig } from "../config/schema";
 import { productPageOf } from "../config/product-page.lib";
 import { validateSiteConfig } from "../config/validate";
 import { nodeCatalogQuery, walkNodes } from "../elements/data";
 import { SECTION_PRESETS } from "../library";
 import { isLiquidSection, liquidListsRecords } from "./_liquid";
+// Before the catalogue: so their import of the catalogue is the mocked one below.
+import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
+import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
 import { DARRAGA_TREE, DARRAGA_TREE_KEY } from "./editions/__fixtures__/darraga-tree.fixture";
 import { KAHRABA_TREE } from "./editions/__fixtures__/kahraba-tree.fixture";
 import { isLandingCategory } from "./editions/landing-templates";
-import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
-import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
 import { templateFormNeeds } from "./prepare";
+
+// The library keys of a template are read from the catalogue (`getTemplateDesign`); here it also finds the designs of
+// the test-only Kahraba tree fixture, which is never registered.
+vi.mock("./catalog", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./catalog")>();
+  const { KAHRABA_TREE: tree } = await import("./editions/__fixtures__/kahraba-tree.fixture");
+  const own = new Map(tree.designs.map((design) => [design.id, design]));
+  return { ...actual, getTemplateDesign: (id: string) => actual.getTemplateDesign(id) ?? own.get(id) };
+});
 
 const nodesOf = (section: SectionInstance) => {
   const out: ComponentNode[] = [];
@@ -151,17 +161,17 @@ describe("templateEssentials gives home category carousels the store's limit (20
 
 describe("Add › Sections in template order", () => {
   it("names the library designs a template is built from, first use first", () => {
-    // A library-built tree template in the catalogue (its designs are read from `getTemplateDesign`): `garage` was this
-    // subject until it became a Liquid theme (F-146h); when `fokhar` turns, move it again.
-    const template = getCodeTemplate("fokhar")!;
+    // A library-built tree template (its designs are read from `getTemplateDesign`): the test-only tree of Kahraba.
+    // `garage`, then `fokhar` were this subject until they became Liquid themes (F-146h); none is left in the catalogue.
+    const template = KAHRABA_TREE;
     const config = template.config();
-    const keys = templateLibraryKeys(config, "fokhar");
+    const keys = templateLibraryKeys(config, template.key);
     const libraryIdOf = (id: string | null) => template.designs.find((d) => d.id === id)?.libraryId;
     const header = libraryIdOf(sourceDesignId(config.header!))!;
     const hero = libraryIdOf(sourceDesignId(config.pages.find((p) => p.isHome)!.content.sections[0]!))!;
     expect(keys[0]).toBe(header);
     expect(keys.indexOf(hero)).toBeGreaterThan(0);
-    expect(keys.some((key) => key.startsWith("fokhar-"))).toBe(false);
+    expect(keys.some((key) => key.startsWith(`${template.key}-`))).toBe(false);
   });
 
   it("lists those presets first in each category, the rest in library order", () => {

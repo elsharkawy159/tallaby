@@ -32,10 +32,10 @@ describe("sortNewest (owner, 2026-12-08: always the most updated first)", () => 
       { key: "hekaya", sortOrder: 900 },
       { key: "no-release-row", sortOrder: 9999 },
       { key: "jouri", sortOrder: 1 },
-      { key: "tallaby-classic", sortOrder: 5 },
+      { key: "noura", sortOrder: 5 },
     ];
-    // jouri 2026-12-08, Classic updated 2026-12-04, hekaya updated 2026-11-26 (a tree still; moto was this row until it became a Liquid theme, F-146h); no row goes last.
-    expect(sortNewest(real).map((r) => r.key)).toEqual(["jouri", "tallaby-classic", "hekaya", "no-release-row"]);
+    // hekaya updated 2026-12-15 (a Liquid theme since the handmade and books batch, F-146h), jouri 2026-12-08, noura added 2026-12-05; no row goes last.
+    expect(sortNewest(real).map((r) => r.key)).toEqual(["hekaya", "jouri", "noura", "no-release-row"]);
   });
 
   it("breaks a tie with the newer template (a higher sortOrder)", () => {
@@ -74,8 +74,9 @@ describe("pageTemplates", () => {
 
   it("orders a niche filter and a switched tab's list the most updated first too", () => {
     const real = [{ key: "hekaya", category: "fashion" }, { key: "jouri", category: "fashion" }, { key: "noura", category: "fashion" }];
-    expect(pageTemplates(real, { page: 1, category: "fashion", nicheLooks: ["hekaya", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "hekaya"]);
-    expect(pageTemplates(real, { page: 1, category: "fashion", tabLooks: ["hekaya", "noura", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "noura", "hekaya"]);
+    expect(pageTemplates(real, { page: 1, category: "fashion", nicheLooks: ["noura", "jouri"] }).items.map((r) => r.key)).toEqual(["jouri", "noura"]);
+    // hekaya 2026-12-15, jouri 2026-12-08, noura 2026-12-05.
+    expect(pageTemplates(real, { page: 1, category: "fashion", tabLooks: ["hekaya", "noura", "jouri"] }).items.map((r) => r.key)).toEqual(["hekaya", "jouri", "noura"]);
   });
 });
 
@@ -348,9 +349,9 @@ describe("toTemplateCardViews", () => {
     ({ key, category, sortOrder, name: { en: key }, description: {}, outline: [], palette: [], formKinds: [], pageNames: {} }) as never;
 
   it("orders the cards the most updated first (owner, 2026-12-08), then the newer template", () => {
-    // jouri 2026-12-08; hekaya and doodle both updated 2026-11-26 (hekaya's sortOrder is higher; moto and garage were these rows until they became Liquid themes, F-146h); no release row last.
+    // hekaya and doodle both updated 2026-12-15 (hekaya's sortOrder is higher), then jouri 2026-12-08; no release row last.
     const views = toTemplateCardViews([card("classic", "general", 1), card("vogue", "fashion", 2), card("doodle", "fashion", 1), card("hekaya", "electronics", 9), card("jouri", "fashion", 0)]);
-    expect(views.map((view) => view.key)).toEqual(["jouri", "hekaya", "doodle", "vogue", "classic"]);
+    expect(views.map((view) => view.key)).toEqual(["hekaya", "doodle", "jouri", "vogue", "classic"]);
     expect(toTemplateCardViews([card("a", "general", 1), card("b", "fashion", 2)]).map((view) => view.key)).toEqual(["b", "a"]);
   });
 });

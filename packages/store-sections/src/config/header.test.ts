@@ -22,6 +22,8 @@ import {
 import { sanitizeSiteConfig } from "./sanitize";
 import type { SectionInstance, SiteConfig } from "./schema";
 import { CODE_TEMPLATES, isLiquidTemplate } from "../templates/catalog";
+import { BOMBI_TREE } from "../templates/editions/__fixtures__/bombi-tree.fixture";
+import type { TemplateDefinition } from "../templates/types";
 
 /**
  * The templates whose header and footer are trees. A kit theme's chrome is one Liquid code part
@@ -332,16 +334,19 @@ describe("header and footer options (drawChrome)", () => {
     it("keeps Tallaby Classic's account icon on phones; other headers move it into the sheet", () => {
       type Tree = NonNullable<SectionInstance["componentTree"]>;
       const walkNodes = (nodes: Tree): Tree => nodes.flatMap((node) => [node, ...walkNodes(node.children)]);
-      const accountLinks = (key: string) =>
-        walkNodes(drawChrome(CODE_TEMPLATES.find((t) => t.key === key)!.config().header!, "header", off)!.componentTree!).filter(
+      const linksOf = (template: TemplateDefinition) =>
+        walkNodes(drawChrome(template.config().header!, "header", off)!.componentTree!).filter(
           (node) => node.type === "accountLink" || (node.type === "linkBlock" && node.props.href === "/profile"),
         );
+      const accountLinks = (key: string) => linksOf(CODE_TEMPLATES.find((t) => t.key === key)!);
       const classic = accountLinks("tallaby-classic");
       expect(classic.length).toBeGreaterThan(0);
       expect(classic.every((node) => node.breakpointStyles?.mobile?.hidden !== true)).toBe(true);
-      // A tree header of another template, the first left as the batches turn templates into Liquid themes (F-146h).
-      const tree = CODE_TEMPLATES.find((t) => t.key !== "tallaby-classic" && !isLiquidTemplate(t.key) && accountLinks(t.key).length > 0)!;
-      const other = accountLinks(tree.key);
+      // A tree header of another template: the first left as the batches turn templates into Liquid themes (F-146h), and
+      // since the handmade and books batch left none, the test-only tree of Bombi (`header-centered-ticker`).
+      const tree =
+        CODE_TEMPLATES.find((t) => t.key !== "tallaby-classic" && !isLiquidTemplate(t.key) && accountLinks(t.key).length > 0) ?? BOMBI_TREE;
+      const other = linksOf(tree);
       expect(other.length).toBeGreaterThan(0);
       expect(other.every((node) => node.breakpointStyles?.mobile?.hidden === true)).toBe(true);
     });

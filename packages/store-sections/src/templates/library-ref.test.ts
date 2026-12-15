@@ -1,23 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sanitizeSiteConfig } from "../config/sanitize";
 import type { SectionInstance, SiteConfig } from "../config/schema";
 import { validateSiteConfig } from "../config/validate";
 import type { NodeTemplate } from "../elements/tree";
-import { CODE_TEMPLATES, getCodeTemplate, templateConfigJson } from "./catalog";
-import { applyLibraryPatch, compactTemplateConfig, hasLibraryRefs, resolveTemplateRefs, sameJson, stripLibraryRefs, templateRefKeys, type LibraryTreeRow } from "./library-ref";
+// Before the catalogue: so its import of the catalogue is the mocked one below.
 import { codeLibraryTree, storedTemplateRefConfig } from "./ref-config";
+import { CODE_TEMPLATES, templateConfigJson } from "./catalog";
+import { KAHRABA_TREE } from "./editions/__fixtures__/kahraba-tree.fixture";
+import { applyLibraryPatch, compactTemplateConfig, hasLibraryRefs, resolveTemplateRefs, sameJson, stripLibraryRefs, templateRefKeys, type LibraryTreeRow } from "./library-ref";
 
 const sections = (config: SiteConfig): SectionInstance[] =>
   [config.header, config.footer, ...config.pages.flatMap((page) => page.content.sections)].filter((s): s is SectionInstance => s !== null);
 
-// A tree template built from library designs, with the `header-line` header. It must be in the catalogue (the seed
-// conversion reads its designs from `getTemplateDesign`), so it is a tree still waiting for its batch: `zaki`, then
-// `kahraba` were this subject until they became Liquid themes (F-146h); when `fokhar` turns, move it again.
-const subject = getCodeTemplate("fokhar")!;
+// The seed conversion reads a template's designs from the catalogue (`getTemplateDesign`); here it also finds the
+// designs of the test-only tree fixture below, which is never registered.
+vi.mock("./catalog", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./catalog")>();
+  const { KAHRABA_TREE: tree } = await import("./editions/__fixtures__/kahraba-tree.fixture");
+  const own = new Map(tree.designs.map((design) => [design.id, design]));
+  return { ...actual, getTemplateDesign: (id: string) => actual.getTemplateDesign(id) ?? own.get(id) };
+});
+
+// A tree template built from library designs, with the `header-line` header: the test-only tree of Kahraba. `zaki`,
+// `kahraba`, then `fokhar` were this subject until they became Liquid themes (F-146h), and the handmade and books batch
+// left no tree in the catalogue.
+const subject = KAHRABA_TREE;
 const stored = (): SiteConfig => JSON.parse(templateConfigJson(subject)) as SiteConfig;
 const full = (): SiteConfig => {
   const result = validateSiteConfig(subject.config());
-  if (!result.success) throw new Error("fokhar is invalid");
+  if (!result.success) throw new Error("the kahraba tree fixture is invalid");
   return result.data;
 };
 
@@ -54,7 +65,7 @@ describe("templates store library sections as refs", () => {
     const built = resolveTemplateRefs(config, new Map([["header-line", { ...base, tree: edited }]]), { industry: subject.category }).config.header!;
     expect(built.libraryRef).toBeUndefined();
     expect(built.componentTree![0]!.style).toMatchObject({ paddingTop: 77 });
-    expect(texts(built.componentTree![0]!)).toContain("فخار الفسطاط");
+    expect(texts(built.componentTree![0]!)).toContain("كهربا EV");
     expect(header.id).toBe(built.id);
   });
 
