@@ -21,10 +21,10 @@ const CONTACT = `{%- if s.show_contact and has_contact -%}<nav class="ft__col" a
 
 const PAGES = `{%- if s.show_pages -%}<nav class="ft__col" aria-label="${tr("الصفحات", "Pages")}"><p class="ft__h">${tr("الصفحات", "Pages")}</p>${linkLoop("ft__link")}</nav>{%- endif -%}`;
 
-const ABOUT = `{%- if about != blank -%}<p class="ft__about">{{ about }}</p>{%- endif -%}`;
+const ABOUT = `{%- if about != blank -%}<p class="ft__about" data-setting="about">{{ about }}</p>{%- endif -%}`;
 
 const BASE = `<div class="ft__base">
-<p class="ft__copy">{%- if s.copyright != blank -%}{{ s.copyright }}{%- else -%}© {{ shop.name }}{%- endif -%}</p>
+<p class="ft__copy" data-setting="copyright">{%- if s.copyright != blank -%}{{ s.copyright }}{%- else -%}© {{ shop.name }}{%- endif -%}</p>
 ${paymentsMarkup("ft")}
 <div class="ft__tools">
 {%- if s.show_language -%}${element("language_switch")}{%- endif -%}

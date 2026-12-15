@@ -55,8 +55,8 @@ describe.each(PRODUCT_SECTIONS)("%s", (_name, make, pre, count) => {
 
   it.each(BOTH)("lists products with title, price, photo and link in %s", (locale) => {
     const html = draw(make(), locale, { heading: "Fresh", button: "All", link: "/products" });
-    expect(html).toMatch(new RegExp(`<h2 class="${pre}__title">Fresh</h2>`));
-    expect(html).toContain(`<a class="link ${pre}__all" href="${locale === "ar" ? "" : "/en"}/products">All</a>`);
+    expect(html).toMatch(new RegExp(`<h2 class="${pre}__title" data-setting="heading">Fresh</h2>`));
+    expect(html).toContain(`<a class="link ${pre}__all" href="${locale === "ar" ? "" : "/en"}/products" data-setting="button">All</a>`);
     expect(COUNT(html, 'class="pc__link"')).toBe(count);
     expect(html).toMatch(/<span class="pc__title">[^<]+<\/span>/);
     expect(html).toMatch(/<span class="pc__price">[^<]+/);
@@ -83,7 +83,7 @@ describe.each(PRODUCT_SECTIONS)("%s", (_name, make, pre, count) => {
     expect(normal).not.toContain("pc__badge");
     expect(COUNT(normal, 'data-tl-action="add-to-cart"')).toBe(count);
     const html = draw(make(), locale, {}, { tweak: (p) => (p.inStock = false) });
-    expect(html).toContain(`<span class="pc__badge">${words}</span>`);
+    expect(html).toContain(`<span class="pc__badge" data-setting="sold">${words}</span>`);
     expect(html).toContain("pc--sold");
     expect(COUNT(html, 'data-tl-action="add-to-cart"')).toBe(count - 1);
   });
@@ -183,10 +183,10 @@ describe("story", () => {
   it.each(BOTH)("shows text and photo in %s", (locale) => {
     const html = draw(story(), locale, FULL);
     expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
-    expect(html).toContain('<h2 class="st__title">Made slowly</h2>');
-    expect(html).toContain('<p class="st__eyebrow">Our story</p>');
-    expect(html).toContain('<p class="st__body">Small batches.</p>');
-    expect(html).toContain(`<a class="button st__btn" href="${locale === "ar" ? "" : "/en"}/about">Read</a>`);
+    expect(html).toContain('<h2 class="st__title" data-setting="heading">Made slowly</h2>');
+    expect(html).toContain('<p class="st__eyebrow" data-setting="eyebrow">Our story</p>');
+    expect(html).toContain('<p class="st__body" data-setting="text">Small batches.</p>');
+    expect(html).toContain(`<a class="button st__btn" href="${locale === "ar" ? "" : "/en"}/about" data-setting="button">Read</a>`);
     expect(html).toContain('src="https://cdn.example.com/s.jpg"');
     expect(html).toContain('alt="The studio"');
     expect(html).toContain('loading="lazy"');
@@ -228,7 +228,7 @@ describe("story", () => {
 
   it("wraps a very long Arabic heading", () => {
     const html = draw(story(), "ar", { ...FULL, heading: LONG_AR, text: LONG_AR });
-    expect(html).toContain(`<h2 class="st__title">${LONG_AR}</h2>`);
+    expect(html).toContain(`<h2 class="st__title" data-setting="heading">${LONG_AR}</h2>`);
   });
 });
 
@@ -263,7 +263,7 @@ describe("promises", () => {
     expect(draw(promises(), "en", EMPTY).trim()).toBe("");
     expect(draw(promises(), "en", { ...EMPTY, heading: "Why us" }).trim()).toBe("");
     expect(draw(promises(), "en")).not.toContain("<h2");
-    expect(draw(promises(), "en", { heading: "Why us" })).toContain('<h2 class="pm__head">Why us</h2>');
+    expect(draw(promises(), "en", { heading: "Why us" })).toContain('<h2 class="pm__head" data-setting="heading">Why us</h2>');
   });
 });
 

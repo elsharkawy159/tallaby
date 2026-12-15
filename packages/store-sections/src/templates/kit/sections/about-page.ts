@@ -41,14 +41,14 @@ ${HEAD_FLAG}
 <div class="wrap ab__inner">
 ${pageHead("ab")}
 {%- if has_text or has_img -%}<div class="ab__story{% unless has_img %} ab__story--noimg{% endunless %}{% unless has_text %} ab__story--notext{% endunless %}">
-{%- if has_text -%}<div class="ab__text">${paragraphs("s.text", "p")}</div>{%- endif -%}
-{%- if has_img -%}<div class="ab__media"><img src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 40vw, 100vw"></div>{%- endif -%}
+{%- if has_text -%}<div class="ab__text" data-setting="text">${paragraphs("s.text", "p")}</div>{%- endif -%}
+{%- if has_img -%}<div class="ab__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 40vw, 100vw"></div>{%- endif -%}
 </div>{%- endif -%}
 {%- if n_stat > 0 -%}<ul class="ab__stats">
-{%- for b in section.blocks -%}{%- if b.type == "stat" and b.settings.figure != blank -%}<li class="ab__stat" {{ b.attributes }}><span class="ab__figure">{{ b.settings.figure }}</span>{%- if b.settings.label != blank -%}<span class="ab__stat-label">{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}
+{%- for b in section.blocks -%}{%- if b.type == "stat" and b.settings.figure != blank -%}<li class="ab__stat" {{ b.attributes }}><span class="ab__figure" data-setting="{{ b.id }}.figure">{{ b.settings.figure }}</span>{%- if b.settings.label != blank -%}<span class="ab__stat-label" data-setting="{{ b.id }}.label">{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}
 </ul>{%- endif -%}
 {%- if n_val > 0 -%}<ul class="ab__values">
-{%- for b in section.blocks -%}{%- if b.type == "value" -%}{%- if b.settings.title != blank or b.settings.text != blank -%}<li class="ab__value" {{ b.attributes }}>{%- if b.settings.title != blank -%}<h2 class="ab__value-title">{{ b.settings.title }}</h2>{%- endif -%}{%- if b.settings.text != blank -%}<p class="ab__value-text">{{ b.settings.text }}</p>{%- endif -%}</li>{%- endif -%}{%- endif -%}{%- endfor -%}
+{%- for b in section.blocks -%}{%- if b.type == "value" -%}{%- if b.settings.title != blank or b.settings.text != blank -%}<li class="ab__value" {{ b.attributes }}>{%- if b.settings.title != blank -%}<h2 class="ab__value-title" data-setting="{{ b.id }}.title">{{ b.settings.title }}</h2>{%- endif -%}{%- if b.settings.text != blank -%}<p class="ab__value-text" data-setting="{{ b.id }}.text">{{ b.settings.text }}</p>{%- endif -%}</li>{%- endif -%}{%- endif -%}{%- endfor -%}
 </ul>{%- endif -%}
 </div>
 </section>

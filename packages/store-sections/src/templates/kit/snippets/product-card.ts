@@ -74,8 +74,8 @@ export const PRODUCT_RATING = `{%- if s.show_rating and product.rating -%}<span 
 
 /** The add-to-cart (or choose-options) action of one product; `cls` is its class list. */
 export const productAction = (cls: string): string => `{%- if product.available and s.actions != "hide" -%}
-{%- if product.has_options and s.choose != blank -%}<a class="${cls}" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}">{{ s.choose }}</a>
-{%- elsif product.has_options == false and s.add != blank -%}<a class="${cls}" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}">{{ s.add }}</a>{%- endif -%}
+{%- if product.has_options and s.choose != blank -%}<a class="${cls}" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}" data-setting="choose">{{ s.choose }}</a>
+{%- elsif product.has_options == false and s.add != blank -%}<a class="${cls}" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}" data-setting="add">{{ s.add }}</a>{%- endif -%}
 {%- endif -%}`;
 
 /** The wishlist heart of one product, while `s.wishlist` is on. */
@@ -84,7 +84,7 @@ export const PRODUCT_WISH = `{%- if s.wishlist -%}<button type="button" class="p
 /** One product, in an `<article>`; `sizes` goes on the photo. */
 export const productCard = (opts: { sizes: string }): string => `<article class="pc pc--{{ s.card_style }} pc--r-{{ s.photo_ratio }}{% unless product.available %} pc--sold{% endunless %}">
 <a class="pc__link" href="{{ product.url }}">
-<span class="pc__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="${opts.sizes}">{%- endif -%}{%- if product.available == false and s.sold != blank -%}<span class="pc__badge">{{ s.sold }}</span>{%- elsif s.show_sale and product.discount_percent -%}<span class="pc__sale" dir="ltr">-{{ product.discount_percent | format_number }}%</span>{%- endif -%}</span>
+<span class="pc__frame">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="${opts.sizes}">{%- endif -%}{%- if product.available == false and s.sold != blank -%}<span class="pc__badge" data-setting="sold">{{ s.sold }}</span>{%- elsif s.show_sale and product.discount_percent -%}<span class="pc__sale" dir="ltr">-{{ product.discount_percent | format_number }}%</span>{%- endif -%}</span>
 <span class="pc__body">${PRODUCT_RATING}<span class="pc__title">{{ product.title }}</span>
 <span class="pc__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span></span>
 </a>

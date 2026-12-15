@@ -170,7 +170,7 @@ function LiquidCard({ card, icon, uiLocale, busy, onAdd }: { card: LiquidLibrary
  * missing) a calm placeholder shows the category icon and the name, never a
  * broken image.
  */
-function CardPicture({ src, icon, label }: { src: string; icon: string; label: string }) {
+export function CardPicture({ src, icon, label }: { src: string; icon: string; label: string }) {
   const [state, setState] = useState<"loading" | "ok" | "missing">("loading");
   const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {

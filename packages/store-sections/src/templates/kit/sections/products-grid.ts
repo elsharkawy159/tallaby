@@ -84,11 +84,11 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- elsif s.links == "categories" -%}{%- assign n_links = s.categories.size -%}{%- endif -%}
 <section class="pg pg--{{ s.layout }} pg--cols-{{ s.columns }} pg--align-{{ s.align }} pg--tone-{{ s.tone }}{% if all_foot %} pg--foot{% endif %}" dir="{{ shop.dir }}">
 <div class="wrap pg__wrap">
-{%- if s.eyebrow != blank -%}<p class="pg__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if pg_title != blank or all_head -%}<div class="pg__head">{%- if pg_title != blank -%}<h2 class="pg__title">{{ pg_title }}</h2>{%- endif -%}{%- if all_head -%}<a class="link pg__all" href="{{ pg_url }}">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="pg__line muted">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="pg__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if pg_title != blank or all_head -%}<div class="pg__head">{%- if pg_title != blank -%}<h2 class="pg__title"{% if s.title_from != "category" %} data-setting="heading"{% endif %}>{{ pg_title }}</h2>{%- endif -%}{%- if all_head -%}<a class="link pg__all" href="{{ pg_url }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="pg__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}
 {%- if n_links > 0 -%}<nav class="pg__links pg__links--{{ s.links_style }}" aria-label="${tr("روابط سريعة", "Quick links")}">
-{%- if s.links == "blocks" -%}{%- assign n = 0 -%}{%- for b in section.blocks -%}{%- if ${LINK_OK} -%}<a class="pg__tab{% if n == 0 %} pg__tab--first{% endif %}" href="{{ b.settings.url }}">{{ b.settings.label }}</a>{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
+{%- if s.links == "blocks" -%}{%- assign n = 0 -%}{%- for b in section.blocks -%}{%- if ${LINK_OK} -%}<a class="pg__tab{% if n == 0 %} pg__tab--first{% endif %}" href="{{ b.settings.url }}" data-setting="{{ b.id }}.label">{{ b.settings.label }}</a>{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
 {%- else -%}{%- for c in s.categories -%}<a class="pg__tab{% if forloop.first %} pg__tab--first{% endif %}" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}{%- endif -%}
 </nav>{%- endif -%}
 </div>
@@ -97,7 +97,7 @@ const MARKUP = `{%- assign s = section.settings -%}
 <li class="pg__item">${productCard({ sizes: "(min-width: 900px) 25vw, 56vw" })}</li>
 {%- endfor -%}
 </ul>
-{%- if all_foot -%}<div class="pg__foot"><a class="button pg__more" href="{{ pg_url }}">{{ s.button }}</a></div>{%- endif -%}
+{%- if all_foot -%}<div class="pg__foot"><a class="button pg__more" href="{{ pg_url }}" data-setting="button">{{ s.button }}</a></div>{%- endif -%}
 </section>
 {%- endif -%}`;
 

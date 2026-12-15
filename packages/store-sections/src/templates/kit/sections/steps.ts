@@ -31,7 +31,7 @@ const SETTINGS = [
 ];
 
 const step = (i: number) =>
-  `{%- if s.title_${i} != blank or s.line_${i} != blank -%}<li class="sp__item">{%- if s.title_${i} != blank -%}<h3 class="sp__name">{{ s.title_${i} }}</h3>{%- endif -%}{%- if s.line_${i} != blank -%}<p class="sp__text">{{ s.line_${i} }}</p>{%- endif -%}</li>{%- endif -%}`;
+  `{%- if s.title_${i} != blank or s.line_${i} != blank -%}<li class="sp__item">{%- if s.title_${i} != blank -%}<h3 class="sp__name" data-setting="title_${i}">{{ s.title_${i} }}</h3>{%- endif -%}{%- if s.line_${i} != blank -%}<p class="sp__text" data-setting="line_${i}">{{ s.line_${i} }}</p>{%- endif -%}</li>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign any = false -%}{%- if s.title_1 != blank or s.line_1 != blank or s.title_2 != blank or s.line_2 != blank or s.title_3 != blank or s.line_3 != blank or s.title_4 != blank or s.line_4 != blank -%}{%- assign any = true -%}{%- endif -%}
@@ -39,11 +39,11 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="sp{% if s.image == blank %} sp--noimg{% endif %}" dir="{{ shop.dir }}" aria-label="${tr("الخطوات", "Steps")}">
 <div class="wrap sp__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<div class="sp__head">
-{%- if s.eyebrow != blank -%}<p class="sp__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="sp__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="sp__line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="sp__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="sp__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="sp__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
 </div>{%- endif -%}
-{%- if s.image != blank -%}<div class="sp__media"><img src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 1440px) 1360px, 100vw"></div>{%- endif -%}
+{%- if s.image != blank -%}<div class="sp__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 1440px) 1360px, 100vw"></div>{%- endif -%}
 <ol class="sp__list">
 ${[1, 2, 3, 4].map(step).join("\n")}
 </ol>

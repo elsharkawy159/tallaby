@@ -73,6 +73,7 @@
       "dragToMove": "Drag to move",
       "dragItemToMove": "Drag to move this item",
       "itemTitle": "Item {position}",
+      "editSetting": "Edit",
       "previewProduct": {
         "label": "Preview with",
         "demo": "Demo product",
@@ -1050,6 +1051,11 @@
       "name": "Name in Layers",
       "namePlaceholder": "Code section",
       "nameAndCode": "Name and code",
+      "look": {
+        "title": "Look",
+        "hint": "Change the layout. Your text and photos stay.",
+        "current": "Current look"
+      },
       "content": {
         "noSettings": "This code has no settings yet. Add them to the schema in the Code tab.",
         "richTextHint": "You can use simple HTML for bold text and links.",

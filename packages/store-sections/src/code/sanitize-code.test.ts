@@ -164,6 +164,11 @@ describe("sanitizeCodeHtml: removed content", () => {
     ).toBe('<div data-card="1">a</div>');
   });
 
+  it("keeps data-setting, the editor's click-to-input mark (F-146d)", () => {
+    const marked = '<h2 data-setting="heading">a</h2><p data-setting="slide-1.line">b</p>';
+    expect(clean(marked)).toBe(marked);
+  });
+
   it("keeps the sideways row's mark, always without a value, and no other data-sf-*", () => {
     expect(clean("<div data-sf-rail>a</div>")).toBe("<div data-sf-rail>a</div>");
     expect(clean('<div DATA-SF-RAIL="javascript-x">a</div>')).toBe("<div data-sf-rail>a</div>");

@@ -73,6 +73,7 @@
       "dragToMove": "اسحب للنقل",
       "dragItemToMove": "اسحب لنقل هذا العنصر",
       "itemTitle": "العنصر {position}",
+      "editSetting": "تعديل",
       "previewProduct": {
         "label": "معاينة بالمنتج",
         "demo": "منتج تجريبي",
@@ -1050,6 +1051,11 @@
       "name": "الاسم في الطبقات",
       "namePlaceholder": "قسم بالكود",
       "nameAndCode": "الاسم والكود",
+      "look": {
+        "title": "الشكل",
+        "hint": "غيّر الشكل. نصوصك وصورك تبقى كما هي.",
+        "current": "الشكل الحالي"
+      },
       "content": {
         "noSettings": "هذا الكود ليس له إعدادات بعد. أضفها إلى الـ schema في تبويب الكود.",
         "richTextHint": "يمكنك استخدام HTML بسيط للخط العريض والروابط.",

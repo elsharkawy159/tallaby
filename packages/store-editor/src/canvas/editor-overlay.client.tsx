@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, GripVertical, Paintbrush, Plus, Scissors, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, GripVertical, Paintbrush, PenLine, Plus, Scissors, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useDraggable } from "@dnd-kit/core";
 import { useStore } from "zustand";
@@ -33,6 +33,8 @@ export type CanvasBox = { top: number; left: number; width: number; height: numb
 export type CanvasBoxes = {
   selected: CanvasBox | null;
   hover: CanvasBox | null;
+  /** The text or photo under the pointer that a Liquid section's code marks with `data-setting` (F-146d). */
+  setting: CanvasBox | null;
   section: CanvasBox | null;
   drag: CanvasBox | null;
   frame: CanvasBox | null;
@@ -107,7 +109,7 @@ export function EditorOverlay({
   const sameAsSelected =
     !!hover && !!selection && hover.target === selection.target && hover.part === selection.part && hover.nodeId === selection.nodeId &&
     (hover.target !== "page" || hover.sectionId === (selection as { sectionId: string }).sectionId);
-  const { frame, selected, hover: hoverBox, section: sectionBox, drag: dragBox, handles } = boxes;
+  const { frame, selected, hover: hoverBox, setting: settingBox, section: sectionBox, drag: dragBox, handles } = boxes;
   const toolbarIndex = toolbarSection ? sections.findIndex((s) => s.id === toolbarSection) : -1;
   const toolbarInstance = toolbarIndex >= 0 ? sections[toolbarIndex]! : null;
   // A Liquid section's handles also hide it on this device (its elements have none of their own).
@@ -156,6 +158,20 @@ export function EditorOverlay({
                   {hoverInfo.title}
                 </span>
               )}
+            </div>
+          )}
+          {settingBox && !editing && !dragging && (
+            // A Liquid section's text or photo: a click opens its input in the sidebar (no editing on the page).
+            <div className="absolute rounded-[3px] outline outline-1 -outline-offset-1 outline-primary/50" style={inFrame(settingBox, frame)}>
+              <span
+                className={cn(
+                  "absolute end-0 inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-primary/85 px-1.5 py-0.5 text-[10px] font-medium leading-none text-primary-foreground",
+                  settingBox.top - frame.top < 20 ? "top-0.5" : "-top-5",
+                )}
+              >
+                <PenLine className="size-2.5" aria-hidden />
+                {t("editSetting")}
+              </span>
             </div>
           )}
           {selected && (

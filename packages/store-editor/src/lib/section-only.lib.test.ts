@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ComponentNode, SectionInstance } from "@workspace/store-sections";
 import { liquidFixture } from "./section-only.test-utils";
 import { createEditorStore } from "../state/editor.store";
-import { isSectionOnly, sectionLevel } from "./section-only.lib";
+import { isSectionOnly, parseSettingMark, sectionLevel, settingMarkAt } from "./section-only.lib";
 
 const liquid = (id = "liq"): SectionInstance => liquidFixture(id);
 const codeNodeId = (instance: SectionInstance) => instance.componentTree![0]!.children[0]!.id;
@@ -85,5 +85,64 @@ describe("select", () => {
     const store = setup([]);
     store.getState().select({ target: "page", sectionId: "gone", nodeId: "n" });
     expect(store.getState().selection).toEqual({ target: "page", sectionId: "gone", nodeId: "n" });
+  });
+});
+
+describe("click a text to its input (F-146d)", () => {
+  /** A tiny element tree: enough of the DOM for `closest`, `contains` and attributes. */
+  type Fake = { attrs: Record<string, string>; parentElement: Fake | null; closest(selector: string): Fake | null; getAttribute(name: string): string | null };
+  const el = (attrs: Record<string, string>, parentElement: Fake | null = null): Fake => ({
+    attrs,
+    parentElement,
+    getAttribute(name) {
+      return this.attrs[name] ?? null;
+    },
+    closest(selector) {
+      const name = /^\[([a-z-]+)\]$/.exec(selector)![1]!;
+      let at: Fake | null = this;
+      while (at && !(name in at.attrs)) at = at.parentElement;
+      return at;
+    },
+  });
+  const within = (root: Fake) => ({
+    contains(node: Fake) {
+      for (let at: Fake | null = node; at; at = at.parentElement) if (at === root) return true;
+      return false;
+    },
+  });
+
+  it("parseSettingMark reads a setting or a block's setting and refuses anything else", () => {
+    expect(parseSettingMark("heading")).toEqual({ settingId: "heading" });
+    expect(parseSettingMark("slide-2.line")).toEqual({ blockId: "slide-2", settingId: "line" });
+    expect(parseSettingMark("")).toBeNull();
+    expect(parseSettingMark("Heading")).toBeNull();
+    expect(parseSettingMark("a.b.c")).toBeNull();
+    expect(parseSettingMark('x"]')).toBeNull();
+  });
+
+  it("clicking an element with data-setting selects its section and focuses that input", () => {
+    const section = liquid();
+    const root = el({ "data-section-id": section.id });
+    const heading = el({ "data-setting": "heading" }, root);
+    const word = el({}, heading);
+    const hit = settingMarkAt(word, within(root));
+    expect(hit).toEqual({ element: heading, mark: "heading" });
+    const store = setup([section]);
+    store.getState().select({ target: "page", sectionId: section.id, nodeId: codeNodeId(section), focusSetting: hit!.mark });
+    expect(store.getState().selection).toEqual({ target: "page", sectionId: section.id, focusSetting: "heading" });
+  });
+
+  it("a block's text focuses that block's input; a bad mark falls back to the nearest good one", () => {
+    const root = el({ "data-section-id": "s" });
+    const slide = el({ "data-setting": "slide-1.heading" }, root);
+    const bad = el({ "data-setting": "javascript:alert(1)" }, slide);
+    expect(settingMarkAt(el({}, bad), within(root))).toEqual({ element: slide, mark: "slide-1.heading" });
+  });
+
+  it("finds no mark outside the section or where there is none", () => {
+    const outer = el({ "data-setting": "heading" });
+    const root = el({ "data-section-id": "s" }, outer);
+    expect(settingMarkAt(el({}, root), within(root))).toBeNull();
+    expect(settingMarkAt(null, within(root))).toBeNull();
   });
 });

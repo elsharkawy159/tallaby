@@ -39,7 +39,7 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
     expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
     expect(html).toMatch(/<h1[^>]*>Spring edit<\/h1>/);
     expect(html).toContain("Soft colours, easy cuts.");
-    expect(html).toContain(`<a class="button hr__btn" href="${locale === "ar" ? "" : "/en"}/products">Shop now</a>`);
+    expect(html).toContain(`<a class="button hr__btn" href="${locale === "ar" ? "" : "/en"}/products" data-setting="button">Shop now</a>`);
     expect(html).toContain('src="https://cdn.example.com/hero.jpg"');
     expect(html).toContain('alt="A folded shirt"');
     expect(html).toContain('loading="eager"');
@@ -47,8 +47,8 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
     // The phone crop is its own <img> (the host resizes only <img>, never a <source>): each photo is drawn
     // 1px wide where it is hidden, so a device fetches only the smallest copy of the other crop.
     expect(html).not.toContain("<source");
-    expect(html).toMatch(/<img class="hr__img hr__img--wide" src="https:\/\/cdn\.example\.com\/hero\.jpg"[^>]* sizes="\(max-width: 699px\) 1px, /);
-    expect(html).toMatch(/<img class="hr__img hr__img--tall" src="https:\/\/cdn\.example\.com\/hero-tall\.jpg"[^>]* sizes="\(min-width: 700px\) 1px, \d+vw"/);
+    expect(html).toMatch(/<img class="hr__img hr__img--wide" data-setting="image" src="https:\/\/cdn\.example\.com\/hero\.jpg"[^>]* sizes="\(max-width: 699px\) 1px, /);
+    expect(html).toMatch(/<img class="hr__img hr__img--tall" data-setting="image_tall" src="https:\/\/cdn\.example\.com\/hero-tall\.jpg"[^>]* sizes="\(min-width: 700px\) 1px, \d+vw"/);
     expect(html.match(/alt="A folded shirt"/g)).toHaveLength(2);
     expect(cssIssues).toEqual([]);
   });
@@ -109,8 +109,8 @@ describe.each(HEROES)("%s", (_name, make, cls) => {
   it("keeps a long Arabic heading in a wrapping heading element", () => {
     expect(LONG_AR.length).toBeGreaterThan(80);
     const { html } = draw(make(), "ar", { ...FULL, heading: LONG_AR, line: LONG_AR });
-    expect(html).toContain(`<h1 class="hr__title">${LONG_AR}</h1>`);
-    expect(html).toContain(`<p class="hr__line">${LONG_AR}</p>`);
+    expect(html).toContain(`<h1 class="hr__title" data-setting="heading">${LONG_AR}</h1>`);
+    expect(html).toContain(`<p class="hr__line" data-setting="line">${LONG_AR}</p>`);
   });
 });
 
@@ -140,9 +140,9 @@ describe.each(COLLECTIONS)("%s", (_name, make, pre) => {
   it.each(["ar", "en"] as const)("lists the store's categories with heading and view-all in %s", (locale) => {
     const { html, cssIssues } = draw(make(), locale, { heading: "Shop", line: "Pick a shelf", button: "All", link: "/products" });
     expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
-    expect(html).toMatch(new RegExp(`<h2 class="${pre}__title">Shop</h2>`));
+    expect(html).toMatch(new RegExp(`<h2 class="${pre}__title" data-setting="heading">Shop</h2>`));
     expect(html).toContain("Pick a shelf");
-    expect(html).toContain(`<a class="link ${pre}__all" href="${locale === "ar" ? "" : "/en"}/products">All</a>`);
+    expect(html).toContain(`<a class="link ${pre}__all" href="${locale === "ar" ? "" : "/en"}/products" data-setting="button">All</a>`);
     expect(html.match(new RegExp(`class="${pre}__tile"`, "g"))!.length).toBeGreaterThan(0);
     expect(html).not.toMatch(/<a [^>]*href=""/);
     expect(cssIssues).toEqual([]);

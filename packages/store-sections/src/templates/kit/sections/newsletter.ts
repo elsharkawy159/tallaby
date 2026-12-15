@@ -20,8 +20,8 @@ const MARKUP = `{%- assign s = section.settings -%}
 {%- if s.form != blank -%}
 <section class="nl" dir="{{ shop.dir }}" aria-label="${tr("النشرة البريدية", "Newsletter")}">
 <div class="wrap nl__inner">
-{%- if s.heading != blank -%}<h2 class="nl__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="nl__line">{{ s.line }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="nl__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="nl__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
 <div class="nl__form">{% store_element 'form', form: s.form, layout: 'inline' %}</div>
 </div>
 </section>

@@ -34,7 +34,7 @@ import type { EditorCommands } from "../lib/editor-commands.lib";
 import { CANVAS_DROP_ID, isCanvasPayload } from "../dnd/dnd.types";
 import { InvalidBadge, useEditorDnd, type AboveHeaderZone, type DropMarker } from "../dnd/editor-dnd.client";
 import { getInstance, inlineTextInfo, isImageSelection, refOf, sameRef, splitPartAttr } from "../lib/editor-selection.lib";
-import { isSectionOnly, sectionLevel } from "../lib/section-only.lib";
+import { isSectionOnly, sectionLevel, settingMarkAt } from "../lib/section-only.lib";
 import type { Device, EditorStore, SectionRef, Selection } from "../state/editor.store";
 
 const DEVICE_WIDTH: Record<Device, string> = { desktop: "100%", tablet: "820px", mobile: "390px" };
@@ -253,6 +253,8 @@ export function EditorCanvas({
     for (const { sectionId, effect, targetId } of scrolls) for (const el of sectionsOf(sectionId)) replayScrollEffect(el, effect, targetId);
   }, [doc, previewMotion, designSystem, sections]);
   const [hover, setHover] = useState<NonNullable<Selection> | null>(null);
+  // The marked text or photo under the pointer in a Liquid section (F-146d): a light outline and "Edit" show on it.
+  const hoverSetting = useRef<HTMLElement | null>(null);
   // The page section whose toolbar shows (the one under the pointer, kept while the pointer is on its toolbar).
   const [toolbarSection, setToolbarSection] = useState<string | null>(null);
   const onToolbar = useRef(false);
@@ -263,6 +265,7 @@ export function EditorCanvas({
   const [boxes, setBoxes] = useState<CanvasBoxes>({
     selected: null,
     hover: null,
+    setting: null,
     section: null,
     drag: null,
     frame: null,
@@ -345,14 +348,17 @@ export function EditorCanvas({
     const select = (sel: Selection) => store.getState().select(sel);
     // Inside a Liquid section, everything (store elements drawn in its code too) is the section itself (F-146c):
     // hover, click, press and the right-click menu see the whole section, never an element to drag or edit in place.
-    const hitAt = (target: HTMLElement | null) => {
+    // A text or photo its code marks (`data-setting`, F-146d) also names that setting, so a click opens its input.
+    const hitAt = (target: HTMLElement | null): { selection: NonNullable<Selection>; element: HTMLElement; setting?: HTMLElement } | null => {
       const hit = hitTest(target);
       if (!hit) return null;
       const { sections: list, header: h, footer: f } = latest.current;
-      const selection = sectionLevel(hit.selection, { content: { sections: list }, header: h, footer: f });
-      if (selection === hit.selection) return hit;
+      const source = { content: { sections: list }, header: h, footer: f };
+      const selection = sectionLevel(hit.selection, source);
+      if (selection === hit.selection && !isSectionOnly(getInstance(source, refOf(selection)))) return hit;
       const element = hit.element.closest<HTMLElement>("[data-editor-chrome]") ?? hit.element.closest<HTMLElement>("[data-section-id]") ?? hit.element;
-      return { selection, element };
+      const mark = settingMarkAt<HTMLElement>(target, element);
+      return mark ? { selection: { ...selection, focusSetting: mark.mark }, element, setting: mark.element } : { selection, element };
     };
     // Dragging an element (P4B-12): the press and the moves after it go to its drag source in the
     // editor document, mapped to its coordinates, so the editor's one DndContext carries the drag.
@@ -458,14 +464,18 @@ export function EditorCanvas({
     };
     const onMove = (event: MouseEvent) => {
       const hit = hitAt(event.target as HTMLElement | null);
+      hoverSetting.current = hit?.setting ?? null;
       setHover((prev) => {
         const next = hit?.selection ?? null;
         if (prev === next) return prev;
-        if (prev && next && sameRef(prev, next) && prev.part === next.part && prev.nodeId === next.nodeId) return prev;
+        if (prev && next && sameRef(prev, next) && prev.part === next.part && prev.nodeId === next.nodeId && prev.focusSetting === next.focusSetting) return prev;
         return next;
       });
     };
-    const onLeave = () => setHover(null);
+    const onLeave = () => {
+      hoverSetting.current = null;
+      setHover(null);
+    };
     const onContextMenu = (event: MouseEvent) => {
       const hit = hitAt(event.target as HTMLElement | null);
       if (!hit || !frame.current || !container.current) return;
@@ -521,6 +531,7 @@ export function EditorCanvas({
         const selected = boxOf(selectedElement, f, c);
         const handles = handlesOf(selection, selectedElement, f, c);
         const hovered = hover ? boxOf(findSelectionElement(doc, hover), f, c) : null;
+        const setting = hover?.focusSetting && hoverSetting.current?.isConnected ? boxOf(hoverSetting.current, f, c) : null;
         const section = toolbarSection ? boxOf(findSelectionElement(doc, { target: "page", sectionId: toolbarSection }), f, c) : null;
         // The pressed element keeps its box while it drags (hover clears).
         const drag = pressed ? boxOf(pressedElement.current, f, c) : hovered;
@@ -529,12 +540,13 @@ export function EditorCanvas({
         setBoxes((prev) =>
           sameBox(prev.selected, selected) &&
           sameBox(prev.hover, hovered) &&
+          sameBox(prev.setting, setting) &&
           sameBox(prev.section, section) &&
           sameBox(prev.drag, drag) &&
           sameBox(prev.frame, frameBox) &&
           JSON.stringify(prev.handles) === JSON.stringify(handles)
             ? prev
-            : { selected, hover: hovered, section, drag, frame: frameBox, handles },
+            : { selected, hover: hovered, setting, section, drag, frame: frameBox, handles },
         );
       }
     };

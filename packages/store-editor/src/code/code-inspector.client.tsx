@@ -2,12 +2,13 @@
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, CircleAlert, CircleCheck, Code, GripVertical, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, CircleCheck, Code, GripVertical, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useStore } from "zustand";
 import type { ComponentNode, SiteLocale } from "@workspace/store-sections";
+import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
 import type { PropDefinition, SectionShellStyle } from "@workspace/store-sections/render";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -47,6 +48,8 @@ import { isListSettingType } from "@workspace/store-sections/code-vocabulary";
 import { codeIssueLine, codeIssueText, type CodeIssueText, type CodeIssueTranslator } from "./code-issues.lib";
 import { codePreviewInput } from "./code-preview.lib";
 import { IDLE_PREVIEW_STORE, useCodePreview } from "./code-preview.client";
+import { parseSettingMark } from "../lib/section-only.lib";
+import { CardPicture } from "../panels/add/liquid-library.client";
 
 // CodeMirror loads only when the Code tab opens (never in the editor's first bundle).
 const CodeEditor = lazy(() => import("./code-editor.client"));
@@ -176,6 +179,9 @@ export function LiquidSectionInspector({
   catalog,
   storeId,
   readOnly,
+  focusSetting,
+  focusRequest,
+  look,
 }: {
   /** The section's one `code` element. */
   node: ComponentNode;
@@ -188,15 +194,42 @@ export function LiquidSectionInspector({
   catalog: Catalog;
   storeId: string;
   readOnly: boolean;
+  /** The `data-setting` mark of the text or photo clicked on the page (F-146d): its field scrolls into view and takes focus. */
+  focusSetting?: string;
+  /** Changes on every click, so a second click on the same text focuses it again. */
+  focusRequest?: unknown;
+  /** "Switch look" (F-146d): only while the section's code still matches its library entry (`canSwitchLook`). */
+  look?: LookPicker;
 }) {
   const t = useTranslations("storeEditor.code");
   const tStyle = useTranslations("storeEditor.style");
   const [codeOpen, setCodeOpen] = useState(false);
   const mediaStore = useMemo(() => ({ storeId, readOnly }), [storeId, readOnly]);
+  const box = useRef<HTMLDivElement>(null);
+  const focusMark = parseSettingMark(focusSetting) ? focusSetting : undefined;
+  const focus = useMemo(() => (focusMark ? { blockId: parseSettingMark(focusMark)!.blockId, request: focusRequest } : undefined), [focusMark, focusRequest]);
+  useEffect(() => {
+    if (!focusMark) return;
+    // A block's panel opens on the next render: look again for a few frames.
+    let tries = 0;
+    let frame = 0;
+    const find = () => {
+      const field = Array.from(box.current?.querySelectorAll<HTMLElement>("[data-setting-field]") ?? []).find((el) => el.dataset.settingField === focusMark);
+      if (!field) {
+        if (++tries < 6) frame = requestAnimationFrame(find);
+        return;
+      }
+      field.scrollIntoView({ block: "center", behavior: "smooth" });
+      field.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select, [contenteditable='true'], button")?.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(find);
+    return () => cancelAnimationFrame(frame);
+  }, [focusMark, focusRequest]);
   return (
     <InspectorStoreProvider value={mediaStore}>
-      <div className="space-y-5">
-        <CodeContent node={node} onEdit={onEdit} locale={locale} defaultLocale={defaultLocale} uiLocale={uiLocale} catalog={catalog} readOnly={readOnly} />
+      <div ref={box} className="space-y-5">
+        {look && look.options.length > 0 && <LookPickerField {...look} uiLocale={uiLocale} readOnly={readOnly} />}
+        <CodeContent node={node} onEdit={onEdit} locale={locale} defaultLocale={defaultLocale} uiLocale={uiLocale} catalog={catalog} readOnly={readOnly} focus={focus} />
         {shell && (
           <section className="space-y-3 border-t border-(--s-line-soft) pt-4">
             <h3 className="text-xs font-semibold text-muted-foreground">{tStyle("groups.section")}</h3>
@@ -221,6 +254,52 @@ export function LiquidSectionInspector({
         )}
       </div>
     </InspectorStoreProvider>
+  );
+}
+
+/** "Switch look": the other entries of the section's kit section (`lookOptions`) and the current one. */
+export type LookPicker = { current?: LiquidLibraryCard; options: readonly LiquidLibraryCard[]; onSwitch: (card: LiquidLibraryCard) => void };
+
+/** One click switches; the seller's texts, photos and blocks stay (`switchLook`), and Undo takes it back. */
+function LookPickerField({ current, options, onSwitch, uiLocale, readOnly }: LookPicker & { uiLocale: string; readOnly: boolean }) {
+  const t = useTranslations("storeEditor.code.look");
+  const cards = current ? [current, ...options] : options;
+  return (
+    <section className="space-y-2">
+      <div className="space-y-0.5">
+        <h3 className="text-sm font-semibold">{t("title")}</h3>
+        <p className="text-xs text-muted-foreground">{t("hint")}</p>
+      </div>
+      <ul className="grid grid-cols-2 gap-2">
+        {cards.map((card) => {
+          const picked = card.id === current?.id;
+          const name = labelText(card.name, uiLocale) || card.id;
+          return (
+            <li key={card.id}>
+              <button
+                type="button"
+                disabled={readOnly || picked}
+                aria-pressed={picked}
+                aria-label={picked ? `${name}, ${t("current")}` : name}
+                onClick={() => onSwitch(card)}
+                className={cn(
+                  "group relative flex w-full flex-col overflow-hidden rounded-lg border text-start transition-colors disabled:cursor-default",
+                  picked ? "border-(--s-primary) ring-1 ring-(--s-primary)" : "hover:border-(--s-primary)/60 disabled:opacity-60",
+                )}
+              >
+                <CardPicture src={card.thumbnail} icon="layout-grid" label={name} />
+                <span className="truncate px-2 py-1.5 text-xs">{name}</span>
+                {picked && (
+                  <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-(--s-primary) text-white" aria-hidden>
+                    <Check className="size-3" />
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -294,12 +373,15 @@ function SettingField({
   onChange,
   idPrefix,
   target,
+  mark,
 }: {
   def: CodeSettingDef;
   values: Record<string, unknown>;
   onChange: (id: string, value: unknown) => void;
   idPrefix: string;
   target: FieldTarget;
+  /** `<setting id>` or `<block id>.<setting id>`: the `data-setting` mark that opens this field (F-146d). */
+  mark?: string;
 }) {
   const t = useTranslations("storeEditor.code.content");
   const { locale, defaultLocale, uiLocale, catalog, readOnly } = target;
@@ -315,13 +397,14 @@ function SettingField({
   const value = settingValue(def, values);
   const settingId = def.id;
   const hint = labelText(def.info, uiLocale);
+  const fieldMark = { "data-setting-field": mark ?? settingId };
 
   if (def.type === "range") {
     const min = def.min ?? 0;
     const max = def.max ?? 100;
     const current = typeof value === "number" ? value : min;
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" {...fieldMark}>
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor={id}>{labelText(def.label, uiLocale)}</Label>
           <span dir="ltr" className="font-montserrat text-xs tabular-nums text-muted-foreground">
@@ -347,7 +430,7 @@ function SettingField({
 
   if (isListSettingType(def.type)) {
     return (
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" {...fieldMark}>
         <Label htmlFor={id}>{labelText(def.label, uiLocale)}</Label>
         <fieldset disabled={locked} className={locked ? "opacity-60" : undefined}>
           <ListSourceField id={id} type={def.type} value={value} max={listLimit(def)} onChange={(next) => onChange(settingId, next)} uiLocale={uiLocale} catalog={catalog} />
@@ -368,7 +451,7 @@ function SettingField({
   const field = <Field id={id} prop={prop} value={shown} onChange={write} uiLocale={uiLocale} catalog={catalog} />;
   if (prop.type === "switch") {
     return (
-      <fieldset disabled={locked} className={cn("flex items-start justify-between gap-3", locked && "opacity-60")}>
+      <fieldset disabled={locked} className={cn("flex items-start justify-between gap-3", locked && "opacity-60")} {...fieldMark}>
         <div className="min-w-0 space-y-0.5">
           <Label htmlFor={id} className="text-sm font-normal">
             {labelText(def.label, uiLocale)}
@@ -380,7 +463,7 @@ function SettingField({
     );
   }
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" {...fieldMark}>
       <Label htmlFor={id}>{labelText(def.label, uiLocale)}</Label>
       <fieldset disabled={locked} className={locked ? "opacity-60" : undefined}>
         {field}
@@ -400,6 +483,7 @@ export function CodeContent({
   uiLocale,
   catalog,
   readOnly,
+  focus,
 }: {
   node: ComponentNode;
   onEdit: CodeNodeEdit;
@@ -408,6 +492,8 @@ export function CodeContent({
   uiLocale: string;
   catalog: Catalog;
   readOnly: boolean;
+  /** The block whose panel a click on the page opened (F-146d); `request` changes on every click. */
+  focus?: { blockId?: string; request: unknown };
 }) {
   const t = useTranslations("storeEditor.code.content");
   const tInspector = useTranslations("storeEditor.inspector");
@@ -432,7 +518,7 @@ export function CodeContent({
           ))}
         </section>
       ))}
-      {schema.blocks.length > 0 && <BlocksEditor node={node} blockDefs={schema.blocks} maxBlocks={schema.maxBlocks} onEdit={onEdit} target={target} />}
+      {schema.blocks.length > 0 && <BlocksEditor node={node} blockDefs={schema.blocks} maxBlocks={schema.maxBlocks} onEdit={onEdit} target={target} focus={focus} />}
     </div>
   );
 }
@@ -443,17 +529,24 @@ function BlocksEditor({
   maxBlocks,
   onEdit,
   target,
+  focus,
 }: {
   node: ComponentNode;
   blockDefs: CodeBlockDef[];
   maxBlocks: number;
   onEdit: CodeNodeEdit;
   target: FieldTarget;
+  focus?: { blockId?: string; request: unknown };
 }) {
   const t = useTranslations("storeEditor.code.blocks");
   const blocks = readBlocks(node.props.blocks);
   const known = blocks.filter((b) => blockDefs.some((d) => d.type === b.type));
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(focus?.blockId ?? null);
+  const focusBlock = focus?.blockId;
+  // A click on a block's text on the page opens that block (the inspector then scrolls to its field).
+  useEffect(() => {
+    if (focusBlock) setOpen(focusBlock);
+  }, [focusBlock, focus?.request]);
   const locked = target.readOnly || target.locale !== target.defaultLocale;
   const full = blocks.length >= maxBlocks;
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -516,6 +609,7 @@ function BlocksEditor({
                           onChange={(id, value) => editBlocks((list) => setBlockSetting(list, block.id, id, value), `${block.id}:${id}`)}
                           idPrefix={`${node.id}-${block.id}`}
                           target={target}
+                          mark={settingDef.id ? `${block.id}.${settingDef.id}` : undefined}
                         />
                       ))}
                     </div>

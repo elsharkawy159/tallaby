@@ -80,16 +80,16 @@ ${productsCss("ps")}
 }
 ${productCardCss()}`;
 
-const COPY = `{%- if s.eyebrow != blank -%}<p class="ps__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ps__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ps__line">{{ s.line }}</p>{%- endif -%}
-{%- if has_all -%}<a class="button ps__btn" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}`;
+const COPY = `{%- if s.eyebrow != blank -%}<p class="ps__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ps__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if has_all -%}<a class="button ps__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
 
 const ROW = `<div class="ps__row">
 <a class="ps__thumb" href="{{ product.url }}">{%- if product.featured_image -%}<img src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="lazy" decoding="async" sizes="72px">{%- endif -%}</a>
 <div class="ps__info"><a class="ps__name" href="{{ product.url }}">{{ product.title }}</a>
 <span class="ps__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</span>
-{%- if product.available == false and s.sold != blank -%}<span class="ps__sold">{{ s.sold }}</span>{%- endif -%}</div>
+{%- if product.available == false and s.sold != blank -%}<span class="ps__sold" data-setting="sold">{{ s.sold }}</span>{%- endif -%}</div>
 ${productAction("ps__add")}
 </div>`;
 
@@ -101,15 +101,15 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="ps ps--panel-{{ s.panel }} ps--side-{{ s.panel_side }} ps--w-{{ s.panel_width }} ps--{{ s.list_style }} ps--cols-{{ s.columns }}{% if s.rail_phone %} ps--rail{% endif %}{% unless has_panel %} ps--solo{% endunless %}" dir="{{ shop.dir }}">
 <div class="ps__inner">
 {%- if has_panel -%}<div class="ps__panel{% if has_img %} ps__panel--img{% endif %}">
-{%- if has_img -%}<img class="ps__img" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw">{%- endif -%}
+{%- if has_img -%}<img class="ps__img" data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 900px) 50vw, 100vw">{%- endif -%}
 <div class="ps__copy">${COPY}</div>
 </div>{%- endif -%}
 <div class="ps__main">
 {%- if s.panel == "none" -%}
-{%- if s.heading != blank or has_all -%}<div class="ps__head">{%- if s.heading != blank -%}<h2 class="ps__title">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ps__all" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="ps__line muted">{{ s.line }}</p>{%- endif -%}
+{%- if s.heading != blank or has_all -%}<div class="ps__head">{%- if s.heading != blank -%}<h2 class="ps__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ps__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="ps__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}
 {%- endif -%}
-{%- if s.row_title != blank -%}<p class="ps__row-title">{{ s.row_title }}</p>{%- endif -%}
+{%- if s.row_title != blank -%}<p class="ps__row-title" data-setting="row_title">{{ s.row_title }}</p>{%- endif -%}
 <ul class="ps__list">
 {%- for product in s.items -%}
 <li class="ps__item">{%- if s.list_style == "rows" -%}${ROW}{%- else -%}${productCard({ sizes: "(min-width: 900px) 22vw, 56vw" })}{%- endif -%}</li>

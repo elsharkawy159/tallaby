@@ -23,16 +23,16 @@ const MARKUP = `{%- assign s = section.settings -%}
 <section class="tc tc--side-{{ s.panel_side }} tc--tone-{{ s.tone }}" dir="{{ shop.dir }}" aria-label="${tr("آراء العملاء", "Customer reviews")}">
 <div class="wrap tc__wrap">
 {%- if s.eyebrow != blank or s.heading != blank or s.line != blank -%}<header class="tc__head">
-{%- if s.eyebrow != blank -%}<p class="tc__eyebrow"><span class="tc__dot" aria-hidden="true"></span>{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="tc__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="tc__line-text">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="tc__eyebrow" data-setting="eyebrow"><span class="tc__dot" aria-hidden="true"></span>{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="tc__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="tc__line-text" data-setting="line">{{ s.line }}</p>{%- endif -%}
 </header>{%- endif -%}
 <ol class="tc__chat">
 {%- for b in section.blocks -%}{%- assign m = b.settings -%}{%- if b.type == "message" and m.text != blank -%}
 <li class="tc__line tc__line--{{ m.from }}"><div class="tc__bubble">
-{%- if m.from == "store" -%}<span class="tc__sr">${tr("رد المتجر:", "Store reply:")}</span>{%- elsif m.name != blank -%}<p class="tc__name">{{ m.name }}</p>{%- endif -%}
-<p class="tc__text">{{ m.text }}</p>
-{%- if m.time != blank -%}<p class="tc__time">{{ m.time }}</p>{%- endif -%}
+{%- if m.from == "store" -%}<span class="tc__sr">${tr("رد المتجر:", "Store reply:")}</span>{%- elsif m.name != blank -%}<p class="tc__name" data-setting="{{ b.id }}.name">{{ m.name }}</p>{%- endif -%}
+<p class="tc__text" data-setting="{{ b.id }}.text">{{ m.text }}</p>
+{%- if m.time != blank -%}<p class="tc__time" data-setting="{{ b.id }}.time">{{ m.time }}</p>{%- endif -%}
 </div></li>
 {%- endif -%}{%- endfor -%}
 </ol>

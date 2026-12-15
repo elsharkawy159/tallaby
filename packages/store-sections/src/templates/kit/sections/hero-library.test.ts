@@ -113,10 +113,10 @@ describe("the hero parts every hero shares", () => {
     const one = draw(heroSplit(), "en", BASE).html;
     expect(one).not.toContain("hr__actions");
     expect(one).not.toContain("hr__eyebrow");
-    expect(one).toContain('<a class="button hr__btn" href="/en/products">Shop now</a>');
+    expect(one).toContain('<a class="button hr__btn" href="/en/products" data-setting="button">Shop now</a>');
     const two = draw(heroSplit(), "en", { ...BASE, eyebrow: "New", button2: "Our story", link2: "/about", button2_style: "outline" }).html;
-    expect(two).toContain('<p class="hr__eyebrow">New</p>');
-    expect(two).toMatch(/<div class="hr__actions"><a class="button hr__btn"[^>]*>Shop now<\/a><a class="hr__btn2 hr__btn2--outline" href="\/en\/about">Our story<\/a><\/div>/);
+    expect(two).toContain('<p class="hr__eyebrow" data-setting="eyebrow">New</p>');
+    expect(two).toMatch(/<div class="hr__actions"><a class="button hr__btn"[^>]*>Shop now<\/a><a class="hr__btn2 hr__btn2--outline" href="\/en\/about" data-setting="button2">Our story<\/a><\/div>/);
     expect(draw(heroSplit(), "en", { ...BASE, button2: "Our story", link2: "" }).html).not.toContain("hr__btn2");
   });
 });
@@ -126,9 +126,9 @@ describe("hero-split", () => {
     const blocks = [{ type: "highlight", settings: { value: "Cotton", label: "Material" } }, { type: "highlight", settings: { value: "", label: "Empty" } }];
     const html = draw(heroSplit(), "en", { ...BASE, tag_kicker: "New", tag_title: "Just in", accent_shape: true }, blocks).html;
     expect(html.match(/class="hr__fact"/g)).toHaveLength(1);
-    expect(html).toContain("<b>Cotton</b><span>Material</span>");
+    expect(html).toContain('<b data-setting="highlight-1.value">Cotton</b><span data-setting="highlight-1.label">Material</span>');
     expect(html).not.toContain("Empty");
-    expect(html).toContain('<span class="hr__tag-title">Just in</span>');
+    expect(html).toContain('<span class="hr__tag-title" data-setting="tag_title">Just in</span>');
     expect(html).toContain("hr--accent");
     expect(draw(heroSplit(), "en", { ...BASE, tag_kicker: "New" }).html).not.toContain("hr__tag");
   });
@@ -146,7 +146,7 @@ describe("hero-full", () => {
   it("draws the countdown strip only with a title or an end date, and its button only with text and link", () => {
     expect(draw(heroFull(), "en", { ...BASE, strip_line: "Soon", strip_button: "See", strip_link: "/products" }).html).not.toContain("hr-strip");
     const strip = draw(heroFull(), "en", { ...BASE, strip_title: "The next drop", strip_button: "See", strip_link: "/products" }).html;
-    expect(strip).toContain('<p class="hr-strip__title">The next drop</p>');
+    expect(strip).toContain('<p class="hr-strip__title" data-setting="strip_title">The next drop</p>');
     expect(strip).toContain('class="button hr-strip__btn"');
     expect(draw(heroFull(), "en", { ...BASE, strip_ends: "2099-01-01T00:00:00Z" }).html).toContain('data-countdown-ends="2099-01-01T00:00:00Z"');
   });
@@ -166,8 +166,8 @@ describe("hero-editorial", () => {
       { type: "chip", settings: { label: "New in", link: "/products" } },
       { type: "chip", settings: { label: "No link", link: "" } },
     ]).html;
-    expect(html).toMatch(/<h1 class="hr__type">Everything <span class="hr__cap"><img [^>]*><\/span> every day, <span class="hr__cap"><img [^>]*><\/span> <span class="hr__end">in one place.<\/span><\/h1>/);
-    expect(html).toContain('<a class="hr__chip" href="/en/products">New in</a>');
+    expect(html).toMatch(/<h1 class="hr__type" data-setting="heading">Everything <span class="hr__cap"><img [^>]*><\/span> <span data-setting="heading_mid">every day,<\/span> <span class="hr__cap"><img [^>]*><\/span> <span class="hr__end" data-setting="heading_end">in one place.<\/span><\/h1>/);
+    expect(html).toContain('<a class="hr__chip" href="/en/products" data-setting="chip-1.label">New in</a>');
     expect(html).not.toContain("No link");
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
@@ -175,7 +175,7 @@ describe("hero-editorial", () => {
   it("draws the poster sticker only with its big word", () => {
     const html = draw(heroEditorial(), "en", { ...BASE, layout: "poster", sticker_top: "The", sticker_big: "NEW" }).html;
     expect(html).toContain("hr__sticker");
-    expect(html).toContain("<b>NEW</b>");
+    expect(html).toContain('<b data-setting="sticker_big">NEW</b>');
     expect(draw(heroEditorial(), "en", { ...BASE, layout: "poster", sticker_top: "The" }).html).not.toContain("hr__sticker");
   });
 });
@@ -213,7 +213,7 @@ describe("hero-slideshow", () => {
 describe("hero-mosaic", () => {
   it.each(["ar", "en"] as const)("sells the featured product in the word layout through the code actions (%s)", (locale) => {
     const { html } = draw(heroMosaic(), locale, { layout: "word", word: "NEW", add: "Order now" });
-    expect(html).toContain('aria-hidden="true">NEW</span>');
+    expect(html).toContain('aria-hidden="true" data-setting="word">NEW</span>');
     expect(html).toMatch(/<h1 class="hm__name">/);
     expect(html).toMatch(/data-tl-action="add-to-cart" data-tl-product="[\w-]+"|class="button hm__btn" href=/);
   });

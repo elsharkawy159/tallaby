@@ -54,7 +54,7 @@ describe.each(HEADER_VARIANTS)("header %s", (variant) => {
   it("keeps a 70+ character Arabic name inside a wrapping element", () => {
     expect(LONG_AR.length).toBeGreaterThan(70);
     const out = html("header", variant, "ar", "bare", LONG_AR);
-    expect(out).toContain(`<span class="hd__name">${LONG_AR}</span>`);
+    expect(out).toContain(`<span class="hd__name" data-setting="logo_text">${LONG_AR}</span>`);
   });
 });
 
@@ -87,7 +87,7 @@ describe.each(FOOTER_VARIANTS)("footer %s", (variant) => {
   });
 
   it("keeps a 70+ character Arabic name inside a wrapping element", () => {
-    expect(html("footer", variant, "ar", "bare", LONG_AR)).toContain(`<span class="ft__name">${LONG_AR}</span>`);
+    expect(html("footer", variant, "ar", "bare", LONG_AR)).toContain(`<span class="ft__name" data-setting="logo_text">${LONG_AR}</span>`);
   });
 });
 
@@ -149,10 +149,10 @@ describe.each(HEADER_VARIANTS)("header %s: seller settings", (variant) => {
     const out = drawSet("header", variant, {});
     if (variant === "minimal") expect(out).not.toContain("hd__dd");
     else {
-      expect(out).toContain('<summary class="hd__link">Shop');
+      expect(out).toContain('<summary class="hd__link" data-setting="categories_label">Shop');
       expect(out).toContain('<a class="hd__sub" href="/en/products?category=c1">Shoes</a>');
     }
-    expect(out).toContain('<span class="hd__mlabel">Shop</span>');
+    expect(out).toContain('<span class="hd__mlabel" data-setting="categories_label">Shop</span>');
     expect(out).toContain('<a class="hd__mlink hd__mlink--sub" href="/en/products?category=c1">Shoes</a>');
     expect(drawSet("header", variant, { settings: { categories_label: { ar: "تسوّق", en: "Browse" } } })).toContain(">Browse<");
   });
@@ -166,18 +166,18 @@ describe.each(HEADER_VARIANTS)("header %s: seller settings", (variant) => {
 
   it("draws the announcement with a link, without one, and not at all when empty", () => {
     const text = { ar: "شحن لكل المحافظات", en: "We ship everywhere" };
-    expect(drawSet("header", variant, { settings: { announcement: text, announcement_link: "/about" } })).toContain('<div class="hd__note"><a href="/en/about">We ship everywhere</a></div>');
+    expect(drawSet("header", variant, { settings: { announcement: text, announcement_link: "/about" } })).toContain('<div class="hd__note"><a href="/en/about" data-setting="announcement">We ship everywhere</a></div>');
     const plain = drawSet("header", variant, { settings: { announcement: text } });
-    expect(plain).toContain('<div class="hd__note"><span>We ship everywhere</span></div>');
+    expect(plain).toContain('<div class="hd__note"><span data-setting="announcement">We ship everywhere</span></div>');
     expect(plain).not.toContain('<div class="hd__note"><a');
     expect(drawSet("header", variant, { settings: { announcement_link: "/about" } })).not.toContain("hd__note");
-    expect(drawSet("header", variant, { settings: { announcement: text } }, "ar")).toContain('<div class="hd__note"><span>شحن لكل المحافظات</span></div>');
+    expect(drawSet("header", variant, { settings: { announcement: text } }, "ar")).toContain('<div class="hd__note"><span data-setting="announcement">شحن لكل المحافظات</span></div>');
   });
 
   it("uses the seller's own link blocks instead of the store pages, and skips an empty block", () => {
     const out = drawSet("header", variant, { settings: { show_categories: false }, blocks: [link("Sale", "/sale"), link("", "/no-text"), link("No link", ""), link("Gifts", "/gifts")] });
-    expect(out).toContain('href="/en/sale" data-block-id="b0">Sale</a>');
-    expect(out).toContain('href="/en/gifts" data-block-id="b3">Gifts</a>');
+    expect(out).toContain('href="/en/sale" data-block-id="b0" data-setting="b0.label">Sale</a>');
+    expect(out).toContain('href="/en/gifts" data-block-id="b3" data-setting="b3.label">Gifts</a>');
     expect(out).toContain('data-block-id="b0"');
     expect(out).not.toContain("/no-text");
     expect(out).not.toContain("No link");
@@ -193,7 +193,7 @@ describe.each(HEADER_VARIANTS)("header %s: seller settings", (variant) => {
   it("shows the logo text instead of the store name, and an image logo wins over it", () => {
     const text = { ar: "اسم مخصص", en: "Custom name" };
     const bare = drawSet("header", variant, { settings: { logo_text: text } }, "en", "bare");
-    expect(bare).toContain('<span class="hd__name">Custom name</span>');
+    expect(bare).toContain('<span class="hd__name" data-setting="logo_text">Custom name</span>');
     expect(bare).not.toContain(">Glow<");
     const withLogo = drawSet("header", variant, { settings: { logo_text: text } }, "en", "full");
     expect(withLogo).toContain('<img class="hd__logo"');
@@ -254,15 +254,15 @@ describe.each(FOOTER_VARIANTS)("footer %s: seller settings", (variant) => {
 
   it("uses the seller's link blocks and skips an empty one", () => {
     const out = drawSet("footer", variant, { blocks: [link("Returns", "/returns"), link("", "/x")] });
-    expect(out).toContain('<a class="ft__link" href="/en/returns" data-block-id="b0">Returns</a>');
+    expect(out).toContain('<a class="ft__link" href="/en/returns" data-block-id="b0" data-setting="b0.label">Returns</a>');
     expect(out).not.toContain('href="/x"');
     expect(out).not.toContain(">About<");
   });
 
   it("shows the seller's about and copyright text, else the store description and the name", () => {
     const out = drawSet("footer", variant, { settings: { about: { ar: "نبذة", en: "Our story" }, copyright: { ar: "كل الحقوق", en: "All rights kept" } } });
-    expect(out).toContain('<p class="ft__about">Our story</p>');
-    expect(out).toContain('<p class="ft__copy">All rights kept</p>');
+    expect(out).toContain('<p class="ft__about" data-setting="about">Our story</p>');
+    expect(out).toContain('<p class="ft__copy" data-setting="copyright">All rights kept</p>');
     expect(drawSet("footer", variant, {})).toContain("© Glow");
   });
 });

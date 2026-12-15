@@ -50,10 +50,10 @@ describe("steps", () => {
     expect(html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
     expect(html).toContain('<ol class="sp__list">');
     expect(COUNT(html, 'class="sp__item"')).toBe(4);
-    expect(html).toContain('<h2 class="sp__title">Where to start</h2>');
-    expect(html).toContain('<p class="sp__eyebrow">The routine</p>');
-    expect(html).toContain('<p class="sp__line">Four steps.</p>');
-    expect(html).toContain('<h3 class="sp__name">Cleanse</h3>');
+    expect(html).toContain('<h2 class="sp__title" data-setting="heading">Where to start</h2>');
+    expect(html).toContain('<p class="sp__eyebrow" data-setting="eyebrow">The routine</p>');
+    expect(html).toContain('<p class="sp__line" data-setting="line">Four steps.</p>');
+    expect(html).toContain('<h3 class="sp__name" data-setting="title_1">Cleanse</h3>');
     expect(html).toContain('src="https://cdn.example.com/shelf.jpg"');
     expect(html).toContain('alt="A shelf"');
     expect(html).toContain('loading="lazy"');

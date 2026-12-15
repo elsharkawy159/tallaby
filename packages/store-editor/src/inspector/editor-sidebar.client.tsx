@@ -27,6 +27,9 @@ import { useEditorAdapter } from "../adapter.client";
 import { CodeNodeInspector, LiquidSectionInspector } from "../code/code-inspector.client";
 import { codeSectionNode } from "@workspace/store-sections/agent";
 import { isSectionOnly } from "../lib/section-only.lib";
+import { canSwitchLook, lookOptions, switchLook } from "../lib/switch-look.lib";
+import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import { parseLiquidSource } from "@workspace/store-sections/liquid-source";
 
 /** Three everyday shortcuts under the empty state (the full list is in the shortcuts dialog). */
 const EMPTY_TIPS = [
@@ -83,7 +86,8 @@ export function EditorSidebar({
   const [contentFor, setContentFor] = useState<string | null>(null);
   const focusSelected = useStore(store, (s) => s.focusSelected);
   // With the Liquid library on, a tree section says it is an older one (F-146c); it still edits as before.
-  const liquidLibrary = useStore(store, (s) => Boolean(s.liquidLibrary));
+  const libraryCards = useStore(store, (s) => s.liquidLibrary);
+  const liquidLibrary = Boolean(libraryCards);
   // Code nodes are edited only when the host previews them (F-101e); otherwise they are style-only boxes.
   const codeEditing = Boolean(useEditorAdapter().code);
   const page = pages.find((p) => p.id === activePageId) ?? pages[0]!;
@@ -156,6 +160,15 @@ export function EditorSidebar({
     if (!styleOnly || key === "content") state.setInspectorTab(key);
   };
   const state = store.getState();
+  // "Switch look" (F-146d): with the library on, for a library section whose code the seller has not changed.
+  const look =
+    liquidNode && libraryCards && ref.target === "page" && canSwitchLook(instance)
+      ? {
+          current: libraryCards.find((card) => card.id === parseLiquidSource(instance.source)?.entryId),
+          options: lookOptions(instance, libraryCards),
+          onSwitch: (card: LiquidLibraryCard) => state.editSection(ref, (i) => switchLook(i, card, libraryCards), `look:${instance.id}:${card.id}`),
+        }
+      : undefined;
 
   const editNode = (next: ComponentNode) =>
     state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, next.id, () => next)), `content:${selectionKey}`);
@@ -257,6 +270,9 @@ export function EditorSidebar({
               catalog={catalog}
               storeId={storeId}
               readOnly={readOnly}
+              focusSetting={selection.focusSetting}
+              focusRequest={selection}
+              look={look}
             />
           ) : node?.type === "code" && codeEditing ? (
             <CodeNodeInspector

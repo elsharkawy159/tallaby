@@ -25,12 +25,12 @@ const MARKUP = (side: string) => `{%- assign s = section.settings -%}
 {%- if has_copy or has_img -%}
 <section class="st st--media-${side}{% unless has_img %} st--noimg{% endunless %}{% unless has_copy %} st--nocopy{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("قصتنا", "Our story")}">
 <div class="wrap st__inner">
-{%- if has_img -%}<div class="st__media"><img src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"></div>{%- endif -%}
+{%- if has_img -%}<div class="st__media"><img data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 768px) 50vw, 100vw"></div>{%- endif -%}
 {%- if has_copy -%}<div class="st__text">
-{%- if s.eyebrow != blank -%}<p class="st__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="st__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.text != blank -%}<p class="st__body">{{ s.text }}</p>{%- endif -%}
-{%- if has_btn -%}<a class="button st__btn" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="st__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="st__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.text != blank -%}<p class="st__body" data-setting="text">{{ s.text }}</p>{%- endif -%}
+{%- if has_btn -%}<a class="button st__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}
 </div>{%- endif -%}
 </div>
 </section>

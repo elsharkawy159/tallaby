@@ -115,6 +115,10 @@
       "types": "./src/templates/kit/library/index.ts",
       "default": "./src/templates/kit/library/index.ts"
     },
+    "./liquid-source": {
+      "types": "./src/templates/kit/library/source.ts",
+      "default": "./src/templates/kit/library/source.ts"
+    },
     "./library-fields": {
       "types": "./src/templates/library-fields.ts",
       "default": "./src/templates/library-fields.ts"

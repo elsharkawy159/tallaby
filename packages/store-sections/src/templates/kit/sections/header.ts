@@ -22,13 +22,13 @@ const MARKUP = (variant: HeaderVariant): string => {
   return `{%- assign s = section.settings -%}
 {%- assign home = routes.root_url | append: "/" | replace: "//", "/" -%}
 <header class="hd hd--${variant}" dir="{{ shop.dir }}">
-{%- if s.announcement != blank -%}<div class="hd__note">{%- if s.announcement_link != blank -%}<a href="{{ s.announcement_link }}">{{ s.announcement }}</a>{%- else -%}<span>{{ s.announcement }}</span>{%- endif -%}</div>{%- endif -%}
+{%- if s.announcement != blank -%}<div class="hd__note">{%- if s.announcement_link != blank -%}<a href="{{ s.announcement_link }}" data-setting="announcement">{{ s.announcement }}</a>{%- else -%}<span data-setting="announcement">{{ s.announcement }}</span>{%- endif -%}</div>{%- endif -%}
 <div class="hd__bar">
 ${brandMarkup("hd")}
 ${
   inlineNav
     ? `<nav class="hd__nav" aria-label="${tr("القائمة الرئيسية", "Main menu")}">
-{%- if s.show_categories and s.categories.size > 0 -%}<details class="hd__dd"><summary class="hd__link">{{ s.categories_label }}${ICON_CHEVRON}</summary><div class="hd__dd-panel">{%- for c in s.categories -%}<a class="hd__sub" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</div></details>{%- endif -%}
+{%- if s.show_categories and s.categories.size > 0 -%}<details class="hd__dd"><summary class="hd__link" data-setting="categories_label">{{ s.categories_label }}${ICON_CHEVRON}</summary><div class="hd__dd-panel">{%- for c in s.categories -%}<a class="hd__sub" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}</div></details>{%- endif -%}
 ${linkLoop("hd__link")}
 </nav>`
     : ""
@@ -45,7 +45,7 @@ ${linkLoop("hd__link")}
 <a class="hd__icon hd__cart" href="{{ routes.cart_url }}" aria-label="${tr("السلة", "Cart")}">${ICON_BAG}<span class="hd__count" data-tl-cart-count></span></a>
 <details class="hd__burger"><summary aria-label="${tr("القائمة", "Menu")}"><span class="hd__open">${ICON_MENU}</span><span class="hd__close">${ICON_CLOSE}</span><span class="hd__burger-label">${tr("القائمة", "Menu")}</span></summary>
 <nav class="hd__panel" aria-label="${tr("القائمة", "Menu")}">
-{%- if s.show_categories and s.categories.size > 0 -%}<span class="hd__mlabel">{{ s.categories_label }}</span>{%- for c in s.categories -%}<a class="hd__mlink hd__mlink--sub" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}{%- endif -%}
+{%- if s.show_categories and s.categories.size > 0 -%}<span class="hd__mlabel" data-setting="categories_label">{{ s.categories_label }}</span>{%- for c in s.categories -%}<a class="hd__mlink hd__mlink--sub" href="{{ c.url }}">{{ c.title }}</a>{%- endfor -%}{%- endif -%}
 ${linkLoop("hd__mlink")}
 </nav></details>
 </div>

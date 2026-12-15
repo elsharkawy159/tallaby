@@ -30,19 +30,19 @@ const SHELF = "var(--sf-shelf, color-mix(in srgb, var(--sf-ink) 5%, var(--sf-pap
 const DRAWN = `{%- assign d = false -%}{%- if b.type == "slide" -%}{%- if b.settings.image != blank or b.settings.image_tall != blank -%}{%- assign d = true -%}{%- elsif s.style != "image" and b.settings.heading != blank -%}{%- assign d = true -%}{%- endif -%}{%- endif -%}`;
 
 const PICTURE = `<picture>{%- if t.image_tall != blank and t.image != blank -%}
-<img class="hs__img hs__img--wide" src="{{ t.image | image_url }}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="(max-width: 699px) 1px, 100vw" ${slidePart("image")}>
-<img class="hs__img hs__img--tall" src="{{ t.image_tall | image_url }}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="(min-width: 700px) 1px, 100vw" ${slidePart("image")}>
+<img class="hs__img hs__img--wide" data-setting="{{ b.id }}.image" src="{{ t.image | image_url }}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="(max-width: 699px) 1px, 100vw" ${slidePart("image")}>
+<img class="hs__img hs__img--tall" data-setting="{{ b.id }}.image_tall" src="{{ t.image_tall | image_url }}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="(min-width: 700px) 1px, 100vw" ${slidePart("image")}>
 {%- else -%}
-<img class="hs__img" src="{%- if t.image != blank -%}{{ t.image | image_url }}{%- else -%}{{ t.image_tall | image_url }}{%- endif -%}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="100vw" ${slidePart("image")}>
+<img class="hs__img" data-setting="{{ b.id }}.{% if t.image != blank %}image{% else %}image_tall{% endif %}" src="{%- if t.image != blank -%}{{ t.image | image_url }}{%- else -%}{{ t.image_tall | image_url }}{%- endif -%}" alt="{{ t.image_alt }}" loading="{{ load }}" decoding="async" sizes="100vw" ${slidePart("image")}>
 {%- endif -%}</picture>`;
 
 const COPY = `{%- assign has_b1 = false -%}{%- if t.button != blank and t.link != blank -%}{%- assign has_b1 = true -%}{%- endif -%}
 {%- assign has_b2 = false -%}{%- if t.button2 != blank and t.link2 != blank -%}{%- assign has_b2 = true -%}{%- endif -%}
 {%- if t.eyebrow != blank or t.heading != blank or t.line != blank or has_b1 or has_b2 or s.numbers -%}<div class="hs__copy"><div class="hs__inner">
-{%- if s.numbers or t.eyebrow != blank -%}<p class="hs__top" ${slidePart("text")}>{%- if s.numbers -%}<span class="hs__num">{% if i < 10 %}0{% endif %}{{ i }} / {% if n < 10 %}0{% endif %}{{ n }}</span>{%- endif -%}{%- if t.eyebrow != blank -%}<span class="hs__eyebrow">{{ t.eyebrow }}</span>{%- endif -%}</p>{%- endif -%}
-{%- if t.heading != blank -%}{%- if i == 1 -%}<h1 class="hs__title" ${slidePart("heading")}>{{ t.heading }}</h1>{%- else -%}<h2 class="hs__title" ${slidePart("heading")}>{{ t.heading }}</h2>{%- endif -%}{%- endif -%}
-{%- if t.line != blank -%}<p class="hs__line" ${slidePart("paragraph")}>{{ t.line }}</p>{%- endif -%}
-{%- if has_b1 or has_b2 -%}<div class="hs__actions" ${slidePart("button")}>{%- if has_b1 -%}<a class="button hs__btn" href="{{ t.link }}">{{ t.button }}</a>{%- endif -%}{%- if has_b2 -%}<a class="hs__btn2" href="{{ t.link2 }}">{{ t.button2 }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.numbers or t.eyebrow != blank -%}<p class="hs__top" ${slidePart("text")}>{%- if s.numbers -%}<span class="hs__num">{% if i < 10 %}0{% endif %}{{ i }} / {% if n < 10 %}0{% endif %}{{ n }}</span>{%- endif -%}{%- if t.eyebrow != blank -%}<span class="hs__eyebrow" data-setting="{{ b.id }}.eyebrow">{{ t.eyebrow }}</span>{%- endif -%}</p>{%- endif -%}
+{%- if t.heading != blank -%}{%- if i == 1 -%}<h1 class="hs__title" ${slidePart("heading")} data-setting="{{ b.id }}.heading">{{ t.heading }}</h1>{%- else -%}<h2 class="hs__title" ${slidePart("heading")} data-setting="{{ b.id }}.heading">{{ t.heading }}</h2>{%- endif -%}{%- endif -%}
+{%- if t.line != blank -%}<p class="hs__line" ${slidePart("paragraph")} data-setting="{{ b.id }}.line">{{ t.line }}</p>{%- endif -%}
+{%- if has_b1 or has_b2 -%}<div class="hs__actions" ${slidePart("button")}>{%- if has_b1 -%}<a class="button hs__btn" href="{{ t.link }}" data-setting="{{ b.id }}.button">{{ t.button }}</a>{%- endif -%}{%- if has_b2 -%}<a class="hs__btn2" href="{{ t.link2 }}" data-setting="{{ b.id }}.button2">{{ t.button2 }}</a>{%- endif -%}</div>{%- endif -%}
 </div></div>{%- endif -%}`;
 
 const SLIDES = `{%- assign i = 0 -%}

@@ -35,19 +35,19 @@ const FLAGS = `{%- assign s = section.settings -%}
 /** "01", "02"... before a caption, when `numbered`. */
 const num = (n: string) => `{%- if s.numbered -%}<span class="hm__no">{% if ${n} < 10 %}0{% endif %}{{ ${n} }}</span>{%- endif -%}`;
 
-const MAIN_IMG = (sizes: string) => `<img class="hm__img" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">`;
+const MAIN_IMG = (sizes: string) => `<img class="hm__img" data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">`;
 
 /** The message: eyebrow, heading (the `h1`), line and button, each only when set. */
-const MESSAGE = (eyebrowClass: string) => `{%- if s.eyebrow != blank -%}<p class="${eyebrowClass}">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h1 class="hm__title">{{ s.heading }}</h1>{%- endif -%}
-{%- if s.line != blank -%}<p class="hm__line">{{ s.line }}</p>{%- endif -%}
-{%- if has_btn -%}<a class="button hm__btn" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}`;
+const MESSAGE = (eyebrowClass: string) => `{%- if s.eyebrow != blank -%}<p class="${eyebrowClass}" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h1 class="hm__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}
+{%- if s.line != blank -%}<p class="hm__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
+{%- if has_btn -%}<a class="button hm__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}`;
 
 /** One tile photo with its caption; `cls` adds a class, `sizes` its width. `k` counts the tiles drawn (from 2: the main photo is 1). */
 const TILE = (cls: string, sizes: string) => `{%- assign k = k | plus: 1 -%}
 {%- if b.settings.link != blank -%}<a class="hm__tile ${cls} hm__tile--{{ k }}" href="{{ b.settings.link }}">{%- else -%}<figure class="hm__tile ${cls} hm__tile--{{ k }}">{%- endif -%}
-<span class="hm__pic"><img class="hm__img" src="{{ b.settings.image | image_url }}" alt="{{ b.settings.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}"></span>
-{%- if b.settings.caption != blank or s.numbered -%}<span class="hm__cap">${num("k")}{%- if b.settings.caption != blank -%}<span>{{ b.settings.caption }}</span>{%- endif -%}</span>{%- endif -%}
+<span class="hm__pic"><img class="hm__img" data-setting="{{ b.id }}.image" src="{{ b.settings.image | image_url }}" alt="{{ b.settings.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}"></span>
+{%- if b.settings.caption != blank or s.numbered -%}<span class="hm__cap">${num("k")}{%- if b.settings.caption != blank -%}<span data-setting="{{ b.id }}.caption">{{ b.settings.caption }}</span>{%- endif -%}</span>{%- endif -%}
 {%- if b.settings.link != blank -%}</a>{%- else -%}</figure>{%- endif -%}`;
 
 const TILES = (cls: string, sizes: string) => `{%- assign k = 1 -%}{%- for b in section.blocks -%}{%- if b.type == "tile" and b.settings.image != blank -%}${TILE(cls, sizes)}{%- endif -%}{%- endfor -%}`;
@@ -65,7 +65,7 @@ const COLLAGE = `{%- if s.image != blank or has_msg -%}
 <section class="hm hm--collage" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
 {%- if has_msg -%}<div class="hm__copy">${MESSAGE("hm__badge")}</div>{%- endif -%}
 {%- if s.image != blank -%}<figure class="hm__tile hm__tile--1"><span class="hm__pic">${MAIN_IMG("(min-width: 900px) 33vw, 100vw")}</span>
-{%- if s.caption != blank or s.numbered -%}<span class="hm__cap">{%- if s.numbered -%}<span class="hm__no">01</span>{%- endif -%}{%- if s.caption != blank -%}<span>{{ s.caption }}</span>{%- endif -%}</span>{%- endif -%}</figure>{%- endif -%}
+{%- if s.caption != blank or s.numbered -%}<span class="hm__cap">{%- if s.numbered -%}<span class="hm__no">01</span>{%- endif -%}{%- if s.caption != blank -%}<span data-setting="caption">{{ s.caption }}</span>{%- endif -%}</span>{%- endif -%}</figure>{%- endif -%}
 ${TILES("", "(min-width: 900px) 33vw, 100vw")}
 </div></section>
 {%- endif -%}`;
@@ -81,21 +81,21 @@ const BENTO = `{%- if has_msg or s.image != blank or product -%}
 {%- if has_msg -%}<div class="hm__cell hm__msg">${MESSAGE("hm__dot")}</div>{%- endif -%}
 {%- if s.image != blank -%}<span class="hm__cell hm__photo hm__pic">${MAIN_IMG("(min-width: 900px) 25vw, 100vw")}</span>{%- endif -%}
 {%- if product or s.note_value != blank -%}<div class="hm__aside">${PRODUCT_TILE}
-{%- if s.note_value != blank -%}<div class="hm__cell hm__note"><b>{{ s.note_value }}</b>{%- if s.note_line != blank -%}<span>{{ s.note_line }}</span>{%- endif -%}</div>{%- endif -%}
+{%- if s.note_value != blank -%}<div class="hm__cell hm__note"><b data-setting="note_value">{{ s.note_value }}</b>{%- if s.note_line != blank -%}<span data-setting="note_line">{{ s.note_line }}</span>{%- endif -%}</div>{%- endif -%}
 </div>{%- endif -%}
 </div></section>
 {%- endif -%}`;
 
 const WORD = `{%- if product -%}
 <section class="hm hm--word" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}"><div class="hm__wrap">
-<div class="hm__stage">{%- if s.word != blank -%}<span class="hm__word" aria-hidden="true">{{ s.word }}</span>{%- endif -%}
+<div class="hm__stage">{%- if s.word != blank -%}<span class="hm__word" aria-hidden="true" data-setting="word">{{ s.word }}</span>{%- endif -%}
 {%- if product.featured_image -%}<a class="hm__frame" href="{{ product.url }}"><img class="hm__img" src="{{ product.featured_image | image_url }}" alt="{{ product.featured_image.alt }}" loading="eager" decoding="async" sizes="(min-width: 1180px) 1080px, 100vw"></a>{%- endif -%}
 </div>
 <div class="hm__buy"><h1 class="hm__name"><a href="{{ product.url }}">{{ product.title }}</a></h1>
 <p class="hm__price">{{ product.price | money }}{%- if product.on_sale -%} <s>{{ product.compare_at_price | money }}</s>{%- endif -%}</p>
-{%- if product.available == false -%}{%- if s.sold != blank -%}<span class="hm__sold">{{ s.sold }}</span>{%- endif -%}
-{%- elsif product.has_options -%}{%- if s.choose != blank -%}<a class="button hm__btn" href="{{ product.url }}">{{ s.choose }}</a>{%- endif -%}
-{%- elsif s.add != blank -%}<a class="button hm__btn" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}">{{ s.add }}</a>{%- endif -%}
+{%- if product.available == false -%}{%- if s.sold != blank -%}<span class="hm__sold" data-setting="sold">{{ s.sold }}</span>{%- endif -%}
+{%- elsif product.has_options -%}{%- if s.choose != blank -%}<a class="button hm__btn" href="{{ product.url }}" data-setting="choose">{{ s.choose }}</a>{%- endif -%}
+{%- elsif s.add != blank -%}<a class="button hm__btn" href="{{ product.url }}" data-tl-action="add-to-cart" data-tl-product="{{ product.id }}" data-setting="add">{{ s.add }}</a>{%- endif -%}
 </div>
 </div></section>
 {%- endif -%}`;

@@ -53,14 +53,14 @@ export const HERO_FLAGS = `{%- assign s = section.settings -%}
  * with a second, both sit in `.hr__actions`, side by side.
  */
 export const HERO_BUTTONS = `{%- if has_btn2 -%}<div class="hr__actions">{%- endif -%}
-{%- if has_btn -%}<a class="button hr__btn" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}
-{%- if has_btn2 -%}<a class="hr__btn2 hr__btn2--{{ s.button2_style }}" href="{{ s.link2 }}">{{ s.button2 }}</a></div>{%- endif -%}`;
+{%- if has_btn -%}<a class="button hr__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}
+{%- if has_btn2 -%}<a class="hr__btn2 hr__btn2--{{ s.button2_style }}" href="{{ s.link2 }}" data-setting="button2">{{ s.button2 }}</a></div>{%- endif -%}`;
 
 /** Eyebrow, heading, line and buttons; each only when set, nothing at all when none is. `afterLine`: what a hero adds under the line; `eyebrow: false` leaves the eyebrow out. */
 export const heroText = (afterLine = "", opts: { eyebrow?: boolean } = {}): string => `{%- if has_copy -%}<div class="hr__text">
-${opts.eyebrow === false ? "" : `{%- if s.eyebrow != blank -%}<p class="hr__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}`}
-{%- if s.heading != blank -%}<h1 class="hr__title">{{ s.heading }}</h1>{%- endif -%}
-{%- if s.line != blank -%}<p class="hr__line">{{ s.line }}</p>{%- endif -%}${afterLine}
+${opts.eyebrow === false ? "" : `{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}`}
+{%- if s.heading != blank -%}<h1 class="hr__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}
+{%- if s.line != blank -%}<p class="hr__line" data-setting="line">{{ s.line }}</p>{%- endif -%}${afterLine}
 ${HERO_BUTTONS}
 </div>{%- endif -%}`;
 
@@ -78,10 +78,10 @@ export const HERO_TEXT = heroText();
  */
 export const heroPicture = (sizes: string, phone = "100vw"): string => `{%- if has_img -%}
 <picture>{%- if s.image_tall != blank and s.image != blank -%}
-<img class="hr__img hr__img--wide" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(max-width: 699px) 1px, ${sizes}">
-<img class="hr__img hr__img--tall" src="{{ s.image_tall | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(min-width: 700px) 1px, ${phone}">
+<img class="hr__img hr__img--wide" data-setting="image" src="{{ s.image | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(max-width: 699px) 1px, ${sizes}">
+<img class="hr__img hr__img--tall" data-setting="image_tall" src="{{ s.image_tall | image_url }}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="(min-width: 700px) 1px, ${phone}">
 {%- else -%}
-<img class="hr__img" src="{%- if s.image != blank -%}{{ s.image | image_url }}{%- else -%}{{ s.image_tall | image_url }}{%- endif -%}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">
+<img class="hr__img" data-setting="{% if s.image != blank %}image{% else %}image_tall{% endif %}" src="{%- if s.image != blank -%}{{ s.image | image_url }}{%- else -%}{{ s.image_tall | image_url }}{%- endif -%}" alt="{{ s.image_alt }}" loading="eager" decoding="async" sizes="${sizes}">
 {%- endif -%}
 </picture>{%- endif -%}`;
 

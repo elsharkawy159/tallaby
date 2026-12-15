@@ -20,7 +20,7 @@ const SETTINGS = [
   { id: "form", type: "form", label: bi("نموذج التواصل", "Contact form") },
 ];
 
-const DETAIL = (cls: string, label: string, value: string) => `<div class="ct__row ${cls}"><dt class="ct__label">${label}</dt><dd class="ct__value">${value}</dd></div>`;
+const DETAIL = (cls: string, label: string, value: string, setting?: string) => `<div class="ct__row ${cls}"><dt class="ct__label">${label}</dt><dd class="ct__value"${setting ? ` data-setting="${setting}"` : ""}>${value}</dd></div>`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 ${HEAD_FLAG}
@@ -35,8 +35,8 @@ ${pageHead("ct")}
 {%- if shop.phone != blank and shop.phone_url != blank -%}${DETAIL("ct__row--phone", tr("الهاتف", "Phone"), `<a href="{{ shop.phone_url }}" dir="ltr">{{ shop.phone }}</a>`)}{%- endif -%}
 {%- if shop.whatsapp_url != blank -%}${DETAIL("ct__row--whatsapp", "WhatsApp", `<a href="{{ shop.whatsapp_url }}">{%- if shop.whatsapp_number != blank -%}<span dir="ltr">{{ shop.whatsapp_number }}</span>{%- else -%}${tr("راسلنا", "Message us")}{%- endif -%}</a>`)}{%- endif -%}
 {%- if shop.email != blank and shop.email_url != blank -%}${DETAIL("ct__row--email", tr("البريد", "Email"), `<a href="{{ shop.email_url }}" dir="ltr">{{ shop.email }}</a>`)}{%- endif -%}
-{%- if s.address != blank -%}${DETAIL("ct__row--address", tr("العنوان", "Address"), "{{ s.address }}")}{%- endif -%}
-{%- if s.hours != blank -%}${DETAIL("ct__row--hours ct__hours", tr("مواعيد العمل", "Hours"), "{{ s.hours }}")}{%- endif -%}
+{%- if s.address != blank -%}${DETAIL("ct__row--address", tr("العنوان", "Address"), "{{ s.address }}", "address")}{%- endif -%}
+{%- if s.hours != blank -%}${DETAIL("ct__row--hours ct__hours", tr("مواعيد العمل", "Hours"), "{{ s.hours }}", "hours")}{%- endif -%}
 </dl>{%- endif -%}
 </div>
 {%- if has_form -%}<div class="ct__form">{% store_element 'form', form: s.form, layout: 'stacked' %}</div>{%- endif -%}

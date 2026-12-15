@@ -138,16 +138,16 @@ describe("products-grid", () => {
   it("draws the link blocks that have a link, the first one marked, and View all under the list", () => {
     const { html } = draw(productsGrid(), "en", { ...GRID, links: "blocks", all_position: "foot" }, LINKS);
     expect(html.match(/class="pg__tab/g)).toHaveLength(2);
-    expect(html).toContain('<a class="pg__tab pg__tab--first" href="/en/products?sort=newest">New in</a>');
+    expect(html).toContain('<a class="pg__tab pg__tab--first" href="/en/products?sort=newest" data-setting="link-1.label">New in</a>');
     expect(html).not.toContain("No link");
-    expect(html).toContain('<a class="button pg__more" href="/en/products">All</a>');
+    expect(html).toContain('<a class="button pg__more" href="/en/products" data-setting="button">All</a>');
     expect(html).not.toContain("pg__all");
   });
 
   it("takes the heading and View all from the first category, and the links from the categories", () => {
     const { html } = draw(productsGrid(), "en", { ...GRID, title_from: "category", categories: { source: "all", limit: 1 }, items: { source: "category", category_index: 1, limit: 8 } });
     expect(html).toContain('<h2 class="pg__title">Shoes</h2>');
-    expect(html).toMatch(/<a class="link pg__all" href="[^"]*category=c1">All<\/a>/);
+    expect(html).toMatch(/<a class="link pg__all" href="[^"]*category=c1" data-setting="button">All<\/a>/);
     const tabs = draw(productsGrid(), "en", { ...GRID, links: "categories", categories: { source: "top", limit: 3 } }).html;
     expect(tabs.match(/class="pg__tab/g)).toHaveLength(3);
   });
@@ -156,7 +156,7 @@ describe("products-grid", () => {
 describe("products-feature", () => {
   it("draws one big product and four small ones, with its kicker", () => {
     const { html } = draw(productsFeature(), "en", { kicker: "Pick of the week", featured: { source: "best-sellers", limit: 1 }, items: { source: "best-sellers", limit: 4, offset: 1 } });
-    expect(html).toContain('<p class="pf__kicker">Pick of the week</p>');
+    expect(html).toContain('<p class="pf__kicker" data-setting="kicker">Pick of the week</p>');
     expect(html.match(/class="pf__lead"/g)).toHaveLength(1);
     expect(html.match(/class="pf__item"/g)).toHaveLength(4);
   });
@@ -172,7 +172,7 @@ describe("products-feature", () => {
     expect(html).toMatch(/<h2 class="pf__name"><a href="[^"]+">[^<]+<\/a><\/h2>/);
     expect(html).toMatch(/<p class="pf__price">[^<]+<s>[^<]+<\/s><span class="pf__off" dir="ltr">-[\d٠-٩]+%<\/span><\/p>/);
     expect(html).toContain('data-countdown-ends="2099-01-01T00:00:00Z"');
-    expect(html).toContain('<p class="pf__badge">Deal</p>');
+    expect(html).toContain('<p class="pf__badge" data-setting="eyebrow">Deal</p>');
     expect(html).not.toContain("pf__item");
   });
 
@@ -196,7 +196,7 @@ describe("products-showcase", () => {
   it("draws slim rows with photo, name, price and the cart action, and the heading over them with no panel", () => {
     const { html } = draw(productsShowcase(), "en", { panel: "none", list_style: "rows", heading: "Rows", button: "All", link: "/products", items: { source: "all", limit: 6 } });
     expect(html.match(/class="ps__row"/g)).toHaveLength(6);
-    expect(html).toContain('<h2 class="ps__title">Rows</h2>');
+    expect(html).toContain('<h2 class="ps__title" data-setting="heading">Rows</h2>');
     expect(html).toMatch(/class="ps__add" href="[^"]+" data-tl-action="add-to-cart"/);
     expect(html).not.toContain("pc__link");
   });

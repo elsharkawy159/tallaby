@@ -32,3 +32,30 @@ export function sectionLevel<S extends Selection>(selection: S, source: Source):
   void _part;
   return section as S;
 }
+
+/** A `data-setting` mark (F-146d): `<setting id>`, or `<block id>.<setting id>` inside a block loop. */
+const SETTING_MARK = /^(?:([A-Za-z0-9_-]{1,40})\.)?([a-z][a-z0-9_]{0,39})$/;
+
+/** The setting a mark names; null for anything else (the marks sit in seller-editable code). */
+export function parseSettingMark(mark: string | null | undefined): { blockId?: string; settingId: string } | null {
+  const match = mark ? SETTING_MARK.exec(mark) : null;
+  if (!match) return null;
+  return match[1] ? { blockId: match[1], settingId: match[2]! } : { settingId: match[2]! };
+}
+
+type MarkedElement = { closest(selector: string): MarkedElement | null; getAttribute(name: string): string | null; parentElement: MarkedElement | null };
+
+/**
+ * The nearest element under the pointer that shows a setting (`data-setting`)
+ * inside `section` (the section's frame element), with its mark; marks with
+ * a value that names no setting are skipped. Null outside a mark.
+ */
+export function settingMarkAt<E extends MarkedElement>(target: E | null, section: { contains(node: E): boolean } | null): { element: E; mark: string } | null {
+  let element = target?.closest("[data-setting]") as E | null;
+  while (element && section?.contains(element)) {
+    const mark = element.getAttribute("data-setting");
+    if (parseSettingMark(mark)) return { element, mark: mark! };
+    element = element.parentElement?.closest("[data-setting]") as E | null;
+  }
+  return null;
+}

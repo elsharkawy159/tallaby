@@ -29,14 +29,14 @@ const settings = () => [
 ];
 
 const icon = (i: number) => ICONS.map(([value, svg], n) => `{%- ${n === 0 ? "if" : "elsif"} s.icon_${i} == "${value}" -%}${svg}`).join("") + "{%- endif -%}";
-const block = (i: number) => `{%- if s.title_${i} != blank or s.line_${i} != blank -%}<li class="pm__item"><span class="pm__icon">${icon(i)}</span><div class="pm__text">{%- if s.title_${i} != blank -%}<h3 class="pm__title">{{ s.title_${i} }}</h3>{%- endif -%}{%- if s.line_${i} != blank -%}<p class="pm__line">{{ s.line_${i} }}</p>{%- endif -%}</div></li>{%- endif -%}`;
+const block = (i: number) => `{%- if s.title_${i} != blank or s.line_${i} != blank -%}<li class="pm__item"><span class="pm__icon">${icon(i)}</span><div class="pm__text">{%- if s.title_${i} != blank -%}<h3 class="pm__title" data-setting="title_${i}">{{ s.title_${i} }}</h3>{%- endif -%}{%- if s.line_${i} != blank -%}<p class="pm__line" data-setting="line_${i}">{{ s.line_${i} }}</p>{%- endif -%}</div></li>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 {%- assign any = false -%}{%- if s.title_1 != blank or s.line_1 != blank or s.title_2 != blank or s.line_2 != blank or s.title_3 != blank or s.line_3 != blank or s.title_4 != blank or s.line_4 != blank -%}{%- assign any = true -%}{%- endif -%}
 {%- if any -%}
 <section class="pm" dir="{{ shop.dir }}" aria-label="${tr("وعودنا", "Our promises")}">
 <div class="wrap pm__wrap">
-{%- if s.heading != blank -%}<h2 class="pm__head">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="pm__head" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
 <ul class="pm__list">
 ${[1, 2, 3, 4].map(block).join("\n")}
 </ul>

@@ -2,7 +2,8 @@ import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import type { SectionInstance } from "@workspace/store-sections";
-import type { LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import { getLibraryEntry, libraryCards, libraryEntryInstance, type LiquidLibraryCard } from "@workspace/store-sections/liquid-library";
+import { switchLook } from "../lib/switch-look.lib";
 import { EditorAdapterProvider } from "../adapter.client";
 import type { EditorAdapter } from "../adapter.types";
 import { createEditorCommands } from "../lib/editor-commands.lib";
@@ -131,5 +132,72 @@ describe("inspector of a Liquid section (F-146c)", () => {
     expect(en.storeEditor.sidebar.olderSection).toBe("This is an older section. Replace it with a new one to edit it with settings.");
     expect(ar.storeEditor.sidebar.olderSection.length).toBeGreaterThan(0);
     expect(ar.storeEditor.sidebar.olderSection).not.toContain("السحب والإفلات");
+  });
+});
+
+describe("Switch look and click to input (F-146d)", () => {
+  const LIBRARY = libraryCards();
+  const insert = (id: string): SectionInstance => libraryEntryInstance(getLibraryEntry(id)!, { id: "sec-1", defaultLocale: "en" });
+  function setupWith(section: SectionInstance, cards: LiquidLibraryCard[] | undefined) {
+    return createEditorStore({
+      pages: [{ id: "p1", slug: "", isHome: true, name: { en: "Home" }, seo: {}, showInNav: true, content: { sections: [section] }, version: 1 }],
+      header: null,
+      footer: null,
+      designSystem: { colors: {}, typography: {}, spacing: {} },
+      designVersion: 1,
+      chromeVersion: 1,
+      defaultLocale: "en",
+      ...(cards && { liquidLibrary: cards }),
+    });
+  }
+  const halves = LIBRARY.find((c) => c.id === "hero-halves")!;
+
+  it("the inspector shows Switch look only when canSwitchLook", () => {
+    const section = insert("hero-split");
+    const store = setupWith(section, LIBRARY);
+    store.getState().select({ target: "page", sectionId: section.id });
+    const html = render(store);
+    expect(html).toContain(en.storeEditor.code.look.hint);
+    // The other looks of the same kit section, by name, and the current one marked.
+    expect(html).toContain(halves.name.en);
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain(LIBRARY.find((c) => c.kit !== "hero-split")!.name.en);
+
+    // The seller edited the code: no switch, the settings still there.
+    const root = section.componentTree![0]!;
+    const code = root.children[0]!;
+    const edited = { ...section, componentTree: [{ ...root, children: [{ ...code, props: { ...code.props, source: `${String(code.props.source)}<p>mine</p>` } }] }] };
+    const editedStore = setupWith(edited, LIBRARY);
+    editedStore.getState().select({ target: "page", sectionId: section.id });
+    const editedHtml = render(editedStore);
+    expect(editedHtml).not.toContain(en.storeEditor.code.look.hint);
+    expect(editedHtml).toContain("Heading");
+
+    // The library switch off: no switch either.
+    const off = setupWith(section, undefined);
+    off.getState().select({ target: "page", sectionId: section.id });
+    expect(render(off)).not.toContain(en.storeEditor.code.look.hint);
+  });
+
+  it("one click switches the look and Undo takes it back", () => {
+    const section = insert("hero-split");
+    const store = setupWith(section, LIBRARY);
+    store.getState().editSection({ target: "page", sectionId: section.id }, (i) => switchLook(i, halves, LIBRARY), "look");
+    const after = store.getState().pages[0]!.content.sections[0]!;
+    expect(after.source).toMatch(/^liquid:hero-halves@/);
+    store.getState().undo();
+    expect(store.getState().pages[0]!.content.sections[0]!.source).toBe(section.source);
+  });
+
+  it("marks every field with its data-setting, and a block's text opens that block", () => {
+    const section = insert("testimonials-classic");
+    const store = setupWith(section, LIBRARY);
+    store.getState().select({ target: "page", sectionId: section.id });
+    const closed = render(store);
+    expect(closed).toContain('data-setting-field="heading"');
+    // Blocks are folded until one is opened.
+    expect(closed).not.toContain('data-setting-field="review-1.quote"');
+    store.getState().select({ target: "page", sectionId: section.id, focusSetting: "review-1.quote" });
+    expect(render(store)).toContain('data-setting-field="review-1.quote"');
   });
 });

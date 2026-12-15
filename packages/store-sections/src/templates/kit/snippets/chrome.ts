@@ -26,14 +26,14 @@ export const LINK_BLOCK = {
  * (no text or no link) is left out, so no empty anchor is printed.
  */
 export const linkLoop = (cls: string): string => `{%- if section.blocks.size > 0 -%}
-{%- for b in section.blocks -%}{%- if b.settings.url != blank and b.settings.label != blank -%}<a class="${cls}" href="{{ b.settings.url }}" {{ b.attributes }}>{{ b.settings.label }}</a>{%- endif -%}{%- endfor -%}
+{%- for b in section.blocks -%}{%- if b.settings.url != blank and b.settings.label != blank -%}<a class="${cls}" href="{{ b.settings.url }}" {{ b.attributes }} data-setting="{{ b.id }}.label">{{ b.settings.label }}</a>{%- endif -%}{%- endfor -%}
 {%- else -%}
 {%- for l in menu.links -%}<a class="${cls}" href="{{ l.url }}">{{ l.title }}</a>{%- endfor -%}
 {%- endif -%}`;
 
 /** The logo image, else the store name (or the seller's own logo text). `pre`: the BEM block, `hd` or `ft`. */
 export const brandMarkup = (pre: string, size = 160): string =>
-  `<a class="${pre}__brand" href="{{ routes.root_url }}">{%- if shop.logo -%}<img class="${pre}__logo" src="{{ shop.logo.src }}" alt="{{ shop.name }}" loading="eager" sizes="${size}px">{%- else -%}<span class="${pre}__name">{{ s.logo_text | default: shop.name }}</span>{%- endif -%}</a>`;
+  `<a class="${pre}__brand" href="{{ routes.root_url }}">{%- if shop.logo -%}<img class="${pre}__logo" src="{{ shop.logo.src }}" alt="{{ shop.name }}" loading="eager" sizes="${size}px">{%- else -%}<span class="${pre}__name" data-setting="logo_text">{{ s.logo_text | default: shop.name }}</span>{%- endif -%}</a>`;
 
 /** Social links: the platform's icon, else its name. Nothing when the store has none. */
 export const socialMarkup = (pre: string): string =>

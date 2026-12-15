@@ -19,8 +19,8 @@ export const collectionMarkup = (pre: string, variant: string, sizes: string): s
 {%- assign has_all = false -%}{%- if s.button != blank and s.link != blank -%}{%- assign has_all = true -%}{%- endif -%}
 <section class="${pre} ${pre}--${variant}" dir="{{ shop.dir }}">
 <div class="wrap ${pre}__top">
-{%- if s.heading != blank or has_all -%}<div class="${pre}__head">{%- if s.heading != blank -%}<h2 class="${pre}__title">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ${pre}__all" href="{{ s.link }}">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
-{%- if s.line != blank -%}<p class="${pre}__line muted">{{ s.line }}</p>{%- endif -%}
+{%- if s.heading != blank or has_all -%}<div class="${pre}__head">{%- if s.heading != blank -%}<h2 class="${pre}__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}{%- if has_all -%}<a class="link ${pre}__all" href="{{ s.link }}" data-setting="button">{{ s.button }}</a>{%- endif -%}</div>{%- endif -%}
+{%- if s.line != blank -%}<p class="${pre}__line muted" data-setting="line">{{ s.line }}</p>{%- endif -%}
 </div>
 <ul class="${pre}__list">
 {%- for c in s.categories -%}

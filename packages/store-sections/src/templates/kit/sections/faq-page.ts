@@ -28,7 +28,7 @@ ${HEAD_FLAG}
 ${pageHead("fq")}
 <div class="fq__list">
 {%- for b in section.blocks -%}{%- if b.type == "question" and b.settings.question != blank and b.settings.answer != blank -%}
-<details class="fq__item" {{ b.attributes }}><summary class="fq__q"><span class="fq__q-text">{{ b.settings.question }}</span></summary><div class="fq__a">${paragraphs("b.settings.answer", "a")}</div></details>
+<details class="fq__item" {{ b.attributes }}><summary class="fq__q"><span class="fq__q-text" data-setting="{{ b.id }}.question">{{ b.settings.question }}</span></summary><div class="fq__a" data-setting="{{ b.id }}.answer">${paragraphs("b.settings.answer", "a")}</div></details>
 {%- endif -%}{%- endfor -%}
 </div>
 </div>

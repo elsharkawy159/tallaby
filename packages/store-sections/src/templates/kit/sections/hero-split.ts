@@ -82,9 +82,9 @@ ${HERO_CSS}
 /** Small tiles under the description; a block with no value is skipped. */
 const FACTS = `
 {%- assign n_fact = 0 -%}{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}{%- assign n_fact = n_fact | plus: 1 -%}{%- endif -%}{%- endfor -%}
-{%- if n_fact > 0 -%}<ul class="hr__facts">{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}<li class="hr__fact"><b>{{ b.settings.value }}</b>{%- if b.settings.label != blank -%}<span>{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+{%- if n_fact > 0 -%}<ul class="hr__facts">{%- for b in section.blocks -%}{%- if b.type == "highlight" and b.settings.value != blank -%}<li class="hr__fact"><b data-setting="{{ b.id }}.value">{{ b.settings.value }}</b>{%- if b.settings.label != blank -%}<span data-setting="{{ b.id }}.label">{{ b.settings.label }}</span>{%- endif -%}</li>{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
-const TAG = `{%- if s.tag_title != blank -%}<div class="hr__tag">{%- if s.tag_kicker != blank -%}<span class="hr__tag-kicker">{{ s.tag_kicker }}</span>{%- endif -%}<span class="hr__tag-title">{{ s.tag_title }}</span>{%- if s.tag_line != blank -%}<span class="hr__tag-line">{{ s.tag_line }}</span>{%- endif -%}</div>{%- endif -%}`;
+const TAG = `{%- if s.tag_title != blank -%}<div class="hr__tag">{%- if s.tag_kicker != blank -%}<span class="hr__tag-kicker" data-setting="tag_kicker">{{ s.tag_kicker }}</span>{%- endif -%}<span class="hr__tag-title" data-setting="tag_title">{{ s.tag_title }}</span>{%- if s.tag_line != blank -%}<span class="hr__tag-line" data-setting="tag_line">{{ s.tag_line }}</span>{%- endif -%}</div>{%- endif -%}`;
 
 const VARIANT = `split hr--media-{{ s.media_side }} hr--frame-{{ s.frame }} hr--tone-{{ s.tone }} hr--shape-{{ s.image_shape }} hr--eb-{{ s.eyebrow_style }}{% if s.accent_shape %} hr--accent{% endif %}`;
 

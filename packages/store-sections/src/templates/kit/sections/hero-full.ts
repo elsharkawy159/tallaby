@@ -95,9 +95,9 @@ const MARKUP = `${HERO_FLAGS}
 <section class="hr hr--full hr--align-{{ s.align }} hr--h-{{ s.height }} hr--frame-{{ s.frame }} hr--tone-{{ s.tone }}{% unless has_img %} hr--noimg{% endunless %}" dir="{{ shop.dir }}" aria-label="${tr("الرئيسية", "Hero")}">
 {%- if has_img -%}<div class="hr__media">${MEDIA}</div>{%- endif -%}
 {%- if has_copy -%}<div class="hr__text">
-{%- if s.eyebrow != blank -%}<p class="hr__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h1 class="hr__title">{{ s.heading }}</h1>{%- endif -%}
-{%- if s.line != blank -%}<p class="hr__line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="hr__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h1 class="hr__title" data-setting="heading">{{ s.heading }}</h1>{%- endif -%}
+{%- if s.line != blank -%}<p class="hr__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
 {%- if s.search -%}<div class="hr__search">{% store_element 'search', placeholder: s.search_placeholder %}</div>{%- endif -%}
 ${HERO_BUTTONS}
 </div>{%- endif -%}
@@ -106,9 +106,9 @@ ${HERO_BUTTONS}
 {%- if has_strip -%}
 {%- assign has_strip_btn = false -%}{%- if s.strip_button != blank and s.strip_link != blank -%}{%- assign has_strip_btn = true -%}{%- endif -%}
 <div class="hr-strip" dir="{{ shop.dir }}"><div class="hr-strip__row">
-{%- if s.strip_title != blank or s.strip_line != blank -%}<div class="hr-strip__copy">{%- if s.strip_title != blank -%}<p class="hr-strip__title">{{ s.strip_title }}</p>{%- endif -%}{%- if s.strip_line != blank -%}<p class="hr-strip__line">{{ s.strip_line }}</p>{%- endif -%}</div>{%- endif -%}
+{%- if s.strip_title != blank or s.strip_line != blank -%}<div class="hr-strip__copy">{%- if s.strip_title != blank -%}<p class="hr-strip__title" data-setting="strip_title">{{ s.strip_title }}</p>{%- endif -%}{%- if s.strip_line != blank -%}<p class="hr-strip__line" data-setting="strip_line">{{ s.strip_line }}</p>{%- endif -%}</div>{%- endif -%}
 {%- if s.strip_ends != blank -%}{% store_element 'countdown', ends_at: s.strip_ends, caption: s.strip_caption %}{%- endif -%}
-{%- if has_strip_btn -%}<a class="button hr-strip__btn" href="{{ s.strip_link }}">{{ s.strip_button }}</a>{%- endif -%}
+{%- if has_strip_btn -%}<a class="button hr-strip__btn" href="{{ s.strip_link }}" data-setting="strip_button">{{ s.strip_button }}</a>{%- endif -%}
 </div></div>
 {%- endif -%}`;
 

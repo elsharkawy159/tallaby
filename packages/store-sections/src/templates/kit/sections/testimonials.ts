@@ -54,7 +54,7 @@ const COUNT = `{%- assign n = 0 -%}{%- assign sum = 0 -%}{%- assign c1 = 0 -%}{%
 {%- endif -%}{%- endfor -%}
 {%- if n > 0 -%}{%- assign avg = sum | times: 1.0 | divided_by: n | round: 1 -%}{%- assign avg_r = avg | round -%}{%- assign n_txt = n | format_number -%}{%- endif -%}`;
 
-const COUNT_TEXT = `{%- if s.count_text != blank -%}<span class="ts__count">{{ s.count_text | replace: "[count]", n_txt }}</span>{%- endif -%}`;
+const COUNT_TEXT = `{%- if s.count_text != blank -%}<span class="ts__count" data-setting="count_text">{{ s.count_text | replace: "[count]", n_txt }}</span>{%- endif -%}`;
 const AVG = (extra = "") => `<span class="ts__avg${extra}">{{ avg | format_number: 1 }}</span>`;
 
 const INLINE = `{%- if s.summary == "inline" -%}<p class="ts__inline">${AVG()}${stars("avg_r")}${COUNT_TEXT}</p>{%- endif -%}`;
@@ -63,45 +63,47 @@ const BARS = `<ul class="ts__bars">{%- for k in (1..5) reversed -%}{%- case k -%
 {%- assign pct = c | times: 100.0 | divided_by: n | round -%}<li class="ts__bar"><span class="ts__bar-k">{{ k | format_number }}${STAR_SVG("ts__bar-star")}</span><span class="ts__track"><span class="ts__fill" style="inline-size: {{ pct }}%"></span></span><span class="ts__bar-c">{{ c | format_number }}</span></li>{%- endfor -%}</ul>`;
 
 const HEAD = `{%- if s.eyebrow != blank or s.heading != blank or s.line != blank or s.summary == "inline" -%}<header class="ts__head">
-{%- if s.eyebrow != blank -%}<p class="ts__eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
-{%- if s.heading != blank -%}<h2 class="ts__title">{{ s.heading }}</h2>{%- endif -%}
-{%- if s.line != blank -%}<p class="ts__line">{{ s.line }}</p>{%- endif -%}
+{%- if s.eyebrow != blank -%}<p class="ts__eyebrow" data-setting="eyebrow">{{ s.eyebrow }}</p>{%- endif -%}
+{%- if s.heading != blank -%}<h2 class="ts__title" data-setting="heading">{{ s.heading }}</h2>{%- endif -%}
+{%- if s.line != blank -%}<p class="ts__line" data-setting="line">{{ s.line }}</p>{%- endif -%}
 ${INLINE}</header>{%- endif -%}`;
 
-const BUTTON = `{%- if s.button != blank and s.link != blank -%}<p class="ts__more"><a class="button ts__btn" href="{{ s.link }}">{{ s.button }}</a></p>{%- endif -%}`;
+const BUTTON = `{%- if s.button != blank and s.link != blank -%}<p class="ts__more"><a class="button ts__btn" href="{{ s.link }}" data-setting="button">{{ s.button }}</a></p>{%- endif -%}`;
 
 const ASIDE = `<div class="ts__aside">${HEAD}<div class="ts__score">${AVG(" ts__avg--big")}<span class="ts__score-side">${stars("avg_r")}${COUNT_TEXT}</span></div>${BARS}${BUTTON}</div>`;
 
 const TILE = `<li class="ts__tile">${AVG(" ts__avg--big")}${stars("avg_r")}${COUNT_TEXT}</li>`;
 
 const PERSON = `{%- if r.name != blank or r.place != blank or s.verified_text != blank -%}<figcaption class="ts__who">
-{%- if s.show_initials and r.name != blank -%}<span class="ts__avatar" aria-hidden="true">{{ r.name | slice: 0 }}</span>{%- endif -%}
-<span class="ts__id">{%- if r.name != blank -%}<span class="ts__name">{{ r.name }}</span>{%- endif -%}{%- if r.place != blank -%}<span class="ts__place">{{ r.place }}</span>{%- endif -%}{%- if s.verified_text != blank -%}<span class="ts__verified">${CHECK_SVG}{{ s.verified_text }}</span>{%- endif -%}</span>
+{%- if s.show_initials and r.name != blank -%}<span class="ts__avatar" aria-hidden="true" data-setting="{{ b.id }}.name">{{ r.name | slice: 0 }}</span>{%- endif -%}
+<span class="ts__id">{%- if r.name != blank -%}<span class="ts__name" data-setting="{{ b.id }}.name">{{ r.name }}</span>{%- endif -%}{%- if r.place != blank -%}<span class="ts__place" data-setting="{{ b.id }}.place">{{ r.place }}</span>{%- endif -%}{%- if s.verified_text != blank -%}<span class="ts__verified" data-setting="verified_text">${CHECK_SVG}{{ s.verified_text }}</span>{%- endif -%}</span>
 </figcaption>{%- endif -%}`;
 
+/** The product line of a review: the picked product, or else the typed name (`product_title`). */
+const PNAME_MARK = `data-setting="{{ b.id }}.{% if p %}product{% else %}product_title{% endif %}"`;
 /** The product a review is about: a thumbnail and its name (`top` above the card, `row` at its foot). */
 const PRODUCT = (where: "top" | "row") => `{%- if pname != blank -%}{%- if plink != blank -%}<a class="ts__prod ts__prod--${where}" href="{{ plink }}">{%- else -%}<div class="ts__prod ts__prod--${where}">{%- endif -%}
-{%- if pimg != blank -%}<img class="ts__prod-img" src="{{ pimg | image_url }}" alt="" loading="lazy" decoding="async" sizes="48px">{%- endif -%}
-<span class="ts__prod-text">${where === "row" ? `<span class="ts__prod-label">${tr("عن المنتج", "About")}</span>` : ""}<span class="ts__prod-name">{{ pname }}</span></span>
+{%- if pimg != blank -%}<img class="ts__prod-img" data-setting="{{ b.id }}.{% if p.featured_image %}product{% else %}image{% endif %}" src="{{ pimg | image_url }}" alt="" loading="lazy" decoding="async" sizes="48px">{%- endif -%}
+<span class="ts__prod-text">${where === "row" ? `<span class="ts__prod-label">${tr("عن المنتج", "About")}</span>` : ""}<span class="ts__prod-name" ${PNAME_MARK}>{{ pname }}</span></span>
 {%- if p -%}<span class="ts__prod-price">{{ p.price | money }}</span>{%- endif -%}
 {%- if plink != blank -%}</a>{%- else -%}</div>{%- endif -%}{%- endif -%}`;
 
-const IMG = (cls: string, sizes: string) => `<img class="${cls}" src="{{ r.image | image_url }}" alt="{{ r.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}">`;
+const IMG = (cls: string, sizes: string) => `<img class="${cls}" data-setting="{{ b.id }}.image" src="{{ r.image | image_url }}" alt="{{ r.image_alt }}" loading="lazy" decoding="async" sizes="${sizes}">`;
 
 const MEDIA = `{%- if chip -%}<div class="ts__photo">${IMG("ts__img", "(min-width: 1024px) 25vw, (min-width: 700px) 50vw, 100vw")}{%- if s.show_stars -%}<span class="ts__chip" role="img" aria-label="${tr("التقييم {{ rt | format_number }} من ٥", "Rated {{ rt }} out of 5")}">${STAR_SVG("ts__chip-star")}{{ rt | format_number }}</span>{%- endif -%}</div>
-{%- elsif side -%}<div class="ts__side">${IMG("ts__img", "(min-width: 700px) 22vw, 100vw")}{%- if r.name != blank -%}<span class="ts__strip">{{ r.name }}</span>{%- endif -%}</div>
-{%- elsif s.media == "video" -%}{%- if r.video != blank -%}<div class="ts__video">{% store_element 'video', url: r.video, poster: r.image, title: r.name %}</div>{%- elsif r.image != blank -%}<div class="ts__video"><img class="ts__poster" src="{{ r.image | image_url }}" alt="{{ r.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 1024px) 25vw, 50vw"></div>{%- endif -%}
+{%- elsif side -%}<div class="ts__side">${IMG("ts__img", "(min-width: 700px) 22vw, 100vw")}{%- if r.name != blank -%}<span class="ts__strip" data-setting="{{ b.id }}.name">{{ r.name }}</span>{%- endif -%}</div>
+{%- elsif s.media == "video" -%}{%- if r.video != blank -%}<div class="ts__video">{% store_element 'video', url: r.video, poster: r.image, title: r.name %}</div>{%- elsif r.image != blank -%}<div class="ts__video"><img class="ts__poster" data-setting="{{ b.id }}.image" src="{{ r.image | image_url }}" alt="{{ r.image_alt }}" loading="lazy" decoding="async" sizes="(min-width: 1024px) 25vw, 50vw"></div>{%- endif -%}
 {%- elsif s.media == "product-chip" -%}${PRODUCT("top")}{%- endif -%}`;
 
 const CARD = `{%- assign chip = false -%}{%- if s.media == "photo" and r.image != blank -%}{%- assign chip = true -%}{%- endif -%}
 {%- assign side = false -%}{%- if s.media == "photo-side" and r.image != blank -%}{%- assign side = true -%}{%- endif -%}
 <figure class="ts__card{% if side %} ts__card--side{% endif %}">${MEDIA}<div class="ts__body">
 {%- if s.show_stars and chip == false -%}${stars("rt")}{%- endif -%}
-{%- if r.quote != blank -%}<blockquote class="ts__quote"><p>{{ r.quote }}</p></blockquote>{%- endif -%}
-{%- if s.media == "photo-side" and pname != blank -%}<p class="ts__pp"><span class="ts__pp-name">{%- if plink != blank -%}<a href="{{ plink }}">{{ pname }}</a>{%- else -%}{{ pname }}{%- endif -%}</span>{%- if p -%}<span class="ts__prod-price">{{ p.price | money }}</span>{%- endif -%}</p>{%- endif -%}
+{%- if r.quote != blank -%}<blockquote class="ts__quote"><p data-setting="{{ b.id }}.quote">{{ r.quote }}</p></blockquote>{%- endif -%}
+{%- if s.media == "photo-side" and pname != blank -%}<p class="ts__pp"><span class="ts__pp-name" ${PNAME_MARK}>{%- if plink != blank -%}<a href="{{ plink }}">{{ pname }}</a>{%- else -%}{{ pname }}{%- endif -%}</span>{%- if p -%}<span class="ts__prod-price">{{ p.price | money }}</span>{%- endif -%}</p>{%- endif -%}
 {%- if side == false -%}${PERSON}{%- endif -%}
 {%- if s.media == "product-row" -%}${PRODUCT("row")}{%- endif -%}
-{%- if s.media == "video" and pname != blank -%}<p class="ts__pname">{%- if plink != blank -%}<a href="{{ plink }}">{{ pname }}</a>{%- else -%}{{ pname }}{%- endif -%}</p>{%- endif -%}
+{%- if s.media == "video" and pname != blank -%}<p class="ts__pname" ${PNAME_MARK}>{%- if plink != blank -%}<a href="{{ plink }}">{{ pname }}</a>{%- else -%}{{ pname }}{%- endif -%}</p>{%- endif -%}
 </div></figure>`;
 
 const LIST = `<ul class="ts__list">{%- if s.summary == "tile" -%}${TILE}{%- endif -%}
@@ -111,9 +113,9 @@ const LIST = `<ul class="ts__list">{%- if s.summary == "tile" -%}${TILE}{%- endi
 const SPOT = `{%- assign i = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign i = i | plus: 1 -%}{%- if i == 1 -%}${VARS}
 <figure class="ts__spot">{%- if s.quote_icon -%}<span class="ts__mark">${QUOTE_SVG}</span>{%- endif -%}
 {%- if s.show_stars -%}${stars("rt")}{%- endif -%}
-{%- if r.quote != blank -%}<blockquote class="ts__quote ts__quote--big"><p>{{ r.quote }}</p></blockquote>{%- endif -%}
+{%- if r.quote != blank -%}<blockquote class="ts__quote ts__quote--big"><p data-setting="{{ b.id }}.quote">{{ r.quote }}</p></blockquote>{%- endif -%}
 ${PERSON}</figure>{%- endif -%}{%- endif -%}{%- endfor -%}
-{%- if s.others == "initials" and n > 1 -%}<ul class="ts__others" aria-label="${tr("آراء أخرى", "More reviews")}">{%- assign i = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign i = i | plus: 1 -%}{%- if i > 1 and r.name != blank -%}<li class="ts__avatar" title="{{ r.name }}">{{ r.name | slice: 0 }}</li>{%- endif -%}{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
+{%- if s.others == "initials" and n > 1 -%}<ul class="ts__others" aria-label="${tr("آراء أخرى", "More reviews")}">{%- assign i = 0 -%}{%- for b in section.blocks -%}${DRAWN}{%- if d -%}{%- assign i = i | plus: 1 -%}{%- if i > 1 and r.name != blank -%}<li class="ts__avatar" title="{{ r.name }}" data-setting="{{ b.id }}.name">{{ r.name | slice: 0 }}</li>{%- endif -%}{%- endif -%}{%- endfor -%}</ul>{%- endif -%}`;
 
 const MARKUP = `{%- assign s = section.settings -%}
 ${COUNT}
