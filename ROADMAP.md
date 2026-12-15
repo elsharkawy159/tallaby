@@ -2879,10 +2879,10 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-143g Pilot themes fashion-luxe, pure, loaf — 2026-12-13, not deployed
 - [ ] F-143h Liquid product page (options, quantity, buy and reviews elements)
 - [ ] F-143i F-134 header and footer settings reach Liquid chrome
-- [ ] F-143j Platform category carousel fill rule (owner decision)
-- [ ] F-143k Batches by industry: the other ~80 templates
-- [ ] F-143l Six native Liquid themes, Classic copy, retire the trees
-- [ ] F-143m Builder fallback for stores without a niche pack (owner decision)
+- [x] F-143j Platform category carousel fill rule — 2026-12-15 (07e14503; lead decision on the owner item: honour columns, short rows grow to fill), not deployed
+- [x] F-143k Batches by industry: the other ~80 templates — 2026-12-15 (9eea514d … e0ba7997, F-146h), not deployed
+- [ ] F-143l Six native Liquid themes, Classic copy, retire the trees — Classic v11 Liquid pages done 2026-12-15 (ccab4d70); tree templates retired (test-only tree fixtures remain); the six native themes are not yet moved onto the kit
+- [x] F-143m Builder fallback for stores without a niche pack — 2026-12-15 (4fb1a9a9, 72183cd9, 82c72b83; lead decision: offer the industry's templates, Liquid included, with their own content), not deployed
 - [ ] F-143n Release: docs, changelog, docs bundle
 - [x] F-145a First-run and setup path — 2026-12-13 (9e5035e7), not deployed
 - [x] F-145b Sidebar v2, account block, mobile More — 2026-12-13 (9e5035e7), not deployed
@@ -2904,6 +2904,14 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [ ] F-146i Release
 
 ## 7. Log
+
+### 2026-12-15 — F-146 Liquid-only website editor (owner: "make all sections on website editor to be in liquid", "make it like shopify", "keep working … I confirm on everything you do"; not deployed)
+
+- **Built (all on `main`, nothing pushed, no migration):** Liquid section library (F-146a, ea0e46bc) behind the `liquid_library` switch (off; needs `code_sections` and `code_blocks`), with the Add panel listing only Liquid entries (F-146b, c1d63b32); Liquid sections edit by settings only (F-146c, 155aa44b); click a text to its input and Switch look (F-146d, 032c5c14); AI chat settings and block ops (F-146e, be85a279); one central editor: the chooser offers Edit website with AI (opens the editor with the AI chat), Drag & Drop and Code, UI Blocks hidden (F-146g, 4993bbe2; `DRAG_DROP_AI_AVAILABLE` on, every editor AI action still needs `editor_agent`).
+- **Library (F-146f):** every category rebuilt as hand-written Liquid kit sections with presets (cc2e75c5 … 46be37cc, 07e14503): about 258 entries on about 60 kit sections; mapping reports and dropped looks (fake figures, offers, typed facts) in `docs/plans/liquid-library/`. New platform popup contract `data-tl-popup` with `PopupRuntime` (store pages only, never checkout). Product-page sections wait for F-143h.
+- **Templates (F-146h, F-143k, F-143l):** all about 80 tree templates rebuilt as Liquid themes on the kit, by industry; Tallaby Classic v11 has Liquid page sections, its header, footer and product page stay trees (F-143i, F-143h); tree look-guard fixtures retired, a few test-only tree fixtures kept for tree guards. Follow-up fixes: builder and shortlist fallback (F-143m), Classic offered again (82c72b83), Store banner reads and writes Liquid heroes (5b6f2feb), AI builder copy step writes Liquid settings (4e4b67e6), empty list settings no longer keep demo sections (f9979d3a), visual bugs and F-143j (07e14503).
+- **Looks changed on purpose (please check):** Arena is no longer a dark page (contrast rule); several primaries deepened for contrast; some demo shops renamed where they carried the template's own name; theme names with diacritics where the plain word is in their copy; Classic v11: FAQ uses the kit grouped layout, the Contact heading sits above the details, kit spacing; Classic's Store banner takes up to 6 banners and no video.
+- **Still to do:** card shots (partial: 18 templates, 72 entries; re-run with `--concurrency 1`); live AI cost measurements (editor ops; the builder copy prompt grew with the Liquid slots, Classic 357 → 8,062 characters); docs pages for the Liquid editor when the owner turns `liquid_library` on, then the changelog entry (rule 24); F-143h Liquid product page; F-143i header and footer settings on Liquid chrome; F-143l the six native themes onto the kit.
 
 ### 2026-12-14 — Migrations 0209, 0210, 0211 applied on production; main pushed live (owner: "merge everything to live, and ensure to update supabase migrations too")
 
