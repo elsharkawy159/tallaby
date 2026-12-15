@@ -33,6 +33,8 @@ import { cn } from "@workspace/ui/lib/utils";
 import { MediaPicker } from "../media/media-picker.client";
 import { useEditorLinks } from "../adapter.client";
 import { LayoutDiagram } from "./controls/layout-diagram.client";
+import { LinkField } from "./controls/link-field.client";
+import type { LinkKind } from "../lib/link-target.lib";
 import type { EditorCategory, EditorForm, EditorProduct } from "../editor.dto";
 import { applyPresetDesign, currentPreset, distinctDesigns, fieldGroups } from "../lib/editor-library.lib";
 import { addItem, categoryLabels, newId, readItemProp, readProp, removeItem, setItemProp, setSectionProp } from "../lib/editor.lib";
@@ -77,6 +79,7 @@ export function Field({
   uiLocale,
   catalog,
   id,
+  linkKinds,
 }: {
   prop: PropDefinition;
   value: unknown;
@@ -84,6 +87,8 @@ export function Field({
   uiLocale: string;
   catalog: Catalog;
   id: string;
+  /** A `url` field's link picker choices (default: all of them); null keeps the plain box (a Liquid video link). */
+  linkKinds?: readonly LinkKind[] | null;
 }) {
   const t = useTranslations("storeEditor.inspector");
   const inspectorStore = useContext(InspectorStore);
@@ -262,14 +267,27 @@ export function Field({
       return <LayoutPicker id={id} prop={prop} value={text} onChange={onChange} uiLocale={uiLocale} />;
     case "video":
       return <VideoField id={id} value={text} onChange={onChange} placeholder={prop.placeholder ? label(prop.placeholder, uiLocale) : undefined} />;
-    default:
+    case "url":
+      if (linkKinds === null) break;
       return (
-        <div>
-          <Input id={id} dir={prop.type === "url" ? "ltr" : undefined} value={text} maxLength={prop.maxLength} onChange={(e) => onChange(e.target.value)} />
-          {prop.type === "text" && <Counter value={text} max={prop.maxLength} />}
-        </div>
+        <LinkField
+          id={id}
+          value={value}
+          onChange={onChange}
+          uiLocale={uiLocale}
+          catalog={catalog}
+          kinds={linkKinds}
+          placeholder={prop.placeholder ? label(prop.placeholder, uiLocale) : undefined}
+          maxLength={prop.maxLength}
+        />
       );
   }
+  return (
+    <div>
+      <Input id={id} dir={prop.type === "url" ? "ltr" : undefined} value={text} maxLength={prop.maxLength} onChange={(e) => onChange(e.target.value)} />
+      {prop.type === "text" && <Counter value={text} max={prop.maxLength} />}
+    </div>
+  );
 }
 
 /** Up to four options with short labels fit a button group instead of a dropdown. */

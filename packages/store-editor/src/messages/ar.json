@@ -141,6 +141,39 @@
         "verticalHint": "هذا الفيديو طولي: اختر نسبة 9:16 من تبويب التصميم.",
         "instagramHint": "إنستجرام يعرض المنشور بمشغله الخاص، فخيارات المشغل لا تنطبق عليه."
       },
+      "link": {
+        "kindLabel": "يفتح",
+        "groups": {
+          "store": "في متجرك",
+          "contact": "تواصل",
+          "other": "أخرى"
+        },
+        "kinds": {
+          "home": "الصفحة الرئيسية",
+          "shop": "كل المنتجات",
+          "product": "منتج",
+          "category": "قسم",
+          "page": "صفحة",
+          "whatsapp": "محادثة واتساب",
+          "phone": "اتصال",
+          "email": "إيميل",
+          "web": "رابط آخر"
+        },
+        "choosePage": "اختر صفحة",
+        "pickProduct": "المنتج",
+        "pickCategory": "القسم",
+        "pickPage": "الصفحة",
+        "whatsappNumber": "رقم واتساب",
+        "phoneNumber": "رقم التليفون",
+        "emailAddress": "الإيميل",
+        "webAddress": "الرابط",
+        "numberHint": "مثل 01012345678، أو بكود الدولة.",
+        "invalidNumber": "اكتب رقمًا صحيحًا.",
+        "invalidEmail": "اكتب إيميل صحيحًا.",
+        "invalidWeb": "ابدأ الرابط بـ https:// أو /.",
+        "noProducts": "لا توجد منتجات بعد.",
+        "noCategories": "لا توجد أقسام بعد."
+      },
       "addChild": "إضافة {name}",
       "addChildHint": "رتّب الصفوف بالسحب في الطبقات."
     },

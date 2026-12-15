@@ -12,6 +12,7 @@ import { styleTargetOf, type EditorCommands } from "../lib/editor-commands.lib";
 import { AgentDock } from "./agent-dock.client";
 import { SidebarHeader } from "./sidebar-header.client";
 import { ElementInspector, SectionInspector } from "./editor-inspector.client";
+import { LinkPagesProvider } from "./controls/link-field.client";
 import { SectionSettings } from "./section-settings.client";
 import { getInstance, getNode, partField, refOf, selectionLabel, withTree } from "../lib/editor-selection.lib";
 import { clearDeviceOverrides, clearStyle, setStyle, styleKindOf } from "../lib/editor-style.lib";
@@ -232,144 +233,146 @@ export function EditorSidebar({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
-        {olderSection && (
-          <p role="note" className="mb-3 rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">
-            {t("olderSection")}
-          </p>
-        )}
-        {tab === "content" && ref.target !== "page" && !selection.part && (!node || node.type === "section") && (
-          // The whole header or footer is selected: its logo and tools (drawn, never saved into the tree).
-          <ChromeOptions
-            key={instance.id}
-            instance={instance}
-            part={ref.target}
-            onChange={(update, key) => state.editSection(ref, update, key)}
-            storeId={storeId}
-            readOnly={readOnly}
-            translated={translated}
-            hasLogo={hasLogo}
-            pages={pages}
-            locale={locale}
-            focus={chromeFocus}
-          />
-        )}
-        {tab === "content" ? (
-          liquidNode ? (
-            <LiquidSectionInspector
-              key={liquidNode.id}
-              node={liquidNode}
-              onEdit={(update, key) =>
-                state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, liquidNode.id, update)), `content:${selectionKey}:${key}`)
-              }
-              shell={shell}
-              codeEditing={codeEditing}
-              locale={locale}
-              defaultLocale={defaultLocale}
-              uiLocale={uiLocale}
-              catalog={catalog}
+      <LinkPagesProvider pages={pages}>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+          {olderSection && (
+            <p role="note" className="mb-3 rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">
+              {t("olderSection")}
+            </p>
+          )}
+          {tab === "content" && ref.target !== "page" && !selection.part && (!node || node.type === "section") && (
+            // The whole header or footer is selected: its logo and tools (drawn, never saved into the tree).
+            <ChromeOptions
+              key={instance.id}
+              instance={instance}
+              part={ref.target}
+              onChange={(update, key) => state.editSection(ref, update, key)}
               storeId={storeId}
               readOnly={readOnly}
-              focusSetting={selection.focusSetting}
-              focusRequest={selection}
-              look={look}
-            />
-          ) : node?.type === "code" && codeEditing ? (
-            <CodeNodeInspector
-              key={node.id}
-              node={node}
-              onEdit={(update, key) =>
-                state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, node.id, update)), `content:${selectionKey}:${key}`)
-              }
+              translated={translated}
+              hasLogo={hasLogo}
+              pages={pages}
               locale={locale}
-              defaultLocale={defaultLocale}
-              uiLocale={uiLocale}
-              catalog={catalog}
-              storeId={storeId}
-              readOnly={readOnly}
+              focus={chromeFocus}
             />
-          ) : node?.type === "carousel" || node?.type === "beforeAfter" ? (
-            // A selected carousel also lists its slides' photos, and a before/after its two photos (the section's options show the same).
-            <SectionSettings key={node.id} tree={[node]} {...settingsProps} />
-          ) : node ? (
-            <ElementInspector
-              key={node.id}
-              node={node}
-              onChange={editNode}
-              locale={locale}
-              defaultLocale={defaultLocale}
-              uiLocale={uiLocale}
-              catalog={catalog}
-              storeId={storeId}
-              readOnly={readOnly}
-              onOpenStyle={() => state.setInspectorTab("style")}
-            />
-          ) : (
-            <div className="space-y-4">
-              {field && (
-                <div className="flex items-center justify-between rounded-xl border border-(--s-line) px-2.5 py-1.5 text-xs">
-                  <button
-                    type="button"
-                    aria-pressed={focusSelected}
-                    onClick={() => state.setFocusSelected(true)}
-                    className={cn("rounded-lg px-2 py-1", focusSelected ? "bg-(--s-fill) font-semibold text-(--s-ink)" : "text-(--s-subtle)")}
-                  >
-                    {t("selectedOnly")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!focusSelected}
-                    onClick={() => state.setFocusSelected(false)}
-                    className={cn("rounded-lg px-2 py-1", !focusSelected ? "bg-(--s-fill) font-semibold text-(--s-ink)" : "text-(--s-subtle)")}
-                  >
-                    {t("showAll")}
-                  </button>
-                </div>
-              )}
-              {instance.sectionId === "custom-section" && !selection.part && (
-                <>
-                  <p className="rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">{t("customHint")}</p>
-                  <SectionSettings
-                    key={instance.id}
-                    tree={instance.componentTree ?? []}
-                    onSelectNode={(nodeId) => state.select({ ...ref, nodeId })}
-                    {...settingsProps}
-                  />
-                </>
-              )}
-              <SectionInspector
-                key={instance.id}
-                definition={definition}
-                instance={instance}
-                onChange={(next) => state.editSection(ref, () => next, `content:${selectionKey}`)}
+          )}
+          {tab === "content" ? (
+            liquidNode ? (
+              <LiquidSectionInspector
+                key={liquidNode.id}
+                node={liquidNode}
+                onEdit={(update, key) =>
+                  state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, liquidNode.id, update)), `content:${selectionKey}:${key}`)
+                }
+                shell={shell}
+                codeEditing={codeEditing}
                 locale={locale}
                 defaultLocale={defaultLocale}
                 uiLocale={uiLocale}
                 catalog={catalog}
                 storeId={storeId}
                 readOnly={readOnly}
-                focusPart={selection.part}
-                onlyPart={Boolean(field) && focusSelected}
+                focusSetting={selection.focusSetting}
+                focusRequest={selection}
+                look={look}
               />
-            </div>
-          )
-        ) : (
-          <StylePanel
-            key={selectionKey}
-            instance={instance}
-            target={target}
-            kind={kind}
-            nodeType={node?.type}
-            device={device}
-            onPatch={(patch) =>
-              state.editSection(ref, (i) => setStyle(i, target, device, patch), `style:${selectionKey}:${device}:${Object.keys(patch).join(",")}`)
-            }
-            onReset={() => state.editSection(ref, (i) => clearStyle(i, target, device))}
-            onResetDevice={() => state.editSection(ref, (i) => clearDeviceOverrides(i, device))}
-            shell={shell}
-          />
-        )}
-      </div>
+            ) : node?.type === "code" && codeEditing ? (
+              <CodeNodeInspector
+                key={node.id}
+                node={node}
+                onEdit={(update, key) =>
+                  state.editSection(ref, (i) => withTree(i, (nodes) => updateNode(nodes, node.id, update)), `content:${selectionKey}:${key}`)
+                }
+                locale={locale}
+                defaultLocale={defaultLocale}
+                uiLocale={uiLocale}
+                catalog={catalog}
+                storeId={storeId}
+                readOnly={readOnly}
+              />
+            ) : node?.type === "carousel" || node?.type === "beforeAfter" ? (
+              // A selected carousel also lists its slides' photos, and a before/after its two photos (the section's options show the same).
+              <SectionSettings key={node.id} tree={[node]} {...settingsProps} />
+            ) : node ? (
+              <ElementInspector
+                key={node.id}
+                node={node}
+                onChange={editNode}
+                locale={locale}
+                defaultLocale={defaultLocale}
+                uiLocale={uiLocale}
+                catalog={catalog}
+                storeId={storeId}
+                readOnly={readOnly}
+                onOpenStyle={() => state.setInspectorTab("style")}
+              />
+            ) : (
+              <div className="space-y-4">
+                {field && (
+                  <div className="flex items-center justify-between rounded-xl border border-(--s-line) px-2.5 py-1.5 text-xs">
+                    <button
+                      type="button"
+                      aria-pressed={focusSelected}
+                      onClick={() => state.setFocusSelected(true)}
+                      className={cn("rounded-lg px-2 py-1", focusSelected ? "bg-(--s-fill) font-semibold text-(--s-ink)" : "text-(--s-subtle)")}
+                    >
+                      {t("selectedOnly")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!focusSelected}
+                      onClick={() => state.setFocusSelected(false)}
+                      className={cn("rounded-lg px-2 py-1", !focusSelected ? "bg-(--s-fill) font-semibold text-(--s-ink)" : "text-(--s-subtle)")}
+                    >
+                      {t("showAll")}
+                    </button>
+                  </div>
+                )}
+                {instance.sectionId === "custom-section" && !selection.part && (
+                  <>
+                    <p className="rounded-xl bg-(--s-tint) p-2.5 text-xs text-(--s-muted)">{t("customHint")}</p>
+                    <SectionSettings
+                      key={instance.id}
+                      tree={instance.componentTree ?? []}
+                      onSelectNode={(nodeId) => state.select({ ...ref, nodeId })}
+                      {...settingsProps}
+                    />
+                  </>
+                )}
+                <SectionInspector
+                  key={instance.id}
+                  definition={definition}
+                  instance={instance}
+                  onChange={(next) => state.editSection(ref, () => next, `content:${selectionKey}`)}
+                  locale={locale}
+                  defaultLocale={defaultLocale}
+                  uiLocale={uiLocale}
+                  catalog={catalog}
+                  storeId={storeId}
+                  readOnly={readOnly}
+                  focusPart={selection.part}
+                  onlyPart={Boolean(field) && focusSelected}
+                />
+              </div>
+            )
+          ) : (
+            <StylePanel
+              key={selectionKey}
+              instance={instance}
+              target={target}
+              kind={kind}
+              nodeType={node?.type}
+              device={device}
+              onPatch={(patch) =>
+                state.editSection(ref, (i) => setStyle(i, target, device, patch), `style:${selectionKey}:${device}:${Object.keys(patch).join(",")}`)
+              }
+              onReset={() => state.editSection(ref, (i) => clearStyle(i, target, device))}
+              onResetDevice={() => state.editSection(ref, (i) => clearDeviceOverrides(i, device))}
+              shell={shell}
+            />
+          )}
+        </div>
+      </LinkPagesProvider>
       <AgentDock store={store} uiLocale={uiLocale} storeId={storeId} readOnly={readOnly} />
     </div>
   );

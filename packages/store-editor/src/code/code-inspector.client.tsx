@@ -16,6 +16,7 @@ import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { Field, InspectorStoreProvider } from "../inspector/editor-inspector.client";
 import { SectionShellControls } from "../inspector/controls/section-shell.client";
+import { LIQUID_LINK_KINDS } from "../lib/link-target.lib";
 import type { EditorCategory, EditorForm, EditorProduct } from "../editor.dto";
 import {
   LABEL_SETTING_TYPES,
@@ -448,7 +449,9 @@ function SettingField({
     // A cleared text field (a link, a colour) falls back to the default.
     onChange(settingId, next === "" ? undefined : next);
   };
-  const field = <Field id={id} prop={prop} value={shown} onChange={write} uiLocale={uiLocale} catalog={catalog} />;
+  // A link setting gets the link picker (no phone or email: the schema keeps only http and store paths); a video link stays a plain box.
+  const linkKinds = def.type === "url" ? LIQUID_LINK_KINDS : null;
+  const field = <Field id={id} prop={prop} value={shown} onChange={write} uiLocale={uiLocale} catalog={catalog} linkKinds={linkKinds} />;
   if (prop.type === "switch") {
     return (
       <fieldset disabled={locked} className={cn("flex items-start justify-between gap-3", locked && "opacity-60")} {...fieldMark}>

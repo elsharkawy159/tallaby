@@ -141,6 +141,39 @@
         "verticalHint": "This video is vertical: choose the 9:16 ratio in the Style tab.",
         "instagramHint": "Instagram shows the post with its own player, so the player options don't apply."
       },
+      "link": {
+        "kindLabel": "Opens",
+        "groups": {
+          "store": "In your store",
+          "contact": "Contact",
+          "other": "Other"
+        },
+        "kinds": {
+          "home": "Home page",
+          "shop": "All products",
+          "product": "A product",
+          "category": "A category",
+          "page": "A page",
+          "whatsapp": "WhatsApp chat",
+          "phone": "Phone call",
+          "email": "Email",
+          "web": "Web address"
+        },
+        "choosePage": "Choose a page",
+        "pickProduct": "Product",
+        "pickCategory": "Category",
+        "pickPage": "Page",
+        "whatsappNumber": "WhatsApp number",
+        "phoneNumber": "Phone number",
+        "emailAddress": "Email address",
+        "webAddress": "Web address",
+        "numberHint": "Like 01012345678, or with the country code.",
+        "invalidNumber": "Enter a valid phone number.",
+        "invalidEmail": "Enter a valid email.",
+        "invalidWeb": "Start the link with https:// or /.",
+        "noProducts": "No products yet.",
+        "noCategories": "No categories yet."
+      },
       "addChild": "Add {name}",
       "addChildHint": "Drag rows in Layers to reorder them."
     },
