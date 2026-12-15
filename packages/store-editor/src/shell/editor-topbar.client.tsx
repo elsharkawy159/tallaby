@@ -146,7 +146,7 @@ export function EditorTopbar({
             <button
               type="button"
               aria-label={t("pageLabel")}
-              className="flex h-[38px] max-w-[200px] min-w-0 items-center gap-2 rounded-xl border border-(--s-field) bg-(--s-surface) px-3 text-[13px] font-bold whitespace-nowrap text-(--s-ink) transition-colors hover:bg-(--s-hover) max-md:h-9 max-md:max-w-[120px] max-md:gap-1.5 max-md:px-2.5 max-md:text-[12.5px]"
+              className="flex h-[38px] max-w-[200px] min-w-0 items-center gap-2 rounded-xl border border-(--s-field) bg-(--s-surface) px-3 text-[13px] font-bold whitespace-nowrap text-(--s-ink) transition-colors hover:bg-(--s-hover) max-md:h-10 max-md:max-w-[120px] max-md:gap-1.5 max-md:px-2.5 max-md:text-[12.5px]"
             >
               <FileText className="size-[15px] shrink-0 text-(--s-subtle) max-md:hidden" aria-hidden />
               <span className="truncate">{nameOf(page.name, uiLocale) || page.slug}</span>
@@ -209,9 +209,12 @@ export function EditorTopbar({
         <IconAction label={t("undo")} onClick={() => state.undo()} disabled={!canUndo}>
           <Undo2 className="size-4" />
         </IconAction>
-        <IconAction label={t("redo")} onClick={() => state.redo()} disabled={!canRedo}>
-          <Redo2 className="size-4" />
-        </IconAction>
+        {/* Phones: Redo moves into More, so every top-bar button can be 40px and Publish keeps its room (F-147h). */}
+        <span className="hidden sm:contents">
+          <IconAction label={t("redo")} onClick={() => state.redo()} disabled={!canRedo}>
+            <Redo2 className="size-4" />
+          </IconAction>
+        </span>
         {onShowHistory && (
           <span className="hidden sm:contents">
             <IconAction label={t("history.action")} onClick={onShowHistory}>
@@ -248,10 +251,11 @@ export function EditorTopbar({
               <Ellipsis className="size-[17px]" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-56 max-md:[&_[role^=menuitem]]:min-h-10">
             {modes.length > 0 && (
               <div className="md:hidden">
-                {modes.map(({ label, href }) => {
+                {/* The Code Editor needs a big screen: phones are not offered it. */}
+                {modes.filter(({ label }) => label !== "code").map(({ label, href }) => {
                   const Icon = MODE_ICONS[label];
                   return (
                     href && (
@@ -278,6 +282,10 @@ export function EditorTopbar({
                 <DropdownMenuSeparator />
               </div>
             )}
+            <DropdownMenuItem className="sm:hidden" onSelect={() => state.redo()} disabled={!canRedo}>
+              <Redo2 aria-hidden />
+              {t("redo")}
+            </DropdownMenuItem>
             {onShowHistory && (
               <DropdownMenuItem className="sm:hidden" onSelect={onShowHistory}>
                 <History aria-hidden />
@@ -293,7 +301,8 @@ export function EditorTopbar({
                 <DropdownMenuSeparator />
               </>
             )}
-            <DropdownMenuCheckboxItem checked={gridOverlay} onCheckedChange={() => state.toggleGridOverlay()}>
+            {/* Desktop-only tools stay off phones: the column grid and keyboard shortcuts. */}
+            <DropdownMenuCheckboxItem className="max-md:hidden" checked={gridOverlay} onCheckedChange={() => state.toggleGridOverlay()}>
               <Grid3x3 aria-hidden />
               {t("gridOverlay")}
             </DropdownMenuCheckboxItem>
@@ -315,7 +324,7 @@ export function EditorTopbar({
                 </a>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onSelect={onShowShortcuts}>
+            <DropdownMenuItem className="max-md:hidden" onSelect={onShowShortcuts}>
               <CircleHelp aria-hidden />
               {t("shortcuts.title")}
             </DropdownMenuItem>
@@ -325,7 +334,7 @@ export function EditorTopbar({
         <SaveState status={saveStatus} onRetry={onRetrySave} />
         <Button
           size="sm"
-          className="h-[38px] rounded-full bg-accent px-4 text-[13px] font-bold text-(--tallaby-teal-900) shadow-(--s-shadow-amber) transition-[background-color,transform] hover:bg-(--s-amber-hover) active:scale-[.97] motion-reduce:active:scale-100 max-md:h-9 max-md:px-3.5"
+          className="h-[38px] rounded-full bg-accent px-4 text-[13px] font-bold text-(--tallaby-teal-900) shadow-(--s-shadow-amber) transition-[background-color,transform] hover:bg-(--s-amber-hover) active:scale-[.97] motion-reduce:active:scale-100 max-md:h-10 max-md:px-3.5"
           onClick={onPublish}
           disabled={publishing || readOnly || !hasChanges || saveStatus === "conflict"}
         >
@@ -377,7 +386,7 @@ function Divider() {
   return <span aria-hidden className="hidden h-[22px] w-px shrink-0 bg-(--s-field) md:block" />;
 }
 
-const ICON_ACTION = "size-9 rounded-[11px] text-(--s-muted) hover:bg-(--s-hover) hover:text-(--s-ink) max-md:size-[34px]";
+const ICON_ACTION = "size-9 rounded-[11px] text-(--s-muted) hover:bg-(--s-hover) hover:text-(--s-ink) max-md:size-10";
 
 function IconAction({
   label,
@@ -419,9 +428,10 @@ function SaveState({ status, onRetry }: { status: SaveStatus; onRetry: () => voi
   const t = useTranslations("storeEditor.save");
   if (status === "error") {
     return (
-      <Button variant="ghost" size="sm" className="h-9 text-destructive" onClick={onRetry}>
+      // Phones: icon only, so the top bar still fits and Publish stays in view (F-147h).
+      <Button variant="ghost" size="sm" className="h-9 text-destructive max-sm:size-10 max-sm:px-0" onClick={onRetry}>
         <RotateCw aria-hidden />
-        {t("retry")}
+        <span className="max-sm:sr-only">{t("retry")}</span>
       </Button>
     );
   }

@@ -74,7 +74,7 @@ export function SidebarHeader({
   const more = (size: string) => (
     <SectionMoreMenu
       section={!readOnly && ref.target === "page" ? instance : null}
-      className={cn("grid place-items-center rounded-[9px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-9", size)}
+      className={cn("grid place-items-center rounded-[9px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-10", size)}
     />
   );
   const shownCrumbs = crumbs.length > 4 ? [crumbs[0]!, null, ...crumbs.slice(-2)] : crumbs;
@@ -167,7 +167,7 @@ function HeaderAction({
           aria-pressed={pressed}
           onClick={onClick}
           className={cn(
-            "grid size-8 place-items-center rounded-[9px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-9",
+            "grid size-8 place-items-center rounded-[9px] text-(--s-muted) transition-colors hover:bg-(--s-hover) hover:text-(--s-ink) max-lg:size-10",
             pressed && "bg-(--s-hover) text-(--s-ink)",
             destructive && "hover:bg-destructive/10 hover:text-destructive",
           )}

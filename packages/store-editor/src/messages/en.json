@@ -429,6 +429,25 @@
       "tabs": { "library": "Media", "explore": "Explore" },
       "intro": "Drag an image onto an image on the page to replace it, or between elements to add it. Double-click an image to use it on the selection."
     },
+    "phoneBar": {
+      "label": "{name} tools",
+      "tapped": "You picked: {name}",
+      "edit": "Edit",
+      "ai": "Ask AI",
+      "aiLabel": "Ask the AI assistant about this section",
+      "up": "Up",
+      "upLabel": "Move section up",
+      "down": "Down",
+      "downLabel": "Move section down",
+      "hide": "Hide",
+      "hideLabel": "Hide section",
+      "show": "Show",
+      "showLabel": "Show section",
+      "delete": "Delete",
+      "deleteLabel": "Delete section",
+      "deleted": "Section deleted",
+      "undo": "Undo"
+    },
     "sidebar": {
       "label": "Properties",
       "empty": "Select anything on the page to edit it.",

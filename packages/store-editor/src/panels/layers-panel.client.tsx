@@ -469,6 +469,8 @@ function Row({
       className={cn(
         "group flex h-8 items-center gap-1 rounded-[10px] pe-1 text-[12.5px] text-(--s-body) max-lg:h-11",
         active ? "bg-(--s-hover) font-bold text-(--s-ink)" : "hover:bg-(--s-tint)",
+        // Phones: the selected row puts its buttons on a second line, so its name stays readable.
+        active && actions && "max-lg:h-auto max-lg:min-h-11 max-lg:flex-wrap max-lg:py-1",
         hidden && "opacity-50",
       )}
       style={{ paddingInlineStart: 4 + depth * 14 }}
@@ -519,13 +521,14 @@ function Row({
         </span>
       )}
       {hidden && marks?.hidden && (
-        <span title={marks.hidden} className="shrink-0 text-muted-foreground group-hover:hidden group-focus-within:hidden">
+        <span title={marks.hidden} className={cn("shrink-0 text-muted-foreground group-hover:hidden group-focus-within:hidden", active && actions && "max-lg:hidden")}>
           <EyeOff className="size-3.5" aria-hidden />
           <span className="sr-only">{marks.hidden}</span>
         </span>
       )}
-      {/* Takes room only when shown, so invisible buttons don't squeeze the name. */}
-      <span className="hidden shrink-0 group-focus-within:flex group-hover:flex">{actions}</span>
+      {/* Takes room only when shown, so invisible buttons don't squeeze the name. Touch screens have no hover
+          (and iOS never focuses a tapped button), so there the selected row always shows its buttons (F-147h). */}
+      <span className={cn("hidden shrink-0 group-focus-within:flex group-hover:flex", active && "max-lg:flex max-lg:basis-full max-lg:justify-end")}>{actions}</span>
     </div>
   );
 }

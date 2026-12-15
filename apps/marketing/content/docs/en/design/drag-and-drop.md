@@ -8,6 +8,7 @@ sources:
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
   - packages/store-editor/src/shell/editor-topbar.client.tsx
   - packages/store-editor/src/shell/editor-rail.client.tsx
+  - packages/store-editor/src/shell/phone-action-bar.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
 ---
@@ -22,7 +23,7 @@ Open **Online store › Edit store design**. If it asks how you want to edit you
 - **Drag & Drop**: you edit everything yourself.
 - **Code Editor**: for developers. See [Edit your store with code](/code/overview).
 
-A computer is easier, but it works on a phone too.
+It works on a computer and on a phone.
 
 ## Edit a part
 
@@ -34,6 +35,13 @@ A computer is easier, but it works on a phone too.
 In a ready-made section, double-click a heading or short text to type in it. Press Enter to keep it, or Esc to cancel.
 
 Made a mistake? Press **Undo** or Ctrl+Z. Edit a product's name and price on the product itself.
+
+## On a phone
+
+1. Tap a section. A bar shows its name and big buttons.
+2. Press **Edit** to change its text, photo or link.
+3. Press **Up** or **Down** to move it, **Hide** to hide it, or **Delete** to remove it.
+4. Press **Ask AI** to ask for a change, or **+** at the bottom to add a section.
 
 ## The tools
 

@@ -367,6 +367,17 @@
   [data-editor-sheet] textarea:not(.sf-site *) {
     font-size: 16px;
   }
+
+  /* Every other field of the editor too (native selects, dialog and menu searches, Layers rename): under 16px iOS zooms the page (F-147h). */
+  :root:has(.store-editor-chrome) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select):not(.sf-site *) {
+    font-size: 16px;
+  }
+
+  /* 40px tap targets for the sheet's close button. */
+  [data-editor-sheet] > button:last-child {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

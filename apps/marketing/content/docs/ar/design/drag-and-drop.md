@@ -8,6 +8,7 @@ sources:
   - packages/store-editor/src/canvas/editor-canvas.client.tsx
   - packages/store-editor/src/shell/editor-topbar.client.tsx
   - packages/store-editor/src/shell/editor-rail.client.tsx
+  - packages/store-editor/src/shell/phone-action-bar.client.tsx
   - packages/store-editor/src/inspector/agent-dock.client.tsx
   - apps/dashboard/app/[locale]/(builder)/stores/[storeId]/editor/editor-entry-chooser.tsx
 ---
@@ -22,7 +23,7 @@ sources:
 - **Drag & Drop**: تعدّل كل شيء بنفسك.
 - **محرر الكود**: للمطورين. راجع [عدّل متجرك بالكود](/code/overview).
 
-الكمبيوتر أسهل، لكنه يعمل على الهاتف أيضًا.
+يعمل على الكمبيوتر والهاتف.
 
 ## عدّل جزءًا
 
@@ -34,6 +35,13 @@ sources:
 في الأقسام الجاهزة، اضغط مرتين على عنوان أو نص قصير لتكتب فيه. اضغط Enter للحفظ، أو Esc للإلغاء.
 
 أخطأت؟ اضغط **تراجع** أو Ctrl+Z. أما اسم المنتج وسعره، فعدّلهما من المنتج نفسه.
+
+## على الهاتف
+
+1. اضغط قسمًا. يظهر شريط باسمه وأزرار كبيرة.
+2. اضغط **تعديل** لتغيّر نصه أو صورته أو رابطه.
+3. اضغط **لأعلى** أو **لأسفل** لتنقله، أو **إخفاء** لتخفيه، أو **حذف** لتحذفه.
+4. اضغط **اسأل AI** لتطلب تغييرًا، أو **+** في الأسفل لتضيف قسمًا.
 
 ## الأدوات
 
