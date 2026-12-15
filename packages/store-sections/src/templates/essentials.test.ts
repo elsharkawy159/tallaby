@@ -6,6 +6,7 @@ import { nodeCatalogQuery, walkNodes } from "../elements/data";
 import { SECTION_PRESETS } from "../library";
 import { isLiquidSection, liquidListsRecords } from "./_liquid";
 import { CODE_TEMPLATES, LIBRARY_TEMPLATES, getCodeTemplate } from "./catalog";
+import { DARRAGA_TREE, DARRAGA_TREE_KEY } from "./editions/__fixtures__/darraga-tree.fixture";
 import { isLandingCategory } from "./editions/landing-templates";
 import { HOME_CATEGORY_RAIL_LIMIT, HOME_GRID_PAGE_SIZE, sectionCategory, sourceDesignId, templateEssentials } from "./essentials";
 import { preferTemplatePresets, templateLibraryKeys } from "./library-order";
@@ -87,27 +88,32 @@ describe("templateEssentials keeps the product page's product sections", () => {
 describe("templateEssentials paginates the home's real grid (2026-11-25)", () => {
   const paginatedIn = (sections: readonly SectionInstance[]) =>
     sections.filter((s) => nodesOf(s).some((n) => n.props?.paginate === true)).map((s) => s.id);
-  const darraga = getCodeTemplate("darraga")!.config();
+  // Darraga's tree home, kept as a test-only fixture since `darraga` became a Liquid theme (F-146h, the kids and sports batch).
+  // It is never registered, so each section names its library design as its source (`sectionCategory` reads it).
+  const libraryIdOf = (section: SectionInstance) => DARRAGA_TREE.designs.find((d) => d.id === sourceDesignId(section))?.libraryId;
+  const tree = DARRAGA_TREE.config();
+  const darraga: SiteConfig = { ...tree, pages: tree.pages.map((p) => ({ ...p, content: { ...p.content, sections: p.content.sections.map((s) => ({ ...s, source: libraryIdOf(s) ?? s.source })) } })) };
+  const id = (local: string) => `${DARRAGA_TREE_KEY}-${local}`;
   const homeOf = (config: typeof darraga) => config.pages.find((p) => p.isHome)!.content.sections;
 
   it("skips a 2-column list before the grid and pages the grid's list", () => {
     // Darraga's home: a 2-column best-sellers list (`products-rows`), then the 4-column new-in grid.
-    expect(paginatedIn(homeOf(templateEssentials(darraga)))).toEqual(["darraga-new-in"]);
+    expect(paginatedIn(homeOf(templateEssentials(darraga)))).toEqual([id("new-in")]);
   });
 
   it("never pages a carousel, and pages the grid's list when a carousel comes first", () => {
     const home = homeOf(darraga);
-    const carousel = home.find((s) => s.id === "darraga-products-category-carousel")!;
+    const carousel = home.find((s) => s.id === id("products-category-carousel"))!;
     const reordered = { ...darraga, pages: darraga.pages.map((p) => (p.isHome ? { ...p, content: { ...p.content, sections: [home[0]!, carousel, ...home.slice(1).filter((s) => s !== carousel)] } } : p)) };
     const pages = homeOf(templateEssentials(reordered));
-    expect(paginatedIn(pages)).toEqual(["darraga-new-in"]);
+    expect(paginatedIn(pages)).toEqual([id("new-in")]);
     expect(nodesOf(pages.find((s) => s.id === carousel.id)!).some((n) => n.props?.paginate === true)).toBe(false);
   });
 
   it("falls back to the first product section's list when the home has no grid", () => {
-    const home = homeOf(darraga).filter((s) => s.id !== "darraga-new-in");
+    const home = homeOf(darraga).filter((s) => s.id !== id("new-in"));
     const noGrid = { ...darraga, pages: darraga.pages.map((p) => (p.isHome ? { ...p, content: { ...p.content, sections: home } } : p)) };
-    expect(paginatedIn(homeOf(templateEssentials(noGrid)))).toEqual(["darraga-products-rows"]);
+    expect(paginatedIn(homeOf(templateEssentials(noGrid)))).toEqual([id("products-rows")]);
   });
 });
 

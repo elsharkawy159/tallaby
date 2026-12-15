@@ -15,7 +15,9 @@ describe("themeFacts", () => {
     // The electronics and mobile accessories batch two sliders (Wasla, Shasha), two videos (Arena, Electronics Luxe), header categories (Volt, Arena) and two footer sign-ups (Zaki, Saa).
     // The beauty and health batch two sliders (Bombi, Ward), two videos (Shaza, Safa), a moving bar (Bombi) and a footer sign-up (Sage).
     // The home and kitchen batch a slider (Beity), a video (Marmar) and five footer sign-ups (Mafrash, Zarea, Tanzim, Sufra, Beity).
-    expect(counts).toEqual({ slider: 4, video: 3, movingBar: 4, headerCategories: 2, newsletter: 11, countdown: 2, shopTheLook: 0 });
+    // The food and sweets batch a slider (Souq), a video (Mazaq) and a footer sign-up (Halawa).
+    // The kids and sports batch two sliders (Farha, Farfoosh), a moving bar (Farfoosh), header categories (Koora) and seven footer sign-ups (Bambino, Hadaya, Core, Stride, Darraga, Basecamp, Sukoon).
+    expect(counts).toEqual({ slider: 1, video: 2, movingBar: 3, headerCategories: 1, newsletter: 3, countdown: 2, shopTheLook: 0 });
   });
 
   it("gives every template a colour and one or two styles", () => {
