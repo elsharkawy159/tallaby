@@ -1977,6 +1977,22 @@ Not the same as F-18 (a seller's own marketers for their store) and not the mark
 - **F-145h · P1** Cleanup: the Advertise page, scan-returns code, dead routes and keys; docs pages swept for old menu paths; `docs:bundle`.
 - **F-145i · P1** Release: changelog entry the day it goes live (rule 24).
 
+### F-146 Liquid-only website editor — P1 · Owner request 2026-12-15
+
+**What:** every section in the website editor is a hand-written Liquid kit section with settings (Shopify-style sections + presets); Drag & Drop moves whole sections only; a section is edited through its settings inputs or the AI chat; one central editor (AI + Drag & Drop sections), UI Blocks hidden. Spec `docs/superpowers/specs/2026-12-15-liquid-only-editor-design.md`, plan `docs/superpowers/plans/2026-12-15-liquid-only-editor.md`. Behind the `liquid_library` platform switch (off). Old tree sections in stores are never changed and keep the old editor.
+
+**Status:** Approved 2026-12-15, building.
+
+- **F-146a · P1** Library model (entries = presets of kit sections), rule 17 update.
+- **F-146b · P1** `liquid_library` switch, server build action, Add panel lists Liquid entries.
+- **F-146c · P1** Liquid sections edit by settings only (section-level selection, inspector, no element drag/style).
+- **F-146d · P1** Click a text to its input; Switch look.
+- **F-146e · P1** AI chat ops on settings and blocks.
+- **F-146f · P1** Library categories on the kit (pilot hero, products, testimonials; then the rest).
+- **F-146g · P1** One central editor: the chooser offers Edit with AI (opens the editor with the AI chat open), Drag & Drop and Code; UI Blocks hidden.
+- **F-146h · P1** Templates on the library (continues F-143k/l).
+- **F-146i · P1** Release: docs pages, `docs:bundle`, changelog when the owner turns the switch on.
+
 ## 5. Owner feature requests (intake)
 
 Add each new request here first, with the date and the owner's words, then turn it into a §4 feature and place it in §3.
@@ -2266,7 +2282,7 @@ Add each new request here first, with the date and the owner's words, then turn 
 | 2026-12-13 | "can you continue implementing the plan please, add more apps, improve the experience, best SEO" (apps.tallaby.com and the dashboard App Center) | F-124 (f–h) | **Built** 2026-12-13 (`8ebabd91`, `19861354`, `78ceec5c`, `1c5ba61c`), not deployed; go-live F-124d waits for the owner |
 | 2026-12-13 | "improve the multi language app for storefront so seller can add any language and translate the content to that language with AI, and make a page on settings called Translations text for example for the languages translations to be like showing the whole storefront content in languages and can edit any text from any language" | F-144 | **Approved** 2026-12-13: any language, Free 2 / Pro unlimited, AI points by size, core first (spec `docs/superpowers/specs/2026-12-13-store-translations-design.md`) |
 | 2026-12-14 | "insights/reports page and /financial page are very similar, please make them just one page and remove the other one." | F-145 (follow-up) | **Built** 2026-12-14 (§7): `/financial` merged into Insights › Reports (sales by payment method moved there), `/financial` now redirects; not deployed; no changelog until it ships |
-| 2026-12-15 | "make all sections on website editor to be in liquid please, use subagents if possible"; then "I don't need to make a converter, I need everything to be in Liquid please, drag/drop editor just to drag/drop the sections, but editing sections will be from inputs or AI chat"; then "okay, agreed, go ahead, make it like shopify" | F-146 | **Approved** 2026-12-15 (approach: rebuild the library as Liquid kit sections with presets); design `docs/superpowers/specs/2026-12-15-liquid-only-editor-design.md` waiting for the owner's approval |
+| 2026-12-15 | "make all sections on website editor to be in liquid please, use subagents if possible"; then "I don't need to make a converter, I need everything to be in Liquid please, drag/drop editor just to drag/drop the sections, but editing sections will be from inputs or AI chat"; then "okay, agreed, go ahead, make it like shopify" | F-146 | **Approved** 2026-12-15 (approach: rebuild the library as Liquid kit sections with presets; design and plan approved); then "keep working ... all templates and sections should be in liquid, Edit website with AI card on edit website method=choose, hide the UI Blocks for now as we need to make one centralized website editor that has edit with AI and drag/drop sections ... simple, clear and best UX ... keep the changes committed to main only without pushing live" (F-146g) |
 
 ---
 
@@ -2877,6 +2893,15 @@ Add each new request here first, with the date and the owner's words, then turn 
 - [x] F-145g After-save actions, help button, shorter signup — 2026-12-13 (b0dac9c9), not deployed
 - [x] F-145h Cleanup and docs sweep — 2026-12-13 (wave 4), not deployed; migration 0211 not applied
 - [ ] F-145i Release: changelog on go-live
+- [ ] F-146a Liquid library model, rule 17
+- [ ] F-146b liquid_library switch and Add panel
+- [ ] F-146c Settings-only editing of Liquid sections
+- [ ] F-146d Click to input, Switch look
+- [ ] F-146e AI chat settings ops
+- [ ] F-146f Library categories on the kit
+- [ ] F-146g One central editor (AI card, UI Blocks hidden)
+- [ ] F-146h Templates on the library
+- [ ] F-146i Release
 
 ## 7. Log
 
