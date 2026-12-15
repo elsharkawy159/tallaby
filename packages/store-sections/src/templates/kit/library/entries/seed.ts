@@ -3,8 +3,8 @@
  * build-time variant (ROADMAP F-146a). Each variant is its own `kit` id until
  * its category's task (F-146f) turns the option into a runtime `select`
  * setting and moves the entries to `entries/<category>.ts`. Header, footer and
- * the about, contact and FAQ pages are not entries. The hero and products entries moved to
- * `hero.ts` and `products.ts` (F-146f).
+ * the about, contact and FAQ pages are not entries. The hero, products and features entries moved to
+ * `hero.ts`, `products.ts` and `features.ts` (F-146f).
  *
  * Copy is the kit sections' own defaults; presets set links only (a hero or
  * "view all" button needs a link to show). No preset has a photo yet: every
@@ -14,8 +14,6 @@ import { bi } from "../../snippets/i18n";
 import { collectionGrid } from "../../sections/collection-grid";
 import { collectionRail } from "../../sections/collection-rail";
 import { newsletter } from "../../sections/newsletter";
-import { promises } from "../../sections/promises";
-import { steps } from "../../sections/steps";
 import { story } from "../../sections/story";
 import { KIT_KEYWORDS, type KitKeywordsId } from "../keywords";
 import type { LibraryEntry } from "../types";
@@ -55,17 +53,6 @@ export const SEED_ENTRIES: readonly LibraryEntry[] = [
     id: "story-media-end", category: "image-text", kit: "story-media-end",
     name: bi("صورة وكلام، الصورة في النهاية", "Photo and text, photo last"),
     make: () => story({ mediaSide: "end" }), keywords: keywords("story"),
-  },
-  // Features
-  {
-    id: "promises", category: "features", kit: "promises",
-    name: bi("مميزات بأيقونات", "Promises with icons"),
-    make: () => promises(), keywords: keywords("promises"),
-  },
-  {
-    id: "steps", category: "features", kit: "steps",
-    name: bi("خطوات مرقمة", "Numbered steps"),
-    make: () => steps(), keywords: keywords("steps"),
   },
   // Newsletter (the seller picks the form; with none set the section hides)
   {
