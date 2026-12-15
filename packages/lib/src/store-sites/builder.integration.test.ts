@@ -206,6 +206,8 @@ describe.skipIf(!TEST_DATABASE_URL)("store builder (integration)", { timeout: 60
     expect(revisions![0]!.isLive).toBe(true);
     expect(revisions!.slice(1).every((r) => !r.isLive)).toBe(true);
     expect(revisions![0]!.revisionNumber).toBeGreaterThan(revisions![1]!.revisionNumber);
+    // The limit keeps the newest ones (the editor's Version history shows 20).
+    expect(await listStoreRevisions(w.a.sellerId, w.a.a1, 1, db)).toEqual([revisions![0]]);
     expect(await listStoreRevisions(w.b.sellerId, w.a.a1, 20, db)).toBeNull();
   });
 

@@ -28,6 +28,25 @@
       "reload": "Reload now"
     },
     "reload": "Reload",
+    "history": {
+      "action": "Version history",
+      "title": "Version history",
+      "description": "Every publish saves a version. Restore one to your draft, then publish it.",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't load the versions.",
+      "retry": "Try again",
+      "empty": "No versions yet. Your first publish saves one.",
+      "version": "Version {number}",
+      "live": "Live now",
+      "restore": "Restore",
+      "restoreVersion": "Restore version {number}",
+      "restoring": "Restoring…",
+      "confirmTitle": "Restore version {number}?",
+      "confirmBody": "Your website goes back to this version in the draft. Your live website won't change until you press Publish.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "restored": "Version {number} is back in your draft. Check it, then publish."
+    },
     "fillTranslations": {
       "action": "Fill missing translations",
       "done": "{count, plural, one {Added # translation} other {Added # translations}} from Tallaby's themes.{missing, plural, =0 {} other { # texts you wrote yourself still need translating.}} Check your site, then publish.",

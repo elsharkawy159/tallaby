@@ -2,9 +2,10 @@
 title: Publish and restore a version
 description: Publish your Tallaby website changes or discard them, and restore a version you published before without touching your live store.
 order: 100
-updated: 2026-12-13
+updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
+  - packages/store-editor/src/shell/version-history-dialog.client.tsx
   - packages/lib/src/store-sites/server.ts
 ---
 
@@ -20,11 +21,11 @@ In **Overview**, press **Discard changes** and confirm. The draft goes back to w
 
 ## Restore an earlier version
 
-1. In **Overview**, scroll to **Version history**.
-2. Press **Restore** next to the version and confirm.
+1. In the editor, press **Version history** in the top bar (on a phone: **More › Version history**). Or in **Overview**, scroll to **Version history**.
+2. Press **Restore** next to the version and confirm. The version visitors see says **Live now**.
 3. Check the draft, then press **Publish changes**.
 
-What visitors see doesn't change until you publish.
+What visitors see doesn't change until you publish. The editor shows your last 20 versions, in Cairo time.
 
 ## What a version doesn't bring back
 

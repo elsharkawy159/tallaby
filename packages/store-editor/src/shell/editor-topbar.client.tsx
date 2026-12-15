@@ -13,6 +13,7 @@ import {
   Eye,
   FileText,
   Grid3x3,
+  History,
   Languages,
   LoaderCircle,
   Monitor,
@@ -79,6 +80,7 @@ export function EditorTopbar({
   hasChanges,
   onPublish,
   onShowShortcuts,
+  onShowHistory,
   fillTranslations,
   mode = "manual",
   onSwitchMode,
@@ -100,6 +102,8 @@ export function EditorTopbar({
   hasChanges: boolean;
   onPublish: () => void;
   onShowShortcuts: () => void;
+  /** Version history (F-147f): opens its dialog; absent when the host has no published versions to offer. */
+  onShowHistory?: () => void;
   /** More › Fill missing translations (hosts with store drafts only). */
   fillTranslations?: { run: () => void; running: boolean };
   /** Which editor this is: the manual one, or the AI layout (no panels, so no "Manage pages"). */
@@ -208,6 +212,13 @@ export function EditorTopbar({
         <IconAction label={t("redo")} onClick={() => state.redo()} disabled={!canRedo}>
           <Redo2 className="size-4" />
         </IconAction>
+        {onShowHistory && (
+          <span className="hidden sm:contents">
+            <IconAction label={t("history.action")} onClick={onShowHistory}>
+              <History className="size-4" />
+            </IconAction>
+          </span>
+        )}
         <Divider />
         <div className="hidden items-center gap-1.5 sm:flex">
           {locales.length > 1 && (
@@ -266,6 +277,12 @@ export function EditorTopbar({
                 </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
               </div>
+            )}
+            {onShowHistory && (
+              <DropdownMenuItem className="sm:hidden" onSelect={onShowHistory}>
+                <History aria-hidden />
+                {t("history.action")}
+              </DropdownMenuItem>
             )}
             {fillTranslations && (
               <>

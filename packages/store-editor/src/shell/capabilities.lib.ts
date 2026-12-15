@@ -1,4 +1,4 @@
-import type { EditorCapabilities } from "../adapter.types";
+import type { EditorAdapter, EditorCapabilities } from "../adapter.types";
 import type { AddTab, MediaTab, Rail } from "../state/editor.store";
 
 /** The capability a rail tab needs; tabs not listed are always shown. */
@@ -23,4 +23,14 @@ export function mediaTabs(capabilities: EditorCapabilities): readonly MediaTab[]
 /** The Add panel's tabs: Templates only where the host has templates (not when editing a template or a section). */
 export function addTabs(capabilities: EditorCapabilities): readonly AddTab[] {
   return capabilities.templates ? ["elements", "sections", "templates"] : ["elements", "sections"];
+}
+
+/**
+ * Version history (F-147f): the host's published versions, or null when it has
+ * none to offer. Only a whole site has versions (not a template or a section),
+ * and only a host that lists and restores them (`adapter.revisions`).
+ */
+export function versionHistory(adapter: Pick<EditorAdapter, "capabilities" | "revisions">): NonNullable<EditorAdapter["revisions"]> | null {
+  const { capabilities, revisions } = adapter;
+  return capabilities.revisions && capabilities.publishLabel === "site" && revisions ? revisions : null;
 }

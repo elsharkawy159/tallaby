@@ -57,7 +57,8 @@ import { FormsPanel } from "./panels/forms-panel.client";
 import { LayersPanel } from "./panels/layers-panel.client";
 import { MediaPanel } from "./panels/media-panel.client";
 import { PagesPanel, nameOf } from "./panels/pages-panel.client";
-import { railEnabled } from "./shell/capabilities.lib";
+import { railEnabled, versionHistory } from "./shell/capabilities.lib";
+import { VersionHistoryDialog } from "./shell/version-history-dialog.client";
 import type { TemplateCardView } from "./templates.dto";
 import { useDeviceCommands } from "./state/use-device-commands.client";
 import { useEditorAutosave } from "./state/use-editor-autosave.client";
@@ -486,6 +487,10 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }
   };
 
+  // Version history (F-147f): restore writes the drafts on the server, then the editor reloads them.
+  const history = versionHistory(adapter);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
   // The top bar's mode switch: everything is saved before the other editor opens. A full load, because the
   // router keeps the editor we leave as it was: coming back would show the draft from before the other's changes.
   const [switchingMode, setSwitchingMode] = useState(false);
@@ -649,6 +654,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         hasChanges={hasChanges}
         onPublish={() => void onPublish()}
         onShowShortcuts={() => setShortcutsOpen(true)}
+        onShowHistory={history ? () => setHistoryOpen(true) : undefined}
         fillTranslations={onFillTranslations && { run: () => void onFillTranslations(), running: filling || aiRunning }}
         mode={assistant ? "ai" : "manual"}
         onSwitchMode={(href) => void onSwitchMode(href)}
@@ -656,6 +662,16 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       />
       {adapter.translateWithAi && (
         <AiTranslateDialog offer={aiOffer} running={aiRunning} onTranslate={() => void onTranslateWithAi()} onSkip={onSkipAi} />
+      )}
+      {history && (
+        <VersionHistoryDialog
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          revisions={history}
+          readOnly={initial.readOnly}
+          beforeRestore={flush}
+          onRestored={reloadSoon}
+        />
       )}
 
       {saveStatus === "conflict" && (
