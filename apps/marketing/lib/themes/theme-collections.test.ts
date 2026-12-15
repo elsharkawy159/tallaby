@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { LANDING_CATEGORY, templateEssentials } from "@workspace/store-sections/templates";
+import { LANDING_CATEGORY, sectionHasStoreForm, templateEssentials } from "@workspace/store-sections/templates";
 import { offeredTemplates } from "@workspace/lib/store-sites/server";
 import ar from "@/messages/marketing/themes.ar.json";
 import en from "@/messages/marketing/themes.en.json";
@@ -138,7 +138,8 @@ describe("what every theme has", () => {
       const landing = template.category === LANDING_CATEGORY;
       expect(everyThemeItems(categoryCode(template.category)).includes("wishlist"), template.key).toBe(!landing);
       if (!landing) for (const type of ["wishlistButton", "categoryList", "productList"]) expect(has(home, type), `${template.key} ${type}`).toBe(true);
-      expect(has(page("contact"), "storeForm"), template.key).toBe(true);
+      // A tree `storeForm` or a Liquid section whose `form` setting holds one (Tallaby Classic v11, F-143l).
+      expect(page("contact")?.content.sections.some(sectionHasStoreForm), template.key).toBe(true);
     }
   });
 

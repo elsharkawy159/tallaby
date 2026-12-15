@@ -85,6 +85,9 @@ const hasForm = (section: SectionInstance) =>
   hasNode(section.componentTree, (node) => node.type === "storeForm") ||
   (isLiquidSection(section) && hasNode(section.componentTree, (node) => node.type === "code" && codeFormSet(node)));
 
+/** A section with a store form, as `templateEssentials` reads it (tree `storeForm` or a Liquid `form` setting). */
+export const sectionHasStoreForm = (section: SectionInstance): boolean => hasForm(section);
+
 /** A code element with a `form` setting that holds a value (a form kind or the store's form id). */
 function codeFormSet(node: ComponentNode): boolean {
   const props = node.props as { schema?: { settings?: { id?: unknown; type?: unknown }[] }; settings?: Record<string, unknown> };
