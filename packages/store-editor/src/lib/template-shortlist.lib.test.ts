@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { builderTemplates, CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "@workspace/store-sections/templates";
+import { builderTemplates, CODE_TEMPLATES, DEFAULT_TEMPLATE, EDITIONS, getCodeTemplate, isLiquidTemplate } from "@workspace/store-sections/templates";
 import { colorPenalty, fitPenalty, nextTemplates, rankTemplates, scoreTemplates, SHORTLIST_WEIGHTS, stylesFromWords, type ShortlistTemplate, type TemplateShortlistInput } from "./template-shortlist.lib";
 
 const t = (key: string, category: string, style: ShortlistTemplate["style"], extra: Partial<ShortlistTemplate> = {}): ShortlistTemplate => ({
@@ -261,6 +261,24 @@ describe("with the real catalog", { timeout: 30_000 }, () => {
       const ranked = rankTemplates({ industryId: "handmade", nicheId, styleWords: [], productCount: 10, categoryCount: 4, seed: "x" }).map((t) => t.key);
       expect(ranked.filter((key) => handWritten.includes(key)), String(nicheId)).toEqual([]);
     }
+  });
+
+  it("suggests Tallaby Classic as it did before v11 (a tree then): the any-store default, never dropped for a missing pack", () => {
+    // Liquid since v11, it takes no packs and installs as is, with its own content.
+    expect(isLiquidTemplate(DEFAULT_TEMPLATE.key)).toBe(true);
+    expect(builderTemplates()).toContain(DEFAULT_TEMPLATE);
+    const base = { styleWords: [], productCount: 10, categoryCount: 4, seed: "x" };
+    for (const nicheId of [null, "no-such-niche", ...EDITIONS.map((edition) => edition.niche)]) {
+      for (const industryId of [null, "fashion"]) {
+        const classic = rankTemplates({ ...base, industryId, nicheId }).find((entry) => entry.key === DEFAULT_TEMPLATE.key);
+        expect(classic, `${industryId} ${nicheId}`).toBeDefined();
+        expect(classic!.parts.industry).toBe(SHORTLIST_WEIGHTS.industryGeneral);
+        expect(classic!.parts.niche).toBe(0);
+        expect(classic!.editionId).toBeUndefined();
+      }
+    }
+    // With no industry, nothing else scores the industry points, so it leads as before.
+    expect(rankTemplates({ ...base, industryId: null, nicheId: null })[0]!.key).toBe(DEFAULT_TEMPLATE.key);
   });
 
   it("show more walks every template once", () => {

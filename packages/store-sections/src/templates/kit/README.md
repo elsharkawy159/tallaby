@@ -269,8 +269,16 @@ rewrites it; on a Liquid theme nothing would.
 - `builderOffers(template, nicheId)` (`editions/index.ts`): a tree template always; a Liquid template only when it
   takes packs and the niche's pack is on it (`editionOnLook`). The six hand-written Liquid templates take no packs
   and stay out. `builderTemplates()` is the pool before the niche is known (tree templates + edition-ready
-  Liquid themes).
-- v2 shortlist: the default pool is `builderTemplates()`, a Liquid theme is marked `liquid`, and `rank` drops a
+  Liquid themes + Tallaby Classic).
+- **Tallaby Classic (2026-12-15).** Liquid since v11 (F-143l, hand-built, not `defineTheme`), it takes no packs, but
+  the builder offers it exactly as it did the v10 tree: `BUILDER_AS_IS_TEMPLATES` (`editions/index.ts`, Classic
+  only) lists the Liquid templates installed as is, with their own content, and `builderNeedsPack(template)` (a
+  Liquid template not on that list) is what `builderOffers`, `builderTemplates` and the v2 shortlist's `liquid` mark
+  read. So Classic is offered with or without a pack, ranked as the any-store default, never marked `liquid` and never
+  given an edition (`installTarget` installs it plain, no shop name swap, like seeding: `starter-site.lib.test.ts`).
+  A new store's seeding still adds its niche's hero through `classic/niche-content.ts`; the builder install never
+  did. The other hand-written Liquid templates are unchanged (out). Never add a template whose copy names one trade.
+- v2 shortlist: the default pool is `builderTemplates()`, a Liquid theme that needs a pack is marked `liquid`, and `rank` drops a
   `liquid` entry with no edition when the niche's pack is on another template of the pool (so "show 3 more" too);
   with no pack for the store it falls back to every template (F-143m, below). A Liquid theme with an edition carries
   its `editionId`, which `installTarget` installs.
@@ -303,7 +311,7 @@ rewrites it; on a Liquid theme nothing would.
   (Liquid themes and remaining trees alike) by the same score, so the industry's own templates lead. A Liquid theme
   offered this way has no `editionId` and installs with its own demo content, exactly like a gallery install with no
   edition (the site copy step writes nothing into it). The rule is read on the pool before the excludes, so "show 3
-  more" keeps it. Hand-written Liquid templates stay out (`builderTemplates`). v1 follows the same rule (`builderChoices`).
+  more" keeps it. Hand-written Liquid templates stay out (`builderTemplates`), except Tallaby Classic (above). v1 follows the same rule (`builderChoices`).
 - Gallery, apply/undo, preview (`/template-preview/<key>?edition=<niche>`), `templatesForIndustry`,
   `relevanceRank`, `editionsForLook`, the card screenshots: none of them excludes Liquid templates; nothing to change.
 - `look-guard.test.ts` guards converted **tree** looks only (`guardedLooks`): a Liquid theme was never a tree

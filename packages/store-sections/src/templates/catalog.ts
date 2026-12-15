@@ -131,7 +131,7 @@ export const LIBRARY_TEMPLATES: readonly TemplateDefinition[] = [STREETWEAR, KAS
   WASLA,
   // After the Void Fashion store on EasyOrders (2026-10-30).
   VELLA,
-  // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). They take no packs, so the AI store builder leaves them out (`builderOffers`).
+  // Page sections written by hand in Liquid (ROADMAP F-130, F-131; 2026-12-05). They take no packs, so the AI store builder leaves them out (`builderOffers`; only Tallaby Classic is offered as is, `BUILDER_AS_IS_TEMPLATES`).
   YASMIN, NOURA, DAFA, MIHNA,
   // After the khan-wrd store's EasyOrders look (owner, 2026-12-08), with Pexels photos.
   JOURI,

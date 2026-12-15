@@ -8,6 +8,7 @@
  */
 import { isLiquidConfig } from "../_liquid";
 import { CODE_TEMPLATES, getCodeTemplate, isLiquidTemplate } from "../catalog";
+import { CLASSIC_KEY } from "../classic";
 import { shopNameTargets } from "../kit/theme";
 import type { ShopNameSwap } from "../prepare";
 import type { TemplateDefinition } from "../types";
@@ -220,20 +221,37 @@ const isLiquid = (template: TemplateDefinition): boolean =>
   getCodeTemplate(template.key) === template ? isLiquidTemplate(template.key) : isLiquidConfig(template.config());
 
 /**
- * May the AI store builder offer this template to a store of this niche? A
- * tree template: always (its site copy step rewrites the tree's texts). A
- * Liquid template: only a theme that takes packs and has this niche's pack on
- * it (`editionOnLook`), since the builder fills a Liquid theme only through the
- * pack (`applyEdition` writes its copy and photos into the bound settings);
- * the hand-written Liquid templates take no packs and are never offered.
+ * The Liquid templates the AI store builder offers like a tree template,
+ * installed as is with their own content (no pack): Tallaby Classic, a tree
+ * until v11 (F-143l, 2026-12-15) and offered as one before. Its content is
+ * generic shop wording true for any store, so it needs no pack (a new store's
+ * seeding adds a niche's hero through `classic/niche-content.ts`, separately).
+ * Every other hand-written Liquid template stays out (it is written for one
+ * trade). Never add a template whose demo copy names one trade or shop.
  */
-export function builderOffers(template: TemplateDefinition, nicheId: unknown, editions: readonly Edition[] = EDITIONS): boolean {
-  return !isLiquid(template) || editionOnLook(template.key, nicheId, editions) !== undefined;
+export const BUILDER_AS_IS_TEMPLATES: readonly string[] = [CLASSIC_KEY];
+
+/** Does the builder fill this template only through a niche pack (the v2 shortlist marks those `liquid`)? A Liquid template, except those installed as is. */
+export function builderNeedsPack(template: TemplateDefinition): boolean {
+  return isLiquid(template) && !BUILDER_AS_IS_TEMPLATES.includes(template.key);
 }
 
-/** The templates the builder chooses from before it knows the niche: every tree template and every Liquid theme that takes packs. */
+/**
+ * May the AI store builder offer this template to a store of this niche? A
+ * tree template, or one installed as is (`BUILDER_AS_IS_TEMPLATES`): always
+ * (the site copy step rewrites a tree's texts). Any other Liquid template:
+ * only a theme that takes packs and has this niche's pack on it
+ * (`editionOnLook`), since the builder fills a Liquid theme only through the
+ * pack (`applyEdition` writes its copy and photos into the bound settings);
+ * the other hand-written Liquid templates take no packs and are never offered.
+ */
+export function builderOffers(template: TemplateDefinition, nicheId: unknown, editions: readonly Edition[] = EDITIONS): boolean {
+  return !builderNeedsPack(template) || editionOnLook(template.key, nicheId, editions) !== undefined;
+}
+
+/** The templates the builder chooses from before it knows the niche: every tree template, every Liquid theme that takes packs and Tallaby Classic. */
 export function builderTemplates(templates: readonly TemplateDefinition[] = CODE_TEMPLATES): TemplateDefinition[] {
-  return templates.filter((template) => !isLiquid(template) || isEditionReady(template.key));
+  return templates.filter((template) => !builderNeedsPack(template) || isEditionReady(template.key));
 }
 
 /**
@@ -244,7 +262,8 @@ export function builderTemplates(templates: readonly TemplateDefinition[] = CODE
  * it is on none (the niche is unknown, has no pack, or its pack is on no
  * template here), the whole pool: a Liquid theme then has no edition for the
  * niche (`editionOnLook`) and installs with its own demo content, like a
- * gallery install with no edition. Hand-written Liquid templates stay out.
+ * gallery install with no edition. Hand-written Liquid templates stay out,
+ * except Tallaby Classic (`BUILDER_AS_IS_TEMPLATES`), offered as before v11.
  */
 export function builderChoices(templates: readonly TemplateDefinition[], nicheId: unknown, editions: readonly Edition[] = EDITIONS): TemplateDefinition[] {
   const pool = builderTemplates(templates);

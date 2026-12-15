@@ -7,8 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { validateSiteConfig, type SectionInstance, type SiteConfig } from "@workspace/store-sections";
 import { CODE_SERVER_CHECKS } from "@workspace/store-sections/code-server";
-import { DEFAULT_TEMPLATE, getEdition, isLiquidSection, templateFormNeeds, templateStarter } from "@workspace/store-sections/templates";
-import { loadDefaultTemplate } from "../store-sites/template-rows.server";
+import { DEFAULT_TEMPLATE, getEdition, isLiquidSection, prepareTemplateForStore, templateEssentials, templateFormNeeds, templateStarter } from "@workspace/store-sections/templates";
+import { codeTemplateConfig, loadDefaultTemplate } from "../store-sites/template-rows.server";
+import { installStoreDetails } from "../store-sites/templates.server";
 import { fitStarterSite, starterLocale } from "./starter-site.lib";
 
 type Node = { type: string; props: Record<string, unknown>; children?: Node[] };
@@ -74,5 +75,22 @@ describe("a new store's starting site (Tallaby Classic v11)", () => {
     expect(hero.blocks[0]!.settings.image).toBe(tshirts.photos.hero.wide);
     expect(settingsOf(sectionsOf(site, "about").find((s) => s.id === "tallaby-classic-about-header")!).settings.line).toEqual(tshirts.copy.about.line);
     expect(validateSiteConfig(site, { serverChecks: CODE_SERVER_CHECKS }).success).toBe(true);
+  });
+
+  it("is what an install of Classic with no edition (the AI builder's, `applyStoreTemplate`) puts in each section it keeps", async () => {
+    const store = { name: "Nour Shop", defaultLocale: "ar" };
+    const { site } = await seeded(store);
+    const essentials = templateEssentials(codeTemplateConfig(DEFAULT_TEMPLATE.key)!);
+    const formIds = Object.fromEntries(templateFormNeeds(essentials).map((kind) => [kind, `form-${kind}`]));
+    const details = installStoreDetails(DEFAULT_TEMPLATE.key, null, { name: store.name, locale: "ar", formIds });
+    // Like seeding: the store's language, name and forms, and no Liquid theme's shop name swap.
+    expect(details).toEqual({ defaultLocale: "ar", storeName: store.name, formIds });
+    const installed = prepareTemplateForStore(essentials, details);
+    expect(installed.header).toEqual(site.header);
+    expect(installed.footer).toEqual(site.footer);
+    for (const page of installed.pages) {
+      const seededSections = new Map(site.pages.find((p) => p.slug === page.slug)!.content.sections.map((s) => [s.id, s]));
+      for (const section of page.content.sections) expect(section, `${page.slug} ${section.id}`).toEqual(seededSections.get(section.id));
+    }
   });
 });

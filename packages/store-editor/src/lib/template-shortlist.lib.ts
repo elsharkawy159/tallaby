@@ -29,13 +29,15 @@
  * back to every template of the pool whatever its kind, by the same score; a
  * Liquid theme then carries no `editionId` and installs with its own demo
  * content. The hand-written Liquid templates, which take no packs, are never
- * in the pool (`builderTemplates`).
+ * in the pool (`builderTemplates`), except Tallaby Classic: Liquid since v11,
+ * it is offered as it was as a tree, unmarked, with its own content
+ * (`BUILDER_AS_IS_TEMPLATES`).
  */
 import {
   colorContrastRatio,
   editionOnLook,
+  builderNeedsPack,
   builderTemplates,
-  isLiquidTemplate,
   readyNicheTemplate,
   templateTraits,
   TEMPLATE_STYLES,
@@ -48,7 +50,7 @@ import { RELATED_INDUSTRIES } from "./industries.lib";
 
 export type ShortlistTemplate = Pick<TemplateTraits, "key" | "category" | "style" | "needs"> &
   Partial<Pick<TemplateTraits, "tone" | "background">> & {
-    /** A Liquid theme: offered only with the store niche's edition on it (the builder fills it through the pack). */
+    /** A Liquid theme that takes packs: offered only with the store niche's edition on it (the builder fills it through the pack). Never set for Tallaby Classic (`builderNeedsPack`). */
     liquid?: boolean;
   };
 
@@ -209,9 +211,9 @@ export function colorPenalty(template: Pick<ShortlistTemplate, "tone" | "backgro
 }
 
 let codeTraits: readonly ShortlistTemplate[] | null = null;
-/** The traits of every template the builder can fill, built once: the tree templates and the Liquid themes that take packs (marked `liquid`). */
+/** The traits of every template the builder can fill, built once: the tree templates, Tallaby Classic (installed as is) and the Liquid themes that take packs (marked `liquid`). */
 function defaultTemplates(): readonly ShortlistTemplate[] {
-  codeTraits ??= builderTemplates().map((template) => (isLiquidTemplate(template.key) ? { ...templateTraits(template), liquid: true } : templateTraits(template)));
+  codeTraits ??= builderTemplates().map((template) => (builderNeedsPack(template) ? { ...templateTraits(template), liquid: true } : templateTraits(template)));
   return codeTraits;
 }
 

@@ -4,14 +4,15 @@
  * pack (`applyEdition` writes the pack's copy and photos into the bound
  * settings); its site copy step writes tree text only. So it may offer a
  * Liquid theme only when that store's niche has a pack on it, and never the
- * hand-written Liquid templates, which take no packs. The fixture theme is
- * never registered.
+ * hand-written Liquid templates, which take no packs, except Tallaby Classic,
+ * installed as is (`BUILDER_AS_IS_TEMPLATES`). The fixture theme is never
+ * registered.
  */
 import { describe, expect, it } from "vitest";
 import type { SectionInstance, SiteConfig } from "../../config/schema";
 import { CODE_TEMPLATES, DEFAULT_TEMPLATE, isLiquidTemplate } from "../catalog";
 import { applyEdition, isEditionReady } from "../editions/apply";
-import { builderOffers, builderTemplates, EDITIONS, editionOnLook, themeShopName } from "../editions/index";
+import { BUILDER_AS_IS_TEMPLATES, builderChoices, builderOffers, builderTemplates, EDITIONS, editionOnLook, themeShopName } from "../editions/index";
 import { DRESSES } from "../editions/packs/fashion/dresses";
 import type { Edition } from "../editions/types";
 import { templateEssentials } from "../essentials";
@@ -24,7 +25,6 @@ const onFixture = (pack: Edition): Edition => ({ ...pack, looks: [FIXTURE_KEY, .
 const PACKS: readonly Edition[] = [onFixture(DRESSES)];
 /** The catalog, with the fixture theme in it (it is never registered). */
 const lookup = (key: string) => (key === FIXTURE_KEY ? FIXTURE_THEME : CODE_TEMPLATES.find((template) => template.key === key));
-/** The hand-written Liquid templates: Liquid, and no edition-ready look (a kit theme such as `fashion-luxe` takes packs). */
 /**
  * An edition-ready tree look of the catalogue (the first left); since the food batch (F-146h, 2026-12-15) every
  * edition-ready look is a Liquid theme, so then any other tree template; once none is left (Tallaby Classic, v11, was
@@ -34,7 +34,13 @@ const TREE_LOOK = () =>
   CODE_TEMPLATES.find((template) => isEditionReady(template.key) && !isLiquidTemplate(template.key)) ??
   CODE_TEMPLATES.find((template) => template !== DEFAULT_TEMPLATE && !isLiquidTemplate(template.key)) ??
   { ...CLASSIC_TREE, key: "classic-tree" };
-const NATIVE_LIQUID = CODE_TEMPLATES.filter((template) => isLiquidTemplate(template.key) && !isEditionReady(template.key));
+/**
+ * The hand-written Liquid templates: Liquid, no edition-ready look (a kit theme such as `fashion-luxe` takes packs),
+ * and not installed as is like Tallaby Classic (`BUILDER_AS_IS_TEMPLATES`).
+ */
+const NATIVE_LIQUID = CODE_TEMPLATES.filter(
+  (template) => isLiquidTemplate(template.key) && !isEditionReady(template.key) && !BUILDER_AS_IS_TEMPLATES.includes(template.key),
+);
 
 describe("which templates the AI store builder may offer", () => {
   it("offers every tree template, with or without a niche", () => {
@@ -61,14 +67,28 @@ describe("which templates the AI store builder may offer", () => {
     expect(builderOffers(FIXTURE_THEME, "dresses", [DRESSES])).toBe(false);
   });
 
-  it("chooses from every tree template and every Liquid theme that takes packs", () => {
+  it("chooses from every tree template, every Liquid theme that takes packs and Tallaby Classic", () => {
     const pool = builderTemplates([...CODE_TEMPLATES, FIXTURE_THEME]);
     expect(pool).toContain(FIXTURE_THEME);
-    // Tallaby Classic is Liquid since v11 and takes no packs: like every hand-written Liquid template, the builder could not fill it.
-    expect(NATIVE_LIQUID).toContain(DEFAULT_TEMPLATE);
-    expect(pool).not.toContain(DEFAULT_TEMPLATE);
+    expect(pool).toContain(DEFAULT_TEMPLATE);
     for (const template of NATIVE_LIQUID) expect(pool).not.toContain(template);
     expect(pool).toHaveLength(CODE_TEMPLATES.length - NATIVE_LIQUID.length + 1);
+  });
+
+  it("offers Tallaby Classic as it did before v11 (a tree then): to every store, with or without a pack, installed as is", () => {
+    // Liquid since v11 and it takes no packs, yet the builder installs it with its own content, as it did the tree.
+    expect(isLiquidTemplate(DEFAULT_TEMPLATE.key)).toBe(true);
+    expect(isEditionReady(DEFAULT_TEMPLATE.key)).toBe(false);
+    expect(BUILDER_AS_IS_TEMPLATES).toEqual([DEFAULT_TEMPLATE.key]);
+    expect(NATIVE_LIQUID).not.toContain(DEFAULT_TEMPLATE);
+    for (const niche of [null, "dresses", "no-such-niche", ...EDITIONS.map((edition) => edition.niche)]) {
+      expect(builderOffers(DEFAULT_TEMPLATE, niche), String(niche)).toBe(true);
+      expect(builderChoices(CODE_TEMPLATES, niche), String(niche)).toContain(DEFAULT_TEMPLATE);
+    }
+    // Also when the niche's pack is on a template of the pool, where `builderOffers` drops Liquid themes without it.
+    expect(builderChoices([...CODE_TEMPLATES, FIXTURE_THEME], "dresses", PACKS)).toEqual(expect.arrayContaining([FIXTURE_THEME, DEFAULT_TEMPLATE]));
+    // No shop name swap on its install, as for the tree: the store's name goes in through `prepareTemplateForStore`, as when seeding.
+    for (const niche of [null, "dresses"]) expect(themeShopName(DEFAULT_TEMPLATE.key, niche)).toBeUndefined();
   });
 });
 
