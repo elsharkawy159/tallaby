@@ -6,6 +6,7 @@ updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
   - packages/store-editor/src/shell/version-history-dialog.client.tsx
+  - packages/store-editor/src/lib/pre-publish.lib.ts
   - packages/lib/src/store-sites/server.ts
 ---
 
@@ -14,6 +15,10 @@ Your Tallaby website has a draft you edit and a published version visitors see. 
 ## Publish your changes
 
 Check the website with **Preview on store**, then press **Publish changes** in the editor or in **Online store › Overview**. Everything in the draft goes live together. You can't publish one page alone.
+
+## Check before you publish
+
+When you press **Publish** in the editor, it checks your site first: a button with no link, a missing photo, or sample text you haven't changed. If it finds one, it lists them. Press **Fix** to open that section, or **Publish anyway**. It also gives tips, like photos with no description or texts not translated yet. Tips never stop you from publishing.
 
 ## Discard what you haven't published
 

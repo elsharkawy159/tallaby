@@ -1,5 +1,5 @@
 {
- "version": "19933a96d84fd87196bb1c7a97d09db575228efbbed3d461f547a1df054bf66a",
+ "version": "299ae7ed2a73aa70575b5a2ebde518bcc6d792d00d6686c95ba6eea906d1e0bf",
  "pages": {
   "ar": [
    {
@@ -1370,6 +1370,10 @@
       "text": "انشر التعديلات"
      },
      {
+      "id": "check-before-you-publish",
+      "text": "مراجعة قبل النشر"
+     },
+     {
       "id": "discard-what-you-havent-published",
       "text": "تجاهل ما لم تنشره"
      },
@@ -1390,7 +1394,7 @@
       "text": "الخطوة التالية"
      }
     ],
-    "body": "لموقعك على طلبي مسودة تعدّلها ونسخة منشورة يراها الزوار. كل نشر يحفظ نسخة يمكنك الرجوع إليها.\n\n## انشر التعديلات\n\nراجع الموقع من **معاينة على المتجر**، ثم اضغط **نشر التغييرات** في المحرر أو في **المتجر الإلكتروني › نظرة عامة**. يُنشر كل ما في المسودة معًا، ولا يمكن نشر صفحة وحدها.\n\n## تجاهل ما لم تنشره\n\nفي **نظرة عامة** اضغط **تجاهل التغييرات** وأكّد. تعود المسودة إلى ما يراه الزوار، ولا يمكن التراجع.\n\n## استعد نسخة سابقة\n\n1. في المحرر اضغط **سجل النسخ** في الشريط العلوي (على الهاتف: **المزيد › سجل النسخ**). أو في **نظرة عامة** انزل إلى **سجل النسخ**.\n2. اضغط **استعادة** بجانب النسخة وأكّد. النسخة التي يراها الزوار عليها **منشورة الآن**.\n3. راجع المسودة، ثم اضغط **نشر التغييرات**.\n\nلا يتغير ما يراه الزوار حتى تنشر. يعرض المحرر آخر 20 نسخة بتوقيت القاهرة.\n\n## ما لا تعيده النسخة\n\nالمنتجات والطلبات والإعدادات، والشعار وصور البانر المحفوظة في **الهوية**. والصفحات التي أنشأتها بعدها تبقى في المسودة.\n\n## إذا لم يكتمل النشر\n\n- **«في الموقع مشكلة منعت نشره»:** افتح المحرر وراجع الأقسام المحددة.\n- **«تم تعديل هذا الموقع في مكان آخر»:** أعد تحميل الصفحة.\n\n## الخطوة التالية\n\n- [انشر متجرك لأول مرة](/start/publish-your-store)\n- [اختيار الثيم](/design/choose-a-theme)"
+    "body": "لموقعك على طلبي مسودة تعدّلها ونسخة منشورة يراها الزوار. كل نشر يحفظ نسخة يمكنك الرجوع إليها.\n\n## انشر التعديلات\n\nراجع الموقع من **معاينة على المتجر**، ثم اضغط **نشر التغييرات** في المحرر أو في **المتجر الإلكتروني › نظرة عامة**. يُنشر كل ما في المسودة معًا، ولا يمكن نشر صفحة وحدها.\n\n## مراجعة قبل النشر\n\nعندما تضغط **نشر** في المحرر، يراجع موقعك أولًا: زر بدون رابط، أو صورة ناقصة، أو نص تجريبي لم تغيّره. إذا وجد شيئًا يعرضه لك. اضغط **إصلاح** لفتح القسم، أو **انشر على أي حال**. ويعطيك نصائح أيضًا، مثل صور بدون وصف أو نصوص بدون ترجمة. النصائح لا تمنعك من النشر.\n\n## تجاهل ما لم تنشره\n\nفي **نظرة عامة** اضغط **تجاهل التغييرات** وأكّد. تعود المسودة إلى ما يراه الزوار، ولا يمكن التراجع.\n\n## استعد نسخة سابقة\n\n1. في المحرر اضغط **سجل النسخ** في الشريط العلوي (على الهاتف: **المزيد › سجل النسخ**). أو في **نظرة عامة** انزل إلى **سجل النسخ**.\n2. اضغط **استعادة** بجانب النسخة وأكّد. النسخة التي يراها الزوار عليها **منشورة الآن**.\n3. راجع المسودة، ثم اضغط **نشر التغييرات**.\n\nلا يتغير ما يراه الزوار حتى تنشر. يعرض المحرر آخر 20 نسخة بتوقيت القاهرة.\n\n## ما لا تعيده النسخة\n\nالمنتجات والطلبات والإعدادات، والشعار وصور البانر المحفوظة في **الهوية**. والصفحات التي أنشأتها بعدها تبقى في المسودة.\n\n## إذا لم يكتمل النشر\n\n- **«في الموقع مشكلة منعت نشره»:** افتح المحرر وراجع الأقسام المحددة.\n- **«تم تعديل هذا الموقع في مكان آخر»:** أعد تحميل الصفحة.\n\n## الخطوة التالية\n\n- [انشر متجرك لأول مرة](/start/publish-your-store)\n- [اختيار الثيم](/design/choose-a-theme)"
    },
    {
     "path": "/content/pages",
@@ -5281,6 +5285,10 @@
       "text": "Publish your changes"
      },
      {
+      "id": "check-before-you-publish",
+      "text": "Check before you publish"
+     },
+     {
       "id": "discard-what-you-havent-published",
       "text": "Discard what you haven't published"
      },
@@ -5301,7 +5309,7 @@
       "text": "What next"
      }
     ],
-    "body": "Your Tallaby website has a draft you edit and a published version visitors see. Every publish saves a version you can go back to.\n\n## Publish your changes\n\nCheck the website with **Preview on store**, then press **Publish changes** in the editor or in **Online store › Overview**. Everything in the draft goes live together. You can't publish one page alone.\n\n## Discard what you haven't published\n\nIn **Overview**, press **Discard changes** and confirm. The draft goes back to what visitors see, and this can't be undone.\n\n## Restore an earlier version\n\n1. In the editor, press **Version history** in the top bar (on a phone: **More › Version history**). Or in **Overview**, scroll to **Version history**.\n2. Press **Restore** next to the version and confirm. The version visitors see says **Live now**.\n3. Check the draft, then press **Publish changes**.\n\nWhat visitors see doesn't change until you publish. The editor shows your last 20 versions, in Cairo time.\n\n## What a version doesn't bring back\n\nProducts, orders and settings, and the logo and banner photos saved under **Brand**. Pages you created after it stay in the draft.\n\n## If publishing doesn't finish\n\n- **“The website has a problem and couldn't be published”:** open the editor and check the highlighted sections.\n- **“This website was changed elsewhere”:** reload the page.\n\n## What next\n\n- [Publish your store for the first time](/start/publish-your-store)\n- [Choose a theme](/design/choose-a-theme)"
+    "body": "Your Tallaby website has a draft you edit and a published version visitors see. Every publish saves a version you can go back to.\n\n## Publish your changes\n\nCheck the website with **Preview on store**, then press **Publish changes** in the editor or in **Online store › Overview**. Everything in the draft goes live together. You can't publish one page alone.\n\n## Check before you publish\n\nWhen you press **Publish** in the editor, it checks your site first: a button with no link, a missing photo, or sample text you haven't changed. If it finds one, it lists them. Press **Fix** to open that section, or **Publish anyway**. It also gives tips, like photos with no description or texts not translated yet. Tips never stop you from publishing.\n\n## Discard what you haven't published\n\nIn **Overview**, press **Discard changes** and confirm. The draft goes back to what visitors see, and this can't be undone.\n\n## Restore an earlier version\n\n1. In the editor, press **Version history** in the top bar (on a phone: **More › Version history**). Or in **Overview**, scroll to **Version history**.\n2. Press **Restore** next to the version and confirm. The version visitors see says **Live now**.\n3. Check the draft, then press **Publish changes**.\n\nWhat visitors see doesn't change until you publish. The editor shows your last 20 versions, in Cairo time.\n\n## What a version doesn't bring back\n\nProducts, orders and settings, and the logo and banner photos saved under **Brand**. Pages you created after it stay in the draft.\n\n## If publishing doesn't finish\n\n- **“The website has a problem and couldn't be published”:** open the editor and check the highlighted sections.\n- **“This website was changed elsewhere”:** reload the page.\n\n## What next\n\n- [Publish your store for the first time](/start/publish-your-store)\n- [Choose a theme](/design/choose-a-theme)"
    },
    {
     "path": "/content/pages",

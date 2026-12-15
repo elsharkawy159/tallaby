@@ -47,6 +47,31 @@
       "close": "Close",
       "restored": "Version {number} is back in your draft. Check it, then publish."
     },
+    "prePublish": {
+      "title": "Check before you publish",
+      "description": "A few things on your site need a look. Fix them, or publish anyway.",
+      "problems": "To fix",
+      "tips": "Tips",
+      "everyPage": "Every page",
+      "fix": "Fix",
+      "fixLabel": "Fix in {section}",
+      "more": "And {count} more.",
+      "publishAnyway": "Publish anyway",
+      "goBack": "Go back",
+      "languages": {
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "kinds": {
+        "buttonNoLink": "A button with no link. Add where it goes.",
+        "unsafeLink": "This link doesn’t work. Pick a page or a web address.",
+        "missingPhoto": "A photo is missing.",
+        "placeholderText": "Sample text is still here. Write your own.",
+        "emptyList": "This section is empty. Add items to it, or delete it.",
+        "missingAlt": "{count, plural, one {A photo has no description.} other {# photos have no description.}}",
+        "missingTranslation": "{count, plural, one {# text isn’t in {language} yet.} other {# texts aren’t in {language} yet.}}"
+      }
+    },
     "fillTranslations": {
       "action": "Fill missing translations",
       "done": "{count, plural, one {Added # translation} other {Added # translations}} from Tallaby's themes.{missing, plural, =0 {} other { # texts you wrote yourself still need translating.}} Check your site, then publish.",

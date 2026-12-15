@@ -59,6 +59,8 @@ import { MediaPanel } from "./panels/media-panel.client";
 import { PagesPanel, nameOf } from "./panels/pages-panel.client";
 import { railEnabled, versionHistory } from "./shell/capabilities.lib";
 import { VersionHistoryDialog } from "./shell/version-history-dialog.client";
+import { PrePublishDialog } from "./shell/pre-publish-dialog.client";
+import { prePublishIssues, requestPublish, selectIssue, type PrePublishIssue } from "./lib/pre-publish.lib";
 import type { TemplateCardView } from "./templates.dto";
 import { useDeviceCommands } from "./state/use-device-commands.client";
 import { useEditorAutosave } from "./state/use-editor-autosave.client";
@@ -416,6 +418,24 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
     }
   };
 
+  // The check before Publish (F-147g): local and quick; the dialog opens only when something needs fixing.
+  const [review, setReview] = useState<PrePublishIssue[] | null>(null);
+  const onPublishClick = () => {
+    if (capabilities.publishLabel !== "site") return void onPublish();
+    const s = store.getState();
+    const issues = prePublishIssues({ pages: s.pages, header: s.header, footer: s.footer, defaultLocale: s.defaultLocale, locales: initial.locales, uiLocale });
+    requestPublish(issues, { publish: () => void onPublish(), review: setReview });
+  };
+  const onFixIssue = (issue: PrePublishIssue) => {
+    setReview(null);
+    selectIssue(store, issue);
+    if (compact) setInspectorOpen(true);
+  };
+  const reviewPageName = (pageId: string) => {
+    const target = pages.find((p) => p.id === pageId);
+    return target ? nameOf(target.name, uiLocale) || target.slug : "";
+  };
+
   // More › Fill missing translations: saves first, fills the drafts on the server from the
   // templates (free), offers AI for the rest when the host has it, then reloads the drafts.
   const [filling, setFilling] = useState(false);
@@ -652,7 +672,7 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
         publishing={publishing}
         isLive={isLive}
         hasChanges={hasChanges}
-        onPublish={() => void onPublish()}
+        onPublish={onPublishClick}
         onShowShortcuts={() => setShortcutsOpen(true)}
         onShowHistory={history ? () => setHistoryOpen(true) : undefined}
         fillTranslations={onFillTranslations && { run: () => void onFillTranslations(), running: filling || aiRunning }}
@@ -663,6 +683,19 @@ function EditorShell({ initial, store, assistant }: { initial: EditorInitial; st
       {adapter.translateWithAi && (
         <AiTranslateDialog offer={aiOffer} running={aiRunning} onTranslate={() => void onTranslateWithAi()} onSkip={onSkipAi} />
       )}
+      <PrePublishDialog
+        open={review !== null}
+        issues={review ?? []}
+        onOpenChange={(open) => {
+          if (!open) setReview(null);
+        }}
+        onPublishAnyway={() => {
+          setReview(null);
+          void onPublish();
+        }}
+        onFix={onFixIssue}
+        pageName={reviewPageName}
+      />
       {history && (
         <VersionHistoryDialog
           open={historyOpen}

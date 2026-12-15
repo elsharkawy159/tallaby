@@ -6,6 +6,7 @@ updated: 2026-12-16
 sources:
   - apps/dashboard/app/[locale]/(main)/stores/[storeId]/website/website-overview.client.tsx
   - packages/store-editor/src/shell/version-history-dialog.client.tsx
+  - packages/store-editor/src/lib/pre-publish.lib.ts
   - packages/lib/src/store-sites/server.ts
 ---
 
@@ -14,6 +15,10 @@ sources:
 ## انشر التعديلات
 
 راجع الموقع من **معاينة على المتجر**، ثم اضغط **نشر التغييرات** في المحرر أو في **المتجر الإلكتروني › نظرة عامة**. يُنشر كل ما في المسودة معًا، ولا يمكن نشر صفحة وحدها.
+
+## مراجعة قبل النشر
+
+عندما تضغط **نشر** في المحرر، يراجع موقعك أولًا: زر بدون رابط، أو صورة ناقصة، أو نص تجريبي لم تغيّره. إذا وجد شيئًا يعرضه لك. اضغط **إصلاح** لفتح القسم، أو **انشر على أي حال**. ويعطيك نصائح أيضًا، مثل صور بدون وصف أو نصوص بدون ترجمة. النصائح لا تمنعك من النشر.
 
 ## تجاهل ما لم تنشره
 
